@@ -177,6 +177,18 @@ jobs:
         run: sh tools/busybox/image/run.sh /usr/local/bin/python3 tests/contract/test_packages.py
       - name: Run actual workers in the test image, as a tweak runs on the CMU
         run: sh tools/busybox/image/run.sh /usr/local/bin/python3 tests/contract/test_workers.py
+  tplink-rtl8811au-release:
+    # The driver files are committed so the branch download stays ready to run.
+    # This proves they are exactly the pinned cmu150-rtl8811au release.
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Committed driver files equal the pinned release
+        run: python tools/update_tplink_rtl8811au.py --check
   launcher:
     runs-on: ubuntu-latest
     timeout-minutes: 5

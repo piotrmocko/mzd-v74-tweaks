@@ -19,6 +19,7 @@ CASES = {
     'mzd-tweaks': 'component-bundle',
     'hud-street-name': 'shared-patch',
     'fuel-consumption-values': 'shared-patch',
+    'tplink-rtl8811au': 'component-bundle',
     'touch-while-driving': 'touch-transaction',
     'backup-jci': 'export-command',
     'logs-collector': 'export-command',
