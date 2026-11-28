@@ -27,6 +27,8 @@ mzd_normalize_tweak() {
         aa|android_auto) echo "android-auto" ;;
         wallpaper|wallpaper_manager) echo "wallpaper-manager" ;;
         mzd|mzd_tweaks) echo "mzd-tweaks" ;;
+        fuel|fuel_consumption_values) echo "fuel-consumption-values" ;;
+        hud|hud_street_name) echo "hud-street-name" ;;
         *) echo "$1" ;;
     esac
 }
@@ -38,7 +40,9 @@ Usage: $(basename "$0") [options]
 Options:
   --tweak <id|list|all> Tweak ID, comma-separated list, or 'all' to preview
                         (default in --emu: all; default standalone: android-auto)
-                        Aliases: aa (android-auto), wallpaper (wallpaper-manager), mzd (mzd-tweaks)
+                        Aliases: aa (android-auto), wallpaper (wallpaper-manager),
+                                 mzd (mzd-tweaks), fuel (fuel-consumption-values),
+                                 hud (hud-street-name)
   --all                 Preview all GUI extension tweaks at the same time in the emulator
   --out <path>          Output path for generated preview HTML
   --no-open             Generate preview HTML file without launching browser
@@ -60,24 +64,20 @@ while [ $# -gt 0 ]; do
     case "$1" in
         --tweak)
             TWEAKS_SPECIFIED=1
-            case "$2" in
-                all|ALL)
-                    SELECTED_TWEAKS="$ALL_GUI_TWEAKS"
-                    ;;
-                *)
-                    old_ifs=$IFS
-                    IFS=','
-                    for t in $2; do
-                        norm=$(mzd_normalize_tweak "$t")
-                        if [ -z "$SELECTED_TWEAKS" ]; then
-                            SELECTED_TWEAKS="$norm"
-                        else
-                            SELECTED_TWEAKS="$SELECTED_TWEAKS $norm"
-                        fi
-                    done
-                    IFS=$old_ifs
-                    ;;
-            esac
+            old_ifs=$IFS
+            IFS=','
+            for t in $2; do
+                case "$t" in
+                    all|ALL) norm="$ALL_GUI_TWEAKS" ;;
+                    *) norm=$(mzd_normalize_tweak "$t") ;;
+                esac
+                if [ -z "$SELECTED_TWEAKS" ]; then
+                    SELECTED_TWEAKS="$norm"
+                else
+                    SELECTED_TWEAKS="$SELECTED_TWEAKS $norm"
+                fi
+            done
+            IFS=$old_ifs
             shift 2
             ;;
         --all|--all-gui)
@@ -295,6 +295,15 @@ if [ "$USE_EMU" -eq 1 ]; then
             echo "Restored original $target_rel in emulator"
         fi
     done
+    for tweak_manifest in "$REPO_DIR/usb/tweaks/"*/manifest.conf; do
+        [ -f "$tweak_manifest" ] || continue
+        target_rel=$(awk -F= '$1=="target"{print $2; exit}' "$tweak_manifest")
+        if [ -n "$target_rel" ] && [ -f "$EMU_DIR$target_rel.orig" ]; then
+            cp "$EMU_DIR$target_rel.orig" "$EMU_DIR$target_rel"
+            rm -f "$EMU_DIR$target_rel.orig"
+            echo "Restored original $target_rel in emulator"
+        fi
+    done
     rm -f "$EMU_DIR/jci/gui/common/css/widescreen.css" \
         "$EMU_DIR/jci/fonts/SairaExtraCondensed-Regular.ttf" \
         "$EMU_DIR/jci/fonts/SairaExtraCondensed-Medium.ttf" \
@@ -338,6 +347,13 @@ if [ "$USE_EMU" -eq 1 ]; then
                     print "        font-weight: bold;"
                     print "        font-style: normal;"
                     print "    }"
+                    print "    body.widescreen {"
+                    print "        transform: scaleX(1.492537);"
+                    print "        transform-origin: 0 0;"
+                    print "    }"
+                    print "    #emulator-controls {"
+                    print "        left: 1224px !important;"
+                    print "    }"
                     inserted = 1
                 }
                 { print }
@@ -379,8 +395,34 @@ if [ "$USE_EMU" -eq 1 ]; then
             exit 1
         }
 
+        if [ "$TYPE" = "patch" ]; then
+            case "${APP:-}" in
+                /*) emu_target="$EMU_DIR$APP" ;;
+                *) emu_target="$EMU_DIR/${APP:-}" ;;
+            esac
+            patch_file="$tweak_dir/assets/change.patch"
+            if [ -z "${APP:-}" ] || [ ! -f "$emu_target" ] || [ ! -f "$patch_file" ]; then
+                echo "Error: Target (${APP:-}) or patch ($patch_file) not found for $tid in emulator." >&2
+                rm -f "$REGISTRY_TMP"
+                exit 1
+            fi
+            if [ ! -f "$emu_target.orig" ]; then
+                cp "$emu_target" "$emu_target.orig"
+                echo "Backed up $APP to $APP.orig"
+            fi
+            if patch_log=$(patch -p0 -t -N -i "$patch_file" "$emu_target" < /dev/null 2>&1); then
+                echo "Patched $APP for $tid in emulator"
+            else
+                echo "ERROR: Patching $APP for $tid failed:" >&2
+                echo "$patch_log" >&2
+                rm -f "$REGISTRY_TMP"
+                exit 1
+            fi
+            continue
+        fi
+
         if [ "$TYPE" != "gui-extension" ] && [ -z "${GUI_API:-}" ]; then
-            echo "Error: Tweak $tid is not a GUI extension (requires type=gui-extension or gui_api)." >&2
+            echo "Error: Tweak $tid is neither a GUI extension nor a patch tweak." >&2
             rm -f "$REGISTRY_TMP"
             exit 1
         fi
