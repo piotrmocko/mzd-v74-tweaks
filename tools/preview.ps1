@@ -1,4 +1,4 @@
-param([switch]$NoOpen, [switch]$Settings, [switch]$SettingsWarning, [switch]$Restore, [switch]$RestoreDenied, [switch]$BrokenUninstall, [switch]$Contributors)
+param([switch]$NoOpen, [switch]$Settings, [switch]$SettingsWarning, [switch]$Restore, [switch]$RestoreDenied, [switch]$BrokenUninstall, [switch]$Contributors, [switch]$Widescreen)
 $ErrorActionPreference = 'Stop'
 if ($SettingsWarning) { $Settings = $true }
 if ($Settings -and ($Restore -or $RestoreDenied)) { throw 'Choose either -Settings or -Restore.' }
@@ -35,7 +35,20 @@ $settingsDemo = if ($Settings) { 'true' } else { 'false' }
 $settingsWarningDemo = if ($SettingsWarning) { 'true' } else { 'false' }
 $recoveryDeniedDemo = if ($RestoreDenied) { 'true' } else { 'false' }
 $recoveryDemo = if ($Restore -or $RestoreDenied) { 'true' } else { 'false' }
-$html = $html.Replace('<link rel="stylesheet" href="style.css">', "<style>$css</style>")
+$widescreenCss = ''
+if ($Widescreen) {
+    $fontsDir = Join-Path $repo 'usb/tweaks/widescreen/assets/fonts'
+    $regFont = Join-Path $fontsDir 'SairaExtraCondensed-Regular.ttf'
+    $medFont = Join-Path $fontsDir 'SairaExtraCondensed-Medium.ttf'
+    if (-not (Test-Path -LiteralPath $regFont) -or -not (Test-Path -LiteralPath $medFont)) {
+        throw "Widescreen font assets not found in $fontsDir"
+    }
+    $regB64 = [Convert]::ToBase64String([System.IO.File]::ReadAllBytes($regFont))
+    $medB64 = [Convert]::ToBase64String([System.IO.File]::ReadAllBytes($medFont))
+    $widescreenCss = "<style>@font-face{font-family:'Saira ExtraCondensed';src:url('data:font/ttf;base64,$regB64') format('truetype');font-weight:normal;font-style:normal;}@font-face{font-family:'Saira ExtraCondensed';src:url('data:font/ttf;base64,$medB64') format('truetype');font-weight:bold;font-style:normal;}html{width:1195px}body.widescreen{transform:scaleX(1.492537);transform-origin:0 0}</style>"
+    $html = $html.Replace('<body>', '<body class="widescreen">')
+}
+$html = $html.Replace('<link rel="stylesheet" href="style.css">', "<style>$css</style>$widescreenCss")
 $installerVersion = [System.IO.File]::ReadAllText((Join-Path $repo 'usb/VERSION')).Trim()
 if ($installerVersion -notmatch '^[0-9]+[.][0-9]+[.][0-9]+$') { throw 'Invalid installer VERSION.' }
 $html = $html.Replace('@INSTALLER_VERSION@', $installerVersion)

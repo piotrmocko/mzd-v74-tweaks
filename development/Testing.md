@@ -130,7 +130,9 @@ Use `tools/preview.ps1 -Settings` to open the real generic settings controls
 with the non-destructive Settings Example manifest. The desktop bridge simulates
 execution; use the runnable example on the CMU to test the actual shell handoff.
 Use `tools/preview.ps1 -Restore` for an eligible Restore, or `-RestoreDenied`
-for a simulated MD5 refusal. These shortcuts execute no real worker or restore.
+for a simulated MD5 refusal. Use `-Widescreen` (or `--widescreen` with
+`tools/preview.py`) to preview with the Saira ExtraCondensed font and
+widescreen horizontal scaling. These shortcuts execute no real worker or restore.
 
 Settings checks: `python tests/contract/test_settings.py` exercises schema
 agreement, literal arguments, defaults/limits, background configuration lifetime,

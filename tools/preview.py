@@ -6,6 +6,7 @@ Embeds the real UI and manifests in a disposable, offline browser preview.
 """
 
 import argparse
+import base64
 import json
 import os
 import pathlib
@@ -27,6 +28,7 @@ def parse_args():
     parser.add_argument("--restore-denied", action="store_true", help="Show recovery denied demo")
     parser.add_argument("--broken-uninstall", action="store_true", help="Show broken uninstall demo")
     parser.add_argument("--contributors", action="store_true", help="Show tweak contributors")
+    parser.add_argument("--widescreen", action="store_true", help="Preview with widescreen condensed font and horizontal display scaling")
     parser.add_argument("--out", type=pathlib.Path, help="Custom output path for preview HTML")
     return parser.parse_args()
 
@@ -115,7 +117,34 @@ def main():
     version_file = repo / "usb" / "VERSION"
     version = version_file.read_text(encoding="utf-8").strip() if version_file.is_file() else "1.0.0"
 
-    html = html.replace('<link rel="stylesheet" href="style.css">', f"<style>{css}</style>")
+    widescreen_css = ""
+    if args.widescreen:
+        fonts_dir = repo / "usb" / "tweaks" / "widescreen" / "assets" / "fonts"
+        reg_font = fonts_dir / "SairaExtraCondensed-Regular.ttf"
+        med_font = fonts_dir / "SairaExtraCondensed-Medium.ttf"
+        if not reg_font.is_file() or not med_font.is_file():
+            sys.exit(f"Error: Widescreen font assets not found in {fonts_dir}")
+        reg_b64 = base64.b64encode(reg_font.read_bytes()).decode("ascii")
+        med_b64 = base64.b64encode(med_font.read_bytes()).decode("ascii")
+        widescreen_css = (
+            "<style>"
+            "@font-face{"
+            "font-family:'Saira ExtraCondensed';"
+            f"src:url('data:font/ttf;base64,{reg_b64}') format('truetype');"
+            "font-weight:normal;font-style:normal;"
+            "}"
+            "@font-face{"
+            "font-family:'Saira ExtraCondensed';"
+            f"src:url('data:font/ttf;base64,{med_b64}') format('truetype');"
+            "font-weight:bold;font-style:normal;"
+            "}"
+            "html{width:1195px}"
+            "body.widescreen{transform:scaleX(1.492537);transform-origin:0 0}"
+            "</style>"
+        )
+        html = html.replace("<body>", '<body class="widescreen">', 1)
+
+    html = html.replace('<link rel="stylesheet" href="style.css">', f"<style>{css}</style>{widescreen_css}")
     html = html.replace("@INSTALLER_VERSION@", version)
     html = html.replace("@ORIGIN@", "preview").replace("@TOKEN@", "preview")
 
