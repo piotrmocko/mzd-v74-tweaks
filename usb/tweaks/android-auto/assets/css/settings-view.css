@@ -1,0 +1,25 @@
+/*
+ * Android Auto Settings View Stylesheet
+ * Styles for the Android Auto settings menu (.mzd-custom-menu) in Mazda GUI.
+ */
+
+/* ==========================================================================
+   Section Headers (.style01.disabled.bgLightGrey.disabledWhite)
+   Reuses OEM List2CtrlTitle.style02 typography on bgLightGrey/disabledWhite
+   rows, scoped to .mzd-custom-menu to prevent style leakage into OEM menus.
+   ========================================================================== */
+
+.mzd-custom-menu .List2Ctrl.normalItems .ListItem.style01.disabled.bgLightGrey.disabledWhite:not(.hint) .line1,
+.mzd-custom-menu .List2Ctrl.normalItems.smallItemText .ListItem.style01.disabled.bgLightGrey.disabledWhite:not(.hint) .line1 {
+    width: 688px;
+    display: block;
+    position: absolute;
+    top: 0;
+    line-height: 69px;
+    font-size: 40px;
+    left: 31px;
+    overflow: hidden;
+    white-space: pre;
+    text-overflow: ellipsis;
+    direction: ltr;
+}

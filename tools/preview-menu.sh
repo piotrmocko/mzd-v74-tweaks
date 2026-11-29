@@ -900,10 +900,15 @@ cat << 'FOOTER_END' >> "$PREVIEW_HTML"
         nativeMenu.style.display = 'block';
 
         (menu.rows || []).forEach(function(row, idx) {
+            var isSection = row.disabled && row.background === 'lightGrey';
             var item = document.createElement('div');
-            item.className = 'menu-item' + (idx === focusedIndex ? ' focused' : '');
-            item.style.cssText = 'height:56px;padding:0 24px;display:flex;align-items:center;cursor:pointer;border-bottom:1px solid #1a1a1a;font-size:20px;' +
-                (idx === focusedIndex ? 'background:#e52100;color:#fff;' : 'background:transparent;color:#ddd;');
+            item.className = 'menu-item' + (idx === focusedIndex ? ' focused' : '') + (row.disabled ? ' disabled' : '');
+            var rowStyle = isSection
+                ? 'background:#2a2a2a;color:#fff;font-size:22px;font-weight:bold;cursor:default;'
+                : (idx === focusedIndex
+                    ? 'background:#e52100;color:#fff;cursor:pointer;'
+                    : (row.disabled ? 'background:transparent;color:#666;cursor:default;' : 'background:transparent;color:#ddd;cursor:pointer;'));
+            item.style.cssText = 'height:56px;padding:0 24px;display:flex;align-items:center;border-bottom:1px solid #1a1a1a;font-size:20px;' + rowStyle;
 
             var labelSpan = document.createElement('span');
             labelSpan.textContent = row.label;
@@ -967,13 +972,15 @@ cat << 'FOOTER_END' >> "$PREVIEW_HTML"
                 item.appendChild(caret);
             }
 
-            item.addEventListener('click', function() {
-                setFocus(idx);
-                sendSelect(idx);
-            });
-            item.addEventListener('mouseenter', function() {
-                setFocus(idx);
-            });
+            if (!row.disabled) {
+                item.addEventListener('click', function() {
+                    setFocus(idx);
+                    sendSelect(idx);
+                });
+                item.addEventListener('mouseenter', function() {
+                    setFocus(idx);
+                });
+            }
             menuList.appendChild(item);
         });
 

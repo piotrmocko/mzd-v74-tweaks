@@ -12,6 +12,7 @@ const timers = new Map();
 let timer = 0, writes = 0, reboots = 0, rebootError = null, control = null, dialogConfig = null, dialogsCreated = 0, dialogFailure = null;
 let created = 0, destroyed = 0, attached = true, sb = 'Applications';
 
+const byId = {};
 function element(tagName) {
     return {
         tagName: tagName || 'div',
@@ -20,6 +21,8 @@ function element(tagName) {
         className: '',
         attributes: {},
         textContent: '',
+        set id(v) { this._id = v; byId[v] = this; },
+        get id() { return this._id; },
         appendChild(e) { e.parentNode = this; this.children.push(e); },
         removeChild(e) { this.children.splice(this.children.indexOf(e), 1); e.parentNode = null; },
         get firstChild() { return this.children[0] || null; },
@@ -39,13 +42,15 @@ function findElement(node, className) {
 }
 
 const status = element(), rootNode = element(), frame = element();
+byId.status = status;
 rootNode.style.cssText = 'old-style';
 rootNode.appendChild(frame);
 
 const head = element('head'), body = element('body');
 const document = {
+    head: head,
     body: body,
-    getElementById: () => status,
+    getElementById: id => byId[id] || null,
     getElementsByTagName: name => name === 'head' ? [head] : name === 'iframe' ? [frame] : [],
     createElement: tagName => element(tagName)
 };
@@ -97,6 +102,7 @@ const appsTemplate = {
     }
 };
 
+let vehHudType = 'WHUD_color';
 const originalSend = () => {};
 const fw = {
     common: common,
@@ -112,7 +118,7 @@ const fw = {
     },
     getCurrentApp: () => 'system',
     getCurrCtxtId: () => 'Applications',
-    getAppInstance: () => ({ _currentContextTemplate: appsTemplate }),
+    getAppInstance: name => name === 'vehsettings' ? { _HudType: vehHudType } : ({ _currentContextTemplate: appsTemplate }),
     sendEventToMmui: originalSend,
     instantiateControl(app, parent, type, props) {
         assert.equal(type, 'List2Ctrl');
@@ -220,7 +226,7 @@ head.appendChild = function (node) {
         assert(registration, 'Unexpected Mazda dialog asset: ' + node.src);
         fw[registration[0]](registration[1]);
     }
-    node.onload();
+    if (typeof node.onload === 'function') { node.onload(); }
 };
 
 let intervalsStarted = 0, intervalsCleared = 0;
@@ -273,6 +279,7 @@ const view = {
 };
 
 frame.contentWindow = view;
+parent.framework = fw;
 
 let savedSettings = {
     resolution_dpi: 141,
@@ -371,6 +378,7 @@ function releaseSave(error) {
     resident.service.request = origServiceRequest;
 }
 
+host.document = document;
 const hostContext = {
     window: host,
     document: document
@@ -397,6 +405,8 @@ assert.equal(intervalsStarted, 0, 'Polling interval not started at resident regi
 resident.reconnected(); // the service becomes ready at boot
 assert.deepEqual(serviceCalls, [], 'No settings are read before the view opens');
 viewAttached = true;
+
+assert.equal(byId['aa-settings-view-css'], undefined, 'settings-view.css is not loaded at boot');
 
 // Run SDK
 vm.runInNewContext(fs.readFileSync(path.join(repo, 'usb/lib/gui-runtime/sdk.js'), 'utf8'), { window: view });
@@ -483,14 +493,14 @@ function residentMessage(data) {
     flush();
 }
 
-const rebootRow = () => control.dataList.items[16];
-const dpiRow = () => control.dataList.items[0];
+const rebootRow = () => control.dataList.items[0];
+const dpiRow = () => control.dataList.items[2];
 const dialogs = () => findElements(body, 'TemplateFull Dialog3Tmplt');
 
 function stepDpi(val, isFinal = true) {
-    control.focus = 0;
-    control.dataList.items[0].value = val;
-    control.props.selectCallback(control, control.dataList.items[0].appData, { value: val, finalAdjustment: isFinal });
+    control.focus = 2;
+    control.dataList.items[2].value = val;
+    control.props.selectCallback(control, control.dataList.items[2].appData, { value: val, finalAdjustment: isFinal });
     flush();
 }
 
@@ -499,11 +509,35 @@ flush();
 assert.equal(intervalsStarted, 1, 'Polling interval started on view open');
 assert.equal(sb, 'Android Auto Settings');
 assert(head.children.some(c => c.tagName === 'link' && c.href === '/jci/gui/common/templates/Dialog3/css/Dialog3Tmplt.css'), 'Dialog3Tmplt.css preloaded for modal z-index parity');
-assert.equal(control.dataList.items.length, 17);
+assert.notEqual(byId['aa-settings-view-css'], undefined, 'settings-view.css is lazy-loaded when entering view');
+assert.equal(byId['aa-settings-view-css'].href, '/data/integration/mzd-gui-modules/android-auto/assets/css/settings-view.css');
+assert(fs.existsSync(path.join(aaRoot, 'assets/css/style.css')), 'style.css moved to assets/css/style.css');
+assert(fs.existsSync(path.join(aaRoot, 'assets/css/settings-view.css')), 'settings-view.css exists in assets/css/');
+assert(!fs.existsSync(path.join(aaRoot, 'assets/style.css')), 'old assets/style.css removed');
+assert.equal(control.dataList.items.length, 21);
 assert.equal(control.props.smallItemText, true, 'AA settings use the Safety-tab compact text size');
 assert.equal(control.hasFocus, true, 'The settings list takes focus when it opens');
+assert.equal(control.focus, 2, 'Entering view highlights the first active item (Resolution DPI) when reboot is disabled');
 
-// Check row 0 (resolution_dpi): styleStep at top of menu
+// Check row 0 (reboot): first item on the list, disabled until a change is saved
+assert.equal(rebootRow().text1, 'Reboot to apply changes');
+assert.equal(rebootRow().image1, 'common/images/icons/IcnListSynchronize_Ds.png');
+assert.equal(rebootRow().disabled, true, 'Reboot is disabled before any setting changes');
+click(0);
+assert.equal(dialogConfig, null, 'A disabled reboot row does not open the confirmation dialog');
+
+// Check section headers
+assert.equal(control.dataList.items[1].text1, 'Display');
+assert.equal(control.dataList.items[1].itemStyle, 'style01');
+assert.equal(control.dataList.items[1].disabled, true);
+assert.equal(control.dataList.items[4].text1, 'Navigation');
+assert.equal(control.dataList.items[4].disabled, true);
+assert.equal(control.dataList.items[13].text1, 'Bluetooth pairing');
+assert.equal(control.dataList.items[13].disabled, true);
+assert.equal(control.dataList.items[16].text1, 'Audio');
+assert.equal(control.dataList.items[16].disabled, true);
+
+// Check row 2 (resolution_dpi): styleStep under Display section
 assert.equal(dpiRow().label1, 'Resolution DPI');
 assert.equal(dpiRow().itemStyle, 'styleStep');
 assert.equal(dpiRow().value, 141);
@@ -513,31 +547,38 @@ assert.equal(dpiRow().increment, 1);
 assert.equal(dpiRow().disabled, false);
 assert.equal(dpiRow().image1, '');
 
-// Check row 1 (touch): boolean toggle -> styleOnOff, value 1 (on)
-assert.equal(control.dataList.items[1].text1, 'Touchscreen in Android Auto');
-assert.equal(control.dataList.items[1].itemStyle, 'styleOnOff');
-assert.equal(control.dataList.items[1].value, 1);
-assert.equal(control.dataList.items[1].checked, true);
-assert.equal(control.dataList.items[1].hasCaret, false);
-
-// Check row 3 (hud_transport): styleOnOff, value 1 (svcnavi is on)
-assert.equal(control.dataList.items[3].text1, 'Show speed limit with Nav SD');
+// Check row 3 (touch): boolean toggle -> styleOnOff, value 1 (on)
+assert.equal(control.dataList.items[3].text1, 'Touchscreen in Android Auto');
 assert.equal(control.dataList.items[3].itemStyle, 'styleOnOff');
 assert.equal(control.dataList.items[3].value, 1);
 assert.equal(control.dataList.items[3].checked, true);
+assert.equal(control.dataList.items[3].hasCaret, false);
 
-// Check row 8 (hud_maneuver_max_distance_m): style06 with label1="Always" and hasCaret=true
-assert.equal(control.dataList.items[8].text1, 'Show HUD turns within');
-assert.equal(control.dataList.items[8].itemStyle, 'style06');
-assert.equal(control.dataList.items[8].label1, 'Always');
-assert.equal(control.dataList.items[8].hasCaret, true);
+// Check row 6 (hud_transport): styleOnOff, value 1 (svcnavi is on)
+assert.equal(control.dataList.items[6].text1, 'Show speed limit with Nav SD');
+assert.equal(control.dataList.items[6].itemStyle, 'styleOnOff');
+assert.equal(control.dataList.items[6].value, 1);
+assert.equal(control.dataList.items[6].checked, true);
 
-// 1b. Reboot uses the OEM reset icon and is disabled until a change is saved
-assert.equal(rebootRow().text1, 'Reboot to apply changes');
-assert.equal(rebootRow().image1, 'common/images/icons/IcnListSynchronize_Ds.png');
-assert.equal(rebootRow().disabled, true, 'Reboot is disabled before any setting changes');
-click(16);
-assert.equal(dialogConfig, null, 'A disabled reboot row does not open the confirmation dialog');
+// Check row 7 (force_street_name) and row 8 (hud_fold_latin): enabled when WHUD_color is detected, disabled otherwise
+assert.equal(control.dataList.items[7].text1, 'Show street name on HUD');
+assert.equal(control.dataList.items[7].disabled, false, 'force_street_name enabled when WHUD_color detected');
+assert.equal(control.dataList.items[8].text1, 'Fix accented HUD letters');
+assert.equal(control.dataList.items[8].disabled, false, 'hud_fold_latin enabled when WHUD_color detected');
+vehHudType = 'CHUD_mono';
+residentMessage({ type: 'aa-request', action: 'get' });
+assert.equal(control.dataList.items[7].disabled, true, 'force_street_name disabled when WHUD_color not detected');
+assert.equal(control.dataList.items[8].disabled, true, 'hud_fold_latin disabled when WHUD_color not detected');
+vehHudType = 'WHUD_color';
+residentMessage({ type: 'aa-request', action: 'get' });
+assert.equal(control.dataList.items[7].disabled, false, 'force_street_name re-enabled when WHUD_color detected');
+assert.equal(control.dataList.items[8].disabled, false, 'hud_fold_latin re-enabled when WHUD_color detected');
+
+// Check row 11 (hud_maneuver_max_distance_m): style06 with label1="Always" and hasCaret=true
+assert.equal(control.dataList.items[11].text1, 'Show HUD turns within');
+assert.equal(control.dataList.items[11].itemStyle, 'style06');
+assert.equal(control.dataList.items[11].label1, 'Always');
+assert.equal(control.dataList.items[11].hasCaret, true);
 
 // 1c. Resolution DPI stepping, deferred save, spinner, and reboot requirement
 // Turning rotary knob without finalAdjustment updates value locally but defers save
@@ -554,8 +595,8 @@ assert.equal(writes, 1);
 assert.equal(dpiRow().disabled, true, 'DPI row disabled while save in progress');
 assert.equal(dpiRow().image1, 'common/controls/List2/images/IcnStatBgFunctions_Refreshing_01.png', 'DPI row shows spinner during save');
 assert.equal(rebootRow().disabled, true, 'Reboot row stays disabled while DPI save is in progress');
-assert.equal(control.dataList.items[1].disabled, false, 'Other settings stay usable while DPI saves');
-assert.equal(control.dataList.items[1].image1, '', 'Only the saving DPI row shows the spinner');
+assert.equal(control.dataList.items[3].disabled, false, 'Other settings stay usable while DPI saves');
+assert.equal(control.dataList.items[3].image1, '', 'Only the saving DPI row shows the spinner');
 releaseSave();
 assert.equal(savedSettings.resolution_dpi, 122);
 assert.equal(dpiRow().disabled, false, 'DPI row re-enabled after save completes');
@@ -569,7 +610,7 @@ assert.equal(writes, 1, 'In-flight adjust does not save yet');
 holdSaves();
 viewEvents.message.forEach(fn => fn({
     source: view.parent,
-    data: { type: 'aa-native-focus', token: 'fixture-token', index: 0, secondary: false }
+    data: { type: 'aa-native-focus', token: 'fixture-token', index: 2, secondary: false }
 }));
 flush();
 assert.equal(writes, 2, 'Exiting secondary multicontroller triggers DPI save');
@@ -578,17 +619,17 @@ releaseSave();
 assert.equal(savedSettings.resolution_dpi, 135);
 assert.equal(dpiRow().image1, '', 'Spinner removed after save');
 
-// Stepping without finalAdjustment, then moving focus to row 1 commits save
+// Stepping without finalAdjustment, then moving focus to row 3 commits save
 stepDpi(138, false);
 assert.equal(dpiRow().value, 138);
 assert.equal(writes, 2);
 holdSaves();
 viewEvents.message.forEach(fn => fn({
     source: view.parent,
-    data: { type: 'aa-native-focus', token: 'fixture-token', index: 1 }
+    data: { type: 'aa-native-focus', token: 'fixture-token', index: 3 }
 }));
 flush();
-assert.equal(writes, 3, 'Moving focus away from row 0 triggers DPI save');
+assert.equal(writes, 3, 'Moving focus away from row 2 triggers DPI save');
 releaseSave();
 assert.equal(savedSettings.resolution_dpi, 138);
 
@@ -611,7 +652,7 @@ customServiceResult = {
 };
 residentMessage({ type: 'aa-request', action: 'get' });
 assert.equal(dpiRow().disabled, true, 'Unavailable DPI disables the stepper row');
-click(0);
+click(2);
 assert.equal(writes, 4, 'Clicking disabled DPI row does not trigger save');
 customServiceResult = null;
 residentMessage({ type: 'aa-request', action: 'get' });
@@ -642,13 +683,13 @@ assert.equal(dpiRow().increment, 1);
 
 // 2. A save in progress keeps reboot disabled; a successful save enables it
 holdSaves();
-click(1);
-assert.equal(control.dataList.items[1].checked, false);
+click(3);
+assert.equal(control.dataList.items[3].checked, false);
 assert.equal(rebootRow().disabled, true, 'Reboot stays disabled while a save is in progress');
 assert.equal(dpiRow().disabled, true, 'The DPI row waits while any other setting saves');
 assert.equal(dpiRow().image1, '', 'The DPI row shows no spinner for another setting');
-assert.equal(control.dataList.items[1].image1, '', 'A saving toggle row shows no spinner');
-assert.equal(control.dataList.items[2].disabled, false, 'Other toggle rows stay usable while one saves');
+assert.equal(control.dataList.items[3].image1, '', 'A saving toggle row shows no spinner');
+assert.equal(control.dataList.items[5].disabled, false, 'Other toggle rows stay usable while one saves');
 releaseSave();
 assert.equal(dpiRow().disabled, false, 'The DPI row is usable again after the save');
 assert.equal(savedSettings.touch, false);
@@ -656,22 +697,22 @@ assert.equal(writes, 5);
 assert.equal(rebootRow().disabled, false, 'A successful save enables reboot');
 
 // 3. Restoring the boot value disables reboot again
-click(1);
+click(3);
 assert.equal(savedSettings.touch, true);
-assert.equal(control.dataList.items[1].checked, true);
+assert.equal(control.dataList.items[3].checked, true);
 assert.equal(writes, 6);
 assert.equal(rebootRow().disabled, true, 'A setting toggled back to its boot value needs no reboot');
 
 // 4. Click hud_transport row (toggle to vbs / OFF)
-click(3);
+click(6);
 assert.equal(savedSettings.hud_transport, 'vbs');
-assert.equal(control.dataList.items[3].value, 2);
-assert.equal(control.dataList.items[3].checked, false);
+assert.equal(control.dataList.items[6].value, 2);
+assert.equal(control.dataList.items[6].checked, false);
 assert.equal(writes, 7);
 assert.equal(rebootRow().disabled, false);
 
 // 5. The confirmation dialog defaults to No and restores list focus
-click(16);
+click(0);
 assert.equal(dialogConfig.text1, 'Do you want to reboot MZD to apply Android Auto settings?');
 assert.equal(dialogConfig.initialFocus, 0, 'No is the default selection');
 assert.equal(dialogConfig.buttonConfig.button1.labelId, 'common.No', 'OEM dialog uses the localized No button first');
@@ -694,7 +735,7 @@ input('down');
 assert.notEqual(control.focus, focusBeforeDialogDismissal, 'List navigation works after dismissing the dialog');
 
 // 6. Yes requests the reboot
-click(16);
+click(0);
 assert.equal(dialogs().length, 1, 'Confirmation dialog can be opened again');
 input('right');
 input('select');
@@ -703,7 +744,7 @@ assert.equal(reboots, 1, 'Yes requests reboot through the GUI service');
 
 // 7. A failed reboot tells the driver how to reboot manually
 rebootError = 'Failed to reboot MZD (status 1)';
-click(16);
+click(0);
 input('right');
 input('select');
 assert.equal(reboots, 2);
@@ -713,14 +754,14 @@ rebootError = null;
 
 // 8. A dialog that cannot be created leaves a working list
 dialogFailure = 'Simulated dialog failure';
-click(16);
+click(0);
 assert.equal(dialogs().length, 0, 'A failed dialog leaves no overlay');
 assert.equal(sb, 'Hold NAV + MUTE to reboot', 'A failed dialog shows the manual reboot fallback');
 assert.equal(control.hasFocus, true, 'A failed dialog restores list focus');
-click(2);
+click(5);
 assert.equal(savedSettings.hud, false, 'The list accepts selections after a failed dialog');
 assert.equal(sb, 'Android Auto Settings', 'The fallback notice clears on the next selection');
-click(2);
+click(5);
 assert.equal(savedSettings.hud, true);
 assert.equal(writes, 9);
 
@@ -728,7 +769,7 @@ assert.equal(writes, 9);
 input('left');
 assert.equal(backFocused, true, 'Left from the list transfers focus to the Mazda Back button');
 assert.equal(control.hasFocus, false);
-click(16);
+click(0);
 assert.equal(backFocused, false, 'Opening the dialog releases the Back button');
 input('select');
 assert.equal(dialogs().length, 0);
@@ -737,11 +778,11 @@ assert.equal(backFocused, false, 'The Back button stays unfocused after the dial
 
 // 10. Rapid consecutive clicks queue; a reboot cannot overtake them
 holdSaves();
-click(1);
-assert.equal(control.dataList.items[1].checked, false);
+click(3);
+assert.equal(control.dataList.items[3].checked, false);
 assert.equal(writes, 10);
-click(2);
-assert.equal(control.dataList.items[2].checked, false);
+click(5);
+assert.equal(control.dataList.items[5].checked, false);
 assert.equal(writes, 10, 'Second save waits in the resident queue');
 assert.equal(rebootRow().disabled, true, 'Reboot is disabled while saves are queued');
 residentMessage({ type: 'aa-request', action: 'reboot' });
@@ -750,16 +791,16 @@ releaseSave();
 assert.equal(writes, 11);
 assert.equal(savedSettings.touch, false);
 assert.equal(savedSettings.hud, false);
-assert.equal(control.dataList.items[1].checked, false);
-assert.equal(control.dataList.items[2].checked, false);
-click(1);
-click(2);
+assert.equal(control.dataList.items[3].checked, false);
+assert.equal(control.dataList.items[5].checked, false);
+click(3);
+click(5);
 assert.equal(savedSettings.touch, true);
 assert.equal(savedSettings.hud, true);
 assert.equal(writes, 13);
 
 // 11. Distance submenu
-click(8);
+click(11);
 assert.equal(sb, 'Show HUD turns within');
 assert.equal(control.dataList.items.length, 10);
 assert.equal(control.dataList.items[0].text1, 'Always');
@@ -773,10 +814,10 @@ assert.equal(control.dataList.items[2].checked, false);
 click(2);
 assert.equal(savedSettings.hud_maneuver_max_distance_m, 1000);
 assert.equal(sb, 'Android Auto Settings', 'Accepting a distance returns to Android Auto settings');
-assert.equal(control.dataList.items.length, 17);
-assert.equal(control.dataList.items[8].label1, '1 km');
-assert.equal(control.dataList.items[8].hasCaret, true);
-assert.equal(control.focus, 8, 'Returning restores focus to the distance setting');
+assert.equal(control.dataList.items.length, 21);
+assert.equal(control.dataList.items[11].label1, '1 km');
+assert.equal(control.dataList.items[11].hasCaret, true);
+assert.equal(control.focus, 11, 'Returning restores focus to the distance setting');
 assert.equal(writes, 14);
 
 // Save error preserves header title in the view and does not set title to 'Failed to save'

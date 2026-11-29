@@ -386,8 +386,16 @@
             status.textContent = text;
         }
 
+        function firstActiveIndex(list) {
+            var i;
+            for (i = 0; i < list.length; i += 1) {
+                if (list[i] && !list[i].disabled) { return i; }
+            }
+            return 0;
+        }
+
         function respond(data) {
-            var i, p, defs, type;
+            var i, p, defs, type, wasEmpty = !state;
             saving = data.saving === true;
             pending = {};
             for (i = 0; i < data.pending.length; i += 1) { pending[data.pending[i]] = true; }
@@ -396,6 +404,10 @@
                 limits = data.limits;
                 unavailable = data.unavailable;
                 rebootRequired = data.rebootRequired === true || data.restart_required === true;
+                if (wasEmpty) {
+                    index = firstActiveIndex(rows(definitions(home)));
+                    positions[home.id] = index;
+                }
             }
             if (state) {
                 for (p = 0; p < pages.length; p += 1) {

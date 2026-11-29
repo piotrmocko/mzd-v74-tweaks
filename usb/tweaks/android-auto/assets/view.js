@@ -19,23 +19,19 @@
     var tr = sdk.t;
     var DISTANCES = [0, 500, 1000, 1500, 2000, 3000, 5000, 7500, 10000, 20000];
 
-    var SETTINGS = [
-        { key: 'touch', type: 'bool' },
-        { key: 'hud', type: 'bool' },
-        { key: 'hud_transport', type: 'transport' },
-        { key: 'force_street_name', type: 'bool' },
-        { key: 'hud_fold_latin', type: 'bool' },
-        { key: 'use_protocol_v1_6', type: 'bool' },
-        { key: 'roundabout_prepend_exit_number', type: 'bool' },
-        { key: 'hud_maneuver_max_distance_m', type: 'distance' },
-        { key: 'compass_always_on', type: 'bool' },
-        { key: 'bt_pairing_bypass_all_devices', type: 'bool' },
-        { key: 'bt_pairing_show_device_notification', type: 'bool' },
-        { key: 'mute_pauses_phone', type: 'bool' },
-        { key: 'unmute_starts_playback', type: 'bool' },
-        { key: 'block_headunit_media_play', type: 'bool' },
-        { key: 'aa_audio_low_latency', type: 'bool' }
-    ];
+    function isWhudColorDetected() {
+        try {
+            var fw = (window.parent && window.parent.framework) || window.framework;
+            if (fw && typeof fw.getAppInstance === 'function') {
+                var vehApp = fw.getAppInstance('vehsettings');
+                if (vehApp && typeof vehApp._HudType === 'string') {
+                    return vehApp._HudType === 'WHUD_color';
+                }
+                return false;
+            }
+        } catch (ignore) {}
+        return true;
+    }
 
     function formatDistance(meters) {
         var m = Number(meters) || 0;
@@ -54,6 +50,16 @@
     }
 
     var TYPES = {
+        section: {
+            row: function () {
+                return {
+                    itemStyle: 'style01',
+                    disabled: true,
+                    background: 'lightGrey',
+                    disabledStyleMod: 'white'
+                };
+            }
+        },
         // HUD over SvcNavi (on) or VBS (off).
         transport: {
             row: function (def, api) {
@@ -110,28 +116,124 @@
         types: TYPES,
         title: function (t) { return t('title', 'Android Auto Settings'); },
         entries: function (state, t) {
-            var list = [{
-                key: 'resolution_dpi',
-                type: 'step',
-                label: t('resolution_dpi', 'Resolution DPI'),
-                defaultValue: 141,
-                min: 100,
-                max: 240,
-                increment: 1,
-                savingSpinner: true,
-                savingDisabled: true,
-                busyDisabled: true
-            }], i;
-            for (i = 0; i < SETTINGS.length; i += 1) {
-                list.push({ key: SETTINGS[i].key, type: SETTINGS[i].type, label: t(SETTINGS[i].key, SETTINGS[i].key) });
-            }
-            list.push({
-                type: 'reboot',
-                id: 'reboot',
-                label: t('reboot', 'Reboot to apply changes'),
-                question: t('rebootQuestion', 'Do you want to reboot MZD to apply Android Auto settings?')
-            });
-            return list;
+            var whudColor = isWhudColorDetected();
+            return [
+                {
+                    type: 'reboot',
+                    id: 'reboot',
+                    label: t('reboot', 'Reboot to apply changes'),
+                    question: t('rebootQuestion', 'Do you want to reboot MZD to apply Android Auto settings?')
+                },
+                {
+                    id: 'section_display',
+                    type: 'section',
+                    label: t('section_display', 'Display')
+                },
+                {
+                    key: 'resolution_dpi',
+                    type: 'step',
+                    label: t('resolution_dpi', 'Resolution DPI'),
+                    defaultValue: 141,
+                    min: 100,
+                    max: 240,
+                    increment: 1,
+                    savingSpinner: true,
+                    savingDisabled: true,
+                    busyDisabled: true
+                },
+                {
+                    key: 'touch',
+                    type: 'bool',
+                    label: t('touch', 'Touchscreen in Android Auto')
+                },
+                {
+                    id: 'section_navigation',
+                    type: 'section',
+                    label: t('section_navigation', 'Navigation')
+                },
+                {
+                    key: 'hud',
+                    type: 'bool',
+                    label: t('hud', 'Show navigation on HUD')
+                },
+                {
+                    key: 'hud_transport',
+                    type: 'transport',
+                    label: t('hud_transport', 'Show speed limit with Nav SD')
+                },
+                {
+                    key: 'force_street_name',
+                    type: 'bool',
+                    label: t('force_street_name', 'Show street name on HUD'),
+                    disabled: !whudColor
+                },
+                {
+                    key: 'hud_fold_latin',
+                    type: 'bool',
+                    label: t('hud_fold_latin', 'Fix accented HUD letters'),
+                    disabled: !whudColor
+                },
+                {
+                    key: 'use_protocol_v1_6',
+                    type: 'bool',
+                    label: t('use_protocol_v1_6', 'Detailed HUD turns & lanes')
+                },
+                {
+                    key: 'roundabout_prepend_exit_number',
+                    type: 'bool',
+                    label: t('roundabout_prepend_exit_number', 'Show roundabout exit number')
+                },
+                {
+                    key: 'hud_maneuver_max_distance_m',
+                    type: 'distance',
+                    label: t('hud_maneuver_max_distance_m', 'Show HUD turns within')
+                },
+                {
+                    key: 'compass_always_on',
+                    type: 'bool',
+                    label: t('compass_always_on', 'Cluster compass always on')
+                },
+                {
+                    id: 'section_bluetooth_pairing',
+                    type: 'section',
+                    label: t('section_bluetooth_pairing', 'Bluetooth pairing')
+                },
+                {
+                    key: 'bt_pairing_bypass_all_devices',
+                    type: 'bool',
+                    label: t('bt_pairing_bypass_all_devices', 'Allow unknown wireless adapters')
+                },
+                {
+                    key: 'bt_pairing_show_device_notification',
+                    type: 'bool',
+                    label: t('bt_pairing_show_device_notification', 'Show wireless adapter name')
+                },
+                {
+                    id: 'section_audio',
+                    type: 'section',
+                    label: t('section_audio', 'Audio')
+                },
+                {
+                    key: 'mute_pauses_phone',
+                    type: 'bool',
+                    label: t('mute_pauses_phone', 'Pause media when muted')
+                },
+                {
+                    key: 'unmute_starts_playback',
+                    type: 'bool',
+                    label: t('unmute_starts_playback', 'Force play on unmute')
+                },
+                {
+                    key: 'block_headunit_media_play',
+                    type: 'bool',
+                    label: t('block_headunit_media_play', 'Prevent car media auto-play')
+                },
+                {
+                    key: 'aa_audio_low_latency',
+                    type: 'bool',
+                    label: t('aa_audio_low_latency', 'Fix cut-off navigation voice')
+                }
+            ];
         }
     });
 }());
