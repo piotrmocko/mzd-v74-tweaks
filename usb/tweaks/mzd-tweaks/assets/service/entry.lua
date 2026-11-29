@@ -8,6 +8,7 @@ local BOOL_DEFAULTS = {
     list_beep = true,
     short_delay = false,
     nav_notification = true,
+    aa_cp_notification = true,
     bluetooth_notification = true,
     main_menu_order_custom = false,
     audio_order_custom = false
@@ -20,6 +21,7 @@ local BOOL_KEYS = {
     'list_beep',
     'short_delay',
     'nav_notification',
+    'aa_cp_notification',
     'bluetooth_notification',
     'main_menu_order_custom',
     'audio_order_custom'

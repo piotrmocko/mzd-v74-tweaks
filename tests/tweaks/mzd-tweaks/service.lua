@@ -102,6 +102,7 @@ local DEFAULTS = {
     short_delay = false,
     statusbar_date = 'off',
     nav_notification = true,
+    aa_cp_notification = true,
     bluetooth_notification = true,
     theme = 'red',
     main_menu_order_custom = false,
@@ -121,7 +122,7 @@ for i, k in ipairs(AUDIO_KEYS) do
 end
 DEFAULTS.audio_order = DEFAULT_AUDIO_ORDER
 
-local function js(a, b, c, d, custom, audio_table, statusbar_date, theme, main_menu_coins_glow, coins_size, coins_layout, bluetooth_notification, main_menu_custom, main_menu_table, fuel_delay, nav_notification)
+local function js(a, b, c, d, custom, audio_table, statusbar_date, theme, main_menu_coins_glow, coins_size, coins_layout, bluetooth_notification, main_menu_custom, main_menu_table, fuel_delay, nav_notification, aa_cp_notification)
     main_menu_coins_glow = main_menu_coins_glow or 'true'
     custom = custom or 'false'
     main_menu_custom = main_menu_custom or 'false'
@@ -129,6 +130,7 @@ local function js(a, b, c, d, custom, audio_table, statusbar_date, theme, main_m
     coins_size = coins_size or 100
     coins_layout = coins_layout or 'ellipse'
     nav_notification = nav_notification or 'true'
+    aa_cp_notification = aa_cp_notification or 'true'
     bluetooth_notification = bluetooth_notification or 'true'
     local lines = {
         'window.mzdTweaks = {',
@@ -138,6 +140,7 @@ local function js(a, b, c, d, custom, audio_table, statusbar_date, theme, main_m
         '    "list_beep": ' .. c .. ',',
         '    "short_delay": ' .. d .. ',',
         '    "nav_notification": ' .. nav_notification .. ',',
+        '    "aa_cp_notification": ' .. aa_cp_notification .. ',',
         '    "bluetooth_notification": ' .. bluetooth_notification .. ',',
         '    "main_menu_order_custom": ' .. main_menu_custom .. ',',
         '    "audio_order_custom": ' .. custom .. ',',
@@ -190,6 +193,7 @@ do
         short_delay = true,
         statusbar_date = 'off',
         nav_notification = true,
+        aa_cp_notification = true,
         bluetooth_notification = true,
         theme = 'red',
         main_menu_order_custom = false,
@@ -278,6 +282,15 @@ do
     local res = svc.request('set', { key = 'nav_notification', value = false })
     assert(res.settings.nav_notification == false)
     assert(fs.content:match('"nav_notification"%s*:%s*false'))
+end
+
+-- set aa_cp_notification toggles AA/CP connection notification.
+do
+    local fs = fake_files(js('false', 'false', 'true', 'false'))
+    local svc = service(fs)
+    local res = svc.request('set', { key = 'aa_cp_notification', value = false })
+    assert(res.settings.aa_cp_notification == false)
+    assert(fs.content:match('"aa_cp_notification"%s*:%s*false'))
 end
 
 -- set bluetooth_notification toggles bluetooth connection notification.

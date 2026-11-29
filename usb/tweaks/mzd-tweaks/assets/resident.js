@@ -92,6 +92,7 @@
         short_delay: false,
         statusbar_date: 'off',
         nav_notification: true,
+        aa_cp_notification: true,
         bluetooth_notification: true,
         theme: 'red',
         main_menu_order_custom: false,
@@ -1357,6 +1358,16 @@
             !(properties && (properties.hasManeuverIcon || properties.hasManeuverDistance));
     }
 
+    function aaCpNotificationEnabled() {
+        return !global.mzdTweaks || global.mzdTweaks.aa_cp_notification !== false;
+    }
+
+    function isAaCpNotificationSbn(methodName, uiaId, sbnId) {
+        if (methodName !== 'startTimedSbn') { return false; }
+        return (uiaId === 'androidauto' && sbnId === 'AndroidAutoConnected') ||
+            (uiaId === 'carplay' && sbnId === 'CarPlay_ConnectionStatus_Sbn');
+    }
+
     function bluetoothNotificationEnabled() {
         return !global.mzdTweaks || global.mzdTweaks.bluetooth_notification !== false;
     }
@@ -1390,6 +1401,12 @@
                     }
                     if (global.MzdGuiResidents && global.MzdGuiResidents.log) {
                         global.MzdGuiResidents.log('mzd-tweaks', 'Suppressed navigation street SBN (' + methodName + '): ' + uiaId + ' ' + sbnId);
+                    }
+                    return;
+                }
+                if (!aaCpNotificationEnabled() && isAaCpNotificationSbn(methodName, uiaId, sbnId)) {
+                    if (global.MzdGuiResidents && global.MzdGuiResidents.log) {
+                        global.MzdGuiResidents.log('mzd-tweaks', 'Suppressed AA/CP connection SBN (' + methodName + '): ' + uiaId + ' ' + sbnId);
                     }
                     return;
                 }
