@@ -112,6 +112,7 @@ with tempfile.TemporaryDirectory(prefix='cmu-widescreen-') as directory:
     shutil.copytree(ROOT / 'usb/tweaks/restore-originals', usb / 'tweaks/restore-originals')
 
     gui_css_dir = internal / 'jci/gui/common/css'
+    font_base_dir = internal / 'jci/fonts'
     font_dir = internal / 'jci/fonts/CHN'
     gui_css_dir.mkdir(parents=True)
     font_dir.mkdir(parents=True)
@@ -135,6 +136,7 @@ with tempfile.TemporaryDirectory(prefix='cmu-widescreen-') as directory:
     managed = managed.replace('/jci/gui/index.html', bp(target))
     managed = managed.replace('/jci/gui/common/css', bp(gui_css_dir))
     managed = managed.replace('/jci/fonts/CHN', bp(font_dir))
+    managed = managed.replace('/jci/fonts', bp(font_base_dir))
     write(worker / 'managed-paths.tsv', managed)
 
     manifest = (worker / 'manifest.conf').read_text(encoding='utf-8')
@@ -160,6 +162,7 @@ with tempfile.TemporaryDirectory(prefix='cmu-widescreen-') as directory:
     replacements = {
         '/jci/gui/common/css': bp(gui_css_dir),
         '/jci/fonts/CHN': bp(font_dir),
+        '/jci/fonts': bp(font_base_dir),
         '/tmp/mnt/data_persist': bp(persist),
         '/proc/mounts': bp(mounts),
         '/jci/version.ini': bp(version),
@@ -205,6 +208,12 @@ with tempfile.TemporaryDirectory(prefix='cmu-widescreen-') as directory:
     assert '<body class="widescreen"> <!-- MZD Tweaks -->' in patched
     assert (internal / 'jci/gui/index.html.org').read_text(encoding='utf-8') == stock
     assert (gui_css_dir / 'widescreen.css').read_bytes() == (SOURCE / 'assets/widescreen.css').read_bytes()
+    assert (font_base_dir / 'SairaExtraCondensed-Regular.ttf').read_bytes() == (
+        SOURCE / 'assets/fonts/SairaExtraCondensed-Regular.ttf'
+    ).read_bytes()
+    assert (font_base_dir / 'SairaExtraCondensed-Medium.ttf').read_bytes() == (
+        SOURCE / 'assets/fonts/SairaExtraCondensed-Medium.ttf'
+    ).read_bytes()
     assert (font_dir / 'SairaExtraCondensed-Regular.ttf').read_bytes() == (
         SOURCE / 'assets/fonts/SairaExtraCondensed-Regular.ttf'
     ).read_bytes()
@@ -218,6 +227,8 @@ with tempfile.TemporaryDirectory(prefix='cmu-widescreen-') as directory:
     assert target.read_text(encoding='utf-8') == stock
     assert not (internal / 'jci/gui/index.html.org').exists()
     assert not (gui_css_dir / 'widescreen.css').exists()
+    assert not (font_base_dir / 'SairaExtraCondensed-Regular.ttf').exists()
+    assert not (font_base_dir / 'SairaExtraCondensed-Medium.ttf').exists()
     assert not (font_dir / 'SairaExtraCondensed-Regular.ttf').exists()
     assert not (font_dir / 'SairaExtraCondensed-Medium.ttf').exists()
     assert not list(internal.rglob('*.mzd-restore-*'))
@@ -255,6 +266,8 @@ with tempfile.TemporaryDirectory(prefix='cmu-widescreen-') as directory:
     assert call('status', direct=True).stdout.strip() == 'uninstalled'
     assert target.read_text(encoding='utf-8') == stock
     assert not (gui_css_dir / 'widescreen.css').exists()
+    assert not (font_base_dir / 'SairaExtraCondensed-Regular.ttf').exists()
+    assert not (font_base_dir / 'SairaExtraCondensed-Medium.ttf').exists()
     assert not (font_dir / 'SairaExtraCondensed-Regular.ttf').exists()
     assert not (font_dir / 'SairaExtraCondensed-Medium.ttf').exists()
     assert not list(internal.rglob('*.mzd-restore-*'))
@@ -278,6 +291,12 @@ with tempfile.TemporaryDirectory(prefix='cmu-widescreen-') as directory:
     assert call('status', direct=True).stdout.strip() == 'installed'
     assert target.read_text(encoding='utf-8') == patched
     assert (gui_css_dir / 'widescreen.css').read_bytes() == (SOURCE / 'assets/widescreen.css').read_bytes()
+    assert (font_base_dir / 'SairaExtraCondensed-Regular.ttf').read_bytes() == (
+        SOURCE / 'assets/fonts/SairaExtraCondensed-Regular.ttf'
+    ).read_bytes()
+    assert (font_base_dir / 'SairaExtraCondensed-Medium.ttf').read_bytes() == (
+        SOURCE / 'assets/fonts/SairaExtraCondensed-Medium.ttf'
+    ).read_bytes()
     assert (font_dir / 'SairaExtraCondensed-Regular.ttf').read_bytes() == (
         SOURCE / 'assets/fonts/SairaExtraCondensed-Regular.ttf'
     ).read_bytes()
@@ -297,6 +316,8 @@ with tempfile.TemporaryDirectory(prefix='cmu-widescreen-') as directory:
         r = subprocess.run([SHELL, bp(worker / 'reset.sh'), phase], capture_output=True, text=True, env=reset_env)
         assert r.returncode == 0, f'reset.sh {phase} failed: {r.stderr}'
     assert not (gui_css_dir / 'widescreen.css').exists()
+    assert not (font_base_dir / 'SairaExtraCondensed-Regular.ttf').exists()
+    assert not (font_base_dir / 'SairaExtraCondensed-Medium.ttf').exists()
     assert not (font_dir / 'SairaExtraCondensed-Regular.ttf').exists()
     assert not (font_dir / 'SairaExtraCondensed-Medium.ttf').exists()
 

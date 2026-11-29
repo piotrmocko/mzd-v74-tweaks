@@ -11,12 +11,15 @@ mzd_manifest_load "$HERE/manifest.conf" || exit 1
 mzd_validate_firmware "$FIRMWARE" || exit 1
 
 GUI_CSS_DIR=/jci/gui/common/css
-FONT_DIR=/jci/fonts/CHN
+FONT_BASE_DIR=/jci/fonts
+FONT_CHN_DIR="$FONT_BASE_DIR/CHN"
 
 widescreen_reset_pairs() {
     printf '%s\t%s\n' "$GUI_CSS_DIR/widescreen.css" "$HERE/assets/widescreen.css"
-    printf '%s\t%s\n' "$FONT_DIR/SairaExtraCondensed-Regular.ttf" "$HERE/assets/fonts/SairaExtraCondensed-Regular.ttf"
-    printf '%s\t%s\n' "$FONT_DIR/SairaExtraCondensed-Medium.ttf" "$HERE/assets/fonts/SairaExtraCondensed-Medium.ttf"
+    printf '%s\t%s\n' "$FONT_BASE_DIR/SairaExtraCondensed-Regular.ttf" "$HERE/assets/fonts/SairaExtraCondensed-Regular.ttf"
+    printf '%s\t%s\n' "$FONT_BASE_DIR/SairaExtraCondensed-Medium.ttf" "$HERE/assets/fonts/SairaExtraCondensed-Medium.ttf"
+    printf '%s\t%s\n' "$FONT_CHN_DIR/SairaExtraCondensed-Regular.ttf" "$HERE/assets/fonts/SairaExtraCondensed-Regular.ttf"
+    printf '%s\t%s\n' "$FONT_CHN_DIR/SairaExtraCondensed-Medium.ttf" "$HERE/assets/fonts/SairaExtraCondensed-Medium.ttf"
 }
 
 if [ "$phase" != check ]; then

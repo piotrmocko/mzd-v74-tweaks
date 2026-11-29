@@ -61,6 +61,7 @@ with tempfile.TemporaryDirectory(prefix='cmu-widescreen-') as temporary:
         d.mkdir()
 
     css_dir = internal / 'jci/gui/common/css'
+    font_base_dir = internal / 'jci/fonts'
     font_dir = internal / 'jci/fonts/CHN'
     css_dir.mkdir(parents=True)
     font_dir.mkdir(parents=True)
@@ -143,7 +144,7 @@ with tempfile.TemporaryDirectory(prefix='cmu-widescreen-') as temporary:
         text = (
             script.read_text(encoding='utf-8')
             .replace('GUI_CSS_DIR=/jci/gui/common/css', 'GUI_CSS_DIR=' + shlex.quote(bp(css_dir)))
-            .replace('FONT_DIR=/jci/fonts/CHN', 'FONT_DIR=' + shlex.quote(bp(font_dir)))
+            .replace('FONT_BASE_DIR=/jci/fonts', 'FONT_BASE_DIR=' + shlex.quote(bp(font_base_dir)))
         )
         write(script, text)
 
@@ -186,6 +187,8 @@ with tempfile.TemporaryDirectory(prefix='cmu-widescreen-') as temporary:
         return r
 
     css_target = css_dir / 'widescreen.css'
+    font_base_reg_target = font_base_dir / 'SairaExtraCondensed-Regular.ttf'
+    font_base_med_target = font_base_dir / 'SairaExtraCondensed-Medium.ttf'
     font_reg_target = font_dir / 'SairaExtraCondensed-Regular.ttf'
     font_med_target = font_dir / 'SairaExtraCondensed-Medium.ttf'
     css_asset = folder / 'assets/widescreen.css'
@@ -214,6 +217,8 @@ with tempfile.TemporaryDirectory(prefix='cmu-widescreen-') as temporary:
     deep('installed')
     assert index_file.read_text(encoding='utf-8') == mod_index
     assert css_target.read_bytes() == css_asset.read_bytes()
+    assert font_base_reg_target.read_bytes() == font_reg_asset.read_bytes()
+    assert font_base_med_target.read_bytes() == font_med_asset.read_bytes()
     assert font_reg_target.read_bytes() == font_reg_asset.read_bytes()
     assert font_med_target.read_bytes() == font_med_asset.read_bytes()
 
@@ -236,9 +241,17 @@ with tempfile.TemporaryDirectory(prefix='cmu-widescreen-') as temporary:
     sys_dir = base / 'sys_dir'
     sys_dir.mkdir()
     run_reset('finish', 0, {'ACTION': 'run', 'MZD_RESET_DIR': bp(reset_dir), 'MZD_SYSTEM': bp(sys_dir)})
-    assert not css_target.exists() and not font_reg_target.exists() and not font_med_target.exists()
+    assert (
+        not css_target.exists()
+        and not font_base_reg_target.exists()
+        and not font_base_med_target.exists()
+        and not font_reg_target.exists()
+        and not font_med_target.exists()
+    )
     # Restore payload files + test full uninstall.
     css_target.write_bytes(css_asset.read_bytes())
+    font_base_reg_target.write_bytes(font_reg_asset.read_bytes())
+    font_base_med_target.write_bytes(font_med_asset.read_bytes())
     font_reg_target.write_bytes(font_reg_asset.read_bytes())
     font_med_target.write_bytes(font_med_asset.read_bytes())
     deep('installed')
@@ -247,7 +260,13 @@ with tempfile.TemporaryDirectory(prefix='cmu-widescreen-') as temporary:
     call(['action', ID, 'uninstall'])
     deep('uninstalled')
     assert index_file.read_text(encoding='utf-8') == stock_index
-    assert not css_target.exists() and not font_reg_target.exists() and not font_med_target.exists()
+    assert (
+        not css_target.exists()
+        and not font_base_reg_target.exists()
+        and not font_base_med_target.exists()
+        and not font_reg_target.exists()
+        and not font_med_target.exists()
+    )
 
     call(['action', ID, 'uninstall'])
     deep('uninstalled')

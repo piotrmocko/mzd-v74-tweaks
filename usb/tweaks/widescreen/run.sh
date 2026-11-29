@@ -49,12 +49,15 @@ PATCH_FILE="$HERE/assets/gui-index.patch"
 . "$ROOT/lib/shim.sh" || exit 1
 
 GUI_CSS_DIR=/jci/gui/common/css
-FONT_DIR=/jci/fonts/CHN
+FONT_BASE_DIR=/jci/fonts
+FONT_CHN_DIR="$FONT_BASE_DIR/CHN"
 
 widescreen_pairs() {
     printf '%s\t%s\n' "$GUI_CSS_DIR/widescreen.css" "$HERE/assets/widescreen.css"
-    printf '%s\t%s\n' "$FONT_DIR/SairaExtraCondensed-Regular.ttf" "$HERE/assets/fonts/SairaExtraCondensed-Regular.ttf"
-    printf '%s\t%s\n' "$FONT_DIR/SairaExtraCondensed-Medium.ttf" "$HERE/assets/fonts/SairaExtraCondensed-Medium.ttf"
+    printf '%s\t%s\n' "$FONT_BASE_DIR/SairaExtraCondensed-Regular.ttf" "$HERE/assets/fonts/SairaExtraCondensed-Regular.ttf"
+    printf '%s\t%s\n' "$FONT_BASE_DIR/SairaExtraCondensed-Medium.ttf" "$HERE/assets/fonts/SairaExtraCondensed-Medium.ttf"
+    printf '%s\t%s\n' "$FONT_CHN_DIR/SairaExtraCondensed-Regular.ttf" "$HERE/assets/fonts/SairaExtraCondensed-Regular.ttf"
+    printf '%s\t%s\n' "$FONT_CHN_DIR/SairaExtraCondensed-Medium.ttf" "$HERE/assets/fonts/SairaExtraCondensed-Medium.ttf"
 }
 
 widescreen_assets() {
@@ -66,9 +69,10 @@ widescreen_assets() {
 
 widescreen_files_state() (
     widescreen_assets || { printf 'Widescreen assets are missing or unreadable.\n' >&2; exit 1; }
-    present=0; absent=0; unknown=0
+    present=0; absent=0; unknown=0; total=0
     tab=$(printf '\t')
     while IFS="$tab" read -r target asset; do
+        total=$((total + 1))
         mzd_shim_parent_ok "$target" || {
             printf 'Invalid or missing parent directory for: %s\n' "$target" >&2
             unknown=1; continue
@@ -93,9 +97,9 @@ $(widescreen_pairs)
 EOF
     if [ "$unknown" = 1 ]; then
         if [ "$present" -gt 0 ]; then printf 'broken\n'; else printf 'unavailable\n'; fi
-    elif [ "$present" = 3 ]; then
+    elif [ "$present" = "$total" ]; then
         printf 'installed\n'
-    elif [ "$absent" = 3 ]; then
+    elif [ "$absent" = "$total" ]; then
         printf 'uninstalled\n'
     else
         printf 'Widescreen CSS and font files are only partly installed.\n' >&2
@@ -182,7 +186,9 @@ if [ "$ACTION:$index_state" != install:installed ] && [ "$ACTION:$index_state" !
     mzd_system_remount_rw "$gui_mount" || exit 1
     css_mount=$(mzd_shim_mount "$GUI_CSS_DIR") || exit 1
     mzd_system_remount_rw "$css_mount" || exit 1
-    font_mount=$(mzd_shim_mount "$FONT_DIR") || exit 1
+    font_base_mount=$(mzd_shim_mount "$FONT_BASE_DIR") || exit 1
+    mzd_system_remount_rw "$font_base_mount" || exit 1
+    font_mount=$(mzd_shim_mount "$FONT_CHN_DIR") || exit 1
     mzd_system_remount_rw "$font_mount" || exit 1
 
     tab=$(printf '\t')

@@ -1,4 +1,6 @@
 patch	/jci/gui/index.html
 create	/jci/gui/common/css/widescreen.css
+create	/jci/fonts/SairaExtraCondensed-Regular.ttf
+create	/jci/fonts/SairaExtraCondensed-Medium.ttf
 create	/jci/fonts/CHN/SairaExtraCondensed-Regular.ttf
 create	/jci/fonts/CHN/SairaExtraCondensed-Medium.ttf

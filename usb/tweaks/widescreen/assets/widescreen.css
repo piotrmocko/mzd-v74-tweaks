@@ -2,7 +2,7 @@
  * MZD Widescreen Aspect Ratio Compensation (10.25-inch / 12.3-inch displays)
  * Loaded on boot via /jci/gui/index.html (<body class="widescreen">).
  * Opera 12 (Presto) compatible: no CSS custom properties, -o- transform prefixes,
- * fonts loaded from /jci/fonts/CHN/ via OPERA_FONTS.
+ * fonts loaded from /jci/fonts/ and /jci/fonts/CHN/ via OPERA_FONTS.
  */
 
 body,
