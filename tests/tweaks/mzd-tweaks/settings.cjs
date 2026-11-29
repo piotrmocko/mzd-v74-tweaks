@@ -468,6 +468,17 @@ function lastResponse(source) {
   complete(page.ctx, 'set', null, settings(Object.assign({ theme: 'blue' }, custom)));
   assert(/mzd-theme-blue/.test(body.className) && /mzd-main-menu-custom/.test(body.className), 'a theme change still applies and keeps the order class');
   assert(themeCalls > writes, 'and rewrites body.className');
+
+  // Preview service or view can pre-mutate window.mzdTweaks.theme before onConfirmed runs; switching or restoring must still apply.
+  page.win.mzdTweaks.theme = 'green';
+  request(page.ctx, 'set', { key: 'theme', value: 'green' });
+  complete(page.ctx, 'set', null, settings(Object.assign({ theme: 'green' }, custom)));
+  assert(/mzd-theme-green/.test(body.className), 'switching theme applies even when window.mzdTweaks.theme was pre-mutated');
+
+  page.win.mzdTweaks.theme = 'red';
+  request(page.ctx, 'set', { key: 'theme', value: 'red' });
+  complete(page.ctx, 'set', null, settings(Object.assign({ theme: 'red' }, custom)));
+  assert(!/mzd-theme-/.test(body.className), 'restoring stock theme applies even when window.mzdTweaks.theme was pre-mutated');
 }
 
 {
@@ -2948,6 +2959,59 @@ function viewPage(options) {
   page.win.mzdTweaks.theme = 'purple';
   bootScript.onload();
   assert.equal(body.className.includes('mzd-coin-images-ready'), true, 'mzd-coin-images-ready is immediately present once cached');
+}
+
+{
+  // settings-view.css is lazy-loaded when entering the custom tweak menu or when onRequest runs with an active view.
+  const byId = {};
+  const mockHead = {
+    appendChild(el) { if (el.id) byId[el.id] = el; el.parentNode = mockHead; return el; },
+    removeChild(el) { if (el.id) delete byId[el.id]; el.parentNode = null; return el; }
+  };
+  const doc = {
+    head: mockHead,
+    documentElement: mockHead,
+    body: { className: '' },
+    createElement(tag) { return { tagName: tag, setAttribute(k, v) { this[k] = v; }, getAttribute(k) { return this[k]; } }; },
+    getElementById(id) { return byId[id] || null; },
+    getElementsByClassName() { return []; }
+  };
+  function List2Ctrl() {
+    this.parentDiv = { className: 'mzd-custom-menu' };
+    this.items = [];
+  }
+  List2Ctrl.prototype.updateItems = function () {};
+  const win = {
+    setInterval: () => 1, clearInterval() {}, setTimeout: () => 1, clearTimeout() {}, addEventListener() {},
+    document: doc,
+    List2Ctrl,
+    MzdGuiResidents: { register(id, factory) { win.factory = factory; }, log() {} }
+  };
+  let hostOptions = null;
+  let activeView = null;
+  vm.runInNewContext(settingsHostSource, { window: win });
+  const origCreate = win.MzdSettingsHost.create;
+  win.MzdSettingsHost.create = (c, opts) => { hostOptions = opts; return origCreate(c, opts); };
+  vm.runInNewContext(residentSource, { window: win, document: doc });
+  win.factory({
+    view: () => activeView,
+    onMessage() {}, onViewClose() {}, onDispose() {}, loadLanguage() {},
+    onServiceReady() {}, createNativeMenu() { return { close() {}, check() {}, owns: () => false }; },
+    log() {}, notify() {}, service: { request() {} }
+  });
+
+  assert.notEqual(doc.getElementById('mzd-tweaks-base-css'), null, 'mzd-tweaks.css is always loaded at boot');
+  assert.equal(doc.getElementById('mzd-tweaks-settings-view-css'), null, 'settings-view.css is not loaded at boot');
+
+  new List2Ctrl().updateItems();
+  assert.notEqual(doc.getElementById('mzd-tweaks-settings-view-css'), null, 'settings-view.css is lazy-loaded when entering .mzd-custom-menu');
+
+  delete byId['mzd-tweaks-settings-view-css'];
+  hostOptions.onRequest();
+  assert.equal(doc.getElementById('mzd-tweaks-settings-view-css'), null, 'onRequest does not load settings-view.css without an active view');
+  activeView = {};
+  hostOptions.onRequest();
+  assert.notEqual(doc.getElementById('mzd-tweaks-settings-view-css'), null, 'onRequest loads settings-view.css when context.view() is active');
 }
 
 console.log('MZD_TWEAKS_SETTINGS_PASSED: boot globals, runtime status-bar formats and AA/CarPlay fallback, date modes and sub-page, month names and orders, weekday translations without Intl, no unconfirmed state, failed save restored, audio order subpage with deferred save, resort confirmation.');

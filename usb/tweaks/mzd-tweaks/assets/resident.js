@@ -334,7 +334,13 @@
     var GLOW_CLASSES = ['mzd-coins-glow', 'mzd-no-coins-glow'];
     var LAYOUT_CLASSES = ['mzd-layout-flat'];
     var SIZE_CLASSES = ['mzd-coins-80', 'mzd-coins-60'];
+    var lastAppliedThemeState = null;
     var themeDomListenerAttached = false;
+
+    function themeState() {
+        var t = global.mzdTweaks || {};
+        return [t.theme, t.main_menu_coins_glow, t.main_menu_coins_size, t.main_menu_coins_layout].join('|');
+    }
     var COIN_BASE_IMAGE_URLS = [
         '/data/integration/mzd-gui-modules/mzd-tweaks/assets/images/coins/HomeApps_Focus_base.png',
         '/data/integration/mzd-gui-modules/mzd-tweaks/assets/images/coins/HomeAudio_Focus_base.png',
@@ -423,6 +429,9 @@
 
     function ensureBaseStylesheet() {
         loadStylesheet('mzd-tweaks-base-css', '/data/integration/mzd-gui-modules/mzd-tweaks/assets/css/mzd-tweaks.css');
+    }
+
+    function ensureSettingsViewStylesheet() {
         loadStylesheet('mzd-tweaks-settings-view-css', '/data/integration/mzd-gui-modules/mzd-tweaks/assets/css/settings-view.css');
     }
 
@@ -533,6 +542,7 @@
                 restoreMainMenuFocusState(liveCtrl, focusState);
             }
         }
+        lastAppliedThemeState = themeState();
     }
 
     applyTheme(global.mzdTweaks.theme);
@@ -1232,6 +1242,9 @@
             proto.updateItems = function () {
                 var res = origUpdateItems.apply(this, arguments);
                 try {
+                    if (isCustomTweakMenu(this)) {
+                        ensureSettingsViewStylesheet();
+                    }
                     if (this.items) {
                         for (var k = 0; k < this.items.length; k++) {
                             var it = this.items[k];
@@ -1540,10 +1553,6 @@
         }
         // What each runtime hook reads, as strings, so applyGlobals can tell what a confirmation
         // really changed. The service confirms the full settings on every read and save.
-        function themeState() {
-            var t = global.mzdTweaks || {};
-            return [t.theme, t.main_menu_coins_glow, t.main_menu_coins_size, t.main_menu_coins_layout].join('|');
-        }
         function menuOrderState() {
             var t = global.mzdTweaks || {}, o = t.main_menu_order || {}, parts = [t.main_menu_order_custom === true], i;
             for (i = 0; i < MAIN_MENU_ITEMS.length; i++) { parts.push(o[MAIN_MENU_ITEMS[i].key]); }
@@ -1563,7 +1572,6 @@
             if (!global.mzdTweaks.audio_order) { global.mzdTweaks.audio_order = {}; }
             if (!global.mzdTweaks.main_menu_order) { global.mzdTweaks.main_menu_order = {}; }
             before = {
-                theme: themeState(),
                 menuOrder: menuOrderState(),
                 audioOrder: audioOrderState()
             };
@@ -1593,7 +1601,7 @@
                 }
             }
             backfillDefaults(global.mzdTweaks);
-            if (before.theme !== themeState()) {
+            if (lastAppliedThemeState !== themeState()) {
                 applyTheme(global.mzdTweaks.theme);
             }
             if (before.menuOrder !== menuOrderState()) {
@@ -1618,6 +1626,11 @@
         global.MzdSettingsHost.create(context, {
             prefix: 'mzd-tweaks',
             syncOnStart: true,
+            onRequest: function () {
+                if (typeof context.view === 'function' && context.view()) {
+                    ensureSettingsViewStylesheet();
+                }
+            },
             onConfirmed: applyGlobals
         });
     });
