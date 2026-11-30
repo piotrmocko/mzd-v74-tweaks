@@ -1,6 +1,4 @@
 /* Reference existing CMU fonts/images; no OEM assets are bundled. */
-@font-face { font-family: Tipperary; src: url("/jci/fonts/Tipperary.ttf"); }
-@font-face { font-family: Tipperary; src: url("/jci/fonts/TipperarySemibold.ttf"); font-weight: bold; }
 * { box-sizing: border-box; }
 html, body { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden; background: #08090b; color: #ffffff; font-family: Tipperary, Arial, sans-serif; }
 #stage { width: 800px; height: 416px; position: absolute; overflow: hidden; background: #000 url("/jci/gui/common/images/background.png") no-repeat 0 0; transform-origin: 0 0; -o-transform-origin: 0 0; }
@@ -29,19 +27,3 @@ h2 { font-size: 32px; letter-spacing: -1px; margin: 12px 0; }#dialog-text { colo
 #menu .menu-entry { display: block; width: 100%; height: 40px; line-height: 38px; margin-top: 8px; border: 1px solid #54565c; background: transparent; color: #ffffff; font-family: Tipperary, Arial, sans-serif; font-size: 16px; text-align: left; padding: 0 15px; cursor: pointer; }
 #menu .menu-entry.selected { background: #300800 url("/jci/gui/common/controls/List2/images/ListFocus.png") no-repeat center; background-size: 100% 100%; color: #ffffff; border-color: #ff2801; font-weight: normal; }
 #menu .menu-entry.disabled { color: #797b81; background: transparent; cursor: default; }.menu-hint { font-size: 8px; color: #c8c8c8; margin-top: 21px; letter-spacing: .4px; }
-
-/* Do not space connected scripts; retain the spatial game layout in RTL locales. */
-html[lang^="ar"] [data-i18n], html[lang^="he"] [data-i18n], html[lang^="th"] [data-i18n] { letter-spacing: normal; }
-
-@font-face { font-family: MzdJapanese; src: url("/jci/fonts/HeiseiKakuGothW5_213_C.ttf"); }
-@font-face { font-family: MzdChinese; src: url("/jci/fonts/MYingHei_18030-H_C.ttf"); }
-@font-face { font-family: MzdTraditional; src: url("/jci/fonts/MYingHei_B5HK-H_C.ttf"); }
-@font-face { font-family: MzdArabic; src: url("/jci/fonts/AkhbarOTS.ttf"); }
-@font-face { font-family: MzdHebrew; src: url("/jci/fonts/HebrewOTS.ttf"); }
-@font-face { font-family: MzdThai; src: url("/jci/fonts/ThaiAltOTS.ttf"); }
-html[lang^="ja"] body, html[lang^="ja"] #menu .menu-entry, html[lang^="ja"] .key { font-family: MzdJapanese, Tipperary, sans-serif; letter-spacing: normal; }
-html[lang^="zh-CN"] body, html[lang^="zh-CN"] #menu .menu-entry, html[lang^="zh-CN"] .key { font-family: MzdChinese, Tipperary, sans-serif; letter-spacing: normal; }
-html[lang^="zh-TW"] body, html[lang^="zh-TW"] #menu .menu-entry, html[lang^="zh-TW"] .key, html[lang^="cn"] body, html[lang^="cn"] #menu .menu-entry, html[lang^="cn"] .key, html[lang^="mn"] body, html[lang^="mn"] #menu .menu-entry, html[lang^="mn"] .key { font-family: MzdTraditional, Tipperary, sans-serif; letter-spacing: normal; }
-html[lang^="ar"] body, html[lang^="ar"] #menu .menu-entry, html[lang^="ar"] .key { font-family: MzdArabic, Tipperary, sans-serif; letter-spacing: normal; }
-html[lang^="he"] body, html[lang^="he"] #menu .menu-entry, html[lang^="he"] .key { font-family: MzdHebrew, Tipperary, sans-serif; letter-spacing: normal; }
-html[lang^="th"] body, html[lang^="th"] #menu .menu-entry, html[lang^="th"] .key { font-family: MzdThai, Tipperary, sans-serif; letter-spacing: normal; }

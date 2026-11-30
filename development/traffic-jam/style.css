@@ -1,4 +1,3 @@
-@font-face { font-family: Tipperary; src: url('/jci/fonts/Tipperary.ttf'); }
 * { box-sizing: border-box; }
 html,body { width:100%;height:100%;padding:0;margin:0;overflow:hidden;background:#08090b;color:#fff;font-family:Tipperary,Arial,sans-serif; }
 #stage { position:absolute;width:800px;height:416px;overflow:hidden;background:#08090b url('/jci/gui/common/images/background.png') no-repeat;transform-origin:0 0;-o-transform-origin:0 0; }
