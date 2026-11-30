@@ -83,7 +83,7 @@ button:disabled {
     position: absolute;
     top: 12px;
     height: 43px;
-    font-size: 17px
+    font-size: 22px
 }
 
 #refresh {
@@ -115,7 +115,7 @@ button:disabled {
     border: 0;
     border-bottom: 3px solid #42444a;
     background: #1b1c21;
-    font-size: 19px
+    font-size: 22px
 }
 
 .tab.selected {
@@ -169,7 +169,7 @@ button:disabled {
     left: 43px;
     right: 215px;
     top: 11px;
-    font-size: 20px;
+    font-size: 22px;
     line-height: 25px;
     white-space: nowrap;
     overflow: hidden;
@@ -185,7 +185,7 @@ button:disabled {
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
-    font-size: 14px;
+    font-size: 18px;
     line-height: 19px;
     color: #b8b9c0
 }
@@ -234,14 +234,14 @@ button:disabled {
     height: 39px;
     border-top: 1px solid #393b42;
     background: #131418;
-    font-size: 12px
+    font-size: 16px
 }
 
 #footer-status {
     position: absolute;
     left: 24px;
     right: 330px;
-    top: 12px;
+    top: 8px;
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis
@@ -335,8 +335,8 @@ button:disabled {
     box-sizing: border-box;
     width: 50%;
     padding-right: 10px;
-    font-size: 14px;
-    line-height: 20px;
+    font-size: 16px;
+    line-height: 22px;
     margin-bottom: 2px;
     word-wrap: break-word
 }
@@ -370,9 +370,9 @@ button:disabled {
 }
 
 #dialog-actions button {
-    width: 180px;
+    width: 200px;
     height: 46px;
-    font-size: 20px
+    font-size: 26px
 }
 
 #back {
@@ -388,7 +388,7 @@ button:disabled {
 #uninstall-action,
 #update-action {
     float: left;
-    margin-left: 66px
+    margin-left: 36px
 }
 
 .primary {
@@ -428,13 +428,13 @@ button:disabled {
     overflow: auto;
     text-align: center;
     font-size: 12px;
-    line-height: 15px;
+    line-height: 16px;
     color: #bcbec5
 }
 
 #system-info span {
     display: inline-block;
-    margin: 0 6px;
+    margin: 3px 6px;
     white-space: nowrap
 }
 
@@ -570,15 +570,17 @@ button:disabled {
 }
 
 #dialog-settings {
-    margin: 4px 0 16px;
+    margin: 8px 0;
     padding-top: 0
 }
 
 .settings-heading {
-    font-size: 13px;
+    font-size: 16px;
+    line-height: 22px;
     letter-spacing: 1px;
     color: #b8bac2;
-    margin-bottom: 7px
+    margin-bottom: 7px;
+    margin-left: 8px
 }
 
 .setting-row {
@@ -595,8 +597,8 @@ button:disabled {
 }
 
 .setting-help {
-    font-size: 12px;
-    line-height: 17px;
+    font-size: 16px;
+    line-height: 22px;
     color: #b8bac2
 }
 
@@ -636,9 +638,9 @@ button:disabled {
 #installer-version {
     position: absolute;
     right: 24px;
-    top: 12px;
+    top: 8px;
     color: #9699a2;
-    font-size: 12px;
+    font-size: 16px;
     white-space: pre
 }
 
@@ -652,7 +654,7 @@ button:disabled {
     display: block;
     box-sizing: border-box;
     width: 100%;
-    margin: 0 0 4px;
+    margin: 0 0 8px;
     padding: 6px 8px;
     text-align: left;
     border: 0;
@@ -666,11 +668,11 @@ button:disabled {
 .section-list .dialog-section:before {
     content: attr(data-heading);
     display: block;
-    font-size: 12px;
-    line-height: 17px;
+    font-size: 16px;
+    line-height: 22px;
     letter-spacing: 1px;
     color: #b8bac2;
-    margin-bottom: 3px
+    margin-bottom: 8px
 }
 
 .section-list .dialog-section:focus {
@@ -754,7 +756,7 @@ button:disabled {
 }
 
 #dialog-heading.detail-heading {
-    font-size: 21px;
+    font-size: 26px;
     line-height: 25px;
     white-space: normal;
     max-height: 50px
