@@ -1241,3 +1241,109 @@ test("createNativeMenu full features", async (t) => {
     assert.deepEqual(mmuiEvents, [{ app: "common", event: "Global.IntentHome" }]);
   });
 });
+
+test("createNativeMenu attach uses widescreen body class for root and container dimensions", () => {
+  // The attach() function reads document.body.className at the moment render() is called and
+  // adjusts both the root wrapper and the inner List2 container: widescreen shifts left by 25 px
+  // and gains 25 px of width to fill the gap left by the narrower side chrome.
+  for (const [className, expectedLeft, expectedWidth] of [
+    ["", "60px", "740px"],
+    ["not-widescreen", "60px", "740px"],
+    ["widescreen", "35px", "765px"],
+    ["other widescreen layout", "35px", "765px"]
+  ]) {
+    let control = null;
+    const customFw = {
+      instantiateControl(app, container, type, config) {
+        control = {
+          container,
+          dataList: config.dataList,
+          handleControllerEvent() {},
+          getContextCapture() { return {}; },
+          setDataListAndUpdateItems(dl) { this.dataList = dl; },
+          setLoading() {}
+        };
+        return control;
+      },
+      destroyControl() {}
+    };
+
+    const { api, document } = page(customFw);
+    document.body.className = className;
+
+    const parent = createNode("div");
+    const frame = createNode("iframe");
+    frame.contentWindow = { messages: [], postMessage(msg) { this.messages.push(msg); } };
+    parent.appendChild(frame);
+
+    const menu = api.createNativeMenu({ prefix: "ws-test" });
+    menu.render(frame, "tok-ws", { title: "WS", page: "p1", rows: [{ label: "Row" }] });
+
+    // root = frame.parentNode = parent; its cssText carries the left and width
+    assert(
+      parent.style.cssText.includes("left:" + expectedLeft),
+      `root left should be ${expectedLeft} for className "${className}", got cssText: ${parent.style.cssText}`
+    );
+    assert(
+      parent.style.cssText.includes("width:" + expectedWidth),
+      `root width should be ${expectedWidth} for className "${className}", got cssText: ${parent.style.cssText}`
+    );
+
+    // container is the inner List2 div; its cssText also carries the matching width
+    assert(control, `control instantiated for className "${className}"`);
+    const container = control.container;
+    assert(
+      container.style.cssText.includes("width:" + expectedWidth),
+      `container width should be ${expectedWidth} for className "${className}", got cssText: ${container.style.cssText}`
+    );
+
+    menu.close();
+  }
+});
+
+test("createNativeMenu attach re-reads widescreen class on each open", () => {
+  // The widescreen flag is sampled at attach time, not cached on the page, so toggling
+  // the body class between two render() calls must produce different layouts.
+  let control = null;
+  const customFw = {
+    instantiateControl(app, container, type, config) {
+      control = {
+        container,
+        dataList: config.dataList,
+        handleControllerEvent() {},
+        getContextCapture() { return {}; },
+        setDataListAndUpdateItems(dl) { this.dataList = dl; },
+        setLoading() {}
+      };
+      return control;
+    },
+    destroyControl() {}
+  };
+
+  const { api, document } = page(customFw);
+
+  function makeFrame() {
+    const parent = createNode("div");
+    const frame = createNode("iframe");
+    frame.contentWindow = { messages: [], postMessage() {} };
+    parent.appendChild(frame);
+    return { parent, frame };
+  }
+
+  // First open: standard layout
+  document.body.className = "";
+  const { parent: root1, frame: frame1 } = makeFrame();
+  const menu = api.createNativeMenu({ prefix: "ws-toggle" });
+  menu.render(frame1, "tok-a", { title: "A", page: "p", rows: [{ label: "R" }] });
+  assert(root1.style.cssText.includes("left:60px"), "first open: standard left");
+  assert(root1.style.cssText.includes("width:740px"), "first open: standard width");
+  menu.close();
+
+  // Second open: widescreen layout (class changed between renders)
+  document.body.className = "widescreen";
+  const { parent: root2, frame: frame2 } = makeFrame();
+  menu.render(frame2, "tok-b", { title: "B", page: "p", rows: [{ label: "R" }] });
+  assert(root2.style.cssText.includes("left:35px"), "second open: widescreen left");
+  assert(root2.style.cssText.includes("width:765px"), "second open: widescreen width");
+  menu.close();
+});

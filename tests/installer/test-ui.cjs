@@ -3541,6 +3541,6 @@ test("SSH_CONDITIONAL_KEY_MANIFEST", () => {
 
 test("installer stylesheet prefers widescreen font when available", () => {
   const css = fs.readFileSync(path.join(ROOT, "ui/style.css"), "utf8");
-  const matches = css.match(/"Saira ExtraCondensed","Tipperary",Arial,sans-serif/g) || [];
+  const matches = css.match(/"Saira ExtraCondensed",\s*"Tipperary",\s*Arial,\s*sans-serif/g) || [];
   assert.equal(matches.length, 3);
 });

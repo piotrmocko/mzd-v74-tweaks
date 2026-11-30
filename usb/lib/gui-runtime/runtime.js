@@ -101,7 +101,7 @@
         else { launch(item); }
     }
     function submenu(message) {
-        var session = active, root = session.root, n, item, items = [], control;
+        var session = active, root = session.root, n, item, items = [], control, isWidescreen;
         window.clearTimeout(session.timeout); window.clearTimeout(session.selectionTimer);
         if (session.languageCleanup) { session.languageCleanup(); session.languageCleanup = null; }
         disposeMenu(session);
@@ -110,7 +110,11 @@
         session.module = null;
         session.frame = null; session.list = []; session.keys = {}; root.innerHTML = '';
         root.className = 'TemplateWithStatusLeft List2Tmplt';
-        root.style.left = '60px'; root.style.top = '64px'; root.style.width = '740px'; root.style.height = '416px';
+        isWidescreen = Boolean(document.body && /(?:^|\s)widescreen(?:\s|$)/.test(document.body.className || ''));
+        root.style.left = isWidescreen ? '35px' : '60px';
+        root.style.top = '64px';
+        root.style.width = isWidescreen ? '765px' : '740px';
+        root.style.height = '416px';
         root.style.zIndex = '7'; root.style.background = 'transparent'; root.style.overflow = 'visible';
         if (fw.common && typeof fw.common.setSbName === 'function') {
             session.sbChanged = true; var title = session.parent.substring(session.parent.lastIndexOf('/')+1);

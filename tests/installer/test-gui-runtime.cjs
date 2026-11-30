@@ -1102,3 +1102,20 @@ test("toast notifications: routes to MzdGuiResidents when present, falls back to
     assert(style.textContent.includes("font-size: 26px !important"));
   }
 });
+
+test("submenu adjusts root left offset and width when body has widescreen class", () => {
+  for (const [className, expectedLeft, expectedWidth] of [
+    ["", "60px", "740px"],
+    ["not-widescreen", "60px", "740px"],
+    ["widescreen", "35px", "765px"],
+    ["other widescreen layout", "35px", "765px"]
+  ]) {
+    const h = harness();
+    h.doc.body.className = className;
+    h.open("games");
+    const root = h.doc.body.children[0];
+    assert(root, `submenu root created for className "${className}"`);
+    assert.equal(root.style.left, expectedLeft, `left for className "${className}"`);
+    assert.equal(root.style.width, expectedWidth, `width for className "${className}"`);
+  }
+});

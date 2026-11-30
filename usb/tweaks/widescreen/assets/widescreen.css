@@ -52,6 +52,37 @@ body.widescreen .MainMenuCtrl .MainMenuCtrlSetHighlight {
 }
 
 /*
+ * Eco Status i-ELOOP and i-Stop (0.67 horizontal compensation).
+ */
+body.widescreen .EcoStatusCtrl_iEloop_Container > div:not(.EcoStatusCtrl_WithCylinder_SinceReset),
+body.widescreen .EcoStatusCtrl_SwitchView,
+body.widescreen .EcoStatusCtrl_iStop_Title,
+body.widescreen .EcoStatusCtrl_iStop_Status_Engine_Glow,
+body.widescreen .EcoStatusCtrl_iStop_Status_Engine,
+body.widescreen .EcoStatusCtrl_iStop_Status_Battery_Glow,
+body.widescreen .EcoStatusCtrl_iStop_Status_Battery,
+body.widescreen .EcoStatusCtrl_iStop_Status_AC_Glow,
+body.widescreen .EcoStatusCtrl_iStop_Status_AC,
+body.widescreen .CO2Consumption .switchElementBtn,
+body.widescreen .FuelConsumptionCtrlSwitchView {
+    -o-transform: scaleX(0.67);
+    transform: scaleX(0.67);
+    -o-transform-origin: center center;
+    transform-origin: center center;
+}
+
+/*
+ * Vehicle Maintenance (0.67 horizontal compensation).
+ */
+body.widescreen .FuelConsumptionCtrlSwitchView,
+body.widescreen .List2CtrlCustomBackground {
+    -o-transform: scaleX(0.67);
+    transform: scaleX(0.67);
+    -o-transform-origin: right center;
+    transform-origin: right center;
+}
+
+/*
  * Move unfocused outer coins (1 and 5) inward in the default-sized elliptical
  * layout so their scaleX(0.67) inner icons do not clip at the screen edges.
  */
@@ -69,7 +100,7 @@ body.widescreen:not(.mzd-layout-flat):not(.mzd-coins-80):not(.mzd-coins-60):not(
 
 /*
  * Small standalone UI icons (0.63 horizontal compensation):
- * bottom buttons (UMP), header/status bar, and SBN notifications.
+ * bottom buttons (UMP), header/status bar, SBN notifications, dialpad, keyboard.
  */
 body.widescreen .Ump3CtrlButtonIcon,
 body.widescreen .StatusBarCtrlHomeBtn,
@@ -84,13 +115,62 @@ body.widescreen .SbnCtrl_Style05_Image1,
 body.widescreen .SbnCtrl_Style07_Image1,
 body.widescreen .SbnCtrlInlineGraphic,
 body.widescreen .InCall2ContactImageFrame,
+body.widescreen .Messaging2CtrlSenderIcon,
 body.widescreen .NowPlaying4CtrlArtworkImageDiv,
-body.widescreen .List2Ctrl .ListItem.style01 .image1,
-body.widescreen .List2CtrlTitle.style05 .image1 {
+body.widescreen .List2Ctrl .ListItem .image1,
+body.widescreen .List2Ctrl .ListItem .image2,
+body.widescreen .List2Ctrl .ListItem .image3,
+body.widescreen .List2Ctrl .ListItem.styleStep .plus,
+body.widescreen .List2Ctrl .ListItem.styleStep .minus,
+body.widescreen .List2Ctrl .ListItem.hasCaret .caret,
+body.widescreen .List2Ctrl .ListItem .List2CtrlSliderCtrlHandle,
+body.widescreen .List2Ctrl .ListItem .List2CtrlSliderCtrlFocusedHandle,
+body.widescreen .List2CtrlTitle .image1,
+body.widescreen .DialPad2Ctrl .btn.clear img,
+body.widescreen .ButtonCtrlIcon {
     -o-transform: scaleX(0.63);
     transform: scaleX(0.63);
     -o-transform-origin: center center;
     transform-origin: center center;
+}
+/*
+ * Dialpad and keyboard buttons (0.63 horizontal compensation).
+ */
+body.widescreen .DialPad2Ctrl .btn.callBtn,
+body.widescreen .KeyboardCtrl .KeyboardCtrlDeleteBtn_En {
+    background-size: 31.5px 50px, auto !important
+}
+body.widescreen .KeyboardCtrl #btnShift {
+    background-size: 28px 39px, auto !important
+}
+body.widescreen .KeyboardCtrl #btnGlobe {
+    background-size: 21.5px 34px, auto !important
+}
+body.widescreen .KeyboardCtrl #btnCancel,
+body.widescreen .KeyboardCtrl #btnOK {
+    background-size: 27px 42px, auto !important
+}
+
+/*
+ * Left back button, right chrome arc, and List2 scrollbar (0.67 horizontal
+ * compensation anchored to their respective screen edges).
+ */
+body.widescreen .LeftBtnCtrlBackBtn {
+    -o-transform: scaleX(0.67);
+    transform: scaleX(0.67);
+    -o-transform-origin: left center;
+    transform-origin: left center;
+}
+
+body.widescreen .TemplateWithStatusLeft {
+    left: 35px;
+    width: 765px;
+}
+
+body.widescreen .List2Ctrl,
+body.widescreen .List2CtrlMask,
+body.widescreen .List2CtrlActiveArea {
+    width: 757px;
 }
 
 /*

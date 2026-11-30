@@ -351,15 +351,18 @@
             }
         }
         function attach(frame, token) {
-            var fw = global.framework, root = frame.parentNode, container, originalSend, style;
+            var fw = global.framework, root = frame.parentNode, container, originalSend, style, isWidescreen, containerLeft, containerWidth;
             if (owns(frame, token)) { return; }
             close(false);
             if (!fw || typeof fw.instantiateControl !== 'function' || typeof fw.destroyControl !== 'function') {
                 throw new Error('Mazda list factory unavailable.');
             }
+            isWidescreen = Boolean(document.body && /(?:^|\s)widescreen(?:\s|$)/.test(document.body.className || ''));
+            containerLeft = isWidescreen ? '35px' : '60px';
+            containerWidth = isWidescreen ? '765px' : '740px';
             container = document.createElement('div');
             container.className = 'TemplateWithStatusLeft List2Tmplt mzd-custom-menu';
-            container.style.cssText = 'position:absolute;left:0;top:0;width:740px;height:416px;';
+            container.style.cssText = 'position:absolute;left:0;top:0;width:' + containerWidth + ';height:416px;';
             session = {
                 frame: frame,
                 source: frame.contentWindow,
@@ -376,7 +379,7 @@
                 originalSend: fw.sendEventToMmui
             };
             frame.style.display = 'none';
-            root.style.cssText = 'position:absolute;left:60px;top:64px;width:740px;height:416px;z-index:7;background:transparent;overflow:visible;';
+            root.style.cssText = 'position:absolute;left:' + containerLeft + ';top:64px;width:' + containerWidth + ';height:416px;z-index:7;background:transparent;overflow:visible;';
             root.className = '';
             root.appendChild(container);
             var baseStyle = document.createElement('style');
