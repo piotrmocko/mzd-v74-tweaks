@@ -64,6 +64,8 @@ body.widescreen .EcoStatusCtrl_iStop_Status_Battery,
 body.widescreen .EcoStatusCtrl_iStop_Status_AC_Glow,
 body.widescreen .EcoStatusCtrl_iStop_Status_AC,
 body.widescreen .CO2Consumption .switchElementBtn,
+body.widescreen .EcoEffectCtrl .switchElementBtn,
+body.widescreen .EcoEffectCtrl .switchElementBtnHit,
 body.widescreen .FuelConsumptionCtrlSwitchView {
     -o-transform: scaleX(0.67);
     transform: scaleX(0.67);
@@ -116,7 +118,14 @@ body.widescreen .SbnCtrl_Style07_Image1,
 body.widescreen .SbnCtrlInlineGraphic,
 body.widescreen .InCall2ContactImageFrame,
 body.widescreen .Messaging2CtrlSenderIcon,
+body.widescreen .Messaging2CtrlAttachmentIcon,
+body.widescreen .NowPlaying4CtrlTitleIconImage,
 body.widescreen .NowPlaying4CtrlArtworkImageDiv,
+body.widescreen .NowPlaying4CtrlAudioTitleIconFrame,
+body.widescreen .NowPlaying4CtrlDetailLine1IconFrame,
+body.widescreen .NowPlaying4CtrlDetailLine2IconFrame,
+body.widescreen .UmpScrubberHandleStyle01,
+body.widescreen .UmpScrubberFocusedFillStyle01,
 body.widescreen .List2Ctrl .ListItem .image1,
 body.widescreen .List2Ctrl .ListItem .image2,
 body.widescreen .List2Ctrl .ListItem .image3,
@@ -125,9 +134,34 @@ body.widescreen .List2Ctrl .ListItem.styleStep .minus,
 body.widescreen .List2Ctrl .ListItem.hasCaret .caret,
 body.widescreen .List2Ctrl .ListItem .List2CtrlSliderCtrlHandle,
 body.widescreen .List2Ctrl .ListItem .List2CtrlSliderCtrlFocusedHandle,
+body.widescreen .carplayList2Ctrl .ListItem .image1,
+body.widescreen .carplayList2Ctrl .ListItem.hasCaret .caret,
 body.widescreen .List2CtrlTitle .image1,
 body.widescreen .DialPad2Ctrl .btn.clear img,
-body.widescreen .ButtonCtrlIcon {
+body.widescreen .ButtonCtrlIcon,
+body.widescreen .ScreenSettings2CtrlAdjustBtn_En,
+body.widescreen .ScreenSettings2CtrlAdjustBtn_Ds,
+body.widescreen .ScreenSettings2Ctrl_Bottom_AdjustBtn_En,
+body.widescreen .ScreenSettings2Ctrl_Bottom_AdjustBtn_Ds,
+body.widescreen .ScreenSettings2Ctrl_Bottom_RHD_AdjustBtn_En,
+body.widescreen .ScreenSettings2Ctrl_Bottom_RHD_AdjustBtn_Ds,
+body.widescreen .ScreenSettings2Ctrl_Bottom_LHD_AdjustBtn_En,
+body.widescreen .ScreenSettings2Ctrl_Bottom_LHD_AdjustBtn_Ds,
+body.widescreen .ScreenSettings2CtrlRHDCVCBtn_En,
+body.widescreen .ScreenSettings2CtrlRHDCVCBtn_Ds,
+body.widescreen .ScreenSettings2CtrlLHDCVCBtn_En,
+body.widescreen .ScreenSettings2CtrlLHDCVCBtn_Ds,
+body.widescreen .ScreenSettings2CtrlSecondaryOpenBtn_En,
+body.widescreen .ScreenSettings2CtrlSecondaryOpenBtn_Ds,
+body.widescreen .ScreenSettings2CtrlSecondaryCloseBtn_En,
+body.widescreen .ScreenSettings2CtrlSecondaryCloseBtn_Ds,
+body.widescreen .ScreenSettings2CtrlCloseBtn_En,
+body.widescreen .ScreenSettings2Ctrl_Bottom_CloseBtn_En,
+body.widescreen .ScreenSettings2Ctrl_Bottom_RHD_CloseBtn_En,
+body.widescreen .ScreenSettings2CtrlSliderContainer .ScreenSettings2CtrlSliderHandle,
+body.widescreen .ScreenSettings2CtrlSliderContainer .ScreenSettings2CtrlSliderHandle_Focused,
+body.widescreen .ScreenSettings2CtrlSliderContainer .ScreenSettings2CtrlSliderHandle_Ds,
+body.widescreen .ClockSettings2CtrlColonSeparatorFrame {
     -o-transform: scaleX(0.63);
     transform: scaleX(0.63);
     -o-transform-origin: center center;
@@ -184,6 +218,18 @@ body.widescreen .StatusBarCtrlRemoteUIBtn_En {
 
 body.widescreen .StatusBarCtrlIconContainer {
     margin-right: 90px !important;
+}
+
+/*
+ * Keep adjacent 360-view (CVC) and gear (Adjust) buttons 2px apart after scaleX(0.63).
+ */
+body.widescreen .ScreenSettings2Ctrl_Bottom_LHD_AdjustBtn_En,
+body.widescreen .ScreenSettings2Ctrl_Bottom_LHD_AdjustBtn_Ds {
+    left: 54px !important;
+}
+body.widescreen .ScreenSettings2CtrlRHDCVCBtn_En,
+body.widescreen .ScreenSettings2CtrlRHDCVCBtn_Ds {
+    left: 666px !important;
 }
 
 body.widescreen .InCall2ContactName,
