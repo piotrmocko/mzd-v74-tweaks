@@ -935,15 +935,25 @@ cat << 'FOOTER_END' >> "$PREVIEW_HTML"
         nativeMenu.style.display = 'block';
 
         (menu.rows || []).forEach(function(row, idx) {
-            var isSection = row.disabled && row.background === 'lightGrey';
+            var isHint = row.styleMod === 'hint' || row.type === 'hint';
+            var isSection = !isHint && row.disabled && row.background === 'lightGrey';
             var item = document.createElement('div');
             item.className = 'menu-item' + (idx === focusedIndex ? ' focused' : '') + (row.disabled ? ' disabled' : '');
-            var rowStyle = isSection
-                ? 'background:#2a2a2a;color:#fff;font-size:22px;font-weight:bold;cursor:default;'
-                : (idx === focusedIndex
-                    ? 'background:#e52100;color:#fff;cursor:pointer;'
-                    : (row.disabled ? 'background:transparent;color:#666;cursor:default;' : 'background:transparent;color:#ddd;cursor:pointer;'));
+            var rowStyle = isHint
+                ? 'background:#1f1f1f;color:#bbb;font-size:15px;cursor:default;'
+                : (isSection
+                    ? 'background:#2a2a2a;color:#fff;font-size:22px;font-weight:bold;cursor:default;'
+                    : (idx === focusedIndex
+                        ? 'background:#e52100;color:#fff;cursor:pointer;'
+                        : (row.disabled ? 'background:transparent;color:#666;cursor:default;' : 'background:transparent;color:#ddd;cursor:pointer;')));
             item.style.cssText = 'height:56px;padding:0 24px;display:flex;align-items:center;border-bottom:1px solid #1a1a1a;font-size:20px;' + rowStyle;
+
+            if (isHint && row.image1 && row.image1.indexOf('Info') !== -1) {
+                var infoBadge = document.createElement('span');
+                infoBadge.textContent = 'ⓘ';
+                infoBadge.style.cssText = 'margin-right:10px;font-size:18px;color:#8ab4f8;';
+                item.appendChild(infoBadge);
+            }
 
             var labelSpan = document.createElement('span');
             labelSpan.textContent = row.label;
@@ -955,6 +965,13 @@ cat << 'FOOTER_END' >> "$PREVIEW_HTML"
                 detailSpan.textContent = row.detail;
                 detailSpan.style.cssText = 'margin-left:16px;font-size:18px;color:' + (idx === focusedIndex ? '#fff' : '#888') + ';';
                 item.appendChild(detailSpan);
+            }
+
+            if (row.spinner) {
+                var spinSpan = document.createElement('span');
+                spinSpan.textContent = '↻';
+                spinSpan.style.cssText = 'margin-left:12px;font-size:18px;color:#ffd54f;';
+                item.appendChild(spinSpan);
             }
 
             if (row.itemStyle === 'styleOnOff' || (row.checkable && !row.radio)) {
@@ -1078,6 +1095,10 @@ cat << 'FOOTER_END' >> "$PREVIEW_HTML"
 
     menuBackBtn.addEventListener('click', sendBack);
 
+    var rebootRequired = false;
+    var saving = false;
+    var pendingKeys = [];
+
     window.addEventListener('message', function(event) {
         var data = event.data;
         if (!data) return;
@@ -1106,11 +1127,34 @@ cat << 'FOOTER_END' >> "$PREVIEW_HTML"
                     state: settings,
                     limits: limits,
                     unavailable: {},
+                    rebootRequired: rebootRequired,
+                    restart_required: rebootRequired,
+                    saving: saving,
+                    pending: pendingKeys,
                     error: ''
                 });
-            } else if (act === 'set') {
-                var saveDelay = (data.payload && data.payload.key === 'resolution_dpi') ? 2000 : 0;
+            } else if (act === 'set' || act === 'save') {
+                var isBatch = (act === 'save');
+                var primaryKey = (data.payload && data.payload.key) ? data.payload.key : (isBatch ? 'wireless' : '');
+                var saveDelay = (primaryKey === 'resolution_dpi' || isBatch) ? 1500 : 0;
+                if (saveDelay > 0 && primaryKey) {
+                    saving = true;
+                    pendingKeys = [primaryKey];
+                    sendToFrame({
+                        type: respType,
+                        token: data.token || token,
+                        id: data.id,
+                        state: settings,
+                        rebootRequired: rebootRequired,
+                        restart_required: rebootRequired,
+                        saving: true,
+                        pending: pendingKeys,
+                        error: ''
+                    });
+                }
                 window.setTimeout(function () {
+                    saving = false;
+                    pendingKeys = [];
                     if (failSave) {
                         showSbn('Failed to save settings');
                         sendToFrame({
@@ -1118,10 +1162,20 @@ cat << 'FOOTER_END' >> "$PREVIEW_HTML"
                             token: data.token || token,
                             id: data.id,
                             state: settings,
+                            rebootRequired: rebootRequired,
+                            restart_required: rebootRequired,
+                            saving: false,
+                            pending: [],
                             error: 'Failed to save settings'
                         });
                     } else {
-                        if (data.payload && data.payload.key !== undefined) {
+                        if (isBatch && data.payload && data.payload.settings && typeof data.payload.settings === 'object') {
+                            for (var bk in data.payload.settings) {
+                                if (Object.prototype.hasOwnProperty.call(data.payload.settings, bk)) {
+                                    settings[bk] = data.payload.settings[bk];
+                                }
+                            }
+                        } else if (data.payload && data.payload.key !== undefined) {
                             settings[data.payload.key] = data.payload.value;
                             if ((data.payload.key === 'audio_order' || data.payload.key === 'main_menu_order') && typeof data.payload.value === 'object' && data.payload.value !== null) {
                                 for (var aok in data.payload.value) {
@@ -1131,11 +1185,16 @@ cat << 'FOOTER_END' >> "$PREVIEW_HTML"
                                 }
                             }
                         }
+                        rebootRequired = true;
                         sendToFrame({
                             type: respType,
                             token: data.token || token,
                             id: data.id,
                             state: settings,
+                            rebootRequired: rebootRequired,
+                            restart_required: rebootRequired,
+                            saving: false,
+                            pending: [],
                             error: ''
                         });
                     }
@@ -1153,6 +1212,7 @@ cat << 'FOOTER_END' >> "$PREVIEW_HTML"
         } else if (data.type === 'aa-native-release' || data.type === 'mzd-tweaks-native-release') {
             nativeMenu.style.display = 'none';
             currentMenu = null;
+            if (rebootRequired) { showSbn('Reboot to apply changes'); }
         } else if (data.type === 'mzd-gui-home' || data.type === 'aa-native-home' || data.type === 'mzd-tweaks-native-home') {
             if (nativeMenu.style.display !== 'none') {
                 nativeMenu.style.display = 'none';

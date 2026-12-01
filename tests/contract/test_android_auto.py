@@ -476,6 +476,13 @@ esac
     std_patched = xml_std.read_text()
     ucp_patched = xml_ucp.read_text()
 
+    # Mock wireless apply-settings mode validates arguments and stages without touching XML targets
+    r_wireless = apply_settings('wireless=true', 'aa_iface=wlan0', 'aa_channel=6')
+    assert 'Wireless settings staged' in r_wireless.stdout, r_wireless.stdout
+    assert xml_std.read_text() == std_patched and xml_ucp.read_text() == ucp_patched
+    r_wireless_bad = apply_settings('wireless=true', 'aa_iface=wlan0', 'aa_channel=36', code=1)
+    assert 'Invalid Wi-Fi channel' in r_wireless_bad.stderr, r_wireless_bad.stderr
+
     # Tamper detection
     orig_bytes = (payload_dir / 'libpatch-blmjciaapa.so').read_bytes()
     (payload_dir / 'libpatch-blmjciaapa.so').write_bytes(b'tampered binary payload')
@@ -865,6 +872,36 @@ local missing = dpi_service.request("get")
 assert(missing.settings.resolution_dpi == nil and missing.settings.touch == false, "Other settings still load")
 assert(missing.unavailable.resolution_dpi ~= nil, "Expected an unavailable reason")
 assert(not pcall(dpi_service.request, "set", {{ key = "resolution_dpi", value = 125 }}), "Missing package must not report success")
+
+-- 6. Wireless defaults, post-parse normalization, validation, and batch save
+local w_conf = conf .. ".wireless"
+local w_svc = factory({{ files = files, data = staging, config = {{ libpatch = w_conf }} }})
+local w_def = w_svc.request("get")
+assert(w_def.settings.wireless == false and w_def.settings.aa_iface == "wlan1" and w_def.settings.aa_channel == 36, "Expected wireless defaults")
+
+-- Mismatched channel/iface in libpatch.conf normalizes on read regardless of key order without writing disk
+files.write_new(w_conf, "aa_channel = 36\\naa_iface = wlan0\\nwireless = true\\n")
+local writes_before_norm = #written_paths
+local w_norm = w_svc.request("get")
+assert(w_norm.settings.aa_iface == "wlan0" and w_norm.settings.aa_channel == 6, "Expected normalized channel 6 for wlan0, got: " .. tostring(w_norm.settings.aa_channel))
+assert(#written_paths == writes_before_norm, "get must not write during normalization")
+
+-- Mismatched save is rejected
+assert(not pcall(w_svc.request, "save", {{ settings = {{ wireless = true, aa_iface = "wlan0", aa_channel = 36 }} }}), "Mismatched channel must fail on save")
+
+-- Valid wireless batch save invokes apply-settings.sh and persists to libpatch.conf with rebootRequired=true
+local apply_script = pkg .. "/tweaks/android-auto/apply-settings.sh"
+local sf = assert(io.open(apply_script, "w"))
+sf:write("#!/bin/sh\\nprintf '%s\\n' \\"$*\\" > '" .. apply_args .. "'\\n")
+sf:close()
+os.execute("chmod +x '" .. apply_script .. "'")
+os.remove(apply_args)
+local w_saved = w_svc.request("save", {{ settings = {{ wireless = true, aa_iface = "wlan0", aa_channel = 11 }} }})
+assert(w_saved.rebootRequired == true and w_saved.restart_required == true, "Wireless save must require reboot")
+assert(w_saved.settings.wireless == true and w_saved.settings.aa_iface == "wlan0" and w_saved.settings.aa_channel == 11)
+assert(files.read(apply_args) == "wireless=true aa_iface=wlan0 aa_channel=11\\n", "Unexpected wireless apply args: " .. tostring(files.read(apply_args)))
+local w_disk = files.read(w_conf)
+assert(w_disk:find("wireless = true", 1, true) and w_disk:find("aa_iface = wlan0", 1, true) and w_disk:find("aa_channel = 11", 1, true))
 '''
         r = subprocess.run([lua, '-e', lua_code], capture_output=True, text=True)
         assert r.returncode == 0, (r.returncode, r.stdout, r.stderr)

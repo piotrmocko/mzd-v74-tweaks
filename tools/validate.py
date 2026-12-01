@@ -27,6 +27,7 @@ GUI_FEATURES = [
     (2, re.compile(r'MzdSettings(Host|View)|createNativeMenu|onServiceRequest|MzdGuiModule\.request|\bsdk\.request\b|onSuspend|onResume')),
     (3, re.compile(r'Global\.IntentHome|\bIntentHome\b|action\s*===?\s*[\'"]home[\'"]|\bhome\s*:\s*true\b|\bapi\.home\b|audio_order|_masterEntertainmentDataList|\bonLeave\b|\brightSpinner\b')),
     (4, re.compile(r'Dialog3(?:Tmplt)?|\bdialog\s*:\s*true\b|[-_]native[-_]dialog\b')),
+    (5, re.compile(r'(?<!service\.)request\s*\(\s*[\'"]save[\'"]\s*,\s*\{')),
 ]
 
 manifests = {}

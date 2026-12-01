@@ -13,12 +13,28 @@ ROOT=$(CDPATH= cd "$HERE/../.." && pwd) || exit 1
 . "$HERE/settings-patch.sh" || exit 1
 
 fail() { printf 'ERROR: %s\n' "$*" >&2; exit 1; }
-# Only the setting exposed in the car is accepted; others need the launcher.
-case "$#:${1:-}" in
-    1:resolution_dpi=*) ;;
-    *) fail 'Usage: apply-settings.sh resolution_dpi=N' ;;
+# Only settings exposed in the car are accepted; others need the launcher.
+mode=''
+case "$#" in
+    1)
+        case "${1:-}" in
+            resolution_dpi=*) mode=dpi; key=${1%%=*}; value=${1#*=} ;;
+            *) fail 'Usage: apply-settings.sh resolution_dpi=N | wireless=<true|false> aa_iface=<wlan0|wlan1> aa_channel=N' ;;
+        esac
+        ;;
+    3)
+        case "${1:-}:${2:-}:${3:-}" in
+            wireless=*:aa_iface=*:aa_channel=*)
+                mode=wireless
+                wireless_val=${1#wireless=}
+                aa_iface_val=${2#aa_iface=}
+                aa_channel_val=${3#aa_channel=}
+                ;;
+            *) fail 'Usage: apply-settings.sh resolution_dpi=N | wireless=<true|false> aa_iface=<wlan0|wlan1> aa_channel=N' ;;
+        esac
+        ;;
+    *) fail 'Usage: apply-settings.sh resolution_dpi=N | wireless=<true|false> aa_iface=<wlan0|wlan1> aa_channel=N' ;;
 esac
-key=${1%%=*}; value=${1#*=}
 
 mzd_bundle_load || exit 1
 entry="$MZD_PACKAGE_STORE/$ID"
@@ -41,6 +57,25 @@ mzd_system_lock "$LOCK" || exit 1
 
 [ "$(mzd_package_state "$entry")" = installed ] || fail 'The saved installation is incomplete; use the launcher. Nothing changed.'
 mzd_package_check_full "$entry" || fail 'The saved package failed its integrity check; nothing changed.'
+
+if [ "$mode" = wireless ]; then
+    case "$wireless_val" in
+        true|false) ;;
+        *) fail "Invalid wireless value: $wireless_val" ;;
+    esac
+    case "$aa_iface_val:$aa_channel_val" in
+        wlan0:1|wlan0:2|wlan0:3|wlan0:4|wlan0:5|wlan0:6|wlan0:7|wlan0:8|wlan0:9|wlan0:10|wlan0:11|wlan0:12|wlan0:13|wlan0:14) ;;
+        wlan1:36|wlan1:40|wlan1:44|wlan1:48|wlan1:52|wlan1:56|wlan1:60|wlan1:64|wlan1:100|wlan1:104|wlan1:108|wlan1:112|wlan1:116|wlan1:120|wlan1:124|wlan1:128|wlan1:132|wlan1:136|wlan1:140|wlan1:144|wlan1:149|wlan1:153|wlan1:157|wlan1:161|wlan1:165|wlan1:169|wlan1:173|wlan1:177) ;;
+        *) fail "Invalid Wi-Fi channel '$aa_channel_val' for interface '$aa_iface_val'." ;;
+    esac
+    # Mock patch staging: write to a temporary file in scratch before future target commits.
+    printf 'wireless=%s\naa_iface=%s\naa_channel=%s\n' "$wireless_val" "$aa_iface_val" "$aa_channel_val" > "$scratch/wireless.conf.tmp" ||
+        fail 'Cannot stage wireless settings.'
+    [ -s "$scratch/wireless.conf.tmp" ] || fail 'Staged wireless settings are empty.'
+    printf 'Wireless settings staged (wireless=%s, aa_iface=%s, aa_channel=%s). Restart the CMU to apply changes.\n' \
+        "$wireless_val" "$aa_iface_val" "$aa_channel_val"
+    exit 0
+fi
 
 # Keep every other saved value; the manifest schema validates the new one.
 MZD_SETTINGS_FILE=$saved; export MZD_SETTINGS_FILE

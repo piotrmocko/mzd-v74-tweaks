@@ -679,6 +679,7 @@ test('hint rows are disabled with OEM hint styling and ignore selection', () => 
     type: 'hint',
     label: 'Press knob',
     styleMod: 'hint',
+    image1: 'common/images/icons/IcnUmpInfo_En.png',
     background: 'lightGrey',
     disabledStyleMod: 'white',
     spinner: false,
@@ -1093,4 +1094,73 @@ test('the host half exposes create and handleNativeMessage and carries no view c
   assert.equal(typeof win.MzdSettingsHost.create, 'function');
   assert.equal(typeof win.MzdSettingsHost.handleNativeMessage, 'function');
   assert.equal(win.MzdSettingsView, undefined);
+});
+
+test('the host supports batch save with pending key, rebootRequired, and reboot notification on leave', () => {
+  const requests = [];
+  const broadcasts = [];
+  const notices = [];
+  let finishSave;
+  const viewWin = { postMessage: (msg) => broadcasts.push(msg) };
+  let messageHandler;
+  const ctx = {
+    view: () => ({ source: viewWin, frame: {}, token: 'tok' }),
+    onMessage: (fn) => { messageHandler = fn; },
+    onViewClose: () => {},
+    onDispose: () => {},
+    onServiceReady: () => {},
+    createNativeMenu: (opts) => ({
+      owns: () => false,
+      render: () => { opts.onOpen(); },
+      dialog: () => {},
+      input: () => {},
+      close: () => { opts.onClose(); },
+      check: () => {},
+      getSession: () => null
+    }),
+    notify: (text, isError) => { notices.push({ text, isError }); },
+    log: () => {},
+    service: {
+      request: (op, args, cb) => {
+        requests.push({ op, args });
+        if (op === 'get') {
+          cb(null, { settings: { wireless: false, aa_iface: 'wlan1', aa_channel: 36 }, rebootRequired: false });
+        } else if (op === 'save') {
+          finishSave = cb;
+        }
+      }
+    }
+  };
+  const win = loadHost({});
+  const hostApi = win.MzdSettingsHost.create(ctx, { prefix: 'aa', reboot: true, texts: { reboot: 'Reboot to apply changes' } });
+  messageHandler({ source: viewWin, data: { type: 'aa-request', token: 'tok', action: 'get' } });
+  messageHandler({ source: viewWin, data: { type: 'aa-native-render', token: 'tok', menu: {} } });
+  messageHandler({
+    source: viewWin,
+    data: {
+      type: 'aa-request',
+      token: 'tok',
+      action: 'save',
+      payload: { key: 'wireless', settings: { wireless: true, aa_iface: 'wlan0', aa_channel: 6 } }
+    }
+  });
+  const pendingMsg = broadcasts[broadcasts.length - 1];
+  assert.equal(pendingMsg.saving, true);
+  assert.deepEqual(Array.from(pendingMsg.pending), ['wireless']);
+  assert.equal(requests[1].op, 'save');
+  assert.deepEqual(JSON.parse(JSON.stringify(requests[1].args.settings)), { wireless: true, aa_iface: 'wlan0', aa_channel: 6 });
+
+  finishSave(null, {
+    settings: { wireless: true, aa_iface: 'wlan0', aa_channel: 6 },
+    rebootRequired: true
+  });
+  const doneMsg = broadcasts[broadcasts.length - 1];
+  assert.equal(doneMsg.saving, false);
+  assert.deepEqual(Array.from(doneMsg.pending), []);
+  assert.equal(doneMsg.rebootRequired, true);
+  assert.equal(notices.length, 0, 'reboot notice waits until the settings view closes');
+
+  hostApi.leave();
+  assert.equal(notices.length, 1);
+  assert.deepEqual(notices[0], { text: 'Reboot to apply changes', isError: false });
 });

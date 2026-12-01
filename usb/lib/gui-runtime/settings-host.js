@@ -224,10 +224,16 @@
             } catch (ignore) {}
         }
 
+        function itemHasKey(item, name) {
+            if (!item) { return false; }
+            if (item.key === name) { return true; }
+            return !!(item.settings && has.call(item.settings, name));
+        }
+
         function hasQueuedKey(name) {
             var i;
             for (i = 0; i < queue.length; i += 1) {
-                if (queue[i].key === name) { return true; }
+                if (itemHasKey(queue[i], name)) { return true; }
             }
             return false;
         }
@@ -238,13 +244,19 @@
             confirmed = copy(full || !confirmed ? {} : confirmed, result.settings);
             if (full || !settings) { settings = {}; }
             for (key in result.settings) {
-                if (has.call(result.settings, key) && !hasQueuedKey(key) && !(inFlight && inFlight.key === key)) {
+                if (has.call(result.settings, key) && !hasQueuedKey(key) && !itemHasKey(inFlight, key)) {
                     settings[key] = result.settings[key];
                 }
             }
             if (full) {
-                if (inFlight) { settings[inFlight.key] = inFlight.value; }
-                for (i = 0; i < queue.length; i += 1) { settings[queue[i].key] = queue[i].value; }
+                if (inFlight) {
+                    if (inFlight.settings) { copy(settings, inFlight.settings); }
+                    else { settings[inFlight.key] = inFlight.value; }
+                }
+                for (i = 0; i < queue.length; i += 1) {
+                    if (queue[i].settings) { copy(settings, queue[i].settings); }
+                    else { settings[queue[i].key] = queue[i].value; }
+                }
             }
             if (full || result.limits) { limits = result.limits || {}; }
             if (full || result.unavailable) { unavailable = result.unavailable || {}; }
@@ -282,7 +294,9 @@
             if (hostEnded || inFlight || queue.length === 0) { return; }
             next = queue.shift();
             inFlight = next;
-            context.service.request('set', { key: next.key, value: next.value }, function (error, result) {
+            context.service.request(next.settings ? 'save' : 'set',
+                next.settings ? { settings: next.settings } : { key: next.key, value: next.value },
+                function (error, result) {
                 inFlight = null;
                 if (error) {
                     queue = [];
@@ -314,13 +328,28 @@
             settings[name] = value;
             hook('onState', settings, null);
             for (i = 0; i < queue.length; i += 1) {
-                if (queue[i].key === name) {
+                if (!queue[i].settings && queue[i].key === name) {
                     queue[i].value = value;
                     drain();
                     return;
                 }
             }
             queue.push({ key: name, value: value });
+            drain();
+        }
+
+        function queueSave(primaryKey, settingsMap) {
+            var name;
+            if (!settings) { settings = {}; }
+            copy(settings, settingsMap);
+            hook('onState', settings, null);
+            if (!primaryKey) {
+                for (name in settingsMap) {
+                    if (has.call(settingsMap, name)) { primaryKey = name; break; }
+                }
+            }
+            queue.push({ key: primaryKey || '', settings: copy({}, settingsMap) });
+            broadcast('');
             drain();
         }
 
@@ -362,6 +391,8 @@
                 requestReboot();
             } else if (data.action === 'set' && data.payload && typeof data.payload.key === 'string') {
                 queueSetting(data.payload.key, data.payload.value);
+            } else if (data.action === 'save' && data.payload && data.payload.settings && typeof data.payload.settings === 'object') {
+                queueSave(typeof data.payload.key === 'string' ? data.payload.key : '', data.payload.settings);
             } else if (typeof options.onRequest === 'function') {
                 try { options.onRequest(data.action, data.payload, api); } catch (error) { context.log('onRequest failed: ' + error); }
             }

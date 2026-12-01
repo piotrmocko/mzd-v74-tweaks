@@ -284,6 +284,9 @@ parent.framework = fw;
 let savedSettings = {
     resolution_dpi: 141,
     touch: true,
+    wireless: false,
+    aa_iface: 'wlan1',
+    aa_channel: 36,
     hud: true,
     hud_transport: 'svcnavi',
     force_street_name: false,
@@ -334,6 +337,10 @@ const resident = {
                     writes++;
                     writeSetting(args.key, args.value);
                     cb(null, serviceResult());
+                } else if (op === 'save') {
+                    writes++;
+                    Object.keys(args.settings || {}).forEach(k => writeSetting(k, args.settings[k]));
+                    cb(null, serviceResult());
                 } else if (op === 'reboot') {
                     reboots++;
                     if (rebootError) { cb(rebootError); } else { cb(null, { success: true }); }
@@ -351,14 +358,18 @@ let holdService = false;
 const heldCallbacks = [];
 const origServiceRequest = resident.service.request;
 const holdRequest = function (op, args, cb) {
-    if (holdService && op === 'set') {
+    if (holdService && (op === 'set' || op === 'save')) {
         queue.push(() => {
             writes++;
             heldCallbacks.push(err => {
                 if (err) {
                     cb(err);
                 } else {
-                    writeSetting(args.key, args.value);
+                    if (op === 'save') {
+                        Object.keys(args.settings || {}).forEach(k => writeSetting(k, args.settings[k]));
+                    } else {
+                        writeSetting(args.key, args.value);
+                    }
                     cb(null, serviceResult());
                 }
             });
@@ -425,10 +436,33 @@ vm.runInNewContext(fs.readFileSync(path.join(aaRoot, 'assets/i18n.js'), 'utf8'),
     }
 });
 const texts = dictionary.languages.en_US;
+const wirelessKeys = [
+    'section_wireless', 'aa_wireless', 'on', 'off',
+    'aa_iface', 'aa_iface_wlan0', 'aa_iface_wlan0_short', 'aa_iface_wlan1', 'aa_iface_wlan1_short',
+    'aa_channel', 'aa_channel_regulations_hint', 'aa_channel_24_std_hint', 'aa_channel_24_ext_hint',
+    'aa_channel_5_g1_hint', 'aa_channel_5_g2_hint', 'aa_channel_5_g3_hint', 'aa_channel_5_g4_hint', 'aa_channel_5_g5_hint'
+];
+const hintKeys = [
+    'aa_channel_regulations_hint', 'aa_channel_24_std_hint', 'aa_channel_24_ext_hint',
+    'aa_channel_5_g1_hint', 'aa_channel_5_g2_hint', 'aa_channel_5_g3_hint', 'aa_channel_5_g4_hint', 'aa_channel_5_g5_hint'
+];
+const shortKeys = ['on', 'off', 'aa_iface_wlan0_short', 'aa_iface_wlan1_short'];
 for (const [locale, language] of Object.entries(dictionary.languages)) {
+    const isCjk = /^(ja|zh|cn|mn)_/.test(locale);
     for (const key of ['reboot', 'rebootQuestion', 'rebootFallback', 'always']) {
         assert.equal(typeof language[key], 'string', locale + ' has the ' + key + ' translation');
     }
+    for (const key of wirelessKeys) {
+        assert.equal(typeof language[key], 'string', locale + ' has the ' + key + ' translation');
+        assert.ok(language[key].length > 0, locale + ' ' + key + ' is non-empty');
+    }
+    for (const key of hintKeys) {
+        assert.ok(language[key].length <= (isCjk ? 22 : 43), locale + ' ' + key + ' fits visible width (' + language[key].length + ')');
+    }
+    for (const key of shortKeys) {
+        assert.ok(language[key].length <= 14, locale + ' ' + key + ' fits short detail (' + language[key].length + ')');
+    }
+    assert.ok(language.section_wireless.length <= (isCjk ? 16 : 32), locale + ' section_wireless fits header (' + language.section_wireless.length + ')');
     for (const key of ['default', 'rebootNotice', 'rebootError']) {
         assert.equal(Object.prototype.hasOwnProperty.call(language, key), false, locale + ' has no obsolete ' + key + ' text');
     }
@@ -514,7 +548,7 @@ assert.equal(byId['aa-settings-view-css'].href, '/data/integration/mzd-gui-modul
 assert(fs.existsSync(path.join(aaRoot, 'assets/css/style.css')), 'style.css moved to assets/css/style.css');
 assert(fs.existsSync(path.join(aaRoot, 'assets/css/settings-view.css')), 'settings-view.css exists in assets/css/');
 assert(!fs.existsSync(path.join(aaRoot, 'assets/style.css')), 'old assets/style.css removed');
-assert.equal(control.dataList.items.length, 21);
+assert.equal(control.dataList.items.length, 23);
 assert.equal(control.props.smallItemText, true, 'AA settings use the Safety-tab compact text size');
 assert.equal(control.hasFocus, true, 'The settings list takes focus when it opens');
 assert.equal(control.focus, 2, 'Entering view highlights the first active item (Resolution DPI) when reboot is disabled');
@@ -530,12 +564,18 @@ assert.equal(dialogConfig, null, 'A disabled reboot row does not open the confir
 assert.equal(control.dataList.items[1].text1, 'Display');
 assert.equal(control.dataList.items[1].itemStyle, 'style01');
 assert.equal(control.dataList.items[1].disabled, true);
-assert.equal(control.dataList.items[4].text1, 'Navigation');
+assert.equal(control.dataList.items[4].text1, 'Wireless connection');
 assert.equal(control.dataList.items[4].disabled, true);
-assert.equal(control.dataList.items[13].text1, 'Bluetooth pairing');
-assert.equal(control.dataList.items[13].disabled, true);
-assert.equal(control.dataList.items[16].text1, 'Audio');
-assert.equal(control.dataList.items[16].disabled, true);
+assert.equal(control.dataList.items[5].text1, 'Android Auto Wireless');
+assert.equal(control.dataList.items[5].itemStyle, 'style06');
+assert.equal(control.dataList.items[5].label1, 'Off');
+assert.equal(control.dataList.items[5].hasCaret, true);
+assert.equal(control.dataList.items[6].text1, 'Navigation');
+assert.equal(control.dataList.items[6].disabled, true);
+assert.equal(control.dataList.items[15].text1, 'Bluetooth pairing');
+assert.equal(control.dataList.items[15].disabled, true);
+assert.equal(control.dataList.items[18].text1, 'Audio');
+assert.equal(control.dataList.items[18].disabled, true);
 
 // Check row 2 (resolution_dpi): styleStep under Display section
 assert.equal(dpiRow().label1, 'Resolution DPI');
@@ -554,31 +594,31 @@ assert.equal(control.dataList.items[3].value, 1);
 assert.equal(control.dataList.items[3].checked, true);
 assert.equal(control.dataList.items[3].hasCaret, false);
 
-// Check row 6 (hud_transport): styleOnOff, value 1 (svcnavi is on)
-assert.equal(control.dataList.items[6].text1, 'Show speed limit with Nav SD');
-assert.equal(control.dataList.items[6].itemStyle, 'styleOnOff');
-assert.equal(control.dataList.items[6].value, 1);
-assert.equal(control.dataList.items[6].checked, true);
+// Check row 8 (hud_transport): styleOnOff, value 1 (svcnavi is on)
+assert.equal(control.dataList.items[8].text1, 'Show speed limit with Nav SD');
+assert.equal(control.dataList.items[8].itemStyle, 'styleOnOff');
+assert.equal(control.dataList.items[8].value, 1);
+assert.equal(control.dataList.items[8].checked, true);
 
-// Check row 7 (force_street_name) and row 8 (hud_fold_latin): enabled when WHUD_color is detected, disabled otherwise
-assert.equal(control.dataList.items[7].text1, 'Show street name on HUD');
-assert.equal(control.dataList.items[7].disabled, false, 'force_street_name enabled when WHUD_color detected');
-assert.equal(control.dataList.items[8].text1, 'Fix accented HUD letters');
-assert.equal(control.dataList.items[8].disabled, false, 'hud_fold_latin enabled when WHUD_color detected');
+// Check row 9 (force_street_name) and row 10 (hud_fold_latin): enabled when WHUD_color is detected, disabled otherwise
+assert.equal(control.dataList.items[9].text1, 'Show street name on HUD');
+assert.equal(control.dataList.items[9].disabled, false, 'force_street_name enabled when WHUD_color detected');
+assert.equal(control.dataList.items[10].text1, 'Fix accented HUD letters');
+assert.equal(control.dataList.items[10].disabled, false, 'hud_fold_latin enabled when WHUD_color detected');
 vehHudType = 'CHUD_mono';
 residentMessage({ type: 'aa-request', action: 'get' });
-assert.equal(control.dataList.items[7].disabled, true, 'force_street_name disabled when WHUD_color not detected');
-assert.equal(control.dataList.items[8].disabled, true, 'hud_fold_latin disabled when WHUD_color not detected');
+assert.equal(control.dataList.items[9].disabled, true, 'force_street_name disabled when WHUD_color not detected');
+assert.equal(control.dataList.items[10].disabled, true, 'hud_fold_latin disabled when WHUD_color not detected');
 vehHudType = 'WHUD_color';
 residentMessage({ type: 'aa-request', action: 'get' });
-assert.equal(control.dataList.items[7].disabled, false, 'force_street_name re-enabled when WHUD_color detected');
-assert.equal(control.dataList.items[8].disabled, false, 'hud_fold_latin re-enabled when WHUD_color detected');
+assert.equal(control.dataList.items[9].disabled, false, 'force_street_name re-enabled when WHUD_color detected');
+assert.equal(control.dataList.items[10].disabled, false, 'hud_fold_latin re-enabled when WHUD_color detected');
 
-// Check row 11 (hud_maneuver_max_distance_m): style06 with label1="Always" and hasCaret=true
-assert.equal(control.dataList.items[11].text1, 'Show HUD turns within');
-assert.equal(control.dataList.items[11].itemStyle, 'style06');
-assert.equal(control.dataList.items[11].label1, 'Always');
-assert.equal(control.dataList.items[11].hasCaret, true);
+// Check row 13 (hud_maneuver_max_distance_m): style06 with label1="Always" and hasCaret=true
+assert.equal(control.dataList.items[13].text1, 'Show HUD turns within');
+assert.equal(control.dataList.items[13].itemStyle, 'style06');
+assert.equal(control.dataList.items[13].label1, 'Always');
+assert.equal(control.dataList.items[13].hasCaret, true);
 
 // 1c. Resolution DPI stepping, deferred save, spinner, and reboot requirement
 // Turning rotary knob without finalAdjustment updates value locally but defers save
@@ -689,7 +729,7 @@ assert.equal(rebootRow().disabled, true, 'Reboot stays disabled while a save is 
 assert.equal(dpiRow().disabled, true, 'The DPI row waits while any other setting saves');
 assert.equal(dpiRow().image1, '', 'The DPI row shows no spinner for another setting');
 assert.equal(control.dataList.items[3].image1, '', 'A saving toggle row shows no spinner');
-assert.equal(control.dataList.items[5].disabled, false, 'Other toggle rows stay usable while one saves');
+assert.equal(control.dataList.items[7].disabled, false, 'Other toggle rows stay usable while one saves');
 releaseSave();
 assert.equal(dpiRow().disabled, false, 'The DPI row is usable again after the save');
 assert.equal(savedSettings.touch, false);
@@ -704,10 +744,10 @@ assert.equal(writes, 6);
 assert.equal(rebootRow().disabled, true, 'A setting toggled back to its boot value needs no reboot');
 
 // 4. Click hud_transport row (toggle to vbs / OFF)
-click(6);
+click(8);
 assert.equal(savedSettings.hud_transport, 'vbs');
-assert.equal(control.dataList.items[6].value, 2);
-assert.equal(control.dataList.items[6].checked, false);
+assert.equal(control.dataList.items[8].value, 2);
+assert.equal(control.dataList.items[8].checked, false);
 assert.equal(writes, 7);
 assert.equal(rebootRow().disabled, false);
 
@@ -758,10 +798,10 @@ click(0);
 assert.equal(dialogs().length, 0, 'A failed dialog leaves no overlay');
 assert.equal(sb, 'Hold NAV + MUTE to reboot', 'A failed dialog shows the manual reboot fallback');
 assert.equal(control.hasFocus, true, 'A failed dialog restores list focus');
-click(5);
+click(7);
 assert.equal(savedSettings.hud, false, 'The list accepts selections after a failed dialog');
 assert.equal(sb, 'Android Auto Settings', 'The fallback notice clears on the next selection');
-click(5);
+click(7);
 assert.equal(savedSettings.hud, true);
 assert.equal(writes, 9);
 
@@ -781,8 +821,8 @@ holdSaves();
 click(3);
 assert.equal(control.dataList.items[3].checked, false);
 assert.equal(writes, 10);
-click(5);
-assert.equal(control.dataList.items[5].checked, false);
+click(7);
+assert.equal(control.dataList.items[7].checked, false);
 assert.equal(writes, 10, 'Second save waits in the resident queue');
 assert.equal(rebootRow().disabled, true, 'Reboot is disabled while saves are queued');
 residentMessage({ type: 'aa-request', action: 'reboot' });
@@ -792,15 +832,15 @@ assert.equal(writes, 11);
 assert.equal(savedSettings.touch, false);
 assert.equal(savedSettings.hud, false);
 assert.equal(control.dataList.items[3].checked, false);
-assert.equal(control.dataList.items[5].checked, false);
+assert.equal(control.dataList.items[7].checked, false);
 click(3);
-click(5);
+click(7);
 assert.equal(savedSettings.touch, true);
 assert.equal(savedSettings.hud, true);
 assert.equal(writes, 13);
 
 // 11. Distance submenu
-click(11);
+click(13);
 assert.equal(sb, 'Show HUD turns within');
 assert.equal(control.dataList.items.length, 10);
 assert.equal(control.dataList.items[0].text1, 'Always');
@@ -814,11 +854,122 @@ assert.equal(control.dataList.items[2].checked, false);
 click(2);
 assert.equal(savedSettings.hud_maneuver_max_distance_m, 1000);
 assert.equal(sb, 'Android Auto Settings', 'Accepting a distance returns to Android Auto settings');
-assert.equal(control.dataList.items.length, 21);
-assert.equal(control.dataList.items[11].label1, '1 km');
-assert.equal(control.dataList.items[11].hasCaret, true);
-assert.equal(control.focus, 11, 'Returning restores focus to the distance setting');
+assert.equal(control.dataList.items.length, 23);
+assert.equal(control.dataList.items[13].label1, '1 km');
+assert.equal(control.dataList.items[13].hasCaret, true);
+assert.equal(control.focus, 13, 'Returning restores focus to the distance setting');
 assert.equal(writes, 14);
+
+// 11b. Wireless connection subpage, conditional disabling, channel filtering, auto-reset, and commit on leave
+{
+    const writesBeforeWireless = writes;
+    // Open Wireless subpage (row 5)
+    click(5);
+    assert.equal(sb, 'Android Auto Wireless');
+    assert.equal(control.dataList.items.length, 3);
+    assert.equal(control.dataList.items[0].text1, 'Android Auto Wireless');
+    assert.equal(control.dataList.items[0].itemStyle, 'styleOnOff');
+    assert.equal(control.dataList.items[0].checked, false);
+    assert.equal(control.dataList.items[1].text1, 'Wi-Fi adapter');
+    assert.equal(control.dataList.items[1].label1, 'USB');
+    assert.equal(control.dataList.items[1].disabled, true, 'aa_iface disabled when wireless=false');
+    assert.equal(control.dataList.items[2].text1, 'Wi-Fi channel');
+    assert.equal(control.dataList.items[2].label1, '36');
+    assert.equal(control.dataList.items[2].disabled, true, 'aa_channel disabled when wireless=false');
+
+    // Leaving without changes does not trigger a save
+    fw.sendEventToMmui('common', 'Global.GoBack');
+    flush();
+    assert.equal(sb, 'Android Auto Settings');
+    assert.equal(writes, writesBeforeWireless, 'No save when leaving wireless subpage unchanged');
+
+    // Re-open, toggle wireless ON, verify aa_iface and aa_channel become enabled
+    click(5);
+    click(0);
+    assert.equal(control.dataList.items[0].checked, true);
+    assert.equal(control.dataList.items[1].disabled, false);
+    assert.equal(control.dataList.items[2].disabled, false);
+    assert.equal(writes, writesBeforeWireless, 'Toggling inside subpage does not save until leave');
+
+    // Open Wi-Fi adapter subpage and switch to Built-in 2.4 GHz (wlan0)
+    click(1);
+    assert.equal(sb, 'Wi-Fi adapter');
+    assert.equal(control.dataList.items[0].text1, 'Built-in 2.4 GHz');
+    assert.equal(control.dataList.items[1].text1, 'External USB 5 GHz');
+    assert.equal(control.dataList.items[1].checked, true);
+    click(0);
+    assert.equal(sb, 'Android Auto Wireless');
+    assert.equal(control.dataList.items[1].label1, 'Built-in');
+    assert.equal(control.dataList.items[2].label1, '6', 'Channel 36 auto-resets to 6 on wlan0');
+
+    // Open Wi-Fi channel subpage for wlan0: grouped 1-11 and 12-14 with hints before each group, no headers
+    click(2);
+    assert.equal(sb, 'Wi-Fi channel');
+    assert.equal(control.dataList.items[0].text1, 'Check local Wi-Fi laws before changing');
+    assert.equal(control.dataList.items[0].disabled, true);
+    assert.equal(control.dataList.items[0].image1, 'common/images/icons/IcnUmpInfo_En.png');
+    assert.equal(control.dataList.items[1].text1, 'Standard; works everywhere (1, 6, 11 best)');
+    assert.equal(control.dataList.items[1].disabled, true);
+    assert.equal(control.dataList.items[2].text1, '1');
+    const ext24HintIdx = control.dataList.items.findIndex(it => it.text1 === 'EU/Japan only; not allowed in US');
+    assert.ok(ext24HintIdx > 2 && control.dataList.items[ext24HintIdx + 1].text1 === '12');
+    assert.ok(control.dataList.items.some(it => it.text1 === '6' && it.checked === true));
+    assert.ok(!control.dataList.items.some(it => it.text1 === '2.4 GHz channel'), '2.4 GHz header removed');
+    assert.ok(!control.dataList.items.some(it => it.text1 === '5 GHz channel'), '5 GHz header removed');
+    assert.ok(!control.dataList.items.some(it => it.text1 === '36'), '5 GHz channels hidden on wlan0');
+    // Select channel 11
+    const ch11Idx = control.dataList.items.findIndex(it => it.text1 === '11');
+    assert.ok(ch11Idx > 0);
+    click(ch11Idx);
+    assert.equal(control.dataList.items[2].label1, '11');
+
+    // Switch back to wlan1: channel 11 is out of range for 5 GHz, so auto-resets to 36
+    click(1);
+    click(1);
+    assert.equal(control.dataList.items[1].label1, 'USB');
+    assert.equal(control.dataList.items[2].label1, '36', 'Channel 11 auto-resets to 36 on wlan1');
+
+    // Open Wi-Fi channel subpage for wlan1: hints before each 5 GHz group, no U-NII or band headers
+    click(2);
+    assert.equal(control.dataList.items[0].text1, 'Check local Wi-Fi laws before changing');
+    assert.equal(control.dataList.items[1].text1, 'Best compatibility; works everywhere');
+    assert.equal(control.dataList.items[2].text1, '36');
+    assert.equal(control.dataList.items[2].checked, true);
+    const g2Idx = control.dataList.items.findIndex(it => it.text1 === 'Radar check; connection may pause');
+    assert.ok(g2Idx > 2 && control.dataList.items[g2Idx + 1].text1 === '52');
+    const g3Idx = control.dataList.items.findIndex(it => it.text1 === 'Radar check; avoid near airports');
+    assert.ok(g3Idx > g2Idx && control.dataList.items[g3Idx + 1].text1 === '100');
+    const g4Idx = control.dataList.items.findIndex(it => it.text1 === 'No radar check; not legal everywhere');
+    assert.ok(g4Idx > g3Idx && control.dataList.items[g4Idx + 1].text1 === '149');
+    const g5Idx = control.dataList.items.findIndex(it => it.text1 === 'US only; not allowed in EU');
+    assert.ok(g5Idx > g4Idx && control.dataList.items[g5Idx + 1].text1 === '169');
+    assert.ok(!control.dataList.items.some(it => it.text1 === '5 GHz channel'), '5 GHz header removed');
+    assert.ok(!control.dataList.items.some(it => it.text1 === '2.4 GHz channel'), '2.4 GHz header removed');
+    assert.ok(!control.dataList.items.some(it => it.text1 === 'U-NII-1 (No DFS)'), 'U-NII headers removed');
+    assert.ok(!control.dataList.items.some(it => it.text1 === '6'), '2.4 GHz channels hidden on wlan1');
+    const ch48Idx = control.dataList.items.findIndex(it => it.text1 === '48');
+    click(ch48Idx);
+    assert.equal(control.dataList.items[2].label1, '48');
+
+    // Hold service to verify spinner + disabled on main page while saving onLeave
+    holdSaves();
+    fw.sendEventToMmui('common', 'Global.GoBack');
+    flush();
+    assert.equal(sb, 'Android Auto Settings');
+    assert.equal(writes, writesBeforeWireless + 1, 'Leaving wireless subpage triggers batch save');
+    assert.equal(control.dataList.items[5].label1, 'On');
+    assert.equal(control.dataList.items[5].disabled, true, 'Wireless row is disabled while saving');
+    assert.notEqual(control.dataList.items[5].image1, '', 'Wireless row shows spinner while saving');
+    assert.equal(dpiRow().disabled, true, 'DPI row is disabled while wireless saves');
+    releaseSave();
+
+    assert.equal(control.dataList.items[5].disabled, false, 'Wireless row re-enables after save');
+    assert.equal(control.dataList.items[5].image1, '', 'Wireless spinner clears after save');
+    assert.equal(savedSettings.wireless, true);
+    assert.equal(savedSettings.aa_iface, 'wlan1');
+    assert.equal(savedSettings.aa_channel, 48);
+    assert.equal(rebootRow().disabled, false, 'Reboot row is enabled after wireless save');
+}
 
 // Save error preserves header title in the view and does not set title to 'Failed to save'
 for (const fn of viewEvents.message) {
@@ -871,7 +1022,7 @@ residentMessage({
 lastSbn = null;
 holdSaves();
 residentMessage({ type: 'aa-request', action: 'set', payload: { key: 'touch', value: false } });
-assert.equal(writes, 15);
+assert.equal(writes, 16);
 assert.equal(lastSbn, null, 'No saving notification is shown');
 let reopened = null;
 viewEvents.message = [event => { if (event.data && event.data.type === 'aa-response') { reopened = event.data; } }];
@@ -1024,6 +1175,8 @@ writeSetting('touch', true);
 writeSetting('hud_maneuver_max_distance_m', 0);
 writeSetting('hud_transport', 'svcnavi');
 writeSetting('force_street_name', false);
+writeSetting('wireless', false);
+writeSetting('aa_channel', 36);
 residentMessage({ type: 'aa-request', action: 'get' });
 assert.equal(reloadedState.compass_always_on, true);
 assert.equal(reloadedReboot, false, 'An outside edit alone does not ask for a reboot');

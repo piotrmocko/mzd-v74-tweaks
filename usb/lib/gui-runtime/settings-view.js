@@ -134,6 +134,7 @@
             row: function () {
                 return {
                     styleMod: 'hint',
+                    image1: 'common/images/icons/IcnUmpInfo_En.png',
                     disabled: true,
                     background: 'lightGrey',
                     disabledStyleMod: 'white'

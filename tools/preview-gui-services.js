@@ -38,7 +38,19 @@
     // Like entry.lua, a key's baseline is its value before its first write.
     function androidAuto() {
         var key = 'mzd-preview-android-auto', settings = stored(key, defaults['android-auto'] || {}), applied = {};
+        var CHANNELS_5GHZ = [36, 40, 44, 48, 52, 56, 60, 64, 100, 104, 108, 112, 116, 120, 124, 128, 132, 136, 140, 144, 149, 153, 157, 161, 165, 169, 173, 177];
+        function isValidChannel(iface, channel) {
+            if (typeof channel !== 'number' || channel % 1 !== 0) { return false; }
+            if (iface === 'wlan0') { return channel >= 1 && channel <= 14; }
+            if (iface === 'wlan1') { return CHANNELS_5GHZ.indexOf(channel) !== -1; }
+            return false;
+        }
         if (typeof settings.resolution_dpi !== 'number') { settings.resolution_dpi = 141; }
+        if (typeof settings.wireless !== 'boolean') { settings.wireless = false; }
+        if (settings.aa_iface !== 'wlan0' && settings.aa_iface !== 'wlan1') { settings.aa_iface = 'wlan1'; }
+        if (!isValidChannel(settings.aa_iface, settings.aa_channel)) {
+            settings.aa_channel = settings.aa_iface === 'wlan0' ? 6 : 36;
+        }
         function remember(name) {
             if (!applied.hasOwnProperty(name)) { applied[name] = settings[name]; }
         }
@@ -53,16 +65,18 @@
                 rebootRequired: rebootRequired
             };
         }
-        function valid(name, value) {
+        function valid(name, value, targetIface) {
             if (!settings.hasOwnProperty(name)) { return false; }
             if (name === 'resolution_dpi') { return typeof value === 'number' && value >= 100 && value <= 160; }
             if (name === 'hud_transport') { return value === 'svcnavi' || value === 'vbs'; }
             if (name === 'hud_maneuver_max_distance_m') { return typeof value === 'number' && value >= 0; }
+            if (name === 'aa_iface') { return value === 'wlan0' || value === 'wlan1'; }
+            if (name === 'aa_channel') { return isValidChannel(targetIface || settings.aa_iface, value); }
             return typeof value === 'boolean';
         }
         function save() { window.localStorage.setItem(key, JSON.stringify(settings)); }
         return function (operation, args) {
-            var name;
+            var name, effIface, incoming;
             if (window.mzdPreviewFailSave && (operation === 'set' || operation === 'save')) {
                 throw new Error('Simulated save failure');
             }
@@ -78,10 +92,18 @@
                 return result();
             }
             if (operation === 'save') {
-                for (name in args.settings || {}) {
-                    if (args.settings.hasOwnProperty(name) && valid(name, args.settings[name])) {
+                incoming = args.settings || {};
+                effIface = incoming.aa_iface !== undefined ? incoming.aa_iface : settings.aa_iface;
+                if (incoming.aa_iface !== undefined && !valid('aa_iface', incoming.aa_iface)) {
+                    throw new Error('Invalid setting');
+                }
+                if (incoming.aa_channel !== undefined && !valid('aa_channel', incoming.aa_channel, effIface)) {
+                    throw new Error('Invalid setting');
+                }
+                for (name in incoming) {
+                    if (incoming.hasOwnProperty(name) && valid(name, incoming[name], effIface)) {
                         remember(name);
-                        settings[name] = args.settings[name];
+                        settings[name] = incoming[name];
                     }
                 }
                 save();
@@ -416,6 +438,11 @@
     window.MzdGuiServices = {
         request: function (module, operation, args, callback) {
             var delay = 150;
+            if (module === 'android-auto' && (operation === 'set' || operation === 'save') &&
+                ((args && (args.key === 'wireless' || args.key === 'aa_iface' || args.key === 'aa_channel')) ||
+                 (args && args.settings && (args.settings.wireless !== undefined || args.settings.aa_iface !== undefined || args.settings.aa_channel !== undefined)))) {
+                delay = 1500;
+            }
             if (module === 'android-auto' && (operation === 'set' || operation === 'save') &&
                 ((args && args.key === 'resolution_dpi') || (args && args.settings && args.settings.resolution_dpi !== undefined))) {
                 delay = 2000;

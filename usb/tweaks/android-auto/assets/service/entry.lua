@@ -20,8 +20,32 @@ local DEFAULTS = {
     unmute_starts_playback = false,
     block_headunit_media_play = false,
     aa_audio_low_latency = false,
-    hud_maneuver_max_distance_m = 0
+    hud_maneuver_max_distance_m = 0,
+    wireless = false,
+    aa_iface = 'wlan1',
+    aa_channel = 36
 }
+
+local CHANNELS_5GHZ = {
+    [36] = true, [40] = true, [44] = true, [48] = true,
+    [52] = true, [56] = true, [60] = true, [64] = true,
+    [100] = true, [104] = true, [108] = true, [112] = true,
+    [116] = true, [120] = true, [124] = true, [128] = true,
+    [132] = true, [136] = true, [140] = true, [144] = true,
+    [149] = true, [153] = true, [157] = true, [161] = true,
+    [165] = true, [169] = true, [173] = true, [177] = true
+}
+
+local function is_valid_channel(iface, channel)
+    if type(channel) ~= 'number' or channel % 1 ~= 0 then return false end
+    if iface == 'wlan0' then return channel >= 1 and channel <= 14 end
+    if iface == 'wlan1' then return CHANNELS_5GHZ[channel] == true end
+    return false
+end
+
+local function default_channel(iface)
+    return iface == 'wlan0' and 6 or 36
+end
 
 local function parse_bool(str, default)
     if not str then return default end
@@ -129,11 +153,19 @@ return function(context)
                         settings.hud_transport = parse_choice(v, DEFAULTS.hud_transport, { svcnavi = true, vbs = true })
                     elseif k == 'hud_maneuver_max_distance_m' then
                         settings.hud_maneuver_max_distance_m = parse_number(v, DEFAULTS.hud_maneuver_max_distance_m)
+                    elseif k == 'aa_iface' then
+                        settings.aa_iface = parse_choice(v, DEFAULTS.aa_iface, { wlan0 = true, wlan1 = true })
+                    elseif k == 'aa_channel' then
+                        local ch = parse_number(v, nil)
+                        if ch then settings.aa_channel = ch end
                     elseif DEFAULTS[k] ~= nil then
                         settings[k] = parse_bool(v, DEFAULTS[k])
                     end
                 end
             end
+        end
+        if not is_valid_channel(settings.aa_iface, settings.aa_channel) then
+            settings.aa_channel = default_channel(settings.aa_iface)
         end
         return settings
     end
@@ -278,7 +310,36 @@ return function(context)
     local function valid_update(k, v)
         if k == 'hud_transport' then return v == 'svcnavi' or v == 'vbs' end
         if k == 'hud_maneuver_max_distance_m' then return type(v) == 'number' and v >= 0 end
+        if k == 'aa_iface' then return v == 'wlan0' or v == 'wlan1' end
+        if k == 'aa_channel' then
+            return type(v) == 'number' and v % 1 == 0 and (is_valid_channel('wlan0', v) or is_valid_channel('wlan1', v))
+        end
         return DEFAULTS[k] ~= nil and type(v) == 'boolean'
+    end
+
+    -- Runs the saved apply script in mock wireless mode when the saved package exists,
+    -- then atomically saves wireless, aa_iface and aa_channel to libpatch.conf via temp file.
+    local function apply_wireless(wireless, iface, channel)
+        assert(type(wireless) == 'boolean', 'Invalid wireless value')
+        assert(iface == 'wlan0' or iface == 'wlan1', 'Invalid aa_iface value')
+        assert(is_valid_channel(iface, channel), 'Invalid aa_channel for ' .. tostring(iface))
+        local apply_script = PACKAGE .. '/tweaks/android-auto/apply-settings.sh'
+        if fs.exists(apply_script) then
+            local log = '/tmp/mzd-aa-settings.' .. fs.random() .. '.log'
+            local status = os.execute(string.format(
+                "/bin/sh '%s' wireless=%s aa_iface=%s aa_channel=%d >'%s' 2>&1",
+                apply_script, wireless and 'true' or 'false', iface, channel, log))
+            local output = ''
+            local handle = io.open(log, 'rb')
+            if handle then output = handle:read(8192) or ''; handle:close() end
+            os.remove(log)
+            if status ~= 0 and status ~= true then error(failure_reason(output), 0) end
+        end
+        write_settings({
+            wireless = wireless,
+            aa_iface = iface,
+            aa_channel = channel
+        })
     end
 
     return {
@@ -302,6 +363,13 @@ return function(context)
                     return result({ [DPI] = value }, limits, {})
                 end
                 assert(valid_update(key, value), 'Invalid value for ' .. key)
+                if key == 'aa_channel' then
+                    local cur = read_settings()
+                    assert(is_valid_channel(cur.aa_iface, value), 'Invalid aa_channel for ' .. cur.aa_iface)
+                elseif key == 'aa_iface' then
+                    local cur = read_settings()
+                    assert(is_valid_channel(value, cur.aa_channel), 'Current aa_channel is invalid for ' .. value)
+                end
                 remember({ [key] = value })
                 write_settings({ [key] = value })
                 local settings = read_settings()
@@ -329,9 +397,17 @@ return function(context)
                     apply_dpi(settings[DPI])
                     current_values[DPI] = settings[DPI]
                 end
+                if settings.wireless ~= nil or settings.aa_iface ~= nil or settings.aa_channel ~= nil then
+                    local cur = read_settings()
+                    local eff_wireless = settings.wireless ~= nil and settings.wireless or cur.wireless
+                    local eff_iface = settings.aa_iface ~= nil and settings.aa_iface or cur.aa_iface
+                    local eff_channel = settings.aa_channel ~= nil and settings.aa_channel or cur.aa_channel
+                    remember({ wireless = eff_wireless, aa_iface = eff_iface, aa_channel = eff_channel })
+                    apply_wireless(eff_wireless, eff_iface, eff_channel)
+                end
                 local valid_updates = {}
                 for k, v in pairs(settings) do
-                    if k ~= DPI and valid_update(k, v) then
+                    if k ~= DPI and k ~= 'wireless' and k ~= 'aa_iface' and k ~= 'aa_channel' and valid_update(k, v) then
                         valid_updates[k] = v
                     end
                 end
