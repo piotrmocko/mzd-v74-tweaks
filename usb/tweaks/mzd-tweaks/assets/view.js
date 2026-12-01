@@ -617,6 +617,7 @@
                 { key: 'nav_notification', type: 'bool', label: tr('nav_notification', 'Current street notification'), defaultValue: true },
                 { key: 'aa_cp_notification', type: 'bool', label: tr('aa_cp_notification', 'AA/CP connection notification'), defaultValue: true },
                 { key: 'bluetooth_notification', type: 'bool', label: tr('bluetooth_notification', 'Bluetooth connection notification'), defaultValue: true },
+                { key: 'skip_usb_reconnect', type: 'bool', label: tr('skip_usb_reconnect', 'Skip USB reconnect message') },
                 { id: 'section_others', type: 'section', label: tr('section_others', 'Others') },
                 {
                     key: 'audio_order_menu',

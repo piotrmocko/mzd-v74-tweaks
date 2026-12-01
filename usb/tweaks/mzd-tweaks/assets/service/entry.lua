@@ -11,6 +11,7 @@ local BOOL_DEFAULTS = {
     aa_cp_notification = true,
     bluetooth_notification = true,
     main_menu_order_custom = false,
+    skip_usb_reconnect = false,
     audio_order_custom = false
 }
 
@@ -24,6 +25,7 @@ local BOOL_KEYS = {
     'aa_cp_notification',
     'bluetooth_notification',
     'main_menu_order_custom',
+    'skip_usb_reconnect',
     'audio_order_custom'
 }
 
