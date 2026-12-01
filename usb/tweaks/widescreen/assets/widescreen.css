@@ -167,6 +167,15 @@ body.widescreen .ClockSettings2CtrlColonSeparatorFrame {
     -o-transform-origin: center center;
     transform-origin: center center;
 }
+
+/*
+ * Keep Display Settings preview image unscaled
+ */
+body.widescreen .List2CtrlTitle .image1[style*="apps/syssettings/images/SettingsTestImage.png"] {
+    -o-transform: none;
+    transform: none;
+}
+
 /*
  * Dialpad and keyboard buttons (0.63 horizontal compensation).
  */

@@ -80,8 +80,8 @@ assert (
 ) in css_text
 for cls in (
     'body.widescreen .StatusBarCtrlRemoteUIBtn_En',
-    'body.widescreen .List2Ctrl .ListItem.style01 .image1',
-    'body.widescreen .List2CtrlTitle.style05 .image1',
+    'body.widescreen .List2Ctrl .ListItem .image1',
+    'body.widescreen .List2CtrlTitle .image1',
     'body.widescreen .ClockSettings2CtrlHoursTensDigitFrame',
     'body.widescreen .ClockSettings2CtrlHoursOnesDigitFrame',
     'body.widescreen .ClockSettings2CtrlMinutesTensDigitFrame',
@@ -89,6 +89,14 @@ for cls in (
 ):
     assert cls in css_text, f'missing {cls}'
 assert 'text-align: center !important;' in css_text
+
+unscale_match = re.search(
+    r'body\.widescreen \.List2CtrlTitle \.image1\[style\*="apps/syssettings/images/SettingsTestImage\.png"\]\s*\{([^}]*)\}',
+    css_no_comments,
+)
+assert unscale_match, 'missing SettingsTestImage.png unscaled override rule'
+assert '-o-transform: none;' in unscale_match.group(1)
+assert 'transform: none;' in unscale_match.group(1)
 
 # Static patch checks on assets/gui-index.patch
 patch_text = (SOURCE / 'assets/gui-index.patch').read_text(encoding='utf-8')
