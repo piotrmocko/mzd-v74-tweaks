@@ -38,10 +38,10 @@
     // Like entry.lua, a key's baseline is its value before its first write.
     function androidAuto() {
         var key = 'mzd-preview-android-auto', settings = stored(key, defaults['android-auto'] || {}), applied = {};
-        var CHANNELS_5GHZ = [36, 40, 44, 48, 52, 56, 60, 64, 100, 104, 108, 112, 116, 120, 124, 128, 132, 136, 140, 144, 149, 153, 157, 161, 165, 169, 173, 177];
+        var CHANNELS_5GHZ = [36, 40, 44, 48, 149, 153, 157, 161, 165];
         function isValidChannel(iface, channel) {
             if (typeof channel !== 'number' || channel % 1 !== 0) { return false; }
-            if (iface === 'wlan0') { return channel >= 1 && channel <= 14; }
+            if (iface === 'wlan0') { return channel >= 1 && channel <= 13; }
             if (iface === 'wlan1') { return CHANNELS_5GHZ.indexOf(channel) !== -1; }
             return false;
         }

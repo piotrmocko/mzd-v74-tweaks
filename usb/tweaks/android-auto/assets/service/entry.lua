@@ -28,17 +28,12 @@ local DEFAULTS = {
 
 local CHANNELS_5GHZ = {
     [36] = true, [40] = true, [44] = true, [48] = true,
-    [52] = true, [56] = true, [60] = true, [64] = true,
-    [100] = true, [104] = true, [108] = true, [112] = true,
-    [116] = true, [120] = true, [124] = true, [128] = true,
-    [132] = true, [136] = true, [140] = true, [144] = true,
-    [149] = true, [153] = true, [157] = true, [161] = true,
-    [165] = true, [169] = true, [173] = true, [177] = true
+    [149] = true, [153] = true, [157] = true, [161] = true, [165] = true
 }
 
 local function is_valid_channel(iface, channel)
     if type(channel) ~= 'number' or channel % 1 ~= 0 then return false end
-    if iface == 'wlan0' then return channel >= 1 and channel <= 14 end
+    if iface == 'wlan0' then return channel >= 1 and channel <= 13 end
     if iface == 'wlan1' then return CHANNELS_5GHZ[channel] == true end
     return false
 end

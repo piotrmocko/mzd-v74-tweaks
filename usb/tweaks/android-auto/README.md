@@ -43,7 +43,7 @@ The interactive GUI allows managing runtime library settings directly on the CMU
 
 #### Wireless connection
 
-- **Android Auto Wireless** (`wireless`: default `false`, `aa_iface`: `wlan0` / `wlan1` default `wlan1`, `aa_channel`: `1`–`14` for `wlan0` default `6`, or `36`–`177` grouped with hints for `wlan1` default `36`) - displays the current **On** / **Off** state and opens a subpage to configure **Android Auto Wireless**, the **Wi-Fi adapter** (**Built-in 2.4 GHz** or **External USB 5 GHz**), and the **Wi-Fi channel**. Adapter and channel rows are disabled while Wireless Android Auto is off, only channels valid for the selected adapter are shown, and switching adapters automatically resets an out-of-range channel to that adapter's default. Changes are committed when leaving the subpage (showing a spinner while saving) and require a CMU reboot to take effect.
+- **Android Auto Wireless** (`wireless`: default `false`, `aa_iface`: `wlan0` / `wlan1` default `wlan1`, `aa_channel`: `1`–`13` grouped with hints for `wlan0` default `6`, or `36`–`48` / `149`–`165` grouped with hints for `wlan1` default `36`) - displays the current **On** / **Off** state and opens a subpage to configure **Android Auto Wireless**, the **Wi-Fi adapter** (**Built-in 2.4 GHz** or **External USB 5 GHz**), and the **Wi-Fi channel**. Adapter and channel rows are disabled while Wireless Android Auto is off, only channels valid for the selected adapter are shown, and switching adapters automatically resets an out-of-range channel to that adapter's default. Changes are committed when leaving the subpage (showing a spinner while saving) and require a CMU reboot to take effect.
 
 #### Navigation
 

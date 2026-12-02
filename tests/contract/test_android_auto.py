@@ -593,9 +593,13 @@ esac
     # Mock wireless apply-settings mode validates arguments and stages without touching XML targets
     r_wireless = apply_settings('wireless=true', 'aa_iface=wlan0', 'aa_channel=6')
     assert 'Wireless settings staged' in r_wireless.stdout, r_wireless.stdout
+    for ok_iface, ok_ch in [('wlan0', '13'), ('wlan1', '48'), ('wlan1', '165')]:
+        r_ok = apply_settings('wireless=true', f'aa_iface={ok_iface}', f'aa_channel={ok_ch}')
+        assert 'Wireless settings staged' in r_ok.stdout, r_ok.stdout
     assert xml_std.read_text() == std_patched and xml_ucp.read_text() == ucp_patched
-    r_wireless_bad = apply_settings('wireless=true', 'aa_iface=wlan0', 'aa_channel=36', code=1)
-    assert 'Invalid Wi-Fi channel' in r_wireless_bad.stderr, r_wireless_bad.stderr
+    for bad_iface, bad_ch in [('wlan0', '36'), ('wlan0', '14'), ('wlan1', '52'), ('wlan1', '100'), ('wlan1', '169')]:
+        r_wireless_bad = apply_settings('wireless=true', f'aa_iface={bad_iface}', f'aa_channel={bad_ch}', code=1)
+        assert 'Invalid Wi-Fi channel' in r_wireless_bad.stderr, r_wireless_bad.stderr
 
     # Tamper detection
     orig_bytes = (payload_dir / 'libpatch-blmjciaapa.so').read_bytes()
@@ -1007,15 +1011,21 @@ local w_svc = factory({{ files = files, data = staging, config = {{ libpatch = w
 local w_def = w_svc.request("get")
 assert(w_def.settings.wireless == false and w_def.settings.aa_iface == "wlan1" and w_def.settings.aa_channel == 36, "Expected wireless defaults")
 
--- Mismatched channel/iface in libpatch.conf normalizes on read regardless of key order without writing disk
+-- Mismatched or removed channel/iface in libpatch.conf normalizes on read regardless of key order without writing disk
 files.write_new(w_conf, "aa_channel = 36\\naa_iface = wlan0\\nwireless = true\\n")
 local writes_before_norm = #written_paths
 local w_norm = w_svc.request("get")
 assert(w_norm.settings.aa_iface == "wlan0" and w_norm.settings.aa_channel == 6, "Expected normalized channel 6 for wlan0, got: " .. tostring(w_norm.settings.aa_channel))
 assert(#written_paths == writes_before_norm, "get must not write during normalization")
+files.write_new(w_conf, "aa_channel = 52\\naa_iface = wlan1\\nwireless = true\\n")
+local w_norm5 = w_svc.request("get")
+assert(w_norm5.settings.aa_iface == "wlan1" and w_norm5.settings.aa_channel == 36, "Expected normalized channel 36 for wlan1, got: " .. tostring(w_norm5.settings.aa_channel))
 
--- Mismatched save is rejected
+-- Mismatched or disallowed channels are rejected on save
 assert(not pcall(w_svc.request, "save", {{ settings = {{ wireless = true, aa_iface = "wlan0", aa_channel = 36 }} }}), "Mismatched channel must fail on save")
+assert(not pcall(w_svc.request, "save", {{ settings = {{ wireless = true, aa_iface = "wlan0", aa_channel = 14 }} }}), "Channel 14 must fail on wlan0")
+assert(not pcall(w_svc.request, "save", {{ settings = {{ wireless = true, aa_iface = "wlan1", aa_channel = 52 }} }}), "DFS channel 52 must fail on wlan1")
+assert(not pcall(w_svc.request, "save", {{ settings = {{ wireless = true, aa_iface = "wlan1", aa_channel = 169 }} }}), "Channel 169 must fail on wlan1")
 
 -- Valid wireless batch save invokes apply-settings.sh and persists to libpatch.conf with rebootRequired=true
 local apply_script = pkg .. "/tweaks/android-auto/apply-settings.sh"

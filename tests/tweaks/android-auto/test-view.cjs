@@ -440,11 +440,11 @@ const wirelessKeys = [
     'section_wireless', 'aa_wireless', 'on', 'off',
     'aa_iface', 'aa_iface_wlan0', 'aa_iface_wlan0_short', 'aa_iface_wlan1', 'aa_iface_wlan1_short',
     'aa_channel', 'aa_channel_regulations_hint', 'aa_channel_24_std_hint', 'aa_channel_24_ext_hint',
-    'aa_channel_5_g1_hint', 'aa_channel_5_g2_hint', 'aa_channel_5_g3_hint', 'aa_channel_5_g4_hint', 'aa_channel_5_g5_hint'
+    'aa_channel_5_g1_hint', 'aa_channel_5_g4_hint'
 ];
 const hintKeys = [
     'aa_channel_regulations_hint', 'aa_channel_24_std_hint', 'aa_channel_24_ext_hint',
-    'aa_channel_5_g1_hint', 'aa_channel_5_g2_hint', 'aa_channel_5_g3_hint', 'aa_channel_5_g4_hint', 'aa_channel_5_g5_hint'
+    'aa_channel_5_g1_hint', 'aa_channel_5_g4_hint'
 ];
 const shortKeys = ['on', 'off', 'aa_iface_wlan0_short', 'aa_iface_wlan1_short'];
 for (const [locale, language] of Object.entries(dictionary.languages)) {
@@ -469,7 +469,7 @@ for (const [locale, language] of Object.entries(dictionary.languages)) {
         assert.ok(language[key].length <= 14, locale + ' ' + key + ' fits short detail (' + language[key].length + ')');
     }
     assert.ok(language.section_wireless.length <= (isCjk ? 16 : 32), locale + ' section_wireless fits header (' + language.section_wireless.length + ')');
-    for (const key of ['default', 'rebootNotice', 'rebootError']) {
+    for (const key of ['default', 'rebootNotice', 'rebootError', 'aa_channel_5_g2_hint', 'aa_channel_5_g3_hint', 'aa_channel_5_g5_hint']) {
         assert.equal(Object.prototype.hasOwnProperty.call(language, key), false, locale + ' has no obsolete ' + key + ' text');
     }
     if (locale.indexOf('en_') !== 0) {
@@ -916,7 +916,7 @@ assert.equal(writes, 14);
     assert.equal(control.dataList.items[1].label1, 'Built-in');
     assert.equal(control.dataList.items[2].label1, '6', 'Channel 36 auto-resets to 6 on wlan0');
 
-    // Open Wi-Fi channel subpage for wlan0: grouped 1-11 and 12-14 with hints before each group, no headers
+    // Open Wi-Fi channel subpage for wlan0: grouped 1-11 and 12-13 with hints before each group, no headers
     click(2);
     assert.equal(sb, 'Wi-Fi channel');
     assert.equal(control.dataList.items[0].text1, 'Check local Wi-Fi laws before changing');
@@ -927,6 +927,8 @@ assert.equal(writes, 14);
     assert.equal(control.dataList.items[2].text1, '1');
     const ext24HintIdx = control.dataList.items.findIndex(it => it.text1 === 'EU/Japan only; not allowed in US');
     assert.ok(ext24HintIdx > 2 && control.dataList.items[ext24HintIdx + 1].text1 === '12');
+    assert.equal(control.dataList.items[ext24HintIdx + 2].text1, '13');
+    assert.ok(!control.dataList.items.some(it => it.text1 === '14'), 'Channel 14 is omitted from wlan0');
     assert.ok(control.dataList.items.some(it => it.text1 === '6' && it.checked === true));
     assert.ok(!control.dataList.items.some(it => it.text1 === '2.4 GHz channel'), '2.4 GHz header removed');
     assert.ok(!control.dataList.items.some(it => it.text1 === '5 GHz channel'), '5 GHz header removed');
@@ -943,20 +945,22 @@ assert.equal(writes, 14);
     assert.equal(control.dataList.items[1].label1, 'USB');
     assert.equal(control.dataList.items[2].label1, '36', 'Channel 11 auto-resets to 36 on wlan1');
 
-    // Open Wi-Fi channel subpage for wlan1: hints before each 5 GHz group, no U-NII or band headers
+    // Open Wi-Fi channel subpage for wlan1: hints before 36-48 and 149-165, no DFS or 169-177
     click(2);
     assert.equal(control.dataList.items[0].text1, 'Check local Wi-Fi laws before changing');
     assert.equal(control.dataList.items[1].text1, 'Best compatibility; works everywhere');
     assert.equal(control.dataList.items[2].text1, '36');
     assert.equal(control.dataList.items[2].checked, true);
-    const g2Idx = control.dataList.items.findIndex(it => it.text1 === 'Radar check; connection may pause');
-    assert.ok(g2Idx > 2 && control.dataList.items[g2Idx + 1].text1 === '52');
-    const g3Idx = control.dataList.items.findIndex(it => it.text1 === 'Radar check; avoid near airports');
-    assert.ok(g3Idx > g2Idx && control.dataList.items[g3Idx + 1].text1 === '100');
     const g4Idx = control.dataList.items.findIndex(it => it.text1 === 'No radar check; not legal everywhere');
-    assert.ok(g4Idx > g3Idx && control.dataList.items[g4Idx + 1].text1 === '149');
-    const g5Idx = control.dataList.items.findIndex(it => it.text1 === 'US only; not allowed in EU');
-    assert.ok(g5Idx > g4Idx && control.dataList.items[g5Idx + 1].text1 === '169');
+    assert.ok(g4Idx > 2 && control.dataList.items[g4Idx + 1].text1 === '149');
+    assert.equal(control.dataList.items[g4Idx + 5].text1, '165');
+    assert.equal(control.dataList.items.length, g4Idx + 6);
+    for (const removedCh of ['52', '100', '144', '169', '177']) {
+        assert.ok(!control.dataList.items.some(it => it.text1 === removedCh), 'Channel ' + removedCh + ' omitted from wlan1');
+    }
+    for (const removedHint of ['Radar check; connection may pause', 'Radar check; avoid near airports', 'US only; not allowed in EU']) {
+        assert.ok(!control.dataList.items.some(it => it.text1 === removedHint), 'Removed hint omitted: ' + removedHint);
+    }
     assert.ok(!control.dataList.items.some(it => it.text1 === '5 GHz channel'), '5 GHz header removed');
     assert.ok(!control.dataList.items.some(it => it.text1 === '2.4 GHz channel'), '2.4 GHz header removed');
     assert.ok(!control.dataList.items.some(it => it.text1 === 'U-NII-1 (No DFS)'), 'U-NII headers removed');

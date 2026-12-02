@@ -64,8 +64,8 @@ if [ "$mode" = wireless ]; then
         *) fail "Invalid wireless value: $wireless_val" ;;
     esac
     case "$aa_iface_val:$aa_channel_val" in
-        wlan0:1|wlan0:2|wlan0:3|wlan0:4|wlan0:5|wlan0:6|wlan0:7|wlan0:8|wlan0:9|wlan0:10|wlan0:11|wlan0:12|wlan0:13|wlan0:14) ;;
-        wlan1:36|wlan1:40|wlan1:44|wlan1:48|wlan1:52|wlan1:56|wlan1:60|wlan1:64|wlan1:100|wlan1:104|wlan1:108|wlan1:112|wlan1:116|wlan1:120|wlan1:124|wlan1:128|wlan1:132|wlan1:136|wlan1:140|wlan1:144|wlan1:149|wlan1:153|wlan1:157|wlan1:161|wlan1:165|wlan1:169|wlan1:173|wlan1:177) ;;
+        wlan0:1|wlan0:2|wlan0:3|wlan0:4|wlan0:5|wlan0:6|wlan0:7|wlan0:8|wlan0:9|wlan0:10|wlan0:11|wlan0:12|wlan0:13) ;;
+        wlan1:36|wlan1:40|wlan1:44|wlan1:48|wlan1:149|wlan1:153|wlan1:157|wlan1:161|wlan1:165) ;;
         *) fail "Invalid Wi-Fi channel '$aa_channel_val' for interface '$aa_iface_val'." ;;
     esac
     # Mock patch staging: write to a temporary file in scratch before future target commits.

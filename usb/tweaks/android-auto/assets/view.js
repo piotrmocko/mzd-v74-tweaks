@@ -29,7 +29,7 @@
             id: '24_ext',
             hintKey: 'aa_channel_24_ext_hint',
             hint: 'EU/Japan only; not allowed in US',
-            channels: [12, 13, 14]
+            channels: [12, 13]
         }
     ];
     var CHANNEL_GROUPS_5 = [
@@ -40,28 +40,10 @@
             channels: [36, 40, 44, 48]
         },
         {
-            id: '5_g2',
-            hintKey: 'aa_channel_5_g2_hint',
-            hint: 'Radar check; connection may pause',
-            channels: [52, 56, 60, 64]
-        },
-        {
-            id: '5_g3',
-            hintKey: 'aa_channel_5_g3_hint',
-            hint: 'Radar check; avoid near airports',
-            channels: [100, 104, 108, 112, 116, 120, 124, 128, 132, 136, 140, 144]
-        },
-        {
             id: '5_g4',
             hintKey: 'aa_channel_5_g4_hint',
             hint: 'No radar check; not legal everywhere',
             channels: [149, 153, 157, 161, 165]
-        },
-        {
-            id: '5_g5',
-            hintKey: 'aa_channel_5_g5_hint',
-            hint: 'US only; not allowed in EU',
-            channels: [169, 173, 177]
         }
     ];
     var IFACE_OPTIONS = [
