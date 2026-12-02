@@ -70,6 +70,9 @@ for id_, runner in CASES.items():
     if runner == 'widescreen':
         subprocess.run([sys.executable, str(Path(__file__).with_name('test_widescreen.py'))], check=True)
         continue
+    if runner == 'lvds-boot-fix':
+        subprocess.run([sys.executable, str(Path(__file__).with_name('test_lvds_boot_fix.py'))], check=True)
+        continue
     if runner in ['export-command', 'restore-command', 'terminal-command']: continue
     assert runner == 'shared-patch', 'Add a dedicated runner for this implementation.'
     with tempfile.TemporaryDirectory(prefix='cmu-contract-') as directory:
