@@ -12,15 +12,10 @@ ROOT = Path(__file__).resolve().parents[2]
 SHELL = 'C:/Program Files/Git/bin/bash.exe' if os.name == 'nt' else '/bin/sh'
 ID = 'lvds-boot-fix'
 
-SITE1_WIN_OFFSET = 53172
-SITE1_PATCH_OFFSET = 53176
-SITE1_STOCK = bytes.fromhex('ecae00eb0000a0e3bd6000ebc70300ea')
-SITE1_PATCHED = bytes.fromhex('ecae00eb0100a0e3bd6000ebc70300ea')
-
-SITE2_WIN_OFFSET = 55472
-SITE2_PATCH_OFFSET = 55476
-SITE2_STOCK = bytes.fromhex('adac00eb0000a0e37e5e00eb880100ea')
-SITE2_PATCHED = bytes.fromhex('adac00eb0100a0e37e5e00eb880100ea')
+PATCH_WIN_OFFSET = 793984
+PATCH_OFFSET = 793992
+PATCH_STOCK = bytes.fromhex('f33092e1010053e30030a0130130a003')
+PATCH_PATCHED = bytes.fromhex('f33092e1010053e30130a0130130a003')
 
 
 def bp(p):
@@ -40,10 +35,10 @@ def md5(b):
     return hashlib.md5(b).hexdigest()
 
 
-def make_fixture(size=60000, site1=SITE1_STOCK, site2=SITE2_STOCK, custom_byte=None):
-    buf = bytearray((i * 17 + 31) % 256 for i in range(size))
-    buf[SITE1_WIN_OFFSET:SITE1_WIN_OFFSET + 16] = site1
-    buf[SITE2_WIN_OFFSET:SITE2_WIN_OFFSET + 16] = site2
+def make_fixture(size=800000, window=PATCH_STOCK, custom_byte=None):
+    pattern = bytes((i * 17 + 31) % 256 for i in range(256))
+    buf = bytearray((pattern * (size // 256 + 1))[:size])
+    buf[PATCH_WIN_OFFSET:PATCH_WIN_OFFSET + 16] = window
     if custom_byte is not None:
         buf[100] = custom_byte
     return bytes(buf)
@@ -64,13 +59,13 @@ with tempfile.TemporaryDirectory(prefix='cmu-lvds-boot-fix-') as temporary:
     for d in [usb, internal, persist, bins, base / 'locks']:
         d.mkdir()
 
-    target = internal / 'jci/lvds/lvds_service'
+    target = internal / 'jci/system/svcjciblmsystem.so'
     target.parent.mkdir(parents=True)
     backup = Path(str(target) + '.org')
 
     stock_bytes = make_fixture()
     stock_md5 = md5(stock_bytes)
-    patched_bytes = make_fixture(site1=SITE1_PATCHED, site2=SITE2_PATCHED)
+    patched_bytes = make_fixture(window=PATCH_PATCHED)
 
     shutil.copytree(ROOT / 'usb/lib', usb / 'lib')
     write(
@@ -132,8 +127,8 @@ with tempfile.TemporaryDirectory(prefix='cmu-lvds-boot-fix-') as temporary:
     manifest_text = (
         (folder / 'manifest.conf')
         .read_text(encoding='utf-8')
-        .replace('/jci/lvds/lvds_service', bp(target))
-        .replace('1d3e74362d4a97814a9f0fb316ff583f', stock_md5)
+        .replace('/jci/system/svcjciblmsystem.so', bp(target))
+        .replace('99e69bc2ce43e73be2f6001d9eec6a83', stock_md5)
     )
     write(folder / 'manifest.conf', manifest_text, mode=0o644)
     write(
@@ -207,24 +202,20 @@ with tempfile.TemporaryDirectory(prefix='cmu-lvds-boot-fix-') as temporary:
     assert r.stderr.strip()
 
     # 5. Unknown binary bytes return unavailable and block install.
-    reset_target(data=make_fixture(site1=b'\x00' * 16, site2=b'\x00' * 16))
+    reset_target(data=make_fixture(window=b'\x00' * 16))
     r = deep('unavailable')
     assert r.stderr.strip()
     call(['action', ID, 'install'], code=1)
 
-    # 6. Partial patch (only one site patched) returns broken and blocks install/uninstall.
-    for partial in [
-        make_fixture(site1=SITE1_PATCHED, site2=SITE2_STOCK),
-        make_fixture(site1=SITE1_STOCK, site2=SITE2_PATCHED),
-    ]:
-        reset_target(data=partial, with_backup=True)
-        r = deep('broken')
-        assert r.stderr.strip()
-        call(['action', ID, 'install'], code=1)
-        call(['action', ID, 'uninstall'], code=1)
-        assert target.read_bytes() == partial
+    # 6. Missing .org backup on a patched target returns broken and blocks install/uninstall.
+    reset_target(data=patched_bytes, with_backup=False)
+    r = deep('broken')
+    assert r.stderr.strip()
+    call(['action', ID, 'install'], code=1)
+    call(['action', ID, 'uninstall'], code=1)
+    assert target.read_bytes() == patched_bytes
 
-    # 7. Install on stock target with busy ro,remount simulated -> only 2 bytes flip, permissions & backup preserved.
+    # 7. Install on stock target with busy ro,remount simulated -> only 1 byte flips, permissions & backup preserved.
     reset_target()
     busy_marker.write_text('1', encoding='utf-8')
     call(['action', ID, 'install'])
@@ -232,10 +223,9 @@ with tempfile.TemporaryDirectory(prefix='cmu-lvds-boot-fix-') as temporary:
     assert target.read_bytes() == patched_bytes
     assert (target.stat().st_mode & 0o777) == 0o755
     assert backup.read_bytes() == stock_bytes
-    assert stock_bytes[SITE1_PATCH_OFFSET] == 0 and patched_bytes[SITE1_PATCH_OFFSET] == 1
-    assert stock_bytes[SITE2_PATCH_OFFSET] == 0 and patched_bytes[SITE2_PATCH_OFFSET] == 1
+    assert stock_bytes[PATCH_OFFSET] == 0 and patched_bytes[PATCH_OFFSET] == 1
     diffs = [i for i, (a, b) in enumerate(zip(stock_bytes, target.read_bytes())) if a != b]
-    assert diffs == [SITE1_PATCH_OFFSET, SITE2_PATCH_OFFSET], diffs
+    assert diffs == [PATCH_OFFSET], diffs
 
     # Repeated install is idempotent.
     call(['action', ID, 'install'])
@@ -264,7 +254,7 @@ with tempfile.TemporaryDirectory(prefix='cmu-lvds-boot-fix-') as temporary:
 
     # 10. Unrelated binary edit at another offset is preserved across install and uninstall when valid .org exists.
     other_stock = make_fixture(custom_byte=0x77)
-    other_patched = make_fixture(site1=SITE1_PATCHED, site2=SITE2_PATCHED, custom_byte=0x77)
+    other_patched = make_fixture(window=PATCH_PATCHED, custom_byte=0x77)
     reset_target(data=other_stock, with_backup=True)
     call(['action', ID, 'install'])
     deep('installed')

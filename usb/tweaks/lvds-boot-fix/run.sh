@@ -48,20 +48,14 @@ mzd_manifest_load "$HERE/manifest.conf" || exit 1
 
 VERSION_FILE=/jci/version.ini
 
-# Exact 16-byte instruction windows in /jci/lvds/lvds_service (74.00.324):
-#   Site 1 (InitDisp_Id failure, VMA 0x14fb8, offset 53176): mov r0, #0 -> mov r0, #1
-#   Site 2 (Wakeup failure,      VMA 0x158b4, offset 55476): mov r0, #0 -> mov r0, #1
-SITE1_WIN_OFFSET=53172
-SITE1_PATCH_OFFSET=53176
-SITE1_CMP_POS=53177
-SITE1_STOCK_HEX='ecae00eb0000a0e3bd6000ebc70300ea'
-SITE1_PATCHED_HEX='ecae00eb0100a0e3bd6000ebc70300ea'
-
-SITE2_WIN_OFFSET=55472
-SITE2_PATCH_OFFSET=55476
-SITE2_CMP_POS=55477
-SITE2_STOCK_HEX='adac00eb0000a0e37e5e00eb880100ea'
-SITE2_PATCHED_HEX='adac00eb0100a0e37e5e00eb880100ea'
+# Exact 16-byte instruction window in /jci/system/svcjciblmsystem.so (74.00.324):
+#   VideoProxy::display_normal_confirmed_cb (VMA/file offset 0xc1d88, 793992):
+#   movne r3, #0 -> movne r3, #1
+PATCH_WIN_OFFSET=793984
+PATCH_OFFSET=793992
+PATCH_CMP_POS=793993
+PATCH_STOCK_HEX='f33092e1010053e30030a0130130a003'
+PATCH_PATCHED_HEX='f33092e1010053e30130a0130130a003'
 
 lvds_read_window() (
     file=$1
@@ -72,22 +66,11 @@ lvds_read_window() (
 
 lvds_inspect_file() (
     file=$1
-    w1=$(lvds_read_window "$file" "$SITE1_WIN_OFFSET") || exit 1
-    w2=$(lvds_read_window "$file" "$SITE2_WIN_OFFSET") || exit 1
-    if [ "$w1" = "$SITE1_STOCK_HEX" ]; then s1=stock
-    elif [ "$w1" = "$SITE1_PATCHED_HEX" ]; then s1=patched
-    else s1=unknown
+    w=$(lvds_read_window "$file" "$PATCH_WIN_OFFSET") || exit 1
+    if [ "$w" = "$PATCH_STOCK_HEX" ]; then printf 'uninstalled\n'
+    elif [ "$w" = "$PATCH_PATCHED_HEX" ]; then printf 'installed\n'
+    else printf 'unavailable\n'
     fi
-    if [ "$w2" = "$SITE2_STOCK_HEX" ]; then s2=stock
-    elif [ "$w2" = "$SITE2_PATCHED_HEX" ]; then s2=patched
-    else s2=unknown
-    fi
-    case "$s1:$s2" in
-        stock:stock) printf 'uninstalled\n' ;;
-        patched:patched) printf 'installed\n' ;;
-        patched:*|*:patched) printf 'broken\n' ;;
-        *) printf 'unavailable\n' ;;
-    esac
 )
 
 # Return 0 if backup state is valid, 1 with stderr if missing/mismatched, 2 if unreadable.
@@ -129,11 +112,8 @@ lvds_status() (
     state=$(lvds_inspect_file "$APP") || mzd_fail 'Cannot inspect target binary layout.'
     reason=
     case "$state" in
-        broken)
-            reason='Only part of the LVDS boot fix patch is present; automatic changes are disabled.'
-            ;;
         unavailable)
-            reason='The target lvds_service binary does not match a supported 74.00.324 layout.'
+            reason='The target svcjciblmsystem.so binary does not match a supported 74.00.324 layout.'
             ;;
     esac
     mzd_status_lock_available || mzd_fail 'Target is busy; retry status.'
@@ -169,12 +149,10 @@ lvds_apply_bytes() (
     direction=$2
     case "$direction" in
         install)
-            printf '\001' | dd of="$file" bs=1 seek="$SITE1_PATCH_OFFSET" count=1 conv=notrunc 2>/dev/null || exit 1
-            printf '\001' | dd of="$file" bs=1 seek="$SITE2_PATCH_OFFSET" count=1 conv=notrunc 2>/dev/null || exit 1
+            printf '\001' | dd of="$file" bs=1 seek="$PATCH_OFFSET" count=1 conv=notrunc 2>/dev/null || exit 1
             ;;
         uninstall)
-            printf '\000' | dd of="$file" bs=1 seek="$SITE1_PATCH_OFFSET" count=1 conv=notrunc 2>/dev/null || exit 1
-            printf '\000' | dd of="$file" bs=1 seek="$SITE2_PATCH_OFFSET" count=1 conv=notrunc 2>/dev/null || exit 1
+            printf '\000' | dd of="$file" bs=1 seek="$PATCH_OFFSET" count=1 conv=notrunc 2>/dev/null || exit 1
             ;;
         *) exit 1 ;;
     esac
@@ -195,12 +173,11 @@ lvds_verify_diff() (
     diff_out=$(cmp -l "$before" "$after")
     [ "$?" = 1 ] || exit 1
     printf '%s\n' "$diff_out" | awk \
-        -v p1="$SITE1_CMP_POS" -v p2="$SITE2_CMP_POS" \
+        -v p1="$PATCH_CMP_POS" \
         -v o="$expected_old" -v n="$expected_new" '
         NR == 1 { if ($1 + 0 != p1 || $2 + 0 != o || $3 + 0 != n) bad = 1 }
-        NR == 2 { if ($1 + 0 != p2 || $2 + 0 != o || $3 + 0 != n) bad = 1 }
-        NR > 2 { bad = 1 }
-        END { exit (bad || NR != 2) }
+        NR > 1 { bad = 1 }
+        END { exit (bad || NR != 1) }
     '
 )
 
@@ -247,7 +224,7 @@ state=$(lvds_status) || exit 1
 case "$state" in
     installed|uninstalled) ;;
     *)
-        printf 'Unsupported or incomplete lvds_service state; nothing changed.\n' >&2
+        printf 'Unsupported or incomplete svcjciblmsystem.so state; nothing changed.\n' >&2
         exit 1
         ;;
 esac
@@ -326,8 +303,8 @@ if [ ! -e "$backup" ]; then
 fi
 
 LVDS_WRITTEN=1
-mzd_restore_write "$APP" "$prepared" || mzd_fail 'Failed to write patched lvds_service.'
-[ "$(mzd_hash "$APP")" = "$desired_md5" ] || mzd_fail 'Patched lvds_service checksum verification failed.'
+mzd_restore_write "$APP" "$prepared" || mzd_fail 'Failed to write patched svcjciblmsystem.so.'
+[ "$(mzd_hash "$APP")" = "$desired_md5" ] || mzd_fail 'Patched svcjciblmsystem.so checksum verification failed.'
 sync
 LVDS_COMMITTED=1
 MZD_SUCCESS="LVDS Boot Hang Fix verified. Restart to apply.
