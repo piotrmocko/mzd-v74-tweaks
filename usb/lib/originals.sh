@@ -104,7 +104,11 @@ mzd_originals_cleanup() {
         if rm -f "$MZD_ORIGINAL_TEMP"; then rm -f "$MZD_ORIGINAL_ENTRY/uninstall-temp" || result=1
         else result=1; fi
     fi
-    mzd_system_cleanup || result=1
+    if [ "${MZD_ORIGINALS_COMMITTED:-0}" = 1 ]; then
+        mzd_system_cleanup allow-busy-remount || result=1
+    else
+        mzd_system_cleanup || result=1
+    fi
     return "$result"
 }
 
@@ -122,7 +126,7 @@ mzd_originals_finish() (
     ROOT="$entry/package"; HERE="$ROOT/tweaks/${entry##*/}"
     for library in report system shim; do . "$ROOT/lib/$library.sh" || exit 1; done
     mzd_manifest_load "$HERE/manifest.conf" || exit 1
-    ACTION=uninstall; MZD_ORIGINAL_TEMP=''; MZD_ORIGINAL_ENTRY=$entry; MZD_ORIGINALS_CLEANUP=1
+    ACTION=uninstall; MZD_ORIGINAL_TEMP=''; MZD_ORIGINAL_ENTRY=$entry; MZD_ORIGINALS_CLEANUP=1; MZD_ORIGINALS_COMMITTED=0
     mzd_begin "$HERE/run.sh" "$ID" mzd_originals_cleanup uninstall-cleanup
     mzd_system_begin
     mzd_system_lock "$LOCK" || exit 1
@@ -239,6 +243,7 @@ Retained $target.org: target still contains changes outside the saved original."
         # Never recurse or remove unknown contents, shared data or retained configs.
         rmdir "$directory" 2>/dev/null || :
     done < "$entry/package/originals/directories.tsv"
+    MZD_ORIGINALS_COMMITTED=1
     MZD_SUCCESS="Uninstall cleanup completed.$notes
 Reports: $MZD_REPORT"
 )

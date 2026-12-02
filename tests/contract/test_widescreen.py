@@ -57,6 +57,9 @@ with tempfile.TemporaryDirectory(prefix='cmu-widescreen-') as temporary:
     version = base / 'version'
     gpio = base / 'watchdog'
     lock = base / 'packages.lock'
+    busy_marker = base / 'busy-remount'
+    io_err_marker = base / 'io-err-remount'
+    fail_originals_mv = base / 'fail-originals-mv'
     for d in [usb, internal, persist, bins, base / 'locks']:
         d.mkdir()
 
@@ -102,11 +105,36 @@ with tempfile.TemporaryDirectory(prefix='cmu-widescreen-') as temporary:
         assert busybox, 'BusyBox requested but missing.'
         for name in [
             'awk', 'patch', 'diff', 'cp', 'cmp', 'md5sum', 'cut', 'readlink',
-            'dirname', 'mktemp', 'mkdir', 'rm', 'cat', 'grep', 'chmod', 'mv',
+            'dirname', 'mktemp', 'mkdir', 'rm', 'cat', 'grep', 'chmod',
         ]:
             os.symlink(busybox, bins / name)
+        real_mv = shlex.quote(bp(busybox)) + ' mv'
+    else:
+        real_mv = shlex.quote(bp(shutil.which('mv') or '/bin/mv'))
     write(bins / 'sync', '#!/bin/sh\nexit 0\n')
-    write(bins / 'mount', '#!/bin/sh\nexit 0\n')
+    write(
+        bins / 'mount',
+        '#!/bin/sh\n'
+        'if [ "$2" = ro,remount ] && [ "$3" = ' + shlex.quote(bp(internal)) + ' ]; then\n'
+        '  if [ -e ' + shlex.quote(bp(busy_marker)) + ' ]; then\n'
+        '    printf "mount: mounting /dev/root on %s failed: Device or resource busy\\n" "$3" >&2\n'
+        '    exit 255\n'
+        '  fi\n'
+        '  if [ -e ' + shlex.quote(bp(io_err_marker)) + ' ]; then\n'
+        '    printf "mount: mounting /dev/root on %s failed: I/O error\\n" "$3" >&2\n'
+        '    exit 255\n'
+        '  fi\n'
+        'fi\n'
+        'exit 0\n',
+    )
+    write(
+        bins / 'mv',
+        '#!/bin/sh\n'
+        'if [ -e ' + shlex.quote(bp(fail_originals_mv)) + ' ]; then\n'
+        '  case "$*" in *mzd-uninstall-widescreen*) exit 1 ;; esac\n'
+        'fi\n'
+        'exec ' + real_mv + ' "$@"\n',
+    )
     env = dict(os.environ, PATH=bp(bins) + ':/usr/bin:/bin')
 
     folder = usb / 'tweaks' / ID
@@ -270,5 +298,57 @@ with tempfile.TemporaryDirectory(prefix='cmu-widescreen-') as temporary:
 
     call(['action', ID, 'uninstall'])
     deep('uninstalled')
+
+    # 7. Busy root remount handling on committed uninstall vs uncommitted/non-busy failures.
+    call(['action', ID, 'install'])
+    deep('installed')
+    index_backup = Path(str(index_file) + '.org')
+    assert index_backup.exists()
+    existing_reports = {p.name for p in (usb / 'reports' / ID).iterdir()}
+    write(busy_marker, '1\n')
+    call(['action', ID, 'uninstall'])
+    deep('uninstalled')
+    assert index_file.read_text(encoding='utf-8') == stock_index
+    assert not index_backup.exists()
+    assert (
+        not css_target.exists()
+        and not font_base_reg_target.exists()
+        and not font_base_med_target.exists()
+        and not font_reg_target.exists()
+        and not font_med_target.exists()
+    )
+    new_reports = [p for p in (usb / 'reports' / ID).iterdir() if p.name not in existing_reports]
+    uninstall_logs = [p / 'run.log' for p in new_reports if p.name.startswith('uninstall-') and not p.name.startswith('uninstall-cleanup-')]
+    cleanup_logs = [p / 'run.log' for p in new_reports if p.name.startswith('uninstall-cleanup-')]
+    assert len(uninstall_logs) == 1 and len(cleanup_logs) == 1, [p.name for p in new_reports]
+    for log_path in uninstall_logs + cleanup_logs:
+        assert 'remains writable until restart (open files in use).' in log_path.read_text(encoding='utf-8'), log_path
+    busy_marker.unlink()
+
+    # Uncommitted failure in originals.sh keeps busy ro,remount strict (exit 2), then recovers cleanly.
+    call(['action', ID, 'install'])
+    deep('installed')
+    write(busy_marker, '1\n')
+    write(fail_originals_mv, '1\n')
+    r = call(['action', ID, 'uninstall'], code=2)
+    assert 'Do NOT reboot' in r.stderr, r.stderr
+    fail_originals_mv.unlink()
+    busy_marker.unlink()
+    call(['action', ID, 'uninstall'])
+    deep('uninstalled')
+    assert index_file.read_text(encoding='utf-8') == stock_index
+    assert not index_backup.exists()
+
+    # Non-busy remount failure on committed uninstall fails strictly (exit 2).
+    call(['action', ID, 'install'])
+    deep('installed')
+    write(io_err_marker, '1\n')
+    r = call(['action', ID, 'uninstall'], code=2)
+    assert 'Do NOT reboot' in r.stderr, r.stderr
+    io_err_marker.unlink()
+    call(['action', ID, 'uninstall'])
+    deep('uninstalled')
+    assert index_file.read_text(encoding='utf-8') == stock_index
+    assert not index_backup.exists()
 
 print('Widescreen checks:', checks)
