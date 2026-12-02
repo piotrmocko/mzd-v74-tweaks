@@ -332,7 +332,8 @@
                 {
                     key: 'touch',
                     type: 'bool',
-                    label: t('touch', 'Touchscreen in Android Auto')
+                    label: t('touch', 'Touchscreen in Android Auto'),
+                    text2: t('touch_hint', 'Requires Touchscreen While Driving tweak installation')
                 },
                 {
                     id: 'section_wireless',

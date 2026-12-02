@@ -59,6 +59,7 @@ with tempfile.TemporaryDirectory(prefix='cmu-aa-') as temporary:
     mounts = base / 'mounts'
     version = base / 'version'
     gpio = base / 'watchdog'
+    nvram = base / 'nvram'
     lock = base / 'packages.lock'
     for d in [usb, internal, persist, data / 'integration', bins, base / 'locks']:
         d.mkdir(parents=True)
@@ -160,6 +161,10 @@ esac
     shutil.copytree(ROOT / 'usb/tweaks/android-auto', folder)
     payload_dir = persist / 'mzd-tweaks/shims/android-auto'
 
+    run_sh = (folder / 'run.sh').read_text()
+    assert '/sys/class/nvram/nv-config' in run_sh
+    write(folder / 'run.sh', run_sh.replace('/sys/class/nvram/nv-config', shlex.quote(bp(nvram))))
+
     m = (folder / 'manifest.conf').read_text().replace('/jci/sm/sm.conf', bp(config)).replace('74d9fc389b74fb01d0cfc2615a82c782', md5(stock.encode()))
     m = m.replace('/tmp/mnt/data_persist', bp(persist))
     write(folder / 'manifest.conf', m)
@@ -235,11 +240,120 @@ esac
     assert 'warning\tUnknown HUD type' in r.stdout
     env['TEST_HUD'] = 'whud'
 
+    # Touchscreen while driving NVRAM restriction preflight warning checks
+    touch_warning = 'warning\tTouchscreen while moving is disabled. Install Touchscreen While Driving tweak to disable speed restriction.\n'
+
+    def set_nvram_keys(lvds=None, bus=None):
+        keys_dir = nvram / 'keys'
+        if keys_dir.is_symlink():
+            keys_dir.unlink()
+        elif keys_dir.exists():
+            shutil.rmtree(keys_dir)
+        keys_dir.mkdir(parents=True, exist_ok=True)
+        for name, val in [('lvds_speed_restriction', lvds), ('bus_bcm_speed_restriction', bus)]:
+            if val is None:
+                continue
+            p = keys_dir / name
+            if isinstance(val, bytes):
+                p.write_bytes(val)
+            else:
+                write(p, val)
+
+    # 1. Missing nvram/keys directory: no warning, preflight succeeds
+    r = call(['preflight-info', 'android-auto'])
+    assert 'info\tDetected supported Windshield HUD' in r.stdout
+    assert touch_warning not in r.stdout
+
+    # 2. OEM default (both keys absent): warning displayed and keys stay absent
+    set_nvram_keys(None, None)
+    r = call(['preflight-info', 'android-auto'])
+    assert touch_warning in r.stdout
+    assert not (nvram / 'keys/lvds_speed_restriction').exists()
+    assert not (nvram / 'keys/bus_bcm_speed_restriction').exists()
+
+    # 3-4. Both restrictions enabled (explicit or OEM absent default, newline or NUL-terminated): warning displayed
+    for lvds, bus in [
+        ('enable\n', 'enable\n'),
+        (b'enable\x00', b'enable\x00'),
+        (None, 'enable\n'),
+        ('enable\n', None),
+    ]:
+        set_nvram_keys(lvds, bus)
+        r = call(['preflight-info', 'android-auto'])
+        assert touch_warning in r.stdout, (lvds, bus, r.stdout)
+
+    # 5. Warning must NOT display unless both restrictions are enabled
+    for lvds, bus in [
+        ('disable\n', 'enable\n'),
+        ('enable\n', 'disable\n'),
+        ('disable\n', 'disable\n'),
+        (b'disable\x00', b'enable\x00'),
+        (b'enable\x00', b'disable\x00'),
+        (None, 'disable\n'),
+        ('disable\n', None),
+    ]:
+        set_nvram_keys(lvds, bus)
+        r = call(['preflight-info', 'android-auto'])
+        assert touch_warning not in r.stdout, (lvds, bus, r.stdout)
+
+    # 6. Invalid key contents: warning not displayed, preflight still exits 0
+    for lvds, bus in [
+        ('invalid\n', 'enable\n'),
+        ('enable\n', 'invalid\n'),
+        ('\n', 'enable\n'),
+    ]:
+        set_nvram_keys(lvds, bus)
+        r = call(['preflight-info', 'android-auto'])
+        assert touch_warning not in r.stdout, (lvds, bus, r.stdout)
+
+    # 7. Symlinked keys and broken symlink: warning not displayed, preflight still exits 0
+    real_enable = base / 'real-enable'
+    write(real_enable, 'enable\n')
+
+    set_nvram_keys(None, 'enable\n')
+    (nvram / 'keys/lvds_speed_restriction').symlink_to(real_enable)
+    r = call(['preflight-info', 'android-auto'])
+    assert touch_warning not in r.stdout
+
+    set_nvram_keys('enable\n', None)
+    (nvram / 'keys/bus_bcm_speed_restriction').symlink_to(real_enable)
+    r = call(['preflight-info', 'android-auto'])
+    assert touch_warning not in r.stdout
+
+    set_nvram_keys(None, 'enable\n')
+    (nvram / 'keys/lvds_speed_restriction').symlink_to(base / 'nonexistent')
+    r = call(['preflight-info', 'android-auto'])
+    assert touch_warning not in r.stdout
+
+    # 8. Non-regular key (directory instead of regular file): warning not displayed
+    set_nvram_keys(None, 'enable\n')
+    (nvram / 'keys/lvds_speed_restriction').mkdir()
+    r = call(['preflight-info', 'android-auto'])
+    assert touch_warning not in r.stdout
+
+    # 9. Symlinked keys directory: warning not displayed
+    real_keys = nvram / 'real-keys'
+    write(real_keys / 'lvds_speed_restriction', 'enable\n')
+    write(real_keys / 'bus_bcm_speed_restriction', 'enable\n')
+    shutil.rmtree(nvram / 'keys')
+    (nvram / 'keys').symlink_to(real_keys)
+    r = call(['preflight-info', 'android-auto'])
+    assert touch_warning not in r.stdout
+
+    # 10. Coexistence with HUD warning
+    set_nvram_keys('enable\n', 'enable\n')
+    env['TEST_HUD'] = 'none'
+    r = call(['preflight-info', 'android-auto'])
+    assert 'warning\tThis vehicle has no HUD' in r.stdout
+    assert touch_warning in r.stdout
+    env['TEST_HUD'] = 'whud'
+
     # Foreign AA Mod shim in primary loader (sm.conf) must block installation
     foreign = stock.replace('<dependency value="other"/>', '<environ_var env_name="LD_PRELOAD" env_value="/data_persist/oem-aa-mod/libpatch-blmjciaapa.so"/>', 1)
     write(config, foreign)
     r = call(['preflight-info', 'android-auto'], 1)
     assert 'already referenced' in r.stdout
+    assert touch_warning not in r.stdout
     call(['action', 'android-auto', 'install'], 1)
     assert config.read_text() == foreign and not payload_dir.exists()
     write(config, stock)

@@ -17,3 +17,7 @@
     text-overflow: ellipsis;
     direction: ltr;
 }
+
+.mzd-custom-menu .List2Ctrl.normalItems.smallItemText .ListItem.style05 .line2 {
+    font-size: 20px;
+}

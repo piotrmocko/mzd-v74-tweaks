@@ -8,6 +8,18 @@ ROOT=$(CDPATH= cd "$HERE/../.." && pwd) || exit 1
 . "$ROOT/lib/vehicle.sh" || exit 1
 . "$HERE/settings-patch.sh" || exit 1
 
+aa_touch_read() (
+    TOUCH_NVRAM=/sys/class/nvram/nv-config
+    key="$TOUCH_NVRAM/keys/$1"
+    [ -d "$TOUCH_NVRAM/keys" ] && [ ! -L "$TOUCH_NVRAM/keys" ] || exit 1
+    [ ! -L "$key" ] || exit 1
+    # The OEM default is enabled until the setter creates its key.
+    if [ ! -e "$key" ]; then printf 'enable\n'; exit 0; fi
+    [ -f "$key" ] && [ -r "$key" ] || exit 1
+    value=$(cat "$key") || exit 1
+    case "$value" in enable|disable) printf '%s\n' "$value" ;; *) exit 1 ;; esac
+)
+
 mzd_bundle_prerequisites() (
     # Never load Android Auto Mod shims beside ones installed by older
     # android-auto.sh or another standalone installer.
@@ -52,6 +64,10 @@ mzd_bundle_prerequisites() (
             printf 'warning\tUnknown HUD type. Displaying street names may not work.\n'
             ;;
     esac
+
+    if [ "$(aa_touch_read lvds_speed_restriction)" = enable ] && [ "$(aa_touch_read bus_bcm_speed_restriction)" = enable ]; then
+        printf 'warning\tTouchscreen while moving is disabled. Install Touchscreen While Driving tweak to disable speed restriction.\n'
+    fi
 )
 
 mzd_bundle_main "$@"

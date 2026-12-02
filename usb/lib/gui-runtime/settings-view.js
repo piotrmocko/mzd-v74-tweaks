@@ -108,7 +108,18 @@
         // On/Off row. defaultValue applies while the setting is absent.
         bool: {
             row: function (def, api) {
-                return { itemStyle: 'styleOnOff', checked: !!stateValue(def, api) };
+                var checked = !!stateValue(def, api);
+                if (def.text2) {
+                    return {
+                        itemStyle: 'style05',
+                        checked: checked,
+                        text2: def.text2,
+                        image2: checked
+                            ? 'common/controls/List2/images/IcnListCheck_Checked_En.png'
+                            : 'common/controls/List2/images/IcnListCheck_Unchecked_En.png'
+                    };
+                }
+                return { itemStyle: 'styleOnOff', checked: checked };
             },
             activate: function (def, row, params, api) {
                 api.save(def.key, !row.checked);
@@ -313,6 +324,7 @@
             if (def.type) { row.type = def.type; }
             if (def.action) { row.action = def.action; }
             if (row.label == null) { row.label = def.label != null ? def.label : tr(row.id, row.id); }
+            if (def.text2 != null && row.text2 == null) { row.text2 = def.text2; }
             if (def.image1) { row.image1 = def.image1; }
             if (def.image2) { row.image2 = def.image2; }
             if (def.rightSpinner != null) { row.rightSpinner = def.rightSpinner === true; }

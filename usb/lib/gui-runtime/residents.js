@@ -500,6 +500,7 @@
                     hasCaret: row.caret === true,
                     disabled: row.disabled === true
                 };
+                if (row.text2) { item.text2Id = null; item.text2 = row.text2; }
                 if (row.styleMod) { item.styleMod = row.styleMod; }
                 if (row.disabledStyleMod) { item.disabledStyleMod = row.disabledStyleMod; }
                 if (row.background) { item.background = row.background; }

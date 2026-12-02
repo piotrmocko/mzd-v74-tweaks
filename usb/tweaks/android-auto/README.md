@@ -34,9 +34,19 @@ The interactive GUI allows managing runtime library settings directly on the CMU
 
 ![Android Auto Settings Main Menu](../../../docs/images/android-auto-settings.gif)
 
+- **Reboot to apply changes** (first row) - enabled only after a setting is changed in this list and while no save is in progress. Switching the setting back to its previous value disables it again. Changes made outside the list, for example over SSH or by reinstalling, need their own reboot. Selecting it asks for confirmation (**No** is preselected); **Yes** reboots MZD through the local GUI service. If the reboot request fails, a notification asks you to hold **NAV + MUTE** to reboot MZD manually.
+
+#### Display
+
 - **Resolution DPI** (`resolution_dpi`: `100`–`240`, step `1`, default `141`) - controls the Android Auto render density using a native stepper (`styleStep`). Lower values (e.g. `122`) increase screen real estate and trigger Android Auto split-screen view, while higher values enlarge UI elements. If the saved package or configuration cannot be read or validated, the row is safely disabled and silently ignores user input to prevent inconsistent states. A rotating spinner is shown while saving. Changes require a CMU reboot to take effect.
-- **Touchscreen while driving** (`touch`) - enables touchscreen in Android Auto interface as long as touchscreen is unlocked in entire MZD Connect system with a separate tweak.
-- **Android Auto Wireless** (`wireless`: default `false`, `aa_iface`: `wlan0` / `wlan1` default `wlan1`, `aa_channel`: `1`–`14` for `wlan0` default `6`, or `36`–`177` grouped with hints for `wlan1` default `36`) - under the **Wireless connection** section, displays the current **On** / **Off** state and opens a subpage to configure Wireless Android Auto, the Wi-Fi adapter (**Built-in 2.4 GHz** or **External USB 5 GHz**), and the Wi-Fi channel. Adapter and channel rows are disabled while Wireless Android Auto is off, only channels valid for the selected adapter are shown, and switching adapters automatically resets an out-of-range channel to that adapter's default. Changes are committed when leaving the subpage (showing a spinner while saving) and require a CMU reboot to take effect.
+- **Touchscreen in Android Auto** (`touch`) - enables touchscreen in the Android Auto interface, with a secondary hint line (*Requires Touchscreen While Driving tweak installation*) noting that touchscreen must also be unlocked system-wide with a separate tweak.
+
+#### Wireless connection
+
+- **Android Auto Wireless** (`wireless`: default `false`, `aa_iface`: `wlan0` / `wlan1` default `wlan1`, `aa_channel`: `1`–`14` for `wlan0` default `6`, or `36`–`177` grouped with hints for `wlan1` default `36`) - displays the current **On** / **Off** state and opens a subpage to configure **Android Auto Wireless**, the **Wi-Fi adapter** (**Built-in 2.4 GHz** or **External USB 5 GHz**), and the **Wi-Fi channel**. Adapter and channel rows are disabled while Wireless Android Auto is off, only channels valid for the selected adapter are shown, and switching adapters automatically resets an out-of-range channel to that adapter's default. Changes are committed when leaving the subpage (showing a spinner while saving) and require a CMU reboot to take effect.
+
+#### Navigation
+
 - **Show navigation on HUD** (`hud`) - forwards turn-by-turn navigation arrows and distance from Android Auto to the head-up display (Active Driving Display). When turned off, navigation information stays on the center display only.
 - **Show speed limit with Nav SD** (`hud_transport`: `svcnavi` = ON, `vbs` = OFF) - routes HUD data through the car's built-in navigation service (`svcnavi`) so speed limit signs from the Mazda SD card remain visible alongside Android Auto directions. Turn off (`vbs`) only if your car does not have a factory navigation SD card and turns fail to display.
 - **Show street name on HUD** (`force_street_name`) - forces upcoming street names onto the head-up display, even in regions (such as Europe) where factory firmware normally hides the street line. Maneuver arrows and distance countdowns continue to work normally regardless of this setting. Compatible with windshield color HUD only.
@@ -45,8 +55,14 @@ The interactive GUI allows managing runtime library settings directly on the CMU
 - **Show roundabout exit number** (`roundabout_prepend_exit_number`) - displays which roundabout exit to take directly in front of the street name on the head-up display (for example, "(2) Main St") when exit angles are not provided by the navigation app (Waze). Compatible with windshield color HUD only.
 - **Show HUD turns within** (`hud_maneuver_max_distance_m`: `500`, `1000`, `1500`, `2000`, `3000`, `5000`, `7500`, `10000`, `20000`, `0` = **Always**, the default) - hides navigation arrows, the distance and the street name from the head-up display during long highway stretches when your next turn is far away, reducing clutter. Directions will reappear automatically once you get within the selected distance (or stay always visible with **Always**). Displays the selected value on the right hand side and opens a dedicated single-choice submenu with checkmarks. Selecting a value saves it and returns to the settings list.
 - **Cluster compass always on** (`compass_always_on`) - keeps the digital compass in your instrument cluster working at all times. This fixes the issue where applying a touchscreen-while-driving tweak permanently disables the cluster compass.
+
+#### Bluetooth pairing
+
 - **Allow unknown wireless adapters** (`bt_pairing_bypass_all_devices`) - allows aftermarket wireless Android Auto adapters (dongles) to connect even if their brand or model is not in the built-in recognized devices list. Enable this if your wireless adapter gets stuck while connecting.
 - **Show wireless adapter name** (`bt_pairing_show_device_notification`) - displays a temporary pop-up notification at the top of the screen showing the USB device name reported by your connected adapter. Useful for identifying an unrecognized wireless dongle.
+
+#### Audio
+
 - **Pause media when muted** (`mute_pauses_phone`) - automatically pauses music, podcasts, or audiobooks on your phone when you press the car's mute button. Playback resumes automatically when unmuted so you don't miss anything while muted.
 - **Force play on unmute** (`unmute_starts_playback`) - sends a play command to Android Auto every time the system is unmuted, even if playback was not paused by the mute button. Leave off if you only want playback to resume when it was previously paused by muting.
 - **Prevent car media auto-play** (`block_headunit_media_play`) - stops the car from automatically starting music playback whenever Android Auto connects or when switching audio sources. You can still start music playback manually from the screen, steering wheel, or phone controls.
@@ -59,13 +75,6 @@ The Android Auto libraries read this file when MZD boots, so changes apply after
   A failed save shows an error notification and the list reloads the saved values.
 - Each time the list opens, it reads the current values from `libpatch.conf`.
   Nothing is read when MZD boots.
-- The last row, **Reboot to apply changes**, is enabled only after a setting was
-  changed in this list and while no save is in progress. Switching the setting back
-  to its previous value disables it again. Changes made outside the list, for
-  example over SSH or by reinstalling, need their own reboot. It asks for confirmation
-  (**No** is preselected). **Yes** reboots MZD through the local GUI service.
-  If the reboot request fails, a notification asks you to hold **NAV + MUTE** to
-  reboot MZD manually.
 - Leaving the settings list with changes still to apply shows a **Reboot to apply
   changes** notification. A save that is still running finishes in the background,
   and its notification appears when it completes. After a failed save only the
@@ -196,13 +205,13 @@ When receiving or making a phone call while using Android Auto, the screen drops
 
 **Solutions:**
 
+- **Native Bluetooth call routing conflict**: When the phone is paired to both MZD Connect Bluetooth and a wireless Android Auto adapter, the car's native hands-free system competes for call state. Unpair the phone from MZD Connect Bluetooth so all telephony is routed cleanly through Android Auto or disable **Incoming Call Notifictions** in **MZD Communication Settings**.
+- **Protocol fallback**: Set **Detailed HUD turns & lanes** to OFF (`use_protocol_v1_6 = false`) and **Fix cut-off navigation voice** to OFF (`aa_audio_low_latency = false`) to match factory audio/telephony timing.
+- **Wireless adapter frequency interference**: In the wireless adapter's settings, change the Wi-Fi band between 2.4 GHz and 5 GHz, or test with a direct USB cable connection to isolate adapter drops.
 - **Media and mute state synchronization**: Revert media management options in the Android Auto Applications menu to factory defaults:
   - Turn off **Pause media when muted** (`mute_pauses_phone = false`)
   - Turn off **Force play on unmute** (`unmute_starts_playback = false`)
   - Turn off **Prevent car media auto-play** (`block_headunit_media_play = false`)
-- **Native Bluetooth call routing conflict**: When the phone is paired to both MZD Connect Bluetooth and a wireless Android Auto adapter, the car's native hands-free system competes for call state. Unpair the phone from MZD Connect Bluetooth so all telephony is routed cleanly through Android Auto.
-- **Protocol fallback**: Set **Detailed HUD turns & lanes** to OFF (`use_protocol_v1_6 = false`) and **Fix cut-off navigation voice** to OFF (`aa_audio_low_latency = false`) to match factory audio/telephony timing.
-- **Wireless adapter frequency interference**: In the wireless adapter's settings, change the Wi-Fi band between 2.4 GHz and 5 GHz, or test with a direct USB cable connection to isolate adapter drops.
 
 ### Pausing music after phone calls
 
@@ -232,7 +241,7 @@ Changes do not appear or the CMU requires a reboot to restore normal operation.
 
 If you encounter a bug or an issue not covered above:
 
-- **Report new issues and bug reports**: Open an issue on the upstream GitHub repository at [VitaliyKurokhtin/oem-aa-mod/issues](https://github.com/VitaliyKurokhtin/oem-aa-mod/issues).
+- **Report new issues and bug reports**: Open an issue on the upstream GitHub repository at [VitaliyKurokhtin/oem-aa-mod/issues](https://github.com/VitaliyKurokhtin/oem-aa-mod/issues) or [PingusPepan/oem-aa-mod/issues](https://github.com/PingusPepan/oem-aa-mod/issues).
 - **Community assistance and troubleshooting**: Ask for help and share experiences in the Mazda3Revolution forum thread: [v74 OEM Android Auto Mod (Multi-touch, HUD, SD-card speed limit)](https://www.mazda3revolution.com/threads/v74-oem-android-auto-mod-multi-touch-hud-sd-card-speed-limit.257358/).
 
 ## Installed files
@@ -247,16 +256,16 @@ If you encounter a bug or an issue not covered above:
 
 ## Upstream provenance and source
 
-- Author: Vitaliy Kurokhtin (and contributors).
-- Release: https://github.com/VitaliyKurokhtin/oem-aa-mod/releases/tag/0.10.0
-- Source commit: `00122139bf3a27b79bb99f53e80dad8c15f7c56e`.
-- Release ZIP SHA256: `ba7a0c285269a87e8a199e38517de05da749a67df7ca016abb6d15e65112dc6a`.
-- Unmodified libraries SHA256:
+- Author: PingusPepan, patrikguth, piotrmocko, Vitaliy Kurokhtin (and contributors).
+- Release: https://github.com/PingusPepan/oem-aa-mod/releases/tag/2.0.0
+- TODO Source commit: `00122139bf3a27b79bb99f53e80dad8c15f7c56e`.
+- TODO Release ZIP SHA256: `ba7a0c285269a87e8a199e38517de05da749a67df7ca016abb6d15e65112dc6a`.
+- TODO Unmodified libraries SHA256:
   - `libpatch-aap_service.so`: `b3a63c334d90be2810e2f22289e91eb71fab94de283edb4e504e00ceac656556`.
   - `libpatch-blmjciaapa.so`: `a6b87f72ae31429cebe14eea5c6d3a4a2749d4ea643a8c73303b3437533ad5b5`.
   - `libpatch-svcjcinavi.so`: `01f3939c764f6fb411b0898e77e88ffefb351404c81179070b2691f5406f9b56`.
 
-`source/oem-aa-mod-source.zip` contains the source snapshot at that commit,
+`src/oem-aa-mod/oem-aa-mod-source.zip` contains the source snapshot at that commit,
 including the Makefile, common headers and build instructions. Use upstream's
 CMU m3-toolchain to rebuild. The source ZIP does not contain Git submodules;
 the documented toolchain must be obtained separately. The libraries are unchanged;

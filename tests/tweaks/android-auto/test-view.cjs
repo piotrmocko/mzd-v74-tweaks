@@ -449,9 +449,15 @@ const hintKeys = [
 const shortKeys = ['on', 'off', 'aa_iface_wlan0_short', 'aa_iface_wlan1_short'];
 for (const [locale, language] of Object.entries(dictionary.languages)) {
     const isCjk = /^(ja|zh|cn|mn)_/.test(locale);
-    for (const key of ['reboot', 'rebootQuestion', 'rebootFallback', 'always']) {
+    for (const key of ['reboot', 'rebootQuestion', 'rebootFallback', 'always', 'touch_hint']) {
         assert.equal(typeof language[key], 'string', locale + ' has the ' + key + ' translation');
+        assert.ok(language[key].length > 0, locale + ' ' + key + ' is non-empty');
     }
+    assert.ok(language.touch_hint.includes('Touchscreen While Driving'), locale + ' touch_hint keeps tweak name untranslated');
+    assert.ok(
+        language.touch_hint.length <= (isCjk ? 36 : (locale.indexOf('en_') === 0 ? 54 : 45)),
+        locale + ' touch_hint fits row width (' + language.touch_hint.length + ')'
+    );
     for (const key of wirelessKeys) {
         assert.equal(typeof language[key], 'string', locale + ' has the ' + key + ' translation');
         assert.ok(language[key].length > 0, locale + ' ' + key + ' is non-empty');
@@ -468,6 +474,7 @@ for (const [locale, language] of Object.entries(dictionary.languages)) {
     }
     if (locale.indexOf('en_') !== 0) {
         assert.notEqual(language.rebootQuestion, texts.rebootQuestion, locale + ' has a translated reboot question');
+        assert.notEqual(language.touch_hint, texts.touch_hint, locale + ' has a translated touch_hint');
     }
     assert.equal(language.rebootFallback.length <= 48, true, locale + ' reboot fallback fits a short notification');
 }
@@ -589,9 +596,12 @@ assert.equal(dpiRow().increment, 1);
 assert.equal(dpiRow().disabled, false);
 assert.equal(dpiRow().image1, '');
 
-// Check row 3 (touch): boolean toggle -> styleOnOff, value 1 (on)
+// Check row 3 (touch): boolean toggle with secondary hint -> style05, value 1 (on)
 assert.equal(control.dataList.items[3].text1, 'Touchscreen in Android Auto');
-assert.equal(control.dataList.items[3].itemStyle, 'styleOnOff');
+assert.equal(control.dataList.items[3].text2, 'Requires Touchscreen While Driving tweak installation');
+assert.equal(control.dataList.items[3].text2Id, null);
+assert.equal(control.dataList.items[3].itemStyle, 'style05');
+assert.equal(control.dataList.items[3].image2, 'common/controls/List2/images/IcnListCheck_Checked_En.png');
 assert.equal(control.dataList.items[3].value, 1);
 assert.equal(control.dataList.items[3].checked, true);
 assert.equal(control.dataList.items[3].hasCaret, false);
@@ -727,6 +737,7 @@ assert.equal(dpiRow().increment, 1);
 holdSaves();
 click(3);
 assert.equal(control.dataList.items[3].checked, false);
+assert.equal(control.dataList.items[3].image2, 'common/controls/List2/images/IcnListCheck_Unchecked_En.png');
 assert.equal(rebootRow().disabled, true, 'Reboot stays disabled while a save is in progress');
 assert.equal(dpiRow().disabled, true, 'The DPI row waits while any other setting saves');
 assert.equal(dpiRow().image1, '', 'The DPI row shows no spinner for another setting');
@@ -742,6 +753,7 @@ assert.equal(rebootRow().disabled, false, 'A successful save enables reboot');
 click(3);
 assert.equal(savedSettings.touch, true);
 assert.equal(control.dataList.items[3].checked, true);
+assert.equal(control.dataList.items[3].image2, 'common/controls/List2/images/IcnListCheck_Checked_En.png');
 assert.equal(writes, 6);
 assert.equal(rebootRow().disabled, true, 'A setting toggled back to its boot value needs no reboot');
 

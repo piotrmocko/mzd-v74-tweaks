@@ -842,6 +842,44 @@ test("createNativeMenu full features", async (t) => {
     menu.close();
   });
 
+  await t.test("forwards text2 onto two-line List2Ctrl items and omits it when absent", () => {
+    const { frame } = makeFrame();
+    const menu = api.createNativeMenu({ prefix: "custom" });
+
+    menu.render(frame, "tok-text2", {
+      title: "TwoLine",
+      page: "main",
+      rows: [
+        { label: "Single line" },
+        {
+          label: "Two-line toggle",
+          itemStyle: "style05",
+          text2: "Secondary hint text",
+          image2: "common/controls/List2/images/IcnListCheck_Checked_En.png"
+        },
+        {
+          label: "Two-line plain",
+          itemStyle: "style04",
+          text2: "Another hint"
+        }
+      ]
+    });
+
+    const items = instantiatedControl.config.dataList.items;
+    assert.equal(items[0].text2Id, undefined);
+    assert.equal(items[0].text2, undefined);
+    assert.equal(items[1].itemStyle, "style05");
+    assert.equal(items[1].text1, "Two-line toggle");
+    assert.equal(items[1].text2Id, null);
+    assert.equal(items[1].text2, "Secondary hint text");
+    assert.equal(items[1].image2, "common/controls/List2/images/IcnListCheck_Checked_En.png");
+    assert.equal(items[2].itemStyle, "style04");
+    assert.equal(items[2].text2Id, null);
+    assert.equal(items[2].text2, "Another hint");
+
+    menu.close();
+  });
+
   await t.test("dispatches rotary and directional input to control", () => {
     const { frame } = makeFrame();
     const menu = api.createNativeMenu({ prefix: "custom" });

@@ -670,6 +670,28 @@ test('bool rows honour defaultValue and save the opposite value', () => {
   assert.deepEqual(page.requests('set').pop().payload, { key: 'beep', value: true });
 });
 
+test('bool rows with text2 render style05 with OEM checkbox image2 and forward text2 on other rows', () => {
+  const page = viewPage({
+    entries: [
+      { key: 'touch', type: 'bool', label: 'Touchscreen', text2: 'Requires extra tweak', defaultValue: true },
+      { action: 'sync', label: 'Sync', text2: 'Secondary info' }
+    ]
+  });
+  page.respond({ state: {} });
+  assert.equal(page.row(0).itemStyle, 'style05');
+  assert.equal(page.row(0).checked, true);
+  assert.equal(page.row(0).text2, 'Requires extra tweak');
+  assert.equal(page.row(0).image2, 'common/controls/List2/images/IcnListCheck_Checked_En.png');
+  assert.equal(page.row(1).text2, 'Secondary info');
+
+  page.select(0);
+  assert.deepEqual(page.requests('set').map(r => r.payload), [{ key: 'touch', value: false }]);
+  assert.equal(page.row(0).itemStyle, 'style05');
+  assert.equal(page.row(0).checked, false);
+  assert.equal(page.row(0).text2, 'Requires extra tweak');
+  assert.equal(page.row(0).image2, 'common/controls/List2/images/IcnListCheck_Unchecked_En.png');
+});
+
 test('hint rows are disabled with OEM hint styling and ignore selection', () => {
   const page = viewPage({ entries: [{ key: 'info', type: 'hint', label: 'Press knob' }] });
   page.respond({ state: {} });
