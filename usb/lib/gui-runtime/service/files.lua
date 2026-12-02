@@ -53,6 +53,46 @@ function M.create(process,options)
         table.sort(result,function(a,b)return a.id<b.id end)
         return result
     end
+    local function write_new(path,data)
+        checked(parent(path),"directory")
+        local fd=need(p.open(path,{"wronly","creat","excl"},"rw-------"),"Cannot create private file.")
+        local ok,err=pcall(function()
+            local at=1
+            while at<=#data do local n=need(p.write(fd,data:sub(at)),"Cannot write file.");need(n>0,"Short file write.");at=at+n end
+        end)
+        local closed=p.close(fd)
+        if not ok or not closed then os.remove(path);error(ok and "Cannot close written file." or err,0) end
+        local synced,message=pcall(sync)
+        if not synced then os.remove(path);error(message,0) end
+    end
+    local function rename(source,target)
+        regular(source);checked(parent(target),"directory")
+        if lfs.symlinkattributes(target) then regular(target) end
+        need(os.rename(source,target),"Cannot publish file.")
+    end
+    local function remove_if_exists(path)
+        if lfs.symlinkattributes(path) then regular(path);need(os.remove(path),"Cannot remove owned file.") end
+    end
+    local function sync_directory(path)checked(path,"directory");sync()end
+    local function random()
+        local f=need(io.open("/dev/urandom","rb"),"Entropy unavailable.");local data=f:read(16);f:close()
+        need(data and #data==16,"Entropy unavailable.");return (data:gsub(".",function(c)return string.format("%02x",c:byte())end))
+    end
+    local function write_atomic(target,data,staging_dir)
+        local dir=parent(target)
+        local base=need(target:match("([^/]+)$"),"Invalid target path.")
+        local tmp=(staging_dir and lfs.symlinkattributes(staging_dir) and (staging_dir.."/"..base.."."..random()..".tmp"))
+            or (target.."."..random()..".tmp")
+        local ok,err=pcall(function()
+            write_new(tmp,data)
+            rename(tmp,target)
+        end)
+        if not ok then
+            pcall(remove_if_exists,tmp)
+            error(err,0)
+        end
+        sync_directory(dir)
+    end
     return {
         regular=regular,read=read,directory=function(path)return checked(path,"directory")end,
         exists=function(path)return lfs.symlinkattributes(path)~=nil end,
@@ -61,27 +101,11 @@ function M.create(process,options)
             for name in lfs.dir(path) do if name~="." and name~=".." then rows[#rows+1]=name;need(#rows<=4096,"Directory has too many entries.") end end
             return rows
         end,
-        write_new=function(path,data)
-            checked(parent(path),"directory")
-            local fd=need(p.open(path,{"wronly","creat","excl"},"rw-------"),"Cannot create private file.")
-            local ok,err=pcall(function()
-                local at=1
-                while at<=#data do local n=need(p.write(fd,data:sub(at)),"Cannot write file.");need(n>0,"Short file write.");at=at+n end
-            end)
-            local closed=p.close(fd)
-            if not ok or not closed then os.remove(path);error(ok and "Cannot close written file." or err,0) end
-            local synced,message=pcall(sync)
-            if not synced then os.remove(path);error(message,0) end
-        end,
-        rename=function(source,target)
-            regular(source);checked(parent(target),"directory")
-            if lfs.symlinkattributes(target) then regular(target) end
-            need(os.rename(source,target),"Cannot publish file.")
-        end,
-        remove_if_exists=function(path)
-            if lfs.symlinkattributes(path) then regular(path);need(os.remove(path),"Cannot remove owned file.") end
-        end,
-        sync_directory=function(path)checked(path,"directory");sync()end,
+        write_new=write_new,
+        rename=rename,
+        remove_if_exists=remove_if_exists,
+        sync_directory=sync_directory,
+        write_atomic=write_atomic,
         space=function(path)
             checked(path,"directory")
             local text=command(options.df_program or "/bin/df",{"-Pk",path})
@@ -92,10 +116,7 @@ function M.create(process,options)
             end
             need(capacity and available,"Cannot inspect available storage.");return {capacity=capacity,available=available}
         end,
-        random=function()
-            local f=need(io.open("/dev/urandom","rb"),"Entropy unavailable.");local data=f:read(16);f:close()
-            need(data and #data==16,"Entropy unavailable.");return (data:gsub(".",function(c)return string.format("%02x",c:byte())end))
-        end,
+        random=random,
         now=function()
             local f=need(io.open("/proc/uptime","r"),"Monotonic clock unavailable.");local value=f:read("*n");f:close();return need(value,"Monotonic clock unavailable.")
         end,

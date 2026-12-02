@@ -112,6 +112,27 @@
         return true;
     }
 
+    function loadStylesheet(id, href) {
+        var doc, link, head;
+        if (global.MzdGuiResidents && typeof global.MzdGuiResidents.loadStylesheet === 'function') {
+            return global.MzdGuiResidents.loadStylesheet(id, href);
+        }
+        doc = global.document;
+        if (!doc) { return null; }
+        link = typeof doc.getElementById === 'function' ? doc.getElementById(id) : null;
+        if (!link) {
+            head = doc.head || (typeof doc.getElementsByTagName === 'function' && doc.getElementsByTagName('head')[0]) || doc.documentElement;
+            if (!head) { return null; }
+            link = doc.createElement('link');
+            link.id = id;
+            link.rel = 'stylesheet';
+            link.type = 'text/css';
+            link.href = href;
+            head.appendChild(link);
+        }
+        return link;
+    }
+
     // --- Resident side ---------------------------------------------------
 
     function createHost(context, options) {
@@ -169,6 +190,7 @@
                 if (!refreshTimer) {
                     refreshTimer = global.setInterval(function () { nativeMenu.check(); }, 500);
                 }
+                loadStylesheet('mzd-settings-view-css', '/data/integration/mzd-gui-runtime/settings-view.css');
                 hook('onOpen');
             },
             onClose: function () {
@@ -423,5 +445,5 @@
         return api;
     }
 
-    global.MzdSettingsHost = { create: createHost, handleNativeMessage: handleNativeMessage };
+    global.MzdSettingsHost = { create: createHost, handleNativeMessage: handleNativeMessage, loadStylesheet: loadStylesheet };
 }(window));

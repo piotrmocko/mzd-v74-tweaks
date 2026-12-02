@@ -287,24 +287,8 @@ return function(context)
         return ok and result == true
     end
 
-    local function temp_for(target_path)
-        return target_path .. '.' .. fs.random() .. '.tmp'
-    end
-
     local function write_settings(settings)
-        local tmp = temp_for(settings_path)
-        local content = serialize_js(settings)
-        local ok, err = pcall(fs.write_new, tmp, content)
-        if not ok then
-            pcall(fs.remove_if_exists, tmp)
-            error(err, 0)
-        end
-        ok, err = pcall(fs.rename, tmp, settings_path)
-        if not ok then
-            pcall(fs.remove_if_exists, tmp)
-            error(err, 0)
-        end
-        fs.sync_directory(dir)
+        fs.write_atomic(settings_path, serialize_js(settings))
     end
 
     return {

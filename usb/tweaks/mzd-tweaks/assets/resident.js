@@ -414,19 +414,13 @@
     }
 
     function loadStylesheet(id, href) {
-        var doc = global.document;
-        if (!doc) { return null; }
-        var link = typeof doc.getElementById === 'function' ? doc.getElementById(id) : null;
-        if (!link) {
-            var head = doc.head || doc.getElementsByTagName('head')[0] || doc.documentElement;
-            link = doc.createElement('link');
-            link.id = id;
-            link.rel = 'stylesheet';
-            link.type = 'text/css';
-            link.href = href;
-            head.appendChild(link);
+        if (global.MzdSettingsHost && typeof global.MzdSettingsHost.loadStylesheet === 'function') {
+            return global.MzdSettingsHost.loadStylesheet(id, href);
         }
-        return link;
+        if (global.MzdGuiResidents && typeof global.MzdGuiResidents.loadStylesheet === 'function') {
+            return global.MzdGuiResidents.loadStylesheet(id, href);
+        }
+        return null;
     }
 
     function ensureBaseStylesheet() {

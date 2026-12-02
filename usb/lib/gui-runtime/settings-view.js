@@ -114,6 +114,93 @@
                 api.save(def.key, !row.checked);
             }
         },
+        // On/Off row backed by two non-boolean values (trueValue / falseValue).
+        enumBool: {
+            row: function (def, api) {
+                return { itemStyle: 'styleOnOff', checked: stateValue(def, api) === def.trueValue };
+            },
+            activate: function (def, row, params, api) {
+                api.save(def.key, row.checked ? def.falseValue : def.trueValue);
+            }
+        },
+        // Non-selectable section header row styled by settings-view.css.
+        section: {
+            row: function () {
+                return {
+                    itemStyle: 'style01',
+                    disabled: true,
+                    background: 'lightGrey',
+                    disabledStyleMod: 'white'
+                };
+            }
+        },
+        // Single-choice row showing the active short label and opening a checkable sub-page.
+        choice: {
+            row: function (def, api) {
+                var state = api.state() || {};
+                var current = typeof def.getValue === 'function' ? def.getValue(state, api) : stateValue(def, api);
+                var opts = typeof def.options === 'function' ? (def.options(state, api.t, api) || []) : (def.options || []);
+                var detail, i;
+                if (typeof def.formatDetail === 'function') {
+                    detail = def.formatDetail(current, opts, api.t, api);
+                } else {
+                    for (i = 0; i < opts.length; i += 1) {
+                        if (opts[i].value === current) {
+                            detail = opts[i].shortLabel != null ? opts[i].shortLabel : opts[i].label;
+                            break;
+                        }
+                    }
+                    if (detail == null && opts.length > 0) {
+                        detail = opts[0].shortLabel != null ? opts[0].shortLabel : opts[0].label;
+                    }
+                }
+                return { detail: detail != null ? String(detail) : '', caret: true };
+            },
+            activate: function (def, row, params, api) {
+                var state = api.state() || {};
+                var current = typeof def.getValue === 'function' ? def.getValue(state, api) : stateValue(def, api);
+                var initialOpts = typeof def.options === 'function' ? (def.options(state, api.t, api) || []) : (def.options || []);
+                var focusIdx = 0, i;
+                for (i = 0; i < initialOpts.length; i += 1) {
+                    if (initialOpts[i].value === current) { focusIdx = i; break; }
+                }
+                api.openPage({
+                    id: def.pageId || def.key || def.id || 'choice',
+                    title: def.pageTitle || row.label,
+                    index: focusIdx,
+                    entries: function (pageApi) {
+                        var pageState = pageApi.state() || {};
+                        var pageCurrent = typeof def.getValue === 'function' ? def.getValue(pageState, pageApi) : stateValue(def, pageApi);
+                        var opts = typeof def.options === 'function' ? (def.options(pageState, pageApi.t, pageApi) || []) : (def.options || []);
+                        var list = [], j, entry;
+                        function makeSelect(opt) {
+                            return function (selApi) {
+                                var latest = typeof def.getValue === 'function' ? def.getValue(selApi.state() || {}, selApi) : stateValue(def, selApi);
+                                selApi.back(true);
+                                if (latest !== opt.value) {
+                                    selApi.save(def.key, opt.value);
+                                } else {
+                                    selApi.render();
+                                }
+                            };
+                        }
+                        for (j = 0; j < opts.length; j += 1) {
+                            entry = {
+                                id: opts[j].id != null ? opts[j].id : ((def.pageId || def.key || 'choice') + '-' + j),
+                                label: opts[j].label,
+                                checkable: true,
+                                radio: def.radio === true,
+                                checked: pageCurrent === opts[j].value,
+                                select: makeSelect(opts[j])
+                            };
+                            if (opts[j].key != null) { entry.key = opts[j].key; }
+                            list.push(entry);
+                        }
+                        return list;
+                    }
+                });
+            }
+        },
         // OEM stepper. Limits come from the service (limits[key]) or the row.
         // Saved once adjustment is finished, focus leaves the row or on flush.
         step: createStepType(),

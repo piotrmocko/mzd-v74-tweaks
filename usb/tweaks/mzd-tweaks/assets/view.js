@@ -60,21 +60,16 @@
         return tr('statusbar_date_off', 'Off');
     }
 
-    function dateOption(mode, current, tr) {
-        return {
-            id: 'date-' + mode,
-            label: dateExample(mode, tr),
-            checkable: true,
-            checked: current === mode,
-            select: function (api) {
-                api.back(true);
-                if (dateMode(api.state()) !== mode) {
-                    api.save('statusbar_date', mode);
-                } else {
-                    api.render();
-                }
-            }
-        };
+    function dateOptions(state, tr) {
+        var list = [], i;
+        for (i = 0; i < DATE_MODES.length; i += 1) {
+            list.push({
+                id: 'date-' + DATE_MODES[i],
+                value: DATE_MODES[i],
+                label: dateExample(DATE_MODES[i], tr)
+            });
+        }
+        return list;
     }
 
     var THEMES = [
@@ -89,42 +84,19 @@
         { id: 'cyan', defaultLabel: 'Electric Cyan', defaultShortLabel: 'Cyan' }
     ];
 
-    function getThemeShortLabel(id, tr) {
-        for (var i = 0; i < THEMES.length; i++) {
-            if (THEMES[i].id === id) {
-                return (typeof tr === 'function') ? tr('color_' + id, THEMES[i].defaultShortLabel) : THEMES[i].defaultShortLabel;
-            }
+    function themeOptions(state, tr) {
+        var list = [], i, th;
+        for (i = 0; i < THEMES.length; i += 1) {
+            th = THEMES[i];
+            list.push({
+                id: 'theme-' + th.id,
+                key: 'theme_' + th.id,
+                value: th.id,
+                label: tr('theme_' + th.id, th.defaultLabel),
+                shortLabel: tr('color_' + th.id, th.defaultShortLabel)
+            });
         }
-        return (typeof tr === 'function') ? tr('color_red', 'Red') : 'Red';
-    }
-
-    function themeIndex(current) {
-        for (var i = 0; i < THEMES.length; i++) {
-            if (THEMES[i].id === current) {
-                return i;
-            }
-        }
-        return 0;
-    }
-
-    function themeOption(theme, current, tr) {
-        var label = (typeof tr === 'function') ? tr('theme_' + theme.id, theme.defaultLabel) : theme.defaultLabel;
-        return {
-            id: 'theme-' + theme.id,
-            key: 'theme_' + theme.id,
-            label: label,
-            checkable: true,
-            checked: current === theme.id,
-            select: function (api) {
-                api.back(true);
-                var state = api.state() || {};
-                if (state.theme !== theme.id) {
-                    api.save('theme', theme.id);
-                } else {
-                    api.render();
-                }
-            }
-        };
+        return list;
     }
 
     var COINS_SIZES = [
@@ -133,42 +105,19 @@
         { id: 60, defaultLabel: 'Mini', defaultShortLabel: 'Mini' }
     ];
 
-    function getCoinsSizeShortLabel(id, tr) {
-        for (var i = 0; i < COINS_SIZES.length; i++) {
-            if (COINS_SIZES[i].id === id) {
-                return (typeof tr === 'function') ? tr('coins_size_' + id, COINS_SIZES[i].defaultShortLabel) : COINS_SIZES[i].defaultShortLabel;
-            }
+    function coinsSizeOptions(state, tr) {
+        var list = [], i, sz;
+        for (i = 0; i < COINS_SIZES.length; i += 1) {
+            sz = COINS_SIZES[i];
+            list.push({
+                id: 'coins-size-' + sz.id,
+                key: 'coins_size_' + sz.id,
+                value: sz.id,
+                label: tr('coins_size_' + sz.id, sz.defaultLabel),
+                shortLabel: tr('coins_size_' + sz.id, sz.defaultShortLabel)
+            });
         }
-        return (typeof tr === 'function') ? tr('coins_size_100', 'Default') : 'Default';
-    }
-
-    function coinsSizeIndex(current) {
-        for (var i = 0; i < COINS_SIZES.length; i++) {
-            if (COINS_SIZES[i].id === current) {
-                return i;
-            }
-        }
-        return 0;
-    }
-
-    function coinsSizeOption(sizeItem, current, tr) {
-        var label = (typeof tr === 'function') ? tr('coins_size_' + sizeItem.id, sizeItem.defaultLabel) : sizeItem.defaultLabel;
-        return {
-            id: 'coins-size-' + sizeItem.id,
-            key: 'coins_size_' + sizeItem.id,
-            label: label,
-            checkable: true,
-            checked: current === sizeItem.id,
-            select: function (api) {
-                api.back(true);
-                var state = api.state() || {};
-                if (state.main_menu_coins_size !== sizeItem.id) {
-                    api.save('main_menu_coins_size', sizeItem.id);
-                } else {
-                    api.render();
-                }
-            }
-        };
+        return list;
     }
 
     var AUDIO_SOURCES = [
@@ -311,7 +260,6 @@
                     {
                         key: opts.hintKey || 'reorder_hint',
                         type: 'hint',
-                        image1: 'common/images/icons/IcnUmpInfo_En.png',
                         label: tr('custom_order_hint', 'Press knob and rotate to change order')
                     }
                 ];
@@ -480,32 +428,6 @@
     View.create(sdk, {
         prefix: 'mzd-tweaks',
         statusElement: status,
-        types: {
-            enumBool: {
-                row: function (def, api) {
-                    var state = api.state() || {};
-                    var val = (state[def.key] != null) ? state[def.key] : def.defaultValue;
-                    return {
-                        itemStyle: 'styleOnOff',
-                        checked: val === def.trueValue
-                    };
-                },
-                activate: function (def, row, params, api) {
-                    var next = row.checked ? def.falseValue : def.trueValue;
-                    api.save(def.key, next);
-                }
-            },
-            section: {
-                row: function () {
-                    return {
-                        itemStyle: 'style01',
-                        disabled: true,
-                        background: 'lightGrey',
-                        disabledStyleMod: 'white'
-                    };
-                }
-            }
-        },
         title: function (tr) { return tr('title', 'MZD Tweaks'); },
         onState: function (state, data, api) {
             audioOrderCtrl.onState(state, data, api);
@@ -521,28 +443,13 @@
                 tr('default', 'Default');
             var rows = [
                 {
-                    key: 'theme_menu',
+                    id: 'theme_menu',
+                    key: 'theme',
+                    type: 'choice',
+                    pageId: 'theme',
+                    defaultValue: 'red',
                     label: tr('theme', 'Theme'),
-                    detail: getThemeShortLabel(state.theme || 'red', tr),
-                    caret: true,
-                    select: function (api) {
-                        var current = (api.state() || {}).theme || 'red';
-                        api.openPage({
-                            id: 'theme',
-                            title: api.t('theme', 'Theme'),
-                            index: themeIndex(current),
-                            entries: function (pageApi) {
-                                var pageState = pageApi.state() || {};
-                                var pageCurrent = pageState.theme || 'red';
-                                var pageTr = pageApi.t;
-                                var list = [];
-                                for (var i = 0; i < THEMES.length; i++) {
-                                    list.push(themeOption(THEMES[i], pageCurrent, pageTr));
-                                }
-                                return list;
-                            }
-                        });
-                    }
+                    options: themeOptions
                 },
                 { id: 'section_main_menu', type: 'section', label: tr('section_main_menu', 'Main menu') },
                 { key: 'main_menu_loop', type: 'bool', label: tr('main_menu_loop', 'Main menu loop') },
@@ -556,28 +463,13 @@
                 },
                 { key: 'main_menu_coins_glow', type: 'bool', label: tr('main_menu_coins_glow', 'Main menu icons glow'), defaultValue: true },
                 {
-                    key: 'main_menu_coins_size_menu',
+                    id: 'main_menu_coins_size_menu',
+                    key: 'main_menu_coins_size',
+                    type: 'choice',
+                    pageId: 'coins_size',
+                    defaultValue: 100,
                     label: tr('main_menu_coins_size', 'Main menu icons size'),
-                    detail: getCoinsSizeShortLabel(state.main_menu_coins_size != null ? state.main_menu_coins_size : 100, tr),
-                    caret: true,
-                    select: function (api) {
-                        var current = (api.state() && api.state().main_menu_coins_size != null) ? api.state().main_menu_coins_size : 100;
-                        api.openPage({
-                            id: 'coins_size',
-                            title: api.t('main_menu_coins_size', 'Main menu icons size'),
-                            index: coinsSizeIndex(current),
-                            entries: function (pageApi) {
-                                var pageState = pageApi.state() || {};
-                                var pageCurrent = pageState.main_menu_coins_size != null ? pageState.main_menu_coins_size : 100;
-                                var pageTr = pageApi.t;
-                                var list = [];
-                                for (var i = 0; i < COINS_SIZES.length; i++) {
-                                    list.push(coinsSizeOption(COINS_SIZES[i], pageCurrent, pageTr));
-                                }
-                                return list;
-                            }
-                        });
-                    }
+                    options: coinsSizeOptions
                 },
                 {
                     key: 'main_menu_order_menu',
@@ -595,24 +487,14 @@
                 { key: 'short_delay', type: 'bool', label: tr('short_delay', 'List menu shorter delay') },
                 { id: 'section_status_bar', type: 'section', label: tr('section_status_bar', 'Status bar') },
                 {
-                    key: 'statusbar_date_menu',
+                    id: 'statusbar_date_menu',
+                    key: 'statusbar_date',
+                    type: 'choice',
+                    pageId: 'statusbar_date',
+                    defaultValue: 'off',
                     label: tr('statusbar_date', 'Date in status bar'),
-                    detail: dateExample(dateMode(state), tr),
-                    caret: true,
-                    select: function (api) {
-                        api.openPage({
-                            id: 'statusbar_date',
-                            title: api.t('statusbar_date', 'Date in status bar'),
-                            index: DATE_MODES.indexOf(dateMode(api.state())),
-                            entries: function (pageApi) {
-                                var pageCurrent = dateMode(pageApi.state()), list = [], i;
-                                for (i = 0; i < DATE_MODES.length; i++) {
-                                    list.push(dateOption(DATE_MODES[i], pageCurrent, pageApi.t));
-                                }
-                                return list;
-                            }
-                        });
-                    }
+                    getValue: dateMode,
+                    options: dateOptions
                 },
                 { key: 'nav_notification', type: 'bool', label: tr('nav_notification', 'Current street notification'), defaultValue: true },
                 { key: 'aa_cp_notification', type: 'bool', label: tr('aa_cp_notification', 'AA/CP connection notification'), defaultValue: true },

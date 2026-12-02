@@ -541,7 +541,7 @@ test('a resident without the shared settings code stops with a clear error', () 
   for (const id of fs.readdirSync(tweaks)) {
     const file = path.join(tweaks, id, 'assets/resident.js');
     if (!fs.existsSync(file) || !/MzdSettingsHost/.test(fs.readFileSync(file, 'utf8'))) { continue; }
-    const win = {};
+    const win = { setInterval: () => 1, clearInterval: () => {} };
     let factory = null, menus = 0;
     win.MzdGuiResidents = { register(name, fn) { factory = fn; return true; } };
     const head = { appendChild() {} };
@@ -1074,7 +1074,7 @@ test('view ignores other windows and tokens and stops after dispose', () => {
 test('view helpers expose the built-in types and the step helpers', () => {
   const win = loadView({});
   const View = win.MzdSettingsView;
-  assert.deepEqual(Object.keys(View.types).sort(), ['action', 'bool', 'hint', 'reboot', 'step']);
+  assert.deepEqual(Object.keys(View.types).sort(), ['action', 'bool', 'choice', 'enumBool', 'hint', 'reboot', 'section', 'step']);
   assert.equal(View.stepValue({ min: 1, max: 5 }, { value: 3 }), 3);
   assert.equal(View.stepValue({ min: 1, max: 5 }, 4), 4, 'a plain number is a value too');
   assert.equal(View.stepValue({ min: 1, max: 5 }, { value: 6 }), null);
@@ -1089,11 +1089,84 @@ test('view helpers expose the built-in types and the step helpers', () => {
   assert.equal(win.MzdSettingsHost, undefined, 'the view half carries no host code');
 });
 
-test('the host half exposes create and handleNativeMessage and carries no view code', () => {
+test('the host half exposes create, handleNativeMessage, and loadStylesheet and carries no view code', () => {
   const win = loadHost({});
   assert.equal(typeof win.MzdSettingsHost.create, 'function');
   assert.equal(typeof win.MzdSettingsHost.handleNativeMessage, 'function');
+  assert.equal(typeof win.MzdSettingsHost.loadStylesheet, 'function');
   assert.equal(win.MzdSettingsView, undefined);
+});
+
+test('section, enumBool, and choice built-in row types work cleanly', () => {
+  const page = viewPage({
+    entries: [
+      { id: 'sec', type: 'section', label: 'Section' },
+      { key: 'mode', type: 'enumBool', trueValue: 'flat', falseValue: 'ellipse', defaultValue: 'ellipse', label: 'Flat' },
+      {
+        id: 'pick_menu',
+        key: 'pick',
+        type: 'choice',
+        pageId: 'pick_page',
+        defaultValue: 'a',
+        label: 'Pick',
+        options: [
+          { value: 'a', label: 'Alpha', shortLabel: 'A' },
+          { value: 'b', label: 'Beta', shortLabel: 'B' }
+        ]
+      }
+    ]
+  });
+  page.respond({ state: { mode: 'ellipse', pick: 'b' } });
+  assert.equal(page.row(0).itemStyle, 'style01');
+  assert.equal(page.row(0).disabled, true);
+  assert.equal(page.row(0).background, 'lightGrey');
+  assert.equal(page.row(1).itemStyle, 'styleOnOff');
+  assert.equal(page.row(1).checked, false);
+  page.select(1);
+  assert.deepEqual(page.requests('set').map(r => r.payload), [{ key: 'mode', value: 'flat' }]);
+  page.respond({ state: { mode: 'flat', pick: 'b' }, saving: false });
+
+  assert.equal(page.row(2).detail, 'B');
+  assert.equal(page.row(2).caret, true);
+  page.select(2);
+  assert.equal(page.menu().page, 'pick_page');
+  assert.equal(page.menu().index, 1);
+  assert.equal(page.row(0).label, 'Alpha');
+  assert.equal(page.row(1).checked, true);
+  page.select(0);
+  assert.equal(page.menu().page, 'home');
+  assert.deepEqual(page.requests('set').pop().payload, { key: 'pick', value: 'a' });
+});
+
+test('host auto-loads shared settings-view.css on native menu open and loadStylesheet deduplicates links', () => {
+  const byId = {};
+  const head = { appendChild(el) { if (el.id) { byId[el.id] = el; } } };
+  const doc = {
+    head,
+    documentElement: head,
+    getElementById: (id) => byId[id] || null,
+    createElement: (tag) => ({ tagName: tag })
+  };
+  const win = { setInterval: () => 1, clearInterval: () => {} };
+  vm.runInNewContext(hostSource, { window: win, document: doc });
+  win.document = doc;
+  let menuOpts;
+  win.MzdSettingsHost.create({
+    view: () => null,
+    onMessage: () => {},
+    onViewClose: () => {},
+    onDispose: () => {},
+    onServiceReady: () => {},
+    createNativeMenu: (opts) => { menuOpts = opts; return { owns: () => false, close: () => {}, check: () => {} }; },
+    notify: () => {},
+    log: () => {},
+    service: { request: () => {} }
+  }, { prefix: 'p' });
+  assert.equal(byId['mzd-settings-view-css'], undefined);
+  menuOpts.onOpen();
+  assert.equal(byId['mzd-settings-view-css'].href, '/data/integration/mzd-gui-runtime/settings-view.css');
+  const firstLink = byId['mzd-settings-view-css'];
+  assert.equal(win.MzdSettingsHost.loadStylesheet('mzd-settings-view-css', '/data/integration/mzd-gui-runtime/settings-view.css'), firstLink);
 });
 
 test('the host supports batch save with pending key, rebootRequired, and reboot notification on leave', () => {

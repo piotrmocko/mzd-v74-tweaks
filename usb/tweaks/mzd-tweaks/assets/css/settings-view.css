@@ -87,24 +87,3 @@
     background-image: -o-linear-gradient(left, rgba(0, 128, 153, 0.08) 0%, rgba(0, 229, 255, 0.85) 15%, rgba(0, 128, 153, 0.75) 60%, transparent 100%);
     background-image: linear-gradient(to right, rgba(0, 128, 153, 0.08) 0%, rgba(0, 229, 255, 0.85) 15%, rgba(0, 128, 153, 0.75) 60%, transparent 100%);
 }
-
-/* ==========================================================================
-   2. Section Headers (.style01.disabled.bgLightGrey.disabledWhite)
-   Reuses OEM List2CtrlTitle.style02 typography on bgLightGrey/disabledWhite
-   rows, scoped to .mzd-custom-menu to prevent style leakage into OEM menus.
-   ========================================================================== */
-
-.mzd-custom-menu .List2Ctrl.normalItems .ListItem.style01.disabled.bgLightGrey.disabledWhite:not(.hint) .line1,
-.mzd-custom-menu .List2Ctrl.normalItems.smallItemText .ListItem.style01.disabled.bgLightGrey.disabledWhite:not(.hint) .line1 {
-    width: 688px;
-    display: block;
-    position: absolute;
-    top: 0;
-    line-height: 69px;
-    font-size: 40px;
-    left: 31px;
-    overflow: hidden;
-    white-space: pre;
-    text-overflow: ellipsis;
-    direction: ltr;
-}

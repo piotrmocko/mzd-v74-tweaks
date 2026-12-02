@@ -849,6 +849,23 @@
         if (!record.message) { return; }
         try { record.message(event); } catch (error) { fail(id, error); }
     }
+    function loadStylesheet(id, href) {
+        var doc = global.document, link, head;
+        if (!doc) { return null; }
+        link = typeof doc.getElementById === 'function' ? doc.getElementById(id) : null;
+        if (!link) {
+            head = doc.head || (typeof doc.getElementsByTagName === 'function' && doc.getElementsByTagName('head')[0]) || doc.documentElement;
+            if (!head) { return null; }
+            link = doc.createElement('link');
+            link.id = id;
+            link.rel = 'stylesheet';
+            link.type = 'text/css';
+            link.href = href;
+            head.appendChild(link);
+        }
+        return link;
+    }
+
     function dispose() { var key; if (ended) { return; } ended = true; for (key in records) { if (records.hasOwnProperty(key)) { stop(records[key].entry.id); } } }
     global.MzdGuiResidents = {
         start: start,
@@ -860,6 +877,7 @@
         log: log,
         notify: showNotification,
         units: getUnits,
+        loadStylesheet: loadStylesheet,
         inApplications: inApplications,
         backButton: backButton,
         releaseBackButton: releaseBackButton,

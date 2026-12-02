@@ -90,7 +90,7 @@ required to be backward compatible across levels.
 | 2 | Resident, service, translations, config data, view and parking lifecycle, original state, native menu, service request and the settings view (`settings-host.js`, `settings-view.js`). |
 | 3 | Shared settings enhancements, Home intent delegation, entertainment audio order support, and the List Loop fix for stepper rows (shared `text1` fallback in `residents.js` plus the matching `mzd-tweaks` resident). |
 | 4 | Dialog template stylesheet preloading (`Dialog3Tmplt.css`) ensuring full-screen modal z-index and layering parity across OEM contexts, shared `settings-view.js` deferred `step` row consolidation, and `row.id`/`menu.page` metadata in `createNativeMenu` `appData`. |
-| 5 | Shared settings host batch `save` action (`settings-host.js`) with pending/saving state and reboot tracking, plus default enabled info icon (`IcnUmpInfo_En.png`) on `hint` rows in `settings-view.js`. |
+| 5 | Shared settings host batch `save` action and `loadStylesheet` (`settings-host.js`, `residents.js`) with auto-loaded shared section-header CSS (`settings-view.css`), built-in `section`, `enumBool`, and `choice` row types plus default `IcnUmpInfo_En.png` icon on `hint` rows (`settings-view.js`), and `files.write_atomic` (`service/files.lua`). |
 
 Rules for maintainers: a level is additive only and never reused for different content. Bump
 `api` in `api.conf` whenever the runtime, registry format or shell library gains something a

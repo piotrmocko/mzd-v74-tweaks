@@ -762,6 +762,20 @@ local files = {{
     random = function() return "123" end,
     sync_directory = function() end
 }}
+files.write_atomic = function(target, data, staging_dir)
+    local tmp = (staging_dir and files.exists(staging_dir) and (staging_dir .. "/libpatch.conf." .. files.random() .. ".tmp"))
+        or (target .. "." .. files.random() .. ".tmp")
+    local ok, err = pcall(function()
+        files.write_new(tmp, data)
+        files.rename(tmp, target)
+    end)
+    if not ok then
+        files.remove_if_exists(tmp)
+        error(err)
+    end
+    local dir = target:match("^(.*)/")
+    if dir then files.sync_directory(dir) end
+end
 files.write_new(conf, content)
 
 -- 1. Test repeated set operations do not cause newline bloat

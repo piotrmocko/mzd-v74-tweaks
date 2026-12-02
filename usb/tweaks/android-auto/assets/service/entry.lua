@@ -230,19 +230,7 @@ return function(context)
 
         local staging_dir = (context.data and fs.exists(context.data) and context.data)
             or (fs.exists('/tmp/mnt/data_persist/mzd-tweaks/gui-data/android-auto') and '/tmp/mnt/data_persist/mzd-tweaks/gui-data/android-auto')
-        local tmp = (staging_dir and (staging_dir .. '/libpatch.conf.' .. fs.random() .. '.tmp'))
-            or (path .. '.' .. fs.random() .. '.tmp')
-        local ok, err = pcall(function()
-            fs.write_new(tmp, new_content)
-            fs.rename(tmp, path)
-        end)
-        if not ok then
-            fs.remove_if_exists(tmp)
-            error(err)
-        end
-        if dir then
-            fs.sync_directory(dir)
-        end
+        fs.write_atomic(path, new_content, staging_dir)
     end
 
     local function get_full_settings()

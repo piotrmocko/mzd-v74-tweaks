@@ -417,7 +417,7 @@ resident.reconnected(); // the service becomes ready at boot
 assert.deepEqual(serviceCalls, [], 'No settings are read before the view opens');
 viewAttached = true;
 
-assert.equal(byId['aa-settings-view-css'], undefined, 'settings-view.css is not loaded at boot');
+assert.equal(byId['mzd-settings-view-css'], undefined, 'settings-view.css is not loaded at boot');
 
 // Run SDK
 vm.runInNewContext(fs.readFileSync(path.join(repo, 'usb/lib/gui-runtime/sdk.js'), 'utf8'), { window: view });
@@ -543,10 +543,12 @@ flush();
 assert.equal(intervalsStarted, 1, 'Polling interval started on view open');
 assert.equal(sb, 'Android Auto Settings');
 assert(head.children.some(c => c.tagName === 'link' && c.href === '/jci/gui/common/templates/Dialog3/css/Dialog3Tmplt.css'), 'Dialog3Tmplt.css preloaded for modal z-index parity');
-assert.notEqual(byId['aa-settings-view-css'], undefined, 'settings-view.css is lazy-loaded when entering view');
-assert.equal(byId['aa-settings-view-css'].href, '/data/integration/mzd-gui-modules/android-auto/assets/css/settings-view.css');
-assert(fs.existsSync(path.join(aaRoot, 'assets/css/style.css')), 'style.css moved to assets/css/style.css');
-assert(fs.existsSync(path.join(aaRoot, 'assets/css/settings-view.css')), 'settings-view.css exists in assets/css/');
+assert.notEqual(byId['mzd-settings-view-css'], undefined, 'settings-view.css is lazy-loaded when entering view');
+assert.equal(byId['mzd-settings-view-css'].href, '/data/integration/mzd-gui-runtime/settings-view.css');
+assert(!fs.existsSync(path.join(aaRoot, 'assets/css/style.css')), 'assets/css/style.css inlined into view.html');
+assert(fs.readFileSync(path.join(aaRoot, 'assets/view.html'), 'utf8').includes('<style>'), 'view.html inlines fallback style');
+assert(fs.existsSync(path.join(repo, 'usb/lib/gui-runtime/settings-view.css')), 'shared settings-view.css exists in gui-runtime/');
+assert(!fs.existsSync(path.join(aaRoot, 'assets/css/settings-view.css')), 'per-tweak android-auto settings-view.css removed');
 assert(!fs.existsSync(path.join(aaRoot, 'assets/style.css')), 'old assets/style.css removed');
 assert.equal(control.dataList.items.length, 23);
 assert.equal(control.props.smallItemText, true, 'AA settings use the Safety-tab compact text size');

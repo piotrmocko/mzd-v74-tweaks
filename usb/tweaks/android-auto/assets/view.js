@@ -125,53 +125,7 @@
         return m + ' m';
     }
 
-    function distance(api, key) {
-        var state = api.state();
-        return (state && typeof state[key] === 'number') ? state[key] : 0;
-    }
-
     var TYPES = {
-        section: {
-            row: function () {
-                return {
-                    itemStyle: 'style01',
-                    disabled: true,
-                    background: 'lightGrey',
-                    disabledStyleMod: 'white'
-                };
-            }
-        },
-        // HUD over SvcNavi (on) or VBS (off).
-        transport: {
-            row: function (def, api) {
-                var state = api.state();
-                return { itemStyle: 'styleOnOff', checked: !!(state && state[def.key] === 'svcnavi') };
-            },
-            activate: function (def, row, params, api) {
-                api.save(def.key, row.checked ? 'vbs' : 'svcnavi');
-            }
-        },
-        // Shows the current distance and opens a radio list of distances.
-        distance: {
-            row: function (def, api) {
-                return { detail: formatDistance(distance(api, def.key)), caret: true };
-            },
-            activate: function (def, row, params, api) {
-                var current = distance(api, def.key);
-                api.openPage({
-                    id: 'distance',
-                    title: def.label,
-                    index: Math.max(0, DISTANCES.indexOf(current)),
-                    entries: function () {
-                        var list = [], i;
-                        for (i = 0; i < DISTANCES.length; i += 1) {
-                            list.push(distanceOption(def.key, DISTANCES[i], distance(api, def.key)));
-                        }
-                        return list;
-                    }
-                });
-            }
-        },
         wireless: {
             row: function (def, api) {
                 var state = api.state();
@@ -332,21 +286,16 @@
         return list;
     }
 
-    function distanceOption(key, meters, current) {
-        return {
-            id: 'dist-' + meters,
-            label: formatDistance(meters),
-            checkable: true,
-            checked: current === meters,
-            select: function (api) {
-                api.back(true);
-                if (distance(api, key) !== meters) {
-                    api.save(key, meters);
-                } else {
-                    api.render();
-                }
-            }
-        };
+    function distanceOptions() {
+        var list = [], i;
+        for (i = 0; i < DISTANCES.length; i += 1) {
+            list.push({
+                id: 'dist-' + DISTANCES[i],
+                value: DISTANCES[i],
+                label: formatDistance(DISTANCES[i])
+            });
+        }
+        return list;
     }
 
     View.create(sdk, {
@@ -410,7 +359,10 @@
                 },
                 {
                     key: 'hud_transport',
-                    type: 'transport',
+                    type: 'enumBool',
+                    trueValue: 'svcnavi',
+                    falseValue: 'vbs',
+                    defaultValue: 'svcnavi',
                     label: t('hud_transport', 'Show speed limit with Nav SD')
                 },
                 {
@@ -437,7 +389,13 @@
                 },
                 {
                     key: 'hud_maneuver_max_distance_m',
-                    type: 'distance',
+                    type: 'choice',
+                    pageId: 'distance',
+                    defaultValue: 0,
+                    getValue: function (st) {
+                        return (st && typeof st.hud_maneuver_max_distance_m === 'number') ? st.hud_maneuver_max_distance_m : 0;
+                    },
+                    options: distanceOptions,
                     label: t('hud_maneuver_max_distance_m', 'Show HUD turns within')
                 },
                 {

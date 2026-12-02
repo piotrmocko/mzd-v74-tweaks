@@ -41,6 +41,19 @@ local function fake_files(initial, others)
     end
     fs.sync_directory = function() fs.syncs = fs.syncs + 1 end
     fs.random = function() fs.serial = fs.serial + 1; return 'r' .. fs.serial end
+    fs.write_atomic = function(target, value, staging_dir)
+        local tmp = (staging_dir and fs.exists(staging_dir) and (staging_dir .. '/settings.' .. fs.random() .. '.tmp'))
+            or (target .. '.' .. fs.random() .. '.tmp')
+        local ok, err = pcall(function()
+            fs.write_new(tmp, value)
+            fs.rename(tmp, target)
+        end)
+        if not ok then
+            pcall(fs.remove_if_exists, tmp)
+            error(err, 0)
+        end
+        fs.sync_directory(target:match('^(.*)/[^/]+$'))
+    end
     return fs
 end
 
