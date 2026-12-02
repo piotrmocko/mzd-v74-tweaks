@@ -97,7 +97,7 @@
         theme: 'red',
         main_menu_order_custom: false,
         main_menu_order: DEFAULT_MAIN_MENU_ORDER,
-        skip_usb_reconnect: false,
+        usb_reconnect_notification: true,
         audio_order_custom: false,
         fuel_ending_delay: 7,
         audio_order: DEFAULT_AUDIO_ORDER
@@ -1335,7 +1335,7 @@
         }
     }
 
-    // Skip USB reconnect message (systemApp hook)
+    // USB reconnect notification (systemApp hook; false skips the message)
     // At startup MMUI opens SourceReconnect ("Reconnecting USB device to resume")
     // and, if that fails, SourceReconnectFailed for the last USB source. When the
     // setting is on, these two contexts get an empty transparent template that
@@ -1376,7 +1376,7 @@
         }
         var payload = contextObj.params && contextObj.params.payload;
         var source = payload ? payload.audioSource : null;
-        if (global.mzdTweaks && global.mzdTweaks.skip_usb_reconnect === true && RECONNECT_SOURCES[source] === true) {
+        if (global.mzdTweaks && global.mzdTweaks.usb_reconnect_notification === false && RECONNECT_SOURCES[source] === true) {
             var entry = skipReconnectEntry();
             entry._mzdTweaksSkip = true;
             app._contextTable[ctxtId] = entry;
@@ -1400,7 +1400,7 @@
         }
         var payload = contextObj.params && contextObj.params.payload;
         var source = payload ? payload.audioSource : null;
-        if (global.mzdTweaks && global.mzdTweaks.skip_usb_reconnect === true && RECONNECT_SOURCES[source] === true &&
+        if (global.mzdTweaks && global.mzdTweaks.usb_reconnect_notification === false && RECONNECT_SOURCES[source] === true &&
                 app._mzdTweaksReconnectLeft !== contextObj && typeof fw.sendEventToMmui === 'function') {
             app._mzdTweaksReconnectLeft = contextObj;
             fw.sendEventToMmui('common', 'Global.IntentHome');

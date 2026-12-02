@@ -106,7 +106,7 @@ local DEFAULTS = {
     bluetooth_notification = true,
     theme = 'red',
     main_menu_order_custom = false,
-    skip_usb_reconnect = false,
+    usb_reconnect_notification = true,
     audio_order_custom = false,
     fuel_ending_delay = 7
 }
@@ -123,8 +123,8 @@ for i, k in ipairs(AUDIO_KEYS) do
 end
 DEFAULTS.audio_order = DEFAULT_AUDIO_ORDER
 
-local function js(a, b, c, d, custom, audio_table, statusbar_date, theme, main_menu_coins_glow, coins_size, coins_layout, bluetooth_notification, main_menu_custom, main_menu_table, fuel_delay, nav_notification, aa_cp_notification, skip)
-    skip = skip or 'false'
+local function js(a, b, c, d, custom, audio_table, statusbar_date, theme, main_menu_coins_glow, coins_size, coins_layout, bluetooth_notification, main_menu_custom, main_menu_table, fuel_delay, nav_notification, aa_cp_notification, usb_notification)
+    usb_notification = usb_notification or 'true'
     main_menu_coins_glow = main_menu_coins_glow or 'true'
     custom = custom or 'false'
     main_menu_custom = main_menu_custom or 'false'
@@ -145,7 +145,7 @@ local function js(a, b, c, d, custom, audio_table, statusbar_date, theme, main_m
         '    "aa_cp_notification": ' .. aa_cp_notification .. ',',
         '    "bluetooth_notification": ' .. bluetooth_notification .. ',',
         '    "main_menu_order_custom": ' .. main_menu_custom .. ',',
-        '    "skip_usb_reconnect": ' .. skip .. ',',
+        '    "usb_reconnect_notification": ' .. usb_notification .. ',',
         '    "audio_order_custom": ' .. custom .. ',',
         '    "statusbar_date": "' .. (statusbar_date or 'off') .. '",',
         '    "main_menu_coins_layout": "' .. coins_layout .. '",',
@@ -185,7 +185,7 @@ do
     for i, k in ipairs(AUDIO_KEYS) do
         custom_audio[k] = #AUDIO_KEYS - i
     end
-    local custom_js = js('true', 'false', 'false', 'true', 'true', custom_audio, nil, nil, 'false', nil, nil, nil, nil, nil, nil, nil, nil, 'true')
+    local custom_js = js('true', 'false', 'false', 'true', 'true', custom_audio, nil, nil, 'false', nil, nil, nil, nil, nil, nil, nil, nil, 'false')
     local expected = {
         main_menu_loop = true,
         main_menu_coins_layout = 'ellipse',
@@ -201,7 +201,7 @@ do
         theme = 'red',
         main_menu_order_custom = false,
         main_menu_order = DEFAULT_MAIN_MENU_ORDER,
-        skip_usb_reconnect = true,
+        usb_reconnect_notification = false,
         audio_order_custom = true,
         fuel_ending_delay = 7,
         audio_order = custom_audio
@@ -588,19 +588,19 @@ do
     for _, path in ipairs(fs.reads) do assert(path == SETTINGS_PATH, 'set read ' .. path) end
 end
 
--- A settings.js saved before skip_usb_reconnect existed keeps its values; the new key is off.
+-- A settings.js saved before usb_reconnect_notification existed keeps its values; the new key is on.
 do
-    local old_js = js('true', 'true', 'false', 'true'):gsub('    "skip_usb_reconnect": false,\n', '')
-    assert(not old_js:find('skip_usb_reconnect'), 'old format has no skip_usb_reconnect line')
+    local old_js = js('true', 'true', 'false', 'true'):gsub('    "usb_reconnect_notification": true,\n', '')
+    assert(not old_js:find('usb_reconnect_notification'), 'old format has no usb_reconnect_notification line')
     local fs = fake_files(old_js)
     local settings = service(fs).request('get').settings
-    assert(settings.skip_usb_reconnect == false, 'missing skip_usb_reconnect reads as false')
+    assert(settings.usb_reconnect_notification == true, 'missing usb_reconnect_notification reads as true')
     assert(settings.main_menu_loop == true and settings.list_loop == true and settings.short_delay == true, 'old values kept')
-    local res = service(fs).request('set', { key = 'skip_usb_reconnect', value = true })
-    assert(res.settings.skip_usb_reconnect == true and res.settings.main_menu_loop == true, 'set keeps the other values')
-    assert(fs.content == js('true', 'true', 'false', 'true', 'false', nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, 'true'), 'skip_usb_reconnect written')
-    local ok, err = pcall(service(fs).request, 'set', { key = 'skip_usb_reconnect', value = 1 })
-    assert(not ok and tostring(err):match('Invalid setting value'), 'non-boolean skip_usb_reconnect refused')
+    local res = service(fs).request('set', { key = 'usb_reconnect_notification', value = false })
+    assert(res.settings.usb_reconnect_notification == false and res.settings.main_menu_loop == true, 'set keeps the other values')
+    assert(fs.content == js('true', 'true', 'false', 'true', 'false', nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, 'false'), 'usb_reconnect_notification written')
+    local ok, err = pcall(service(fs).request, 'set', { key = 'usb_reconnect_notification', value = 1 })
+    assert(not ok and tostring(err):match('Invalid setting value'), 'non-boolean usb_reconnect_notification refused')
 end
 
-print('MZD_TWEAKS_SERVICE_PASSED: old settings.js without skip_usb_reconnect, fuel ending time read/saved within 5-30 s and offered only with Fuel Consumption Ending Screen 1.1.0+, status bar date modes and old true/false, defaults, parsing, audio order, js written, refusals change nothing, failed temp write and failed publish keep the saved settings.')
+print('MZD_TWEAKS_SERVICE_PASSED: old settings.js without usb_reconnect_notification, fuel ending time read/saved within 5-30 s and offered only with Fuel Consumption Ending Screen 1.1.0+, status bar date modes and old true/false, defaults, parsing, audio order, js written, refusals change nothing, failed temp write and failed publish keep the saved settings.')

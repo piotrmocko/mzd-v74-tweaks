@@ -65,7 +65,7 @@ const DEFAULTS = {
   theme: 'red',
   main_menu_order_custom: false,
   main_menu_order: DEFAULT_MAIN_MENU_ORDER,
-  skip_usb_reconnect: false,
+  usb_reconnect_notification: true,
   audio_order_custom: false,
   fuel_ending_delay: 7,
   audio_order: DEFAULT_AUDIO_ORDER
@@ -373,7 +373,7 @@ function lastResponse(source) {
 {
   const page = residentPage({ list_loop: true, theme: 'blue' });
   assert.equal(lastResponse(page.source), undefined, 'boot values are not shown before the service confirmed them');
-  assert.deepEqual(plain(page.win.mzdTweaks), { main_menu_loop: false, main_menu_coins_layout: 'ellipse', main_menu_coins_size: 100, main_menu_coins_glow: true, list_loop: true, list_beep: true, short_delay: false, statusbar_date: 'off', nav_notification: true, aa_cp_notification: true, bluetooth_notification: true, theme: 'blue', main_menu_order_custom: false, main_menu_order: DEFAULT_MAIN_MENU_ORDER, skip_usb_reconnect: false, audio_order_custom: false, fuel_ending_delay: 7, audio_order: DEFAULT_AUDIO_ORDER },
+  assert.deepEqual(plain(page.win.mzdTweaks), { main_menu_loop: false, main_menu_coins_layout: 'ellipse', main_menu_coins_size: 100, main_menu_coins_glow: true, list_loop: true, list_beep: true, short_delay: false, statusbar_date: 'off', nav_notification: true, aa_cp_notification: true, bluetooth_notification: true, theme: 'blue', main_menu_order_custom: false, main_menu_order: DEFAULT_MAIN_MENU_ORDER, usb_reconnect_notification: true, audio_order_custom: false, fuel_ending_delay: 7, audio_order: DEFAULT_AUDIO_ORDER },
     'existing globals are kept; a settings.js without the fuel ending time gets 7 s');
 }
 
@@ -1563,8 +1563,8 @@ function viewPage(options) {
   page.respond({ main_menu_loop: true, main_menu_coins_glow: true, list_loop: false, short_delay: false, main_menu_order_custom: false, audio_order_custom: false });
   const menu = page.menu();
   assert.equal(menu.title, 'MZD Tweaks');
-  assert.deepEqual(menu.rows.map(r => r.id), ['theme_menu', 'section_main_menu', 'main_menu_loop', 'main_menu_coins_layout', 'main_menu_coins_glow', 'main_menu_coins_size_menu', 'main_menu_order_menu', 'section_list_menu', 'list_loop', 'list_beep', 'short_delay', 'section_status_bar', 'statusbar_date_menu', 'nav_notification', 'aa_cp_notification', 'bluetooth_notification', 'skip_usb_reconnect', 'section_others', 'audio_order_menu']);
-  assert.deepEqual(menu.rows.map(r => r.label), ['Theme', 'Main menu', 'Main menu loop', 'Main menu flat layout', 'Main menu icons glow', 'Main menu icons size', 'Main Menu icons order', 'List menu', 'List menu loop', 'List menu beep', 'List menu shorter delay', 'Status bar', 'Date in status bar', 'Current street notification', 'AA/CP connection notification', 'Bluetooth connection notification', 'Skip USB reconnect message', 'Others', 'Entertainment menu order']);
+  assert.deepEqual(menu.rows.map(r => r.id), ['theme_menu', 'section_main_menu', 'main_menu_loop', 'main_menu_coins_layout', 'main_menu_coins_glow', 'main_menu_coins_size_menu', 'main_menu_order_menu', 'section_list_menu', 'list_loop', 'list_beep', 'short_delay', 'section_status_bar', 'statusbar_date_menu', 'nav_notification', 'aa_cp_notification', 'bluetooth_notification', 'usb_reconnect_notification', 'section_others', 'audio_order_menu']);
+  assert.deepEqual(menu.rows.map(r => r.label), ['Theme', 'Main menu', 'Main menu loop', 'Main menu flat layout', 'Main menu icons glow', 'Main menu icons size', 'Main Menu icons order', 'List menu', 'List menu loop', 'List menu beep', 'List menu shorter delay', 'Status bar', 'Date in status bar', 'Current street notification', 'AA/CP connection notification', 'Bluetooth connection notification', 'USB reconnect notification', 'Others', 'Entertainment menu order']);
   for (const idx of [1, 7, 11, 17]) {
     assert.equal(menu.rows[idx].disabled, true, `section header at ${idx} is disabled`);
     assert.equal(menu.rows[idx].itemStyle, 'style01', `section header at ${idx} uses style01`);
@@ -1583,11 +1583,11 @@ function viewPage(options) {
   assert.equal(menu.rows[6].caret, true);
   assert.equal(menu.rows[18].detail, 'Default', 'detail shows Default when custom order is off');
   assert.equal(menu.rows[18].caret, true);
-  assert.equal(menu.rows[16].checked, false, 'the USB reconnect message is shown by default');
+  assert.equal(menu.rows[16].checked, true, 'the USB reconnect notification is on (shown) by default');
   page.select(16);
-  assert.deepEqual(page.sets().pop(), { key: 'skip_usb_reconnect', value: true }, 'the USB reconnect row saves true');
-  page.respond({ skip_usb_reconnect: true });
-  assert.equal(page.menu().rows[16].checked, true);
+  assert.deepEqual(page.sets().pop(), { key: 'usb_reconnect_notification', value: false }, 'unchecking the USB reconnect row saves false');
+  page.respond({ usb_reconnect_notification: false });
+  assert.equal(page.menu().rows[16].checked, false);
 
   // Toggle flat layout
   page.select(3);
@@ -1908,7 +1908,7 @@ function viewPage(options) {
     assert(dict.nav_notification && dict.nav_notification.length > 0, 'nav_notification present in ' + lang);
     assert(dict.aa_cp_notification && dict.aa_cp_notification.length > 0, 'aa_cp_notification present in ' + lang);
     assert(dict.bluetooth_notification && dict.bluetooth_notification.length > 0, 'bluetooth_notification present in ' + lang);
-    assert(dict.skip_usb_reconnect && dict.skip_usb_reconnect.length > 0, 'skip_usb_reconnect present in ' + lang);
+    assert(dict.usb_reconnect_notification && dict.usb_reconnect_notification.length > 0, 'usb_reconnect_notification present in ' + lang);
     for (const day of ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat']) {
       assert(dict['weekday_' + day] && dict['weekday_' + day].length > 0, 'weekday_' + day + ' present in ' + lang);
     }
@@ -3061,7 +3061,7 @@ function viewPage(options) {
 }
 
 {
-  // Skip USB reconnect message: systemApp contexts SourceReconnect and SourceReconnectFailed.
+  // USB reconnect notification: systemApp contexts SourceReconnect and SourceReconnectFailed.
   const sent = [];
   function makeApp() {
     function ReconnectSystemApp() {
@@ -3095,44 +3095,44 @@ function viewPage(options) {
     framework: { getAppInstance: () => null, sendEventToMmui(uiaId, eventId) { sent.push([uiaId, eventId]); } } };
   loadResident(win);
   assert.equal(LateApp.prototype._mzdTweaksReconnectHooked, true, 'systemApp appInit hooked');
-  assert.equal(win.mzdTweaks.skip_usb_reconnect, false, 'off by default');
+  assert.equal(win.mzdTweaks.usb_reconnect_notification, true, 'shown by default');
 
   const app = new LateApp();
   app.appInit();
   const stock = app._contextTable.SourceReconnect;
   const stockFailed = app._contextTable.SourceReconnectFailed;
   app.handleContext(ctx('SourceReconnect', 'AndroidAuto'));
-  assert.equal(app.entered.pop(), stock, 'off: the OEM reconnect dialog opens');
+  assert.equal(app.entered.pop(), stock, 'shown: the OEM reconnect dialog opens');
 
-  win.mzdTweaks.skip_usb_reconnect = true;
+  win.mzdTweaks.usb_reconnect_notification = false;
   for (const source of ['AndroidAuto', 'USB_A', 'USB_B', 'USBAudio']) {
     app.handleContext(ctx('SourceReconnect', source));
     const entry = app.entered.pop();
-    assert.equal(entry.template, 'NoCtrlTmplt', 'on: no dialog for ' + source);
+    assert.equal(entry.template, 'NoCtrlTmplt', 'suppressed: no dialog for ' + source);
     assert.equal(entry.properties.customBgImage, 'common/images/FullTransparent.png');
     entry.readyFunction();
-    assert.deepEqual(sent.pop(), ['common', 'Global.IntentHome'], 'on: home is requested for ' + source);
+    assert.deepEqual(sent.pop(), ['common', 'Global.IntentHome'], 'suppressed: home is requested for ' + source);
   }
   app.handleContext(ctx('SourceReconnectFailed', 'USB_A'));
-  assert.equal(app.entered.pop().template, 'NoCtrlTmplt', 'on: no failed dialog for USB');
+  assert.equal(app.entered.pop().template, 'NoCtrlTmplt', 'suppressed: no failed dialog for USB');
 
   for (const source of ['BTAudio', 'CD', 'CarPlay', undefined]) {
     app.handleContext(ctx('SourceReconnect', source));
-    assert.equal(app.entered.pop(), stock, 'on: other sources keep the OEM dialog (' + source + ')');
+    assert.equal(app.entered.pop(), stock, 'suppressed: other sources keep the OEM dialog (' + source + ')');
   }
   app.handleContext({ uiaId: 'system', ctxtId: 'SourceReconnect' });
-  assert.equal(app.entered.pop(), stock, 'on: a context without payload keeps the OEM dialog');
+  assert.equal(app.entered.pop(), stock, 'suppressed: a context without payload keeps the OEM dialog');
   const home = app._contextTable.HomeScreen;
   app.handleContext(ctx('HomeScreen', 'AndroidAuto'));
   assert.equal(app.entered.pop(), home, 'other contexts are untouched');
 
-  win.mzdTweaks.skip_usb_reconnect = 'true';
+  win.mzdTweaks.usb_reconnect_notification = 'false';
   app.handleContext(ctx('SourceReconnect', 'AndroidAuto'));
-  assert.equal(app.entered.pop(), stock, 'only the boolean true turns it on');
+  assert.equal(app.entered.pop(), stock, 'only the boolean false suppresses it');
 
-  win.mzdTweaks.skip_usb_reconnect = false;
+  win.mzdTweaks.usb_reconnect_notification = true;
   app.handleContext(ctx('SourceReconnectFailed', 'USB_A'));
-  assert.equal(app.entered.pop(), stockFailed, 'switched off without reboot: the OEM failed dialog is back');
+  assert.equal(app.entered.pop(), stockFailed, 'switched back on without reboot: the OEM failed dialog is back');
   assert.equal(app._contextTable.SourceReconnect, stock, 'the OEM entry is back in the table');
   assert.equal(sent.length, 0, 'nothing else was sent to MMUI');
 
@@ -3143,13 +3143,13 @@ function viewPage(options) {
   const earlyWin = { systemApp: EarlyApp, setInterval: () => 1, clearInterval: () => {}, setTimeout: () => 1,
     framework: { getAppInstance: id => (id === 'system' ? early : null), sendEventToMmui() {} } };
   loadResident(earlyWin);
-  earlyWin.mzdTweaks.skip_usb_reconnect = true;
+  earlyWin.mzdTweaks.usb_reconnect_notification = false;
   early.handleContext(ctx('SourceReconnect', 'AndroidAuto'));
   assert.equal(early.entered.pop().template, 'NoCtrlTmplt', 'a running systemApp is hooked too');
   const wrapped = early.handleContext;
   early.appInit();
   assert.equal(early.handleContext, wrapped, 'handleContext is wrapped only once');
-  earlyWin.mzdTweaks.skip_usb_reconnect = false;
+  earlyWin.mzdTweaks.usb_reconnect_notification = true;
   early.handleContext(ctx('SourceReconnect', 'AndroidAuto'));
   assert.equal(early.entered.pop().template, 'Dialog3Tmplt', 'after appInit rebuilt the table the OEM dialog is used again');
 }
@@ -3176,7 +3176,7 @@ function viewPage(options) {
   assert.deepEqual(sent, [], 'nothing is sent while the setting is still the inline default');
 
   // settings.js sets the saved value and its onload runs.
-  win.mzdTweaks.skip_usb_reconnect = true;
+  win.mzdTweaks.usb_reconnect_notification = false;
   scripts[0].onload();
   assert.deepEqual(sent, [['common', 'Global.IntentHome']], 'an open USB reconnect message is left once settings.js says so');
   scripts[0].onload();
@@ -3189,18 +3189,18 @@ function viewPage(options) {
     service: { request(op, args, cb) { ctx.requests.push(cb); } } };
   win.MzdSettingsHost.create = (context, options) => { ctx.onConfirmed = options.onConfirmed; };
   factory(ctx);
-  ctx.onConfirmed({ skip_usb_reconnect: true });
+  ctx.onConfirmed({ usb_reconnect_notification: false });
   assert.equal(sent.length, 1, 'other sources keep the OEM message');
 
   // A new USB reconnect message is open when the service confirms the setting.
   running._currentContext = { uiaId: 'system', ctxtId: 'SourceReconnectFailed', params: { payload: { audioSource: 'USB_A' } } };
-  ctx.onConfirmed({ skip_usb_reconnect: true });
+  ctx.onConfirmed({ usb_reconnect_notification: false });
   assert.deepEqual(sent.pop(), ['common', 'Global.IntentHome'], 'a confirmed setting leaves an open USB failure message');
   running._currentContext = { uiaId: 'system', ctxtId: 'HomeScreen', params: {} };
-  ctx.onConfirmed({ skip_usb_reconnect: true });
+  ctx.onConfirmed({ usb_reconnect_notification: false });
   running._currentContext = { uiaId: 'system', ctxtId: 'SourceReconnect', params: { payload: { audioSource: 'USB_B' } } };
-  ctx.onConfirmed({ skip_usb_reconnect: false });
+  ctx.onConfirmed({ usb_reconnect_notification: true });
   assert.equal(sent.length, 1, 'nothing is sent from the home screen or when the setting is off');
 }
 
-console.log('MZD_TWEAKS_SETTINGS_PASSED: boot globals, runtime status-bar formats and AA/CarPlay fallback, date modes and sub-page, month names and orders, weekday translations without Intl, no unconfirmed state, failed save restored, USB reconnect message skipped only when on and only for USB sources (also when already open), audio order subpage with deferred save, resort confirmation.');
+console.log('MZD_TWEAKS_SETTINGS_PASSED: boot globals, runtime status-bar formats and AA/CarPlay fallback, date modes and sub-page, month names and orders, weekday translations without Intl, no unconfirmed state, failed save restored, USB reconnect message suppressed only when its notification is off and only for USB sources (also when already open), audio order subpage with deferred save, resort confirmation.');
