@@ -47,7 +47,7 @@ Options:
   --out <path>          Output path for generated preview HTML
   --no-open             Generate preview HTML file without launching browser
   --emu [path]          Sync GUI assets into mzd-emu and launch emulator (default: ../mzd-emu, or ./mzd-emu if present)
-  --widescreen          Stage widescreen fonts, CSS, and index.html patch in --emu
+  --widescreen          Stage widescreen fonts, CSS, animations, and index.html patch in --emu
   --sbn <text>          Display an MZD Status Bar Notification (SBN) toast
   --focus <id|idx>      Focus menu row by index or ID (e.g. 7 or hud_maneuver_max_distance_m)
   --scroll <mode>       Scroll mode for initial render (nearest, start, bottom)
@@ -295,6 +295,18 @@ if [ "$USE_EMU" -eq 1 ]; then
             echo "Restored original $target_rel in emulator"
         fi
     done
+    if [ -f "$REPO_DIR/usb/tweaks/widescreen/assets/animations.tsv" ]; then
+        tab=$(printf '\t')
+        while IFS="$tab" read -r anim_name _anim_hash _anim_asset; do
+            [ -n "$anim_name" ] || continue
+            res_rel="/jci/resources/$anim_name"
+            if [ -f "$EMU_DIR$res_rel.orig" ]; then
+                cp "$EMU_DIR$res_rel.orig" "$EMU_DIR$res_rel"
+                rm -f "$EMU_DIR$res_rel.orig"
+                echo "Restored original $res_rel in emulator"
+            fi
+        done < "$REPO_DIR/usb/tweaks/widescreen/assets/animations.tsv"
+    fi
     for tweak_manifest in "$REPO_DIR/usb/tweaks/"*/manifest.conf; do
         [ -f "$tweak_manifest" ] || continue
         target_rel=$(awk -F= '$1=="target"{print $2; exit}' "$tweak_manifest")
@@ -365,7 +377,26 @@ if [ "$USE_EMU" -eq 1 ]; then
             mv "$ws_polyfills_tmp" "$ws_polyfills"
             echo "Patched /client/ui-polyfills.html with widescreen @font-face rules in emulator"
         fi
-        echo "Staged widescreen CSS and fonts in emulator"
+        if [ -f "$ws_dir/assets/animations.tsv" ]; then
+            tab=$(printf '\t')
+            staged_anims=0
+            while IFS="$tab" read -r anim_name _anim_hash anim_asset; do
+                [ -n "$anim_name" ] && [ -n "$anim_asset" ] || continue
+                res_target="$EMU_DIR/jci/resources/$anim_name"
+                res_asset="$ws_dir/assets/$anim_asset"
+                if [ -f "$res_target" ] && [ -f "$res_asset" ]; then
+                    if [ ! -f "$res_target.orig" ]; then
+                        cp "$res_target" "$res_target.orig"
+                    fi
+                    cp "$res_asset" "$res_target"
+                    staged_anims=1
+                fi
+            done < "$ws_dir/assets/animations.tsv"
+            if [ "$staged_anims" -eq 1 ]; then
+                echo "Staged widescreen animations in emulator"
+            fi
+        fi
+        echo "Staged widescreen CSS, fonts, and animations in emulator"
     fi
 
     # Overwrite target XML files with fresh copies from src/mazda/cmu/etc directory if they exist in emulator.

@@ -1,4 +1,10 @@
 patch	/jci/gui/index.html
+patch	/jci/resources/newLoopLogo.ivf
+patch	/jci/resources/LoopLogo.ivf
+patch	/jci/resources/ExitLogo.ivf
+patch	/jci/resources/TranLogo.ivf
+patch	/jci/resources/TranLogoEnd.ivf
+patch	/jci/resources/Mazda.png
 create	/jci/gui/common/css/widescreen.css
 create	/jci/fonts/SairaExtraCondensed-Regular.ttf
 create	/jci/fonts/SairaExtraCondensed-Medium.ttf

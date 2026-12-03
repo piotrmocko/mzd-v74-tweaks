@@ -8,6 +8,7 @@ Compensate horizontal stretching on 10.25-inch and 12.3-inch widescreen displays
 - Installs `widescreen.css` into `/jci/gui/common/css/widescreen.css`.
 - Patches `/jci/gui/index.html` to load `common/css/widescreen.css` on boot and adds `class="widescreen"` to `<body>` so other tweaks can target `body.widescreen`.
 - Applies `scaleX(0.67)` on Main Menu icons and `scaleX(0.63)` on bottom button, status bar, and notification icons.
+- Backs up the stock `/jci/resources/newLoopLogo.ivf`, `/jci/resources/LoopLogo.ivf`, `/jci/resources/ExitLogo.ivf`, `/jci/resources/TranLogo.ivf`, `/jci/resources/TranLogoEnd.ivf`, and `/jci/resources/Mazda.png` files (verifying their 74.00.324 OEM MD5 checksums to `.org` backups) and replaces them with widescreen-scaled versions from `assets/animations/`.
 
 ## Why fonts are installed to `/jci/fonts/` and `/jci/fonts/CHN/`
 
@@ -20,4 +21,4 @@ Compensate horizontal stretching on 10.25-inch and 12.3-inch widescreen displays
 Supported firmware: **74.00.324**.
 
 - **Install**: Select **Widescreen** in the USB installer and choose **Install**. Reboot the CMU to apply.
-- **Uninstall**: Select **Uninstall** in the installer and reboot to restore the stock `/jci/gui/index.html` and remove the added CSS and font files.
+- **Uninstall**: Select **Uninstall** in the installer and reboot to restore the stock `/jci/gui/index.html` and `/jci/resources/` animations/logo, and remove the added CSS and font files.

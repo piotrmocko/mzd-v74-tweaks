@@ -66,8 +66,10 @@ with tempfile.TemporaryDirectory(prefix='cmu-widescreen-') as temporary:
     css_dir = internal / 'jci/gui/common/css'
     font_base_dir = internal / 'jci/fonts'
     font_dir = internal / 'jci/fonts/CHN'
+    resources_dir = internal / 'jci/resources'
     css_dir.mkdir(parents=True)
     font_dir.mkdir(parents=True)
+    resources_dir.mkdir(parents=True)
     index_file = internal / 'jci/gui/index.html'
 
     shutil.copytree(ROOT / 'usb/lib', usb / 'lib')
@@ -167,12 +169,37 @@ with tempfile.TemporaryDirectory(prefix='cmu-widescreen-') as temporary:
     )
     write(folder / 'manifest.conf', manifest_text)
 
+    managed_text = (
+        (folder / 'managed-paths.tsv')
+        .read_text(encoding='utf-8')
+        .replace('/jci/gui/index.html', bp(index_file))
+        .replace('/jci/gui/common/css', bp(css_dir))
+        .replace('/jci/fonts/CHN', bp(font_dir))
+        .replace('/jci/fonts', bp(font_base_dir))
+        .replace('/jci/resources', bp(resources_dir))
+    )
+    write(folder / 'managed-paths.tsv', managed_text)
+
+    anim_names = ['newLoopLogo.ivf', 'LoopLogo.ivf', 'ExitLogo.ivf', 'TranLogo.ivf', 'TranLogoEnd.ivf', 'Mazda.png']
+    stock_anims = {
+        name: f'synthetic stock {name} payload\n'.encode('utf-8')
+        for name in anim_names
+    }
+    for name, data in stock_anims.items():
+        (resources_dir / name).write_bytes(data)
+    write(
+        folder / 'assets/animations.tsv',
+        ''.join(f'{name}\t{md5(stock_anims[name])}\tanimations/{name}\n' for name in anim_names),
+    )
+
     for script_name in ['run.sh', 'reset.sh']:
         script = folder / script_name
         text = (
             script.read_text(encoding='utf-8')
             .replace('GUI_CSS_DIR=/jci/gui/common/css', 'GUI_CSS_DIR=' + shlex.quote(bp(css_dir)))
             .replace('FONT_BASE_DIR=/jci/fonts', 'FONT_BASE_DIR=' + shlex.quote(bp(font_base_dir)))
+            .replace('RESOURCES_DIR=/jci/resources', 'RESOURCES_DIR=' + shlex.quote(bp(resources_dir)))
+            .replace('RESOURCES_LOCK=/tmp/mzd-widescreen-resources.lock', 'RESOURCES_LOCK=' + shlex.quote(bp(base / 'locks/resources.lock')))
         )
         write(script, text)
 
@@ -222,15 +249,23 @@ with tempfile.TemporaryDirectory(prefix='cmu-widescreen-') as temporary:
     css_asset = folder / 'assets/widescreen.css'
     font_reg_asset = folder / 'assets/fonts/SairaExtraCondensed-Regular.ttf'
     font_med_asset = folder / 'assets/fonts/SairaExtraCondensed-Medium.ttf'
+    anim_targets = {name: resources_dir / name for name in anim_names}
+    anim_backups = {name: resources_dir / f'{name}.org' for name in anim_names}
+    anim_assets = {name: folder / 'assets/animations' / name for name in anim_names}
 
-    # 1. Uninstalled status & unavailable when target is missing.
+    # 1. Uninstalled status & unavailable when target or animation resource is missing/foreign.
     deep('uninstalled')
     index_file.unlink()
     r = deep('unavailable')
     assert r.stderr.strip()
     write(index_file, stock_index)
 
-    # 2. Unknown file at payload path blocks install and reports unavailable/broken.
+    anim_targets['Mazda.png'].unlink()
+    r = deep('unavailable')
+    assert 'Missing or unsupported widescreen animation resource' in r.stderr
+    anim_targets['Mazda.png'].write_bytes(stock_anims['Mazda.png'])
+
+    # 2. Unknown file at payload or animation path blocks install and reports unavailable.
     write(css_target, 'foreign css\n')
     r = deep('unavailable')
     assert 'Unknown or altered file' in r.stderr
@@ -239,7 +274,16 @@ with tempfile.TemporaryDirectory(prefix='cmu-widescreen-') as temporary:
     assert index_file.read_text(encoding='utf-8') == stock_index
     css_target.unlink()
 
-    # 3. Install succeeds, copies assets, patches index.html, and is idempotent.
+    anim_targets['LoopLogo.ivf'].write_bytes(b'foreign loop logo')
+    r = deep('unavailable')
+    assert 'Unknown or altered resource' in r.stderr
+    call(['action', ID, 'install'], 1)
+    assert anim_targets['LoopLogo.ivf'].read_bytes() == b'foreign loop logo'
+    anim_targets['LoopLogo.ivf'].write_bytes(stock_anims['LoopLogo.ivf'])
+
+    # 3. Install succeeds, creates .org backups (preserving pre-existing valid .org), replaces animations, and is idempotent.
+    anim_backups['ExitLogo.ivf'].write_bytes(stock_anims['ExitLogo.ivf'])
+    os.chmod(anim_targets['Mazda.png'], 0o640)
     call(['manifest', ID])
     call(['action', ID, 'install'])
     deep('installed')
@@ -249,25 +293,41 @@ with tempfile.TemporaryDirectory(prefix='cmu-widescreen-') as temporary:
     assert font_base_med_target.read_bytes() == font_med_asset.read_bytes()
     assert font_reg_target.read_bytes() == font_reg_asset.read_bytes()
     assert font_med_target.read_bytes() == font_med_asset.read_bytes()
+    for name in anim_names:
+        assert anim_targets[name].read_bytes() == anim_assets[name].read_bytes()
+        assert anim_backups[name].read_bytes() == stock_anims[name]
+    assert (anim_targets['Mazda.png'].stat().st_mode & 0o777) == 0o640
 
     call(['action', ID, 'install'])
     deep('installed')
 
-    # 4. Partial removal of a payload file reports broken and blocks uninstall.
+    # 4. Partial removal of a payload file or animation backup reports broken and blocks uninstall.
     font_med_target.unlink()
     r = deep('broken')
     assert r.stderr.strip()
     call(['action', ID, 'uninstall'], 1)
-    write(font_med_target, '')
     font_med_target.write_bytes(font_med_asset.read_bytes())
     deep('installed')
 
-    # 5. Reset hook check & finish remove payload files cleanly.
+    anim_backups['newLoopLogo.ivf'].unlink()
+    r = deep('broken')
+    assert 'no verified original backup' in r.stderr
+    call(['action', ID, 'uninstall'], 1)
+    anim_backups['newLoopLogo.ivf'].write_bytes(stock_anims['newLoopLogo.ivf'])
+    deep('installed')
+
+    # 5. Reset hook check & prepare verify animations, finish requires restored resources before removing CSS/fonts.
     run_reset('check', 0)
     reset_dir = base / 'reset_dir'
     reset_dir.mkdir()
     sys_dir = base / 'sys_dir'
     sys_dir.mkdir()
+    run_reset('prepare', 0, {'ACTION': 'run', 'MZD_RESET_DIR': bp(reset_dir), 'MZD_SYSTEM': bp(sys_dir)})
+    assert (reset_dir / 'animations.tsv').read_text(encoding='utf-8') == (folder / 'assets/animations.tsv').read_text(encoding='utf-8')
+    r = run_reset('finish', 1, {'ACTION': 'run', 'MZD_RESET_DIR': bp(reset_dir), 'MZD_SYSTEM': bp(sys_dir)})
+    assert 'Unknown or unrestored widescreen animation resource' in r.stderr
+    for name in anim_names:
+        anim_targets[name].write_bytes(stock_anims[name])
     run_reset('finish', 0, {'ACTION': 'run', 'MZD_RESET_DIR': bp(reset_dir), 'MZD_SYSTEM': bp(sys_dir)})
     assert (
         not css_target.exists()
@@ -276,18 +336,27 @@ with tempfile.TemporaryDirectory(prefix='cmu-widescreen-') as temporary:
         and not font_reg_target.exists()
         and not font_med_target.exists()
     )
-    # Restore payload files + test full uninstall.
+    # Restore payload & animation files + test full uninstall (pre-existing ExitLogo.ivf.org preserved, owned .org removed).
     css_target.write_bytes(css_asset.read_bytes())
     font_base_reg_target.write_bytes(font_reg_asset.read_bytes())
     font_base_med_target.write_bytes(font_med_asset.read_bytes())
     font_reg_target.write_bytes(font_reg_asset.read_bytes())
     font_med_target.write_bytes(font_med_asset.read_bytes())
+    for name in anim_names:
+        anim_targets[name].write_bytes(anim_assets[name].read_bytes())
     deep('installed')
 
-    # 6. Uninstall removes payload files, restores stock index.html, and is idempotent.
+    # 6. Uninstall removes payload files, restores stock index.html + animations, and cleans owned .org files.
     call(['action', ID, 'uninstall'])
     deep('uninstalled')
     assert index_file.read_text(encoding='utf-8') == stock_index
+    for name in anim_names:
+        assert anim_targets[name].read_bytes() == stock_anims[name]
+        if name == 'ExitLogo.ivf':
+            assert anim_backups[name].read_bytes() == stock_anims[name]
+        else:
+            assert not anim_backups[name].exists()
+    anim_backups['ExitLogo.ivf'].unlink()
     assert (
         not css_target.exists()
         and not font_base_reg_target.exists()
