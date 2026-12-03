@@ -135,8 +135,16 @@ body.widescreen .List2Ctrl .ListItem.hasCaret .caret,
 body.widescreen .List2Ctrl .ListItem .List2CtrlSliderCtrlHandle,
 body.widescreen .List2Ctrl .ListItem .List2CtrlSliderCtrlFocusedHandle,
 body.widescreen .carplayList2Ctrl .ListItem .image1,
+body.widescreen .carplayList2Ctrl .ListItem .image2,
+body.widescreen .carplayList2Ctrl .ListItem .image3,
 body.widescreen .carplayList2Ctrl .ListItem.hasCaret .caret,
+body.widescreen .netmgmtList2Ctrl .ListItem .image1,
+body.widescreen .netmgmtList2Ctrl .ListItem .image2,
+body.widescreen .netmgmtList2Ctrl .ListItem .image3,
+body.widescreen .netmgmtList2Ctrl .ListItem.hasCaret .caret,
 body.widescreen .List2CtrlTitle .image1,
+body.widescreen .carplayList2CtrlTitle .image1,
+body.widescreen .netmgmtList2CtrlTitle .image1,
 body.widescreen .DialPad2Ctrl .btn.clear img,
 body.widescreen .ButtonCtrlIcon,
 body.widescreen .ScreenSettings2CtrlAdjustBtn_En,
@@ -212,7 +220,13 @@ body.widescreen .TemplateWithStatusLeft {
 
 body.widescreen .List2Ctrl,
 body.widescreen .List2CtrlMask,
-body.widescreen .List2CtrlActiveArea {
+body.widescreen .List2CtrlActiveArea,
+body.widescreen .carplayList2Ctrl,
+body.widescreen .carplayList2CtrlMask,
+body.widescreen .carplayList2CtrlActiveArea,
+body.widescreen .netmgmtList2Ctrl,
+body.widescreen .netmgmtList2CtrlMask,
+body.widescreen .netmgmtList2CtrlActiveArea {
     width: 757px;
 }
 
