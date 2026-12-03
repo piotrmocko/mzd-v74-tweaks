@@ -84,20 +84,88 @@ body.widescreen .List2CtrlCustomBackground {
     transform-origin: right center;
 }
 
-/*
- * Move unfocused outer coins (1 and 5) inward in the default-sized elliptical
- * layout so their scaleX(0.67) inner icons do not clip at the screen edges.
- */
 body.widescreen:not(.mzd-layout-flat):not(.mzd-coins-80):not(.mzd-coins-60) .MainMenuCtrl .mzd-coin-1:not(.MainMenuCtrlCoinFocus),
 body.widescreen:not(.mzd-layout-flat):not(.mzd-coins-80):not(.mzd-coins-60):not(.mzd-main-menu-custom) .MainMenuCtrl .MainMenuCtrlAppDiv:not(.MainMenuCtrlCoinFocus) {
-    -o-transform: translateX(22px);
-    transform: translateX(22px);
+    -o-transform: translate(52px, -30px);
+    transform: translate(52px, -30px);
 }
 
 body.widescreen:not(.mzd-layout-flat):not(.mzd-coins-80):not(.mzd-coins-60) .MainMenuCtrl .mzd-coin-5:not(.MainMenuCtrlCoinFocus),
 body.widescreen:not(.mzd-layout-flat):not(.mzd-coins-80):not(.mzd-coins-60):not(.mzd-main-menu-custom) .MainMenuCtrl .MainMenuCtrlSetDiv:not(.MainMenuCtrlCoinFocus) {
-    -o-transform: translateX(-22px);
-    transform: translateX(-22px);
+    -o-transform: translate(-52px, -30px);
+    transform: translate(-52px, -30px);
+}
+
+body.widescreen:not(.mzd-layout-flat):not(.mzd-coins-80):not(.mzd-coins-60) .MainMenuCtrl .mzd-coin-1.MainMenuCtrlCoinFocus,
+body.widescreen:not(.mzd-layout-flat):not(.mzd-coins-80):not(.mzd-coins-60):not(.mzd-main-menu-custom) .MainMenuCtrl .MainMenuCtrlAppDiv.MainMenuCtrlCoinFocus {
+    -o-transform: translate(52px, -42px) scale(1.2, 1.2);
+    transform: translate(52px, -42px) scale(1.2, 1.2);
+}
+
+body.widescreen:not(.mzd-layout-flat):not(.mzd-coins-80):not(.mzd-coins-60) .MainMenuCtrl .mzd-coin-5.MainMenuCtrlCoinFocus,
+body.widescreen:not(.mzd-layout-flat):not(.mzd-coins-80):not(.mzd-coins-60):not(.mzd-main-menu-custom) .MainMenuCtrl .MainMenuCtrlSetDiv.MainMenuCtrlCoinFocus {
+    -o-transform: translate(-52px, -42px) scale(1.2, 1.2);
+    transform: translate(-52px, -42px) scale(1.2, 1.2);
+}
+
+body.widescreen:not(.mzd-layout-flat):not(.mzd-coins-80):not(.mzd-coins-60) .MainMenuCtrl .mzd-coin-highlight-1,
+body.widescreen:not(.mzd-layout-flat):not(.mzd-coins-80):not(.mzd-coins-60):not(.mzd-main-menu-custom) .MainMenuCtrl .MainMenuCtrlAppHighlight {
+    left: -115px !important;
+    top: 66px !important;
+}
+
+body.widescreen:not(.mzd-layout-flat):not(.mzd-coins-80):not(.mzd-coins-60) .MainMenuCtrl .mzd-coin-highlight-5,
+body.widescreen:not(.mzd-layout-flat):not(.mzd-coins-80):not(.mzd-coins-60):not(.mzd-main-menu-custom) .MainMenuCtrl .MainMenuCtrlSetHighlight {
+    left: 552px !important;
+    top: 66px !important;
+}
+
+body.widescreen:not(.mzd-layout-flat):not(.mzd-coins-80):not(.mzd-coins-60) .MainMenuCtrl .mzd-coin-2,
+body.widescreen:not(.mzd-layout-flat):not(.mzd-coins-80):not(.mzd-coins-60):not(.mzd-main-menu-custom) .MainMenuCtrl .MainMenuCtrlEntDiv {
+    left: 141px !important;
+    top: 159px !important;
+}
+
+body.widescreen:not(.mzd-layout-flat):not(.mzd-coins-80):not(.mzd-coins-60) .MainMenuCtrl .mzd-coin-4,
+body.widescreen:not(.mzd-layout-flat):not(.mzd-coins-80):not(.mzd-coins-60):not(.mzd-main-menu-custom) .MainMenuCtrl .MainMenuCtrlNavDiv {
+    left: 513px !important;
+    top: 159px !important;
+}
+
+body.widescreen:not(.mzd-layout-flat):not(.mzd-coins-80):not(.mzd-coins-60) .MainMenuCtrl .mzd-coin-highlight-2,
+body.widescreen:not(.mzd-layout-flat):not(.mzd-coins-80):not(.mzd-coins-60):not(.mzd-main-menu-custom) .MainMenuCtrl .MainMenuCtrlEntHighlight {
+    left: 30.5px !important;
+    top: 8px !important;
+}
+
+body.widescreen:not(.mzd-layout-flat):not(.mzd-coins-80):not(.mzd-coins-60) .MainMenuCtrl .mzd-coin-highlight-4,
+body.widescreen:not(.mzd-layout-flat):not(.mzd-coins-80):not(.mzd-coins-60):not(.mzd-main-menu-custom) .MainMenuCtrl .MainMenuCtrlNavHighlight {
+    left: 402.5px !important;
+    top: 8px !important;
+}
+
+body.widescreen.mzd-coins-60:not(.mzd-layout-flat) .MainMenuCtrl .mzd-coin-1 {
+    left: 11px !important;
+    top: 232px !important;
+    width: 142px !important;
+    height: 152px !important;
+}
+
+body.widescreen.mzd-coins-60:not(.mzd-layout-flat) .MainMenuCtrl .mzd-coin-5 {
+    left: 647px !important;
+    top: 232px !important;
+    width: 142px !important;
+    height: 152px !important;
+}
+
+body.widescreen.mzd-coins-60:not(.mzd-layout-flat) .MainMenuCtrl .mzd-coin-highlight-1 {
+    left: -98px !important;
+    top: 83px !important;
+}
+
+body.widescreen.mzd-coins-60:not(.mzd-layout-flat) .MainMenuCtrl .mzd-coin-highlight-5 {
+    left: 535px !important;
+    top: 83px !important;
 }
 
 /*
