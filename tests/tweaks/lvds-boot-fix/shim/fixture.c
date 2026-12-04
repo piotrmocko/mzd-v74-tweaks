@@ -8,41 +8,81 @@
 typedef void (*resp_cb)(void *conn, short status, void *user);
 
 #if defined(CLIENT)
-static void *g_conn;
-static resp_cb g_cb;
-static void *g_user;
+struct resp_slot {
+    void *conn;
+    resp_cb cb;
+    void *user;
+};
 
-int LVDS_NormalModeResp_enable(void *conn, int enable, resp_cb cb, void *user)
+static struct resp_slot g_slots[3];
+
+static int handle_enable(int slot, const char *name,
+                         void *conn, int enable, resp_cb cb, void *user)
 {
-    printf("real_enable conn=%p enable=%d user=%p cb_nonnull=%d\n",
-           conn, enable, user, cb != NULL ? 1 : 0);
+    struct resp_slot *s = &g_slots[slot];
+
+    printf("real_enable mode=%s conn=%p enable=%d user=%p cb_nonnull=%d\n",
+           name, conn, enable, user, cb != NULL ? 1 : 0);
     if (enable != 0) {
-        g_conn = conn;
-        g_cb = cb;
-        g_user = user;
+        s->conn = conn;
+        s->cb = cb;
+        s->user = user;
         return 7;
     }
-    printf("unregistered_match=%d\n", (cb != NULL && g_cb == cb) ? 1 : 0);
-    if (g_cb == cb) {
-        g_conn = NULL;
-        g_cb = NULL;
-        g_user = NULL;
+    printf("unregistered_match mode=%s match=%d\n",
+           name, (cb != NULL && s->cb == cb) ? 1 : 0);
+    if (s->cb == cb) {
+        s->conn = NULL;
+        s->cb = NULL;
+        s->user = NULL;
     }
     return 8;
 }
 
-void fire_resp(short status)
+int LVDS_NormalModeResp_enable(void *conn, int enable, resp_cb cb, void *user)
 {
-    if (g_cb != NULL)
-        g_cb(g_conn, status, g_user);
+    return handle_enable(0, "normal", conn, enable, cb, user);
+}
+
+int LVDS_ExtendModeResp_enable(void *conn, int enable, resp_cb cb, void *user)
+{
+    return handle_enable(1, "extend", conn, enable, cb, user);
+}
+
+int LVDS_SleepModeResp_enable(void *conn, int enable, resp_cb cb, void *user)
+{
+    return handle_enable(2, "sleep", conn, enable, cb, user);
+}
+
+void fire_resp(int slot, short status)
+{
+    if (slot >= 0 && slot < 3 && g_slots[slot].cb != NULL)
+        g_slots[slot].cb(g_slots[slot].conn, status, g_slots[slot].user);
 }
 #elif defined(SERVICE)
-int LVDS_NormalModeResp_enable(void *conn, int enable, resp_cb cb, void *user);
-void fire_resp(short status);
+typedef int (*enable_fn)(void *conn, int enable, resp_cb cb, void *user);
 
-static void my_cb(void *conn, short status, void *user)
+int LVDS_NormalModeResp_enable(void *conn, int enable, resp_cb cb, void *user);
+int LVDS_ExtendModeResp_enable(void *conn, int enable, resp_cb cb, void *user);
+int LVDS_SleepModeResp_enable(void *conn, int enable, resp_cb cb, void *user);
+void fire_resp(int slot, short status);
+
+static void normal_cb(void *conn, short status, void *user)
 {
-    printf("service_cb conn=%p status=%d user=%p\n", conn, (int)status, user);
+    printf("service_cb mode=normal conn=%p status=%d user=%p\n",
+           conn, (int)status, user);
+}
+
+static void extend_cb(void *conn, short status, void *user)
+{
+    printf("service_cb mode=extend conn=%p status=%d user=%p\n",
+           conn, (int)status, user);
+}
+
+static void sleep_cb(void *conn, short status, void *user)
+{
+    printf("service_cb mode=sleep conn=%p status=%d user=%p\n",
+           conn, (int)status, user);
 }
 
 static void other_cb(void *conn, short status, void *user)
@@ -50,16 +90,36 @@ static void other_cb(void *conn, short status, void *user)
     printf("other_cb conn=%p status=%d user=%p\n", conn, (int)status, user);
 }
 
+struct mode_test {
+    int slot;
+    const char *name;
+    enable_fn enable;
+    resp_cb cb;
+    void *user;
+};
+
 void service_start(void)
 {
-    printf("ret_enable=%d\n",
-           LVDS_NormalModeResp_enable((void *)0x11, 1, my_cb, (void *)0x44));
-    fire_resp(0);
-    fire_resp(1);
-    printf("ret_disable_other=%d\n",
-           LVDS_NormalModeResp_enable((void *)0x11, 0, other_cb, (void *)0x44));
-    printf("ret_disable_self=%d\n",
-           LVDS_NormalModeResp_enable((void *)0x11, 0, my_cb, (void *)0x44));
+    static const struct mode_test tests[3] = {
+        { 0, "normal", LVDS_NormalModeResp_enable, normal_cb, (void *)0x44 },
+        { 1, "extend", LVDS_ExtendModeResp_enable, extend_cb, (void *)0x55 },
+        { 2, "sleep",  LVDS_SleepModeResp_enable,  sleep_cb,  (void *)0x66 }
+    };
+    int i;
+
+    for (i = 0; i < 3; i++) {
+        printf("ret_enable mode=%s ret=%d\n",
+               tests[i].name,
+               tests[i].enable((void *)0x11, 1, tests[i].cb, tests[i].user));
+        fire_resp(tests[i].slot, 0);
+        fire_resp(tests[i].slot, 1);
+        printf("ret_disable_other mode=%s ret=%d\n",
+               tests[i].name,
+               tests[i].enable((void *)0x11, 0, other_cb, tests[i].user));
+        printf("ret_disable_self mode=%s ret=%d\n",
+               tests[i].name,
+               tests[i].enable((void *)0x11, 0, tests[i].cb, tests[i].user));
+    }
 }
 #else
 /* launcher <service.so>: dlopen without RTLD_GLOBAL, like sm_svclauncher.
