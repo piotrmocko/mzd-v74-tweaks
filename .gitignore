@@ -6,3 +6,4 @@ mp3_off/
 __pycache__/
 *.pyc
 *.o
+dist/

@@ -1,6 +1,6 @@
 #!/bin/sh
 
-TITLE="MZD Scripts Launcher"
+TITLE="MZD Scripts Launcher - Mazda 2"
 
 SELF=$(readlink -f "$0")
 SELF_NAME=$(basename "$SELF")
@@ -67,7 +67,8 @@ is_known_script() {
 
   case "$1" in
     android-auto.sh|touchscreen.sh|no-more-disclaimer.sh|hud-eu-region.sh|\
-    fuel-consumption.sh|logs-collector.sh|backup-jci.sh|revert-aio.sh|run.sh)
+    fuel-consumption.sh|logs-collector.sh|backup-jci.sh|revert-aio.sh|run.sh|\
+    mazda2-check.sh)
       return 0
       ;;
     *)
@@ -105,8 +106,15 @@ then
 fi
 
 
+# Mazda 2 (DJ/DL) order: check first, then backup, then the tweaks that work on
+# this car. hud-eu-region.sh is NOT offered: the Mazda 2 has a combiner HUD,
+# which cannot show street names (the menu stays grayed out).
 while :; do
-  run_known_script "android-auto.sh" "Android Auto Mods"
+  run_known_script "mazda2-check.sh" "Mazda 2 Compatibility Check\n(read-only, run this first)"
+  handle_script_result "$?"
+  [ "$?" -eq 2 ] && continue
+
+  run_known_script "backup-jci.sh" "Backup JCI\n(recommended before any tweak)"
   handle_script_result "$?"
   [ "$?" -eq 2 ] && continue
 
@@ -118,11 +126,11 @@ while :; do
   handle_script_result "$?"
   [ "$?" -eq 2 ] && continue
 
-  run_known_script "hud-eu-region.sh" "HUD Street Info in Europe Region Tweak"
+  run_known_script "fuel-consumption.sh" "Fuel Consumption Tweaks"
   handle_script_result "$?"
   [ "$?" -eq 2 ] && continue
 
-  run_known_script "fuel-consumption.sh" "Fuel Consumption Tweaks"
+  run_known_script "android-auto.sh" "Android Auto Mods\n(needs the CarPlay/AA USB hub)"
   handle_script_result "$?"
   [ "$?" -eq 2 ] && continue
 
@@ -156,10 +164,6 @@ while :; do
   then
     exit 0
   fi
-
-  run_known_script "backup-jci.sh" "Backup JCI"
-  handle_script_result "$?"
-  [ "$?" -eq 2 ] && continue
 
   run_known_script "revert-aio.sh" "Revert AIO Tweaks"
   handle_script_result "$?"
