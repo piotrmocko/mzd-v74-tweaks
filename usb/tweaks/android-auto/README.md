@@ -47,6 +47,8 @@ The interactive GUI allows managing runtime library settings directly on the CMU
 
 - **Android Auto Wireless** (`wireless`: default `false`, `aa_iface`: `wlan0` / `wlan1` default `wlan1`, `aa_channel`: `1`–`13` grouped with hints for `wlan0` default `6`, or `36`–`48` / `149`–`165` grouped with hints for `wlan1` default `36`) - displays the current **On** / **Off** state and opens a subpage to configure **Android Auto Wireless**, the **Wi-Fi adapter** (**Built-in 2.4 GHz** or **External USB 5 GHz**), and the **Wi-Fi channel**. Adapter and channel rows are disabled while Wireless Android Auto is off, only channels valid for the selected adapter are shown, and switching adapters automatically resets an out-of-range channel to that adapter's default. Changes are committed when leaving the subpage (showing a spinner while saving) and require a CMU reboot to take effect.
 
+  The phone gets the Wi-Fi name (`aa_ssid`, default `MazdaAA`) and password (`aa_psk`) over Bluetooth, so nobody types them. The installer replaces the template password with a random one when it creates `libpatch.conf`; a password already in the file is kept. With **Built-in 2.4 GHz** (`wlan0`) no adapter is needed: turn the car's own Wi-Fi / hotspot off, then pair the phone again after the reboot. **External USB 5 GHz** (`wlan1`) also needs a driver for the adapter and a boot service that starts `start-aa-ap.sh`, which this tweak does not install.
+
 #### Navigation
 
 - **Show navigation on HUD** (`hud`) - forwards turn-by-turn navigation arrows and distance from Android Auto to the head-up display (Active Driving Display). When turned off, navigation information stays on the center display only.
@@ -253,19 +255,30 @@ If you encounter a bug or an issue not covered above:
   - `libpatch-svcjcinavi.so` (preloaded into `jcinavi`)
   - `libpatch-aap_service.so` (preloaded into `aap_service`)
   - `libpatch.conf` (runtime configuration)
+  - `aaw_listend`, `aaw_handler` (wireless Android Auto Bluetooth handshake)
+  - `start-aa-ap.sh` (starts the wireless access point; with `aa_iface = wlan0` `libpatch-aap_service.so` runs it at boot)
 - **Service configurations**: `/jci/sm/sm.conf` and `/jci/sm/sm_WCP.conf`
 - **System attributes**: `/etc/aap_system_attributes.xml` and `/etc/aap_system_attributes_UCP.xml`
+- **Bluetooth configuration**: `/jci/bds/BdsConfiguration.xml` (adds the Android Auto Wireless RFCOMM record, so the phone offers wireless Android Auto)
 
 ## Upstream provenance and source
 
 - Author: PingusPepan, patrikguth, piotrmocko, Vitaliy Kurokhtin (and contributors).
 - Release: https://github.com/PingusPepan/oem-aa-mod/releases/tag/2.0.0
-- TODO Source commit: `00122139bf3a27b79bb99f53e80dad8c15f7c56e`.
-- TODO Release ZIP SHA256: `ba7a0c285269a87e8a199e38517de05da749a67df7ca016abb6d15e65112dc6a`.
-- TODO Unmodified libraries SHA256:
-  - `libpatch-aap_service.so`: `b3a63c334d90be2810e2f22289e91eb71fab94de283edb4e504e00ceac656556`.
-  - `libpatch-blmjciaapa.so`: `a6b87f72ae31429cebe14eea5c6d3a4a2749d4ea643a8c73303b3437533ad5b5`.
-  - `libpatch-svcjcinavi.so`: `01f3939c764f6fb411b0898e77e88ffefb351404c81179070b2691f5406f9b56`.
+- TODO until the `2.0.0` tag exists, the libraries and tools are built from
+  PingusPepan/oem-aa-mod `feat/aa-wireless` commit
+  `2722da6c` (upstream `main` plus the built-in radio support, PingusPepan/oem-aa-mod#11)
+  with the upstream m3-toolchain (`make -C mazda release tools`).
+- TODO Release ZIP SHA256: replace with the `2.0.0` release ZIP.
+- Libraries and tools SHA256:
+  - `libpatch-aap_service.so`: `bc81fe33eef5012f259b6d695ee666830e344e482c0f8e3a28d0bd0059e66c4f`.
+  - `libpatch-blmjciaapa.so`: `68dce27791b814d9273fb9e78ce804fee6d9af136a9a4cb66d7d02c3ed401578`.
+  - `libpatch-svcjcinavi.so`: `bbf6fba3d667df6a89596c6971cbaec0ec4cf090c3baa2bdd5dfc8ed1ecbe508`.
+  - `aaw_listend`: `15eef1c1a578f6b5e0d895c39fe3eddb6f2e87efd9f5327bf2230ccabdb609de`.
+  - `aaw_handler`: `d87343b735c377a0ef727dd6cc13d16f7f66a71dc47cc7bb7219ed403dc881fc`.
+- `start-aa-ap.sh` and the `BdsConfiguration.xml` record are upstream's
+  `resources/wl/start-aa-ap.sh` and `resources/BdsConfiguration.xml.patch` at
+  the same commit (the patch with this package's `target.data` headers).
 
 `src/oem-aa-mod/oem-aa-mod-source.zip` contains the source snapshot at that commit,
 including the Makefile, common headers and build instructions. Use upstream's

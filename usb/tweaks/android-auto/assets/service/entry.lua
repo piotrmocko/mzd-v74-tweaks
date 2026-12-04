@@ -300,24 +300,12 @@ return function(context)
         return DEFAULTS[k] ~= nil and type(v) == 'boolean'
     end
 
-    -- Runs the saved apply script in mock wireless mode when the saved package exists,
-    -- then atomically saves wireless, aa_iface and aa_channel to libpatch.conf via temp file.
+    -- Saves wireless, aa_iface and aa_channel to libpatch.conf (atomically, via a
+    -- temp file). The shims read them when the CMU boots; no package file changes.
     local function apply_wireless(wireless, iface, channel)
         assert(type(wireless) == 'boolean', 'Invalid wireless value')
         assert(iface == 'wlan0' or iface == 'wlan1', 'Invalid aa_iface value')
         assert(is_valid_channel(iface, channel), 'Invalid aa_channel for ' .. tostring(iface))
-        local apply_script = PACKAGE .. '/tweaks/android-auto/apply-settings.sh'
-        if fs.exists(apply_script) then
-            local log = '/tmp/mzd-aa-settings.' .. fs.random() .. '.log'
-            local status = os.execute(string.format(
-                "/bin/sh '%s' wireless=%s aa_iface=%s aa_channel=%d >'%s' 2>&1",
-                apply_script, wireless and 'true' or 'false', iface, channel, log))
-            local output = ''
-            local handle = io.open(log, 'rb')
-            if handle then output = handle:read(8192) or ''; handle:close() end
-            os.remove(log)
-            if status ~= 0 and status ~= true then error(failure_reason(output), 0) end
-        end
         write_settings({
             wireless = wireless,
             aa_iface = iface,

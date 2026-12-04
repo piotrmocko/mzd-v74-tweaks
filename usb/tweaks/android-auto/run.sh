@@ -70,4 +70,28 @@ mzd_bundle_prerequisites() (
     fi
 )
 
+# The installer seeds libpatch.conf from the template just before the install
+# worker runs. A file still holding the template's placeholder passphrase gets
+# a random one, so no two cars share the wireless AP password. A passphrase the
+# user already set (or an earlier install generated) is never touched. The
+# phone receives it over Bluetooth, so nobody has to type it.
+aa_seed_psk() (
+    . "$ROOT/lib/manifest.sh" && . "$ROOT/lib/config-data.sh" || exit 1
+    records=$(mzd_config_records "$HERE") || exit 1
+    conf=$(printf '%s\n' "$records" | awk -F "$(printf '\t')" '$1=="libpatch" && $2=="file"{print $3}') || exit 1
+    [ -n "$conf" ] && [ -f "$conf" ] && [ ! -L "$conf" ] || exit 0
+    awk '{sub(/\r$/,"")} /^[ \t]*aa_psk[ \t]*=/ {v=$0; sub(/^[^=]*=[ \t]*/,"",v); sub(/[ \t]+$/,"",v); last=v} END {exit last!="MazdaAndroidAuto"}' "$conf" || exit 0
+    psk=$(dd if=/dev/urandom bs=64 count=1 2>/dev/null | md5sum | cut -c1-20) || exit 1
+    case "$psk" in *[!0-9a-f]*|'') exit 1 ;; esac
+    [ "${#psk}" = 20 ] || exit 1
+    # *.tmp names are ignored by the payload directory check if interrupted.
+    tmp="$conf.psk$$.tmp"
+    (umask 077 && awk -v psk="$psk" '/^[ \t]*aa_psk[ \t]*=/ {print "aa_psk = " psk; next} {print}' "$conf" > "$tmp") &&
+        mv "$tmp" "$conf" || { rm -f "$tmp"; exit 1; }
+)
+
+if [ "${1:-}" = install ]; then
+    aa_seed_psk || { printf 'Cannot generate the wireless AP passphrase in libpatch.conf.\n' >&2; exit 1; }
+fi
+
 mzd_bundle_main "$@"

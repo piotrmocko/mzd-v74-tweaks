@@ -44,9 +44,9 @@ def fixture(patch, installed=False):
     return ''.join(lines)
 
 
-assert hashlib.sha256((ROOT / 'usb/tweaks/android-auto/assets/libpatch-aap_service.so').read_bytes()).hexdigest() == 'b3a63c334d90be2810e2f22289e91eb71fab94de283edb4e504e00ceac656556'
-assert hashlib.sha256((ROOT / 'usb/tweaks/android-auto/assets/libpatch-blmjciaapa.so').read_bytes()).hexdigest() == 'a6b87f72ae31429cebe14eea5c6d3a4a2749d4ea643a8c73303b3437533ad5b5'
-assert hashlib.sha256((ROOT / 'usb/tweaks/android-auto/assets/libpatch-svcjcinavi.so').read_bytes()).hexdigest() == '01f3939c764f6fb411b0898e77e88ffefb351404c81179070b2691f5406f9b56'
+assert hashlib.sha256((ROOT / 'usb/tweaks/android-auto/assets/libpatch-aap_service.so').read_bytes()).hexdigest() == 'bc81fe33eef5012f259b6d695ee666830e344e482c0f8e3a28d0bd0059e66c4f'
+assert hashlib.sha256((ROOT / 'usb/tweaks/android-auto/assets/libpatch-blmjciaapa.so').read_bytes()).hexdigest() == '68dce27791b814d9273fb9e78ce804fee6d9af136a9a4cb66d7d02c3ed401578'
+assert hashlib.sha256((ROOT / 'usb/tweaks/android-auto/assets/libpatch-svcjcinavi.so').read_bytes()).hexdigest() == 'bbf6fba3d667df6a89596c6971cbaec0ec4cf090c3baa2bdd5dfc8ed1ecbe508'
 
 checks = 0
 with tempfile.TemporaryDirectory(prefix='cmu-aa-') as temporary:
@@ -96,6 +96,9 @@ with tempfile.TemporaryDirectory(prefix='cmu-aa-') as temporary:
     orig_ucp = (SRC / 'etc/aap_system_attributes_UCP.xml').read_text()
     write(xml_std, orig_std)
     write(xml_ucp, orig_ucp)
+    bds = internal / 'BdsConfiguration.xml'
+    orig_bds = (SRC / 'jci/bds/BdsConfiguration.xml').read_text()
+    write(bds, orig_bds)
 
     shutil.copytree(ROOT / 'usb/lib', usb / 'lib')
     write(usb / 'installer.sh', (ROOT / 'usb/installer.sh').read_text().replace('#!/bin/sh\n', '#!/bin/sh\nPATH=' + shlex.quote(bp(bins) + ':/usr/bin:/bin') + '\nexport PATH\n', 1))
@@ -179,7 +182,9 @@ esac
         '/etc/aap_system_attributes.xml': bp(xml_std),
         '58e287b8fb677d41307178f3b425d09a': md5(xml_std.read_bytes()),
         '/etc/aap_system_attributes_UCP.xml': bp(xml_ucp),
-        '357c4fe93baf5a948cf3a70157a4607e': md5(xml_ucp.read_bytes())
+        '357c4fe93baf5a948cf3a70157a4607e': md5(xml_ucp.read_bytes()),
+        '/jci/bds/BdsConfiguration.xml': bp(bds),
+        '71bfe3f3c22e5857ceb4226d01f8800d': md5(bds.read_bytes())
     }
     for old, new in replacements.items():
         table = table.replace(old, new)
@@ -433,6 +438,17 @@ esac
     assert 'touch_enable' not in (payload_dir / 'libpatch.conf').read_text()
     assert 'hu_headunit_communication' not in (payload_dir / 'libpatch.conf').read_text()
 
+    # Wireless AA: helpers and AP script next to the shims (libpatch-aap_service
+    # starts the script found there), the Bluetooth record added to the BDS config.
+    for name in ['aaw_listend', 'aaw_handler', 'start-aa-ap.sh']:
+        assert (payload_dir / name).read_bytes() == (folder / 'assets' / name).read_bytes(), name
+    assert not (payload_dir / 'wireless.conf').exists()
+    bds_text = bds.read_text()
+    assert 'name="Android Auto Wireless"' in bds_text and 'uuidServer="4de17a0052cb11e6bdf40800200c9a66"' in bds_text
+    assert bds_text.count('<serialPort id="15"') == 1
+    # A user libpatch.conf without the template passphrase is installed as given.
+    assert 'aa_psk' not in (payload_dir / 'libpatch.conf').read_text()
+
     # Verify loader entries in SM configs
     for path in [config, second]:
         text = path.read_text()
@@ -590,16 +606,14 @@ esac
     std_patched = xml_std.read_text()
     ucp_patched = xml_ucp.read_text()
 
-    # Mock wireless apply-settings mode validates arguments and stages without touching XML targets
-    r_wireless = apply_settings('wireless=true', 'aa_iface=wlan0', 'aa_channel=6')
-    assert 'Wireless settings staged' in r_wireless.stdout, r_wireless.stdout
-    for ok_iface, ok_ch in [('wlan0', '13'), ('wlan1', '48'), ('wlan1', '165')]:
-        r_ok = apply_settings('wireless=true', f'aa_iface={ok_iface}', f'aa_channel={ok_ch}')
-        assert 'Wireless settings staged' in r_ok.stdout, r_ok.stdout
-    assert xml_std.read_text() == std_patched and xml_ucp.read_text() == ucp_patched
-    for bad_iface, bad_ch in [('wlan0', '36'), ('wlan0', '14'), ('wlan1', '52'), ('wlan1', '100'), ('wlan1', '169')]:
-        r_wireless_bad = apply_settings('wireless=true', f'aa_iface={bad_iface}', f'aa_channel={bad_ch}', code=1)
-        assert 'Invalid Wi-Fi channel' in r_wireless_bad.stderr, r_wireless_bad.stderr
+    # DPI changes never rewrite the Bluetooth record
+    assert bds.read_text() == bds_text
+
+    # Wireless keys are saved to libpatch.conf by the GUI service, not by apply-settings.sh
+    for args in [('wireless=true', 'aa_iface=wlan0', 'aa_channel=6'), ('wireless=true',)]:
+        r_wireless = apply_settings(*args, code=1)
+        assert 'Usage: apply-settings.sh resolution_dpi=N' in r_wireless.stderr, r_wireless.stderr
+    assert xml_std.read_text() == std_patched and xml_ucp.read_text() == ucp_patched and bds.read_text() == bds_text
 
     # Tamper detection
     orig_bytes = (payload_dir / 'libpatch-blmjciaapa.so').read_bytes()
@@ -627,6 +641,7 @@ esac
     second.write_text(stock)
     xml_std.write_text(orig_std)
     xml_ucp.write_text(orig_ucp)
+    bds.write_text(orig_bds)
     r = deep(saved / 'tweaks/android-auto/run.sh', saved / 'settings.conf', 'broken')
     assert 'partially installed: native uninstalled, GUI installed' in r.stderr
     temp_payload.rename(payload_dir)
@@ -634,6 +649,7 @@ esac
     second.write_text(second_patched)
     xml_std.write_text(std_patched)
     xml_ucp.write_text(ucp_patched)
+    bds.write_text(bds_text)
     deep(saved / 'tweaks/android-auto/run.sh', saved / 'settings.conf', 'installed')
 
     # Ignored *.tmp staging files in payload_dir must not fail status check
@@ -786,7 +802,8 @@ mzd_bundle_reset_main "$1"
 
     run_reset('check')
     run_reset('prepare')
-    assert len(list(archive.glob('payload-*'))) == 3
+    # 3 shims + aaw_listend, aaw_handler, start-aa-ap.sh
+    assert len(list(archive.glob('payload-*'))) == 6
     # During prepare phase, GUI module is uninstalled and archived
     assert not gui_module.exists()
     assert not (data / 'integration/developer_mode_GuiConfig.js').exists()
@@ -796,7 +813,7 @@ mzd_bundle_reset_main "$1"
     # Restoring OEM backups allows finish to succeed
     for path in [config, second]:
         shutil.copyfile(path.with_name(path.name + '.org'), path)
-    for path in [xml_std, xml_ucp]:
+    for path in [xml_std, xml_ucp, bds]:
         shutil.copyfile(path.with_name(path.name + '.org'), path)
     run_reset('finish')
     assert not (payload_dir / 'libpatch-blmjciaapa.so').exists()
@@ -829,6 +846,34 @@ mzd_bundle_reset_main "$1"
     call(['action', 'android-auto', 'uninstall'])
     assert xml_std.read_text() == orig_std and xml_ucp.read_text() == orig_ucp
     assert config.read_text() == stock and second.read_text() == stock and not payload_dir.exists()
+    assert bds.read_text() == orig_bds, 'Bluetooth record removed on uninstall'
+
+    # A libpatch.conf created from the template gets its own random wireless AP
+    # passphrase; everything else stays as in the template.
+    if (user_dir / 'libpatch.conf').exists():
+        (user_dir / 'libpatch.conf').unlink()
+    template = (folder / 'assets/libpatch.conf').read_text()
+    assert template.count('\naa_psk = MazdaAndroidAuto\n') == 1
+    psks = set()
+    for _ in range(2):
+        call(['action', 'android-auto', 'install'])
+        conf = (payload_dir / 'libpatch.conf').read_text()
+        lines = [line for line in conf.splitlines() if line.startswith('aa_psk')]
+        assert len(lines) == 1 and re.fullmatch(r'aa_psk = [0-9a-f]{20}', lines[0]), lines
+        assert conf.replace(lines[0], 'aa_psk = MazdaAndroidAuto') == template
+        assert not list(payload_dir.glob('*.tmp'))
+        psks.add(lines[0])
+        call(['action', 'android-auto', 'uninstall'])
+        assert not payload_dir.exists()
+    assert len(psks) == 2, 'Each fresh libpatch.conf must get its own passphrase'
+
+    # An existing libpatch.conf keeps the passphrase the user chose
+    own = template.replace('aa_psk = MazdaAndroidAuto', 'aa_psk = my own secret')
+    write(payload_dir / 'libpatch.conf', own)
+    call(['action', 'android-auto', 'install'])
+    assert (payload_dir / 'libpatch.conf').read_text() == own
+    call(['action', 'android-auto', 'uninstall'])
+    assert not payload_dir.exists() and bds.read_text() == orig_bds
 
     # Verify Lua config serializer line matching, staging directory and error cleanup
     lua = shutil.which('lua5.1') or shutil.which('lua')
@@ -1027,7 +1072,7 @@ assert(not pcall(w_svc.request, "save", {{ settings = {{ wireless = true, aa_ifa
 assert(not pcall(w_svc.request, "save", {{ settings = {{ wireless = true, aa_iface = "wlan1", aa_channel = 52 }} }}), "DFS channel 52 must fail on wlan1")
 assert(not pcall(w_svc.request, "save", {{ settings = {{ wireless = true, aa_iface = "wlan1", aa_channel = 169 }} }}), "Channel 169 must fail on wlan1")
 
--- Valid wireless batch save invokes apply-settings.sh and persists to libpatch.conf with rebootRequired=true
+-- Valid wireless batch save persists to libpatch.conf with rebootRequired=true and never runs apply-settings.sh
 local apply_script = pkg .. "/tweaks/android-auto/apply-settings.sh"
 local sf = assert(io.open(apply_script, "w"))
 sf:write("#!/bin/sh\\nprintf '%s\\n' \\"$*\\" > '" .. apply_args .. "'\\n")
@@ -1037,7 +1082,7 @@ os.remove(apply_args)
 local w_saved = w_svc.request("save", {{ settings = {{ wireless = true, aa_iface = "wlan0", aa_channel = 11 }} }})
 assert(w_saved.rebootRequired == true and w_saved.restart_required == true, "Wireless save must require reboot")
 assert(w_saved.settings.wireless == true and w_saved.settings.aa_iface == "wlan0" and w_saved.settings.aa_channel == 11)
-assert(files.read(apply_args) == "wireless=true aa_iface=wlan0 aa_channel=11\\n", "Unexpected wireless apply args: " .. tostring(files.read(apply_args)))
+assert(not io.open(apply_args, "r"), "Wireless save must not run apply-settings.sh")
 local w_disk = files.read(w_conf)
 assert(w_disk:find("wireless = true", 1, true) and w_disk:find("aa_iface = wlan0", 1, true) and w_disk:find("aa_channel = 11", 1, true))
 '''
