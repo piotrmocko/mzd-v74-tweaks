@@ -1,0 +1,56 @@
+# All Tweaks
+
+All 23 tweaks below are grouped into the exact same four tabs shown in the **MZD Tweaks** installer. Click any tweak to read its full guide, screenshots, settings, and compatibility notes without leaving the Wiki.
+
+## Interface
+
+Customize the look, menus, HUD options, and driving convenience of Mazda Connect.
+
+| Tweak | What it does |
+| --- | --- |
+| [DriveDash](Tweak-DriveDash) | Configurable instrument display under **Applications** with 6 themes and automatic units. |
+| [Fuel Consumption Ending Screen](Tweak-Fuel-Consumption-Ending) | Shows the Fuel Consumption screen with filled graphs at ignition off (even on i-stop cars). |
+| [Fuel Consumption Values](Tweak-Fuel-Consumption-Values) | Displays numeric fuel values on every bar of both Fuel Consumption graphs. |
+| [HUD Hidden Street Name Menu](Tweak-HUD-Street-Name) | Unlocks the hidden **Street Information** menu in Active Driving Display settings (color windshield HUD). |
+| [MZD Tweaks](Tweak-MZD-Tweaks) | Live in-car customization menu under **Applications** (9 color themes, flat layout, icon size/order, status bar date, notifications). |
+| [Remove Safety Warnings](Tweak-Remove-Safety-Warnings) | Skips the startup disclaimer and hides the reversing-camera warning banner. |
+| [Touchscreen While Driving](Tweak-Touchscreen-While-Driving) | Unlocks touchscreen and menus while moving while keeping GPS and compass working. |
+| [Wallpaper Manager](Tweak-Wallpaper-Manager) | Import custom PNG backgrounds from USB and run slideshows from **Applications**. |
+| [Widescreen](Tweak-Widescreen) | Fixes horizontal stretching on aftermarket 10.25-inch and 12.3-inch displays. |
+
+## System
+
+Enhance Android Auto, Apple CarPlay, and instrument cluster / HUD behavior.
+
+| Tweak | What it does |
+| --- | --- |
+| [Android Auto Mod](Tweak-Android-Auto) | Unlocks AA touch, HUD turn-by-turn navigation & street names, SD speed limits, wireless AA, and audio fixes. |
+| [CarPlay Display](Tweak-CarPlay-Display) | Scales Apple CarPlay to match 7-inch, 8-inch, 10.25-inch, or 12.3-inch screens. |
+| [CarPlay HUD Mod](Tweak-CarPlay-HUD) | Displays Apple CarPlay turn-by-turn navigation, arrows, and street names on the HUD. |
+| [CarPlay Wireless](Tweak-CarPlay-Wireless) | Enables native Wireless Apple CarPlay on compatible CMU150 hardware. |
+| [Instrument Cluster and HUD Language](Tweak-Cluster-Language) | Sets a separate language for the cluster and HUD (for example, English to show HUD street names). |
+| [TP-Link Archer T2U Wi-Fi 5GHz RTL8811AU Driver](Tweak-TP-Link-RTL8811AU) | Loads a supported TP-Link Archer T2U USB Wi-Fi adapter as a second 5 GHz radio (`wlan1`) for Wireless Android Auto. |
+
+## Tools
+
+Backup, recovery, diagnostics, and advanced access tools.
+
+| Tweak | What it does |
+| --- | --- |
+| [Backup JCI](Tweak-Backup-JCI) | Creates and verifies a full `jci.zip` backup of `/jci` on your USB drive (20–30 min). |
+| [Log Collector](Tweak-Logs-Collector) | Copies running logs to USB or increases log rotation size for troubleshooting. |
+| [Restore Originals](Tweak-Restore-Originals) | Restores `.org` backups and resets registered tweaks back to stock. |
+| [SSH Access](Tweak-SSH) | Enables SSH on port 22 and turns Wi-Fi on at startup (for advanced users). |
+| [Terminal](Tweak-Terminal) | Opens a root command line on the car screen using a USB keyboard (for advanced users). |
+
+## Traffic Jam
+
+Play classic games with the commander knob while parked, under **Applications > Traffic Jam**.
+
+![Traffic Jam menu in Applications](images/games/traffic-jam.png)
+
+| Tweak | What it does |
+| --- | --- |
+| [Minesweeper](Tweak-Minesweeper) | Classic 16x12 Minesweeper with 30 mines and saved high scores. |
+| [Snake](Tweak-Snake) | Classic Snake with wrap-around edges and saved high scores. |
+| [Tetris](Tweak-Tetris) | Classic Tetris with next-piece preview, landing guide, and commander controls. |

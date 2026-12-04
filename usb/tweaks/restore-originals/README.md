@@ -1,20 +1,28 @@
 # Restore originals
 
-Supported firmware: **74.00.324**. Select **System > Restore originals**, read the
-additional confirmation, and choose **Run** only if you want to reset the changes.
+Restore originals version **0.8.3** for Mazda CMU **74.00.324**.
 
-This restores files from internal `.org` backups and removes registered tweak
-extras. **All patches on affected files are removed**, including changes from
-other installers. Use a tweak's Uninstall button to remove just that tweak.
-This is not a factory reset and does not reset personal settings or firmware.
+Restores internal `.org` file backups and resets registered tweaks back to stock. Before restoring, it archives the current files and backups onto your USB drive.
 
-Current files and backups are archived on USB under
-`reports/restore-originals/run-.../`. Internal `.org` backups are deleted
-only after restoration and cleanup are verified. Keep power and USB connected.
+## Features
 
-Restore cannot fix unsupported firmware, missing hardware, changes without a
-backup or unknown extra files from other installers. Old backups are restored
-as saved; they cannot always be authenticated as factory originals.
+- **Archives before restoring**: Saves current files and `.org` backups to `reports/restore-originals/` on your USB drive first.
+- **Cleans up registered tweaks**: Removes `.org` backups only after restoration and cleanup are verified.
 
-If a step fails, retain the report and follow the result message. If it says
-**Do NOT reboot**, do not restart the CMU until the problem has been reviewed.
+## Compatibility
+
+> [!WARNING]
+> **All patches on affected files are removed**, including changes from other installers. To remove only one specific tweak, use that tweak's **Uninstall** button instead. This is not a factory reset and does not erase personal settings or firmware.
+
+## How to run
+
+- Select **Tools > Restore originals**, read the confirmation carefully, and choose **Run** only if you want to reset modified files back to stock. Restart the CMU when prompted.
+
+## Installed files and diagnostics
+
+- **Archived files & reports**: Saved on the USB drive under `reports/restore-originals/run-.../`.
+
+## Credits and license
+
+- Authors: `@piotrmocko` (original script), `@softwarecrash` (launcher integration)
+- License: [CC BY-NC-SA 4.0](../../../LICENSE) (non-commercial use only).

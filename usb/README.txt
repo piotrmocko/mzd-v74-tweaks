@@ -1,32 +1,63 @@
-CMU TWEAK INSTALLER - DEVELOPMENT
+MZD TWEAKS - USB INSTALLER GUIDE
+==================================
 
-Copy the contents of the usb/ directory to the USB root, including jci-autoupdate and .up.
-Insert USB. The styled installer opens directly with a notice and OK / Exit.
-OK starts tweak discovery; Exit returns to Mazda without running any tweak. No compilation or package assembly is required.
+Project: MZD Tweaks - personalize your drive.
+Target firmware: MZD Connect 1, version 74.00.324 only.
 
-Tabs come from tweak manifests. Green means installed, grey means uninstalled,
-amber means unavailable, red means broken or a failed status inspection.
-Select a tweak to read its description and any reason. Install/Uninstall are
-available only for valid ready states. Commands use Run. Blocked states offer
-Retry status. Result OK returns to the list and refreshes the affected status.
-Exit returns to the Mazda UI. Workers never reboot automatically.
+1. PREPARE YOUR USB DRIVE
+-------------------------
+- Use a FAT32-formatted USB drive (up to 32 GB recommended).
+- Copy the contents of the release ZIP (or the contents of the usb/ folder)
+  directly onto the main (root) folder of the USB drive.
+- Do NOT put the files inside another subfolder.
+- Make sure these files are at the root of the USB drive:
+  * jci-autoupdate
+  * the long filename ending in .up
+  * autorun.sh, installer.sh, installer.conf, tweaks/, lib/, ui/
 
-Multicontroller: rotate or tilt to move between controls; press to select.
-In details, tilt up/down scrolls text and rotation moves between buttons.
-Back returns from details to the list, or exits from the list. Action results
-must be acknowledged with OK. Vehicle confirmation of this mapping is pending.
+2. START THE INSTALLER IN YOUR CAR
+----------------------------------
+- Park safely. Keep the car in ACC power mode (press Start once without
+  pressing the brake or clutch pedal) and wait for the Mazda screen to finish
+  loading.
+- Remove other USB drives if possible, then plug in this USB drive.
+- After a few seconds, the MZD Tweaks welcome notice will appear.
+- Select OK to open the installer menu, or Exit to return to Mazda Connect
+  without changing anything.
+- Keep the USB drive plugged in and vehicle power on until any action finishes.
 
-Current included tweaks support firmware 74.00.324. The native Lua launcher,
-persistent SSH lifecycle and selected patches have been tested on a vehicle.
-The latest status batching and layout changes still need vehicle confirmation.
-See the repository's user guide for operation and troubleshooting.
-Launcher logs: installer-logs/. Action reports: reports/<tweak-id>/<action>-<timestamp>-<unique>/.
-SSH runtime logs: reports/ssh/runtime-<timestamp>-<unique>/.
-Command exports: exports/<tweak-id>/.
-No temporary diagnostic SSH server or notebook public key is included.
+3. USING THE MENU
+-----------------
+- Tweaks are organized into four tabs: Interface, System, Tools, Traffic Jam.
+- Status colors:
+  * Green  = Installed
+  * Grey   = Not installed (or Ready for tools)
+  * Amber  = Unavailable (a requirement is not met; open to read why)
+  * Red    = Broken installation or Error (open to read details)
+- Controls:
+  * Touchscreen: tap any tab, tweak, or button.
+  * Commander knob: rotate or tilt to move, press to select. Inside a tweak's
+    details screen, tilt up/down to scroll the description and rotate to move
+    between buttons. Press Back to return to the list or Exit.
+- Select a tweak to read its description before choosing Install, Uninstall, or
+  Run. Always tap OK on the result message before continuing.
+- If a tweak requires a restart, choose Restart when exiting the installer
+  (or hold NAV + MUTE for a few seconds to reboot manually).
+- Tweaks with saved settings will ask whether to keep or remove your settings
+  when you uninstall them. Updates keep your settings automatically.
 
-The installer leaves its USB writable after actions and Exit; it flushes writes
-before leaving or restarting. System filesystem mount restoration is unchanged.
+4. WHERE BACKUPS AND LOGS ARE SAVED ON THIS USB
+-----------------------------------------------
+- JCI backups (from Backup JCI):  exports/backup-jci/
+- Running logs (from Log Collector): exports/logs-collector/
+- Action reports (for troubleshooting): reports/<tweak-id>/
+- Installer logs: installer-logs/
 
-Tweaks with declared configuration ask whether to keep it during Uninstall.
-Updates retain configuration automatically. Other tweaks uninstall directly.
+5. NEED HELP?
+-------------
+- Full guides, screenshots, and tweak details are in the project Wiki:
+  https://github.com/piotrmocko/mzd-v74-tweaks/wiki
+- Questions & community help:
+  https://github.com/piotrmocko/mzd-v74-tweaks/discussions
+- Report a bug:
+  https://github.com/piotrmocko/mzd-v74-tweaks/issues

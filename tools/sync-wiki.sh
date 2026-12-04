@@ -19,9 +19,13 @@ chmod 700 "$scratch/askpass"
 GIT_ASKPASS="$scratch/askpass"; GIT_TERMINAL_PROMPT=0
 export GIT_ASKPASS GIT_TERMINAL_PROMPT WIKI_TOKEN
 git clone "https://github.com/$WIKI_REPOSITORY.wiki.git" "$scratch/wiki"
-# This checkout is disposable and only the Markdown source set is published.
+# This checkout is disposable and the Markdown source set plus images are published.
 find "$scratch/wiki" -maxdepth 1 -type f -name '*.md' -exec rm -f {} \;
+rm -rf "$scratch/wiki/images"
 cp wiki/*.md "$scratch/wiki/"
+if [ -d wiki/images ]; then
+    cp -R wiki/images "$scratch/wiki/images"
+fi
 git -C "$scratch/wiki" add --all
 if git -C "$scratch/wiki" diff --cached --quiet; then exit 0; fi
 git -C "$scratch/wiki" -c user.name='Wiki sync' -c user.email='wiki-sync@users.noreply.github.com' commit -m "Sync Wiki from development"

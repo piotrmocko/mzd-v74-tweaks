@@ -1,39 +1,37 @@
 # CarPlay Wireless
 
-Enable native Wireless Apple CarPlay on Mazda vehicles equipped with the **CMU150** head unit running firmware **v74.00.324**.
+CarPlay Wireless version **1.0.0** for Mazda CMU **74.00.324**.
 
-## How It Works
+Enables native Wireless Apple CarPlay on compatible Mazda **CMU150** head units that originally only supported wired CarPlay.
 
-This tweak unlocks native Wireless CarPlay on compatible CMU150 hardware originally supporting wired CarPlay only:
+## Features
 
-1. **Hardware detection spoofing (`/jci/scripts/get_board_type.sh`)**: Spoofs the CMU board detection result based on the calling process. It reports legacy hardware (`ret=1`) when queried by `vim_app` so core vehicle systems operate normally, while reporting wireless-capable hardware (`ret=2`) to the CarPlay service daemon.
-2. **Service configuration tuning (`/jci/sm/sm_WCP.conf`)**: Adjusts service parameters for `jciLDS` (removes `GPS=UBLOX` argument and disables board reset on error) and `jcinavi` (clears `args="wcp"` and disables board reset) to prevent GPS conflicts and restart loops.
-3. **Startup script tuning (`/usr/bin/autostart`)**: Prevents the startup sequence from creating `/data_persist/ublox.txt`, avoiding u-blox GPS conflicts and DTC fault code `B119F`.
+- **Native Wireless CarPlay**: Unlocks factory wireless CarPlay mode without external wireless dongles.
+- **GPS & fault protection**: Tunes `sm_WCP.conf` and `/usr/bin/autostart` to avoid u-blox GPS conflicts and DTC fault `B119F`.
 
-## Hardware Verification & Safety
+## Compatibility
 
-During installation preflight, the tweak inspects hardware GPIO pins (`DI_TP1056` and `DI_TP1029`):
-- **Legacy CMU150 (GPIO 0/0)**: Compatible. Installation proceeds.
-- **Newer CMU hardware with factory Wireless CarPlay (GPIO 1/x)**: The tweak is not required; installation is **blocked** in preflight.
-- **Unknown / Unreadable GPIO**: Installation is **blocked** for safety.
+Before installing, the installer checks your hardware GPIO pins (`DI_TP1056` and `DI_TP1029`):
+- **Legacy CMU150 (GPIO 0/0)**: Compatible; installation proceeds.
+- **Newer CMU with factory Wireless CarPlay (GPIO 1/x)**: Not needed; installation is blocked automatically.
+- **Unknown / unreadable GPIO**: Blocked for safety.
 
-## Installation & Removal
+## Issues
 
-- **Install**: Select **CarPlay Wireless** in the installer and select **Install**. Restart the CMU when prompted.
-- **Uninstall**: Select **CarPlay Wireless** and choose **Uninstall**. All modified files are restored from verified OEM backups (`.org`).
-- **Reset**: The tweak provides `reset.sh` to cleanly revert persistent changes during System > Restore originals.
+- **Temporarily disable wireless CarPlay**: Creating `/data_persist/wcp_force_off` acts as a kill-switch to keep wireless CarPlay disabled without uninstalling.
 
-Reports and logs are saved on the USB drive under `reports/carplay-wireless/`.
+## Installation and removal
 
-## Persistent Data
+- **Install**: Select **CarPlay Wireless** in the MZD Tweaks installer and choose **Install**. Restart the CMU when prompted.
+- **Uninstall**: Select **Uninstall** in the installer and restart the CMU to restore all original files from `.org` backups.
 
-The tweak may create the file `/data_persist/wcp_force_off` on the vehicle’s persistent storage. Its presence acts as a kill‑switch that forces the wireless CarPlay modification to stay disabled. If this file exists, the startup script and board‑type spoofing will skip applying the wireless enable changes, effectively reverting to the original wired‑only behavior. Deleting the file re‑enables the modification on the next reboot.
+## Installed files and diagnostics
 
+- **Modified files**: `/jci/scripts/get_board_type.sh`, `/jci/sm/sm_WCP.conf`, `/usr/bin/autostart`
+- **Action reports**: Saved on the USB drive under `reports/carplay-wireless/<action>-<timestamp>-<unique>/`.
 
-## Upstream Attribution & License
+## Credits and license
 
-Based on the [mazda-cmu150-wcp-mod](https://github.com/Kenatia/mazda-cmu150-wcp-mod) project:
-- **Author**: Loc Le Van ([Kenatia](https://github.com/Kenatia))
-- **Source Repository**: https://github.com/Kenatia/mazda-cmu150-wcp-mod
-- **Commit Hash**: `2069d1e6de20a37ef17654cb5a2fcfa9a4ffdddf`
-- **License**: [MIT License](LICENSE) (Copyright (c) 2026 Loc Le Van)
+- Upstream authors: [@Kenatia](https://github.com/Kenatia) ([Kenatia/mazda-cmu150-wcp-mod](https://github.com/Kenatia/mazda-cmu150-wcp-mod)), [@luxubuok](https://github.com/luxubuok) ([luxubuok/mazda-carplay-wireless-enable](https://github.com/luxubuok/mazda-carplay-wireless-enable)) ([Mazda3Revolution thread](https://www.mazda3revolution.com/threads/enable-wireless-carplay-on-vehicles-that-do-not-officially-support.260882/))
+- Launcher integration: [@piotrmocko](https://github.com/piotrmocko)
+- License: [CC BY-NC-SA 4.0](../../../LICENSE) (non-commercial use only).

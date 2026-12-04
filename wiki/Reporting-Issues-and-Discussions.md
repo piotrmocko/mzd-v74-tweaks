@@ -1,0 +1,52 @@
+# Reporting Issues & Using Discussions
+
+Choosing the right place to post helps you get answers faster and helps maintainers fix real bugs efficiently.
+
+## Discussions vs. Issues — Where Should I Post?
+
+### Use [GitHub Discussions](https://github.com/piotrmocko/mzd-v74-tweaks/discussions) for:
+- **Questions & "Will this work on my car?"** (checking model, HUD type, or firmware compatibility)
+- **Help with USB setup or updating firmware** to `74.00.324`
+- **Troubleshooting before confirming a bug** (for example, Android Auto wireless adapter quirks or settings questions)
+- **Feature ideas & sharing setups** (themes, wallpapers, DriveDash ideas)
+
+### Use [GitHub Issues](https://github.com/piotrmocko/mzd-v74-tweaks/issues) for:
+- **Reproducible bugs** in a specific tweak or in the MZD Tweaks USB installer
+- **Installation/uninstallation errors** (with logs/reports from your USB drive)
+- **Incorrect behavior** on firmware `74.00.324` after following the tweak's guide
+
+---
+
+## What to Include in a Bug Report (So We Can Reproduce & Fix It)
+
+When you open an issue, GitHub will load a form asking for the details below. Providing them up front saves back-and-forth and lets the tweak's author test and find the root cause:
+
+### 1. Required for Every Issue
+- **CMU firmware version** (e.g., `74.00.324 EU` or `74.00.324 NA`)
+- **Vehicle model, year, and HUD type** (Windshield HUD, Combiner flip-up HUD, or No HUD)
+- **Which tweak** is affected (or **MZD Tweaks USB Installer**) and its version
+- **What happened vs. what you expected** + **step-by-step instructions** to reproduce it
+- **USB diagnostic files** (if the installer ran):
+  - `reports/<tweak-id>/<action>-.../` folder from your USB drive
+  - `installer-logs/` folder from your USB drive
+  - Any custom `user/<tweak-id>/` config file you added
+
+### 2. Extra Details by Tweak Category
+- **Android Auto Mod / CarPlay HUD / CarPlay Wireless / CarPlay Display:**
+  - Phone model & OS version (Android / iOS version)
+  - Connection type: **Wired USB** or **Wireless** (include adapter/dongle brand & model, e.g., AAWireless, Carlinkit)
+  - Navigation app used (Google Maps, Waze, Apple Maps, Yanosik, etc.)
+  - Screen size (7", 8", 10.25", 12.3")
+  - For **Android Auto Mod**: current settings in `libpatch.conf` (or photo of **Applications > Android Auto Settings**) and **Log Collector** output if reproducible
+  - For **CarPlay HUD Mod**: `/tmp/carplay_bridge.log` if available
+- **Interface Tweaks (MZD Tweaks, DriveDash, Wallpaper Manager, Fuel Consumption, HUD Street Name, Widescreen, Remove Safety Warnings, Touchscreen While Driving):**
+  - Selected **CMU language** and units (km/h vs mph, L/100km vs mpg)
+  - A **photo or screenshot** of the car screen showing the problem (see [Taking Screenshots](Taking-Screenshots))
+  - Whether other tweaks (or legacy MZD-AIO tweaks) are also installed
+- **Traffic Jam Games (Minesweeper, Snake, Tetris):**
+  - Which game, what input triggered it (tilt/rotate/press/Back), and whether a phone call or navigation prompt interrupted it
+- **Tools (Backup JCI, Log Collector, Restore Originals, SSH Access):**
+  - USB drive size and format (FAT32), free space, and the exact folder under `exports/` or `reports/`
+
+> [!CAUTION]
+> **Privacy:** Before uploading logs or backups, remove any personal details (such as Bluetooth phone names, Wi-Fi passwords, or personal files). Never upload full vehicle dumps or private SSH keys.

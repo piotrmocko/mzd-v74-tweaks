@@ -1,0 +1,53 @@
+name: Installer / USB Launcher Bug Report
+description: Report a problem with the MZD Tweaks USB installer itself (won't open, UI freeze, USB detection)
+title: "[Installer Bug]: "
+labels: ["bug", "installer"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        ### Before you submit — should this be in Discussions?
+        - If you need help formatting your USB drive or copying files, please ask in **[GitHub Discussions](https://github.com/piotrmocko/mzd-v74-tweaks/discussions)** first.
+        - Make sure you copied the **contents** of the release ZIP (or `usb/` folder) to the **root** of a **FAT32** USB drive, not inside a subfolder.
+
+  - type: input
+    id: firmware
+    attributes:
+      label: CMU Firmware Version
+      placeholder: "74.00.324 EU"
+    validations:
+      required: true
+
+  - type: input
+    id: usb_drive
+    attributes:
+      label: USB Drive Size & Format
+      description: Example - "16 GB SanDisk, FAT32"
+      placeholder: "16 GB, FAT32"
+    validations:
+      required: true
+
+  - type: input
+    id: installer_version
+    attributes:
+      label: Release / Installer Version
+      description: Shown in the bottom-right corner of the installer or in `usb/VERSION`.
+      placeholder: "V0.12.7"
+    validations:
+      required: false
+
+  - type: textarea
+    id: description
+    attributes:
+      label: What happened?
+      description: Describe what you saw on the Mazda screen and what you expected.
+    validations:
+      required: true
+
+  - type: checkboxes
+    id: diagnostics
+    attributes:
+      label: Diagnostic files
+      options:
+        - label: I confirmed `jci-autoupdate` and the `.up` file are in the root of the USB drive
+        - label: I attached `installer-logs/` (and `reports/` if any) from my USB drive

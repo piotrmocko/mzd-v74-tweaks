@@ -15,7 +15,7 @@ the `WIKI_TOKEN` Actions secret with write access to that Wiki repository.
 Without the secret, synchronization is skipped with a notice. No token belongs
 in the USB package.
 
-`tools/sync-wiki.sh` replaces the published Markdown set with the reviewed source
-set, including deleting pages removed from `wiki/`. Moving developer pages here
+`tools/sync-wiki.sh` replaces the published Markdown set and `wiki/images/` with the reviewed source
+set, including deleting pages or images removed from `wiki/`. Moving developer pages here
 therefore removes them from the published Wiki on the next successful sync.
 Keep Home and the sidebar limited to user pages.

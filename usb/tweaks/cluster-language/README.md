@@ -1,65 +1,40 @@
 # Instrument Cluster and HUD Language
 
-Settings-service shim for CMU **74.00.324**. It changes the language code sent to
-the instrument cluster and HUD and leaves the CMU interface language unchanged.
+Instrument Cluster and HUD Language version **1.0.0** for Mazda CMU **74.00.324**.
 
-On some languages the HUD hides the street-name line. Choosing English can show
-it again. Tested on a Mazda 6 2019 EU with color HUD, 74.00.324A: Hungarian CMU
-with English UK shows the street name. Which other codes hide it is not known.
-The cluster/HUD warning texts follow the chosen language.
+Changes the language sent to the instrument cluster and Head-Up Display (HUD) while keeping your main Mazda Connect screen language unchanged. Useful when your CMU language (for example Hungarian) hides street names on the HUD.
 
-## Use
+## Features
 
-1. Open **System > Instrument Cluster and HUD Language**.
-2. Choose **Cluster / HUD language**, then select Install.
-3. Wait for Install completed, exit the installer and restart the CMU.
-4. To choose another language, uninstall and install again.
+- **Independent cluster & HUD language**: Set the cluster/HUD to English (UK, US, AU) or 20+ other languages without changing the main infotainment screen.
+- **Unlocks HUD street names**: Choosing an English variant can restore missing HUD street names on languages that suppress them.
 
-**Off** forwards the normal CMU language code. The list shows full language names,
-with the English variants first. The settings file uses these values:
+## Settings
 
-| Setting | Code | Setting | Code | Setting | Code |
-| --- | --- | --- | --- | --- | --- |
-| `en-uk` | 7 | `es-mx` | 6 | `pl` | 23 |
-| `en-us` | 4 | `fi` | 18 | `pt` | 13 |
-| `en-au` | 2 | `fr` | 8 | `ru` | 12 |
-| `ar` | 26 | `fr-ca` | 5 | `sk` | 20 |
-| `cs` | 19 | `hu` | 21 | `sv` | 15 |
-| `da` | 16 | `it` | 10 | `tr` | 22 |
-| `de` | 9 | `ja` | 1 | `uk` (Ukrainian) | 27 |
-| `es` | 11 | `nl` | 14 | `zh-cn`, `zh-tw` | 24, 25 |
+Configurable in the MZD Tweaks installer or via `user/cluster-language/settings.conf`:
 
-These are the codes the stock CMU sends. It sends 4 for any other language.
+- **Cluster / HUD language**: Choose **Off** (use normal CMU language) or select a language (`en-uk`, `en-us`, `en-au`, `de`, `fr`, `es`, `it`, `pl`, `cs`, `sk`, `hu`, `nl`, `pt`, `ru`, `sv`, `da`, `fi`, `tr`, `uk`, `ja`, `ar`, `zh-cn`, `zh-tw`, etc.).
+- **Custom language code** (`hud_display_code`): `0` uses the selected language above; `1`–`255` sends a custom numeric code.
 
-To test another code, set **Custom language code** (1 to 255), or put
-`hud_display_code=<code>` in `user/cluster-language/settings.conf` on the USB
-drive. A value other than 0 replaces the language in the list.
+To change the language later, uninstall and install again with the new choice.
 
-## Installed files
+## Compatibility
 
-Own files are in `/tmp/mnt/data_persist/mzd-tweaks/shims/cluster-language/`:
-`libpatch-svcjciblmsettings.so` and the generated `libpatch.conf`. Do not edit
-that file by hand: the installer then reports the tweak as broken and refuses to
-uninstall it until the file is restored.
+- Works on Mazda vehicles running firmware **74.00.324**.
+- Vehicles without a HUD (or with a combiner HUD) show a warning, as the setting also affects instrument cluster warning texts.
 
-Both `sm.conf` and `sm_WCP.conf` receive the jciBLMSettings preload entry, and
-other shims are preserved. Native modules must match the declared OEM
-fingerprints. This tweak is independent of Android Auto Mod and has no JS patches.
+## Installation and removal
 
-An existing reference to another copy of this shim blocks installation. Remove it
-with its own installer first. Do not restore entire SM configs to do that.
+- **Install**: Select **Instrument Cluster and HUD Language** in the MZD Tweaks installer, choose your language, and select **Install**. Restart the CMU when prompted.
+- **Uninstall**: Select **Uninstall** in the installer and restart the CMU.
 
-No HUD, or an unknown or combiner HUD, gives a warning only, because the shim also
-changes the instrument cluster.
+## Installed files and diagnostics
 
-## Source
+- **Payload**: `/tmp/mnt/data_persist/mzd-tweaks/shims/cluster-language/libpatch-svcjciblmsettings.so` and `libpatch.conf` (do not edit manually)
+- **Modified configs**: `/jci/sm/sm.conf`, `/jci/sm/sm_WCP.conf`
+- **Action reports**: Saved on the USB drive under `reports/cluster-language/<action>-<timestamp>-<unique>/`.
 
-`src/mazda/patches/libpatch-svcjciblmsettings/`, built by `build/build.sh`.
-License: AGPL-3.0-or-later (see `LICENSE`).
+## Credits and license
 
-The service has `reset_board=yes`: a library or process failure can restart the
-CMU. Never reboot after a critical installer error; inspect the USB report first.
-
-The runtime log is `/tmp/cluster-language.log`. Action reports and `run.log` are
-saved on the originating USB under
-`reports/cluster-language/<action>-<timestamp>-<unique>/`.
+- Author: `@patrikguth`; launcher integration: `@softwarecrash`
+- Source & license: `src/mazda/patches/libpatch-svcjciblmsettings/` (AGPL-3.0-or-later).

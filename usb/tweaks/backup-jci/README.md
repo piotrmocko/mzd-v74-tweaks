@@ -1,13 +1,30 @@
 # Backup JCI
 
-Supported firmware: **74.00.324**. Select **System > Backup JCI > Run**.
-Creates and verifies `jci.zip`, a backup of the JCI files, on the connected USB.
-Allow about **20 to 30 minutes** and keep vehicle power on and USB connected.
+Backup JCI version **0.8.3** for Mazda CMU **74.00.324**.
 
-The result shows the output folder under `exports/backup-jci/`. Each run creates
-a separate folder; completed folders end in `-complete`. Failed runs retain an
-incomplete folder and their log. Progress shows preparation, archive creation
-and verification rather than a byte percentage.
+Creates and verifies a full backup archive (`jci.zip`) of the `/jci` system folder on your USB drive before you make any modifications.
 
-Source files are left unchanged. This is not a complete firmware or personal-settings
-backup, and running it does not install a tweak or restart the CMU.
+## Features
+
+- **Safe, read-only backup**: Leaves all car files unchanged and does not require a reboot.
+- **Verified archive**: Automatically verifies the ZIP archive after creation.
+
+## Compatibility
+
+- Requires at least **170 MB** of free space on your USB drive.
+- Allow **20 to 30 minutes** with vehicle power on (ACC) and the USB drive connected.
+- Note: This backs up `/jci` system files; it is not a full firmware image or personal-settings backup.
+
+## How to run
+
+- Select **Tools > Backup JCI > Run** in the MZD Tweaks installer and wait until the completion message appears.
+
+## Installed files and diagnostics
+
+- **Backup output**: Saved on the USB drive under `exports/backup-jci/` (completed folders end in `-complete`).
+- **Action reports**: Saved on the USB drive under `reports/backup-jci/<action>-<timestamp>-<unique>/`.
+
+## Credits and license
+
+- Authors: `@piotrmocko` (original script), `@softwarecrash` (launcher integration)
+- License: [CC BY-NC-SA 4.0](../../../LICENSE) (non-commercial use only).

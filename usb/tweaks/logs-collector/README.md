@@ -1,20 +1,36 @@
 # Log Collector
 
-Supported firmware: **74.00.324**. Select **System > Log Collector > Run**.
-Copies available running logs to the connected USB under `exports/logs-collector/` or adjusts their rotation size in `/data/log/syslog-ng.conf`.
-Progress shows files copied and elapsed time. Keep USB connected until completion.
+Log Collector version **0.9.1** for Mazda CMU **74.00.324**.
 
-## Logs Rotation Size
+Copies the car's running logs to your USB drive for troubleshooting, or increases the log rotation size so more diagnostic history is kept.
 
-- **Stock 512 KB** (`512`): Original factory rotation size.
-- **Medium 1 MB** (`1024`): Moderate increase in log storage capacity.
-- **Enlarged 5 MB** (`5120`): Increases log storage capacity before files rotate and overwrite, providing more driving time before needing to copy logs (especially useful when debugging with OEM AA Mods).
+## Features
 
-## How It Works
+- **Collect logs to USB**: Saves current running logs to `exports/logs-collector/` on your USB drive.
+- **Adjustable log rotation size**: Increase `/data/log/syslog-ng.conf` rotation size from stock **512 KB** to **1 MB** or **5 MB** (helpful when debugging Android Auto or CarPlay issues).
 
-- When the selected rotation size matches the active setting in `/data/log/syslog-ng.conf`, **Run** copies the current running logs to the connected USB drive.
-- When the selected rotation size differs from `/data/log/syslog-ng.conf`, **Run** updates the rotation size in `/data/log/syslog-ng.conf`, creates an OEM backup at `/data/log/syslog-ng.conf.org` if the file matches the OEM checksum (`62b15df0e73fd732774e9c5968041899`), and prompts to restart the CMU for the change to take effect.
-- Restoring the stock setting (`512`) sets the rotation size back. When the file matches the OEM checksum, the `.org` backup is safely removed.
-- If an unrecognized rotation size (such as `1000`) or non-OEM content is detected, **Run** warns the user while still allowing the rotation size to be updated to the selected preset.
+## Settings
 
-To preserve diagnostic output, run log collection before turning off the ignition, as powering off can cause running logs to be lost. Each run creates a separate output folder and log. Completed folders end in `-complete`; failed runs retain incomplete output. Review logs for personal information before sharing them.
+Configurable in the MZD Tweaks installer before selecting **Run**:
+
+- **Stock 512 KB** (`512`): Factory default rotation size. When selected and already active, **Run** copies logs to USB.
+- **Medium 1 MB** (`1024`) / **Enlarged 5 MB** (`5120`): Updates the rotation size and prompts to restart the CMU. Once active, running **Log Collector** again copies logs to USB.
+
+## Issues
+
+- **Run before turning off the ignition**: Powering off the car first can cause recent running logs to be lost.
+- **Privacy**: Review collected logs for personal details (such as Bluetooth device names or Wi-Fi info) before sharing them publicly.
+
+## How to run
+
+- Select **Tools > Log Collector > Run** in the MZD Tweaks installer and keep the USB drive connected until completion.
+
+## Installed files and diagnostics
+
+- **Exported logs**: Saved on the USB drive under `exports/logs-collector/` (completed folders end in `-complete`).
+- **Action reports**: Saved on the USB drive under `reports/logs-collector/<action>-<timestamp>-<unique>/`.
+
+## Credits and license
+
+- Authors: `@piotrmocko`, `@softwarecrash`
+- License: [CC BY-NC-SA 4.0](../../../LICENSE) (non-commercial use only).

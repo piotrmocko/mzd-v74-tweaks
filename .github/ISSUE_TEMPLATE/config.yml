@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Questions, Help & Compatibility Check (GitHub Discussions)
+    url: https://github.com/piotrmocko/mzd-v74-tweaks/discussions
+    about: Ask questions, check if your car/firmware is compatible, get USB help, or share ideas before opening a bug report.
+  - name: User Guide & Troubleshooting (Wiki)
+    url: https://github.com/piotrmocko/mzd-v74-tweaks/wiki
+    about: Read step-by-step installation guides, firmware update instructions, and common fixes.

@@ -1,0 +1,101 @@
+name: Tweak Bug Report
+description: Report a bug or error with a specific tweak on firmware 74.00.324
+title: "[Tweak Bug]: "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        ### Before you submit — should this be in Discussions?
+        - If you have a **question** ("will this work on my car?", "how do I copy files to USB?", "how do I update firmware?"), please post in **[GitHub Discussions](https://github.com/piotrmocko/mzd-v74-tweaks/discussions)** instead.
+        - Check the **[Troubleshooting](https://github.com/piotrmocko/mzd-v74-tweaks/wiki/Troubleshooting)** and **[Issues vs. Discussions](https://github.com/piotrmocko/mzd-v74-tweaks/wiki/Reporting-Issues-and-Discussions)** Wiki pages first.
+        - **Privacy:** Never upload personal data (Bluetooth names, Wi-Fi passwords, private keys, or full vehicle dumps).
+
+  - type: dropdown
+    id: tweak
+    attributes:
+      label: Affected Tweak
+      description: Select the tweak that has the issue.
+      options:
+        - Android Auto Mod (android-auto)
+        - Backup JCI (backup-jci)
+        - CarPlay Display (carplay-display)
+        - CarPlay HUD Mod (carplay-hud)
+        - CarPlay Wireless (carplay-wireless)
+        - DriveDash (drivedash)
+        - Fuel Consumption Ending Screen (fuel-consumption-ending)
+        - Fuel Consumption Values (fuel-consumption-values)
+        - HUD Hidden Street Name Menu (hud-street-name)
+        - Instrument Cluster and HUD Language (cluster-language)
+        - Log Collector (logs-collector)
+        - Minesweeper (minesweeper)
+        - MZD Tweaks (mzd-tweaks)
+        - Remove Safety Warnings (remove-safety-warnings)
+        - Restore Originals (restore-originals)
+        - Snake (snake)
+        - SSH Access (ssh)
+        - Terminal (terminal)
+        - Tetris (tetris)
+        - Touchscreen While Driving (touch-while-driving)
+        - Wallpaper Manager (wallpaper-manager)
+        - Widescreen (widescreen)
+    validations:
+      required: true
+
+  - type: input
+    id: firmware
+    attributes:
+      label: CMU Firmware Version
+      description: Check Settings > System > About > Version Information (e.g. 74.00.324 EU, 74.00.324 NA).
+      placeholder: "74.00.324 EU"
+    validations:
+      required: true
+
+  - type: input
+    id: vehicle
+    attributes:
+      label: Vehicle Model, Year & HUD Type
+      description: Example - "2017 Mazda 3, Windshield Color HUD" or "2016 CX-5, No HUD".
+      placeholder: "2018 Mazda 6, Windshield Color HUD"
+    validations:
+      required: true
+
+  - type: textarea
+    id: description
+    attributes:
+      label: What happened vs. what you expected
+      description: Describe the problem clearly in plain English.
+    validations:
+      required: true
+
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: List the exact steps so the tweak author can reproduce and test the issue.
+      placeholder: |
+        1. Install tweak ...
+        2. Reboot CMU
+        3. Open ...
+    validations:
+      required: true
+
+  - type: textarea
+    id: tweak_specific
+    attributes:
+      label: Extra details (especially for Android Auto, CarPlay, or Display tweaks)
+      description: |
+        - **Android Auto / CarPlay:** Phone model & OS version, Wired USB or Wireless adapter (exact dongle model), navigation app (Google Maps / Waze / Apple Maps), screen size (7", 8", 10.25", 12.3").
+        - **Interface / UI tweaks:** CMU language, units, and any other tweaks or legacy MZD-AIO mods installed.
+    validations:
+      required: false
+
+  - type: checkboxes
+    id: diagnostics
+    attributes:
+      label: Diagnostic files & screenshots
+      description: Please attach relevant files from your USB drive (zip them if needed) so maintainers can find the root cause.
+      options:
+        - label: I attached the `reports/<tweak-id>/` folder from my USB drive (if created)
+        - label: I attached `installer-logs/` from my USB drive (if created)
+        - label: I attached any custom `user/<tweak-id>/` config I used, or a photo of the screen

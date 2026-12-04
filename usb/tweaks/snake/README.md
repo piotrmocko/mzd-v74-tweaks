@@ -1,25 +1,27 @@
 # Snake
 
-Tilt steers. Press or Back opens Pause. The snake grows and accelerates after each apple. Crossing any edge wraps to the opposite edge; self-collisions end the game.
+Snake version **0.1.3** for Mazda CMU **74.00.324**.
 
-After game over the final board stays visible, with the collision marked in red.
-Press or Back opens the result menu; Back from that menu shows the board again.
+Adds classic Snake under **Applications > Traffic Jam > Snake**, playable with the Mazda commander knob while parked.
 
-Own entry under Applications > Traffic Jam. The game loads only on selection.
-English/German initially; other languages fall back to English.
+## Features
 
-Records live in `/tmp/mnt/data_persist/mzd-tweaks/gui-data/snake/record.conf`.
-Created on the first record. No browser localStorage or USB is required.
-Normal uninstall removes the complete declared data directory; Keep and Update
-preserve it. Original GUI files are not patched. Shared support remains while
-other consumers need it. Restart after installation/removal.
+- **Wrap-around edges**: Crossing any screen edge wraps to the opposite side; self-collisions end the game.
+- **Commander controls**: Tilt up/down/left/right to steer; press or **Back** to pause.
+- **High scores saved**: Records are stored on the car's persistent storage (no USB required while playing).
+- **Phone call safe**: Incoming calls pause the game and timer automatically.
 
-[Development and test instructions](../../../development/traffic-jam/README.md).
+## Installation and removal
 
-First-party implementation, project CC BY-NC-SA 4.0 license. CMU playtesting pending.
+- **Install**: Select **Snake** in the MZD Tweaks installer and choose **Install**. Restart the CMU when prompted, then open **Applications > Traffic Jam > Snake**.
+- **Uninstall**: Select **Uninstall** in the installer and restart the CMU. Choose whether to keep or remove your saved records when prompted.
 
-The playfield uses 800x416 below the original Mazda status bar. A phone call
-suspends the view, clears held input and stops its game timer. Returning to the
-same Applications context restores the current board/menu; a running game
-returns paused and requires Continue. Home, music, navigation or a new
-Applications visit closes the view normally.
+## Installed files and diagnostics
+
+- **Records**: `/tmp/mnt/data_persist/mzd-tweaks/gui-data/snake/record.conf`
+- **Action reports**: Saved on the USB drive under `reports/snake/<action>-<timestamp>-<unique>/`.
+
+## Credits and license
+
+- Author: `@softwarecrash`
+- License: [CC BY-NC-SA 4.0](../../../LICENSE) (non-commercial use only).

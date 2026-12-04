@@ -1,15 +1,19 @@
-# Terminal
+# Terminal Guide (Advanced Users)
+
+The **Terminal** tool in the **Tools** tab opens a full root command line directly on your Mazda Connect screen.
 
 > [!WARNING]
-> The Terminal is a command line with full (root) access to the CMU. A wrong command can damage the system or leave the CMU
-> unusable, and the damage may not be reversible. Open it only if you know what you are doing, and only while parked. If you
-> are not sure, do not use it.
+> **Advanced users only:** The Terminal has full root access to the car's computer. A wrong command can damage the system or make the CMU unusable. Use it only while parked and only if you know what you are doing.
 
-Select **System > Terminal > Run** and type on a USB keyboard.
+## Requirements
+- A **USB keyboard** plugged into the car's USB hub.
+- Keep the **MZD Tweaks** USB drive plugged in until you return to the installer.
 
-Leave with **HOME** on the multicontroller or by typing `exit`.
+## How to Open and Exit
+1. Open **Tools > Terminal > Run** in the MZD Tweaks installer.
+2. Type commands using your USB keyboard.
+3. To leave Terminal and return to the installer, type `exit` or press **HOME** on the Mazda commander knob.
 
-Keep the USB connected: the Terminal runs from it. Its mount is usually `/tmp/mnt/sda1` or `/tmp/mnt/sdb1`, so other scripts
-on it can be run from the Terminal, for example `sh some-script.sh`.
+The Terminal tool does not install anything or modify files on its own.
 
-If Terminal is shown as unavailable, its details give the reason.
+See also: [Taking Screenshots](Taking-Screenshots) (includes the manual `/usr/bin/screenshot` command for Terminal).

@@ -1,47 +1,31 @@
-# Backup and restore
+# Backup and Restore
 
-## Backup JCI
+Before modifying your Mazda Connect system, we strongly recommend creating a backup so you always have a clean copy of your car's files.
 
-Select **System > Backup JCI > Run**. This saves a verified JCI archive on the
-connected USB under `exports/backup-jci/`. Allow about 20 to 30 minutes; keep power
-on and USB connected until verification finishes. The result shows the output path.
-It is a JCI file backup, not a complete firmware or personal-settings backup.
+## 1. Create a Full `/jci` Backup (Recommended First Step)
 
-## Collect logs
+1. Plug in your **MZD Tweaks** USB drive and tap **OK**.
+2. Go to the **Tools** tab and select **Backup JCI** -> **Run**.
+3. Keep vehicle power on (ACC) and leave the USB drive connected for **20 to 30 minutes** until the completion message appears.
+4. Your verified backup is saved on the USB drive under `exports/backup-jci/` (completed folders end in `-complete`).
 
-Select **System > Log Collector > Run**. It copies available CMU logs to
-`exports/logs-collector/` on USB. Keep the resulting folder if reporting a problem;
-review logs for personal information before sharing them.
+> [!NOTE]
+> Make sure your USB drive has at least **170 MB** of free space.
 
-## Remove one tweak
+## 2. Uninstalling a Single Tweak
 
-Use the tweak's **Uninstall** button. Normal uninstall reverses that tweak and
-preserves unrelated patches where possible. Use this when removing one feature.
+To remove just one tweak without affecting others:
+1. Plug in your **MZD Tweaks** USB drive.
+2. Open the tweak you want to remove and select **Uninstall**.
+3. Restart the CMU when prompted.
 
-## Restore originals
+## 3. Restoring All Modified Files to Stock
 
-Open the tweak's detail dialog. If a matching original backup can be verified
-and no registered tweak uses the file, an additional **Restore original** button
-appears. Opening the details does not start Restore or open its confirmation.
-Select the button to review the confirmation; no install attempt is needed. Read the
-warning: **all tweaks on that file will be removed**. Current and original files
-are saved to USB first. Back returns to the details; after Restore and OK, select Install
-if you want to install the tweak. Installation is not retried automatically.
+If you want to remove **all** registered tweaks and restore internal `.org` backups across affected files:
+1. Go to the **Tools** tab and select **Restore originals**.
+2. Read the warning carefully, then select **Run**.
+3. Current files and backups are archived onto your USB drive under `reports/restore-originals/` before the stock files are restored.
+4. Restart the CMU when prompted.
 
-The single-file option does not remove unknown programs, services or extra files.
-If registered tweaks share the file, use their normal Uninstall actions or the
-broader System command described below.
-
-**System > Restore originals** restores files from their internal `.org` backups
-and removes registered tweak extras. It resets **all patches on affected files**,
-including changes from other installers. It is not a factory reset.
-
-Read the additional confirmation before selecting Run. Current files and backups
-are archived on USB under `reports/diffpatch/restore-originals-.../`. Internal
-`.org` backups are removed only after restoration and cleanup are verified.
-
-Restore cannot repair unsupported firmware, missing hardware, files without a
-backup or unknown extra files from another installer. Old backups are restored as
-saved; they are not automatically guaranteed to be factory originals. On failure,
-keep the USB and follow the displayed message. If it says **Do NOT reboot**, do not
-restart the CMU until the problem has been reviewed.
+> [!WARNING]
+> **Restore originals** removes all patches on affected files, including changes from other installers. It is not a factory reset and does not erase your personal radio presets, Bluetooth pairings, or firmware version.

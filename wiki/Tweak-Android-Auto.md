@@ -1,0 +1,121 @@
+# Android Auto Mod
+
+*Part of [All Tweaks](Tweaks) (System)* · Version **2.0.0** (bundles OEM AA Mod **0.10.0**) · Firmware **74.00.324**
+
+Unlocks touchscreen input while driving in Android Auto, forwards turn-by-turn navigation, lane guidance, and street names to the Active Driving Display (HUD), keeps factory SD-card speed limits visible, enables Android Auto Wireless, and fixes cut-off navigation voice prompts.
+
+## Features
+
+- **Touchscreen unlock**: Enables touch input while parked and moving in Android Auto (when paired with [Touchscreen While Driving](Tweak-Touchscreen-While-Driving)).
+- **HUD navigation**: Displays turn directions, lane recommendations, and street names from Google Maps, Waze, and Yanosik on the Active Driving Display (Windshield and Combiner HUD).
+- **Speed limit detection**: Keeps speed limits from the factory navigation SD card visible on the HUD while Android Auto navigation is active.
+- **Android Auto Wireless**: Supports built-in 2.4 GHz or external USB 5 GHz Wi-Fi adapters (pair with [TP-Link Archer T2U Wi-Fi 5GHz RTL8811AU Driver](Tweak-TP-Link-RTL8811AU) for 5 GHz).
+- **Media control & audio fixes**: Pauses music when muted and resumes on unmute, prevents unwanted auto-play, and uses a low-latency ALSA audio pipeline with amp mix hold to prevent clipped navigation voice prompts.
+- **Display scaling**: Supports factory 7-inch and 8-inch screens as well as aftermarket 10.25-inch and 12.3-inch displays.
+- **GAL v1.6 support**: Protocol negotiation for modern Android Auto capabilities.
+
+## Settings
+
+### Installer Settings
+Configurable in the MZD Tweaks installer or via `user/android-auto/settings.conf` (validated against the manifest schema's numerical bounds and choice options):
+
+| Setting | Type | Default | Description |
+| --- | --- | --- | --- |
+| `resolution_dpi` | Number (`100`–`240`) | `141` | Display DPI. Common values impacting layout: `103`, `113`, `122`, `141`, `153`, `160`, `171`. Lower values (e.g. `122`) enable split-screen layout; higher values enlarge UI elements. |
+| `resolution_par` | Choice | `10670` | Pixel aspect ratio: factory 7-inch (`10871`), factory 8-inch (`10670`), aftermarket 10.25-inch (`15880`), aftermarket 12.3-inch (`15770`). |
+
+### Applications Menu GUI (`libpatch.conf`)
+Once installed, open **Applications > Android Auto Settings** directly on your Mazda screen to manage runtime library settings without plugging in a USB drive:
+
+| Display & Wireless | Wireless Options | Wi-Fi Adapter |
+| --- | --- | --- |
+| ![Display and Wireless](images/android-auto/aa-settings-display-wireless.png) | ![Wireless Options](images/android-auto/aa-settings-wireless-options.png) | ![Wi-Fi Adapter](images/android-auto/aa-settings-wifi-adapter.png) |
+
+| Navigation | Bluetooth Pairing | Audio |
+| --- | --- | --- |
+| ![Navigation](images/android-auto/aa-settings-navigation.png) | ![Bluetooth Pairing](images/android-auto/aa-settings-bluetooth-pairing.png) | ![Audio](images/android-auto/aa-settings-audio.png) |
+
+- **Reboot to apply changes** (first row): Enabled only after a setting is changed in this list and while no save is in progress (reverting a setting back to its previous value disables it again). Changes made outside the list (over SSH or by reinstalling) need their own reboot. Selecting it asks for confirmation (**No** preselected; **Yes** reboots MZD via the local GUI service). If the reboot request fails, a notification asks you to hold **NAV + MUTE** manually.
+
+#### Display
+- **Resolution DPI** (`resolution_dpi`: `100`–`240`, step `1`, default `141`): Controls Android Auto render density using a native stepper (`styleStep`). Lower values (e.g. `122`) enable split-screen view; higher values enlarge UI elements. Safely disabled and ignores input if the saved package or configuration cannot be read/validated; shows a spinner while saving; requires a CMU reboot.
+- **Touchscreen in Android Auto** (`touch`): Enables touchscreen in the Android Auto interface, with a secondary hint line (*Requires Touchscreen While Driving tweak installation*).
+
+#### Wireless Connection
+- **Android Auto Wireless** (`wireless`: default `false`, `aa_iface`: `wlan0` / `wlan1` default `wlan1`, `aa_channel`: `1`–`13` grouped with hints for `wlan0` default `6`, or `36`–`48` / `149`–`165` grouped with hints for `wlan1` default `36`): Opens a subpage to configure **Android Auto Wireless**, **Wi-Fi adapter** (**Built-in 2.4 GHz** or **External USB 5 GHz**, which requires [TP-Link Archer T2U Wi-Fi 5GHz RTL8811AU Driver](Tweak-TP-Link-RTL8811AU)), and **Wi-Fi channel**. Adapter and channel rows are disabled while Wireless AA is off, only channels valid for the selected adapter are shown, and switching adapters automatically resets an out-of-range channel to that adapter's default. Changes commit when leaving the subpage (with a spinner) and require a CMU reboot.
+
+#### Navigation
+- **Show navigation on HUD** (`hud`): Forwards turn-by-turn arrows and distance to the HUD. When off, navigation stays on the center display only.
+- **Show speed limit with Nav SD** (`hud_transport`: `svcnavi` = ON, `vbs` = OFF): Routes HUD data through `svcnavi` so Mazda SD-card speed limits stay visible alongside AA directions. Turn off (`vbs`) only if your car has no factory navigation SD card and turns fail to display.
+- **Show street name on HUD** (`force_street_name`): Forces upcoming street names onto the HUD even in regions (such as Europe) where factory firmware hides them; maneuver arrows and countdowns work regardless. Compatible with **windshield color HUD only**.
+- **Fix accented HUD letters** (`hud_fold_latin`): Replaces accented letters (such as Vietnamese or Eastern European diacritics) with base letters so they do not appear as blank spaces due to limited HUD font support.
+- **Detailed HUD turns & lanes** (`use_protocol_v1_6`): Enables GAL 1.6 for lane recommendations, detailed junction maneuvers, and distance countdowns.
+- **Show roundabout exit number** (`roundabout_prepend_exit_number`): Prepends the exit number before the street name (e.g. `"(2) Main St"`) when exit angles are not provided by the navigation app (Waze). Compatible with **windshield color HUD only**.
+- **Show HUD turns within** (`hud_maneuver_max_distance_m`: `500`, `1000`, `1500`, `2000`, `3000`, `5000`, `7500`, `10000`, `20000`, `0` = **Always** [default]): Hides arrows, distance, and street name on long highway stretches until within the selected distance. Opens a dedicated single-choice submenu with checkmarks where selecting saves and returns.
+- **Cluster compass always on** (`compass_always_on`): Keeps the instrument cluster digital compass active at all times, fixing the issue where a touchscreen-while-driving tweak disables it.
+
+#### Bluetooth Pairing
+- **Allow unknown wireless adapters** (`bt_pairing_bypass_all_devices`): Allows aftermarket wireless AA dongles not in the recognized devices list to connect. Enable if a wireless adapter gets stuck connecting.
+- **Show wireless adapter name** (`bt_pairing_show_device_notification`): Displays a temporary pop-up notification with the USB device name reported by the connected adapter.
+
+#### Audio
+- **Pause media when muted** (`mute_pauses_phone`): Pauses music, podcasts, or audiobooks on mute and resumes on unmute.
+- **Force play on unmute** (`unmute_starts_playback`): Sends a play command on every unmute even if playback was not paused by mute.
+- **Prevent car media auto-play** (`block_headunit_media_play`): Stops the car from auto-starting music on AA connect or audio source switches.
+- **Fix cut-off navigation voice** (`aa_audio_low_latency`): Keeps the car audio channel ready so Google Maps/Waze voice prompts are not clipped at the start or end.
+
+#### Settings Persistence & Overrides
+Settings are read each time the list opens (nothing is read at MZD boot) and atomically written to `/tmp/mnt/data_persist/mzd-tweaks/shims/android-auto/libpatch.conf` via the secure local GUI service (changes apply after a reboot). Each change shows **Saving settings...** then **Settings saved** (or reloads saved values on error); leaving with pending changes shows **Reboot to apply changes** (an in-progress save finishes in the background).
+
+You can also place a replacement `user/android-auto/libpatch.conf` on your USB drive (see [User Settings](User-settings)):
+- **Full replacement**: Replaces `assets/libpatch.conf` entirely (it is **not merged**; omitted options will not be present).
+- **Validation & size limit**: Must not exceed **64 KB (65,536 bytes)**, is copied into the persistent snapshot, compared byte-for-byte (`cmp -s`), and counted toward persistent storage free-space checks.
+
+## Compatibility
+
+- Requires **MZD Connect 1** on firmware **74.00.324** with an official or aftermarket Apple CarPlay / Android Auto USB hub installed (see [Compatibility & Firmware Update](Compatibility-and-Firmware-Update) for supported models).
+- **Windshield Color HUD (`WHUD_color`)**: Fully supported (turn arrows, distances, lane guidance, street names, and SD speed limits).
+- **Combiner HUD (`CHUD_color` / `CHUD_mono`)**: Supports turn arrows and distances; street names are not supported on combiner hardware. In addition, the early monochrome/blue combiner HUD (`CHUD_mono`) does not support displaying SD-card speed limits alongside AA navigation.
+- **No HUD**: Touchscreen, wireless, and audio fixes all work normally.
+
+## Common Issues & Solutions
+
+- **Touchscreen works only when parked**: Install [Touchscreen While Driving](Tweak-Touchscreen-While-Driving) as well — AA touch uses Mazda's system-wide speed lock.
+- **Disappearing or missing street names on HUD**:
+  - Turn on **Show street name on HUD** (`force_street_name = true`) in **Android Auto Settings**.
+  - Cars imported from North America into Europe with changed language may have street info disabled in hidden menus — install [HUD Hidden Street Name Menu](Tweak-HUD-Street-Name) (color windshield HUD).
+  - Some CMU languages (such as Hungarian) lack full HUD street-line font support — use [Instrument Cluster and HUD Language](Tweak-Cluster-Language) to set the cluster/HUD to English.
+  - Turn on **Fix accented HUD letters** (`hud_fold_latin = true`) if diacritics appear as blank spaces.
+- **Wrong roundabout exit arrow in Waze**: Waze omits exact exit angles over the AA protocol, so the HUD shows a best-guess arrow. Turn on **Show roundabout exit number** (`roundabout_prepend_exit_number = true`) to prepend the exit number before the street name (e.g. `"(2) Main St"`).
+- **Stretched image on aftermarket 10.25-inch displays**: Because 1920×720 screens stretch the stock 800×480 CMU output at the default `10670` PAR, set `resolution_par` to `15880` and `resolution_dpi` to `153`.
+- **UI elements too small or crowded in divided screen mode**: Very low DPI values (such as `103`) can hide turn details or shrink touch targets. Use `122` for split screen (or adjust in the AAWireless companion app), and `153` on 10.25-inch displays with corrected PAR.
+- **Wireless AA adapters & AI boxes (Carlinkit, P3.2, AAWireless)**:
+  - For native AA dongles (AAWireless, Carlinkit AA), enable **Allow unknown wireless adapters** (`bt_pairing_bypass_all_devices = true`) if pairing stalls or wireless HUD fails.
+  - Standalone Android boxes (P3.2, Carlinkit TBox) must connect using native Android Auto protocol (AA icon top-left on the Mazda home screen); CarPlay emulation is not affected by this tweak.
+- **Coexistence with legacy AIO Tweaks**: If touchscreen while driving was already unlocked via AIO, do not reapply speed restriction toggles. Never run legacy AIO scripts on v74, and remove *No More Disclaimer* / *Order of Audio Sources* if previously installed.
+- **Spurious "Enable Android Auto" prompt upon startup**: Often a GAL 1.6 race condition (e.g. Google Pixel or wireless dongles) or legacy AIO conflict. Turn off **Detailed HUD turns & lanes** (`use_protocol_v1_6 = false`), try turning off **Fix cut-off navigation voice** (`aa_audio_low_latency = false`), unpair your phone from Mazda's native Bluetooth menu, and enable **Auto Video Focus** in AAWireless Advanced Settings.
+- **Calls kick back to Mazda UI or freeze AA**: Unpair your phone from Mazda's native Bluetooth menu or disable **Incoming Call Notifications** in **MZD Communication Settings**. You can also test switching between 2.4 GHz and 5 GHz Wi-Fi (or a direct USB cable), set `use_protocol_v1_6 = false` and `aa_audio_low_latency = false`, and turn off `mute_pauses_phone`, `unmute_starts_playback`, and `block_headunit_media_play`.
+- **Music stays paused after phone calls**: Turn off **Pause media when muted** (`mute_pauses_phone = false`) in **Android Auto Settings**.
+- **Need to restart**: Hold down **NAV + MUTE** for a few seconds to reboot the CMU, then wait 30–120 seconds for the system to restart.
+
+## Installation and Removal
+
+- **Install**: Select **System > Android Auto Mod** in the MZD Tweaks installer and choose **Install**. Restart the CMU when prompted.
+- **Uninstall**: Select **Uninstall** in the installer and restart the CMU.
+
+## Files and Diagnostics
+
+- **Payload directory**: `/tmp/mnt/data_persist/mzd-tweaks/shims/android-auto/`
+  - `libpatch-blmjciaapa.so` (preloaded into `jciAAPA`)
+  - `libpatch-svcjcinavi.so` (preloaded into `jcinavi`)
+  - `libpatch-aap_service.so` (preloaded into `aap_service`)
+  - `libpatch.conf` (runtime configuration)
+- **Service configurations**: `/jci/sm/sm.conf` and `/jci/sm/sm_WCP.conf`
+- **System attributes**: `/etc/aap_system_attributes.xml` and `/etc/aap_system_attributes_UCP.xml`
+- **Action reports**: Saved on the USB drive under `reports/android-auto/<action>-<timestamp>-<unique>/`.
+
+## Credits and License
+
+- Authors: [@PingusPepan](https://github.com/PingusPepan) ([OEM AA Wireless Mod](https://github.com/PingusPepan/oem-aa-mod), release [2.0.0](https://github.com/PingusPepan/oem-aa-mod/releases/tag/2.0.0)), [@VitaliyKurokhtin](https://github.com/VitaliyKurokhtin) ([OEM Android Auto Mods](https://github.com/VitaliyKurokhtin/oem-aa-mod)), [@patrikguth](https://github.com/patrikguth), [@piotrmocko](https://github.com/piotrmocko), and [@Bijan-A](https://github.com/Bijan-A) ([Bijan-A/oem-aa-mod-installer](https://github.com/Bijan-A/oem-aa-mod-installer))
+- Discussion & issues: [v74 OEM Android Auto mod (multi-touch, HUD, SD card speed limit) | Mazda 3 Forum](https://www.mazda3revolution.com/threads/v74-oem-android-auto-mod-multi-touch-hud-sd-card-speed-limit.257358/) · [VitaliyKurokhtin/oem-aa-mod/issues](https://github.com/VitaliyKurokhtin/oem-aa-mod/issues) · [PingusPepan/oem-aa-mod/issues](https://github.com/PingusPepan/oem-aa-mod/issues)
+- Upstream source & license: AGPL-3.0-or-later (`src/oem-aa-mod/oem-aa-mod-source.zip` contains the Makefile, headers, and build instructions; rebuilding requires the upstream CMU `m3-toolchain` separately. The libraries are unchanged; launcher integration, Applications menu settings view, and generated config are new).

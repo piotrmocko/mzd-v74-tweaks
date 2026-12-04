@@ -1,31 +1,36 @@
 # CarPlay Display
 
-Scale Apple CarPlay to fit your physical screen size. This tweak modifies the OEM CarPlay configuration file (`/jci/carplay/carplay_config_create.xml`) to declare the correct physical screen dimensions (`widthPhysical` and `heightPhysical`), preventing distortion, stretching, or squishing of CarPlay maps, navigation, and application icons.
+CarPlay Display version **0.1.0** for Mazda CMU **74.00.324**.
 
-Supported firmware: **74.00.324**.
+Scales Apple CarPlay to match your car's physical screen size so maps, navigation, and icons are not stretched or squished.
+
+## Features
+
+- **Accurate aspect ratio**: Sets `widthPhysical` and `heightPhysical` in `/jci/carplay/carplay_config_create.xml` to match your display.
+- **Supports factory and aftermarket screens**: Presets for 7-inch, 8-inch, 10.25-inch, and 12.3-inch displays.
 
 ## Settings
 
-### Display size (`display_size`)
-Select the physical screen size of your car's center display:
+Configurable in the MZD Tweaks installer or via `user/carplay-display/settings.conf`:
 
-| Option | Display Type | Dimensions (Width x Height) | Aspect Ratio |
+| Option (`display_size`) | Display Type | Physical Size | Aspect Ratio |
 | --- | --- | --- | --- |
 | `154x85` | 7-inch (Factory default) | 154 mm x 85 mm | 16:9 |
 | `177x100` | 8-inch (Factory display) | 177 mm x 100 mm | 16:9 |
-| `244x92` | 10.25-inch (Aftermarket display) | 244 mm x 92 mm | 8:3 |
-| `297x113` | 12.3-inch (Aftermarket display) | 297 mm x 113 mm | 8:3 |
+| `244x92` | 10.25-inch (Aftermarket) | 244 mm x 92 mm | 8:3 |
+| `297x113` | 12.3-inch (Aftermarket) | 297 mm x 113 mm | 8:3 |
 
-You can configure this setting in the installer UI prior to installation or by specifying default values in `user/carplay-display/settings.conf` on your USB drive:
+## Installation and removal
 
-```ini
-display_size=177x100
-```
+- **Install**: Select **CarPlay Display** in the MZD Tweaks installer, choose your `display_size`, and select **Install**. Restart the CMU when prompted.
+- **Uninstall**: Select **Uninstall** in the installer to restore the original `carplay_config_create.xml` from backup.
 
-## Installation & Removal
+## Installed files and diagnostics
 
-- **Install**: Select CarPlay Display in the installer, choose your display size, and select **Install**. Restart the CMU when prompted.
-- **Uninstall**: Select CarPlay Display and choose **Uninstall**. The OEM configuration file is restored from its verified backup (`carplay_config_create.xml.org`).
-- **Reset**: The tweak provides `reset.sh` to cleanly revert persistent changes during full system recovery or Restore Originals.
+- **Modified file**: `/jci/carplay/carplay_config_create.xml`
+- **Action reports**: Saved on the USB drive under `reports/carplay-display/<action>-<timestamp>-<unique>/`.
 
-Reports and logs are saved on the USB drive under `reports/carplay-display/`.
+## Credits and license
+
+- Author: `@piotrmocko`
+- License: [CC BY-NC-SA 4.0](../../../LICENSE) (non-commercial use only).

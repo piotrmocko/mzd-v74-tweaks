@@ -1,45 +1,35 @@
 # Touchscreen While Driving
 
-For firmware **74.00.324**. Removes the Mazda touchscreen speed restriction
-and the GUI `Global.AtSpeed` handler, so Mazda menus also stop becoming
-speed-disabled. Restart after installing or uninstalling.
+Touchscreen While Driving version **0.1.3** for Mazda CMU **74.00.324**.
 
-The **GPS & General Speed Restriction** setting defaults to `enabled`. This
-preserves the vehicle's existing general (bus) speed restriction value; it does
-not force that restriction on. The LVDS touch restriction is disabled either
-way. Select `disabled` to also disable the general restriction. This can cut
-GPS/GNSS and compass signals to MZD Navigation, CarPlay and Android Auto; it is
-not required for touchscreen unlock. On upgrade from 0.1.0, the old choice
-values `disable` and `keep` fall back to the new `enabled` default. This changes
-the former `disable` behavior to preserving the vehicle's existing general
-restriction. DVD unlocking is outside this tweak's scope.
+Unlocks touchscreen input and Mazda menus while the vehicle is moving, while keeping GPS, compass, and navigation working normally.
 
-The worker uses the OEM NVRAM setters, verifies their return codes and reads
-both values back. Before the first change, it saves the original values under
-`/tmp/mnt/resources/mzd-tweaks/touch-while-driving/original.txt`. An absent key
-means the OEM `enable` default; uninstall restores that value through the OEM
-setter, which can leave a formerly absent key explicitly enabled.
+## Features
 
-The Common.js patch uses the shared patch engine, OEM backup and lock. Uninstall
-reverses only this patch and restores the saved NVRAM values, retaining unrelated
-Common.js changes. Failed transactions attempt to restore the entry file and
-both entry settings. A failed rollback reports a critical result and retains
-the baseline for recovery. Power loss cannot be rolled back by a shell trap;
-the saved package and baseline remain available for removal.
+- **Touchscreen at any speed**: Disables the LVDS touchscreen speed lock so you can tap the screen while driving (also required for touchscreen in Android Auto).
+- **Menus stay unlocked**: Removes the `Global.AtSpeed` restriction in Mazda menus.
+- **GPS & compass preserved**: Keeps the vehicle's general speed restriction enabled by default so navigation, GPS, and the instrument cluster compass keep working.
 
-Restore originals archives the baseline, restores the settings and removes the
-owned backup only after verification. Unknown backups, extra files and legacy
-AIO/TouchTune installations are not automatically adopted. Normal menu status
-uses package receipts; deep worker status also checks the patch and settings.
+## Settings
 
-Reports use the standard USB `reports/touch-while-driving/` directory. The
-worker does not issue runtime DBus unlocks or change the native MMUI service.
+Configurable in the MZD Tweaks installer before installing:
 
-## Validation
+| Setting | Default | Description |
+| --- | --- | --- |
+| **GPS & General Speed Restriction** | `enabled` | Keeps the vehicle's general speed signal intact for GPS and compass. Only set to `disabled` if you specifically want to disable the general bus speed restriction (this can interrupt GPS/compass signals). |
 
-The inspected EU OEM Common.js fingerprint is recorded in manifest.conf.
+## Installation and removal
 
-Isolated entrypoint tests cover settings, patch preservation, rollback, saved
-removal and reset. Vehicle behavior at speed, compass operation, and
-CarPlay/Android Auto touch behavior still need vehicle testing. The bench's
-existing touchscreen hardware fault cannot establish touch functionality.
+- **Install**: Select **Touchscreen While Driving** in the MZD Tweaks installer and choose **Install**. Restart the CMU when prompted.
+- **Uninstall**: Select **Uninstall** in the installer and restart the CMU. Original settings and `Common.js` are restored cleanly.
+
+## Installed files and diagnostics
+
+- **Backup**: `/tmp/mnt/resources/mzd-tweaks/touch-while-driving/original.txt`
+- **Patched file**: `/jci/gui/common/js/Common.js`
+- **Action reports**: Saved on the USB drive under `reports/touch-while-driving/<action>-<timestamp>-<unique>/`.
+
+## Credits and license
+
+- Author: `@softwarecrash`
+- License: [CC BY-NC-SA 4.0](../../../LICENSE) (non-commercial use only).

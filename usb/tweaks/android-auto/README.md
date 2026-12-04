@@ -32,7 +32,9 @@ Configurable in the installer UI or via `user/android-auto/settings.conf`:
 Once installed, an **Android Auto Settings** entry appears under the vehicle **Applications** menu.
 The interactive GUI allows managing runtime library settings directly on the CMU without replugging a USB drive:
 
-![Android Auto Settings Main Menu](../../../docs/images/android-auto-settings.gif)
+![Android Auto Settings - Display and Wireless](../../../wiki/images/android-auto/aa-settings-display-wireless.png)
+
+![Android Auto Settings - Navigation](../../../wiki/images/android-auto/aa-settings-navigation.png)
 
 - **Reboot to apply changes** (first row) - enabled only after a setting is changed in this list and while no save is in progress. Switching the setting back to its previous value disables it again. Changes made outside the list, for example over SSH or by reinstalling, need their own reboot. Selecting it asks for confirmation (**No** is preselected); **Yes** reboots MZD through the local GUI service. If the reboot request fails, a notification asks you to hold **NAV + MUTE** to reboot MZD manually.
 

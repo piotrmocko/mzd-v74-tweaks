@@ -1,0 +1,26 @@
+name: Feature or Tweak Request
+description: Suggest a new tweak or improvement to an existing one
+title: "[Feature]: "
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        ### Note on Ideas & Questions
+        If you want to brainstorm or ask whether something is possible on MZD Connect 1, consider starting a thread in **[GitHub Discussions](https://github.com/piotrmocko/mzd-v74-tweaks/discussions)** first!
+
+  - type: textarea
+    id: summary
+    attributes:
+      label: What would you like to see?
+      description: Describe the feature or improvement in plain English and how it helps Mazda drivers.
+    validations:
+      required: true
+
+  - type: input
+    id: car_model
+    attributes:
+      label: Your Mazda Model & Year (optional)
+      placeholder: "2018 Mazda 3"
+    validations:
+      required: false

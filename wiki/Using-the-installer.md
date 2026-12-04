@@ -1,39 +1,44 @@
-# Using the installer
+# Using the Installer
 
-Tweaks are grouped into categories. Select a tweak to read its description,
-version, supported firmware and whether a restart is needed. The header shows CPU
-use and free space on System and Resources.
+When you plug in the prepared USB drive, the **MZD Tweaks** installer opens automatically on your Mazda screen.
 
-Use the touchscreen, or rotate/tilt the multicontroller to move and press to
-select. In details, tilt up/down to scroll. Back returns to the list; Back from
-the list leaves the installer. A result must first be acknowledged with **OK**.
+![MZD Tweaks Welcome Notice](images/installer/installer-welcome.png)
 
-| State | Meaning |
+Tap **OK** to load the tweak menu, or **Exit** to return to Mazda Connect without changing anything.
+
+## Browsing Tabs & Tweaks
+
+Tweaks are organized into four tabs matching their purpose: **Interface**, **System**, **Tools**, and **Traffic Jam**.
+
+![MZD Tweaks Interface Tab](images/installer/installer-tab-interface.png)
+
+![MZD Tweaks System Tab](images/installer/installer-tab-system.png)
+
+### Controls
+- **Touchscreen:** Tap any tab, tweak row, or button.
+- **Commander knob:** Rotate or tilt to move between items, and press to select. Inside a tweak's details screen, tilt **Up/Down** to scroll the description and **Rotate** to move between buttons. Press **Back** to return to the list (or exit from the list).
+
+### Status Colors
+| Color / State | Meaning |
 | --- | --- |
-| Installed | The CMU has a saved installation record for this tweak |
-| Not installed | No saved installation is registered |
-| Ready | A tool can be selected with Run; its checks run when started |
-| Unavailable | A requirement is not met; read the displayed reason |
-| Broken installation / Error | A saved installation is incomplete or a check failed |
+| **Green — Installed** | This tweak is installed and verified on your car. |
+| **Grey — Not installed / Ready** | Ready to install (or ready to run for tools). |
+| **Amber — Unavailable** | A requirement is not met (for example, your car has no HUD). Open the tweak to read why. |
+| **Red — Broken installation / Error** | A saved installation is incomplete or a check failed. Open the tweak to read details. |
 
-The list is a quick overview. Before changing anything, the installer checks the
-required files and prerequisites. Old or unsupported changes may block an install
-even when the list says Not installed. Read the result instead of retrying blindly.
+## Installing, Updating, and Uninstalling
 
-Select **Install**, **Uninstall** or **Run** as offered. While an action runs, wait
-for its completion message. Select **OK** to return to the list. **Refresh** updates
-the overview when no action is running.
+![MZD Tweaks Tweak Details](images/installer/installer-tweak.png)
 
-If the USB has a newer version, details show the installed and USB versions.
-Use **Uninstall**, then **Install** to replace the installed version. The matching
-saved uninstaller is used automatically.
+1. Select any tweak to read its description, version, and whether a restart is required.
+2. If the tweak has options (such as display size or language), choose them before tapping **Install**.
+3. Wait for the action to finish while keeping vehicle power on and the USB drive plugged in.
+4. Always tap **OK** on the result message to return to the list.
+5. **Updating a tweak:** If your USB drive has a newer version than what is installed, tap **Uninstall** first, then **Install** the new version. Settings for tweaks that support configuration are preserved automatically on update.
+6. **Restarting:** When leaving the installer after changes that need a reboot, tap **Restart** (or **Exit** to reboot later by holding **NAV + MUTE**).
 
-When leaving after changes that need a restart, select **Restart** or **Exit** to
-leave without restarting. A critical error can disable Restart; follow its message.
+## After Installation: Applications Menu
 
-## After installation: Applications menu extensions
+Tweaks with in-car menus (**MZD Tweaks**, **Android Auto Settings**, **Wallpaper Manager**, **DriveDash**, and **Traffic Jam** games) appear under Mazda's **Applications** menu after restarting:
 
-Certain tweaks (such as GUI extensions or interactive mods like Android Auto Mod)
-register on-screen interfaces directly under the car's native **Applications** menu.
-After restarting the CMU, open **Applications** on the vehicle home screen to access
-installed applications and in-car settings menus.
+![Mazda Applications Menu with installed tweaks](images/installer/mzd-applications-menu.png)
