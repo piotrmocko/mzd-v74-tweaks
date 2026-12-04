@@ -256,6 +256,22 @@ then
   echo "=== $TITLE install start ==="
   OPERATION="install"
 
+  # Mazda 2 edition: these files come only from the official release ZIP. Check them
+  # before anything is touched, so sm.conf is never pointed at a missing shim.
+  _missing=""
+  for _f in jci-shims/libpatch-blmjciaapa.so jci-shims/libpatch-svcjcinavi.so \
+            config/libpatch.conf config/aap_system_attributes.xml config/aap_system_attributes_UCP.xml
+  do
+    [ -f "${MYDIR}/${_f}" ] || _missing="${_missing}\n${_f}"
+  done
+  if [ -n "$_missing" ]
+  then
+    echo "ERROR: missing on the USB drive:$(printf '%b' "$_missing")"
+    sync
+    confirm "Files from the official release ZIP are missing:${_missing}\n\nNOTHING was changed."
+    exit 1
+  fi
+
   if ! make_rw
   then
     fail "Could not make the system partition writable"

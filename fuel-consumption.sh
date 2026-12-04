@@ -427,7 +427,7 @@ run_step() {
 }
 
 run_step "Bar values" \
-  "L/100km value above every bar\nof both Fuel Consumption graphs." \
+  "value (km/L or L/100km) above every bar\nof both Fuel Consumption graphs." \
   js_install js_uninstall \
   /jci/gui/apps/ecoenergy/controls/FuelConsumption/js/FuelConsumptionCtrl.js FuelConsumptionCtrl.js
 
