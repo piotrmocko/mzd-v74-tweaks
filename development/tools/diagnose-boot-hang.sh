@@ -63,6 +63,17 @@ line_is() {
     awk -v expected="$1" '$0 == expected { found=1 } END { exit !found }' "$2" 2>/dev/null
 }
 
+strip_hook_to() {
+    awk -v marker="$HOOK_MARKER" '
+        skip {
+            skip = 0
+            if (index($0, "diagnose-boot-hang.sh collect") > 0) next
+        }
+        $0 == marker { skip = 1; next }
+        { print }
+    ' "$1" > "$2"
+}
+
 file_md5() {
     if command -v md5sum >/dev/null 2>&1; then
         md5sum "$1" 2>/dev/null | awk '{print $1}'
@@ -174,6 +185,12 @@ do_install() {
     if line_is "$HOOK_MARKER" "$STAGE1"; then
         printf 'Boot diagnostic hook already present in %s.\n' "$STAGE1"
     else
+        if [ -s "$STAGE1" ] && [ -n "$(tail -c 1 "$STAGE1")" ]; then
+            printf '\n' >> "$STAGE1" || {
+                printf 'error: failed to append newline to %s\n' "$STAGE1" >&2
+                return 1
+            }
+        fi
         printf '%s\n( exec </dev/null >/dev/null 2>&1; sh %s collect ) &\n' \
             "$HOOK_MARKER" "$INSTALLED_SELF" >> "$STAGE1" || {
             printf 'error: failed to append hook to %s\n' "$STAGE1" >&2
@@ -201,7 +218,38 @@ do_uninstall() {
     trap cleanup_remount 0
     ensure_root_rw || return 1
 
-    if [ -f "$STAGE1_ORG" ]; then
+    if [ -f "$STAGE1_ORG" ] && [ -f "$STAGE1" ]; then
+        tmp_stage=$(mktemp "$TMP_DIR/stage1-uninst.XXXXXX" 2>/dev/null) || {
+            printf 'error: failed to create temp file.\n' >&2
+            return 1
+        }
+        if ! strip_hook_to "$STAGE1" "$tmp_stage"; then
+            rm -f "$tmp_stage"
+            printf 'error: failed to strip hook from %s\n' "$STAGE1" >&2
+            return 1
+        fi
+        if cmp -s "$tmp_stage" "$STAGE1_ORG"; then
+            rm -f "$tmp_stage"
+            cp -p "$STAGE1_ORG" "$STAGE1" || {
+                printf 'error: failed to restore %s from %s\n' "$STAGE1" "$STAGE1_ORG" >&2
+                return 1
+            }
+            printf 'Restored %s from backup.\n' "$STAGE1"
+        else
+            cat "$tmp_stage" > "$STAGE1"
+            rc=$?
+            rm -f "$tmp_stage"
+            [ "$rc" = 0 ] || {
+                printf 'error: failed to update %s\n' "$STAGE1" >&2
+                return 1
+            }
+            printf 'Removed boot diagnostic hook from %s (preserved later edits).\n' "$STAGE1"
+        fi
+        rm -f "$STAGE1_ORG" || {
+            printf 'error: failed to remove backup %s\n' "$STAGE1_ORG" >&2
+            return 1
+        }
+    elif [ -f "$STAGE1_ORG" ]; then
         cp -p "$STAGE1_ORG" "$STAGE1" || {
             printf 'error: failed to restore %s from %s\n' "$STAGE1" "$STAGE1_ORG" >&2
             return 1
@@ -216,11 +264,7 @@ do_uninstall() {
             printf 'error: failed to create temp file.\n' >&2
             return 1
         }
-        awk -v marker="$HOOK_MARKER" '
-            skip { skip=0; next }
-            $0 == marker { skip=1; next }
-            { print }
-        ' "$STAGE1" > "$tmp_stage" && cat "$tmp_stage" > "$STAGE1"
+        strip_hook_to "$STAGE1" "$tmp_stage" && cat "$tmp_stage" > "$STAGE1"
         rc=$?
         rm -f "$tmp_stage"
         [ "$rc" = 0 ] || {
