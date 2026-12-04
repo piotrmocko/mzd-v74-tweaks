@@ -63,14 +63,20 @@ check() {  # check <name> <0|1: must contain> <pattern>
   fi
 }
 exit_ok() { CHECKS=$((CHECKS + 1)); [ "$RC" = 0 ] || fail "($1): exit code $RC"; }
+check_mode_untouched() {
+  _tag="$1" _mode="$2" _user="$3" _label="$4"
+  check "$_tag" 1 "service_cb mode=$_mode conn=0x11 status=0 user=$_user"
+  check "$_tag" 1 "service_cb mode=$_mode conn=0x11 status=1 user=$_user"
+  check "$_tag" 1 "ret_enable mode=$_mode ret=7"
+  check "$_tag" 1 "unregistered_match mode=$_mode match=0"
+  check "$_tag" 1 "unregistered_match mode=$_mode match=1"
+  check "$_tag" 0 "$_label status 0 -> 1"
+}
 untouched() {
   exit_ok "$1"
-  check "$1" 1 'service_cb conn=0x11 status=0 user=0x44'
-  check "$1" 1 'service_cb conn=0x11 status=1 user=0x44'
-  check "$1" 1 'ret_enable=7'
-  check "$1" 1 'unregistered_match=0'
-  check "$1" 1 'unregistered_match=1'
-  check "$1" 0 'NormalModeResp status 0 -> 1'
+  check_mode_untouched "$1" normal 0x44 NormalModeResp
+  check_mode_untouched "$1" extend 0x55 ExtendModeResp
+  check_mode_untouched "$1" sleep 0x66 SleepModeResp
 }
 
 SVC=/jci/system/svcjciblmsystem.so
@@ -80,16 +86,19 @@ run 1 /other/service.so; untouched "other process"
 
 run 1 "$SVC"
 exit_ok "system service"
-_n=$(echo "$OUT" | grep -c 'service_cb conn=0x11 status=1 user=0x44')
-CHECKS=$((CHECKS + 1))
-if [ "$_n" != 2 ]; then
-  fail "(system service): status=1 deliveries: $_n of 2"
-  echo "$OUT" | sed 's/^/      | /'
-fi
+for _spec in "normal 0x44 NormalModeResp" "extend 0x55 ExtendModeResp" "sleep 0x66 SleepModeResp"; do
+  set -- $_spec
+  _n=$(echo "$OUT" | grep -c "service_cb mode=$1 conn=0x11 status=1 user=$2")
+  CHECKS=$((CHECKS + 1))
+  if [ "$_n" != 2 ]; then
+    fail "(system service $1): status=1 deliveries: $_n of 2"
+    echo "$OUT" | sed 's/^/      | /'
+  fi
+  check "system service $1" 1 "log: $3 status 0 -> 1"
+  check "system service $1" 1 "unregistered_match mode=$1 match=0"
+  check "system service $1" 1 "unregistered_match mode=$1 match=1"
+done
 check "system service" 0 'status=0'
-check "system service" 1 'log: NormalModeResp status 0 -> 1'
-check "system service" 1 'unregistered_match=0'
-check "system service" 1 'unregistered_match=1'
 
 run 1 direct
 exit_ok "no original"
