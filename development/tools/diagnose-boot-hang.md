@@ -1,6 +1,6 @@
 # Boot-Hang Diagnostic Collector (`diagnose-boot-hang.sh`)
 
-[diagnose-boot-hang.sh](diagnose-boot-hang.sh) is a read-only boot-time diagnostic script for Mazda CMU (CMU BusyBox 1.19.2 / POSIX `sh`) designed to capture early boot state when the interface freezes on boot animations (`LoopLogo`, `TranLogo`, or `TranLogoEnd`) before Wi-Fi and SSH become available.
+[diagnose-boot-hang.sh](diagnose-boot-hang.sh) is a boot-time diagnostic script for Mazda CMU (CMU BusyBox 1.19.2 / POSIX `sh`) designed to capture early boot state when the interface freezes on boot animations (`LoopLogo`, `TranLogo`, or `TranLogoEnd`) before Wi-Fi and SSH become available. Its `install`/`uninstall` commands only add and remove a reversible hook in `/jci/scripts/stage_1.sh`, while the boot-time `collect` run itself is strictly read-only on system configuration.
 
 ## What This Tool Does
 
@@ -10,7 +10,7 @@ When installed, `diagnose-boot-hang.sh`:
 
 1. Copies itself to `/data/mzd-boot-diag/diagnose-boot-hang.sh`.
 2. Backs up `/jci/scripts/stage_1.sh` to `/jci/scripts/stage_1.sh.bootdiag.org` (if no backup exists yet).
-3. Appends an idempotent, non-blocking background hook (`sh /data/mzd-boot-diag/diagnose-boot-hang.sh collect`) to `/jci/scripts/stage_1.sh`.
+3. Appends an idempotent, non-blocking background hook (`sh /data/mzd-boot-diag/diagnose-boot-hang.sh collect`) to `/jci/scripts/stage_1.sh` (ensuring a trailing newline first if the file does not already end with one).
 4. On each boot, records a rolling window of up to 5 boots (`MAX_BOOTS=5`) under `/data/mzd-boot-diag/boot-<seq>-u<uptime>/` over a 120-second window without modifying system settings or blocking startup:
    - `static.txt`: `/jci/version.ini`, `/proc/mounts`, NVRAM `lvds_*` and `region_info` keys, GPIO `ACC_Sense` / `Reverse`, relevant `sm.conf` entries, startup scripts, and `jci-log.sh status all`.
    - `timeline.log`: periodic snapshots of key CMU processes (`splashplayer`, `opera`, `lvds_service`, `svcjcinativeguictrl`, `sm_svclauncher`, etc.), `/var/run` and `/tmp` ready/PID flags, D-Bus `GetCurrentSystemState` (`1=INIT`, `2=NORMAL`) and `GetCurrentAccStatus`, `/dev/fb0` hashes, loopback TCP sockets, and `wlan0` status.
@@ -98,7 +98,7 @@ ssh cmu 'rm -f /tmp/mzd-boot-diag.tar.gz'
 
 ## Uninstall the Boot Hook
 
-Restore `/jci/scripts/stage_1.sh` from `/jci/scripts/stage_1.sh.bootdiag.org` and delete `/data/mzd-boot-diag`:
+Restore `/jci/scripts/stage_1.sh` (from `/jci/scripts/stage_1.sh.bootdiag.org` if `stage_1.sh` is otherwise unchanged, or by stripping only the hook lines if `stage_1.sh` was modified after install) and delete `/data/mzd-boot-diag`:
 
 ```sh
 ssh cmu 'sh /data/mzd-boot-diag/diagnose-boot-hang.sh uninstall'
