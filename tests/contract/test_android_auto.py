@@ -442,6 +442,10 @@ esac
     # starts the script found there), the Bluetooth record added to the BDS config.
     for name in ['aaw_listend', 'aaw_handler', 'start-aa-ap.sh']:
         assert (payload_dir / name).read_bytes() == (folder / 'assets' / name).read_bytes(), name
+    # The helpers are installed runnable (executable kind); the script is started with sh.
+    for name in ['aaw_listend', 'aaw_handler']:
+        assert (payload_dir / name).stat().st_mode & 0o777 == 0o755, name
+    assert (payload_dir / 'start-aa-ap.sh').stat().st_mode & 0o777 == 0o644
     assert not (payload_dir / 'wireless.conf').exists()
     bds_text = bds.read_text()
     assert 'name="Android Auto Wireless"' in bds_text and 'uuidServer="4de17a0052cb11e6bdf40800200c9a66"' in bds_text
