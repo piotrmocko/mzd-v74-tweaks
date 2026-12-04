@@ -36,9 +36,11 @@ body:
         - SSH Access (ssh)
         - Terminal (terminal)
         - Tetris (tetris)
+        - TP-Link Archer T2U Wi-Fi 5GHz RTL8811AU Driver (tplink-rtl8811au)
         - Touchscreen While Driving (touch-while-driving)
         - Wallpaper Manager (wallpaper-manager)
         - Widescreen (widescreen)
+        - Other
     validations:
       required: true
 
