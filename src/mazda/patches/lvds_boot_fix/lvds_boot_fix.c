@@ -27,9 +27,19 @@
  *     LVDS_SleepModeResp_enable() when running inside
  *     /jci/system/svcjciblmsystem.so.
  *   - When enabling with a non-NULL callback, store the real callback and pass a
- *     per-mode wrapper callback that remaps status 0 -> 1 before forwarding to
- *     the real callback (when disabling, if cb matches the stored real callback,
- *     forward the wrapper pointer so client unregistration sees the same address).
+ *     per-mode wrapper callback (when disabling, if cb matches the stored real
+ *     callback, forward the wrapper pointer so client unregistration sees the
+ *     same address).
+ *   - Preserve stock retries for isolated/transient failures (e.g. 1-3x NormalMode
+ *     failures seen on factory displays) using a per-mode consecutive-zero
+ *     threshold within a 10 s sliding window (ZERO_STREAK_WINDOW_SEC):
+ *       * NormalModeResp: remap 0 -> 1 on the 4th consecutive 0 (~0.4 s at 10 Hz).
+ *       * ExtendModeResp: remap 0 -> 1 on the 1st 0 (after lvds_service's 3 UART
+ *         retries, so Ending Screen starts promptly before ACC-cut displays blank).
+ *       * SleepModeResp:  remap 0 -> 1 on the 3rd consecutive 0 (~2.2 s at 1 Hz).
+ *   - Any status != 0 delivery, or a gap > 10 s between status == 0 events, resets
+ *     that hook's streak to 0. Once a streak reaches remap_after, the shim logs it,
+ *     resets the streak, and forwards status == 1.
  *   - All other processes, enable == 0 with another callback, and status != 0
  *     callbacks pass through untouched.
  *
@@ -37,6 +47,7 @@
  * time and no threads are started. Only libc/libdl/libpthread are linked (no
  * clock_gettime / librt for the head unit's old glibc). Missing originals are
  * logged once per symbol, retried on later calls, and return -1 cleanly.
+ * dispatch_mode_resp runs on the single D-Bus mainloop thread in system_mazda_my14.
  *
  * Log: /tmp/lvds-boot-fix.log (tmpfs, capped at 32 KB).
  */
@@ -49,6 +60,7 @@
 
 #define EXPORT __attribute__((visibility("default")))
 #define LOG_LIMIT 32768
+#define ZERO_STREAK_WINDOW_SEC 10
 
 typedef void (*mode_resp_cb)(void *conn, short status, void *user);
 typedef int (*mode_resp_enable_fn)(void *conn, int enable,
@@ -58,8 +70,11 @@ struct mode_resp_hook {
     const char *symbol;
     const char *label;
     mode_resp_cb wrapper;
+    unsigned int remap_after;
     void *real;
     void *real_cb;
+    unsigned int zero_streak;
+    long last_zero_time;
     int missing_logged;
 };
 
@@ -139,8 +154,27 @@ static void dispatch_mode_resp(struct mode_resp_hook *hook,
 
     if (cb == NULL)
         return;
-    if (status == 0) {
-        log_line("%s status 0 -> 1", hook->label);
+    if (status != 0) {
+        hook->zero_streak = 0;
+        hook->last_zero_time = 0;
+        cb(conn, status, user);
+        return;
+    }
+
+    long now = (long)time(NULL);
+
+    if (hook->last_zero_time != 0 &&
+        (now < hook->last_zero_time ||
+         (now - hook->last_zero_time) > ZERO_STREAK_WINDOW_SEC)) {
+        hook->zero_streak = 0;
+    }
+    hook->zero_streak++;
+    hook->last_zero_time = now;
+
+    if (hook->zero_streak >= hook->remap_after) {
+        log_line("%s status 0 -> 1 (streak %u)", hook->label, hook->zero_streak);
+        hook->zero_streak = 0;
+        hook->last_zero_time = 0;
         status = 1;
     }
     cb(conn, status, user);
@@ -160,6 +194,8 @@ static int enable_mode_resp(struct mode_resp_hook *hook, void *self,
     }
     if (in_system_service() && cb != NULL && cb != hook->wrapper) {
         if (enable != 0) {
+            hook->zero_streak = 0;
+            hook->last_zero_time = 0;
             __atomic_store_n(&hook->real_cb, (void *)cb, __ATOMIC_RELEASE);
             return real(conn, enable, hook->wrapper, user);
         }
@@ -175,15 +211,15 @@ static void sleep_mode_resp_wrapper(void *conn, short status, void *user);
 
 static struct mode_resp_hook g_normal_hook = {
     "LVDS_NormalModeResp_enable", "NormalModeResp",
-    normal_mode_resp_wrapper, NULL, NULL, 0
+    normal_mode_resp_wrapper, 4, NULL, NULL, 0, 0, 0
 };
 static struct mode_resp_hook g_extend_hook = {
     "LVDS_ExtendModeResp_enable", "ExtendModeResp",
-    extend_mode_resp_wrapper, NULL, NULL, 0
+    extend_mode_resp_wrapper, 1, NULL, NULL, 0, 0, 0
 };
 static struct mode_resp_hook g_sleep_hook = {
     "LVDS_SleepModeResp_enable", "SleepModeResp",
-    sleep_mode_resp_wrapper, NULL, NULL, 0
+    sleep_mode_resp_wrapper, 3, NULL, NULL, 0, 0, 0
 };
 
 static void normal_mode_resp_wrapper(void *conn, short status, void *user)

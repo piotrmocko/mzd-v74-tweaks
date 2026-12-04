@@ -96,14 +96,24 @@ struct mode_test {
     enable_fn enable;
     resp_cb cb;
     void *user;
+    unsigned int transient_zeros;
+    unsigned int loop_zeros;
 };
+
+static void fire_zeros(int slot, unsigned int count)
+{
+    unsigned int i;
+
+    for (i = 0; i < count; i++)
+        fire_resp(slot, 0);
+}
 
 void service_start(void)
 {
     static const struct mode_test tests[3] = {
-        { 0, "normal", LVDS_NormalModeResp_enable, normal_cb, (void *)0x44 },
-        { 1, "extend", LVDS_ExtendModeResp_enable, extend_cb, (void *)0x55 },
-        { 2, "sleep",  LVDS_SleepModeResp_enable,  sleep_cb,  (void *)0x66 }
+        { 0, "normal", LVDS_NormalModeResp_enable, normal_cb, (void *)0x44, 3, 4 },
+        { 1, "extend", LVDS_ExtendModeResp_enable, extend_cb, (void *)0x55, 0, 1 },
+        { 2, "sleep",  LVDS_SleepModeResp_enable,  sleep_cb,  (void *)0x66, 2, 3 }
     };
     int i;
 
@@ -111,8 +121,17 @@ void service_start(void)
         printf("ret_enable mode=%s ret=%d\n",
                tests[i].name,
                tests[i].enable((void *)0x11, 1, tests[i].cb, tests[i].user));
-        fire_resp(tests[i].slot, 0);
-        fire_resp(tests[i].slot, 1);
+        if (tests[i].transient_zeros > 0) {
+            /* Transient failure recovery: fewer zeros than threshold, then 1. */
+            fire_zeros(tests[i].slot, tests[i].transient_zeros);
+            fire_resp(tests[i].slot, 1);
+            /* Stuck loop: threshold consecutive zeros ending in remap 0 -> 1. */
+            fire_zeros(tests[i].slot, tests[i].loop_zeros);
+        } else {
+            /* Immediate remap mode: 1st zero remaps, followed by real 1. */
+            fire_zeros(tests[i].slot, tests[i].loop_zeros);
+            fire_resp(tests[i].slot, 1);
+        }
         printf("ret_disable_other mode=%s ret=%d\n",
                tests[i].name,
                tests[i].enable((void *)0x11, 0, other_cb, tests[i].user));
