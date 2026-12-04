@@ -18,6 +18,13 @@
     direction: ltr;
 }
 
+.mzd-custom-menu .List2Ctrl.normalItems.smallItemText .ListItem.style04 .line2,
 .mzd-custom-menu .List2Ctrl.normalItems.smallItemText .ListItem.style05 .line2 {
     font-size: 20px;
+}
+
+.mzd-dialog-compact .Dialog3Ctrl_Style02_Text1 {
+    font-size: 26px;
+    line-height: 34px;
+    text-align: left;
 }

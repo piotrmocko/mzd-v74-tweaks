@@ -324,6 +324,7 @@
             if (def.type) { row.type = def.type; }
             if (def.action) { row.action = def.action; }
             if (row.label == null) { row.label = def.label != null ? def.label : tr(row.id, row.id); }
+            if (def.itemStyle && row.itemStyle == null) { row.itemStyle = def.itemStyle; }
             if (def.text2 != null && row.text2 == null) { row.text2 = def.text2; }
             if (def.image1) { row.image1 = def.image1; }
             if (def.image2) { row.image2 = def.image2; }
@@ -428,17 +429,20 @@
         }
 
         function confirm(config, onConfirm) {
+            var payload = {
+                text: config.text,
+                buttons: config.buttons || [
+                    { value: 'no', labelId: 'common.No' },
+                    { value: 'yes', labelId: 'common.Yes' }
+                ]
+            };
+            if (config.title) { payload.title = config.title; }
+            if (config.smallText) { payload.smallText = true; }
             flush(null);
             dialog = { onConfirm: onConfirm, fallback: config.fallback || '' };
             post({
                 type: prefix + '-native-dialog',
-                dialog: {
-                    text: config.text,
-                    buttons: config.buttons || [
-                        { value: 'no', labelId: 'common.No' },
-                        { value: 'yes', labelId: 'common.Yes' }
-                    ]
-                }
+                dialog: payload
             });
         }
 

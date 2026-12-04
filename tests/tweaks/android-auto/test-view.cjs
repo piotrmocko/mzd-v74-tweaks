@@ -184,7 +184,7 @@ const fw = {
         }
         dialogsCreated++;
         dialogConfig = props.Dialog3Ctrl;
-        const buttons = [dialogConfig.buttonConfig.button1, dialogConfig.buttonConfig.button2];
+        const buttons = Object.keys(dialogConfig.buttonConfig).sort().map(key => dialogConfig.buttonConfig[key]);
         let dialogFocus = dialogConfig.initialFocus || 0;
         const dialogElement = element();
         dialogElement.className = 'TemplateFull Dialog3Tmplt';
@@ -438,9 +438,10 @@ vm.runInNewContext(fs.readFileSync(path.join(aaRoot, 'assets/i18n.js'), 'utf8'),
 const texts = dictionary.languages.en_US;
 const wirelessKeys = [
     'section_wireless', 'aa_wireless', 'on', 'off',
-    'aa_iface', 'aa_iface_wlan0', 'aa_iface_wlan0_short', 'aa_iface_wlan1', 'aa_iface_wlan1_short',
+    'aa_iface', 'aa_iface_wlan0', 'aa_iface_wlan0_short', 'aa_iface_wlan1', 'aa_iface_wlan1_hint', 'aa_iface_wlan1_short',
     'aa_channel', 'aa_channel_regulations_hint', 'aa_channel_24_std_hint', 'aa_channel_24_ext_hint',
-    'aa_channel_5_g1_hint', 'aa_channel_5_g4_hint'
+    'aa_channel_5_g1_hint', 'aa_channel_5_g4_hint',
+    'aa_wireless_info', 'aa_wireless_info_title', 'aa_wireless_info_body', 'ok'
 ];
 const hintKeys = [
     'aa_channel_regulations_hint', 'aa_channel_24_std_hint', 'aa_channel_24_ext_hint',
@@ -880,7 +881,7 @@ assert.equal(writes, 14);
     // Open Wireless subpage (row 5)
     click(5);
     assert.equal(sb, 'Android Auto Wireless');
-    assert.equal(control.dataList.items.length, 3);
+    assert.equal(control.dataList.items.length, 4);
     assert.equal(control.dataList.items[0].text1, 'Android Auto Wireless');
     assert.equal(control.dataList.items[0].itemStyle, 'styleOnOff');
     assert.equal(control.dataList.items[0].checked, false);
@@ -890,6 +891,29 @@ assert.equal(writes, 14);
     assert.equal(control.dataList.items[2].text1, 'Wi-Fi channel');
     assert.equal(control.dataList.items[2].label1, '36');
     assert.equal(control.dataList.items[2].disabled, true, 'aa_channel disabled when wireless=false');
+    assert.equal(control.dataList.items[3].text1, 'Read more about AA Wireless');
+    assert.equal(control.dataList.items[3].image1, 'common/images/icons/IcnUmpInfo_En.png');
+    assert.equal(control.dataList.items[3].hasCaret, true);
+    assert.equal(control.dataList.items[3].disabled, false, 'aa_wireless_info remains enabled when wireless=false');
+
+    // Selecting "Read more about AA Wireless" opens a compact OEM confirmation modal instead of a subpage
+    click(3);
+    assert.equal(sb, 'Android Auto Wireless', 'Info row opens modal instead of subpage');
+    assert.equal(dialogs().length, 1);
+    assert.equal(dialogs()[0].parentNode.className, 'mzd-dialog-compact');
+    assert.equal(dialogConfig.titleStyle, 'titleStyle01');
+    assert.equal(dialogConfig.title, 'How to connect AA Wireless?');
+    assert.equal(
+        dialogConfig.text1,
+        'Pair again your phone with MZD bluetooth.\nTo use external Wi-Fi adapter install RTL8811AU driver and plug TP-Link Archer T2U to USB port.'
+    );
+    assert.equal(dialogConfig.buttonCount, 1);
+    assert.equal(dialogConfig.buttonConfig.button1.labelId, 'common.Ok');
+    assert.equal(dialogConfig.buttonConfig.button1.appData, 'ok');
+    input('select');
+    assert.equal(dialogs().length, 0, 'Selecting OK closes the info modal');
+    assert.equal(sb, 'Android Auto Wireless');
+    assert.equal(control.hasFocus, true, 'Closing info modal restores list focus');
 
     // Leaving without changes does not trigger a save
     fw.sendEventToMmui('common', 'Global.GoBack');
@@ -909,12 +933,24 @@ assert.equal(writes, 14);
     click(1);
     assert.equal(sb, 'Wi-Fi adapter');
     assert.equal(control.dataList.items[0].text1, 'Built-in 2.4 GHz');
+    assert.equal(control.dataList.items[0].image1, 'radio');
+    assert.equal(control.dataList.items[0].checked, false);
     assert.equal(control.dataList.items[1].text1, 'External USB 5 GHz');
-    assert.equal(control.dataList.items[1].checked, true);
+    assert.equal(control.dataList.items[1].itemStyle, 'style04');
+    assert.equal(control.dataList.items[1].text2, 'TP-Link Archer T2U requires RTL8811AU driver');
+    assert.equal(control.dataList.items[1].image1, 'common/images/icons/IcnListRadio_Checked_En.png');
     click(0);
     assert.equal(sb, 'Android Auto Wireless');
     assert.equal(control.dataList.items[1].label1, 'Built-in');
     assert.equal(control.dataList.items[2].label1, '6', 'Channel 36 auto-resets to 6 on wlan0');
+
+    // Re-open Wi-Fi adapter subpage to verify wlan1 shows unchecked radio icon
+    click(1);
+    assert.equal(control.dataList.items[0].checked, true);
+    assert.equal(control.dataList.items[1].image1, 'common/images/icons/IcnListRadio_Unchecked_En.png');
+    fw.sendEventToMmui('common', 'Global.GoBack');
+    flush();
+    assert.equal(sb, 'Android Auto Wireless');
 
     // Open Wi-Fi channel subpage for wlan0: grouped 1-11 and 12-13 with hints before each group, no headers
     click(2);

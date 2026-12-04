@@ -48,7 +48,7 @@
     ];
     var IFACE_OPTIONS = [
         { value: 'wlan0', labelKey: 'aa_iface_wlan0', label: 'Built-in 2.4 GHz', shortKey: 'aa_iface_wlan0_short', shortLabel: 'Built-in' },
-        { value: 'wlan1', labelKey: 'aa_iface_wlan1', label: 'External USB 5 GHz', shortKey: 'aa_iface_wlan1_short', shortLabel: 'USB' }
+        { value: 'wlan1', labelKey: 'aa_iface_wlan1', label: 'External USB 5 GHz', text2Key: 'aa_iface_wlan1_hint', text2: 'TP-Link Archer T2U requires RTL8811AU driver', shortKey: 'aa_iface_wlan1_short', shortLabel: 'USB' }
     ];
     var wirelessDraft = null;
 
@@ -193,6 +193,23 @@
                                         entries: channelEntries
                                     });
                                 }
+                            },
+                            {
+                                id: 'aa_wireless_info',
+                                label: tr('aa_wireless_info', 'Read more about AA Wireless'),
+                                image1: 'common/images/icons/IcnUmpInfo_En.png',
+                                caret: true,
+                                select: function () {
+                                    api.confirm({
+                                        title: tr('aa_wireless_info_title', 'How to connect AA Wireless?'),
+                                        text: tr(
+                                            'aa_wireless_info_body',
+                                            'Pair again your phone with MZD bluetooth.\nTo use external Wi-Fi adapter install RTL8811AU driver and plug TP-Link Archer T2U to USB port.'
+                                        ),
+                                        smallText: true,
+                                        buttons: [{ value: 'ok', labelId: 'common.Ok', label: tr('ok', 'OK') }]
+                                    });
+                                }
                             }
                         ];
                     }
@@ -212,12 +229,10 @@
     };
 
     function ifaceOption(opt) {
-        return {
+        var checked = !!(wirelessDraft && wirelessDraft.aa_iface === opt.value);
+        var entry = {
             id: 'iface-' + opt.value,
             label: tr(opt.labelKey, opt.label),
-            checkable: true,
-            radio: true,
-            checked: wirelessDraft && wirelessDraft.aa_iface === opt.value,
             select: function (api) {
                 if (wirelessDraft) {
                     wirelessDraft.aa_iface = opt.value;
@@ -226,6 +241,18 @@
                 api.back(false);
             }
         };
+        if (opt.text2) {
+            entry.itemStyle = 'style04';
+            entry.text2 = tr(opt.text2Key, opt.text2);
+            entry.image1 = checked
+                ? 'common/images/icons/IcnListRadio_Checked_En.png'
+                : 'common/images/icons/IcnListRadio_Unchecked_En.png';
+        } else {
+            entry.checkable = true;
+            entry.radio = true;
+            entry.checked = checked;
+        }
+        return entry;
     }
 
     function channelOption(ch) {

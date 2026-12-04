@@ -282,25 +282,34 @@
             releaseBackButton();
             session.control.handleControllerEvent('lostFocus');
             dialog.container.style.cssText = 'position:absolute;left:0;top:0;width:800px;height:480px;z-index:20000;';
+            if (spec.smallText) {
+                dialog.container.className = 'mzd-dialog-compact';
+            }
             document.body.appendChild(dialog.container);
             ensureDialogAssets(function (error) {
+                var ctrlConfig;
                 if (!session || session.dialog !== dialog) { return; }
                 if (!error) {
                     try {
-                        dialog.template = fw.instantiateTemplate('system', dialog.container, 'Dialog3Tmplt', {
-                            Dialog3Ctrl: {
-                                contentStyle: spec.contentStyle || 'style02',
-                                fullScreen: true,
-                                initialFocus: (typeof spec.initialFocus === 'number' && spec.initialFocus >= 0 && spec.initialFocus < spec.buttons.length) ? spec.initialFocus : 0,
-                                buttonCount: spec.buttons.length,
-                                text1: spec.text,
-                                buttonConfig: buttons,
-                                defaultSelectCallback: function (source, value) {
-                                    if (session && session.dialog === dialog) {
-                                        send(prefix + '-native-dialog-select', { value: value });
-                                    }
+                        ctrlConfig = {
+                            contentStyle: spec.contentStyle || 'style02',
+                            fullScreen: true,
+                            initialFocus: (typeof spec.initialFocus === 'number' && spec.initialFocus >= 0 && spec.initialFocus < spec.buttons.length) ? spec.initialFocus : 0,
+                            buttonCount: spec.buttons.length,
+                            text1: spec.text,
+                            buttonConfig: buttons,
+                            defaultSelectCallback: function (source, value) {
+                                if (session && session.dialog === dialog) {
+                                    send(prefix + '-native-dialog-select', { value: value });
                                 }
                             }
+                        };
+                        if (spec.title) {
+                            ctrlConfig.titleStyle = spec.titleStyle || 'titleStyle01';
+                            ctrlConfig.title = spec.title;
+                        }
+                        dialog.template = fw.instantiateTemplate('system', dialog.container, 'Dialog3Tmplt', {
+                            Dialog3Ctrl: ctrlConfig
                         });
                         if (!dialog.template || !dialog.template.dialog3Ctrl) {
                             error = 'Mazda confirmation dialog could not be created.';

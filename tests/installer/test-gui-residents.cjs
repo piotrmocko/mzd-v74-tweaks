@@ -1095,6 +1095,19 @@ test("createNativeMenu full features", async (t) => {
     assert.equal(menu.getSession().dialog, null);
     assert.equal(menu.getSession().signature, null, "dialog destruction clears signature to allow DOM check state resync");
 
+    // Compact titled informational dialog applies mzd-dialog-compact and titleStyle01
+    menu.dialog(frame, token, {
+      title: "Info title",
+      text: "Info body",
+      smallText: true,
+      buttons: [{ value: "ok", labelId: "common.Ok", label: "OK" }]
+    });
+    assert.equal(menu.getSession().dialog.container.className, "mzd-dialog-compact");
+    assert.equal(instantiatedTemplate.dialog3Ctrl.titleStyle, "titleStyle01");
+    assert.equal(instantiatedTemplate.dialog3Ctrl.title, "Info title");
+    assert.equal(instantiatedTemplate.dialog3Ctrl.buttonCount, 1);
+    menu.dialog(frame, token, null);
+
     // Re-rendering after dialog destruction must call setDataListAndUpdateItems even with identical menu
     let itemsUpdated = false;
     instantiatedControl.setDataListAndUpdateItems = () => { itemsUpdated = true; };
