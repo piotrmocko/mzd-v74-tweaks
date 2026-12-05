@@ -44,8 +44,7 @@ if [ -n "$IFACE" ] && [ "$IFACE" != wlan1 ]; then
 fi
 
 # aaw_listend inherits these from start-aa-ap.sh and passes them to
-# reset-aa-dongle.sh, whose defaults are upstream's /data_persist/oem-aa-mod
-# layout.
+# reset-aa-dongle.sh (its own defaults are the same paths, for a run by hand).
 LIBPATCH_CONF=$CONF
 AP_START=$HERE/start-aa-wlan1.sh
 AAW_RESET=$HERE/reset-aa-dongle.sh

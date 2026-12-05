@@ -51,8 +51,10 @@ for name, digest in {
     'assets/load-wlan1.sh': 'f7b8ad224d8470abaf55781a2f503dd2d2796b75a9e67a2a08a139df8e274b40',
     'assets/dongle.conf': 'b5c884b4bb2fdc8c5b941dcbe5b3294bb0a375d1a8256442ae5d9ff4ac7cfba6',
     'LICENSE': '6d66dec8f6c253a1af2ffd858167c722b1ce3218215446172c81355d0a49e7fc',
-    # PingusPepan/oem-aa-mod 2.0.0 resources/wl/reset-aa-dongle.sh, unchanged.
-    'assets/reset-aa-dongle.sh': '2baa237a2650885967e6a100ad6bc51ba07aad20110e70ce07a2331310b1d0d9',
+    # PingusPepan/oem-aa-mod 2.0.0 resources/wl/reset-aa-dongle.sh (sha256
+    # 2baa237a2650885967e6a100ad6bc51ba07aad20110e70ce07a2331310b1d0d9) with the
+    # LIBPATCH_CONF and AP_START defaults set to the MZD Tweaks paths.
+    'assets/reset-aa-dongle.sh': 'd0e279020186ed926583607bb86b11a8681a734fbd804943d9547f4aceec06a7',
 }.items():
     assert hashlib.sha256((TWEAK / name).read_bytes()).hexdigest() == digest, name
 
