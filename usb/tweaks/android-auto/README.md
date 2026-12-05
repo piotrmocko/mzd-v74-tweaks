@@ -265,25 +265,26 @@ If you encounter a bug or an issue not covered above:
 
 - Author: PingusPepan, patrikguth, piotrmocko, Vitaliy Kurokhtin (and contributors).
 - Release: https://github.com/PingusPepan/oem-aa-mod/releases/tag/2.0.0
-- TODO until the `2.0.0` tag exists, the libraries and tools are built from
-  PingusPepan/oem-aa-mod `feat/aa-wireless` commit
-  `2722da6c` (upstream `main` plus the built-in radio support, PingusPepan/oem-aa-mod#11)
-  with the upstream m3-toolchain (`make -C mazda release tools`).
-- TODO Release ZIP SHA256: replace with the `2.0.0` release ZIP.
+- The libraries and tools are built from the PingusPepan/oem-aa-mod `2.0.0` tag
+  (commit `a326335b`) with the upstream m3-toolchain (`make -C mazda release tools`).
+  The release ZIP's binaries come from a different build environment, so they are
+  not byte-identical to these; the source is the same.
+- Release ZIP SHA256 (`oem-aa-mod-2.0.0.zip`, from the release's `SHA256SUMS`):
+  `e0700f62c999d75b938203253aa0c1ed926fe9fd8215b5ed00d9142600422aac`.
 - Libraries and tools SHA256:
   - `libpatch-aap_service.so`: `bc81fe33eef5012f259b6d695ee666830e344e482c0f8e3a28d0bd0059e66c4f`.
-  - `libpatch-blmjciaapa.so`: `68dce27791b814d9273fb9e78ce804fee6d9af136a9a4cb66d7d02c3ed401578`.
-  - `libpatch-svcjcinavi.so`: `bbf6fba3d667df6a89596c6971cbaec0ec4cf090c3baa2bdd5dfc8ed1ecbe508`.
+  - `libpatch-blmjciaapa.so`: `977f0b7d471787e97d791e258d17d5dd3919f3696fe57fcdf99cf1f06295fa68`.
+  - `libpatch-svcjcinavi.so`: `4331c9581f18ee69b8b92fbf6a67c395f47386ee35ee591812fb7bfcbba77478`.
   - `aaw_listend`: `15eef1c1a578f6b5e0d895c39fe3eddb6f2e87efd9f5327bf2230ccabdb609de`.
   - `aaw_handler`: `d87343b735c377a0ef727dd6cc13d16f7f66a71dc47cc7bb7219ed403dc881fc`.
 - `start-aa-ap.sh` and the `BdsConfiguration.xml` record are upstream's
   `resources/wl/start-aa-ap.sh` and `resources/BdsConfiguration.xml.patch` at
   the same commit (the patch with this package's `target.data` headers).
 
-`src/oem-aa-mod/oem-aa-mod-source.zip` contains the source snapshot at that commit,
-including the Makefile, common headers and build instructions. Use upstream's
-CMU m3-toolchain to rebuild. The source ZIP does not contain Git submodules;
-the documented toolchain must be obtained separately. The libraries are unchanged;
+The complete source is the upstream `2.0.0` tag (GitHub's source archive of the
+release), including the Makefile, common headers and build instructions. Use
+upstream's CMU m3-toolchain to rebuild; the source archive does not contain Git
+submodules, so the documented toolchain must be obtained separately. The libraries are unchanged;
 the launcher integration, Applications menu settings view, and separate generated
 configuration are new.
-Upstream license: AGPL-3.0-or-later, included as LICENSE and in the source ZIP.
+Upstream license: AGPL-3.0-or-later, included as LICENSE and in the source archive.
