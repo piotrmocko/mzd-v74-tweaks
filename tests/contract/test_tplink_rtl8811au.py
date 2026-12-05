@@ -51,6 +51,8 @@ for name, digest in {
     'assets/load-wlan1.sh': 'f7b8ad224d8470abaf55781a2f503dd2d2796b75a9e67a2a08a139df8e274b40',
     'assets/dongle.conf': 'b5c884b4bb2fdc8c5b941dcbe5b3294bb0a375d1a8256442ae5d9ff4ac7cfba6',
     'LICENSE': '6d66dec8f6c253a1af2ffd858167c722b1ce3218215446172c81355d0a49e7fc',
+    # PingusPepan/oem-aa-mod 2.0.0 resources/wl/reset-aa-dongle.sh, unchanged.
+    'assets/reset-aa-dongle.sh': '2baa237a2650885967e6a100ad6bc51ba07aad20110e70ce07a2331310b1d0d9',
 }.items():
     assert hashlib.sha256((TWEAK / name).read_bytes()).hexdigest() == digest, name
 
@@ -100,6 +102,32 @@ with tempfile.TemporaryDirectory(prefix='cmu-tplink-rtl8811au-') as temporary:
     real_chmod=shlex.quote(shutil.which('busybox'))+' chmod' if os.environ.get('CMU_TEST_BUSYBOX') else shlex.quote(subprocess.run([SHELL,'-c','command -v chmod'],capture_output=True,text=True,check=True).stdout.strip())
     write(bins/'chmod','#!/bin/sh\nfor arg do destination=$arg;done\ncase "$destination" in '+shlex.quote(bp(usb/'reports'))+'/*/plan/*/after.data) exec '+real_chmod+' 777 "$destination";;esac\nexec '+real_chmod+' "$@"\n')
     env = dict(os.environ, PATH=bp(bins) + ':/usr/bin:/bin')
+
+    # start-aa-wlan1.sh starts Android Auto Mod's AP script only for wireless on wlan1.
+    wl = base / 'wl-wrapper'; aa = base / 'aa-shims'; started = base / 'ap-started'
+    write(wl / 'start-aa-wlan1.sh', (TWEAK / 'assets/start-aa-wlan1.sh').read_text())
+    def wrapper(conf, ap_script=True):
+        global checks
+        shutil.rmtree(aa, ignore_errors=True)
+        if started.exists(): started.unlink()
+        if conf is not None:
+            write(aa / 'libpatch.conf', conf)
+        if ap_script:
+            write(aa / 'start-aa-ap.sh', '#!/bin/sh\nprintf "%s|%s|%s|%s\\n" "$0" "$LIBPATCH_CONF" "$AP_START" "$AAW_RESET" > ' + shlex.quote(bp(started)) + '\n')
+        r = subprocess.run([SHELL, '-c', 'exec /bin/sh ' + shlex.quote(bp(wl / 'start-aa-wlan1.sh'))], env=dict(env, AA_DIR=bp(aa)), capture_output=True, text=True, timeout=30)
+        assert r.returncode == 0, (conf, r.returncode, r.stdout, r.stderr)
+        checks += 1
+        return r.stdout, (started.read_text() if started.exists() else None)
+    out, ran = wrapper(None, ap_script=False); assert 'not installed' in out and ran is None
+    out, ran = wrapper('wireless = true\n', ap_script=False); assert 'not installed' in out and ran is None
+    out, ran = wrapper('wireless = false\naa_iface = wlan1\n'); assert 'is off' in out and ran is None
+    out, ran = wrapper('aa_iface = wlan1\n'); assert 'is off' in out and ran is None
+    out, ran = wrapper('wireless = true\nwireless = off\n'); assert 'is off' in out and ran is None
+    out, ran = wrapper('wireless = true\naa_iface = wlan0\n'); assert 'not wlan1' in out and ran is None
+    expected = '|'.join([bp(aa / 'start-aa-ap.sh'), bp(aa / 'libpatch.conf'), bp(wl / 'start-aa-wlan1.sh'), bp(wl / 'reset-aa-dongle.sh')]) + '\n'
+    out, ran = wrapper(' Wireless = Yes \r\n  AA_IFACE =  wlan1 \r\n'); assert ran == expected, (out, ran)
+    out, ran = wrapper('# aa_iface = wlan0\nwireless = true\n'); assert ran == expected, (out, ran)  # aa_iface defaults to wlan1
+    out, ran = wrapper('wireless = 1\naa_iface = wlan0\naa_iface = wlan1\n'); assert ran == expected, (out, ran)
 
     folder = usb / 'tweaks/tplink-rtl8811au'
     shutil.copytree(TWEAK, folder)
@@ -171,7 +199,15 @@ with tempfile.TemporaryDirectory(prefix='cmu-tplink-rtl8811au-') as temporary:
     r = call(['preflight-info', 'tplink-rtl8811au'], 1); assert 'already in ' + bp(second) in r.stdout
     call(['action', 'tplink-rtl8811au', 'install'], 1)
     assert second.read_text() == manual and config.read_text() == stock_std and not payload_dir.exists()
-    write(second, stock_wcp)
+    # So does upstream oem-aa-mod's start_aa_ap entry (its sm.conf.snippet) on its own.
+    ap_block = block[block.index('        <service type="process" name="start_aa_ap"'):]
+    assert ap_block.count('<service ') == 1 and 'name="load_wlan1"' not in ap_block
+    manual = stock_std.replace('<gap3/>\n', ap_block.replace('/data_persist/wl/start-aa-wlan1.sh', '/data_persist/wl/start-aa-ap.sh'), 1)
+    write(second, stock_wcp); write(config, manual)
+    r = call(['preflight-info', 'tplink-rtl8811au'], 1); assert 'start_aa_ap boot entry is already in ' + bp(config) in r.stdout
+    call(['action', 'tplink-rtl8811au', 'install'], 1)
+    assert config.read_text() == manual and second.read_text() == stock_wcp and not payload_dir.exists()
+    write(config, stock_std); write(second, stock_wcp)
     # So do driver files installed by hand.
     write(payload_dir / 'rtl8812au.ko', 'manual copy\n'); write(payload_dir / 'dongle.conf.new', 'manual copy\n')
     r = call(['preflight-info', 'tplink-rtl8811au'], 1); assert bp(payload_dir) + ' already exists' in r.stdout
@@ -191,12 +227,19 @@ with tempfile.TemporaryDirectory(prefix='cmu-tplink-rtl8811au-') as temporary:
     assert second.read_text() == installed_wcp and (internal / 'sm_WCP.conf.org').read_text() == stock_wcp
     for text in [config.read_text(), second.read_text()]:
         assert text.count('name="load_wlan1"') == 1 and 'path="/data_persist/wl/load-wlan1.sh"' in text
-    assert sorted(p.name for p in payload_dir.iterdir()) == ['dongle.conf', 'load-wlan1.sh', 'rtl8812au.ko']
-    for name in ['rtl8812au.ko', 'load-wlan1.sh', 'dongle.conf']:
+        # The AP service runs after the driver and after aap_service, which writes the AP config.
+        assert text.count('name="start_aa_ap"') == 1 and 'path="/data_persist/wl/start-aa-wlan1.sh"' in text
+        ap = text.split('name="start_aa_ap"')[1].split('</service>')[0]
+        assert text.index('name="load_wlan1"') < text.index('name="start_aa_ap"') and 'reset_board="no"' in ap
+        assert ap.count('<dependency ') == 2 and 'value="load_wlan1"' in ap and 'value="aap_service"' in ap
+    payload_names = ['dongle.conf', 'load-wlan1.sh', 'reset-aa-dongle.sh', 'rtl8812au.ko', 'start-aa-wlan1.sh']
+    assert sorted(p.name for p in payload_dir.iterdir()) == payload_names
+    for name in payload_names:
         assert (payload_dir / name).read_bytes() == (folder / 'assets' / name).read_bytes()
-    # The boot service runs the loader directly, so it must be executable; the rest is not.
-    modes = {name: (payload_dir / name).stat().st_mode & 0o777 for name in ['rtl8812au.ko', 'load-wlan1.sh', 'dongle.conf']}
-    assert modes == {'rtl8812au.ko': 0o644, 'load-wlan1.sh': 0o755, 'dongle.conf': 0o644}, modes
+    # Boot services and aaw_listend run the scripts directly, so they must be executable; the rest is not.
+    modes = {name: (payload_dir / name).stat().st_mode & 0o777 for name in payload_names}
+    assert modes == {'rtl8812au.ko': 0o644, 'load-wlan1.sh': 0o755, 'dongle.conf': 0o644,
+                     'reset-aa-dongle.sh': 0o755, 'start-aa-wlan1.sh': 0o755}, modes
     call(['action', 'tplink-rtl8811au', 'install'])  # already installed: no change
     assert config.read_text().count('name="load_wlan1"') == 1
     r = call(['statuses', 'tplink-rtl8811au']); assert 'tplink-rtl8811au\tinstalled\t\n' in r.stdout
@@ -207,6 +250,12 @@ with tempfile.TemporaryDirectory(prefix='cmu-tplink-rtl8811au-') as temporary:
     deep(saved / 'tweaks/tplink-rtl8811au/run.sh', saved_settings, 'installed')
     # An upgrade validates the new USB version while this one is installed: own entry, no block.
     r = call(['preflight-info', 'tplink-rtl8811au']); assert 'block' not in r.stdout
+    # An older installed version (1.0.x) did not add start_aa_ap: one in sm.conf then was added
+    # by hand, and an upgrade must not add a second one.
+    saved_patch = saved / 'tweaks/tplink-rtl8811au/assets/sm.conf.patch'; saved_text = saved_patch.read_text()
+    saved_patch.write_text(saved_text.replace('name="start_aa_ap"', 'name="other_service"'))
+    r = call(['preflight-info', 'tplink-rtl8811au'], 1); assert 'start_aa_ap boot entry is already in ' + bp(config) in r.stdout
+    saved_patch.write_text(saved_text)
     module = payload_dir / 'rtl8812au.ko'; original_ko = module.read_bytes(); module.write_bytes(b'corrupted payload')
     r = deep(saved / 'tweaks/tplink-rtl8811au/run.sh', saved_settings, 'broken'); assert 'payload differs' in r.stderr
     module.write_bytes(original_ko)
@@ -234,7 +283,10 @@ with tempfile.TemporaryDirectory(prefix='cmu-tplink-rtl8811au-') as temporary:
         print('TPLINK_CRITICAL_PASSED: failed chmod blocks boot-reference rollback and retains recovery package.')
         raise SystemExit(0)
     assert loader.exists() and (loader.stat().st_mode & 0o777)==0o755
+    for name in ['start-aa-wlan1.sh', 'reset-aa-dongle.sh']:
+        assert ((payload_dir / name).stat().st_mode & 0o777) == 0o755, name
     assert config.read_text().count('name="load_wlan1"')==1 and second.read_text().count('name="load_wlan1"')==1
+    assert config.read_text().count('name="start_aa_ap"')==1 and second.read_text().count('name="start_aa_ap"')==1
     fail_remove.unlink()
     # Keep the failed receipt: the real saved uninstaller must recover it.
     state_file=store/'tplink-rtl8811au/state.conf'
@@ -248,4 +300,4 @@ with tempfile.TemporaryDirectory(prefix='cmu-tplink-rtl8811au-') as temporary:
     assert config.read_text() == edited and second.read_text() == stock_wcp and not payload_dir.exists()
     assert not lock.exists() and gpio.read_text() == '0\n'
     assert all(not Path(diagnostic_prefix+suffix).exists() for suffix in ['-boot.log','-boot.log.1','-dmesg.log'])
-    print('TPLINK_RTL8811AU_PASSED:', checks, 'real package checks; release asset pins, adapter info, hand-installed driver and cfg80211 refusal, unrelated sm.conf edits preserved, executable loader mode, exact saved uninstall.')
+    print('TPLINK_RTL8811AU_PASSED:', checks, 'real package checks; release asset pins, adapter info, hand-installed driver and cfg80211 refusal, unrelated sm.conf edits preserved, executable loader mode, wireless Android Auto service on wlan1 only, manual start_aa_ap refusal, exact saved uninstall.')

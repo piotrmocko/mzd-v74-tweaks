@@ -47,7 +47,7 @@ The interactive GUI allows managing runtime library settings directly on the CMU
 
 - **Android Auto Wireless** (`wireless`: default `false`, `aa_iface`: `wlan0` / `wlan1` default `wlan1`, `aa_channel`: `1`–`13` grouped with hints for `wlan0` default `6`, or `36`–`48` / `149`–`165` grouped with hints for `wlan1` default `36`) - displays the current **On** / **Off** state and opens a subpage to configure **Android Auto Wireless**, the **Wi-Fi adapter** (**Built-in 2.4 GHz** or **External USB 5 GHz**), and the **Wi-Fi channel**. Adapter and channel rows are disabled while Wireless Android Auto is off, only channels valid for the selected adapter are shown, and switching adapters automatically resets an out-of-range channel to that adapter's default. Changes are committed when leaving the subpage (showing a spinner while saving) and require a CMU reboot to take effect.
 
-  The phone gets the Wi-Fi name (`aa_ssid`, default `MazdaAA`) and password (`aa_psk`) over Bluetooth, so nobody types them. The installer replaces the template password with a random one when it creates `libpatch.conf`; a password already in the file is kept. With **Built-in 2.4 GHz** (`wlan0`) no adapter is needed: turn the car's own Wi-Fi / hotspot off, then pair the phone again after the reboot. **External USB 5 GHz** (`wlan1`) also needs a driver for the adapter and a boot service that starts `start-aa-ap.sh`, which this tweak does not install.
+  The phone gets the Wi-Fi name (`aa_ssid`, default `MazdaAA`) and password (`aa_psk`) over Bluetooth, so nobody types them. The installer replaces the template password with a random one when it creates `libpatch.conf`; a password already in the file is kept. With **Built-in 2.4 GHz** (`wlan0`) no adapter is needed: turn the car's own Wi-Fi / hotspot off, then pair the phone again after the reboot. **External USB 5 GHz** (`wlan1`) needs a supported adapter and the [TP-Link Archer T2U Wi-Fi 5GHz RTL8811AU Driver](../tplink-rtl8811au/README.md) tweak, which loads the adapter's driver and starts `start-aa-ap.sh` on `wlan1` at boot.
 
 #### Navigation
 
@@ -256,7 +256,7 @@ If you encounter a bug or an issue not covered above:
   - `libpatch-aap_service.so` (preloaded into `aap_service`)
   - `libpatch.conf` (runtime configuration)
   - `aaw_listend`, `aaw_handler` (wireless Android Auto Bluetooth handshake)
-  - `start-aa-ap.sh` (starts the wireless access point; with `aa_iface = wlan0` `libpatch-aap_service.so` runs it at boot)
+  - `start-aa-ap.sh` (starts the wireless access point; with `aa_iface = wlan0` `libpatch-aap_service.so` runs it at boot, with `wlan1` the TP-Link driver tweak's `start_aa_ap` boot service)
 - **Service configurations**: `/jci/sm/sm.conf` and `/jci/sm/sm_WCP.conf`
 - **System attributes**: `/etc/aap_system_attributes.xml` and `/etc/aap_system_attributes_UCP.xml`
 - **Bluetooth configuration**: `/jci/bds/BdsConfiguration.xml` (adds the Android Auto Wireless RFCOMM record, so the phone offers wireless Android Auto)

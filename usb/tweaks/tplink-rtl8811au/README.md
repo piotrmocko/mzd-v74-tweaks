@@ -1,14 +1,16 @@
 # TP-Link Archer T2U Wi-Fi 5GHz RTL8811AU Driver
 
-TP-Link Archer T2U Wi-Fi 5GHz RTL8811AU Driver version **1.0.3** (bundles `cmu150-rtl8811au` **1.0.0**) for CMU **74.00.324**.
+TP-Link Archer T2U Wi-Fi 5GHz RTL8811AU Driver version **1.1.0** (bundles `cmu150-rtl8811au` **1.0.0**) for CMU **74.00.324**.
 
 Loads a supported **TP-Link Archer T2U** USB Wi-Fi adapter at every startup as a second, **5 GHz** radio (`wlan1`), while the built-in radio stays `wlan0` so the CMU's own Wi-Fi features and SSH keep working.
 
-This tweak installs the **driver only** and does not configure an access point or wireless projection by itself. To use `wlan1` for 5 GHz Wireless Android Auto, enable **Android Auto Wireless** and select **External USB 5 GHz** in [Android Auto Mod](../android-auto/README.md).
+To use `wlan1` for 5 GHz Wireless Android Auto, install [Android Auto Mod](../android-auto/README.md), enable **Android Auto Wireless** and select **External USB 5 GHz**. This tweak then starts Android Auto Mod's access point on `wlan1` at every startup. Without Android Auto Mod, or with the built-in radio selected, it only loads the driver.
 
 ## Features
 
 - **Dedicated 5 GHz radio (`wlan1`)**: Brings up the USB adapter as `wlan1` after `start_wifi` and `stage_usb` so built-in `wlan0` stays intact.
+- **Wireless Android Auto on `wlan1`**: A `start_aa_ap` boot service (upstream oem-aa-mod's `sm.conf.snippet`) runs after the driver and `aap_service`. It starts Android Auto Mod's `start-aa-ap.sh` only when Android Auto Mod is installed with **Android Auto Wireless** on and **External USB 5 GHz** (`aa_iface = wlan1`) selected, and does nothing otherwise.
+- **Silent-radio recovery**: Installs upstream's `reset-aa-dongle.sh`. When the phone reports the Wi-Fi network as unavailable, Android Auto Mod's `aaw_listend` re-probes the adapter (USB unbind/bind, like a replug) and restarts the access point.
 - **Persistent installation**: Stores the kernel module and loader under `/data_persist/wl/`, surviving firmware updates and factory resets.
 - **Safety preflight checks**: Refuses to install if manual `cmu150-rtl8811au` files are already present or if `cfg80211.ko` does not match stock `74.00.324`.
 - **Bounded boot diagnostics**: Records startup status and failure `dmesg` extracts in `/data_persist/log/` (capped at 16 KiB total).
@@ -27,6 +29,7 @@ This tweak installs the **driver only** and does not configure an access point o
 - The installer preflight details report whether a supported adapter is connected. This is informational only: installing with the adapter unplugged or ACC/ignition off is fine.
 - **Officially targeted firmware**: **v74.00.324** with stock `cfg80211.ko`. The driver must match that exact module; on any other build it can load and hang the CMU.
 - Installing is refused, without changing anything, when a `load_wlan1` boot entry is already in `/jci/sm/sm.conf` or `/jci/sm/sm_WCP.conf`, or `/data_persist/wl` already exists (left behind by a manual `cmu150-rtl8811au` installation). Remove that manual installation using the upstream guide's Uninstall section first.
+- Installing or updating from 1.0.x is also refused when a `start_aa_ap` boot entry is already there (added by hand from oem-aa-mod's `sm.conf.snippet`), because this tweak adds its own. Remove that entry first.
 
 ## Installation and removal
 
@@ -55,7 +58,9 @@ The driver uses a fixed regulatory domain regardless of country: **2.4 GHz chann
   - `rtl8812au.ko`: the driver kernel module
   - `load-wlan1.sh`: loads the module at startup (executable)
   - `dongle.conf`: the driver's channel plan
-- **Service configurations**: `/jci/sm/sm.conf` and `/jci/sm/sm_WCP.conf` — adds a `load_wlan1` boot service right after `start_wifi` and `stage_usb` (`reset_board="no"`), keeping `wlan0` for built-in Wi-Fi and assigning `wlan1` to the adapter.
+  - `start-aa-wlan1.sh`: starts wireless Android Auto on `wlan1` at startup (executable)
+  - `reset-aa-dongle.sh`: re-probes a silent adapter for wireless Android Auto (executable)
+- **Service configurations**: `/jci/sm/sm.conf` and `/jci/sm/sm_WCP.conf` — adds a `load_wlan1` boot service right after `start_wifi` and `stage_usb` (`reset_board="no"`), keeping `wlan0` for built-in Wi-Fi and assigning `wlan1` to the adapter, and a `start_aa_ap` boot service after `load_wlan1` and `aap_service` (`reset_board="no"`).
 - **Boot diagnostics**: `/data_persist/log/mzd-tplink-rtl8811au-boot.log`, `/data_persist/log/mzd-tplink-rtl8811au-boot.log.1`, and `/data_persist/log/mzd-tplink-rtl8811au-dmesg.log`.
 
 ## Upstream provenance and source
@@ -66,3 +71,4 @@ The driver uses a fixed regulatory domain regardless of country: **2.4 GHz chann
 - Release archive `cmu150-rtl8811au-1.0.0.tar.gz`, SHA256 `862112dcada1582716927fdf0d18c11b9f37f155e13cadd1f238fadfc9d8cf66`.
 - `assets/rtl8812au.ko` and `assets/dongle.conf` are the release files, unchanged. `load-wlan1.sh` has a small local adaptation for bounded persistent logs and safe log paths, reproduced and checked by `tools/tplink_loader.py`. Driver-loading and radio behavior are unchanged. The boot entry is the release's service from its `sm.conf.snippet`, unchanged.
 - License: GPL-2.0-only, included as `LICENSE`. The complete source of this build is the upstream repository at the commit above.
+- Wireless Android Auto on `wlan1`: `assets/reset-aa-dongle.sh` is [PingusPepan/oem-aa-mod](https://github.com/PingusPepan/oem-aa-mod) release [2.0.0](https://github.com/PingusPepan/oem-aa-mod/releases/tag/2.0.0) `resources/wl/reset-aa-dongle.sh`, unchanged (AGPL-3.0-or-later, the license of Android Auto Mod, which includes it). The `start_aa_ap` boot entry is that release's `resources/wl/sm.conf.snippet` with the path changed to `start-aa-wlan1.sh`, a small new script (GPL-2.0-only) that starts Android Auto Mod's `start-aa-ap.sh` only for `aa_iface = wlan1` and points the recovery at these files.
