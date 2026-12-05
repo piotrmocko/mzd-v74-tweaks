@@ -31,6 +31,10 @@ Once installed, open **Applications > Android Auto Settings** directly on your M
 | --- | --- | --- |
 | ![Display and Wireless](images/android-auto/aa-settings-display-wireless.png) | ![Wireless Options](images/android-auto/aa-settings-wireless-options.png) | ![Wi-Fi Adapter](images/android-auto/aa-settings-wifi-adapter.png) |
 
+| Wi-Fi Channels | AA Wireless Info |
+| --- | --- |
+| ![Wi-Fi Channels](images/android-auto/aa-settings-wifi-channels.png) | ![AA Wireless Info](images/android-auto/aa-settings-wireless-more.png) |
+
 | Navigation | Bluetooth Pairing | Audio |
 | --- | --- | --- |
 | ![Navigation](images/android-auto/aa-settings-navigation.png) | ![Bluetooth Pairing](images/android-auto/aa-settings-bluetooth-pairing.png) | ![Audio](images/android-auto/aa-settings-audio.png) |
