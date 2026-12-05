@@ -879,6 +879,17 @@ mzd_bundle_reset_main "$1"
     call(['action', 'android-auto', 'uninstall'])
     assert not payload_dir.exists() and bds.read_text() == orig_bds
 
+    # When no HUD is detected (TEST_HUD=none), install forces hud = false and use_protocol_v1_6 = false
+    env['TEST_HUD'] = 'none'
+    call(['action', 'android-auto', 'install'])
+    no_hud_conf = (payload_dir / 'libpatch.conf').read_text()
+    assert '\nhud = false\n' in no_hud_conf
+    assert '\nuse_protocol_v1_6 = false\n' in no_hud_conf
+    assert '\nhud_fold_latin = true\n' in no_hud_conf
+    call(['action', 'android-auto', 'uninstall'])
+    env['TEST_HUD'] = 'whud'
+    assert not payload_dir.exists() and bds.read_text() == orig_bds
+
     # Verify Lua config serializer line matching, staging directory and error cleanup
     lua = shutil.which('lua5.1') or shutil.which('lua')
     if lua:

@@ -151,7 +151,7 @@
                 var state = api.state() || {};
                 var current = typeof def.getValue === 'function' ? def.getValue(state, api) : stateValue(def, api);
                 var opts = typeof def.options === 'function' ? (def.options(state, api.t, api) || []) : (def.options || []);
-                var detail, i;
+                var detail, i, text2, row;
                 if (typeof def.formatDetail === 'function') {
                     detail = def.formatDetail(current, opts, api.t, api);
                 } else {
@@ -165,7 +165,13 @@
                         detail = opts[0].shortLabel != null ? opts[0].shortLabel : opts[0].label;
                     }
                 }
-                return { detail: detail != null ? String(detail) : '', caret: true };
+                text2 = typeof def.text2 === 'function' ? def.text2(state, api.t, api) : def.text2;
+                row = { detail: detail != null ? String(detail) : '', caret: true };
+                if (text2) {
+                    row.itemStyle = 'style09';
+                    row.text2 = String(text2);
+                }
+                return row;
             },
             activate: function (def, row, params, api) {
                 var state = api.state() || {};
@@ -317,7 +323,7 @@
         // disabled (bool or function(state, api)), image1, savingSpinner,
         // savingDisabled (own save pending) and busyDisabled (any save running).
         function buildRow(def) {
-            var type = typeOf(def), row = {}, own;
+            var type = typeOf(def), row = {}, own, resolvedText2;
             copy(row, type && typeof type.row === 'function' ? type.row(def, api) : null);
             row.id = def.id || def.key || def.action || def.type || '';
             if (def.key != null) { row.key = def.key; }
@@ -325,7 +331,10 @@
             if (def.action) { row.action = def.action; }
             if (row.label == null) { row.label = def.label != null ? def.label : tr(row.id, row.id); }
             if (def.itemStyle && row.itemStyle == null) { row.itemStyle = def.itemStyle; }
-            if (def.text2 != null && row.text2 == null) { row.text2 = def.text2; }
+            if (def.text2 != null && row.text2 == null) {
+                resolvedText2 = typeof def.text2 === 'function' ? def.text2(state, tr, api) : def.text2;
+                if (resolvedText2) { row.text2 = String(resolvedText2); }
+            }
             if (def.image1) { row.image1 = def.image1; }
             if (def.image2) { row.image2 = def.image2; }
             if (def.rightSpinner != null) { row.rightSpinner = def.rightSpinner === true; }

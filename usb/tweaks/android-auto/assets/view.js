@@ -47,7 +47,7 @@
         }
     ];
     var IFACE_OPTIONS = [
-        { value: 'wlan0', labelKey: 'aa_iface_wlan0', label: 'Built-in 2.4 GHz', shortKey: 'aa_iface_wlan0_short', shortLabel: 'Built-in' },
+        { value: 'wlan0', labelKey: 'aa_iface_wlan0', label: 'MZD built-in 2.4 GHz', text2Key: 'aa_iface_wlan0_hint', text2: 'Disables SSH gateway if installed', shortKey: 'aa_iface_wlan0_short', shortLabel: 'Built-in' },
         { value: 'wlan1', labelKey: 'aa_iface_wlan1', label: 'External USB 5 GHz', text2Key: 'aa_iface_wlan1_hint', text2: 'TP-Link Archer T2U requires RTL8811AU driver', shortKey: 'aa_iface_wlan1_short', shortLabel: 'USB' }
     ];
     var wirelessDraft = null;
@@ -82,18 +82,22 @@
         return tr('aa_iface_wlan1_short', 'USB');
     }
 
-    function isWhudColorDetected() {
+    function getHudDetection() {
         try {
             var fw = (window.parent && window.parent.framework) || window.framework;
             if (fw && typeof fw.getAppInstance === 'function') {
                 var vehApp = fw.getAppInstance('vehsettings');
-                if (vehApp && typeof vehApp._HudType === 'string') {
-                    return vehApp._HudType === 'WHUD_color';
-                }
-                return false;
+                var hudType = vehApp && typeof vehApp._HudType === 'string' ? vehApp._HudType : '';
+                var hudInstalled = (vehApp && typeof vehApp._HUDInstalledStatus === 'boolean')
+                    ? vehApp._HUDInstalledStatus
+                    : (hudType === 'WHUD_color' || hudType === 'CHUD_color' || hudType === 'CHUD_mono');
+                return {
+                    hudInstalled: hudInstalled,
+                    whudColor: hudInstalled && hudType === 'WHUD_color'
+                };
             }
         } catch (ignore) {}
-        return true;
+        return { hudInstalled: true, whudColor: true };
     }
 
     function formatDistance(meters) {
@@ -204,7 +208,7 @@
                                         title: tr('aa_wireless_info_title', 'How to connect AA Wireless?'),
                                         text: tr(
                                             'aa_wireless_info_body',
-                                            'Pair again your phone with MZD bluetooth.\nTo use external Wi-Fi adapter install RTL8811AU driver and plug TP-Link Archer T2U to USB port.'
+                                            'Pair again your phone with MZD bluetooth.\nMZD built-in 2.4 GHz disables SSH gateway if installed.\nTo use external Wi-Fi adapter install RTL8811AU driver and plug TP-Link Archer T2U to USB port.'
                                         ),
                                         smallText: true,
                                         buttons: [{ value: 'ok', labelId: 'common.Ok', label: tr('ok', 'OK') }]
@@ -244,12 +248,9 @@
         if (opt.text2) {
             entry.itemStyle = 'style04';
             entry.text2 = tr(opt.text2Key, opt.text2);
-            entry.image1 = checked
-                ? 'common/images/icons/IcnListRadio_Checked_En.png'
-                : 'common/images/icons/IcnListRadio_Unchecked_En.png';
+            entry.image1 = checked ? 'common/images/icons/IcnListCheckmark.png' : '';
         } else {
             entry.checkable = true;
-            entry.radio = true;
             entry.checked = checked;
         }
         return entry;
@@ -313,7 +314,10 @@
         types: TYPES,
         title: function (t) { return t('title', 'Android Auto Settings'); },
         entries: function (state, t) {
-            var whudColor = isWhudColorDetected();
+            var hudStatus = getHudDetection();
+            var hudInstalled = hudStatus.hudInstalled;
+            var whudColor = hudStatus.whudColor;
+            var requiresWhudText = !whudColor ? t('requires_whud_color', 'Requires windshield color HUD') : undefined;
             return [
                 {
                     type: 'reboot',
@@ -330,6 +334,7 @@
                     key: 'resolution_dpi',
                     type: 'step',
                     label: t('resolution_dpi', 'Resolution DPI'),
+                    text2: t('resolution_dpi_hint', 'Bigger value bigger buttons'),
                     defaultValue: 141,
                     min: 100,
                     max: 240,
@@ -365,7 +370,8 @@
                 {
                     key: 'hud',
                     type: 'bool',
-                    label: t('hud', 'Show navigation on HUD')
+                    label: t('hud', 'Show navigation on HUD'),
+                    disabled: function (st) { return !hudInstalled && !(st && st.hud); }
                 },
                 {
                     key: 'hud_transport',
@@ -373,29 +379,35 @@
                     trueValue: 'svcnavi',
                     falseValue: 'vbs',
                     defaultValue: 'svcnavi',
-                    label: t('hud_transport', 'Show speed limit with Nav SD')
+                    label: t('hud_transport', 'Show speed limit with Nav SD'),
+                    disabled: !hudInstalled
+                },
+                {
+                    key: 'use_protocol_v1_6',
+                    type: 'bool',
+                    label: t('use_protocol_v1_6', 'Detailed HUD turns & lanes'),
+                    disabled: function (st) { return !hudInstalled && !(st && st.use_protocol_v1_6); }
                 },
                 {
                     key: 'force_street_name',
                     type: 'bool',
                     label: t('force_street_name', 'Show street name on HUD'),
+                    text2: requiresWhudText,
+                    disabled: !whudColor
+                },
+                {
+                    key: 'roundabout_prepend_exit_number',
+                    type: 'bool',
+                    label: t('roundabout_prepend_exit_number', 'Show roundabout exit number'),
+                    text2: requiresWhudText,
                     disabled: !whudColor
                 },
                 {
                     key: 'hud_fold_latin',
                     type: 'bool',
                     label: t('hud_fold_latin', 'Fix accented HUD letters'),
+                    text2: requiresWhudText,
                     disabled: !whudColor
-                },
-                {
-                    key: 'use_protocol_v1_6',
-                    type: 'bool',
-                    label: t('use_protocol_v1_6', 'Detailed HUD turns & lanes')
-                },
-                {
-                    key: 'roundabout_prepend_exit_number',
-                    type: 'bool',
-                    label: t('roundabout_prepend_exit_number', 'Show roundabout exit number')
                 },
                 {
                     key: 'hud_maneuver_max_distance_m',
@@ -406,7 +418,13 @@
                         return (st && typeof st.hud_maneuver_max_distance_m === 'number') ? st.hud_maneuver_max_distance_m : 0;
                     },
                     options: distanceOptions,
-                    label: t('hud_maneuver_max_distance_m', 'Show HUD turns within')
+                    label: t('hud_maneuver_max_distance_m', 'Show HUD turns within'),
+                    text2: function (st, trFn) {
+                        return (st && typeof st.hud_maneuver_max_distance_m === 'number' && st.hud_maneuver_max_distance_m > 0)
+                            ? trFn('hud_maneuver_max_distance_hint', 'Hides navigation when above distance')
+                            : '';
+                    },
+                    disabled: !hudInstalled
                 },
                 {
                     key: 'compass_always_on',
@@ -421,12 +439,14 @@
                 {
                     key: 'bt_pairing_bypass_all_devices',
                     type: 'bool',
-                    label: t('bt_pairing_bypass_all_devices', 'Allow unknown wireless adapters')
+                    label: t('bt_pairing_bypass_all_devices', 'Allow unknown wireless adapters'),
+                    text2: t('bt_pairing_bypass_all_devices_hint', "Enable when wireless dongle doesn't connect")
                 },
                 {
                     key: 'bt_pairing_show_device_notification',
                     type: 'bool',
-                    label: t('bt_pairing_show_device_notification', 'Show wireless adapter name')
+                    label: t('bt_pairing_show_device_notification', 'Show wireless adapter name'),
+                    text2: t('bt_pairing_show_device_notification_hint', 'Enable to report unknown adapter to vendor')
                 },
                 {
                     id: 'section_audio',

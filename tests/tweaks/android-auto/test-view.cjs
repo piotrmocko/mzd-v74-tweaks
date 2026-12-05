@@ -247,10 +247,11 @@ const host = {
 const viewMessages = [];
 const parent = {
     postMessage: data => {
-        viewMessages.push(data.type);
+        const cloned = structuredClone(data);
+        viewMessages.push(cloned.type);
         queue.push(() => {
             if (hostEvents.message) {
-                hostEvents.message({ source: view, data: data });
+                hostEvents.message({ source: view, data: cloned });
             }
         });
     }
@@ -270,9 +271,10 @@ const view = {
     clearTimeout: host.clearTimeout,
     postMessage: (data, target) => {
         assert.equal(target, '*', 'Wildcard target required for file-origin postMessage');
+        const cloned = structuredClone(data);
         queue.push(() => {
             for (const f of (viewEvents.message || []).slice()) {
-                f({ source: parent, data: data });
+                f({ source: parent, data: cloned });
             }
         });
     }
@@ -438,10 +440,12 @@ vm.runInNewContext(fs.readFileSync(path.join(aaRoot, 'assets/i18n.js'), 'utf8'),
 const texts = dictionary.languages.en_US;
 const wirelessKeys = [
     'section_wireless', 'aa_wireless', 'on', 'off',
-    'aa_iface', 'aa_iface_wlan0', 'aa_iface_wlan0_short', 'aa_iface_wlan1', 'aa_iface_wlan1_hint', 'aa_iface_wlan1_short',
+    'aa_iface', 'aa_iface_wlan0', 'aa_iface_wlan0_hint', 'aa_iface_wlan0_short', 'aa_iface_wlan1', 'aa_iface_wlan1_hint', 'aa_iface_wlan1_short',
     'aa_channel', 'aa_channel_regulations_hint', 'aa_channel_24_std_hint', 'aa_channel_24_ext_hint',
     'aa_channel_5_g1_hint', 'aa_channel_5_g4_hint',
-    'aa_wireless_info', 'aa_wireless_info_title', 'aa_wireless_info_body', 'ok'
+    'aa_wireless_info', 'aa_wireless_info_title', 'aa_wireless_info_body', 'ok',
+    'resolution_dpi_hint', 'requires_whud_color', 'hud_maneuver_max_distance_hint',
+    'bt_pairing_bypass_all_devices_hint', 'bt_pairing_show_device_notification_hint'
 ];
 const hintKeys = [
     'aa_channel_regulations_hint', 'aa_channel_24_std_hint', 'aa_channel_24_ext_hint',
@@ -587,8 +591,10 @@ assert.equal(control.dataList.items[15].disabled, true);
 assert.equal(control.dataList.items[18].text1, 'Audio');
 assert.equal(control.dataList.items[18].disabled, true);
 
-// Check row 2 (resolution_dpi): styleStep under Display section
+// Check row 2 (resolution_dpi): styleStep with hint text2 under Display section
 assert.equal(dpiRow().label1, 'Resolution DPI');
+assert.equal(dpiRow().text1, 'Bigger value bigger buttons');
+assert.equal(dpiRow().styleMod, 'hint');
 assert.equal(dpiRow().itemStyle, 'styleStep');
 assert.equal(dpiRow().value, 141);
 assert.equal(dpiRow().min, 100);
@@ -596,6 +602,14 @@ assert.equal(dpiRow().max, 240);
 assert.equal(dpiRow().increment, 1);
 assert.equal(dpiRow().disabled, false);
 assert.equal(dpiRow().image1, '');
+
+// Check Bluetooth pairing rows (rows 16 and 17) have text2 hints
+assert.equal(control.dataList.items[16].text1, 'Allow unknown wireless adapters');
+assert.equal(control.dataList.items[16].text2, "Enable when wireless dongle doesn't connect");
+assert.equal(control.dataList.items[16].itemStyle, 'style05');
+assert.equal(control.dataList.items[17].text1, 'Show wireless adapter name');
+assert.equal(control.dataList.items[17].text2, 'Enable to report unknown adapter to vendor');
+assert.equal(control.dataList.items[17].itemStyle, 'style05');
 
 // Check row 3 (touch): boolean toggle with secondary hint -> style05, value 1 (on)
 assert.equal(control.dataList.items[3].text1, 'Touchscreen in Android Auto');
@@ -613,23 +627,60 @@ assert.equal(control.dataList.items[8].itemStyle, 'styleOnOff');
 assert.equal(control.dataList.items[8].value, 1);
 assert.equal(control.dataList.items[8].checked, true);
 
-// Check row 9 (force_street_name) and row 10 (hud_fold_latin): enabled when WHUD_color is detected, disabled otherwise
-assert.equal(control.dataList.items[9].text1, 'Show street name on HUD');
-assert.equal(control.dataList.items[9].disabled, false, 'force_street_name enabled when WHUD_color detected');
-assert.equal(control.dataList.items[10].text1, 'Fix accented HUD letters');
-assert.equal(control.dataList.items[10].disabled, false, 'hud_fold_latin enabled when WHUD_color detected');
+// Check Navigation row order:
+// 7: hud, 8: hud_transport, 9: use_protocol_v1_6, 10: force_street_name, 11: roundabout_prepend_exit_number, 12: hud_fold_latin, 13: hud_maneuver_max_distance_m
+assert.equal(control.dataList.items[9].text1, 'Detailed HUD turns & lanes');
+assert.equal(control.dataList.items[9].disabled, false);
+assert.equal(control.dataList.items[10].text1, 'Show street name on HUD');
+assert.equal(control.dataList.items[10].disabled, false, 'force_street_name enabled when WHUD_color detected');
+assert.equal(control.dataList.items[10].text2, undefined);
+assert.equal(control.dataList.items[11].text1, 'Show roundabout exit number');
+assert.equal(control.dataList.items[11].disabled, false, 'roundabout_prepend_exit_number enabled when WHUD_color detected');
+assert.equal(control.dataList.items[11].text2, undefined);
+assert.equal(control.dataList.items[12].text1, 'Fix accented HUD letters');
+assert.equal(control.dataList.items[12].disabled, false, 'hud_fold_latin enabled when WHUD_color detected');
+assert.equal(control.dataList.items[12].text2, undefined);
+
+// Incompatible HUD (CHUD_mono): WHUD-only rows disabled with text2, general HUD rows remain enabled
 vehHudType = 'CHUD_mono';
 residentMessage({ type: 'aa-request', action: 'get' });
-assert.equal(control.dataList.items[9].disabled, true, 'force_street_name disabled when WHUD_color not detected');
-assert.equal(control.dataList.items[10].disabled, true, 'hud_fold_latin disabled when WHUD_color not detected');
+assert.equal(control.dataList.items[7].disabled, false, 'hud enabled on CHUD_mono');
+assert.equal(control.dataList.items[8].disabled, false, 'hud_transport enabled on CHUD_mono');
+assert.equal(control.dataList.items[9].disabled, false, 'use_protocol_v1_6 enabled on CHUD_mono');
+assert.equal(control.dataList.items[10].disabled, true, 'force_street_name disabled when WHUD_color not detected');
+assert.equal(control.dataList.items[10].text2, 'Requires windshield color HUD');
+assert.equal(control.dataList.items[11].disabled, true, 'roundabout_prepend_exit_number disabled when WHUD_color not detected');
+assert.equal(control.dataList.items[11].text2, 'Requires windshield color HUD');
+assert.equal(control.dataList.items[12].disabled, true, 'hud_fold_latin disabled when WHUD_color not detected');
+assert.equal(control.dataList.items[12].text2, 'Requires windshield color HUD');
+assert.equal(control.dataList.items[13].disabled, false, 'hud_maneuver_max_distance_m enabled on CHUD_mono');
+
+// No HUD detected (Default): hud/use_protocol_v1_6 stay enabled while true so they can be turned off; hud_transport and hud_maneuver_max_distance_m disabled
+vehHudType = 'Default';
+residentMessage({ type: 'aa-request', action: 'get' });
+assert.equal(control.dataList.items[7].disabled, false, 'hud stays enabled when true even without HUD');
+assert.equal(control.dataList.items[8].disabled, true, 'hud_transport disabled when no HUD');
+assert.equal(control.dataList.items[9].disabled, false, 'use_protocol_v1_6 stays enabled when true even without HUD');
+assert.equal(control.dataList.items[13].disabled, true, 'hud_maneuver_max_distance_m disabled when no HUD');
+
+// When hud and use_protocol_v1_6 are false and no HUD is detected, they are disabled too
+savedSettings.hud = false;
+savedSettings.use_protocol_v1_6 = false;
+residentMessage({ type: 'aa-request', action: 'get' });
+assert.equal(control.dataList.items[7].disabled, true, 'hud disabled when false and no HUD');
+assert.equal(control.dataList.items[9].disabled, true, 'use_protocol_v1_6 disabled when false and no HUD');
+savedSettings.hud = true;
+savedSettings.use_protocol_v1_6 = true;
 vehHudType = 'WHUD_color';
 residentMessage({ type: 'aa-request', action: 'get' });
-assert.equal(control.dataList.items[9].disabled, false, 'force_street_name re-enabled when WHUD_color detected');
-assert.equal(control.dataList.items[10].disabled, false, 'hud_fold_latin re-enabled when WHUD_color detected');
+assert.equal(control.dataList.items[10].disabled, false, 'force_street_name re-enabled when WHUD_color detected');
+assert.equal(control.dataList.items[11].disabled, false, 'roundabout_prepend_exit_number re-enabled when WHUD_color detected');
+assert.equal(control.dataList.items[12].disabled, false, 'hud_fold_latin re-enabled when WHUD_color detected');
 
-// Check row 13 (hud_maneuver_max_distance_m): style06 with label1="Always" and hasCaret=true
+// Check row 13 (hud_maneuver_max_distance_m): style06 with label1="Always", hasCaret=true, and no text2
 assert.equal(control.dataList.items[13].text1, 'Show HUD turns within');
 assert.equal(control.dataList.items[13].itemStyle, 'style06');
+assert.equal(control.dataList.items[13].text2, undefined);
 assert.equal(control.dataList.items[13].label1, 'Always');
 assert.equal(control.dataList.items[13].hasCaret, true);
 
@@ -871,6 +922,8 @@ assert.equal(savedSettings.hud_maneuver_max_distance_m, 1000);
 assert.equal(sb, 'Android Auto Settings', 'Accepting a distance returns to Android Auto settings');
 assert.equal(control.dataList.items.length, 23);
 assert.equal(control.dataList.items[13].label1, '1 km');
+assert.equal(control.dataList.items[13].itemStyle, 'style09');
+assert.equal(control.dataList.items[13].text2, 'Hides navigation when above distance');
 assert.equal(control.dataList.items[13].hasCaret, true);
 assert.equal(control.focus, 13, 'Returning restores focus to the distance setting');
 assert.equal(writes, 14);
@@ -905,7 +958,7 @@ assert.equal(writes, 14);
     assert.equal(dialogConfig.title, 'How to connect AA Wireless?');
     assert.equal(
         dialogConfig.text1,
-        'Pair again your phone with MZD bluetooth.\nTo use external Wi-Fi adapter install RTL8811AU driver and plug TP-Link Archer T2U to USB port.'
+        'Pair again your phone with MZD bluetooth.\nMZD built-in 2.4 GHz disables SSH gateway if installed.\nTo use external Wi-Fi adapter install RTL8811AU driver and plug TP-Link Archer T2U to USB port.'
     );
     assert.equal(dialogConfig.buttonCount, 1);
     assert.equal(dialogConfig.buttonConfig.button1.labelId, 'common.Ok');
@@ -929,25 +982,26 @@ assert.equal(writes, 14);
     assert.equal(control.dataList.items[2].disabled, false);
     assert.equal(writes, writesBeforeWireless, 'Toggling inside subpage does not save until leave');
 
-    // Open Wi-Fi adapter subpage and switch to Built-in 2.4 GHz (wlan0)
+    // Open Wi-Fi adapter subpage and switch to MZD built-in 2.4 GHz (wlan0)
     click(1);
     assert.equal(sb, 'Wi-Fi adapter');
-    assert.equal(control.dataList.items[0].text1, 'Built-in 2.4 GHz');
-    assert.equal(control.dataList.items[0].image1, 'radio');
-    assert.equal(control.dataList.items[0].checked, false);
+    assert.equal(control.dataList.items[0].text1, 'MZD built-in 2.4 GHz');
+    assert.equal(control.dataList.items[0].itemStyle, 'style04');
+    assert.equal(control.dataList.items[0].text2, 'Disables SSH gateway if installed');
+    assert.equal(control.dataList.items[0].image1, '');
     assert.equal(control.dataList.items[1].text1, 'External USB 5 GHz');
     assert.equal(control.dataList.items[1].itemStyle, 'style04');
     assert.equal(control.dataList.items[1].text2, 'TP-Link Archer T2U requires RTL8811AU driver');
-    assert.equal(control.dataList.items[1].image1, 'common/images/icons/IcnListRadio_Checked_En.png');
+    assert.equal(control.dataList.items[1].image1, 'common/images/icons/IcnListCheckmark.png');
     click(0);
     assert.equal(sb, 'Android Auto Wireless');
     assert.equal(control.dataList.items[1].label1, 'Built-in');
     assert.equal(control.dataList.items[2].label1, '6', 'Channel 36 auto-resets to 6 on wlan0');
 
-    // Re-open Wi-Fi adapter subpage to verify wlan1 shows unchecked radio icon
+    // Re-open Wi-Fi adapter subpage to verify wlan0 shows checkmark and wlan1 clears checkmark icon
     click(1);
-    assert.equal(control.dataList.items[0].checked, true);
-    assert.equal(control.dataList.items[1].image1, 'common/images/icons/IcnListRadio_Unchecked_En.png');
+    assert.equal(control.dataList.items[0].image1, 'common/images/icons/IcnListCheckmark.png');
+    assert.equal(control.dataList.items[1].image1, '');
     fw.sendEventToMmui('common', 'Global.GoBack');
     flush();
     assert.equal(sb, 'Android Auto Wireless');

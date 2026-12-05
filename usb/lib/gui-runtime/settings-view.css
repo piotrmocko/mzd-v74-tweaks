@@ -19,8 +19,31 @@
 }
 
 .mzd-custom-menu .List2Ctrl.normalItems.smallItemText .ListItem.style04 .line2,
-.mzd-custom-menu .List2Ctrl.normalItems.smallItemText .ListItem.style05 .line2 {
+.mzd-custom-menu .List2Ctrl.normalItems.smallItemText .ListItem.style05 .line2,
+.mzd-custom-menu .List2Ctrl.normalItems.smallItemText .ListItem.style09 .line2 {
     font-size: 20px;
+}
+
+.mzd-custom-menu .List2Ctrl.normalItems.smallItemText .ListItem.style09.hasCaret .line2 {
+    width: 400px;
+}
+
+.mzd-custom-menu .List2Ctrl.normalItems.smallItemText .ListItem.styleStep.hint .label1 {
+    top: 0px;
+    height: 42px;
+    line-height: 42px;
+}
+
+.mzd-custom-menu .List2Ctrl.normalItems.smallItemText .ListItem.styleStep.hint .line1 {
+    display: block !important;
+    top: 36px;
+    left: 71px;
+    width: 320px;
+    height: 28px;
+    line-height: 28px;
+    font-size: 20px;
+    color: #c8c8c8;
+    text-align: left;
 }
 
 .mzd-dialog-compact .Dialog3Ctrl_Style02_Text1 {
