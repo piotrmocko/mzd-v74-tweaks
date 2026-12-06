@@ -1,0 +1,43 @@
+--- target.data
++++ target.data
+@@ -44,6 +44,24 @@
+     // Base application functionality is provided in a common location via this call to baseApp.init().
+     // See framework.js/BaseApp.js for details.
+     baseApp.init(this, uiaId);
++
++    // MOD (fuel-ending): show the Fuel Consumption ending screen on i-stop cars too.
++    // On i-stop cars the MMUI always sends the EndingEffectiveness context;
++    // redirect it to EndingFuelConsumption (what cars without i-stop get).
++    var _modOrigHandleContext = this.handleContext;
++    this.handleContext = function(contextObj)
++    {
++        if (contextObj && contextObj.ctxtId === "EndingEffectiveness")
++        {
++            log.info("MOD fuel-ending: EndingEffectiveness -> EndingFuelConsumption");
++            contextObj.ctxtId = "EndingFuelConsumption";
++            if (contextObj.params && contextObj.params.payload && !contextObj.params.payload.fuelEconomyBarGraphUnit && this._globalUnit)
++            {
++                contextObj.params.payload.fuelEconomyBarGraphUnit = this._globalUnit;
++            }
++        }
++        _modOrigHandleContext(contextObj);
++    }.bind(this);
+ }
+ 
+ /***********************************************************/
+@@ -3515,7 +3533,14 @@
+ // Start the timer for Ending screen for 5 seconds
+ ecoenergyApp.prototype._startEndingTimer = function() 
+ {
+-    this.endingTimer = setTimeout(this._stopEndingTimer.bind(this), 5000);
++    // MOD: 5000 -> 7000, or the 5-30 s set in MZD Tweaks (window.mzdTweaks.fuel_ending_delay)
++    var delay = 7000;
++    var seconds = window.mzdTweaks ? window.mzdTweaks.fuel_ending_delay : null;
++    if (typeof seconds === "number" && Math.floor(seconds) === seconds && seconds >= 5 && seconds <= 30)
++    {
++        delay = seconds * 1000;
++    }
++    this.endingTimer = setTimeout(this._stopEndingTimer.bind(this), delay);
+ };
+ 
+ // Send event to mmui and clear the ending timeout

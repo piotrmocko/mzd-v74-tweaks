@@ -1,8 +1,16 @@
-# Written by the scripts on the USB drive
-logs/
-JCI-*.zip
-mp3_off/
-# Local build / tooling leftovers
+# Vehicle/runtime output
+/usb/exports/
+/usb/installer-logs/
+/usb/reports/
+# Private local evidence and development leftovers
+/private/
 __pycache__/
 *.pyc
 *.o
+/development/test-runs/local/
+/tests/transport/.test-cache/
+.DS_Store
+# Local builds of the CMU-like BusyBox (tools/busybox/build.sh)
+/.cache/
+# Local checkout of mzd-emu emulator
+/mzd-emu/

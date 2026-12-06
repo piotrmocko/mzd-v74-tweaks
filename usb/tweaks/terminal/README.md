@@ -1,0 +1,17 @@
+# Terminal
+
+Opens an interactive root command-line terminal directly on the Mazda screen using a USB keyboard.
+
+> **Warning**: The Terminal gives full (root) access to the car's computer. A wrong command can damage the system or leave the CMU unusable. Use it only if you know what you are doing, and only while parked.
+
+## Requirements & controls
+
+- Requires a **USB keyboard** connected to the Mazda USB hub.
+- Leave the USB drive plugged in until you exit back to the installer.
+- Press **HOME** on the multicontroller or type `exit` to return to the installer.
+- Terminal itself installs and changes nothing on the USB drive or in the car's flash memory.
+
+## Credits and license
+
+- Author: `@ScorpAL` (based on `@shunceyb`)
+- License: [CC BY-NC-SA 4.0](../../../LICENSE) (non-commercial use only).

@@ -1,0 +1,30 @@
+"""Every discovered tweak needs explicit executable contract/fixture coverage.
+
+These tests cover the shared patch-worker implementation. New implementation
+types must add their own real-entrypoint runner instead of claiming coverage.
+"""
+CASES = {
+    'remove-safety-warnings': 'safety-images',
+    'snake': 'traffic-jam',
+    'minesweeper': 'traffic-jam',
+    'tetris': 'gui-extension',
+    'drivedash': 'gui-extension',
+    'wallpaper-manager': 'gui-extension',
+    'android-auto': 'component-bundle',
+    'carplay-display': 'component-bundle',
+    'carplay-hud': 'component-bundle',
+    'carplay-wireless': 'component-bundle',
+    'cluster-language': 'component-bundle',
+    'fuel-consumption-ending': 'component-bundle',
+    'mzd-tweaks': 'component-bundle',
+    'hud-street-name': 'shared-patch',
+    'fuel-consumption-values': 'shared-patch',
+    'tplink-rtl8811au': 'component-bundle',
+    'touch-while-driving': 'touch-transaction',
+    'backup-jci': 'export-command',
+    'logs-collector': 'export-command',
+    'restore-originals': 'restore-command',
+    'terminal': 'terminal-command',
+    'ssh': 'shared-patch',
+    'widescreen': 'widescreen',
+}

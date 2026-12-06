@@ -1,0 +1,12 @@
+html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#050607;color:#eee;font-family:DriveDashMazda,Arial,sans-serif}
+#stage{position:absolute;width:800px;height:416px;overflow:hidden;transform-origin:0 0;-o-transform-origin:0 0}
+canvas{display:block;width:800px;height:416px}
+button{font:18px DriveDashMazda,Arial,sans-serif;color:#eee;background:#151719;border:1px solid #68696a;padding:7px 14px;cursor:pointer}
+#settings{position:absolute;right:3px;top:2px;width:38px;height:38px;padding:0;border:0;background:transparent url('/jci/gui/common/images/icons/IcnSbnSettings.png') center center no-repeat;background-size:28px 28px;font-size:0;color:transparent;opacity:.36}
+#settings:hover,#settings:focus{opacity:.8}
+#demo{display:none}
+#fallback-menu{display:none;position:absolute;left:0;top:0;width:800px;height:416px;background:#090a0b url('/jci/gui/common/images/background.png') center center}
+#fallback-menu h1{height:48px;margin:0;padding:14px 32px 0;font-size:25px;font-weight:normal;border-bottom:2px solid #ba1e15}
+#menu-rows{margin:8px 32px;max-height:270px;overflow-y:auto} .menu-row{height:54px;line-height:54px;padding:0 16px;border-bottom:1px solid #444;font-size:21px;cursor:pointer}
+.menu-row.selected{background:#84170e}.menu-detail{float:right;color:#ddd;font-size:18px}
+#menu-back{position:absolute;left:32px;bottom:14px}

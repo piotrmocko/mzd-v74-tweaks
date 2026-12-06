@@ -1,0 +1,603 @@
+/*
+ * MZD Tweaks Color Theme: BLUE
+ * Loaded dynamically when blue is selected.
+ */
+
+/* Main Menu Coins */
+body.mzd-theme-blue.mzd-coin-images-ready .MainMenuCtrl .mzd-coin > div[class$="Focus"] {
+    background-image: -o-radial-gradient(center, ellipse cover, #0099ff 0%, #0048b3 56%, transparent 63%) !important;
+    background-image: radial-gradient(ellipse at center, #0099ff 0%, #0048b3 56%, transparent 63%) !important;
+}
+
+/* Main Menu Glow */
+body.mzd-theme-blue.mzd-coins-glow .MainMenuCtrl [class*="Highlight"] {
+    background-image: url(../../images/highlights/Glow_blue.png) !important;
+}
+
+/* List Items (Normal & Thick) Focus and Pressed */
+body.mzd-theme-blue .List2Ctrl.normalItems .ListItem.focus,
+body.mzd-theme-blue .List2Ctrl.thickItems .ListItem.focus,
+body.mzd-theme-blue .List2Ctrl .List2CtrlRow.focus,
+body.mzd-theme-blue .List2Ctrl .List2CtrlItem.focus,
+body.mzd-theme-blue .netmgmtList2Ctrl.normalItems .ListItem.focus,
+body.mzd-theme-blue .carplayList2Ctrl.normalItems .ListItem.focus,
+body.mzd-theme-blue .xmdataList2Ctrl.normalItems .ListItem.focus,
+body.mzd-theme-blue .xmdataList2Ctrl.thickItems .ListItem.focus {
+    background-image: -o-linear-gradient(left, rgba(0, 80, 200, 0.08) 0%, rgba(0, 140, 255, 0.85) 15%, rgba(0, 80, 200, 0.75) 60%, transparent 100%) !important;
+    background-image: linear-gradient(to right, rgba(0, 80, 200, 0.08) 0%, rgba(0, 140, 255, 0.85) 15%, rgba(0, 80, 200, 0.75) 60%, transparent 100%) !important;
+    border-top: 1px solid #00aaff !important;
+    border-bottom: 1px solid #00aaff !important;
+}
+body.mzd-theme-blue .List2Ctrl.normalItems .ListItem.pressed,
+body.mzd-theme-blue .List2Ctrl.thickItems .ListItem.pressed,
+body.mzd-theme-blue .netmgmtList2Ctrl.normalItems .ListItem.hit.focus,
+body.mzd-theme-blue .carplayList2Ctrl.normalItems .ListItem.hit.focus,
+body.mzd-theme-blue .xmdataList2Ctrl.normalItems .ListItem.hit.focus,
+body.mzd-theme-blue .xmdataList2Ctrl.thickItems .ListItem.hit.focus,
+body.mzd-theme-blue .netmgmtList2Ctrl.normalItems .ListItem.pressed,
+body.mzd-theme-blue .carplayList2Ctrl.normalItems .ListItem.pressed,
+body.mzd-theme-blue .xmdataList2Ctrl.normalItems .ListItem.pressed,
+body.mzd-theme-blue .xmdataList2Ctrl.thickItems .ListItem.pressed {
+    background-image: -o-linear-gradient(left, rgba(0, 80, 200, 0.15) 0%, #0099ff 15%, rgba(0, 80, 200, 0.75) 60%, transparent 100%) !important;
+    background-image: linear-gradient(to right, rgba(0, 80, 200, 0.15) 0%, #0099ff 15%, rgba(0, 80, 200, 0.75) 60%, transparent 100%) !important;
+}
+
+/* Scrollbar Indicator (Fixed curved bezel arc indicating scrolling progress) */
+body.mzd-theme-blue .List2CtrlScrollIndicator,
+body.mzd-theme-blue .ScrollDetailCtrlScrollIndicator,
+body.mzd-theme-blue .netmgmtList2CtrlScrollIndicator,
+body.mzd-theme-blue .carplayList2CtrlScrollIndicator,
+body.mzd-theme-blue .xmdataList2CtrlScrollIndicator,
+body.mzd-theme-blue .xmdataScrollDetailCtrlScrollIndicator,
+body.mzd-theme-blue .TrafficCtrlScrollIndicator {
+    background-image: url(../../images/scrollbar/Scrollbar_blue.png) !important;
+}
+
+/* Back Button (<) & Folder Up Button */
+body.mzd-theme-blue .LeftBtnCtrlBackBtnFocused {
+    background-image: url(../../images/leftbtn/BtnLeft_Focus_blue.png) !important;
+}
+body.mzd-theme-blue .LeftBtnCtrlBackBtnDown {
+    background-image: url(../../images/leftbtn/BtnLeft_Hit_blue.png) !important;
+}
+body.mzd-theme-blue .LeftBtnCtrlMoveUpBtnFocused {
+    background-image: url(../../images/leftbtn/BtnFldrUp_Focus_blue.png) !important;
+}
+body.mzd-theme-blue .LeftBtnCtrlMoveUpBtnDown {
+    background-image: url(../../images/leftbtn/BtnFldrUp_Hit_blue.png) !important;
+}
+
+/* List Segmented Buttons (Auto / Man., Auto / Day / Night, 12h / 24h - Pure CSS Gradient) */
+body.mzd-theme-blue .List2Ctrl .ListItem .button.active,
+body.mzd-theme-blue .List2Ctrl.normalItems .ListItem.style10 .button.active,
+body.mzd-theme-blue .List2Ctrl.normalItems .ListItem.style11 .button.active,
+body.mzd-theme-blue .List2Ctrl.thickItems .ListItem.style10 .button.active,
+body.mzd-theme-blue .List2Ctrl.thickItems .ListItem.style11 .button.active,
+body.mzd-theme-blue .List2Ctrl .ListItem.draggable .button.active,
+body.mzd-theme-blue .List2Ctrl .InLineButton.selected {
+    background-image: -o-linear-gradient(top, #0099ff 0%, #0048b3 100%) !important;
+    background-image: linear-gradient(to bottom, #0099ff 0%, #0048b3 100%) !important;
+    box-shadow: 0 0 6px rgba(0, 140, 255, 0.85) !important;
+}
+
+/* Modal Dialog Buttons */
+body.mzd-theme-blue .Dialog3Ctrl_ButtonStyle01_focused,
+body.mzd-theme-blue .Dialog3Ctrl_ButtonStyle02_focused,
+body.mzd-theme-blue .Dialog3Ctrl_ButtonStyle03_focused,
+body.mzd-theme-blue .Dialog3Ctrl_ButtonStyle04_focused,
+body.mzd-theme-blue .Dialog3Ctrl_ButtonStyle01_down,
+body.mzd-theme-blue .Dialog3Ctrl_ButtonStyle02_down,
+body.mzd-theme-blue .Dialog3Ctrl_ButtonStyle03_down,
+body.mzd-theme-blue .Dialog3Ctrl_ButtonStyle04_down {
+    background-image: -o-linear-gradient(top, #0099ff 0%, #0048b3 100%) !important;
+    background-image: linear-gradient(to bottom, #0099ff 0%, #0048b3 100%) !important;
+    border: 1px solid #00aaff !important;
+    box-shadow: 0 0 8px rgba(0, 140, 255, 0.85) !important;
+}
+
+/* Stepper Secondary Focus (180px x 48px centered background image) */
+body.mzd-theme-blue .List2Ctrl .ListItem.styleStep.secondaryFocus .label2,
+body.mzd-theme-blue .List2Ctrl.normalItems .ListItem.styleStep.secondaryFocus .label2,
+body.mzd-theme-blue .List2Ctrl.thickItems .ListItem.styleStep.secondaryFocus .label2 {
+    background: url(../../images/stepper/ListItem_MaintSet_Bg_Focus_blue.png) 50% 50% no-repeat, url(/jci/gui/common/controls/List2/images/ListItem_MaintSet_Bg.png) 50% 50% no-repeat !important;
+}
+
+/* Sliders (Decision 2: Retained PNG Images) */
+body.mzd-theme-blue .List2Ctrl .ListItem .List2CtrlSliderCtrlFocusedFill,
+body.mzd-theme-blue .List2Ctrl.normalItems .ListItem.style12 .List2CtrlSliderCtrlFocusedFill,
+body.mzd-theme-blue .List2Ctrl.thickItems .ListItem.style12 .List2CtrlSliderCtrlFocusedFill,
+body.mzd-theme-blue .List2CtrlSliderCtrlFocusedFill,
+body.mzd-theme-blue .SliderCtrlFocusedFill {
+    background-image: url(../../images/slider/ListItem_Slider_Focus_blue.png) !important;
+}
+body.mzd-theme-blue .List2Ctrl .ListItem .List2CtrlSliderCtrlFocusedHandle,
+body.mzd-theme-blue .List2Ctrl.normalItems .ListItem.style12 .List2CtrlSliderCtrlFocusedHandle,
+body.mzd-theme-blue .List2Ctrl.thickItems .ListItem.style12 .List2CtrlSliderCtrlFocusedHandle,
+body.mzd-theme-blue .List2CtrlSliderCtrlFocusedHandle,
+body.mzd-theme-blue .SliderCtrlFocusedHandle {
+    background-image: url(../../images/slider/ListItem_Slider_KnobFocus.png), -o-radial-gradient(center, ellipse cover, rgba(0, 140, 255, 0.90) 0%, rgba(0, 140, 255, 0.50) 42%, transparent 72%) !important;
+    background-image: url(../../images/slider/ListItem_Slider_KnobFocus.png), radial-gradient(ellipse at center, rgba(0, 140, 255, 0.90) 0%, rgba(0, 140, 255, 0.50) 42%, transparent 72%) !important;
+}
+
+/* Notifications (SBN banner & Wink) */
+body.mzd-theme-blue .SbnCtrl,
+body.mzd-theme-blue .WinkCtrlBox {
+    border: 1px solid #0099ff !important;
+    box-shadow: 0 0 10px rgba(0, 140, 255, 0.85) !important;
+}
+
+/* Bottom Tabs (UMP) */
+body.mzd-theme-blue [class*="Ump3Ctrl"][class*="Button_focused"] {
+    background-image: -o-linear-gradient(top, #0099ff 0%, #0048b3 100%) !important;
+    background-image: linear-gradient(to bottom, #0099ff 0%, #0048b3 100%) !important;
+}
+body.mzd-theme-blue [class*="Ump3Ctrl"][class*="Button_down"] {
+    background-image: -o-linear-gradient(top, #0077cc 0%, #003380 100%) !important;
+    background-image: linear-gradient(to bottom, #0077cc 0%, #003380 100%) !important;
+}
+
+body.mzd-theme-blue .UmpScrubberFocusedFillStyle06,
+body.mzd-theme-blue .UMP_Scrubber_Fill_Focus {
+    background-color: #0099ff !important;
+}
+body.mzd-theme-blue .UmpScrubberFocusedHandleStyle06 {
+    box-shadow: 0 0 10px rgba(0, 140, 255, 0.85) !important;
+}
+
+/* Tooltip (UMP Balloon & Point) */
+body.mzd-theme-blue .Ump3CtrlTooltipBalloon {
+    background-image: url(../../images/ump/UmpPopupLt_blue.png), url(../../images/ump/UMPPopupRt_blue.png), url(../../images/ump/UMPPopupMd_blue.png) !important;
+}
+body.mzd-theme-blue .Ump3CtrlTooltipPoint {
+    background-image: url(../../images/ump/UMP_Popup_Point_blue.png) !important;
+}
+
+/* EcoEnergy & Screen Settings Switch View Arrow Button */
+body.mzd-theme-blue .FuelConsumptionCtrlSwitchView,
+body.mzd-theme-blue .EcoStatusCtrl_SwitchView,
+body.mzd-theme-blue .EcoFlowCtrlShowUmp,
+body.mzd-theme-blue .EcoEffectCtrl .switchElementBtn,
+body.mzd-theme-blue .ScreenSettings2CtrlSwitchView {
+    background-image: url(../../images/adjustbtn/AdjustBtn3_icon.png), -o-radial-gradient(center, ellipse cover, rgba(0, 140, 255, 0.88) 0%, rgba(0, 140, 255, 0.48) 54%, transparent 82%) !important;
+    background-image: url(../../images/adjustbtn/AdjustBtn3_icon.png), radial-gradient(ellipse at center, rgba(0, 140, 255, 0.88) 0%, rgba(0, 140, 255, 0.48) 54%, transparent 82%) !important;
+    border: 1px solid #00aaff !important;
+    box-shadow: inset 0 0 14px rgba(0, 140, 255, 0.90), 0 0 10px rgba(0, 140, 255, 0.85) !important;
+}
+body.mzd-theme-blue .FuelConsumptionCtrlSwitchViewDown,
+body.mzd-theme-blue .EcoStatusCtrl_SwitchView_Hit,
+body.mzd-theme-blue .EcoFlowCtrlShowUmpHit,
+body.mzd-theme-blue .EcoEffectCtrl .switchElementBtnHit,
+body.mzd-theme-blue .ScreenSettings2CtrlSwitchViewDown {
+    background-image: url(../../images/adjustbtn/AdjustBtn3_icon.png), -o-radial-gradient(center, ellipse cover, rgba(0, 140, 255, 0.98) 0%, rgba(0, 140, 255, 0.60) 58%, transparent 85%) !important;
+    background-image: url(../../images/adjustbtn/AdjustBtn3_icon.png), radial-gradient(ellipse at center, rgba(0, 140, 255, 0.98) 0%, rgba(0, 140, 255, 0.60) 58%, transparent 85%) !important;
+    border: 1px solid #00aaff !important;
+    box-shadow: inset 0 0 18px rgba(0, 140, 255, 0.95), 0 0 12px rgba(0, 140, 255, 0.95) !important;
+}
+
+/* Status Bar (CarPlay, Android Auto & RemoteUI) */
+body.mzd-theme-blue .StatusBarCtrlRemoteUIBtn_focused,
+body.mzd-theme-blue .StatusBarCtrlRemoteUIBtn_AA_focused,
+body.mzd-theme-blue .StatusBarCtrlRemoteUIBtn_CP_focused {
+    background-image: -o-radial-gradient(center, ellipse cover, rgba(0, 140, 255, 0.75) 0%, rgba(0, 140, 255, 0.3) 50%, transparent 72%) !important;
+    background-image: radial-gradient(ellipse at center, rgba(0, 140, 255, 0.75) 0%, rgba(0, 140, 255, 0.3) 50%, transparent 72%) !important;
+}
+body.mzd-theme-blue .StatusBarCtrlRemoteUIBtn_down,
+body.mzd-theme-blue .StatusBarCtrlRemoteUIBtn_AA_down,
+body.mzd-theme-blue .StatusBarCtrlRemoteUIBtn_CP_down {
+    background-image: -o-radial-gradient(center, ellipse cover, rgba(0, 140, 255, 0.95) 0%, rgba(0, 140, 255, 0.45) 55%, transparent 76%) !important;
+    background-image: radial-gradient(ellipse at center, rgba(0, 140, 255, 0.95) 0%, rgba(0, 140, 255, 0.45) 55%, transparent 76%) !important;
+}
+
+/* DialPad2 (Phone Dialer) Focus & Press */
+body.mzd-theme-blue .DialPad2Ctrl .btn.focused {
+    background-image: -o-linear-gradient(top, #0099ff 0%, #0048b3 100%) !important;
+    background-image: linear-gradient(to bottom, #0099ff 0%, #0048b3 100%) !important;
+    border: 1px solid #00aaff !important;
+    box-shadow: 0 0 8px rgba(0, 140, 255, 0.85) !important;
+}
+body.mzd-theme-blue .DialPad2Ctrl .btn.active {
+    background-image: -o-linear-gradient(top, #0077cc 0%, #003380 100%) !important;
+    background-image: linear-gradient(to bottom, #0077cc 0%, #003380 100%) !important;
+}
+body.mzd-theme-blue .DialPad2Ctrl.DialpadStyle02 .callBtn.focused {
+    background-image: url(/jci/gui/common/controls/DialPad2/images/DialPad_CallIcon.png), -o-linear-gradient(top, #0099ff 0%, #0048b3 100%) !important;
+    background-image: url(/jci/gui/common/controls/DialPad2/images/DialPad_CallIcon.png), linear-gradient(to bottom, #0099ff 0%, #0048b3 100%) !important;
+    box-shadow: 0 0 10px rgba(0, 140, 255, 0.85) !important;
+}
+body.mzd-theme-blue .DialPad2Ctrl.DialpadStyle02 .callBtn.active {
+    background-image: url(/jci/gui/common/controls/DialPad2/images/DialPad_CallIcon.png), -o-linear-gradient(top, #0077cc 0%, #003380 100%) !important;
+    background-image: url(/jci/gui/common/controls/DialPad2/images/DialPad_CallIcon.png), linear-gradient(to bottom, #0077cc 0%, #003380 100%) !important;
+}
+
+/* Keyboard Keys, Spacebar & Controls Focus */
+body.mzd-theme-blue .KeyboardCtrl .btn.focused,
+body.mzd-theme-blue .KeyboardCtrl .btnExtended.focused,
+body.mzd-theme-blue .KeyboardCtrl .KeyboardCtrlDeleteBtn_Fs,
+body.mzd-theme-blue .KeyboardCtrl .suggestionSpan.focused {
+    background-image: -o-linear-gradient(top, #0099ff 0%, #0048b3 100%) !important;
+    background-image: linear-gradient(to bottom, #0099ff 0%, #0048b3 100%) !important;
+    border: 1px solid #00aaff !important;
+    box-shadow: 0 0 6px rgba(0, 140, 255, 0.85) !important;
+}
+
+/* Keyboard Keys, Spacebar & Controls Pressed (Active) */
+body.mzd-theme-blue .KeyboardCtrl .btn.activeState,
+body.mzd-theme-blue .KeyboardCtrl .btnExtended.activeState,
+body.mzd-theme-blue .KeyboardCtrl .KeyboardCtrlDeleteBtn_Dwn,
+body.mzd-theme-blue .KeyboardCtrl .KeyboardCtrlDeleteBtn_Hd,
+body.mzd-theme-blue .KeyboardCtrl .suggestionSpan.activeState {
+    background-image: -o-linear-gradient(top, #0077cc 0%, #003380 100%) !important;
+    background-image: linear-gradient(to bottom, #0077cc 0%, #003380 100%) !important;
+    border: 1px solid #00aaff !important;
+}
+
+/* Keyboard Control Buttons with Icons (Focus) */
+body.mzd-theme-blue .KeyboardCtrl #btnShift.focused {
+    background-image: url(/jci/gui/common/controls/Keyboard/images/IcnKbdShift_Off.png), -o-linear-gradient(top, #0099ff 0%, #0048b3 100%) !important;
+    background-image: url(/jci/gui/common/controls/Keyboard/images/IcnKbdShift_Off.png), linear-gradient(to bottom, #0099ff 0%, #0048b3 100%) !important;
+}
+body.mzd-theme-blue .KeyboardCtrl #btnShift.capsLock.focused {
+    background-image: url(/jci/gui/common/controls/Keyboard/images/IcnKbdShift_On.png), -o-linear-gradient(top, #0099ff 0%, #0048b3 100%) !important;
+    background-image: url(/jci/gui/common/controls/Keyboard/images/IcnKbdShift_On.png), linear-gradient(to bottom, #0099ff 0%, #0048b3 100%) !important;
+}
+body.mzd-theme-blue .KeyboardCtrl #btnCancel.focused {
+    background-image: url(/jci/gui/common/controls/Keyboard/images/Icn_Cancel_En.png), -o-linear-gradient(top, #0099ff 0%, #0048b3 100%) !important;
+    background-image: url(/jci/gui/common/controls/Keyboard/images/Icn_Cancel_En.png), linear-gradient(to bottom, #0099ff 0%, #0048b3 100%) !important;
+}
+body.mzd-theme-blue .KeyboardCtrl #btnOK.focused {
+    background-image: url(/jci/gui/common/controls/Keyboard/images/Icn_Send.png), -o-linear-gradient(top, #0099ff 0%, #0048b3 100%) !important;
+    background-image: url(/jci/gui/common/controls/Keyboard/images/Icn_Send.png), linear-gradient(to bottom, #0099ff 0%, #0048b3 100%) !important;
+}
+body.mzd-theme-blue .KeyboardCtrl #btnGlobe.focused {
+    background-image: url(/jci/gui/common/controls/Keyboard/images/Icn_Globe.png), -o-linear-gradient(top, #0099ff 0%, #0048b3 100%) !important;
+    background-image: url(/jci/gui/common/controls/Keyboard/images/Icn_Globe.png), linear-gradient(to bottom, #0099ff 0%, #0048b3 100%) !important;
+}
+body.mzd-theme-blue .KeyboardCtrl #btnMod.focused {
+    background-image: url(/jci/gui/common/controls/Keyboard/images/Icn_Small_En.png), -o-linear-gradient(top, #0099ff 0%, #0048b3 100%) !important;
+    background-image: url(/jci/gui/common/controls/Keyboard/images/Icn_Small_En.png), linear-gradient(to bottom, #0099ff 0%, #0048b3 100%) !important;
+}
+
+/* Keyboard Control Buttons with Icons (Active / Pressed) */
+body.mzd-theme-blue .KeyboardCtrl #btnShift.activeState {
+    background-image: url(/jci/gui/common/controls/Keyboard/images/IcnKbdShift_Off.png), -o-linear-gradient(top, #0077cc 0%, #003380 100%) !important;
+    background-image: url(/jci/gui/common/controls/Keyboard/images/IcnKbdShift_Off.png), linear-gradient(to bottom, #0077cc 0%, #003380 100%) !important;
+}
+body.mzd-theme-blue .KeyboardCtrl #btnShift.capsLock.activeState {
+    background-image: url(/jci/gui/common/controls/Keyboard/images/IcnKbdShift_On.png), -o-linear-gradient(top, #0077cc 0%, #003380 100%) !important;
+    background-image: url(/jci/gui/common/controls/Keyboard/images/IcnKbdShift_On.png), linear-gradient(to bottom, #0077cc 0%, #003380 100%) !important;
+}
+body.mzd-theme-blue .KeyboardCtrl #btnCancel.activeState {
+    background-image: url(/jci/gui/common/controls/Keyboard/images/Icn_Cancel_En.png), -o-linear-gradient(top, #0077cc 0%, #003380 100%) !important;
+    background-image: url(/jci/gui/common/controls/Keyboard/images/Icn_Cancel_En.png), linear-gradient(to bottom, #0077cc 0%, #003380 100%) !important;
+}
+body.mzd-theme-blue .KeyboardCtrl #btnOK.activeState {
+    background-image: url(/jci/gui/common/controls/Keyboard/images/Icn_Send.png), -o-linear-gradient(top, #0077cc 0%, #003380 100%) !important;
+    background-image: url(/jci/gui/common/controls/Keyboard/images/Icn_Send.png), linear-gradient(to bottom, #0077cc 0%, #003380 100%) !important;
+}
+body.mzd-theme-blue .KeyboardCtrl #btnGlobe.activeState {
+    background-image: url(/jci/gui/common/controls/Keyboard/images/Icn_Globe.png), -o-linear-gradient(top, #0077cc 0%, #003380 100%) !important;
+    background-image: url(/jci/gui/common/controls/Keyboard/images/Icn_Globe.png), linear-gradient(to bottom, #0077cc 0%, #003380 100%) !important;
+}
+body.mzd-theme-blue .KeyboardCtrl #btnMod.activeState {
+    background-image: url(/jci/gui/common/controls/Keyboard/images/Icn_Small_En.png), -o-linear-gradient(top, #0077cc 0%, #003380 100%) !important;
+    background-image: url(/jci/gui/common/controls/Keyboard/images/Icn_Small_En.png), linear-gradient(to bottom, #0077cc 0%, #003380 100%) !important;
+}
+
+/* Keyboard Input Field (Focused & Active) & Caret */
+body.mzd-theme-blue .KeyboardCtrl .inputBoxTouchActiveArea.focused,
+body.mzd-theme-blue .KeyboardCtrl .inputBoxTouchActiveArea.activeState {
+    border: 1px solid #00aaff !important;
+    box-shadow: 0 0 6px rgba(0, 140, 255, 0.85) !important;
+}
+body.mzd-theme-blue .KeyboardCtrl .inputDiv .caret.focused,
+body.mzd-theme-blue .KeyboardCtrl .inputDiv .caret.activeState {
+    background-image: none !important;
+    background-color: #00aaff !important;
+}
+
+/* Contacts Letter Index */
+body.mzd-theme-blue .List2CtrlLetterIndex .letter.active {
+    color: #00aaff !important;
+    text-shadow: 0 0 8px rgba(0, 140, 255, 0.85) !important;
+}
+body.mzd-theme-blue .List2CtrlLetterIndex .letter.focus {
+    background: -o-linear-gradient(left, transparent 0%, rgba(0, 140, 255, 0.35) 50%, transparent 100%), url(/jci/gui/common/controls/List2/images/IndexedList_Divider.png) 50% 100% no-repeat !important;
+    background: linear-gradient(to right, transparent 0%, rgba(0, 140, 255, 0.35) 50%, transparent 100%), url(/jci/gui/common/controls/List2/images/IndexedList_Divider.png) 50% 100% no-repeat !important;
+}
+body.mzd-theme-blue .List2CtrlLetterIndex .letter.hit {
+    background: -o-linear-gradient(left, transparent 0%, rgba(0, 140, 255, 0.6) 50%, transparent 100%), url(/jci/gui/common/controls/List2/images/IndexedList_Divider.png) 50% 100% no-repeat !important;
+    background: linear-gradient(to right, transparent 0%, rgba(0, 140, 255, 0.6) 50%, transparent 100%), url(/jci/gui/common/controls/List2/images/IndexedList_Divider.png) 50% 100% no-repeat !important;
+}
+
+/* Messaging2 & ScrollDetail Background Focus */
+body.mzd-theme-blue .Messaging2CtrlBackground.focus {
+    background-image: -o-linear-gradient(left, rgba(0, 140, 255, 0.5) 0%, transparent 3%, transparent 97%, rgba(0, 140, 255, 0.5) 100%), url(/jci/gui/common/controls/Messaging2/images/MessageBG.png) !important;
+    background-image: linear-gradient(to right, rgba(0, 140, 255, 0.5) 0%, transparent 3%, transparent 97%, rgba(0, 140, 255, 0.5) 100%), url(/jci/gui/common/controls/Messaging2/images/MessageBG.png) !important;
+    box-shadow: inset 2px 0 6px rgba(0, 140, 255, 0.7), inset -2px 0 6px rgba(0, 140, 255, 0.7) !important;
+}
+body.mzd-theme-blue .ScrollDetailCtrlBackground.focus {
+    background-image: -o-linear-gradient(left, rgba(0, 140, 255, 0.5) 0%, transparent 3%, transparent 97%, rgba(0, 140, 255, 0.5) 100%), url(/jci/gui/common/controls/ScrollDetail/images/ScrollDetailBackground.png) !important;
+    background-image: linear-gradient(to right, rgba(0, 140, 255, 0.5) 0%, transparent 3%, transparent 97%, rgba(0, 140, 255, 0.5) 100%), url(/jci/gui/common/controls/ScrollDetail/images/ScrollDetailBackground.png) !important;
+    box-shadow: inset 2px 0 6px rgba(0, 140, 255, 0.7), inset -2px 0 6px rgba(0, 140, 255, 0.7) !important;
+}
+
+/* Messaging2 Straight Scrollbar */
+body.mzd-theme-blue .Messaging2CtrlScrollIndicator {
+    background-color: rgba(0, 140, 255, 0.45) !important;
+}
+body.mzd-theme-blue .Messaging2CtrlScrollIndicator.focus {
+    background-color: #0099ff !important;
+    box-shadow: 0 0 6px rgba(0, 140, 255, 0.85) !important;
+}
+
+/* List2 Radio Buttons */
+body.mzd-theme-blue .List2Ctrl .ListItem.style03.checked.radio .image1,
+body.mzd-theme-blue .List2Ctrl .ListItem.style03a.checked.radio .image1 {
+    background-image: -o-radial-gradient(center, ellipse cover, #0099ff 0%, #0048b3 28%, transparent 33%), url(/jci/gui/common/images/icons/IcnListRadio_Unchecked_En.png) !important;
+    background-image: radial-gradient(ellipse at center, #0099ff 0%, #0048b3 28%, transparent 33%), url(/jci/gui/common/images/icons/IcnListRadio_Unchecked_En.png) !important;
+}
+body.mzd-theme-blue .List2Ctrl .ListItem.style03.disabled.checked.radio .image1,
+body.mzd-theme-blue .List2Ctrl .ListItem.style03a.disabled.checked.radio .image1 {
+    background-image: -o-radial-gradient(center, ellipse cover, rgba(0, 140, 255, 0.45) 0%, rgba(0, 140, 255, 0.25) 28%, transparent 33%), url(/jci/gui/common/images/icons/IcnListRadio_Unchecked_Ds.png) !important;
+    background-image: radial-gradient(ellipse at center, rgba(0, 140, 255, 0.45) 0%, rgba(0, 140, 255, 0.25) 28%, transparent 33%), url(/jci/gui/common/images/icons/IcnListRadio_Unchecked_Ds.png) !important;
+}
+
+/* TabsCtrl Press States */
+body.mzd-theme-blue .TabsCtrlStyle02Hit {
+    background-image: -o-linear-gradient(top, rgba(0, 140, 255, 0.6) 0%, rgba(0, 140, 255, 0.2) 100%), url(/jci/gui/common/controls/Tabs/images/Tab_Style02.png) !important;
+    background-image: linear-gradient(to bottom, rgba(0, 140, 255, 0.6) 0%, rgba(0, 140, 255, 0.2) 100%), url(/jci/gui/common/controls/Tabs/images/Tab_Style02.png) !important;
+}
+body.mzd-theme-blue .TabsCtrlStyle03Hit {
+    background-image: -o-linear-gradient(top, rgba(0, 140, 255, 0.6) 0%, rgba(0, 140, 255, 0.2) 100%), url(/jci/gui/common/controls/Tabs/images/Tab_Style03.png) !important;
+    background-image: linear-gradient(to bottom, rgba(0, 140, 255, 0.6) 0%, rgba(0, 140, 255, 0.2) 100%), url(/jci/gui/common/controls/Tabs/images/Tab_Style03.png) !important;
+}
+body.mzd-theme-blue .TabsCtrlStyle04Hit {
+    background-image: -o-linear-gradient(top, rgba(0, 140, 255, 0.6) 0%, rgba(0, 140, 255, 0.2) 100%), url(/jci/gui/common/controls/Tabs/images/Tab_Style04.png) !important;
+    background-image: linear-gradient(to bottom, rgba(0, 140, 255, 0.6) 0%, rgba(0, 140, 255, 0.2) 100%), url(/jci/gui/common/controls/Tabs/images/Tab_Style04.png) !important;
+}
+body.mzd-theme-blue .TabsCtrlStyle4PrevNextBtnHit {
+    background-image: -o-linear-gradient(top, rgba(0, 140, 255, 0.6) 0%, rgba(0, 140, 255, 0.2) 100%), url(/jci/gui/common/controls/Tabs/images/Tab_StyleArrow.png) !important;
+    background-image: linear-gradient(to bottom, rgba(0, 140, 255, 0.6) 0%, rgba(0, 140, 255, 0.2) 100%), url(/jci/gui/common/controls/Tabs/images/Tab_StyleArrow.png) !important;
+}
+
+/* ScreenSettings2Ctrl Focus & Press (Gear, PSM Open/Close, 360 View Switch) */
+body.mzd-theme-blue .ScreenSettings2CtrlAdjustBtn_Focused,
+body.mzd-theme-blue .ScreenSettings2Ctrl_Bottom_AdjustBtn_Focused {
+    background-image: url(../../images/screensettings/SettingsBtn1_icon.png), -o-radial-gradient(center, ellipse cover, rgba(0, 140, 255, 0.88) 0%, rgba(0, 140, 255, 0.48) 54%, transparent 82%) !important;
+    background-image: url(../../images/screensettings/SettingsBtn1_icon.png), radial-gradient(ellipse at center, rgba(0, 140, 255, 0.88) 0%, rgba(0, 140, 255, 0.48) 54%, transparent 82%) !important;
+    border: 1px solid #00aaff !important;
+    box-shadow: inset 0 0 14px rgba(0, 140, 255, 0.90), 0 0 10px rgba(0, 140, 255, 0.85) !important;
+}
+body.mzd-theme-blue .ScreenSettings2CtrlAdjustBtn_Down,
+body.mzd-theme-blue .ScreenSettings2Ctrl_Bottom_AdjustBtn_Down {
+    background-image: url(../../images/screensettings/SettingsBtn1_icon.png), -o-radial-gradient(center, ellipse cover, rgba(0, 140, 255, 0.98) 0%, rgba(0, 140, 255, 0.60) 54%, transparent 85%) !important;
+    background-image: url(../../images/screensettings/SettingsBtn1_icon.png), radial-gradient(ellipse at center, rgba(0, 140, 255, 0.98) 0%, rgba(0, 140, 255, 0.60) 54%, transparent 85%) !important;
+    border: 1px solid #00aaff !important;
+    box-shadow: inset 0 0 18px rgba(0, 140, 255, 0.95), 0 0 12px rgba(0, 140, 255, 0.95) !important;
+}
+body.mzd-theme-blue .ScreenSettings2Ctrl_Bottom_RHD_AdjustBtn_Focused,
+body.mzd-theme-blue .ScreenSettings2Ctrl_Bottom_LHD_AdjustBtn_Focused {
+    background-image: url(../../images/screensettings/VideoSettingsBtn1_icon.png), -o-radial-gradient(center, ellipse cover, rgba(0, 140, 255, 0.88) 0%, rgba(0, 140, 255, 0.48) 54%, transparent 82%) !important;
+    background-image: url(../../images/screensettings/VideoSettingsBtn1_icon.png), radial-gradient(ellipse at center, rgba(0, 140, 255, 0.88) 0%, rgba(0, 140, 255, 0.48) 54%, transparent 82%) !important;
+    border: 1px solid #00aaff !important;
+    box-shadow: inset 0 0 14px rgba(0, 140, 255, 0.90), 0 0 10px rgba(0, 140, 255, 0.85) !important;
+}
+body.mzd-theme-blue .ScreenSettings2Ctrl_Bottom_RHD_AdjustBtn_Down,
+body.mzd-theme-blue .ScreenSettings2Ctrl_Bottom_LHD_AdjustBtn_Down {
+    background-image: url(../../images/screensettings/VideoSettingsBtn1_icon.png), -o-radial-gradient(center, ellipse cover, rgba(0, 140, 255, 0.98) 0%, rgba(0, 140, 255, 0.60) 54%, transparent 85%) !important;
+    background-image: url(../../images/screensettings/VideoSettingsBtn1_icon.png), radial-gradient(ellipse at center, rgba(0, 140, 255, 0.98) 0%, rgba(0, 140, 255, 0.60) 54%, transparent 85%) !important;
+    border: 1px solid #00aaff !important;
+    box-shadow: inset 0 0 18px rgba(0, 140, 255, 0.95), 0 0 12px rgba(0, 140, 255, 0.95) !important;
+}
+body.mzd-theme-blue .ScreenSettings2CtrlRHDCVCBtn_Focused,
+body.mzd-theme-blue .ScreenSettings2CtrlLHDCVCBtn_Focused {
+    background-image: url(../../images/screensettings/CVCBtn1_icon.png), -o-radial-gradient(center, ellipse cover, rgba(0, 140, 255, 0.88) 0%, rgba(0, 140, 255, 0.48) 54%, transparent 82%) !important;
+    background-image: url(../../images/screensettings/CVCBtn1_icon.png), radial-gradient(ellipse at center, rgba(0, 140, 255, 0.88) 0%, rgba(0, 140, 255, 0.48) 54%, transparent 82%) !important;
+    border: 1px solid #00aaff !important;
+    box-shadow: inset 0 0 14px rgba(0, 140, 255, 0.90), 0 0 10px rgba(0, 140, 255, 0.85) !important;
+}
+body.mzd-theme-blue .ScreenSettings2CtrlRHDCVCBtn_Down,
+body.mzd-theme-blue .ScreenSettings2CtrlLHDCVCBtn_Down {
+    background-image: url(../../images/screensettings/CVCBtn1_icon.png), -o-radial-gradient(center, ellipse cover, rgba(0, 140, 255, 0.98) 0%, rgba(0, 140, 255, 0.60) 54%, transparent 85%) !important;
+    background-image: url(../../images/screensettings/CVCBtn1_icon.png), radial-gradient(ellipse at center, rgba(0, 140, 255, 0.98) 0%, rgba(0, 140, 255, 0.60) 54%, transparent 85%) !important;
+    border: 1px solid #00aaff !important;
+    box-shadow: inset 0 0 18px rgba(0, 140, 255, 0.95), 0 0 12px rgba(0, 140, 255, 0.95) !important;
+}
+body.mzd-theme-blue .ScreenSettings2CtrlSecondaryOpenBtn_Focused {
+    background-image: url(../../images/screensettings/PSMOpen_icon.png), -o-radial-gradient(center, ellipse cover, rgba(0, 140, 255, 0.88) 0%, rgba(0, 140, 255, 0.48) 54%, transparent 82%) !important;
+    background-image: url(../../images/screensettings/PSMOpen_icon.png), radial-gradient(ellipse at center, rgba(0, 140, 255, 0.88) 0%, rgba(0, 140, 255, 0.48) 54%, transparent 82%) !important;
+    border: 1px solid #00aaff !important;
+    box-shadow: inset 0 0 14px rgba(0, 140, 255, 0.90), 0 0 10px rgba(0, 140, 255, 0.85) !important;
+}
+body.mzd-theme-blue .ScreenSettings2CtrlSecondaryOpenBtn_Down {
+    background-image: url(../../images/screensettings/PSMOpen_icon.png), -o-radial-gradient(center, ellipse cover, rgba(0, 140, 255, 0.98) 0%, rgba(0, 140, 255, 0.60) 54%, transparent 85%) !important;
+    background-image: url(../../images/screensettings/PSMOpen_icon.png), radial-gradient(ellipse at center, rgba(0, 140, 255, 0.98) 0%, rgba(0, 140, 255, 0.60) 54%, transparent 85%) !important;
+    border: 1px solid #00aaff !important;
+    box-shadow: inset 0 0 18px rgba(0, 140, 255, 0.95), 0 0 12px rgba(0, 140, 255, 0.95) !important;
+}
+body.mzd-theme-blue .ScreenSettings2CtrlSecondaryCloseBtn_Focused {
+    background-image: url(../../images/screensettings/PSMClose_icon.png), -o-radial-gradient(center, ellipse cover, rgba(0, 140, 255, 0.88) 0%, rgba(0, 140, 255, 0.48) 54%, transparent 82%) !important;
+    background-image: url(../../images/screensettings/PSMClose_icon.png), radial-gradient(ellipse at center, rgba(0, 140, 255, 0.88) 0%, rgba(0, 140, 255, 0.48) 54%, transparent 82%) !important;
+    border: 1px solid #00aaff !important;
+    box-shadow: inset 0 0 14px rgba(0, 140, 255, 0.90), 0 0 10px rgba(0, 140, 255, 0.85) !important;
+}
+body.mzd-theme-blue .ScreenSettings2CtrlSecondaryCloseBtn_Down {
+    background-image: url(../../images/screensettings/PSMClose_icon.png), -o-radial-gradient(center, ellipse cover, rgba(0, 140, 255, 0.98) 0%, rgba(0, 140, 255, 0.60) 54%, transparent 85%) !important;
+    background-image: url(../../images/screensettings/PSMClose_icon.png), radial-gradient(ellipse at center, rgba(0, 140, 255, 0.98) 0%, rgba(0, 140, 255, 0.60) 54%, transparent 85%) !important;
+    border: 1px solid #00aaff !important;
+    box-shadow: inset 0 0 18px rgba(0, 140, 255, 0.95), 0 0 12px rgba(0, 140, 255, 0.95) !important;
+}
+
+/* Active UMP Icons (White Icon + Theme Colored Glow) */
+body.mzd-theme-blue .Ump3CtrlButtonIcon[style*="IcnUmpBookmark_Sel_Ds.png"] {
+    background-image: url(../../images/ump-icons/IcnUmpBookmark_Sel_Ds.png), -o-radial-gradient(center, ellipse cover, rgba(0, 140, 255, 0.85) 0%, rgba(0, 140, 255, 0.42) 48%, transparent 74%) !important;
+    background-image: url(../../images/ump-icons/IcnUmpBookmark_Sel_Ds.png), radial-gradient(ellipse at center, rgba(0, 140, 255, 0.85) 0%, rgba(0, 140, 255, 0.42) 48%, transparent 74%) !important;
+}
+body.mzd-theme-blue .Ump3CtrlButtonIcon[style*="IcnUmpBookmark_Sel_En.png"] {
+    background-image: url(../../images/ump-icons/IcnUmpBookmark_Sel_En.png), -o-radial-gradient(center, ellipse cover, rgba(0, 140, 255, 0.85) 0%, rgba(0, 140, 255, 0.42) 48%, transparent 74%) !important;
+    background-image: url(../../images/ump-icons/IcnUmpBookmark_Sel_En.png), radial-gradient(ellipse at center, rgba(0, 140, 255, 0.85) 0%, rgba(0, 140, 255, 0.42) 48%, transparent 74%) !important;
+}
+body.mzd-theme-blue .Ump3CtrlButtonIcon[style*="IcnUmpCamAngle_Sel_Ds.png"] {
+    background-image: url(../../images/ump-icons/IcnUmpCamAngle_Sel_Ds.png), -o-radial-gradient(center, ellipse cover, rgba(0, 140, 255, 0.85) 0%, rgba(0, 140, 255, 0.42) 48%, transparent 74%) !important;
+    background-image: url(../../images/ump-icons/IcnUmpCamAngle_Sel_Ds.png), radial-gradient(ellipse at center, rgba(0, 140, 255, 0.85) 0%, rgba(0, 140, 255, 0.42) 48%, transparent 74%) !important;
+}
+body.mzd-theme-blue .Ump3CtrlButtonIcon[style*="IcnUmpCamAngle_Sel_En.png"] {
+    background-image: url(../../images/ump-icons/IcnUmpCamAngle_Sel_En.png), -o-radial-gradient(center, ellipse cover, rgba(0, 140, 255, 0.85) 0%, rgba(0, 140, 255, 0.42) 48%, transparent 74%) !important;
+    background-image: url(../../images/ump-icons/IcnUmpCamAngle_Sel_En.png), radial-gradient(ellipse at center, rgba(0, 140, 255, 0.85) 0%, rgba(0, 140, 255, 0.42) 48%, transparent 74%) !important;
+}
+body.mzd-theme-blue .Ump3CtrlButtonIcon[style*="IcnUmpFavorite_Favorite.png"] {
+    background-image: url(../../images/ump-icons/IcnUmpFavorite_Favorite.png), -o-radial-gradient(center, ellipse cover, rgba(0, 140, 255, 0.85) 0%, rgba(0, 140, 255, 0.42) 48%, transparent 74%) !important;
+    background-image: url(../../images/ump-icons/IcnUmpFavorite_Favorite.png), radial-gradient(ellipse at center, rgba(0, 140, 255, 0.85) 0%, rgba(0, 140, 255, 0.42) 48%, transparent 74%) !important;
+}
+body.mzd-theme-blue .Ump3CtrlButtonIcon[style*="IcnUmpFavorite_Favorite_Ds.png"] {
+    background-image: url(../../images/ump-icons/IcnUmpFavorite_Favorite_Ds.png), -o-radial-gradient(center, ellipse cover, rgba(0, 140, 255, 0.85) 0%, rgba(0, 140, 255, 0.42) 48%, transparent 74%) !important;
+    background-image: url(../../images/ump-icons/IcnUmpFavorite_Favorite_Ds.png), radial-gradient(ellipse at center, rgba(0, 140, 255, 0.85) 0%, rgba(0, 140, 255, 0.42) 48%, transparent 74%) !important;
+}
+body.mzd-theme-blue .Ump3CtrlButtonIcon[style*="IcnUmpFavorite_Favorite_En.png"] {
+    background-image: url(../../images/ump-icons/IcnUmpFavorite_Favorite_En.png), -o-radial-gradient(center, ellipse cover, rgba(0, 140, 255, 0.85) 0%, rgba(0, 140, 255, 0.42) 48%, transparent 74%) !important;
+    background-image: url(../../images/ump-icons/IcnUmpFavorite_Favorite_En.png), radial-gradient(ellipse at center, rgba(0, 140, 255, 0.85) 0%, rgba(0, 140, 255, 0.42) 48%, transparent 74%) !important;
+}
+body.mzd-theme-blue .Ump3CtrlButtonIcon[style*="IcnUmpHD_Sel_Ds.png"] {
+    background-image: url(../../images/ump-icons/IcnUmpHD_Sel_Ds.png), -o-radial-gradient(center, ellipse cover, rgba(0, 140, 255, 0.85) 0%, rgba(0, 140, 255, 0.42) 48%, transparent 74%) !important;
+    background-image: url(../../images/ump-icons/IcnUmpHD_Sel_Ds.png), radial-gradient(ellipse at center, rgba(0, 140, 255, 0.85) 0%, rgba(0, 140, 255, 0.42) 48%, transparent 74%) !important;
+}
+body.mzd-theme-blue .Ump3CtrlButtonIcon[style*="IcnUmpHD_Sel_En.png"] {
+    background-image: url(../../images/ump-icons/IcnUmpHD_Sel_En.png), -o-radial-gradient(center, ellipse cover, rgba(0, 140, 255, 0.85) 0%, rgba(0, 140, 255, 0.42) 48%, transparent 74%) !important;
+    background-image: url(../../images/ump-icons/IcnUmpHD_Sel_En.png), radial-gradient(ellipse at center, rgba(0, 140, 255, 0.85) 0%, rgba(0, 140, 255, 0.42) 48%, transparent 74%) !important;
+}
+body.mzd-theme-blue .Ump3CtrlButtonIcon[style*="IcnUmpItunesTag_Tagged_Ds.png"] {
+    background-image: url(../../images/ump-icons/IcnUmpItunesTag_Tagged_Ds.png), -o-radial-gradient(center, ellipse cover, rgba(0, 140, 255, 0.85) 0%, rgba(0, 140, 255, 0.42) 48%, transparent 74%) !important;
+    background-image: url(../../images/ump-icons/IcnUmpItunesTag_Tagged_Ds.png), radial-gradient(ellipse at center, rgba(0, 140, 255, 0.85) 0%, rgba(0, 140, 255, 0.42) 48%, transparent 74%) !important;
+}
+body.mzd-theme-blue .Ump3CtrlButtonIcon[style*="IcnUmpItunesTag_Tagged_En.png"] {
+    background-image: url(../../images/ump-icons/IcnUmpItunesTag_Tagged_En.png), -o-radial-gradient(center, ellipse cover, rgba(0, 140, 255, 0.85) 0%, rgba(0, 140, 255, 0.42) 48%, transparent 74%) !important;
+    background-image: url(../../images/ump-icons/IcnUmpItunesTag_Tagged_En.png), radial-gradient(ellipse at center, rgba(0, 140, 255, 0.85) 0%, rgba(0, 140, 255, 0.42) 48%, transparent 74%) !important;
+}
+body.mzd-theme-blue .Ump3CtrlButtonIcon[style*="IcnUmpLock_Locked_Ds.png"] {
+    background-image: url(../../images/ump-icons/IcnUmpLock_Locked_Ds.png), -o-radial-gradient(center, ellipse cover, rgba(0, 140, 255, 0.85) 0%, rgba(0, 140, 255, 0.42) 48%, transparent 74%) !important;
+    background-image: url(../../images/ump-icons/IcnUmpLock_Locked_Ds.png), radial-gradient(ellipse at center, rgba(0, 140, 255, 0.85) 0%, rgba(0, 140, 255, 0.42) 48%, transparent 74%) !important;
+}
+body.mzd-theme-blue .Ump3CtrlButtonIcon[style*="IcnUmpLock_Locked_En.png"] {
+    background-image: url(../../images/ump-icons/IcnUmpLock_Locked_En.png), -o-radial-gradient(center, ellipse cover, rgba(0, 140, 255, 0.85) 0%, rgba(0, 140, 255, 0.42) 48%, transparent 74%) !important;
+    background-image: url(../../images/ump-icons/IcnUmpLock_Locked_En.png), radial-gradient(ellipse at center, rgba(0, 140, 255, 0.85) 0%, rgba(0, 140, 255, 0.42) 48%, transparent 74%) !important;
+}
+body.mzd-theme-blue .Ump3CtrlButtonIcon[style*="IcnUmpMinus_Hd.png"] {
+    background-image: url(../../images/ump-icons/IcnUmpMinus_Hd.png), -o-radial-gradient(center, ellipse cover, rgba(0, 140, 255, 0.85) 0%, rgba(0, 140, 255, 0.42) 48%, transparent 74%) !important;
+    background-image: url(../../images/ump-icons/IcnUmpMinus_Hd.png), radial-gradient(ellipse at center, rgba(0, 140, 255, 0.85) 0%, rgba(0, 140, 255, 0.42) 48%, transparent 74%) !important;
+}
+body.mzd-theme-blue .Ump3CtrlButtonIcon[style*="IcnUmpMuteUnmute_Unmute_Ds.png"] {
+    background-image: url(../../images/ump-icons/IcnUmpMuteUnmute_Unmute_Ds.png), -o-radial-gradient(center, ellipse cover, rgba(0, 140, 255, 0.85) 0%, rgba(0, 140, 255, 0.42) 48%, transparent 74%) !important;
+    background-image: url(../../images/ump-icons/IcnUmpMuteUnmute_Unmute_Ds.png), radial-gradient(ellipse at center, rgba(0, 140, 255, 0.85) 0%, rgba(0, 140, 255, 0.42) 48%, transparent 74%) !important;
+}
+body.mzd-theme-blue .Ump3CtrlButtonIcon[style*="IcnUmpMuteUnmute_Unmute_En.png"] {
+    background-image: url(../../images/ump-icons/IcnUmpMuteUnmute_Unmute_En.png), -o-radial-gradient(center, ellipse cover, rgba(0, 140, 255, 0.85) 0%, rgba(0, 140, 255, 0.42) 48%, transparent 74%) !important;
+    background-image: url(../../images/ump-icons/IcnUmpMuteUnmute_Unmute_En.png), radial-gradient(ellipse at center, rgba(0, 140, 255, 0.85) 0%, rgba(0, 140, 255, 0.42) 48%, transparent 74%) !important;
+}
+body.mzd-theme-blue .Ump3CtrlButtonIcon[style*="IcnUmpNextAudio_Hd.png"] {
+    background-image: url(../../images/ump-icons/IcnUmpNextAudio_Hd.png), -o-radial-gradient(center, ellipse cover, rgba(0, 140, 255, 0.85) 0%, rgba(0, 140, 255, 0.42) 48%, transparent 74%) !important;
+    background-image: url(../../images/ump-icons/IcnUmpNextAudio_Hd.png), radial-gradient(ellipse at center, rgba(0, 140, 255, 0.85) 0%, rgba(0, 140, 255, 0.42) 48%, transparent 74%) !important;
+}
+body.mzd-theme-blue .Ump3CtrlButtonIcon[style*="IcnUmpNextChannel_Hd.png"] {
+    background-image: url(../../images/ump-icons/IcnUmpNextChannel_Hd.png), -o-radial-gradient(center, ellipse cover, rgba(0, 140, 255, 0.85) 0%, rgba(0, 140, 255, 0.42) 48%, transparent 74%) !important;
+    background-image: url(../../images/ump-icons/IcnUmpNextChannel_Hd.png), radial-gradient(ellipse at center, rgba(0, 140, 255, 0.85) 0%, rgba(0, 140, 255, 0.42) 48%, transparent 74%) !important;
+}
+body.mzd-theme-blue .Ump3CtrlButtonIcon[style*="IcnUmpPlus_Hd.png"] {
+    background-image: url(../../images/ump-icons/IcnUmpPlus_Hd.png), -o-radial-gradient(center, ellipse cover, rgba(0, 140, 255, 0.85) 0%, rgba(0, 140, 255, 0.42) 48%, transparent 74%) !important;
+    background-image: url(../../images/ump-icons/IcnUmpPlus_Hd.png), radial-gradient(ellipse at center, rgba(0, 140, 255, 0.85) 0%, rgba(0, 140, 255, 0.42) 48%, transparent 74%) !important;
+}
+body.mzd-theme-blue .Ump3CtrlButtonIcon[style*="IcnUmpPreviousAudio_Hd.png"] {
+    background-image: url(../../images/ump-icons/IcnUmpPreviousAudio_Hd.png), -o-radial-gradient(center, ellipse cover, rgba(0, 140, 255, 0.85) 0%, rgba(0, 140, 255, 0.42) 48%, transparent 74%) !important;
+    background-image: url(../../images/ump-icons/IcnUmpPreviousAudio_Hd.png), radial-gradient(ellipse at center, rgba(0, 140, 255, 0.85) 0%, rgba(0, 140, 255, 0.42) 48%, transparent 74%) !important;
+}
+body.mzd-theme-blue .Ump3CtrlButtonIcon[style*="IcnUmpPreviousChannel_Hd.png"] {
+    background-image: url(../../images/ump-icons/IcnUmpPreviousChannel_Hd.png), -o-radial-gradient(center, ellipse cover, rgba(0, 140, 255, 0.85) 0%, rgba(0, 140, 255, 0.42) 48%, transparent 74%) !important;
+    background-image: url(../../images/ump-icons/IcnUmpPreviousChannel_Hd.png), radial-gradient(ellipse at center, rgba(0, 140, 255, 0.85) 0%, rgba(0, 140, 255, 0.42) 48%, transparent 74%) !important;
+}
+body.mzd-theme-blue .Ump3CtrlButtonIcon[style*="IcnUmpRepeat_List.png"] {
+    background-image: url(../../images/ump-icons/IcnUmpRepeat_List.png), -o-radial-gradient(center, ellipse cover, rgba(0, 140, 255, 0.85) 0%, rgba(0, 140, 255, 0.42) 48%, transparent 74%) !important;
+    background-image: url(../../images/ump-icons/IcnUmpRepeat_List.png), radial-gradient(ellipse at center, rgba(0, 140, 255, 0.85) 0%, rgba(0, 140, 255, 0.42) 48%, transparent 74%) !important;
+}
+body.mzd-theme-blue .Ump3CtrlButtonIcon[style*="IcnUmpRepeat_List_Ds.png"] {
+    background-image: url(../../images/ump-icons/IcnUmpRepeat_List_Ds.png), -o-radial-gradient(center, ellipse cover, rgba(0, 140, 255, 0.85) 0%, rgba(0, 140, 255, 0.42) 48%, transparent 74%) !important;
+    background-image: url(../../images/ump-icons/IcnUmpRepeat_List_Ds.png), radial-gradient(ellipse at center, rgba(0, 140, 255, 0.85) 0%, rgba(0, 140, 255, 0.42) 48%, transparent 74%) !important;
+}
+body.mzd-theme-blue .Ump3CtrlButtonIcon[style*="IcnUmpRepeat_List_En.png"] {
+    background-image: url(../../images/ump-icons/IcnUmpRepeat_List_En.png), -o-radial-gradient(center, ellipse cover, rgba(0, 140, 255, 0.85) 0%, rgba(0, 140, 255, 0.42) 48%, transparent 74%) !important;
+    background-image: url(../../images/ump-icons/IcnUmpRepeat_List_En.png), radial-gradient(ellipse at center, rgba(0, 140, 255, 0.85) 0%, rgba(0, 140, 255, 0.42) 48%, transparent 74%) !important;
+}
+body.mzd-theme-blue .Ump3CtrlButtonIcon[style*="IcnUmpRepeat_Song.png"] {
+    background-image: url(../../images/ump-icons/IcnUmpRepeat_Song.png), -o-radial-gradient(center, ellipse cover, rgba(0, 140, 255, 0.85) 0%, rgba(0, 140, 255, 0.42) 48%, transparent 74%) !important;
+    background-image: url(../../images/ump-icons/IcnUmpRepeat_Song.png), radial-gradient(ellipse at center, rgba(0, 140, 255, 0.85) 0%, rgba(0, 140, 255, 0.42) 48%, transparent 74%) !important;
+}
+body.mzd-theme-blue .Ump3CtrlButtonIcon[style*="IcnUmpRepeat_Song_Ds.png"] {
+    background-image: url(../../images/ump-icons/IcnUmpRepeat_Song_Ds.png), -o-radial-gradient(center, ellipse cover, rgba(0, 140, 255, 0.85) 0%, rgba(0, 140, 255, 0.42) 48%, transparent 74%) !important;
+    background-image: url(../../images/ump-icons/IcnUmpRepeat_Song_Ds.png), radial-gradient(ellipse at center, rgba(0, 140, 255, 0.85) 0%, rgba(0, 140, 255, 0.42) 48%, transparent 74%) !important;
+}
+body.mzd-theme-blue .Ump3CtrlButtonIcon[style*="IcnUmpRepeat_Song_En.png"] {
+    background-image: url(../../images/ump-icons/IcnUmpRepeat_Song_En.png), -o-radial-gradient(center, ellipse cover, rgba(0, 140, 255, 0.85) 0%, rgba(0, 140, 255, 0.42) 48%, transparent 74%) !important;
+    background-image: url(../../images/ump-icons/IcnUmpRepeat_Song_En.png), radial-gradient(ellipse at center, rgba(0, 140, 255, 0.85) 0%, rgba(0, 140, 255, 0.42) 48%, transparent 74%) !important;
+}
+body.mzd-theme-blue .Ump3CtrlButtonIcon[style*="IcnUmpScan_Folder_Ds.png"] {
+    background-image: url(../../images/ump-icons/IcnUmpScan_Folder_Ds.png), -o-radial-gradient(center, ellipse cover, rgba(0, 140, 255, 0.85) 0%, rgba(0, 140, 255, 0.42) 48%, transparent 74%) !important;
+    background-image: url(../../images/ump-icons/IcnUmpScan_Folder_Ds.png), radial-gradient(ellipse at center, rgba(0, 140, 255, 0.85) 0%, rgba(0, 140, 255, 0.42) 48%, transparent 74%) !important;
+}
+body.mzd-theme-blue .Ump3CtrlButtonIcon[style*="IcnUmpScan_Folder_En.png"] {
+    background-image: url(../../images/ump-icons/IcnUmpScan_Folder_En.png), -o-radial-gradient(center, ellipse cover, rgba(0, 140, 255, 0.85) 0%, rgba(0, 140, 255, 0.42) 48%, transparent 74%) !important;
+    background-image: url(../../images/ump-icons/IcnUmpScan_Folder_En.png), radial-gradient(ellipse at center, rgba(0, 140, 255, 0.85) 0%, rgba(0, 140, 255, 0.42) 48%, transparent 74%) !important;
+}
+body.mzd-theme-blue .Ump3CtrlButtonIcon[style*="IcnUmpScan_Sel_Ds.png"] {
+    background-image: url(../../images/ump-icons/IcnUmpScan_Sel_Ds.png), -o-radial-gradient(center, ellipse cover, rgba(0, 140, 255, 0.85) 0%, rgba(0, 140, 255, 0.42) 48%, transparent 74%) !important;
+    background-image: url(../../images/ump-icons/IcnUmpScan_Sel_Ds.png), radial-gradient(ellipse at center, rgba(0, 140, 255, 0.85) 0%, rgba(0, 140, 255, 0.42) 48%, transparent 74%) !important;
+}
+body.mzd-theme-blue .Ump3CtrlButtonIcon[style*="IcnUmpScan_Sel_En.png"] {
+    background-image: url(../../images/ump-icons/IcnUmpScan_Sel_En.png), -o-radial-gradient(center, ellipse cover, rgba(0, 140, 255, 0.85) 0%, rgba(0, 140, 255, 0.42) 48%, transparent 74%) !important;
+    background-image: url(../../images/ump-icons/IcnUmpScan_Sel_En.png), radial-gradient(ellipse at center, rgba(0, 140, 255, 0.85) 0%, rgba(0, 140, 255, 0.42) 48%, transparent 74%) !important;
+}
+body.mzd-theme-blue .Ump3CtrlButtonIcon[style*="IcnUmpShuffle_Folder_Ds.png"] {
+    background-image: url(../../images/ump-icons/IcnUmpShuffle_Folder_Ds.png), -o-radial-gradient(center, ellipse cover, rgba(0, 140, 255, 0.85) 0%, rgba(0, 140, 255, 0.42) 48%, transparent 74%) !important;
+    background-image: url(../../images/ump-icons/IcnUmpShuffle_Folder_Ds.png), radial-gradient(ellipse at center, rgba(0, 140, 255, 0.85) 0%, rgba(0, 140, 255, 0.42) 48%, transparent 74%) !important;
+}
+body.mzd-theme-blue .Ump3CtrlButtonIcon[style*="IcnUmpShuffle_Folder_En.png"] {
+    background-image: url(../../images/ump-icons/IcnUmpShuffle_Folder_En.png), -o-radial-gradient(center, ellipse cover, rgba(0, 140, 255, 0.85) 0%, rgba(0, 140, 255, 0.42) 48%, transparent 74%) !important;
+    background-image: url(../../images/ump-icons/IcnUmpShuffle_Folder_En.png), radial-gradient(ellipse at center, rgba(0, 140, 255, 0.85) 0%, rgba(0, 140, 255, 0.42) 48%, transparent 74%) !important;
+}
+body.mzd-theme-blue .Ump3CtrlButtonIcon[style*="IcnUmpShuffle_On_Ds.png"] {
+    background-image: url(../../images/ump-icons/IcnUmpShuffle_On_Ds.png), -o-radial-gradient(center, ellipse cover, rgba(0, 140, 255, 0.85) 0%, rgba(0, 140, 255, 0.42) 48%, transparent 74%) !important;
+    background-image: url(../../images/ump-icons/IcnUmpShuffle_On_Ds.png), radial-gradient(ellipse at center, rgba(0, 140, 255, 0.85) 0%, rgba(0, 140, 255, 0.42) 48%, transparent 74%) !important;
+}
+body.mzd-theme-blue .Ump3CtrlButtonIcon[style*="IcnUmpShuffle_On_En.png"] {
+    background-image: url(../../images/ump-icons/IcnUmpShuffle_On_En.png), -o-radial-gradient(center, ellipse cover, rgba(0, 140, 255, 0.85) 0%, rgba(0, 140, 255, 0.42) 48%, transparent 74%) !important;
+    background-image: url(../../images/ump-icons/IcnUmpShuffle_On_En.png), radial-gradient(ellipse at center, rgba(0, 140, 255, 0.85) 0%, rgba(0, 140, 255, 0.42) 48%, transparent 74%) !important;
+}
+body.mzd-theme-blue .Ump3CtrlButtonIcon[style*="IcnUmpSubtitles_Sel_Ds.png"] {
+    background-image: url(../../images/ump-icons/IcnUmpSubtitles_Sel_Ds.png), -o-radial-gradient(center, ellipse cover, rgba(0, 140, 255, 0.85) 0%, rgba(0, 140, 255, 0.42) 48%, transparent 74%) !important;
+    background-image: url(../../images/ump-icons/IcnUmpSubtitles_Sel_Ds.png), radial-gradient(ellipse at center, rgba(0, 140, 255, 0.85) 0%, rgba(0, 140, 255, 0.42) 48%, transparent 74%) !important;
+}
+body.mzd-theme-blue .Ump3CtrlButtonIcon[style*="IcnUmpSubtitles_Sel_En.png"] {
+    background-image: url(../../images/ump-icons/IcnUmpSubtitles_Sel_En.png), -o-radial-gradient(center, ellipse cover, rgba(0, 140, 255, 0.85) 0%, rgba(0, 140, 255, 0.42) 48%, transparent 74%) !important;
+    background-image: url(../../images/ump-icons/IcnUmpSubtitles_Sel_En.png), radial-gradient(ellipse at center, rgba(0, 140, 255, 0.85) 0%, rgba(0, 140, 255, 0.42) 48%, transparent 74%) !important;
+}
+body.mzd-theme-blue .Ump3CtrlButtonIcon[style*="IcnUmpThumbsDown_Sel_Ds.png"] {
+    background-image: url(../../images/ump-icons/IcnUmpThumbsDown_Sel_Ds.png), -o-radial-gradient(center, ellipse cover, rgba(0, 140, 255, 0.85) 0%, rgba(0, 140, 255, 0.42) 48%, transparent 74%) !important;
+    background-image: url(../../images/ump-icons/IcnUmpThumbsDown_Sel_Ds.png), radial-gradient(ellipse at center, rgba(0, 140, 255, 0.85) 0%, rgba(0, 140, 255, 0.42) 48%, transparent 74%) !important;
+}
+body.mzd-theme-blue .Ump3CtrlButtonIcon[style*="IcnUmpThumbsDown_Sel_En.png"] {
+    background-image: url(../../images/ump-icons/IcnUmpThumbsDown_Sel_En.png), -o-radial-gradient(center, ellipse cover, rgba(0, 140, 255, 0.85) 0%, rgba(0, 140, 255, 0.42) 48%, transparent 74%) !important;
+    background-image: url(../../images/ump-icons/IcnUmpThumbsDown_Sel_En.png), radial-gradient(ellipse at center, rgba(0, 140, 255, 0.85) 0%, rgba(0, 140, 255, 0.42) 48%, transparent 74%) !important;
+}
+body.mzd-theme-blue .Ump3CtrlButtonIcon[style*="IcnUmpThumbsUp_Sel_Ds.png"] {
+    background-image: url(../../images/ump-icons/IcnUmpThumbsUp_Sel_Ds.png), -o-radial-gradient(center, ellipse cover, rgba(0, 140, 255, 0.85) 0%, rgba(0, 140, 255, 0.42) 48%, transparent 74%) !important;
+    background-image: url(../../images/ump-icons/IcnUmpThumbsUp_Sel_Ds.png), radial-gradient(ellipse at center, rgba(0, 140, 255, 0.85) 0%, rgba(0, 140, 255, 0.42) 48%, transparent 74%) !important;
+}
+body.mzd-theme-blue .Ump3CtrlButtonIcon[style*="IcnUmpThumbsUp_Sel_En.png"] {
+    background-image: url(../../images/ump-icons/IcnUmpThumbsUp_Sel_En.png), -o-radial-gradient(center, ellipse cover, rgba(0, 140, 255, 0.85) 0%, rgba(0, 140, 255, 0.42) 48%, transparent 74%) !important;
+    background-image: url(../../images/ump-icons/IcnUmpThumbsUp_Sel_En.png), radial-gradient(ellipse at center, rgba(0, 140, 255, 0.85) 0%, rgba(0, 140, 255, 0.42) 48%, transparent 74%) !important;
+}
+body.mzd-theme-blue .Ump3CtrlButtonIcon[style*="IcnUmpTrafficAlert_Sel_Ds.png"] {
+    background-image: url(../../images/ump-icons/IcnUmpTrafficAlert_Sel_Ds.png), -o-radial-gradient(center, ellipse cover, rgba(0, 140, 255, 0.85) 0%, rgba(0, 140, 255, 0.42) 48%, transparent 74%) !important;
+    background-image: url(../../images/ump-icons/IcnUmpTrafficAlert_Sel_Ds.png), radial-gradient(ellipse at center, rgba(0, 140, 255, 0.85) 0%, rgba(0, 140, 255, 0.42) 48%, transparent 74%) !important;
+}
+body.mzd-theme-blue .Ump3CtrlButtonIcon[style*="IcnUmpTrafficAlert_Sel_En.png"] {
+    background-image: url(../../images/ump-icons/IcnUmpTrafficAlert_Sel_En.png), -o-radial-gradient(center, ellipse cover, rgba(0, 140, 255, 0.85) 0%, rgba(0, 140, 255, 0.42) 48%, transparent 74%) !important;
+    background-image: url(../../images/ump-icons/IcnUmpTrafficAlert_Sel_En.png), radial-gradient(ellipse at center, rgba(0, 140, 255, 0.85) 0%, rgba(0, 140, 255, 0.42) 48%, transparent 74%) !important;
+}

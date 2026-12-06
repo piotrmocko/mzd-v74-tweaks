@@ -1,0 +1,249 @@
+--- target.data
++++ target.data
+@@ -925,6 +925,8 @@
+                                         this._CSSConstants["CDFEGraphBarSpacingRight"] - 19) + 'px';
+         barLabel.style.width = this._CSSConstants["CDFEGraphBarWidthRight"] + 'px';
+         xDiv.appendChild(barLabel);
++        this._modPairCDFEAxisLabels(xDiv, barLabel); // MOD
++        this._modPairCDFEBackground(); // MOD
+ 
+   
+     this.yLimitValueLabelCDFE = document.createElement('span');
+@@ -1137,6 +1139,7 @@
+                                                    this._CDFEGraphBarValues[barIdx],
+                                                    this.properties.currentFuelConfig.yAxisLimitValue,
+                                                    false) + 'px';
++        this._modSetBarLabel(bar, this._CDFEGraphBarValues[barIdx], parseFloat(bar.style.height), 21, 13); // MOD
+         
+         
+     }
+@@ -1178,6 +1181,7 @@
+                                                    this._CDFEGraphBarValuesRight[barIdx],
+                                                    this.properties.currentFuelConfig.yAxisLimitValue,
+                                                    false) + 'px';
++        this._modSetBarLabel(bar, this._CDFEGraphBarValuesRight[barIdx], parseFloat(bar.style.height), 44, 18); // MOD
+     }
+ }
+ 
+@@ -1201,6 +1205,7 @@
+                                                        this._CDFEGraphBarValues[i],
+                                                        yLimit,
+                                                        false) + 'px';
++            this._modSetBarLabel(bar, this._CDFEGraphBarValues[i], parseFloat(bar.style.height), 21, 13); // MOD
+         }
+         
+         if(this.properties.ctrlStyle === 'hevstyle')
+@@ -1216,6 +1221,7 @@
+             }
+         }
+     }
++    this._modPairCDFEBars(); // MOD
+ }
+ 
+ FuelConsumptionCtrl.prototype._setCDFEGraphBarHeightsRight = function()
+@@ -1236,6 +1242,7 @@
+                                                        this._CDFEGraphBarValuesRight[i],
+                                                        yLimit,
+                                                        false) + 'px';
++            this._modSetBarLabel(bar, this._CDFEGraphBarValuesRight[i], parseFloat(bar.style.height), 44, 18); // MOD
+         }
+         if(this.properties.ctrlStyle === 'hevstyle')
+         { 
+@@ -1655,6 +1662,172 @@
+     }
+ }
+ 
++// MOD (bar-values): show the value above every bar of the fuel graphs.
++// The graph areas are 109 px high and clip anything above; the value goes inside the bar when it fits.
++FuelConsumptionCtrl.prototype._modSetBarLabel = function(bar, value, heightPx, widthPx, fontPx)
++{
++    if (!bar) { return; }
++    var lbl = bar._modLbl;
++    if (!lbl)
++    {
++        lbl = document.createElement('div');
++        lbl.style.cssText = 'position:absolute;left:0px;width:' + widthPx + 'px;text-align:center;color:#fff;' +
++                            'font-size:' + fontPx + 'px;line-height:' + (fontPx + 2) + 'px;white-space:nowrap;' +
++                            'font-family:Tipperary, Arial, Helvetica, sans-serif;';
++        bar.appendChild(lbl);
++        bar._modLbl = lbl;
++    }
++    var v = parseFloat(value);
++    if (!(v > 0))
++    {
++        lbl.innerHTML = '';
++        return;
++    }
++    var txt = v.toFixed(1);
++    lbl.innerHTML = txt;
++    lbl.style.width = widthPx + 'px';
++    // On narrow bars a 4-character value (e.g. 12.8) gets a smaller, tighter font so it fits.
++    var fs = fontPx, ls = '0px';
++    if (widthPx < 30 && txt.length > 3) { fs = fontPx - 2; ls = '-1px'; }
++    lbl.style.fontSize = fs + 'px';
++    lbl.style.letterSpacing = ls;
++    // Inside the top of the bar whenever it fits, so the values line up; only very short bars
++    // get it above. Inside the bar a strong dark shadow keeps the white digits readable,
++    // also on the light "current" bars.
++    var above = fontPx + 6;
++    var inside = (heightPx >= fs + 8) || (heightPx > (109 - above));
++    lbl.style.top = inside ? '4px' : ('-' + above + 'px');
++    lbl.style.textShadow = inside ? '0px 0px 2px #000, 0px 0px 4px #000, 0px 0px 6px #000, 1px 1px 2px #000' : 'none';
++};
++FuelConsumptionCtrl.prototype._modSetCFERBarLabel = function(bar, value, heightPx)
++{
++    this._modSetBarLabel(bar, value, heightPx, 50, 22);
++};
++
++// MOD (paired minutes): the ten 1-minute bars of the current drive graph are merged in pairs
++// (1+2, 3+4, 5+6, 7+8, 9+10). Each pair is drawn by its right bar, as wide as a 10-minute bar.
++FuelConsumptionCtrl.prototype._modPairValue = function(a, b)
++{
++    a = parseFloat(a);
++    b = parseFloat(b);
++    var okA = a > 0, okB = b > 0;
++    // An empty minute (0, e.g. before the trip started) does not halve the other one.
++    if (okA && okB) { return Math.round((a + b) * 5) / 10; }
++    return okA ? a : (okB ? b : 0);
++};
++FuelConsumptionCtrl.prototype._modPairCDFEBars = function()
++{
++    if (this.properties.ctrlStyle === 'hevstyle') { return; }
++    var w = this._CSSConstants["CDFEGraphBarWidth"];
++    var step = w + this._CSSConstants["CDFEGraphBarSpacing"];
++    var margin = this._CSSConstants["CDFEGraphBarMargin"];
++    var graphHeight = this._CSSConstants["CDFEGraphVisibleHeight"];
++    var yLimit = this.properties.currentFuelConfig.yAxisLimitValue;
++    var wide = w + step;
++    for (var i = 0; i + 1 < this._newCDFEDataIdx; i += 2)
++    {
++        var first = document.getElementById('CDFEBar' + (i + 1));
++        var second = document.getElementById('CDFEBar' + (i + 2));
++        if (!first || !second) { continue; }
++        var value = this._modPairValue(this._CDFEGraphBarValues[i], this._CDFEGraphBarValues[i + 1]);
++        first.style.visibility = 'hidden';
++        this._modSetBarLabel(first, 0, 0, w, 13);
++        second.style.left = (margin + i * step) + 'px';
++        second.style.width = wide + 'px';
++        second.style.backgroundImage = 'url(' + this._modImages +
++            (/Current/.test(second.className) ? 'FuelConsBar_WideCurrent.png' : 'FuelConsBar_wide.png') + ')';
++        second.style.backgroundSize = wide + 'px 100%';
++        var cap = second.firstChild;
++        if (cap && cap.className === 'FuelConsumptionCtrlCDFEBarGraphCap')
++        {
++            cap.style.width = wide + 'px';
++            cap.style.backgroundImage = 'url(' + this._modImages + 'FuelConsBarCap_wide.png)';
++            cap.style.backgroundSize = wide + 'px 2px';
++        }
++        second.style.height = this._scaleDataToGraphY(graphHeight, value, yLimit, false) + 'px';
++        this._modSetBarLabel(second, value, parseFloat(second.style.height), wide, 18);
++        this._modShadeCurrent(second);
++    }
++};
++// The light "current" image makes white digits hard to read: a dark layer under the label
++// keeps the newest pair a bit lighter than the others, but readable.
++FuelConsumptionCtrl.prototype._modShadeCurrent = function(bar)
++{
++    var shade = bar._modShade;
++    if (!shade)
++    {
++        shade = document.createElement('div');
++        shade.style.cssText = 'position:absolute;left:0px;top:0px;width:100%;height:100%;' +
++                              'background-color:rgba(0,0,0,0.35);';
++        bar.insertBefore(shade, bar._modLbl || null);
++        bar._modShade = shade;
++    }
++    shade.style.display = /Current/.test(bar.className) ? 'block' : 'none';
++};
++FuelConsumptionCtrl.prototype._modImages = 'apps/ecoenergy/controls/FuelConsumption/images/';
++// The factory "5" label sits on the border after the 5th 1-minute bar. With pairs the borders
++// are at 8, 6, 4 and 2 minutes: the "5" label becomes "6" and three copies get 8, 4 and 2.
++FuelConsumptionCtrl.prototype._modPairCDFEAxisLabels = function(xDiv, fiveLabel)
++{
++    if (this.properties.ctrlStyle === 'hevstyle' || !xDiv || !fiveLabel) { return; }
++    var step = this._CSSConstants["CDFEGraphBarWidth"] + this._CSSConstants["CDFEGraphBarSpacing"];
++    var left = parseFloat(fiveLabel.style.left);
++    for (var minute = 8; minute >= 2; minute -= 2)
++    {
++        var label = fiveLabel;
++        if (minute !== 6)
++        {
++            label = document.createElement('span');
++            label.style.position = 'absolute';
++            label.style.width = fiveLabel.style.width;
++            xDiv.appendChild(label);
++        }
++        label.innerHTML = minute;
++        label.style.left = (left + (5 - minute) * step) + 'px';
++    }
++};
++// The stock background (FuelConsBgBars1.png, 473 x 109) has alternating dark/light stripes with
++// a gray border line under the 10-minute bars, but one plain light area under the 1-minute bars.
++// It is rebuilt from pieces of the same image so the five pairs continue the pattern:
++// light, dark, light, dark, light, with a gray line between them.
++FuelConsumptionCtrl.prototype._modPairCDFEBackground = function()
++{
++    var graph = this.CDFEGraph;
++    if (this.properties.ctrlStyle === 'hevstyle' || !graph || graph._modBg) { return; }
++    var step = 2 * (this._CSSConstants["CDFEGraphBarWidth"] + this._CSSConstants["CDFEGraphBarSpacing"]);
++    var first = 237 + this._CSSConstants["CDFEGraphBarMargin"];  // left of the first pair (clip mask at 237)
++    // [left, width, source x]: 0-236 stock, gray line = x 48, dark stripe = x 96, light = same x.
++    var parts = [[0, 237, 0], [237, first + step - 1 - 237, 237]];
++    for (var k = 1; k < 5; k++)
++    {
++        var left = first + k * step;
++        var end = (k < 4) ? left + step - 1 : 473;
++        parts.push([left - 1, 1, 48]);
++        parts.push([left, end - left, (k % 2) ? 96 : left]);
++    }
++    var bg = document.createElement('div');
++    bg.style.cssText = 'position:absolute;left:0px;top:1px;width:473px;height:109px;';
++    for (var i = 0; i < parts.length; i++)
++    {
++        var piece = document.createElement('div');
++        piece.style.cssText = 'position:absolute;top:0px;height:109px;left:' + parts[i][0] + 'px;width:' +
++                              parts[i][1] + 'px;background:url(' + this._modImages +
++                              'FuelConsBgBars1.png) no-repeat -' + parts[i][2] + 'px 0px;';
++        bg.appendChild(piece);
++    }
++    graph.style.backgroundImage = 'none';
++    graph.insertBefore(bg, graph.firstChild);
++    graph._modBg = bg;
++};
++// A one-bar slide would show half-shifted pairs, so the new minute is applied at once.
++FuelConsumptionCtrl.prototype._modFinishCDFEShift = function()
++{
++    if (this.properties.ctrlStyle === 'hevstyle') { return; }
++    this.CDFEGraphArea.removeEventListener('oTransitionEnd', this._cbCDFELeftAnimationEnd, false);
++    this._CDFELineGraphInTransition = false;
++    this._resetCDFEGraph(false);
++};
++
+ /*
+  * Utility function to set the height of single CFER graph bar (e.g. the just-inserted one)
+  */
+@@ -1670,7 +1843,7 @@
+                                                    this._CFERGraphBarValues[barIdx],
+                                                    this.properties.cumulativeFuelConfig.yAxisLimitValue,
+                                                    false) + 'px';
+-          
++                  this._modSetCFERBarLabel(bar, this._CFERGraphBarValues[barIdx], parseFloat(bar.style.height)); // MOD
+     }
+ }
+ 
+@@ -1717,6 +1890,7 @@
+                                                        this._CFERGraphBarValues[i],
+                                                        yLimit,
+                                                        false) + 'px';
++            this._modSetCFERBarLabel(bar, this._CFERGraphBarValues[i], parseFloat(bar.style.height)); // MOD
+         }
+     }
+ }
+@@ -2008,6 +2182,7 @@
+ 
+     // Re-initialize the "hidden" slot for new data
+     this._CDFEGraphBarValues[this._newCDFEDataIdx] = 0;
++    this._modFinishCDFEShift(); // MOD
+ }
+ 
+ // inser new bar graph for HEV disc bars

@@ -1,0 +1,26 @@
+# CarPlay HUD Mod
+
+Displays turn-by-turn navigation directions, maneuver arrows, and street names from Apple CarPlay (Apple Maps, Google Maps, Waze) on your Mazda Active Driving Display (HUD).
+
+## Features
+
+- **HUD navigation**: Forwards turn directions, distance countdowns, and road names from Apple CarPlay to the vehicle's HUD.
+- **Wired & wireless support**: Works with both standard wired CarPlay and factory/tweaked wireless CarPlay (`sm.conf` and `sm_WCP.conf`).
+- **Safe execution**: Configures `jciCARPLAY` with `reset_board="no"` to prevent reboot loops.
+
+## HUD requirements
+
+- **Windshield Color HUD**: Fully supported (arrows, distances, and street names).
+- **Combiner HUD**: Displays basic navigation info; street names are not supported on combiner displays.
+- **No HUD or unknown HUD**: Not supported (installation is blocked automatically).
+
+## Diagnostics & installer logs
+
+- **Bridge runtime log**: `/tmp/carplay_bridge.log` (written during active navigation).
+- **Installer logs**: Saved on the USB drive under `reports/carplay-hud/`.
+
+## Credits and license
+
+- Upstream author: `@KidMixer` ([KidMixer/mazda-carplay-hud](https://github.com/KidMixer/mazda-carplay-hud/releases/tag/v2.0.0))
+- Launcher integration: `@piotrmocko`
+- License: AGPL-3.0-or-later.

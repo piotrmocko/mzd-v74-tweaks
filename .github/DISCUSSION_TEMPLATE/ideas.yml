@@ -1,0 +1,61 @@
+title: "[Idea]: "
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        ### Share an idea
+        - Use this category to brainstorm new tweaks, UI improvements, or workflow ideas.
+        - Check the **[Tweaks List](https://github.com/piotrmocko/mzd-v74-tweaks/wiki/Tweaks)** in the Wiki to see what already exists.
+
+  - type: dropdown
+    id: tweak
+    attributes:
+      label: Tweak or Area
+      description: Select the tweak this idea relates to, or choose New Tweak / Idea.
+      options:
+        - New Tweak / Idea
+        - MZD Installer / USB Launcher (installer)
+        - Android Auto Mod (android-auto)
+        - Backup JCI (backup-jci)
+        - CarPlay Display (carplay-display)
+        - CarPlay HUD Mod (carplay-hud)
+        - CarPlay Wireless (carplay-wireless)
+        - DriveDash (drivedash)
+        - Fuel Consumption Ending Screen (fuel-consumption-ending)
+        - Fuel Consumption Values (fuel-consumption-values)
+        - HUD Hidden Street Name Menu (hud-street-name)
+        - Instrument Cluster and HUD Language (cluster-language)
+        - Log Collector (logs-collector)
+        - Minesweeper (minesweeper)
+        - MZD Tweaks (mzd-tweaks)
+        - Remove Safety Warnings (remove-safety-warnings)
+        - Restore Originals (restore-originals)
+        - Snake (snake)
+        - SSH Access (ssh)
+        - Terminal (terminal)
+        - Tetris (tetris)
+        - TP-Link Archer T2U Wi-Fi 5GHz RTL8811AU Driver (tplink-rtl8811au)
+        - Touchscreen While Driving (touch-while-driving)
+        - Wallpaper Manager (wallpaper-manager)
+        - Widescreen (widescreen)
+    validations:
+      required: true
+
+  - type: textarea
+    id: idea
+    attributes:
+      label: Describe your idea
+      description: Explain what you would like to see and how it would help Mazda drivers.
+    validations:
+      required: true
+
+  - type: textarea
+    id: docs_read
+    attributes:
+      label: Related documentation (optional)
+      description: Link any Wiki or tweak documentation pages you reviewed while thinking through this idea.
+      placeholder: |
+        https://github.com/piotrmocko/mzd-v74-tweaks/wiki/Tweaks
+    validations:
+      required: false

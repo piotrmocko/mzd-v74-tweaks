@@ -1,0 +1,348 @@
+/*
+ * MZD Widescreen Aspect Ratio Compensation (10.25-inch / 12.3-inch displays)
+ * Loaded on boot via /jci/gui/index.html (<body class="widescreen">).
+ * Opera 12 (Presto) compatible: no CSS custom properties, -o- transform prefixes,
+ * fonts loaded from /jci/fonts/ and /jci/fonts/CHN/ via OPERA_FONTS.
+ */
+
+body,
+div,
+span,
+p,
+h1,
+h2,
+h3,
+h4,
+h5,
+h6,
+li,
+label,
+a,
+td,
+th,
+button,
+input,
+select,
+textarea {
+    font-family: 'Saira ExtraCondensed', "Tipperary", Arial, Helvetica, sans-serif !important;
+}
+
+/*
+ * Main Menu Coins and highlights (0.67 horizontal compensation).
+ * Applied to inner icon layers (.mzd-coin > div and OEM MainMenuCtrl*Div > div)
+ * so outer container transforms (ellipse/flat layout, 80%/60% sizes, focus zoom)
+ * and custom icon ordering compose cleanly without affecting .MainMenuCtrlIconName text.
+ */
+body.widescreen .MainMenuCtrl .mzd-coin > div,
+body.widescreen .MainMenuCtrl .MainMenuCtrlAppDiv > div,
+body.widescreen .MainMenuCtrl .MainMenuCtrlEntDiv > div,
+body.widescreen .MainMenuCtrl .MainMenuCtrlComDiv > div,
+body.widescreen .MainMenuCtrl .MainMenuCtrlNavDiv > div,
+body.widescreen .MainMenuCtrl .MainMenuCtrlSetDiv > div,
+body.widescreen .MainMenuCtrl .mzd-coin-highlight,
+body.widescreen .MainMenuCtrl .MainMenuCtrlAppHighlight,
+body.widescreen .MainMenuCtrl .MainMenuCtrlEntHighlight,
+body.widescreen .MainMenuCtrl .MainMenuCtrlComHighlight,
+body.widescreen .MainMenuCtrl .MainMenuCtrlNavHighlight,
+body.widescreen .MainMenuCtrl .MainMenuCtrlSetHighlight {
+    -o-transform: scaleX(0.67);
+    transform: scaleX(0.67);
+    -o-transform-origin: center center;
+    transform-origin: center center;
+}
+
+/*
+ * Eco Status i-ELOOP and i-Stop (0.67 horizontal compensation).
+ */
+body.widescreen .EcoStatusCtrl_iEloop_Container > div:not(.EcoStatusCtrl_WithCylinder_SinceReset),
+body.widescreen .EcoStatusCtrl_SwitchView,
+body.widescreen .EcoStatusCtrl_iStop_Title,
+body.widescreen .EcoStatusCtrl_iStop_Status_Engine_Glow,
+body.widescreen .EcoStatusCtrl_iStop_Status_Engine,
+body.widescreen .EcoStatusCtrl_iStop_Status_Battery_Glow,
+body.widescreen .EcoStatusCtrl_iStop_Status_Battery,
+body.widescreen .EcoStatusCtrl_iStop_Status_AC_Glow,
+body.widescreen .EcoStatusCtrl_iStop_Status_AC,
+body.widescreen .CO2Consumption .switchElementBtn,
+body.widescreen .EcoEffectCtrl .switchElementBtn,
+body.widescreen .EcoEffectCtrl .switchElementBtnHit,
+body.widescreen .FuelConsumptionCtrlSwitchView {
+    -o-transform: scaleX(0.67);
+    transform: scaleX(0.67);
+    -o-transform-origin: center center;
+    transform-origin: center center;
+}
+
+/*
+ * Vehicle Maintenance (0.67 horizontal compensation).
+ */
+body.widescreen .FuelConsumptionCtrlSwitchView,
+body.widescreen .List2CtrlCustomBackground {
+    -o-transform: scaleX(0.67);
+    transform: scaleX(0.67);
+    -o-transform-origin: right center;
+    transform-origin: right center;
+}
+
+body.widescreen:not(.mzd-layout-flat):not(.mzd-coins-80):not(.mzd-coins-60) .MainMenuCtrl .mzd-coin-1:not(.MainMenuCtrlCoinFocus),
+body.widescreen:not(.mzd-layout-flat):not(.mzd-coins-80):not(.mzd-coins-60):not(.mzd-main-menu-custom) .MainMenuCtrl .MainMenuCtrlAppDiv:not(.MainMenuCtrlCoinFocus) {
+    -o-transform: translate(52px, -30px);
+    transform: translate(52px, -30px);
+}
+
+body.widescreen:not(.mzd-layout-flat):not(.mzd-coins-80):not(.mzd-coins-60) .MainMenuCtrl .mzd-coin-5:not(.MainMenuCtrlCoinFocus),
+body.widescreen:not(.mzd-layout-flat):not(.mzd-coins-80):not(.mzd-coins-60):not(.mzd-main-menu-custom) .MainMenuCtrl .MainMenuCtrlSetDiv:not(.MainMenuCtrlCoinFocus) {
+    -o-transform: translate(-52px, -30px);
+    transform: translate(-52px, -30px);
+}
+
+body.widescreen:not(.mzd-layout-flat):not(.mzd-coins-80):not(.mzd-coins-60) .MainMenuCtrl .mzd-coin-1.MainMenuCtrlCoinFocus,
+body.widescreen:not(.mzd-layout-flat):not(.mzd-coins-80):not(.mzd-coins-60):not(.mzd-main-menu-custom) .MainMenuCtrl .MainMenuCtrlAppDiv.MainMenuCtrlCoinFocus {
+    -o-transform: translate(52px, -42px) scale(1.2, 1.2);
+    transform: translate(52px, -42px) scale(1.2, 1.2);
+}
+
+body.widescreen:not(.mzd-layout-flat):not(.mzd-coins-80):not(.mzd-coins-60) .MainMenuCtrl .mzd-coin-5.MainMenuCtrlCoinFocus,
+body.widescreen:not(.mzd-layout-flat):not(.mzd-coins-80):not(.mzd-coins-60):not(.mzd-main-menu-custom) .MainMenuCtrl .MainMenuCtrlSetDiv.MainMenuCtrlCoinFocus {
+    -o-transform: translate(-52px, -42px) scale(1.2, 1.2);
+    transform: translate(-52px, -42px) scale(1.2, 1.2);
+}
+
+body.widescreen:not(.mzd-layout-flat):not(.mzd-coins-80):not(.mzd-coins-60) .MainMenuCtrl .mzd-coin-highlight-1,
+body.widescreen:not(.mzd-layout-flat):not(.mzd-coins-80):not(.mzd-coins-60):not(.mzd-main-menu-custom) .MainMenuCtrl .MainMenuCtrlAppHighlight {
+    left: -115px !important;
+    top: 66px !important;
+}
+
+body.widescreen:not(.mzd-layout-flat):not(.mzd-coins-80):not(.mzd-coins-60) .MainMenuCtrl .mzd-coin-highlight-5,
+body.widescreen:not(.mzd-layout-flat):not(.mzd-coins-80):not(.mzd-coins-60):not(.mzd-main-menu-custom) .MainMenuCtrl .MainMenuCtrlSetHighlight {
+    left: 552px !important;
+    top: 66px !important;
+}
+
+body.widescreen:not(.mzd-layout-flat):not(.mzd-coins-80):not(.mzd-coins-60) .MainMenuCtrl .mzd-coin-2,
+body.widescreen:not(.mzd-layout-flat):not(.mzd-coins-80):not(.mzd-coins-60):not(.mzd-main-menu-custom) .MainMenuCtrl .MainMenuCtrlEntDiv {
+    left: 141px !important;
+    top: 159px !important;
+}
+
+body.widescreen:not(.mzd-layout-flat):not(.mzd-coins-80):not(.mzd-coins-60) .MainMenuCtrl .mzd-coin-4,
+body.widescreen:not(.mzd-layout-flat):not(.mzd-coins-80):not(.mzd-coins-60):not(.mzd-main-menu-custom) .MainMenuCtrl .MainMenuCtrlNavDiv {
+    left: 513px !important;
+    top: 159px !important;
+}
+
+body.widescreen:not(.mzd-layout-flat):not(.mzd-coins-80):not(.mzd-coins-60) .MainMenuCtrl .mzd-coin-highlight-2,
+body.widescreen:not(.mzd-layout-flat):not(.mzd-coins-80):not(.mzd-coins-60):not(.mzd-main-menu-custom) .MainMenuCtrl .MainMenuCtrlEntHighlight {
+    left: 30.5px !important;
+    top: 8px !important;
+}
+
+body.widescreen:not(.mzd-layout-flat):not(.mzd-coins-80):not(.mzd-coins-60) .MainMenuCtrl .mzd-coin-highlight-4,
+body.widescreen:not(.mzd-layout-flat):not(.mzd-coins-80):not(.mzd-coins-60):not(.mzd-main-menu-custom) .MainMenuCtrl .MainMenuCtrlNavHighlight {
+    left: 402.5px !important;
+    top: 8px !important;
+}
+
+body.widescreen.mzd-coins-60:not(.mzd-layout-flat) .MainMenuCtrl .mzd-coin-1 {
+    left: 11px !important;
+    top: 232px !important;
+    width: 142px !important;
+    height: 152px !important;
+}
+
+body.widescreen.mzd-coins-60:not(.mzd-layout-flat) .MainMenuCtrl .mzd-coin-5 {
+    left: 647px !important;
+    top: 232px !important;
+    width: 142px !important;
+    height: 152px !important;
+}
+
+body.widescreen.mzd-coins-60:not(.mzd-layout-flat) .MainMenuCtrl .mzd-coin-highlight-1 {
+    left: -98px !important;
+    top: 83px !important;
+}
+
+body.widescreen.mzd-coins-60:not(.mzd-layout-flat) .MainMenuCtrl .mzd-coin-highlight-5 {
+    left: 535px !important;
+    top: 83px !important;
+}
+
+/*
+ * Small standalone UI icons (0.63 horizontal compensation):
+ * bottom buttons (UMP), header/status bar, SBN notifications, dialpad, keyboard.
+ */
+body.widescreen .Ump3CtrlButtonIcon,
+body.widescreen .StatusBarCtrlHomeBtn,
+body.widescreen .StatusBarCtrlDomainIcon,
+body.widescreen .StatusBarCtrlIcon,
+body.widescreen .StatusBarCtrlRemoteUIBtn_En,
+body.widescreen .SbnCtrl_Style02_Image1,
+body.widescreen .SbnCtrl_Style03_Image1,
+body.widescreen .SbnCtrl_Style03_Image2,
+body.widescreen .SbnCtrl_Style04_Image1,
+body.widescreen .SbnCtrl_Style05_Image1,
+body.widescreen .SbnCtrl_Style07_Image1,
+body.widescreen .SbnCtrlInlineGraphic,
+body.widescreen .InCall2ContactImageFrame,
+body.widescreen .Messaging2CtrlSenderIcon,
+body.widescreen .Messaging2CtrlAttachmentIcon,
+body.widescreen .NowPlaying4CtrlTitleIconImage,
+body.widescreen .NowPlaying4CtrlArtworkImageDiv,
+body.widescreen .NowPlaying4CtrlAudioTitleIconFrame,
+body.widescreen .NowPlaying4CtrlDetailLine1IconFrame,
+body.widescreen .NowPlaying4CtrlDetailLine2IconFrame,
+body.widescreen .UmpScrubberHandleStyle01,
+body.widescreen .UmpScrubberFocusedFillStyle01,
+body.widescreen .List2Ctrl .ListItem .image1,
+body.widescreen .List2Ctrl .ListItem .image2,
+body.widescreen .List2Ctrl .ListItem .image3,
+body.widescreen .List2Ctrl .ListItem.styleStep .plus,
+body.widescreen .List2Ctrl .ListItem.styleStep .minus,
+body.widescreen .List2Ctrl .ListItem.hasCaret .caret,
+body.widescreen .List2Ctrl .ListItem .List2CtrlSliderCtrlHandle,
+body.widescreen .List2Ctrl .ListItem .List2CtrlSliderCtrlFocusedHandle,
+body.widescreen .carplayList2Ctrl .ListItem .image1,
+body.widescreen .carplayList2Ctrl .ListItem .image2,
+body.widescreen .carplayList2Ctrl .ListItem .image3,
+body.widescreen .carplayList2Ctrl .ListItem.hasCaret .caret,
+body.widescreen .netmgmtList2Ctrl .ListItem .image1,
+body.widescreen .netmgmtList2Ctrl .ListItem .image2,
+body.widescreen .netmgmtList2Ctrl .ListItem .image3,
+body.widescreen .netmgmtList2Ctrl .ListItem.hasCaret .caret,
+body.widescreen .List2CtrlTitle .image1,
+body.widescreen .carplayList2CtrlTitle .image1,
+body.widescreen .netmgmtList2CtrlTitle .image1,
+body.widescreen .DialPad2Ctrl .btn.clear img,
+body.widescreen .ButtonCtrlIcon,
+body.widescreen .ScreenSettings2CtrlAdjustBtn_En,
+body.widescreen .ScreenSettings2CtrlAdjustBtn_Ds,
+body.widescreen .ScreenSettings2Ctrl_Bottom_AdjustBtn_En,
+body.widescreen .ScreenSettings2Ctrl_Bottom_AdjustBtn_Ds,
+body.widescreen .ScreenSettings2Ctrl_Bottom_RHD_AdjustBtn_En,
+body.widescreen .ScreenSettings2Ctrl_Bottom_RHD_AdjustBtn_Ds,
+body.widescreen .ScreenSettings2Ctrl_Bottom_LHD_AdjustBtn_En,
+body.widescreen .ScreenSettings2Ctrl_Bottom_LHD_AdjustBtn_Ds,
+body.widescreen .ScreenSettings2CtrlRHDCVCBtn_En,
+body.widescreen .ScreenSettings2CtrlRHDCVCBtn_Ds,
+body.widescreen .ScreenSettings2CtrlLHDCVCBtn_En,
+body.widescreen .ScreenSettings2CtrlLHDCVCBtn_Ds,
+body.widescreen .ScreenSettings2CtrlSecondaryOpenBtn_En,
+body.widescreen .ScreenSettings2CtrlSecondaryOpenBtn_Ds,
+body.widescreen .ScreenSettings2CtrlSecondaryCloseBtn_En,
+body.widescreen .ScreenSettings2CtrlSecondaryCloseBtn_Ds,
+body.widescreen .ScreenSettings2CtrlCloseBtn_En,
+body.widescreen .ScreenSettings2Ctrl_Bottom_CloseBtn_En,
+body.widescreen .ScreenSettings2Ctrl_Bottom_RHD_CloseBtn_En,
+body.widescreen .ScreenSettings2CtrlSliderContainer .ScreenSettings2CtrlSliderHandle,
+body.widescreen .ScreenSettings2CtrlSliderContainer .ScreenSettings2CtrlSliderHandle_Focused,
+body.widescreen .ScreenSettings2CtrlSliderContainer .ScreenSettings2CtrlSliderHandle_Ds,
+body.widescreen .ClockSettings2CtrlColonSeparatorFrame {
+    -o-transform: scaleX(0.63);
+    transform: scaleX(0.63);
+    -o-transform-origin: center center;
+    transform-origin: center center;
+}
+
+/*
+ * Keep Display Settings preview image unscaled
+ */
+body.widescreen .List2CtrlTitle .image1[style*="apps/syssettings/images/SettingsTestImage.png"] {
+    -o-transform: none;
+    transform: none;
+}
+
+/*
+ * Dialpad and keyboard buttons (0.63 horizontal compensation).
+ */
+body.widescreen .DialPad2Ctrl .btn.callBtn,
+body.widescreen .KeyboardCtrl .KeyboardCtrlDeleteBtn_En {
+    background-size: 31.5px 50px, auto !important
+}
+body.widescreen .KeyboardCtrl #btnShift {
+    background-size: 28px 39px, auto !important
+}
+body.widescreen .KeyboardCtrl #btnGlobe {
+    background-size: 21.5px 34px, auto !important
+}
+body.widescreen .KeyboardCtrl #btnCancel,
+body.widescreen .KeyboardCtrl #btnOK {
+    background-size: 27px 42px, auto !important
+}
+
+/*
+ * Left back button, right chrome arc, and List2 scrollbar (0.67 horizontal
+ * compensation anchored to their respective screen edges).
+ */
+body.widescreen .LeftBtnCtrlBackBtn {
+    -o-transform: scaleX(0.67);
+    transform: scaleX(0.67);
+    -o-transform-origin: left center;
+    transform-origin: left center;
+}
+
+body.widescreen .TemplateWithStatusLeft {
+    left: 35px;
+    width: 765px;
+}
+
+body.widescreen .List2Ctrl,
+body.widescreen .List2CtrlMask,
+body.widescreen .List2CtrlActiveArea,
+body.widescreen .carplayList2Ctrl,
+body.widescreen .carplayList2CtrlMask,
+body.widescreen .carplayList2CtrlActiveArea,
+body.widescreen .netmgmtList2Ctrl,
+body.widescreen .netmgmtList2CtrlMask,
+body.widescreen .netmgmtList2CtrlActiveArea {
+    width: 757px;
+}
+
+/*
+ * Keep RemoteUI (AA/CP) status bar button anchored to its 58x62 slot when
+ * focused/down classes widen the container for hover/select glow sprites.
+ */
+body.widescreen .StatusBarCtrlRemoteUIBtn_En {
+    -o-transform-origin: 29px 31px;
+    transform-origin: 29px 31px;
+}
+
+body.widescreen .StatusBarCtrlIconContainer {
+    margin-right: 90px !important;
+}
+
+/*
+ * Keep adjacent 360-view (CVC) and gear (Adjust) buttons 2px apart after scaleX(0.63).
+ */
+body.widescreen .ScreenSettings2Ctrl_Bottom_LHD_AdjustBtn_En,
+body.widescreen .ScreenSettings2Ctrl_Bottom_LHD_AdjustBtn_Ds {
+    left: 54px !important;
+}
+body.widescreen .ScreenSettings2CtrlRHDCVCBtn_En,
+body.widescreen .ScreenSettings2CtrlRHDCVCBtn_Ds {
+    left: 666px !important;
+}
+
+body.widescreen .InCall2ContactName,
+body.widescreen .InCall2ContactElapsedTime,
+body.widescreen .ClockSettings2CtrlHoursTensDigit,
+body.widescreen .ClockSettings2CtrlHoursOnesDigit,
+body.widescreen .ClockSettings2CtrlMinutesTensDigit,
+body.widescreen .ClockSettings2CtrlMinutesOnesDigit {
+    line-height: 100% !important;
+}
+
+body.widescreen .Ump3CtrlTooltipBalloon {
+    line-height: 120% !important;
+}
+
+body.widescreen .TemplateWithStatus {
+    line-height: 250% !important;
+}
+
+body.widescreen .ClockSettings2CtrlHoursTensDigitFrame,
+body.widescreen .ClockSettings2CtrlHoursOnesDigitFrame,
+body.widescreen .ClockSettings2CtrlMinutesTensDigitFrame,
+body.widescreen .ClockSettings2CtrlMinutesOnesDigitFrame {
+    text-align: center !important;
+}

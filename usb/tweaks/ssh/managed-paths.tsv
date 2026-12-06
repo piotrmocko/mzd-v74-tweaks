@@ -1,0 +1,7 @@
+create	/tmp/mnt/resources/mzd-tweaks/ssh
+create	/tmp/mnt/resources/mzd-tweaks/ssh/service.sh
+create	/tmp/mnt/resources/mzd-tweaks/ssh/sshd_config
+create	/tmp/mnt/resources/mzd-tweaks/ssh/password.hash
+create	/tmp/mnt/resources/mzd-tweaks/ssh/enabled
+create	/tmp/mnt/resources/mzd-tweaks/ssh/public.key
+create	/tmp/mnt/resources/mzd-tweaks/ssh/settings.conf

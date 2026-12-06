@@ -1,0 +1,22 @@
+# DriveDash
+
+Adds a configurable instrument display under **Applications > DriveDash** with multiple visual themes, automatic or manual language and unit choices, and no background recording.
+
+## Features
+
+- **Visual themes**: Choose from **OEM Style**, **Classic**, **Motorsport**, **Sakura**, **Midnight Rose**, or **Venom**.
+- **Automatic or manual units and language**: Uses Mazda's language, speed, and temperature settings automatically, or lets you override them manually (41 languages supported).
+- **Native integration**: No stock Mazda files are patched; DriveDash opens directly from **Applications**.
+
+## In-car settings
+
+Open **Applications > DriveDash** and tap the settings gear (or press the commander knob) to configure **Theme**, **Language**, and **Speed & Temperature units**. Preferences are saved to `/tmp/mnt/data_persist/mzd-tweaks/gui-data/drivedash/settings.conf` and preserved across updates.
+
+## Installer logs
+
+Installer logs and action reports are saved on the USB drive under `reports/drivedash/`.
+
+## Credits and license
+
+- Author: `@softwarecrash`
+- License: [CC BY-NC-SA 4.0](../../../LICENSE) (non-commercial use only).

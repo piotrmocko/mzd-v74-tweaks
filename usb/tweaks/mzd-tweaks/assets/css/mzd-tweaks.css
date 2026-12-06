@@ -1,0 +1,481 @@
+/*
+ * MZD Tweaks Base Stylesheet
+ * Always loaded regardless of active theme.
+ * Contains base rules and icons glow toggle behavior.
+ */
+
+/* ==========================================================================
+   1. Main Menu Icons Glow (Disabled State)
+   ========================================================================== */
+
+/*
+ * When icons glow is disabled, hide all highlight elements without altering
+ * DOM layout or causing reflow jank.
+ */
+body.mzd-no-coins-glow .MainMenuCtrl .mzd-coin-highlight,
+body.mzd-no-coins-glow .MainMenuCtrl [class*="Highlight"] {
+    background-image: none !important;
+    opacity: 0 !important;
+    visibility: hidden !important;
+    pointer-events: none !important;
+}
+
+/* ==========================================================================
+   2. Main Menu Custom Order (Stock Ellipse 100% Slot Overrides)
+   ========================================================================== */
+
+body.mzd-main-menu-custom:not(.mzd-layout-flat) .MainMenuCtrl .mzd-coin-1 {
+    left: -35px !important;
+    top: 272px !important;
+    width: 114px !important;
+    height: 122px !important;
+}
+
+body.mzd-main-menu-custom:not(.mzd-layout-flat) .MainMenuCtrl .mzd-coin-2 {
+    left: 105px !important;
+    top: 164px !important;
+    width: 142px !important;
+    height: 152px !important;
+}
+
+body.mzd-main-menu-custom:not(.mzd-layout-flat) .MainMenuCtrl .mzd-coin-3 {
+    left: 330px !important;
+    top: 133px !important;
+    width: 142px !important;
+    height: 152px !important;
+}
+
+body.mzd-main-menu-custom:not(.mzd-layout-flat) .MainMenuCtrl .mzd-coin-4 {
+    left: 549px !important;
+    top: 164px !important;
+    width: 142px !important;
+    height: 152px !important;
+}
+
+body.mzd-main-menu-custom:not(.mzd-layout-flat) .MainMenuCtrl .mzd-coin-5 {
+    left: 721px !important;
+    top: 272px !important;
+    width: 114px !important;
+    height: 122px !important;
+}
+
+body.mzd-main-menu-custom:not(.mzd-layout-flat) .MainMenuCtrl .mzd-coin-1.MainMenuCtrlCoinFocus {
+    -o-transform: scale(1.2, 1.2) translate(36px, -33px);
+    transform: scale(1.2, 1.2) translate(36px, -33px);
+}
+
+body.mzd-main-menu-custom:not(.mzd-layout-flat) .MainMenuCtrl .mzd-coin-2.MainMenuCtrlCoinFocus,
+body.mzd-main-menu-custom:not(.mzd-layout-flat) .MainMenuCtrl .mzd-coin-3.MainMenuCtrlCoinFocus,
+body.mzd-main-menu-custom:not(.mzd-layout-flat) .MainMenuCtrl .mzd-coin-4.MainMenuCtrlCoinFocus {
+    -o-transform: scale(1.2, 1.2) translate(0px, -10px);
+    transform: scale(1.2, 1.2) translate(0px, -10px);
+}
+
+body.mzd-main-menu-custom:not(.mzd-layout-flat) .MainMenuCtrl .mzd-coin-5.MainMenuCtrlCoinFocus {
+    -o-transform: scale(1.2, 1.2) translate(-36px, -33px);
+    transform: scale(1.2, 1.2) translate(-36px, -33px);
+}
+
+body.mzd-main-menu-custom:not(.mzd-layout-flat) .MainMenuCtrl .mzd-coin-highlight-1 {
+    left: -123.5px !important;
+    top: 68px !important;
+}
+
+body.mzd-main-menu-custom:not(.mzd-layout-flat) .MainMenuCtrl .mzd-coin-highlight-2 {
+    left: -5.5px !important;
+    top: 13px !important;
+}
+
+body.mzd-main-menu-custom:not(.mzd-layout-flat) .MainMenuCtrl .mzd-coin-highlight-3 {
+    left: 219.5px !important;
+    top: -18px !important;
+}
+
+body.mzd-main-menu-custom:not(.mzd-layout-flat) .MainMenuCtrl .mzd-coin-highlight-4 {
+    left: 438.5px !important;
+    top: 13px !important;
+}
+
+body.mzd-main-menu-custom:not(.mzd-layout-flat) .MainMenuCtrl .mzd-coin-highlight-5 {
+    left: 560.5px !important;
+    top: 68px !important;
+}
+
+body.mzd-main-menu-custom .MainMenuCtrl .mzd-coin > div {
+    width: 100% !important;
+    height: 100% !important;
+}
+
+body.mzd-main-menu-custom .MainMenuCtrl .mzd-coin > div[class$="Normal"],
+body.mzd-main-menu-custom:not([class*="mzd-theme-"]) .MainMenuCtrl .mzd-coin > div[class$="Focus"] {
+    background-size: contain !important;
+    background-position: center bottom !important;
+    background-repeat: no-repeat !important;
+}
+
+/* ==========================================================================
+   4. Main Menu Flat Layout
+   ========================================================================== */
+
+/* Reposition all coins across the lower screen at top: 250px */
+body.mzd-layout-flat .MainMenuCtrl .mzd-coin {
+    top: 250px !important;
+    width: 142px !important;
+    height: 152px !important;
+}
+
+body.mzd-layout-flat .MainMenuCtrl .mzd-coin-1 {
+    left: -11px !important;
+}
+
+body.mzd-layout-flat .MainMenuCtrl .mzd-coin-2 {
+    left: 159px !important;
+}
+
+body.mzd-layout-flat .MainMenuCtrl .mzd-coin-3 {
+    left: 329px !important;
+}
+
+body.mzd-layout-flat .MainMenuCtrl .mzd-coin-4 {
+    left: 499px !important;
+}
+
+body.mzd-layout-flat .MainMenuCtrl .mzd-coin-5 {
+    left: 669px !important;
+}
+
+body.mzd-layout-flat .MainMenuCtrl .mzd-coin > div {
+    width: 100% !important;
+    height: 100% !important;
+}
+
+body.mzd-layout-flat .MainMenuCtrl .mzd-coin > div[class$="Normal"],
+body.mzd-layout-flat:not([class*="mzd-theme-"]) .MainMenuCtrl .mzd-coin > div[class$="Focus"] {
+    background-size: contain !important;
+    background-position: center bottom !important;
+    background-repeat: no-repeat !important;
+}
+
+/* Hide OEM curved ellipse in flat layout */
+body.mzd-layout-flat .MainMenuCtrlEllipse {
+    display: none !important;
+}
+
+/* Relocate icon title to the upper screen area */
+body.mzd-layout-flat .MainMenuCtrlIconName {
+    top: 60px !important;
+}
+
+body.mzd-layout-flat .MainMenuCtrl {
+    overflow: visible !important;
+}
+
+/* Flat layout focused coin elevations: identical elevation & scale across all 5 coins */
+body.mzd-layout-flat .MainMenuCtrl .mzd-coin.MainMenuCtrlCoinFocus {
+    -o-transform: scale(1.2, 1.2) translate(0px, -40px) !important;
+    transform: scale(1.2, 1.2) translate(0px, -40px) !important;
+}
+
+/* Flat layout highlight positions */
+body.mzd-layout-flat .MainMenuCtrl .mzd-coin-highlight-1 {
+    top: 50px !important;
+    left: -121.5px !important;
+}
+
+body.mzd-layout-flat .MainMenuCtrl .mzd-coin-highlight-2 {
+    top: 50px !important;
+    left: 48.5px !important;
+}
+
+body.mzd-layout-flat .MainMenuCtrl .mzd-coin-highlight-3 {
+    top: 50px !important;
+    left: 218.5px !important;
+}
+
+body.mzd-layout-flat .MainMenuCtrl .mzd-coin-highlight-4 {
+    top: 50px !important;
+    left: 388.5px !important;
+}
+
+body.mzd-layout-flat .MainMenuCtrl .mzd-coin-highlight-5 {
+    top: 50px !important;
+    left: 558.5px !important;
+}
+
+/* ==========================================================================
+   5. Main Menu Coins Size (80% Small & 60% Mini)
+   ========================================================================== */
+
+/* --- 80% Small Coins (Stock Elliptical Layout) --- */
+body.mzd-coins-80:not(.mzd-layout-flat) .MainMenuCtrl .mzd-coin-1 {
+    left: 4.5px !important;
+    top: 262px !important;
+    -o-transform: scale(0.8, 0.8);
+    transform: scale(0.8, 0.8);
+}
+
+body.mzd-coins-80:not(.mzd-layout-flat) .MainMenuCtrl .mzd-coin-2 {
+    left: 129px !important;
+    top: 179px !important;
+    -o-transform: scale(0.8, 0.8);
+    transform: scale(0.8, 0.8);
+}
+
+body.mzd-coins-80:not(.mzd-layout-flat) .MainMenuCtrl .mzd-coin-3 {
+    left: 329px !important;
+    top: 153px !important;
+    -o-transform: scale(0.8, 0.8);
+    transform: scale(0.8, 0.8);
+}
+
+body.mzd-coins-80:not(.mzd-layout-flat) .MainMenuCtrl .mzd-coin-4 {
+    left: 529px !important;
+    top: 179px !important;
+    -o-transform: scale(0.8, 0.8);
+    transform: scale(0.8, 0.8);
+}
+
+body.mzd-coins-80:not(.mzd-layout-flat) .MainMenuCtrl .mzd-coin-5 {
+    left: 681.5px !important;
+    top: 262px !important;
+    -o-transform: scale(0.8, 0.8);
+    transform: scale(0.8, 0.8);
+}
+
+body.mzd-coins-80:not(.mzd-layout-flat) .MainMenuCtrl .mzd-coin.MainMenuCtrlCoinFocus {
+    -o-transform: scale(0.9, 0.9) translate(0px, -12px);
+    transform: scale(0.9, 0.9) translate(0px, -12px);
+}
+
+body.mzd-coins-80:not(.mzd-layout-flat) .MainMenuCtrl [class*="Highlight"] {
+    background-size: 80%;
+    background-position: center 75%;
+}
+
+body.mzd-coins-80:not(.mzd-layout-flat) .MainMenuCtrl .mzd-coin-highlight-1 {
+    top: 86px !important;
+    left: -120px !important;
+}
+
+body.mzd-coins-80:not(.mzd-layout-flat) .MainMenuCtrl .mzd-coin-highlight-2 {
+    top: 28px !important;
+    left: 18.5px !important;
+}
+
+body.mzd-coins-80:not(.mzd-layout-flat) .MainMenuCtrl .mzd-coin-highlight-3 {
+    top: 2px !important;
+    left: 218.5px !important;
+}
+
+body.mzd-coins-80:not(.mzd-layout-flat) .MainMenuCtrl .mzd-coin-highlight-4 {
+    top: 28px !important;
+    left: 418.5px !important;
+}
+
+body.mzd-coins-80:not(.mzd-layout-flat) .MainMenuCtrl .mzd-coin-highlight-5 {
+    top: 86px !important;
+    left: 557px !important;
+}
+
+/* --- 60% Mini Coins (Stock Elliptical Layout) --- */
+body.mzd-coins-60 .MainMenuCtrl .mzd-coin-1,
+body.mzd-coins-60 .MainMenuCtrl .mzd-coin-5 {
+    width: 142px !important;
+    height: 152px !important;
+}
+
+body.mzd-coins-60 .MainMenuCtrl .mzd-coin > div {
+    width: 100% !important;
+    height: 100% !important;
+}
+
+body.mzd-coins-60 .MainMenuCtrl .mzd-coin > div[class$="Normal"],
+body.mzd-coins-60:not([class*="mzd-theme-"]) .MainMenuCtrl .mzd-coin > div[class$="Focus"] {
+    background-size: contain !important;
+    background-position: center bottom !important;
+    background-repeat: no-repeat !important;
+}
+
+body.mzd-coins-60:not(.mzd-layout-flat) .MainMenuCtrl .mzd-coin-1 {
+    left: 11px !important;
+    top: 252px !important;
+    -o-transform: scale(0.6, 0.6);
+    transform: scale(0.6, 0.6);
+}
+
+body.mzd-coins-60:not(.mzd-layout-flat) .MainMenuCtrl .mzd-coin-2 {
+    left: 149px !important;
+    top: 189px !important;
+    -o-transform: scale(0.6, 0.6);
+    transform: scale(0.6, 0.6);
+}
+
+body.mzd-coins-60:not(.mzd-layout-flat) .MainMenuCtrl .mzd-coin-3 {
+    left: 329px !important;
+    top: 168px !important;
+    -o-transform: scale(0.6, 0.6);
+    transform: scale(0.6, 0.6);
+}
+
+body.mzd-coins-60:not(.mzd-layout-flat) .MainMenuCtrl .mzd-coin-4 {
+    left: 509px !important;
+    top: 189px !important;
+    -o-transform: scale(0.6, 0.6);
+    transform: scale(0.6, 0.6);
+}
+
+body.mzd-coins-60:not(.mzd-layout-flat) .MainMenuCtrl .mzd-coin-5 {
+    left: 647px !important;
+    top: 252px !important;
+    -o-transform: scale(0.6, 0.6);
+    transform: scale(0.6, 0.6);
+}
+
+body.mzd-coins-60:not(.mzd-layout-flat) .MainMenuCtrl .mzd-coin.MainMenuCtrlCoinFocus {
+    -o-transform: scale(0.6, 0.6) translate(0px, -10px);
+    transform: scale(0.6, 0.6) translate(0px, -10px);
+}
+
+body.mzd-coins-60 .MainMenuCtrl [class*="Highlight"] {
+    background-size: 65%;
+    background-position: center 75%;
+}
+
+body.mzd-coins-60:not(.mzd-layout-flat) .MainMenuCtrl .mzd-coin-highlight-1 {
+    top: 92px !important;
+    left: -99.5px !important;
+}
+
+body.mzd-coins-60:not(.mzd-layout-flat) .MainMenuCtrl .mzd-coin-highlight-2 {
+    top: 38px !important;
+    left: 38.5px !important;
+}
+
+body.mzd-coins-60:not(.mzd-layout-flat) .MainMenuCtrl .mzd-coin-highlight-3 {
+    top: 17px !important;
+    left: 218.5px !important;
+}
+
+body.mzd-coins-60:not(.mzd-layout-flat) .MainMenuCtrl .mzd-coin-highlight-4 {
+    top: 38px !important;
+    left: 398.5px !important;
+}
+
+body.mzd-coins-60:not(.mzd-layout-flat) .MainMenuCtrl .mzd-coin-highlight-5 {
+    top: 92px !important;
+    left: 536.5px !important;
+}
+
+/* --- Combined: Flat Layout + Scaled Coins --- */
+
+/* Flat + Small (80%) */
+body.mzd-layout-flat.mzd-coins-80 .MainMenuCtrl .mzd-coin {
+    top: 260px !important;
+    -o-transform: scale(0.8, 0.8) !important;
+    transform: scale(0.8, 0.8) !important;
+}
+
+body.mzd-layout-flat.mzd-coins-80 .MainMenuCtrl .mzd-coin-1 {
+    left: -2px !important;
+}
+
+body.mzd-layout-flat.mzd-coins-80 .MainMenuCtrl .mzd-coin-2 {
+    left: 163.5px !important;
+}
+
+body.mzd-layout-flat.mzd-coins-80 .MainMenuCtrl .mzd-coin-4 {
+    left: 494.5px !important;
+}
+
+body.mzd-layout-flat.mzd-coins-80 .MainMenuCtrl .mzd-coin-5 {
+    left: 660px !important;
+}
+
+body.mzd-layout-flat.mzd-coins-80 .MainMenuCtrl .mzd-coin.MainMenuCtrlCoinFocus {
+    -o-transform: scale(1.0, 1.0) translate(0px, -20px) !important;
+    transform: scale(1.0, 1.0) translate(0px, -20px) !important;
+}
+
+body.mzd-layout-flat.mzd-coins-80 .MainMenuCtrl [class*="Highlight"] {
+    background-size: 90%;
+    background-position: center 75%;
+}
+
+body.mzd-layout-flat.mzd-coins-80 .MainMenuCtrl .mzd-coin-highlight-1 {
+    top: 100px !important;
+    left: -112.5px !important;
+}
+
+body.mzd-layout-flat.mzd-coins-80 .MainMenuCtrl .mzd-coin-highlight-2 {
+    top: 100px !important;
+    left: 53px !important;
+}
+
+body.mzd-layout-flat.mzd-coins-80 .MainMenuCtrl .mzd-coin-highlight-3 {
+    top: 100px !important;
+    left: 218.5px !important;
+}
+
+body.mzd-layout-flat.mzd-coins-80 .MainMenuCtrl .mzd-coin-highlight-4 {
+    top: 100px !important;
+    left: 384px !important;
+}
+
+body.mzd-layout-flat.mzd-coins-80 .MainMenuCtrl .mzd-coin-highlight-5 {
+    top: 100px !important;
+    left: 549.5px !important;
+}
+
+/* Flat + Mini (60%) */
+body.mzd-layout-flat.mzd-coins-60 .MainMenuCtrl .mzd-coin {
+    top: 270px !important;
+    -o-transform: scale(0.6, 0.6) !important;
+    transform: scale(0.6, 0.6) !important;
+}
+
+body.mzd-layout-flat.mzd-coins-60 .MainMenuCtrl .mzd-coin-1 {
+    left: 49px !important;
+}
+
+body.mzd-layout-flat.mzd-coins-60 .MainMenuCtrl .mzd-coin-2 {
+    left: 189px !important;
+}
+
+body.mzd-layout-flat.mzd-coins-60 .MainMenuCtrl .mzd-coin-4 {
+    left: 469px !important;
+}
+
+body.mzd-layout-flat.mzd-coins-60 .MainMenuCtrl .mzd-coin-5 {
+    left: 609px !important;
+}
+
+body.mzd-layout-flat.mzd-coins-60 .MainMenuCtrl .mzd-coin.MainMenuCtrlCoinFocus {
+    -o-transform: scale(0.75, 0.75) translate(0px, -15px) !important;
+    transform: scale(0.75, 0.75) translate(0px, -15px) !important;
+}
+
+body.mzd-layout-flat.mzd-coins-60 .MainMenuCtrl .mzd-coin-highlight-1 {
+    top: 115px !important;
+    left: -61.5px !important;
+}
+
+body.mzd-layout-flat.mzd-coins-60 .MainMenuCtrl .mzd-coin-highlight-2 {
+    top: 115px !important;
+    left: 78.5px !important;
+}
+
+body.mzd-layout-flat.mzd-coins-60 .MainMenuCtrl .mzd-coin-highlight-3 {
+    top: 115px !important;
+    left: 218.5px !important;
+}
+
+body.mzd-layout-flat.mzd-coins-60 .MainMenuCtrl .mzd-coin-highlight-4 {
+    top: 115px !important;
+    left: 358.5px !important;
+}
+
+body.mzd-layout-flat.mzd-coins-60 .MainMenuCtrl .mzd-coin-highlight-5 {
+    top: 115px !important;
+    left: 498.5px !important;
+}
+

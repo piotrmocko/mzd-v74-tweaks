@@ -1,0 +1,667 @@
+/*
+ * MZD Tweaks Color Themes: Common Stylesheet
+ * Shared structural rules and base sizing for custom colored themes.
+ * Loaded only when a custom color theme is enabled.
+ */
+
+/* ==========================================================================
+   1. Modal Dialog Buttons (Dialog3Ctrl)
+   ========================================================================== */
+
+/*
+ * Ensure all modal buttons (focused and unfocused) match the stock 80px height,
+ * border-box sizing, and 4px rounded corners on ALL four corners exactly like
+ * the stock OEM button images (Dialog_1Btn, Dialog_2Btn, Dialog_3Btn, Dialog_4Btn).
+ */
+body[class*="mzd-theme-"] .Dialog3Ctrl_Buttons > div {
+    box-sizing: border-box !important;
+    -o-box-sizing: border-box !important;
+    height: 80px !important;
+    border-radius: 4px !important;
+    -o-border-radius: 4px !important;
+}
+
+/* ==========================================================================
+   2. Main Menu Coins (MainMenuCtrl)
+   ========================================================================== */
+
+/* Unfocused coin elements remain hidden to eliminate load flicker */
+body[class*="mzd-theme-"] .MainMenuCtrl .mzd-coin > div[class$="Focus"] {
+    opacity: 0 !important;
+    background-size: 82% 82% !important;
+    background-position: center center !important;
+    background-repeat: no-repeat !important;
+    -o-transition: opacity 0.2s linear;
+    transition: opacity 0.2s linear;
+}
+
+/* Icon glyph overlay independent of slot position (gated until base PNGs are decoded) */
+body[class*="mzd-theme-"].mzd-coin-images-ready .MainMenuCtrl .mzd-coin > div[class$="Focus"]:after {
+    content: "";
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background-size: 100% 100%;
+    background-position: center center;
+    background-repeat: no-repeat;
+}
+body[class*="mzd-theme-"].mzd-coin-images-ready .MainMenuCtrlAppFocus:after {
+    background-image: url(../images/coins/HomeApps_Focus_base.png);
+}
+body[class*="mzd-theme-"].mzd-coin-images-ready .MainMenuCtrlEntFocus:after {
+    background-image: url(../images/coins/HomeAudio_Focus_base.png);
+}
+body[class*="mzd-theme-"].mzd-coin-images-ready .MainMenuCtrlComFocus:after {
+    background-image: url(../images/coins/HomeCom_Focus_base.png);
+}
+body[class*="mzd-theme-"].mzd-coin-images-ready .MainMenuCtrlNavFocus:after {
+    background-image: url(../images/coins/HomeNav_Focus_base.png);
+}
+body[class*="mzd-theme-"].mzd-coin-images-ready .MainMenuCtrlSetFocus:after {
+    background-image: url(../images/coins/HomeSet_Focus_base.png);
+}
+
+/* Base sizing and full opacity when coin is focused */
+body[class*="mzd-theme-"] .MainMenuCtrl .mzd-coin.MainMenuCtrlCoinFocus > div[class$="Focus"] {
+    opacity: 1 !important;
+    -o-transition: opacity 0.2s linear;
+    transition: opacity 0.2s linear;
+}
+
+/*
+ * Standard and vendor-prefixed transitions for Main Menu highlight glow,
+ * coin scaling/translation, and normal coin crossfading under custom themes.
+ */
+body[class*="mzd-theme-"] .MainMenuCtrl .mzd-coin-highlight,
+body[class*="mzd-theme-"] .MainMenuCtrl .mzd-coin > div[class$="Normal"] {
+    -o-transition: opacity 0.2s linear;
+    transition: opacity 0.2s linear;
+}
+
+body[class*="mzd-theme-"] .MainMenuCtrl .mzd-coin {
+    -o-transition: 0.2s linear;
+    transition: transform 0.2s linear, -o-transform 0.2s linear;
+}
+
+body[class*="mzd-theme-"] .mzd-coin-1.MainMenuCtrlCoinFocus {
+    -o-transform: scale(1.2, 1.2) translate(36px, -33px);
+    transform: scale(1.2, 1.2) translate(36px, -33px);
+}
+
+body[class*="mzd-theme-"] .mzd-coin-2.MainMenuCtrlCoinFocus,
+body[class*="mzd-theme-"] .mzd-coin-3.MainMenuCtrlCoinFocus,
+body[class*="mzd-theme-"] .mzd-coin-4.MainMenuCtrlCoinFocus {
+    -o-transform: scale(1.2, 1.2) translate(0px, -10px);
+    transform: scale(1.2, 1.2) translate(0px, -10px);
+}
+
+body[class*="mzd-theme-"] .mzd-coin-5.MainMenuCtrlCoinFocus {
+    -o-transform: scale(1.2, 1.2) translate(-36px, -33px);
+    transform: scale(1.2, 1.2) translate(-36px, -33px);
+}
+
+/* ==========================================================================
+   3. Inline Segmented Buttons (12/24h, Auto/Day/Night, Auto/Man)
+   ========================================================================== */
+
+body[class*="mzd-theme-"] .List2Ctrl .ListItem .button.active,
+body[class*="mzd-theme-"] .List2Ctrl.normalItems .ListItem.style10 .button.active,
+body[class*="mzd-theme-"] .List2Ctrl.normalItems .ListItem.style11 .button.active,
+body[class*="mzd-theme-"] .List2Ctrl.thickItems .ListItem.style10 .button.active,
+body[class*="mzd-theme-"] .List2Ctrl.thickItems .ListItem.style11 .button.active,
+body[class*="mzd-theme-"] .List2Ctrl .ListItem.draggable .button.active,
+body[class*="mzd-theme-"] .List2Ctrl .InLineButton.selected {
+    width: 118px !important;
+    height: 50px !important;
+    line-height: 50px !important;
+    float: left !important;
+    box-sizing: border-box !important;
+    -o-box-sizing: border-box !important;
+    border-radius: 4px !important;
+    -o-border-radius: 4px !important;
+    border: none !important;
+    color: #ffffff !important;
+}
+
+/* ==========================================================================
+   4. Stepper Secondary Focus (Retained 180x48 PNG Images)
+   ========================================================================== */
+
+body[class*="mzd-theme-"] .List2Ctrl .ListItem.styleStep.secondaryFocus .label2,
+body[class*="mzd-theme-"] .List2Ctrl.normalItems .ListItem.styleStep.secondaryFocus .label2,
+body[class*="mzd-theme-"] .List2Ctrl.thickItems .ListItem.styleStep.secondaryFocus .label2 {
+    border: none !important;
+    box-shadow: none !important;
+    border-radius: 0 !important;
+}
+
+/* ==========================================================================
+   5. Back Button (<) & Folder Up (Retained Curved PNG Images)
+   ========================================================================== */
+
+body[class*="mzd-theme-"] .LeftBtnCtrlBackBtnFocused,
+body[class*="mzd-theme-"] .LeftBtnCtrlBackBtnDown,
+body[class*="mzd-theme-"] .LeftBtnCtrlMoveUpBtnFocused,
+body[class*="mzd-theme-"] .LeftBtnCtrlMoveUpBtnDown {
+    background-repeat: no-repeat !important;
+    background-position: 0 0 !important;
+    background-color: transparent !important;
+    box-shadow: none !important;
+    border: none !important;
+    border-radius: 0 !important;
+    filter: none !important;
+}
+
+/* ==========================================================================
+   6. Scrollbar Indicator Geometry
+   ========================================================================== */
+
+body[class*="mzd-theme-"] .List2CtrlScrollIndicator,
+body[class*="mzd-theme-"] .ScrollDetailCtrlScrollIndicator,
+body[class*="mzd-theme-"] .netmgmtList2CtrlScrollIndicator,
+body[class*="mzd-theme-"] .carplayList2CtrlScrollIndicator,
+body[class*="mzd-theme-"] .xmdataList2CtrlScrollIndicator {
+    background-repeat: no-repeat !important;
+    background-attachment: fixed !important;
+    width: 30px !important;
+    right: 2px !important;
+    background-color: transparent !important;
+    box-shadow: none !important;
+    border-radius: 0 !important;
+}
+
+/* Messaging2 & ScrollDetail Background Focus & Straight Scrollbar */
+body[class*="mzd-theme-"] .Messaging2CtrlBackground.focus,
+body[class*="mzd-theme-"] .ScrollDetailCtrlBackground.focus {
+    background-position: 0 0 !important;
+    background-repeat: no-repeat !important;
+    background-size: 100% 100% !important;
+}
+
+body[class*="mzd-theme-"] .Messaging2CtrlScrollIndicator {
+    background-image: none !important;
+    border-radius: 3px !important;
+    -o-border-radius: 3px !important;
+}
+
+/* List2 Radio Buttons */
+body[class*="mzd-theme-"] .List2Ctrl .ListItem.checked.radio .image1 {
+    background-position: 50% 50% !important;
+    background-repeat: no-repeat !important;
+}
+
+/* ==========================================================================
+   7. Sliders (Track Fill & Knob Focus Geometry)
+   ========================================================================== */
+
+body[class*="mzd-theme-"] .List2Ctrl .ListItem .List2CtrlSliderCtrlFocusedFill,
+body[class*="mzd-theme-"] .List2Ctrl.normalItems .ListItem.style12 .List2CtrlSliderCtrlFocusedFill,
+body[class*="mzd-theme-"] .List2Ctrl.thickItems .ListItem.style12 .List2CtrlSliderCtrlFocusedFill,
+body[class*="mzd-theme-"] .List2CtrlSliderCtrlFocusedFill,
+body[class*="mzd-theme-"] .SliderCtrlFocusedFill {
+    background-position: 50% 50% !important;
+    background-repeat: no-repeat !important;
+    background-color: transparent !important;
+    box-shadow: none !important;
+}
+body[class*="mzd-theme-"] .List2Ctrl .ListItem .List2CtrlSliderCtrlFocusedHandle,
+body[class*="mzd-theme-"] .List2Ctrl.normalItems .ListItem.style12 .List2CtrlSliderCtrlFocusedHandle,
+body[class*="mzd-theme-"] .List2Ctrl.thickItems .ListItem.style12 .List2CtrlSliderCtrlFocusedHandle,
+body[class*="mzd-theme-"] .List2CtrlSliderCtrlFocusedHandle,
+body[class*="mzd-theme-"] .SliderCtrlFocusedHandle {
+    background-position: 50% 50%, 50% 50% !important;
+    background-repeat: no-repeat, no-repeat !important;
+    background-size: auto, 44px 44px !important;
+    background-color: transparent !important;
+    box-shadow: none !important;
+    border-radius: 0 !important;
+}
+
+/* ==========================================================================
+   8. Notifications (SBN Banner & Wink)
+   ========================================================================== */
+
+body[class*="mzd-theme-"] .SbnCtrl {
+    background-image: none !important;
+    background-color: rgba(18, 18, 18, 0.95) !important;
+}
+
+/* ==========================================================================
+   9. Bottom Tabs (UMP)
+   ========================================================================== */
+
+body[class*="mzd-theme-"] [class*="Ump3Ctrl"][class*="Button_"] {
+    border: none !important;
+    box-sizing: border-box !important;
+    -o-box-sizing: border-box !important;
+    background-position: center bottom !important;
+    background-repeat: no-repeat !important;
+    background-size: 100% 92px !important;
+}
+body[class*="mzd-theme-"] [class*="Ump3Ctrl"][class*="Button_"][style*="left: 0"],
+body[class*="mzd-theme-"] [class*="Ump3Ctrl"][class*="Button_"][style*="left:0"] {
+    border-left: 1px solid transparent !important;
+    background-clip: padding-box !important;
+}
+
+body[class*="mzd-theme-"] .UmpScrubberFocusedFillStyle06,
+body[class*="mzd-theme-"] .UMP_Scrubber_Fill_Focus {
+    background-image: none !important;
+}
+body[class*="mzd-theme-"] .UmpScrubberFocusedHandleStyle06 {
+    background-image: url(/jci/gui/common/controls/Ump3/images/UMP_ScrubberKnob.png) !important;
+    border-radius: 50% !important;
+}
+
+/* Tooltip (UMP Balloon & Point) */
+body[class*="mzd-theme-"] .Ump3CtrlTooltipBalloon {
+    background-repeat: no-repeat, no-repeat, no-repeat !important;
+    background-position: left top, right top, 49px 0 !important;
+    background-color: transparent !important;
+    border: none !important;
+    box-shadow: none !important;
+    border-radius: 0 !important;
+}
+body[class*="mzd-theme-"] .Ump3CtrlTooltipPoint {
+    background-position: center !important;
+    background-repeat: no-repeat !important;
+    top: 69px !important;
+    width: 36px !important;
+    height: 22px !important;
+    border: none !important;
+}
+
+/* EcoEnergy & Screen Settings Switch View */
+body[class*="mzd-theme-"] .FuelConsumptionCtrlSwitchView,
+body[class*="mzd-theme-"] .FuelConsumptionCtrlSwitchViewDown,
+body[class*="mzd-theme-"] .EcoStatusCtrl_SwitchView,
+body[class*="mzd-theme-"] .EcoStatusCtrl_SwitchView_Hit,
+body[class*="mzd-theme-"] .EcoFlowCtrlShowUmp,
+body[class*="mzd-theme-"] .EcoFlowCtrlShowUmpHit,
+body[class*="mzd-theme-"] .EcoEffectCtrl .switchElementBtn,
+body[class*="mzd-theme-"] .EcoEffectCtrl .switchElementBtnHit,
+body[class*="mzd-theme-"] .ScreenSettings2CtrlSwitchView,
+body[class*="mzd-theme-"] .ScreenSettings2CtrlSwitchViewDown {
+    box-sizing: border-box !important;
+    -o-box-sizing: border-box !important;
+    border-radius: 4px !important;
+    -o-border-radius: 4px !important;
+    background-color: #0e1014 !important;
+    background-position: center center, center center !important;
+    background-repeat: no-repeat, no-repeat !important;
+    filter: none !important;
+}
+
+/* Status Bar CarPlay / Android Auto Focus & Press */
+body[class*="mzd-theme-"] .StatusBarCtrlRemoteUIBtn_focused,
+body[class*="mzd-theme-"] .StatusBarCtrlRemoteUIBtn_down,
+body[class*="mzd-theme-"] .StatusBarCtrlRemoteUIBtn_AA_focused,
+body[class*="mzd-theme-"] .StatusBarCtrlRemoteUIBtn_AA_down,
+body[class*="mzd-theme-"] .StatusBarCtrlRemoteUIBtn_CP_focused,
+body[class*="mzd-theme-"] .StatusBarCtrlRemoteUIBtn_CP_down {
+    width: 58px !important;
+    height: 62px !important;
+    background-position: center center !important;
+    background-repeat: no-repeat !important;
+}
+
+/* Tabs & ScreenSettings2 Focus / Press Geometry */
+body[class*="mzd-theme-"] .TabsCtrlStyle02Hit,
+body[class*="mzd-theme-"] .TabsCtrlStyle03Hit,
+body[class*="mzd-theme-"] .TabsCtrlStyle04Hit,
+body[class*="mzd-theme-"] .TabsCtrlStyle4PrevNextBtnHit {
+    background-position: 0 0, 0 0 !important;
+    background-repeat: no-repeat, no-repeat !important;
+}
+
+body[class*="mzd-theme-"] .ScreenSettings2CtrlAdjustBtn_Focused,
+body[class*="mzd-theme-"] .ScreenSettings2CtrlAdjustBtn_Down,
+body[class*="mzd-theme-"] .ScreenSettings2Ctrl_Bottom_AdjustBtn_Focused,
+body[class*="mzd-theme-"] .ScreenSettings2Ctrl_Bottom_AdjustBtn_Down,
+body[class*="mzd-theme-"] .ScreenSettings2Ctrl_Bottom_RHD_AdjustBtn_Focused,
+body[class*="mzd-theme-"] .ScreenSettings2Ctrl_Bottom_RHD_AdjustBtn_Down,
+body[class*="mzd-theme-"] .ScreenSettings2Ctrl_Bottom_LHD_AdjustBtn_Focused,
+body[class*="mzd-theme-"] .ScreenSettings2Ctrl_Bottom_LHD_AdjustBtn_Down,
+body[class*="mzd-theme-"] .ScreenSettings2CtrlRHDCVCBtn_Focused,
+body[class*="mzd-theme-"] .ScreenSettings2CtrlRHDCVCBtn_Down,
+body[class*="mzd-theme-"] .ScreenSettings2CtrlLHDCVCBtn_Focused,
+body[class*="mzd-theme-"] .ScreenSettings2CtrlLHDCVCBtn_Down,
+body[class*="mzd-theme-"] .ScreenSettings2CtrlSecondaryOpenBtn_Focused,
+body[class*="mzd-theme-"] .ScreenSettings2CtrlSecondaryOpenBtn_Down,
+body[class*="mzd-theme-"] .ScreenSettings2CtrlSecondaryCloseBtn_Focused,
+body[class*="mzd-theme-"] .ScreenSettings2CtrlSecondaryCloseBtn_Down {
+    box-sizing: border-box !important;
+    -o-box-sizing: border-box !important;
+    border-radius: 4px !important;
+    -o-border-radius: 4px !important;
+    background-color: #0e1014 !important;
+    background-position: center center, center center !important;
+    background-repeat: no-repeat, no-repeat !important;
+}
+body[class*="mzd-theme-"] .ScreenSettings2CtrlSecondaryOpenBtn_Focused,
+body[class*="mzd-theme-"] .ScreenSettings2CtrlSecondaryOpenBtn_Down {
+    width: 60px !important;
+    height: 70px !important;
+    right: 14px !important;
+    top: 4px !important;
+}
+body[class*="mzd-theme-"] .ScreenSettings2CtrlSecondaryCloseBtn_Focused,
+body[class*="mzd-theme-"] .ScreenSettings2CtrlSecondaryCloseBtn_Down {
+    width: 60px !important;
+    height: 70px !important;
+    right: 157px !important;
+    top: 4px !important;
+}
+
+/* ==========================================================================
+   10. DialPad2 (Phone Dialer)
+   ========================================================================== */
+body[class*="mzd-theme-"] .DialPad2Ctrl .btn.focused,
+body[class*="mzd-theme-"] .DialPad2Ctrl .btn.active {
+    box-sizing: border-box !important;
+    -o-box-sizing: border-box !important;
+    border-radius: 4px !important;
+    -o-border-radius: 4px !important;
+}
+body[class*="mzd-theme-"] .DialPad2Ctrl.DialpadStyle02 .callBtn.focused,
+body[class*="mzd-theme-"] .DialPad2Ctrl.DialpadStyle02 .callBtn.active {
+    background-position: center center, center center !important;
+    background-repeat: no-repeat, no-repeat !important;
+}
+
+/* ==========================================================================
+   11. Keyboard (Keys, Spacebar, Controls, and Input Box)
+   ========================================================================== */
+
+/* Button geometry: border-box sizing and 3px rounded corners */
+body[class*="mzd-theme-"] .KeyboardCtrl .btn.focused,
+body[class*="mzd-theme-"] .KeyboardCtrl .btn.activeState,
+body[class*="mzd-theme-"] .KeyboardCtrl .btnExtended.focused,
+body[class*="mzd-theme-"] .KeyboardCtrl .btnExtended.activeState,
+body[class*="mzd-theme-"] .KeyboardCtrl .KeyboardCtrlDeleteBtn_Fs,
+body[class*="mzd-theme-"] .KeyboardCtrl .KeyboardCtrlDeleteBtn_Dwn,
+body[class*="mzd-theme-"] .KeyboardCtrl .KeyboardCtrlDeleteBtn_Hd {
+    box-sizing: border-box !important;
+    -o-box-sizing: border-box !important;
+    border-radius: 3px !important;
+    -o-border-radius: 3px !important;
+}
+
+/* Control buttons with icons: center icon above gradient background */
+body[class*="mzd-theme-"] .KeyboardCtrl #btnShift.focused,
+body[class*="mzd-theme-"] .KeyboardCtrl #btnShift.activeState,
+body[class*="mzd-theme-"] .KeyboardCtrl #btnCancel.focused,
+body[class*="mzd-theme-"] .KeyboardCtrl #btnCancel.activeState,
+body[class*="mzd-theme-"] .KeyboardCtrl #btnOK.focused,
+body[class*="mzd-theme-"] .KeyboardCtrl #btnOK.activeState,
+body[class*="mzd-theme-"] .KeyboardCtrl #btnGlobe.focused,
+body[class*="mzd-theme-"] .KeyboardCtrl #btnGlobe.activeState,
+body[class*="mzd-theme-"] .KeyboardCtrl #btnMod.focused,
+body[class*="mzd-theme-"] .KeyboardCtrl #btnMod.activeState {
+    background-position: center center, center center !important;
+    background-repeat: no-repeat, no-repeat !important;
+}
+
+/* Input active area: suppress stock red border PNG, apply base input box geometry */
+body[class*="mzd-theme-"] .KeyboardCtrl .inputBoxTouchActiveArea.focused,
+body[class*="mzd-theme-"] .KeyboardCtrl .inputBoxTouchActiveArea.activeState {
+    background-image: url(/jci/gui/common/controls/Keyboard/images/Char_Input.png) !important;
+    background-position: center center !important;
+    background-repeat: no-repeat !important;
+    background-size: 100% 100% !important;
+    box-sizing: border-box !important;
+    -o-box-sizing: border-box !important;
+    border-radius: 3px !important;
+    -o-border-radius: 3px !important;
+}
+
+/* Word suggestions focus/active geometry */
+body[class*="mzd-theme-"] .KeyboardCtrl .suggestionSpan.focused,
+body[class*="mzd-theme-"] .KeyboardCtrl .suggestionSpan.activeState {
+    background-image: url(/jci/gui/common/controls/Keyboard/images/Char_Input.png) !important;
+    background-size: 100% 100% !important;
+    box-sizing: border-box !important;
+    -o-box-sizing: border-box !important;
+    border-radius: 3px !important;
+    -o-border-radius: 3px !important;
+}
+
+/* ==========================================================================
+   12. Contacts Letter Index Sidebar
+   ========================================================================== */
+body[class*="mzd-theme-"] .List2CtrlLetterIndex .letter {
+    -o-transition: color 0.15s linear;
+    transition: color 0.15s linear;
+}
+
+/* ==========================================================================
+   13. Universal Highlighted Bottom Button (UMP) Icons
+   ========================================================================== */
+/* Positioning/sizing for white active UMP icons with theme-colored glow underneath */
+body[class*="mzd-theme-"] .Ump3CtrlButtonIcon[style*="IcnUmpBookmark_Sel_Ds.png"],
+body[class*="mzd-theme-"] .Ump3CtrlButtonIcon[style*="IcnUmpBookmark_Sel_En.png"],
+body[class*="mzd-theme-"] .Ump3CtrlButtonIcon[style*="IcnUmpCamAngle_Sel_Ds.png"],
+body[class*="mzd-theme-"] .Ump3CtrlButtonIcon[style*="IcnUmpCamAngle_Sel_En.png"],
+body[class*="mzd-theme-"] .Ump3CtrlButtonIcon[style*="IcnUmpFavorite_Favorite.png"],
+body[class*="mzd-theme-"] .Ump3CtrlButtonIcon[style*="IcnUmpFavorite_Favorite_Ds.png"],
+body[class*="mzd-theme-"] .Ump3CtrlButtonIcon[style*="IcnUmpFavorite_Favorite_En.png"],
+body[class*="mzd-theme-"] .Ump3CtrlButtonIcon[style*="IcnUmpHD_Sel_Ds.png"],
+body[class*="mzd-theme-"] .Ump3CtrlButtonIcon[style*="IcnUmpHD_Sel_En.png"],
+body[class*="mzd-theme-"] .Ump3CtrlButtonIcon[style*="IcnUmpItunesTag_Tagged_Ds.png"],
+body[class*="mzd-theme-"] .Ump3CtrlButtonIcon[style*="IcnUmpItunesTag_Tagged_En.png"],
+body[class*="mzd-theme-"] .Ump3CtrlButtonIcon[style*="IcnUmpLock_Locked_Ds.png"],
+body[class*="mzd-theme-"] .Ump3CtrlButtonIcon[style*="IcnUmpLock_Locked_En.png"],
+body[class*="mzd-theme-"] .Ump3CtrlButtonIcon[style*="IcnUmpMinus_Hd.png"],
+body[class*="mzd-theme-"] .Ump3CtrlButtonIcon[style*="IcnUmpMuteUnmute_Unmute_Ds.png"],
+body[class*="mzd-theme-"] .Ump3CtrlButtonIcon[style*="IcnUmpMuteUnmute_Unmute_En.png"],
+body[class*="mzd-theme-"] .Ump3CtrlButtonIcon[style*="IcnUmpNextAudio_Hd.png"],
+body[class*="mzd-theme-"] .Ump3CtrlButtonIcon[style*="IcnUmpNextChannel_Hd.png"],
+body[class*="mzd-theme-"] .Ump3CtrlButtonIcon[style*="IcnUmpPlus_Hd.png"],
+body[class*="mzd-theme-"] .Ump3CtrlButtonIcon[style*="IcnUmpPreviousAudio_Hd.png"],
+body[class*="mzd-theme-"] .Ump3CtrlButtonIcon[style*="IcnUmpPreviousChannel_Hd.png"],
+body[class*="mzd-theme-"] .Ump3CtrlButtonIcon[style*="IcnUmpRepeat_List.png"],
+body[class*="mzd-theme-"] .Ump3CtrlButtonIcon[style*="IcnUmpRepeat_List_Ds.png"],
+body[class*="mzd-theme-"] .Ump3CtrlButtonIcon[style*="IcnUmpRepeat_List_En.png"],
+body[class*="mzd-theme-"] .Ump3CtrlButtonIcon[style*="IcnUmpRepeat_Song.png"],
+body[class*="mzd-theme-"] .Ump3CtrlButtonIcon[style*="IcnUmpRepeat_Song_Ds.png"],
+body[class*="mzd-theme-"] .Ump3CtrlButtonIcon[style*="IcnUmpRepeat_Song_En.png"],
+body[class*="mzd-theme-"] .Ump3CtrlButtonIcon[style*="IcnUmpScan_Folder_Ds.png"],
+body[class*="mzd-theme-"] .Ump3CtrlButtonIcon[style*="IcnUmpScan_Folder_En.png"],
+body[class*="mzd-theme-"] .Ump3CtrlButtonIcon[style*="IcnUmpScan_Sel_Ds.png"],
+body[class*="mzd-theme-"] .Ump3CtrlButtonIcon[style*="IcnUmpScan_Sel_En.png"],
+body[class*="mzd-theme-"] .Ump3CtrlButtonIcon[style*="IcnUmpShuffle_Folder_Ds.png"],
+body[class*="mzd-theme-"] .Ump3CtrlButtonIcon[style*="IcnUmpShuffle_Folder_En.png"],
+body[class*="mzd-theme-"] .Ump3CtrlButtonIcon[style*="IcnUmpShuffle_On_Ds.png"],
+body[class*="mzd-theme-"] .Ump3CtrlButtonIcon[style*="IcnUmpShuffle_On_En.png"],
+body[class*="mzd-theme-"] .Ump3CtrlButtonIcon[style*="IcnUmpSubtitles_Sel_Ds.png"],
+body[class*="mzd-theme-"] .Ump3CtrlButtonIcon[style*="IcnUmpSubtitles_Sel_En.png"],
+body[class*="mzd-theme-"] .Ump3CtrlButtonIcon[style*="IcnUmpThumbsDown_Sel_Ds.png"],
+body[class*="mzd-theme-"] .Ump3CtrlButtonIcon[style*="IcnUmpThumbsDown_Sel_En.png"],
+body[class*="mzd-theme-"] .Ump3CtrlButtonIcon[style*="IcnUmpThumbsUp_Sel_Ds.png"],
+body[class*="mzd-theme-"] .Ump3CtrlButtonIcon[style*="IcnUmpThumbsUp_Sel_En.png"],
+body[class*="mzd-theme-"] .Ump3CtrlButtonIcon[style*="IcnUmpTrafficAlert_Sel_Ds.png"],
+body[class*="mzd-theme-"] .Ump3CtrlButtonIcon[style*="IcnUmpTrafficAlert_Sel_En.png"] {
+    background-size: auto, 68px 56px !important;
+    background-position: center 62%, center 62% !important;
+    background-repeat: no-repeat, no-repeat !important;
+}
+
+/* Focused/pressed UMP buttons use crisp white icons for contrast */
+body[class*="mzd-theme-"] [class*="Button_focused"] .Ump3CtrlButtonIcon[style*="IcnUmpBookmark_Sel_Ds.png"],
+body[class*="mzd-theme-"] [class*="Button_down"] .Ump3CtrlButtonIcon[style*="IcnUmpBookmark_Sel_Ds.png"],
+body[class*="mzd-theme-"] [class*="Button_focused"] .Ump3CtrlButtonIcon[style*="IcnUmpBookmark_Sel_En.png"],
+body[class*="mzd-theme-"] [class*="Button_down"] .Ump3CtrlButtonIcon[style*="IcnUmpBookmark_Sel_En.png"],
+body[class*="mzd-theme-"] [class*="Button_focused"] .Ump3CtrlButtonIcon[style*="IcnUmpCamAngle_Sel_Ds.png"],
+body[class*="mzd-theme-"] [class*="Button_down"] .Ump3CtrlButtonIcon[style*="IcnUmpCamAngle_Sel_Ds.png"],
+body[class*="mzd-theme-"] [class*="Button_focused"] .Ump3CtrlButtonIcon[style*="IcnUmpCamAngle_Sel_En.png"],
+body[class*="mzd-theme-"] [class*="Button_down"] .Ump3CtrlButtonIcon[style*="IcnUmpCamAngle_Sel_En.png"],
+body[class*="mzd-theme-"] [class*="Button_focused"] .Ump3CtrlButtonIcon[style*="IcnUmpFavorite_Favorite.png"],
+body[class*="mzd-theme-"] [class*="Button_down"] .Ump3CtrlButtonIcon[style*="IcnUmpFavorite_Favorite.png"],
+body[class*="mzd-theme-"] [class*="Button_focused"] .Ump3CtrlButtonIcon[style*="IcnUmpFavorite_Favorite_Ds.png"],
+body[class*="mzd-theme-"] [class*="Button_down"] .Ump3CtrlButtonIcon[style*="IcnUmpFavorite_Favorite_Ds.png"],
+body[class*="mzd-theme-"] [class*="Button_focused"] .Ump3CtrlButtonIcon[style*="IcnUmpFavorite_Favorite_En.png"],
+body[class*="mzd-theme-"] [class*="Button_down"] .Ump3CtrlButtonIcon[style*="IcnUmpFavorite_Favorite_En.png"],
+body[class*="mzd-theme-"] [class*="Button_focused"] .Ump3CtrlButtonIcon[style*="IcnUmpHD_Sel_Ds.png"],
+body[class*="mzd-theme-"] [class*="Button_down"] .Ump3CtrlButtonIcon[style*="IcnUmpHD_Sel_Ds.png"],
+body[class*="mzd-theme-"] [class*="Button_focused"] .Ump3CtrlButtonIcon[style*="IcnUmpHD_Sel_En.png"],
+body[class*="mzd-theme-"] [class*="Button_down"] .Ump3CtrlButtonIcon[style*="IcnUmpHD_Sel_En.png"],
+body[class*="mzd-theme-"] [class*="Button_focused"] .Ump3CtrlButtonIcon[style*="IcnUmpItunesTag_Tagged_Ds.png"],
+body[class*="mzd-theme-"] [class*="Button_down"] .Ump3CtrlButtonIcon[style*="IcnUmpItunesTag_Tagged_Ds.png"],
+body[class*="mzd-theme-"] [class*="Button_focused"] .Ump3CtrlButtonIcon[style*="IcnUmpItunesTag_Tagged_En.png"],
+body[class*="mzd-theme-"] [class*="Button_down"] .Ump3CtrlButtonIcon[style*="IcnUmpItunesTag_Tagged_En.png"],
+body[class*="mzd-theme-"] [class*="Button_focused"] .Ump3CtrlButtonIcon[style*="IcnUmpLock_Locked_Ds.png"],
+body[class*="mzd-theme-"] [class*="Button_down"] .Ump3CtrlButtonIcon[style*="IcnUmpLock_Locked_Ds.png"],
+body[class*="mzd-theme-"] [class*="Button_focused"] .Ump3CtrlButtonIcon[style*="IcnUmpLock_Locked_En.png"],
+body[class*="mzd-theme-"] [class*="Button_down"] .Ump3CtrlButtonIcon[style*="IcnUmpLock_Locked_En.png"],
+body[class*="mzd-theme-"] [class*="Button_focused"] .Ump3CtrlButtonIcon[style*="IcnUmpMinus_Hd.png"],
+body[class*="mzd-theme-"] [class*="Button_down"] .Ump3CtrlButtonIcon[style*="IcnUmpMinus_Hd.png"],
+body[class*="mzd-theme-"] [class*="Button_focused"] .Ump3CtrlButtonIcon[style*="IcnUmpMuteUnmute_Unmute_Ds.png"],
+body[class*="mzd-theme-"] [class*="Button_down"] .Ump3CtrlButtonIcon[style*="IcnUmpMuteUnmute_Unmute_Ds.png"],
+body[class*="mzd-theme-"] [class*="Button_focused"] .Ump3CtrlButtonIcon[style*="IcnUmpMuteUnmute_Unmute_En.png"],
+body[class*="mzd-theme-"] [class*="Button_down"] .Ump3CtrlButtonIcon[style*="IcnUmpMuteUnmute_Unmute_En.png"],
+body[class*="mzd-theme-"] [class*="Button_focused"] .Ump3CtrlButtonIcon[style*="IcnUmpNextAudio_Hd.png"],
+body[class*="mzd-theme-"] [class*="Button_down"] .Ump3CtrlButtonIcon[style*="IcnUmpNextAudio_Hd.png"],
+body[class*="mzd-theme-"] [class*="Button_focused"] .Ump3CtrlButtonIcon[style*="IcnUmpNextChannel_Hd.png"],
+body[class*="mzd-theme-"] [class*="Button_down"] .Ump3CtrlButtonIcon[style*="IcnUmpNextChannel_Hd.png"],
+body[class*="mzd-theme-"] [class*="Button_focused"] .Ump3CtrlButtonIcon[style*="IcnUmpPlus_Hd.png"],
+body[class*="mzd-theme-"] [class*="Button_down"] .Ump3CtrlButtonIcon[style*="IcnUmpPlus_Hd.png"],
+body[class*="mzd-theme-"] [class*="Button_focused"] .Ump3CtrlButtonIcon[style*="IcnUmpPreviousAudio_Hd.png"],
+body[class*="mzd-theme-"] [class*="Button_down"] .Ump3CtrlButtonIcon[style*="IcnUmpPreviousAudio_Hd.png"],
+body[class*="mzd-theme-"] [class*="Button_focused"] .Ump3CtrlButtonIcon[style*="IcnUmpPreviousChannel_Hd.png"],
+body[class*="mzd-theme-"] [class*="Button_down"] .Ump3CtrlButtonIcon[style*="IcnUmpPreviousChannel_Hd.png"],
+body[class*="mzd-theme-"] [class*="Button_focused"] .Ump3CtrlButtonIcon[style*="IcnUmpRepeat_List.png"],
+body[class*="mzd-theme-"] [class*="Button_down"] .Ump3CtrlButtonIcon[style*="IcnUmpRepeat_List.png"],
+body[class*="mzd-theme-"] [class*="Button_focused"] .Ump3CtrlButtonIcon[style*="IcnUmpRepeat_List_Ds.png"],
+body[class*="mzd-theme-"] [class*="Button_down"] .Ump3CtrlButtonIcon[style*="IcnUmpRepeat_List_Ds.png"],
+body[class*="mzd-theme-"] [class*="Button_focused"] .Ump3CtrlButtonIcon[style*="IcnUmpRepeat_List_En.png"],
+body[class*="mzd-theme-"] [class*="Button_down"] .Ump3CtrlButtonIcon[style*="IcnUmpRepeat_List_En.png"],
+body[class*="mzd-theme-"] [class*="Button_focused"] .Ump3CtrlButtonIcon[style*="IcnUmpRepeat_Song.png"],
+body[class*="mzd-theme-"] [class*="Button_down"] .Ump3CtrlButtonIcon[style*="IcnUmpRepeat_Song.png"],
+body[class*="mzd-theme-"] [class*="Button_focused"] .Ump3CtrlButtonIcon[style*="IcnUmpRepeat_Song_Ds.png"],
+body[class*="mzd-theme-"] [class*="Button_down"] .Ump3CtrlButtonIcon[style*="IcnUmpRepeat_Song_Ds.png"],
+body[class*="mzd-theme-"] [class*="Button_focused"] .Ump3CtrlButtonIcon[style*="IcnUmpRepeat_Song_En.png"],
+body[class*="mzd-theme-"] [class*="Button_down"] .Ump3CtrlButtonIcon[style*="IcnUmpRepeat_Song_En.png"],
+body[class*="mzd-theme-"] [class*="Button_focused"] .Ump3CtrlButtonIcon[style*="IcnUmpScan_Folder_Ds.png"],
+body[class*="mzd-theme-"] [class*="Button_down"] .Ump3CtrlButtonIcon[style*="IcnUmpScan_Folder_Ds.png"],
+body[class*="mzd-theme-"] [class*="Button_focused"] .Ump3CtrlButtonIcon[style*="IcnUmpScan_Folder_En.png"],
+body[class*="mzd-theme-"] [class*="Button_down"] .Ump3CtrlButtonIcon[style*="IcnUmpScan_Folder_En.png"],
+body[class*="mzd-theme-"] [class*="Button_focused"] .Ump3CtrlButtonIcon[style*="IcnUmpScan_Sel_Ds.png"],
+body[class*="mzd-theme-"] [class*="Button_down"] .Ump3CtrlButtonIcon[style*="IcnUmpScan_Sel_Ds.png"],
+body[class*="mzd-theme-"] [class*="Button_focused"] .Ump3CtrlButtonIcon[style*="IcnUmpScan_Sel_En.png"],
+body[class*="mzd-theme-"] [class*="Button_down"] .Ump3CtrlButtonIcon[style*="IcnUmpScan_Sel_En.png"],
+body[class*="mzd-theme-"] [class*="Button_focused"] .Ump3CtrlButtonIcon[style*="IcnUmpShuffle_Folder_Ds.png"],
+body[class*="mzd-theme-"] [class*="Button_down"] .Ump3CtrlButtonIcon[style*="IcnUmpShuffle_Folder_Ds.png"],
+body[class*="mzd-theme-"] [class*="Button_focused"] .Ump3CtrlButtonIcon[style*="IcnUmpShuffle_Folder_En.png"],
+body[class*="mzd-theme-"] [class*="Button_down"] .Ump3CtrlButtonIcon[style*="IcnUmpShuffle_Folder_En.png"],
+body[class*="mzd-theme-"] [class*="Button_focused"] .Ump3CtrlButtonIcon[style*="IcnUmpShuffle_On_Ds.png"],
+body[class*="mzd-theme-"] [class*="Button_down"] .Ump3CtrlButtonIcon[style*="IcnUmpShuffle_On_Ds.png"],
+body[class*="mzd-theme-"] [class*="Button_focused"] .Ump3CtrlButtonIcon[style*="IcnUmpShuffle_On_En.png"],
+body[class*="mzd-theme-"] [class*="Button_down"] .Ump3CtrlButtonIcon[style*="IcnUmpShuffle_On_En.png"],
+body[class*="mzd-theme-"] [class*="Button_focused"] .Ump3CtrlButtonIcon[style*="IcnUmpSubtitles_Sel_Ds.png"],
+body[class*="mzd-theme-"] [class*="Button_down"] .Ump3CtrlButtonIcon[style*="IcnUmpSubtitles_Sel_Ds.png"],
+body[class*="mzd-theme-"] [class*="Button_focused"] .Ump3CtrlButtonIcon[style*="IcnUmpSubtitles_Sel_En.png"],
+body[class*="mzd-theme-"] [class*="Button_down"] .Ump3CtrlButtonIcon[style*="IcnUmpSubtitles_Sel_En.png"],
+body[class*="mzd-theme-"] [class*="Button_focused"] .Ump3CtrlButtonIcon[style*="IcnUmpThumbsDown_Sel_Ds.png"],
+body[class*="mzd-theme-"] [class*="Button_down"] .Ump3CtrlButtonIcon[style*="IcnUmpThumbsDown_Sel_Ds.png"],
+body[class*="mzd-theme-"] [class*="Button_focused"] .Ump3CtrlButtonIcon[style*="IcnUmpThumbsDown_Sel_En.png"],
+body[class*="mzd-theme-"] [class*="Button_down"] .Ump3CtrlButtonIcon[style*="IcnUmpThumbsDown_Sel_En.png"],
+body[class*="mzd-theme-"] [class*="Button_focused"] .Ump3CtrlButtonIcon[style*="IcnUmpThumbsUp_Sel_Ds.png"],
+body[class*="mzd-theme-"] [class*="Button_down"] .Ump3CtrlButtonIcon[style*="IcnUmpThumbsUp_Sel_Ds.png"],
+body[class*="mzd-theme-"] [class*="Button_focused"] .Ump3CtrlButtonIcon[style*="IcnUmpThumbsUp_Sel_En.png"],
+body[class*="mzd-theme-"] [class*="Button_down"] .Ump3CtrlButtonIcon[style*="IcnUmpThumbsUp_Sel_En.png"],
+body[class*="mzd-theme-"] [class*="Button_focused"] .Ump3CtrlButtonIcon[style*="IcnUmpTrafficAlert_Sel_Ds.png"],
+body[class*="mzd-theme-"] [class*="Button_down"] .Ump3CtrlButtonIcon[style*="IcnUmpTrafficAlert_Sel_Ds.png"],
+body[class*="mzd-theme-"] [class*="Button_focused"] .Ump3CtrlButtonIcon[style*="IcnUmpTrafficAlert_Sel_En.png"],
+body[class*="mzd-theme-"] [class*="Button_down"] .Ump3CtrlButtonIcon[style*="IcnUmpTrafficAlert_Sel_En.png"] {
+    background-size: auto !important;
+    background-position: center 62% !important;
+    background-repeat: no-repeat !important;
+}
+body[class*="mzd-theme-"] [class*="Button_focused"] .Ump3CtrlButtonIcon[style*="IcnUmpBookmark_Sel_Ds.png"],
+body[class*="mzd-theme-"] [class*="Button_down"] .Ump3CtrlButtonIcon[style*="IcnUmpBookmark_Sel_Ds.png"] { background-image: url(../images/ump-icons/IcnUmpBookmark_Sel_Ds.png) !important; }
+body[class*="mzd-theme-"] [class*="Button_focused"] .Ump3CtrlButtonIcon[style*="IcnUmpBookmark_Sel_En.png"],
+body[class*="mzd-theme-"] [class*="Button_down"] .Ump3CtrlButtonIcon[style*="IcnUmpBookmark_Sel_En.png"] { background-image: url(../images/ump-icons/IcnUmpBookmark_Sel_En.png) !important; }
+body[class*="mzd-theme-"] [class*="Button_focused"] .Ump3CtrlButtonIcon[style*="IcnUmpCamAngle_Sel_Ds.png"],
+body[class*="mzd-theme-"] [class*="Button_down"] .Ump3CtrlButtonIcon[style*="IcnUmpCamAngle_Sel_Ds.png"] { background-image: url(../images/ump-icons/IcnUmpCamAngle_Sel_Ds.png) !important; }
+body[class*="mzd-theme-"] [class*="Button_focused"] .Ump3CtrlButtonIcon[style*="IcnUmpCamAngle_Sel_En.png"],
+body[class*="mzd-theme-"] [class*="Button_down"] .Ump3CtrlButtonIcon[style*="IcnUmpCamAngle_Sel_En.png"] { background-image: url(../images/ump-icons/IcnUmpCamAngle_Sel_En.png) !important; }
+body[class*="mzd-theme-"] [class*="Button_focused"] .Ump3CtrlButtonIcon[style*="IcnUmpFavorite_Favorite.png"],
+body[class*="mzd-theme-"] [class*="Button_down"] .Ump3CtrlButtonIcon[style*="IcnUmpFavorite_Favorite.png"] { background-image: url(../images/ump-icons/IcnUmpFavorite_Favorite.png) !important; }
+body[class*="mzd-theme-"] [class*="Button_focused"] .Ump3CtrlButtonIcon[style*="IcnUmpFavorite_Favorite_Ds.png"],
+body[class*="mzd-theme-"] [class*="Button_down"] .Ump3CtrlButtonIcon[style*="IcnUmpFavorite_Favorite_Ds.png"] { background-image: url(../images/ump-icons/IcnUmpFavorite_Favorite_Ds.png) !important; }
+body[class*="mzd-theme-"] [class*="Button_focused"] .Ump3CtrlButtonIcon[style*="IcnUmpFavorite_Favorite_En.png"],
+body[class*="mzd-theme-"] [class*="Button_down"] .Ump3CtrlButtonIcon[style*="IcnUmpFavorite_Favorite_En.png"] { background-image: url(../images/ump-icons/IcnUmpFavorite_Favorite_En.png) !important; }
+body[class*="mzd-theme-"] [class*="Button_focused"] .Ump3CtrlButtonIcon[style*="IcnUmpHD_Sel_Ds.png"],
+body[class*="mzd-theme-"] [class*="Button_down"] .Ump3CtrlButtonIcon[style*="IcnUmpHD_Sel_Ds.png"] { background-image: url(../images/ump-icons/IcnUmpHD_Sel_Ds.png) !important; }
+body[class*="mzd-theme-"] [class*="Button_focused"] .Ump3CtrlButtonIcon[style*="IcnUmpHD_Sel_En.png"],
+body[class*="mzd-theme-"] [class*="Button_down"] .Ump3CtrlButtonIcon[style*="IcnUmpHD_Sel_En.png"] { background-image: url(../images/ump-icons/IcnUmpHD_Sel_En.png) !important; }
+body[class*="mzd-theme-"] [class*="Button_focused"] .Ump3CtrlButtonIcon[style*="IcnUmpItunesTag_Tagged_Ds.png"],
+body[class*="mzd-theme-"] [class*="Button_down"] .Ump3CtrlButtonIcon[style*="IcnUmpItunesTag_Tagged_Ds.png"] { background-image: url(../images/ump-icons/IcnUmpItunesTag_Tagged_Ds.png) !important; }
+body[class*="mzd-theme-"] [class*="Button_focused"] .Ump3CtrlButtonIcon[style*="IcnUmpItunesTag_Tagged_En.png"],
+body[class*="mzd-theme-"] [class*="Button_down"] .Ump3CtrlButtonIcon[style*="IcnUmpItunesTag_Tagged_En.png"] { background-image: url(../images/ump-icons/IcnUmpItunesTag_Tagged_En.png) !important; }
+body[class*="mzd-theme-"] [class*="Button_focused"] .Ump3CtrlButtonIcon[style*="IcnUmpLock_Locked_Ds.png"],
+body[class*="mzd-theme-"] [class*="Button_down"] .Ump3CtrlButtonIcon[style*="IcnUmpLock_Locked_Ds.png"] { background-image: url(../images/ump-icons/IcnUmpLock_Locked_Ds.png) !important; }
+body[class*="mzd-theme-"] [class*="Button_focused"] .Ump3CtrlButtonIcon[style*="IcnUmpLock_Locked_En.png"],
+body[class*="mzd-theme-"] [class*="Button_down"] .Ump3CtrlButtonIcon[style*="IcnUmpLock_Locked_En.png"] { background-image: url(../images/ump-icons/IcnUmpLock_Locked_En.png) !important; }
+body[class*="mzd-theme-"] [class*="Button_focused"] .Ump3CtrlButtonIcon[style*="IcnUmpMinus_Hd.png"],
+body[class*="mzd-theme-"] [class*="Button_down"] .Ump3CtrlButtonIcon[style*="IcnUmpMinus_Hd.png"] { background-image: url(../images/ump-icons/IcnUmpMinus_Hd.png) !important; }
+body[class*="mzd-theme-"] [class*="Button_focused"] .Ump3CtrlButtonIcon[style*="IcnUmpMuteUnmute_Unmute_Ds.png"],
+body[class*="mzd-theme-"] [class*="Button_down"] .Ump3CtrlButtonIcon[style*="IcnUmpMuteUnmute_Unmute_Ds.png"] { background-image: url(../images/ump-icons/IcnUmpMuteUnmute_Unmute_Ds.png) !important; }
+body[class*="mzd-theme-"] [class*="Button_focused"] .Ump3CtrlButtonIcon[style*="IcnUmpMuteUnmute_Unmute_En.png"],
+body[class*="mzd-theme-"] [class*="Button_down"] .Ump3CtrlButtonIcon[style*="IcnUmpMuteUnmute_Unmute_En.png"] { background-image: url(../images/ump-icons/IcnUmpMuteUnmute_Unmute_En.png) !important; }
+body[class*="mzd-theme-"] [class*="Button_focused"] .Ump3CtrlButtonIcon[style*="IcnUmpNextAudio_Hd.png"],
+body[class*="mzd-theme-"] [class*="Button_down"] .Ump3CtrlButtonIcon[style*="IcnUmpNextAudio_Hd.png"] { background-image: url(../images/ump-icons/IcnUmpNextAudio_Hd.png) !important; }
+body[class*="mzd-theme-"] [class*="Button_focused"] .Ump3CtrlButtonIcon[style*="IcnUmpNextChannel_Hd.png"],
+body[class*="mzd-theme-"] [class*="Button_down"] .Ump3CtrlButtonIcon[style*="IcnUmpNextChannel_Hd.png"] { background-image: url(../images/ump-icons/IcnUmpNextChannel_Hd.png) !important; }
+body[class*="mzd-theme-"] [class*="Button_focused"] .Ump3CtrlButtonIcon[style*="IcnUmpPlus_Hd.png"],
+body[class*="mzd-theme-"] [class*="Button_down"] .Ump3CtrlButtonIcon[style*="IcnUmpPlus_Hd.png"] { background-image: url(../images/ump-icons/IcnUmpPlus_Hd.png) !important; }
+body[class*="mzd-theme-"] [class*="Button_focused"] .Ump3CtrlButtonIcon[style*="IcnUmpPreviousAudio_Hd.png"],
+body[class*="mzd-theme-"] [class*="Button_down"] .Ump3CtrlButtonIcon[style*="IcnUmpPreviousAudio_Hd.png"] { background-image: url(../images/ump-icons/IcnUmpPreviousAudio_Hd.png) !important; }
+body[class*="mzd-theme-"] [class*="Button_focused"] .Ump3CtrlButtonIcon[style*="IcnUmpPreviousChannel_Hd.png"],
+body[class*="mzd-theme-"] [class*="Button_down"] .Ump3CtrlButtonIcon[style*="IcnUmpPreviousChannel_Hd.png"] { background-image: url(../images/ump-icons/IcnUmpPreviousChannel_Hd.png) !important; }
+body[class*="mzd-theme-"] [class*="Button_focused"] .Ump3CtrlButtonIcon[style*="IcnUmpRepeat_List.png"],
+body[class*="mzd-theme-"] [class*="Button_down"] .Ump3CtrlButtonIcon[style*="IcnUmpRepeat_List.png"] { background-image: url(../images/ump-icons/IcnUmpRepeat_List.png) !important; }
+body[class*="mzd-theme-"] [class*="Button_focused"] .Ump3CtrlButtonIcon[style*="IcnUmpRepeat_List_Ds.png"],
+body[class*="mzd-theme-"] [class*="Button_down"] .Ump3CtrlButtonIcon[style*="IcnUmpRepeat_List_Ds.png"] { background-image: url(../images/ump-icons/IcnUmpRepeat_List_Ds.png) !important; }
+body[class*="mzd-theme-"] [class*="Button_focused"] .Ump3CtrlButtonIcon[style*="IcnUmpRepeat_List_En.png"],
+body[class*="mzd-theme-"] [class*="Button_down"] .Ump3CtrlButtonIcon[style*="IcnUmpRepeat_List_En.png"] { background-image: url(../images/ump-icons/IcnUmpRepeat_List_En.png) !important; }
+body[class*="mzd-theme-"] [class*="Button_focused"] .Ump3CtrlButtonIcon[style*="IcnUmpRepeat_Song.png"],
+body[class*="mzd-theme-"] [class*="Button_down"] .Ump3CtrlButtonIcon[style*="IcnUmpRepeat_Song.png"] { background-image: url(../images/ump-icons/IcnUmpRepeat_Song.png) !important; }
+body[class*="mzd-theme-"] [class*="Button_focused"] .Ump3CtrlButtonIcon[style*="IcnUmpRepeat_Song_Ds.png"],
+body[class*="mzd-theme-"] [class*="Button_down"] .Ump3CtrlButtonIcon[style*="IcnUmpRepeat_Song_Ds.png"] { background-image: url(../images/ump-icons/IcnUmpRepeat_Song_Ds.png) !important; }
+body[class*="mzd-theme-"] [class*="Button_focused"] .Ump3CtrlButtonIcon[style*="IcnUmpRepeat_Song_En.png"],
+body[class*="mzd-theme-"] [class*="Button_down"] .Ump3CtrlButtonIcon[style*="IcnUmpRepeat_Song_En.png"] { background-image: url(../images/ump-icons/IcnUmpRepeat_Song_En.png) !important; }
+body[class*="mzd-theme-"] [class*="Button_focused"] .Ump3CtrlButtonIcon[style*="IcnUmpScan_Folder_Ds.png"],
+body[class*="mzd-theme-"] [class*="Button_down"] .Ump3CtrlButtonIcon[style*="IcnUmpScan_Folder_Ds.png"] { background-image: url(../images/ump-icons/IcnUmpScan_Folder_Ds.png) !important; }
+body[class*="mzd-theme-"] [class*="Button_focused"] .Ump3CtrlButtonIcon[style*="IcnUmpScan_Folder_En.png"],
+body[class*="mzd-theme-"] [class*="Button_down"] .Ump3CtrlButtonIcon[style*="IcnUmpScan_Folder_En.png"] { background-image: url(../images/ump-icons/IcnUmpScan_Folder_En.png) !important; }
+body[class*="mzd-theme-"] [class*="Button_focused"] .Ump3CtrlButtonIcon[style*="IcnUmpScan_Sel_Ds.png"],
+body[class*="mzd-theme-"] [class*="Button_down"] .Ump3CtrlButtonIcon[style*="IcnUmpScan_Sel_Ds.png"] { background-image: url(../images/ump-icons/IcnUmpScan_Sel_Ds.png) !important; }
+body[class*="mzd-theme-"] [class*="Button_focused"] .Ump3CtrlButtonIcon[style*="IcnUmpScan_Sel_En.png"],
+body[class*="mzd-theme-"] [class*="Button_down"] .Ump3CtrlButtonIcon[style*="IcnUmpScan_Sel_En.png"] { background-image: url(../images/ump-icons/IcnUmpScan_Sel_En.png) !important; }
+body[class*="mzd-theme-"] [class*="Button_focused"] .Ump3CtrlButtonIcon[style*="IcnUmpShuffle_Folder_Ds.png"],
+body[class*="mzd-theme-"] [class*="Button_down"] .Ump3CtrlButtonIcon[style*="IcnUmpShuffle_Folder_Ds.png"] { background-image: url(../images/ump-icons/IcnUmpShuffle_Folder_Ds.png) !important; }
+body[class*="mzd-theme-"] [class*="Button_focused"] .Ump3CtrlButtonIcon[style*="IcnUmpShuffle_Folder_En.png"],
+body[class*="mzd-theme-"] [class*="Button_down"] .Ump3CtrlButtonIcon[style*="IcnUmpShuffle_Folder_En.png"] { background-image: url(../images/ump-icons/IcnUmpShuffle_Folder_En.png) !important; }
+body[class*="mzd-theme-"] [class*="Button_focused"] .Ump3CtrlButtonIcon[style*="IcnUmpShuffle_On_Ds.png"],
+body[class*="mzd-theme-"] [class*="Button_down"] .Ump3CtrlButtonIcon[style*="IcnUmpShuffle_On_Ds.png"] { background-image: url(../images/ump-icons/IcnUmpShuffle_On_Ds.png) !important; }
+body[class*="mzd-theme-"] [class*="Button_focused"] .Ump3CtrlButtonIcon[style*="IcnUmpShuffle_On_En.png"],
+body[class*="mzd-theme-"] [class*="Button_down"] .Ump3CtrlButtonIcon[style*="IcnUmpShuffle_On_En.png"] { background-image: url(../images/ump-icons/IcnUmpShuffle_On_En.png) !important; }
+body[class*="mzd-theme-"] [class*="Button_focused"] .Ump3CtrlButtonIcon[style*="IcnUmpSubtitles_Sel_Ds.png"],
+body[class*="mzd-theme-"] [class*="Button_down"] .Ump3CtrlButtonIcon[style*="IcnUmpSubtitles_Sel_Ds.png"] { background-image: url(../images/ump-icons/IcnUmpSubtitles_Sel_Ds.png) !important; }
+body[class*="mzd-theme-"] [class*="Button_focused"] .Ump3CtrlButtonIcon[style*="IcnUmpSubtitles_Sel_En.png"],
+body[class*="mzd-theme-"] [class*="Button_down"] .Ump3CtrlButtonIcon[style*="IcnUmpSubtitles_Sel_En.png"] { background-image: url(../images/ump-icons/IcnUmpSubtitles_Sel_En.png) !important; }
+body[class*="mzd-theme-"] [class*="Button_focused"] .Ump3CtrlButtonIcon[style*="IcnUmpThumbsDown_Sel_Ds.png"],
+body[class*="mzd-theme-"] [class*="Button_down"] .Ump3CtrlButtonIcon[style*="IcnUmpThumbsDown_Sel_Ds.png"] { background-image: url(../images/ump-icons/IcnUmpThumbsDown_Sel_Ds.png) !important; }
+body[class*="mzd-theme-"] [class*="Button_focused"] .Ump3CtrlButtonIcon[style*="IcnUmpThumbsDown_Sel_En.png"],
+body[class*="mzd-theme-"] [class*="Button_down"] .Ump3CtrlButtonIcon[style*="IcnUmpThumbsDown_Sel_En.png"] { background-image: url(../images/ump-icons/IcnUmpThumbsDown_Sel_En.png) !important; }
+body[class*="mzd-theme-"] [class*="Button_focused"] .Ump3CtrlButtonIcon[style*="IcnUmpThumbsUp_Sel_Ds.png"],
+body[class*="mzd-theme-"] [class*="Button_down"] .Ump3CtrlButtonIcon[style*="IcnUmpThumbsUp_Sel_Ds.png"] { background-image: url(../images/ump-icons/IcnUmpThumbsUp_Sel_Ds.png) !important; }
+body[class*="mzd-theme-"] [class*="Button_focused"] .Ump3CtrlButtonIcon[style*="IcnUmpThumbsUp_Sel_En.png"],
+body[class*="mzd-theme-"] [class*="Button_down"] .Ump3CtrlButtonIcon[style*="IcnUmpThumbsUp_Sel_En.png"] { background-image: url(../images/ump-icons/IcnUmpThumbsUp_Sel_En.png) !important; }
+body[class*="mzd-theme-"] [class*="Button_focused"] .Ump3CtrlButtonIcon[style*="IcnUmpTrafficAlert_Sel_Ds.png"],
+body[class*="mzd-theme-"] [class*="Button_down"] .Ump3CtrlButtonIcon[style*="IcnUmpTrafficAlert_Sel_Ds.png"] { background-image: url(../images/ump-icons/IcnUmpTrafficAlert_Sel_Ds.png) !important; }
+body[class*="mzd-theme-"] [class*="Button_focused"] .Ump3CtrlButtonIcon[style*="IcnUmpTrafficAlert_Sel_En.png"],
+body[class*="mzd-theme-"] [class*="Button_down"] .Ump3CtrlButtonIcon[style*="IcnUmpTrafficAlert_Sel_En.png"] { background-image: url(../images/ump-icons/IcnUmpTrafficAlert_Sel_En.png) !important; }

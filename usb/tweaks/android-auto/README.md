@@ -1,0 +1,73 @@
+# Android Auto Mod
+
+Unlocks touchscreen input while driving in Android Auto, forwards turn-by-turn navigation, lane guidance, and street names to the Active Driving Display (HUD), keeps factory SD-card speed limits visible, enables Android Auto Wireless, and fixes clipped navigation voice prompts.
+
+## Features
+
+- **Touchscreen unlock**: Enables touch input while moving in Android Auto (also requires **Touchscreen While Driving** installed; can also be used on vehicles without a HUD).
+- **HUD navigation**: Sends turn directions, distance countdowns, lane guidance, and street names from Google Maps, Waze, and Yanosik to the HUD (street names require a windshield color HUD).
+- **Speed limit detection**: Keeps speed limits from the factory navigation SD card visible on the HUD during Android Auto navigation.
+- **Android Auto Wireless**: Supports built-in 2.4 GHz Wi-Fi (`wlan0`) or an external 5 GHz USB adapter (`wlan1` with **TP-Link Archer T2U Wi-Fi 5GHz RTL8811AU Driver**).
+- **Media control & audio fixes**: Pauses/resumes music on mute, blocks unwanted auto-play, and keeps the ALSA audio channel ready so voice prompts are not clipped.
+- **Display scaling**: Supports factory 7"/8" and aftermarket 10.25"/12.3" screens.
+
+## HUD requirements
+
+- **Windshield Color HUD**: Fully supported (turn arrows, distances, lane guidance, street names, and SD speed limits).
+- **Combiner HUD**: Supports turn arrows and distances; street names are not supported on combiner displays, and monochrome combiner HUDs do not support SD-card speed limits.
+- **No HUD**: Can be used without a HUD — touchscreen, wireless, and audio fixes all work normally.
+
+## Installer settings
+
+Configured before installing (or via `user/android-auto/settings.conf`):
+
+- **Resolution DPI** (`resolution_dpi`, `100`–`240`, default `141`): Controls UI density. Lower values (e.g. `122`) enable split-screen layout; higher values enlarge buttons. Use `153` on 10.25" screens with corrected PAR.
+- **Pixel Aspect Ratio** (`resolution_par`, default `10670`): Prevents stretched graphics on wide screens — `10871` (7" factory), `10670` (8" factory), `15880` (10.25" aftermarket), `15770` (12.3" aftermarket).
+
+## In-car settings (Applications > Android Auto Settings)
+
+Changes are saved to `/tmp/mnt/data_persist/mzd-tweaks/shims/android-auto/libpatch.conf` and require a reboot (**Reboot to apply changes** at the top of the menu, or hold **NAV + MUTE**).
+
+### Display
+- **Resolution DPI**: Adjusts render density (`100`–`240`).
+- **Touchscreen in Android Auto**: Enables touch input in Android Auto (requires **Touchscreen While Driving** for motion unlock).
+
+### Wireless connection
+- **Android Auto Wireless**: Enables wireless AA and opens adapter/channel options. The phone receives the Wi-Fi name (`aa_ssid`, default `MazdaAA`) and auto-generated password (`aa_psk`) over Bluetooth.
+  - **Built-in 2.4 GHz (`wlan0`, channels 1–13)**: No adapter needed, but disables the SSH gateway if installed. Turn off the car's own Wi-Fi/hotspot and re-pair your phone after rebooting.
+  - **External USB 5 GHz (`wlan1`, channels 36–48 / 149–165)**: Requires **TP-Link Archer T2U Wi-Fi 5GHz RTL8811AU Driver** and a supported adapter.
+
+### Navigation (HUD)
+- **Show navigation on HUD**: Forwards turn arrows and distances to the HUD.
+- **Show speed limit with Nav SD**: Routes HUD data via `svcnavi` so factory SD-card speed limits stay visible. Turn off (`vbs`) only if you have no Nav SD card and turns fail to appear.
+- **Detailed HUD turns & lanes**: Uses Google Automotive Link (GAL) 1.6 for lane guidance and junction details. Turn off if you see spurious "Enable Android Auto" prompts or call freezes.
+- **Show street name on HUD**: Forces upcoming street names on windshield color HUDs, even in regions like Europe where firmware hides them. Not supported on combiner or monochrome HUDs.
+- **Show roundabout exit number**: Prepends the exit number before the street name (e.g. `(2) Main St`) for apps like Waze that omit exact exit angles.
+- **Fix accented HUD letters**: Replaces accented characters (e.g. Eastern European/Vietnamese) with base letters so they do not render as blanks.
+- **Show HUD turns within**: Hides HUD directions during long stretches until within `500`–`20000` m (`0` = Always).
+- **Cluster compass always on**: Keeps the instrument cluster compass active at low speed and preserves direction when stopped.
+
+### Bluetooth pairing
+- **Allow unknown wireless adapters**: Lets unrecognized wireless AA dongles connect. Standalone Android boxes must use native AA protocol, not CarPlay emulation.
+- **Show wireless adapter name**: Pops up the connected USB adapter's device name.
+
+### Audio
+- **Pause media when muted** / **Force play on unmute**: Pauses playback on mute and resumes (or forces play) on unmute. Turn off if music stays paused or behaves unexpectedly after phone calls.
+- **Prevent car media auto-play**: Stops Android Auto from auto-starting music on connect by car or on source switch.
+- **Fix cut-off navigation voice**: Keeps the audio channel ready to prevent clipped voice prompts. Turn off if it causes call freezes or startup prompt issues.
+
+> **Note on phone calls**: If calls drop back to Mazda's native UI or freeze AA, unpair your phone from Mazda's native Bluetooth menu (or disable Incoming Call Notifications in MZD Communication Settings) so calls route solely through Android Auto, or disable **Detailed HUD turns & lanes**.
+
+## User settings and configuration overrides
+
+- `user/android-auto/settings.conf`: Overrides default `resolution_dpi` and `resolution_par`.
+- `user/android-auto/libpatch.conf`: **Fully replaces** the bundled `libpatch.conf` (not merged; max 64 KB).
+
+## Installer logs
+
+Installer logs and action reports are saved on the USB drive under `reports/android-auto/`.
+
+## Credits and license
+
+- Authors: `@PingusPepan`, `@VitaliyKurokhtin`, `@patrikguth`, `@piotrmocko`, `@Bijan-A`
+- License: AGPL-3.0-or-later (included as `LICENSE`).

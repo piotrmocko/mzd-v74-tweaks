@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>MZD Tweaks - Scroll indicator drafts</title><link rel="stylesheet" href="../usb/ui/style.css"><style>
+html,body{height:auto;min-height:480px;overflow:auto;width:840px}#screen{position:relative;width:800px;height:480px}#content{right:43px;overflow:hidden}#scroll-indicator{position:absolute;right:20px;top:160px;bottom:54px;width:12px}#track{position:absolute;left:4px;top:0;bottom:0;width:3px;background:#34363d}#thumb{position:absolute;left:-1px;top:0;width:5px;background:#cc2943}#arrows{display:none;position:absolute;inset:0;text-align:center;color:#bbb;font-size:18px}#arrow-up{position:absolute;top:0;left:0}#arrow-down{position:absolute;bottom:0;left:0}#position-label{position:absolute;top:105px;left:-9px;width:30px;font:11px/17px Arial;color:#a1a1a9;text-align:center}#segments{display:none;position:absolute;left:3px;top:0;width:6px;height:100%}.segment{position:absolute;left:0;width:4px;background:#41434a}.segment.active{background:#d02b45}.choices{margin:20px 24px;width:752px;font:15px/23px Arial;color:#b8bac2}.choices button{font-size:15px;padding:10px 14px;margin:0 6px 10px 0}.choices button.selected{border-color:#ee3e5b;background:#481923}.choices p{margin:4px 0}.note{font-size:13px}#counter{float:right;margin-right:70px;color:#b8bac2}
+</style></head><body><div id="screen"><div id="app"><div id="header"><div id="wordmark">MZD <span>Tweaks</span></div><div id="subtitle">PERSONALIZE YOUR DRIVE</div><div id="system-info">CPU: 12% | System: 42% free<br>Resources: 65% free</div><button id="refresh" class="small">Refresh</button><button id="exit" class="small">Exit</button></div><div id="tabs"><button class="tab selected">Interface</button><button class="tab">System</button></div><div id="content"><div id="cards"></div></div><div id="scroll-indicator"><div id="track"><div id="thumb"></div></div><div id="arrows"><span id="arrow-up">&#9650;</span><span id="position-label"></span><span id="arrow-down">&#9660;</span></div><div id="segments"></div></div><div id="footer"><span id="footer-status">Select a tweak</span><span id="installer-version">License: CC BY-NC-SA 4.0   |   V0.9.0</span></div></div></div>
+<div class="choices"><button class="selected" id="variant-bar">1. Slim red bar</button><button id="variant-arrows">2. Arrows and position</button><button id="variant-segments">3. Segments</button><p id="explanation">A subtle track with a red thumb shows your position and how much of the list is visible</p><p class="note">LOCAL DESIGN DRAFT - Use Up/Down, M/N or the mouse wheel over the list. Click a row to select it. No tweaks are executed</p></div>
+<script>
+(function(){
+ var names=['Remove Safety Warnings','Instrument Cluster / HUD Language','Fuel Consumption Screen','Navigation Street Names','Display Options','Audio Settings','Menu Animation','Clock Display','Example Tweak'];
+ var selected=0,first=0,visible=5,variant='bar',cards=document.getElementById('cards'),rows=[];
+ var explanations={bar:'A subtle track with a red thumb shows your position and how much of the list is visible',arrows:'Only direction arrows and the selected position are shown. Unavailable directions are dimmed',segments:'One segment per tweak. Only the selected tweak is red; all other segments are grey'};
+ function draw(){
+  if(selected<first)first=selected;if(selected>=first+visible)first=selected-visible+1;
+  cards.style.marginTop=String(-first*52)+'px';
+  for(var i=0;i<rows.length;i++)rows[i].style.background=i===selected?'#481923':'';
+  var thumb=document.getElementById('thumb');thumb.style.height=(visible/names.length*100)+'%';thumb.style.top=(first/names.length*100)+'%';
+  document.getElementById('position-label').innerHTML=(selected+1)+'<br>/<br>'+names.length;
+  document.getElementById('arrow-up').style.color=first===0?'#41434a':'#d2d3d8';document.getElementById('arrow-down').style.color=first+visible>=names.length?'#41434a':'#d2d3d8';
+  var dots=document.getElementById('segments').children;for(i=0;i<dots.length;i++)dots[i].className='segment'+(i===selected?' active':'');
+  document.getElementById('footer-status').textContent=(selected+1)+' / '+names.length+' - '+names[selected];
+ }
+ for(var i=0;i<names.length;i++)(function(index){
+  var b=document.createElement('button');b.className='tweak';b.innerHTML='<i class="dot '+(index===0?'installed':'uninstalled')+'"></i><span class="tweak-name"></span><span class="tweak-status">'+(index===0?'Installed':'Not installed')+'</span>';b.getElementsByTagName('span')[0].textContent=names[index];b.onfocus=function(){selected=index;draw();};b.onclick=function(){selected=index;draw();};cards.appendChild(b);rows.push(b);
+  var segment=document.createElement('div');segment.className='segment';segment.style.top=(index/names.length*100)+'%';segment.style.height=(100/names.length-1.5)+'%';document.getElementById('segments').appendChild(segment);
+ }(i));
+ function choose(name){variant=name;document.getElementById('track').style.display=name==='bar'?'block':'none';document.getElementById('arrows').style.display=name==='arrows'?'block':'none';document.getElementById('segments').style.display=name==='segments'?'block':'none';for(var k in explanations)document.getElementById('variant-'+k).className=k===name?'selected':'';document.getElementById('explanation').textContent=explanations[name];draw();}
+ document.getElementById('variant-bar').onclick=function(){choose('bar');};document.getElementById('variant-arrows').onclick=function(){choose('arrows');};document.getElementById('variant-segments').onclick=function(){choose('segments');};
+ document.onkeydown=function(e){var delta=(e.keyCode===40||e.keyCode===77)?1:(e.keyCode===38||e.keyCode===78)?-1:0;if(!delta)return;e.preventDefault();selected=Math.max(0,Math.min(names.length-1,selected+delta));rows[selected].focus();draw();};
+ document.getElementById('content').onwheel=function(e){e.preventDefault();selected=Math.max(0,Math.min(names.length-1,selected+(e.deltaY>0?1:-1)));draw();};choose('segments');rows[0].focus();
+}());
+</script></body></html>
