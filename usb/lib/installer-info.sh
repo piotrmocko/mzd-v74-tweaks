@@ -39,10 +39,10 @@ mzd_installer_info() (
         [ "$#" = 2 ] && mzd_manifest_id "$1" || fail 'Expected tweak ID and detail sections.'
         info_id=$1; sections=$2
         set -f; set -- $sections; set +f
-        [ "$#" -gt 0 ] && [ "$#" -le 6 ] || fail 'Invalid detail section count.'
+        [ "$#" -gt 0 ] && [ "$#" -le 7 ] || fail 'Invalid detail section count.'
         seen=' '
         for section do
-            case "$section" in package-info|settings-info|update-info|preflight-info|uninstall-check|restore-check) ;; *) fail 'Unsupported detail section.' ;; esac
+            case "$section" in package-info|settings-info|update-info|preflight-info|uninstall-check|restore-check|readme-info) ;; *) fail 'Unsupported detail section.' ;; esac
             case "$seen" in *" $section "*) fail 'Duplicate detail section.' ;; esac
             seen="$seen$section "
         done

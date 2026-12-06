@@ -76,7 +76,8 @@ function boot(
       ids: null,
       manifests: {},
       installedVersions: {},
-      updateOffers: {}
+      updateOffers: {},
+      readmes: {}
     },
     recovery = {},
     restoreOutcomes = {},
@@ -108,6 +109,11 @@ function boot(
     activeElement: null,
     createElement(t) {
       return new Node(t, doc);
+    },
+    createTextNode(t) {
+      const n = new Node("#text", doc);
+      n._text = String(t);
+      return n;
     },
     getElementById(id) {
       return (
@@ -153,6 +159,7 @@ function boot(
     "dialog-output",
     "dialog-actions",
     "back",
+    "doc-action",
     "uninstall-action",
     "update-action",
     "restore-action",
@@ -167,6 +174,7 @@ function boot(
     "refresh",
     "exit",
     "back",
+    "doc-action",
     "uninstall-action",
     "update-action",
     "restore-action",
@@ -198,6 +206,7 @@ function boot(
   nodes.dialog.appendChild(nodes["dialog-actions"]);
   for (const id of [
     "back",
+    "doc-action",
     "uninstall-action",
     "update-action",
     "restore-action",
@@ -205,6 +214,7 @@ function boot(
     "result-ok"
   ])
     nodes["dialog-actions"].appendChild(nodes[id]);
+  nodes["doc-action"].className = "hidden";
   nodes["update-action"].className = "primary hidden";
   nodes["restore-action"].className = "hidden";
   nodes["uninstall-action"].className = "hidden";
@@ -361,6 +371,16 @@ function boot(
       );
     }
     if (a[0] === "preflight-info") return preflight[a[1]] || ok();
+    if (a[0] === "readme-info")
+      return ok(
+        Object.prototype.hasOwnProperty.call(usb.readmes, a[1])
+          ? "present\n"
+          : "none\n"
+      );
+    if (a[0] === "readme")
+      return Object.prototype.hasOwnProperty.call(usb.readmes, a[1])
+        ? ok(usb.readmes[a[1]])
+        : ok("", 1, "Documentation file is missing.");
     if (a[0] === "settings-info") {
       if (a[1] === "bundle-example") {
         const text = fs.readFileSync(
@@ -571,6 +591,7 @@ function boot(
       [
         "action",
         "back",
+        "doc-action",
         "update-action",
         "uninstall-action",
         "restore-action"
@@ -3537,6 +3558,134 @@ test("SSH_CONDITIONAL_KEY_MANIFEST", () => {
     raw.replace(/^setting.ssh_key.asset_source=.*\n/m, ""),
     raw + "setting.ssh_password.asset=public.key\nsetting.ssh_password.asset_source=other.key\nsetting.ssh_password.asset_when=enabled\n"
   ]) assert.throws(() => parseConf("ssh", invalid));
+});
+
+test("DOCUMENTATION_MODAL_UI", async (t) => {
+  const sampleReadme = [
+    "# Patch Example",
+    "",
+    "Intro with **bold**, *italic*, <u>underline</u>, `resolution_dpi`, and [External Link](https://example.com).",
+    "",
+    "![Screenshot](../../../wiki/images/screen.png)",
+    "",
+    "## Features",
+    "",
+    "- First item with _emphasis_ and `code_name`",
+    "- Second item with [Nested Link](../other/README.md)",
+    "  - Nested subitem",
+    "",
+    "1. Step one",
+    "2. Step two",
+    "",
+    "> [!WARNING]",
+    "> Test warning message.",
+    "",
+    "| Key | Value |",
+    "| --- | --- |",
+    "| `dpi` | `141` |"
+  ].join("\n");
+
+  await t.test("Documentation button stays hidden when no readme exists", () => {
+    x = boot();
+    x.nodes.tabs.children
+      .find((n) => n.textContent.indexOf("Interface") === 0)
+      .onclick();
+    x.click("tweak-patch-example");
+    x.pump();
+    assert(x.nodes["doc-action"].className.includes("hidden"));
+    x.click("back");
+  });
+
+  await t.test(
+    "Documentation button appears when readme exists and opens modal with formatted non-clickable content",
+    () => {
+      x.usb.readmes["patch-example"] = sampleReadme;
+      x.click("tweak-patch-example");
+      x.pump();
+      assert(!x.nodes["doc-action"].className.includes("hidden"));
+      x.click("doc-action");
+      x.pump();
+      const modal = x.doc.getElementById("doc-modal");
+      const title = x.doc.getElementById("doc-modal-title");
+      const closeBtn = x.doc.getElementById("doc-modal-close");
+      const body = x.doc.getElementById("doc-modal-body");
+      assert(modal);
+      assert.equal(title.textContent, "Patch Example");
+      assert.equal(closeBtn.textContent, "Close");
+      assert.equal(x.doc.activeElement, closeBtn);
+      assert.equal(body.getElementsByTagName("a").length, 0);
+      assert.equal(body.getElementsByTagName("img").length, 0);
+      assert.equal(body.getElementsByTagName("button").length, 0);
+      assert(!body.textContent.includes("Screenshot"));
+      assert(!body.textContent.includes("https://example.com"));
+      assert(body.textContent.includes("resolution_dpi"));
+      assert(body.textContent.includes("Warning: Test warning message."));
+      const spans = body.getElementsByTagName("span");
+      assert(
+        spans.some(
+          (n) =>
+            n.className === "doc-link" && n.textContent === "External Link"
+        )
+      );
+      assert(
+        spans.some(
+          (n) =>
+            n.className === "doc-underline" && n.textContent === "underline"
+        )
+      );
+      assert.equal(body.getElementsByTagName("strong").length >= 2, true);
+      assert.equal(body.getElementsByTagName("em").length >= 2, true);
+      assert.equal(body.getElementsByTagName("ul").length, 1);
+      assert.equal(body.getElementsByTagName("ol").length, 1);
+      assert.equal(body.getElementsByTagName("table").length, 1);
+    }
+  );
+
+  await t.test(
+    "rotating knob scrolls modal content while Close button stays focused, and Back closes the modal",
+    () => {
+      const closeBtn = x.doc.getElementById("doc-modal-close");
+      const body = x.doc.getElementById("doc-modal-body");
+      const track = x.doc.getElementById("doc-modal-position");
+      const thumb = x.doc.getElementById("doc-modal-thumb");
+      body.clientHeight = 300;
+      body.scrollHeight = 900;
+      assert.equal(body.scrollTop, 0);
+      controller("onkeydown", 77);
+      assert(body.scrollTop > 0);
+      assert(!track.className.includes("hidden"));
+      assert(parseFloat(thumb.style.top) > 0);
+      assert(parseFloat(thumb.style.height) > 0);
+      assert.equal(x.doc.activeElement, closeBtn);
+      controller("onkeydown", 78);
+      assert.equal(body.scrollTop, 0);
+      assert.equal(x.doc.activeElement, closeBtn);
+      controller("onkeydown", 39);
+      assert.equal(x.doc.activeElement, closeBtn);
+      controller("onkeyup", 8);
+      assert.equal(x.doc.getElementById("doc-modal"), null);
+      assert(!x.nodes.overlay.className.includes("hidden"));
+      assert.equal(x.doc.activeElement, x.nodes["doc-action"]);
+    }
+  );
+
+  await t.test(
+    "reopening uses cached readme and Close button closes the modal",
+    () => {
+      const readmeCallsBefore = x.calls.filter((a) => a[0] === "readme").length;
+      x.click("doc-action");
+      assert.equal(
+        x.calls.filter((a) => a[0] === "readme").length,
+        readmeCallsBefore
+      );
+      const closeBtn = x.doc.getElementById("doc-modal-close");
+      assert.equal(x.doc.activeElement, closeBtn);
+      closeBtn.onclick();
+      assert.equal(x.doc.getElementById("doc-modal"), null);
+      assert.equal(x.doc.activeElement, x.nodes["doc-action"]);
+      x.click("back");
+    }
+  );
 });
 
 test("installer stylesheet prefers widescreen font when available", () => {

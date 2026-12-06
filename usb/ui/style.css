@@ -375,6 +375,32 @@ button:disabled {
     font-size: 26px
 }
 
+#dialog-actions.detail-actions #back {
+    width: 142px
+}
+
+#dialog-actions #doc-action {
+    float: left;
+    width: 46px;
+    margin-left: 12px;
+    padding: 0;
+    text-align: center
+}
+
+.doc-icon {
+    display: inline-block;
+    width: 24px;
+    height: 24px;
+    line-height: 24px;
+    border: 2px solid #f5f5f5;
+    border-radius: 14px;
+    font-size: 18px;
+    font-weight: bold;
+    font-style: normal;
+    text-align: center;
+    vertical-align: middle
+}
+
 #back {
     float: left
 }
@@ -873,4 +899,199 @@ button:disabled {
 
 .dialog-message-block {
     border-left-color: #e33b52
+}
+
+.doc-modal {
+    position: absolute;
+    left: 0;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 20;
+    background: #1b1c21;
+    box-sizing: border-box
+}
+
+.doc-modal-header {
+    position: absolute;
+    left: 0;
+    top: 0;
+    right: 0;
+    height: 56px;
+    padding: 12px 124px 0 24px;
+    border-bottom: 1px solid #44464f;
+    background: #17181c;
+    box-sizing: border-box
+}
+
+.doc-modal-title {
+    font-size: 24px;
+    line-height: 30px;
+    font-weight: bold;
+    color: #fff;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis
+}
+
+.doc-modal-close {
+    position: absolute;
+    right: 20px;
+    top: 10px;
+    height: 36px;
+    min-width: 88px;
+    padding: 0 14px;
+    font-size: 19px;
+    line-height: 34px
+}
+
+.doc-modal-close:focus {
+    background: #7b1626;
+    border-color: #ef4965;
+    outline: 2px solid #ef4965;
+    outline-offset: -2px
+}
+
+.doc-modal-body {
+    position: absolute;
+    left: 0;
+    top: 56px;
+    right: 26px;
+    bottom: 0;
+    padding: 14px 12px 18px 24px;
+    overflow: hidden;
+    font-size: 18px;
+    line-height: 24px;
+    color: #ececef;
+    word-wrap: break-word;
+    cursor: default
+}
+
+.doc-modal-position {
+    position: absolute;
+    right: 12px;
+    top: 68px;
+    bottom: 16px;
+    width: 4px;
+    background: #41434a;
+    pointer-events: none
+}
+
+.doc-h1 {
+    font-size: 23px;
+    line-height: 28px;
+    font-weight: bold;
+    color: #fff;
+    margin: 14px 0 8px;
+    padding-bottom: 4px;
+    border-bottom: 1px solid #3c3e45
+}
+
+.doc-h2 {
+    font-size: 21px;
+    line-height: 26px;
+    font-weight: bold;
+    color: #fff;
+    margin: 14px 0 6px;
+    padding-bottom: 3px;
+    border-bottom: 1px solid #34363d
+}
+
+.doc-h1:first-child,
+.doc-h2:first-child {
+    margin-top: 0
+}
+
+.doc-h3 {
+    font-size: 19px;
+    line-height: 24px;
+    font-weight: bold;
+    color: #f3f3f4;
+    margin: 12px 0 4px
+}
+
+.doc-h4 {
+    font-size: 18px;
+    line-height: 23px;
+    font-weight: bold;
+    color: #d6d8df;
+    margin: 10px 0 4px
+}
+
+.doc-p {
+    margin: 0 0 10px
+}
+
+.doc-list {
+    margin: 0 0 10px;
+    padding-left: 22px
+}
+
+.doc-list li {
+    margin: 0 0 5px
+}
+
+.doc-li-sub {
+    margin-left: 18px
+}
+
+.doc-quote {
+    margin: 0 0 10px;
+    padding: 6px 12px;
+    border-left: 4px solid #d4a738;
+    background: #23242a;
+    color: #e2e3e8
+}
+
+.doc-pre {
+    margin: 0 0 10px;
+    padding: 8px 10px;
+    background: #131418;
+    border: 1px solid #34363d;
+    font-family: monospace;
+    font-size: 15px;
+    line-height: 20px;
+    white-space: pre-wrap;
+    word-wrap: break-word
+}
+
+.doc-code {
+    padding: 0 4px;
+    background: #282a31;
+    font-family: monospace;
+    font-size: 16px
+}
+
+.doc-table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 0 0 10px;
+    font-size: 16px;
+    line-height: 21px
+}
+
+.doc-table th,
+.doc-table td {
+    border: 1px solid #44464f;
+    padding: 5px 8px;
+    text-align: left;
+    vertical-align: top
+}
+
+.doc-table th {
+    background: #262830;
+    color: #fff;
+    font-weight: bold
+}
+
+.doc-hr {
+    height: 1px;
+    background: #3c3e45;
+    margin: 12px 0
+}
+
+.doc-link,
+.doc-underline {
+    text-decoration: underline;
+    cursor: default
 }

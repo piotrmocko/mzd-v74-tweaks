@@ -174,6 +174,23 @@ esac
     assert rows['update-info']['stdout']=='available\t1.0.0\t2.0.0\n'
     assert rows['settings-info']['exitCode']==0
     assert detail_counter.read_text().splitlines()==['check']*3 and not lock.exists()
+    # Documentation discovery/fetch supports uppercase/lowercase readme and rejects missing/symlinks.
+    readme_batch=json.loads(call(['details','alpha','readme-info']).stdout)
+    assert readme_batch['exitCode']==0 and readme_batch['stdout']=='none\n'
+    call(['readme','alpha'],1)
+    write(folder/'README.md','# Alpha\n\nDetails.\n')
+    assert call(['readme-info','alpha']).stdout=='present\n'
+    assert call(['readme','alpha']).stdout=='# Alpha\n\nDetails.\n'
+    (folder/'README.md').unlink()
+    write(folder/'readme.md','# alpha lower\n')
+    assert json.loads(call(['details','alpha','readme-info']).stdout)['stdout']=='present\n'
+    assert call(['readme','alpha']).stdout=='# alpha lower\n'
+    (folder/'readme.md').unlink()
+    (folder/'README.md').symlink_to(folder/'manifest.conf')
+    assert call(['readme-info','alpha']).stdout=='none\n'
+    call(['readme','alpha'],1)
+    (folder/'README.md').unlink()
+    checks+=1
     write(pkg,pkg_before);write(folder/'manifest.conf',manifest_before)
     call(['details','alpha','action'],1)
     call(['details','alpha','settings-info settings-info'],1)

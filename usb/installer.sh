@@ -99,6 +99,29 @@ case "${1:-}" in
       state=$(mzd_package_state "$entry") || exit 1
       printf '%s\t%s\n' "$VERSION" "$state"
     fi ;;
+  readme-info|readme)
+    [ "$#" = 2 ] && valid_id "$2" || fail 'Expected a tweak ID.'
+    TWEAK="$HERE/tweaks/$2"
+    if [ ! -d "$TWEAK" ] && [ -f "$HERE/lib/packages.sh" ]; then
+      mzd_installer_packages || exit 1
+      TWEAK="$MZD_PACKAGE_STORE/$2/package/tweaks/$2"
+    fi
+    if [ ! -d "$TWEAK" ] || [ -L "$TWEAK" ]; then
+      [ "$1" = readme-info ] && { printf 'none\n'; exit 0; }
+      fail 'Tweak folder is missing or is a symbolic link.'
+    fi
+    readme_file=''
+    if [ -f "$TWEAK/README.md" ] && [ ! -L "$TWEAK/README.md" ] && [ -r "$TWEAK/README.md" ]; then
+      readme_file="$TWEAK/README.md"
+    elif [ -f "$TWEAK/readme.md" ] && [ ! -L "$TWEAK/readme.md" ] && [ -r "$TWEAK/readme.md" ]; then
+      readme_file="$TWEAK/readme.md"
+    fi
+    if [ "$1" = readme-info ]; then
+      if [ -n "$readme_file" ]; then printf 'present\n'; else printf 'none\n'; fi
+    else
+      [ -n "$readme_file" ] || fail 'Documentation file is missing.'
+      cat "$readme_file"
+    fi ;;
   metrics)
     shift
     . "$HERE/lib/metrics.sh" || exit 1
