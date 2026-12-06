@@ -945,13 +945,6 @@ button:disabled {
     line-height: 34px
 }
 
-.doc-modal-close:focus {
-    background: #7b1626;
-    border-color: #ef4965;
-    outline: 2px solid #ef4965;
-    outline-offset: -2px
-}
-
 .doc-modal-body {
     position: absolute;
     left: 0;

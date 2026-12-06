@@ -708,7 +708,7 @@
         root.id="doc-modal";root.className="doc-modal";root.setAttribute("role","dialog");root.setAttribute("aria-modal","true");root.setAttribute("aria-labelledby","doc-modal-title");
         header.id="doc-modal-header";header.className="doc-modal-header";
         title.id="doc-modal-title";title.className="doc-modal-title";title.textContent=item.name;
-        closeBtn.id="doc-modal-close";closeBtn.className="doc-modal-close";closeBtn.textContent="Close";
+        closeBtn.id="doc-modal-close";closeBtn.className="doc-modal-close primary";closeBtn.textContent="Close";
         closeBtn.onclick=function(){if(docModal===state)closeDocModal(true);};
         header.appendChild(title);header.appendChild(closeBtn);
         body.id="doc-modal-body";body.className="doc-modal-body";
