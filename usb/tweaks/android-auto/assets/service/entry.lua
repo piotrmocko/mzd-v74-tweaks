@@ -370,9 +370,14 @@ return function(context)
                 end
                 if settings.wireless ~= nil or settings.aa_iface ~= nil or settings.aa_channel ~= nil then
                     local cur = read_settings()
-                    local eff_wireless = settings.wireless ~= nil and settings.wireless or cur.wireless
-                    local eff_iface = settings.aa_iface ~= nil and settings.aa_iface or cur.aa_iface
-                    local eff_channel = settings.aa_channel ~= nil and settings.aa_channel or cur.aa_channel
+                    -- Not `a and b or c`: that turns wireless = false back into the saved true.
+                    local function pick(value, saved)
+                        if value == nil then return saved end
+                        return value
+                    end
+                    local eff_wireless = pick(settings.wireless, cur.wireless)
+                    local eff_iface = pick(settings.aa_iface, cur.aa_iface)
+                    local eff_channel = pick(settings.aa_channel, cur.aa_channel)
                     remember({ wireless = eff_wireless, aa_iface = eff_iface, aa_channel = eff_channel })
                     apply_wireless(eff_wireless, eff_iface, eff_channel)
                 end

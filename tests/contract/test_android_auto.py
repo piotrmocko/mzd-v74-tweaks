@@ -1100,6 +1100,16 @@ assert(w_saved.settings.wireless == true and w_saved.settings.aa_iface == "wlan0
 assert(not io.open(apply_args, "r"), "Wireless save must not run apply-settings.sh")
 local w_disk = files.read(w_conf)
 assert(w_disk:find("wireless = true", 1, true) and w_disk:find("aa_iface = wlan0", 1, true) and w_disk:find("aa_channel = 11", 1, true))
+
+-- Unchecking wireless over a saved true is saved as false, with or without the other two keys
+local w_off = w_svc.request("save", {{ settings = {{ wireless = false, aa_iface = "wlan0", aa_channel = 11 }} }})
+assert(w_off.settings.wireless == false, "Wireless off must be saved, got: " .. tostring(w_off.settings.wireless))
+assert(files.read(w_conf):find("wireless = false", 1, true), "Expected wireless = false in libpatch.conf")
+w_svc.request("save", {{ settings = {{ wireless = true }} }})
+assert(files.read(w_conf):find("wireless = true", 1, true), "Expected wireless = true again")
+local w_off_only = w_svc.request("save", {{ settings = {{ wireless = false }} }})
+assert(w_off_only.settings.wireless == false and w_off_only.settings.aa_iface == "wlan0" and w_off_only.settings.aa_channel == 11, "Wireless-only save keeps iface and channel")
+assert(files.read(w_conf):find("wireless = false", 1, true), "Expected wireless = false after a wireless-only save")
 '''
         r = subprocess.run([lua, '-e', lua_code], capture_output=True, text=True)
         assert r.returncode == 0, (r.returncode, r.stdout, r.stderr)
