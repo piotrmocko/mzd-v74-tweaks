@@ -8,7 +8,7 @@ body:
       value: |
         ### Before you submit — should this be in Discussions?
         - If you have a **question** ("will this work on my car?", "how do I copy files to USB?", "how do I update firmware?"), please post in **[GitHub Discussions](https://github.com/piotrmocko/mzd-v74-tweaks/discussions)** instead.
-        - Check the **[Troubleshooting](https://github.com/piotrmocko/mzd-v74-tweaks/wiki/Troubleshooting)** and **[Issues vs. Discussions](https://github.com/piotrmocko/mzd-v74-tweaks/wiki/Reporting-Issues-and-Discussions)** Wiki pages first.
+        - Check the **[Wiki Home](https://github.com/piotrmocko/mzd-v74-tweaks/wiki)**, **[Getting Started](https://github.com/piotrmocko/mzd-v74-tweaks/wiki/Getting-started)**, **[Compatibility & Firmware Update](https://github.com/piotrmocko/mzd-v74-tweaks/wiki/Compatibility-and-Firmware-Update)**, **[Troubleshooting](https://github.com/piotrmocko/mzd-v74-tweaks/wiki/Troubleshooting)**, and **[Issues vs. Discussions](https://github.com/piotrmocko/mzd-v74-tweaks/wiki/Reporting-Issues-and-Discussions)** Wiki pages first.
         - **Privacy:** Never upload personal data (Bluetooth names, Wi-Fi passwords, private keys, or full vehicle dumps).
 
   - type: dropdown
@@ -91,6 +91,16 @@ body:
         - **Interface / UI tweaks:** CMU language, units, and any other tweaks or legacy MZD-AIO mods installed.
     validations:
       required: false
+
+  - type: textarea
+    id: docs_read
+    attributes:
+      label: Documentation pages you read
+      description: Provide links to the documentation pages (Wiki, README, or tweak docs) you read before reporting this bug.
+      placeholder: |
+        URLs of relevant documentation pages
+    validations:
+      required: true
 
   - type: checkboxes
     id: diagnostics

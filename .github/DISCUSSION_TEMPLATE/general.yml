@@ -1,0 +1,45 @@
+title: "[Discussion]: "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        ### Before you post
+        - If you have a specific setup or troubleshooting question, consider using **[Q&A](https://github.com/piotrmocko/mzd-v74-tweaks/discussions/new?category=q-a)** instead.
+        - Check the **[Wiki Home](https://github.com/piotrmocko/mzd-v74-tweaks/wiki)**, **[Getting Started](https://github.com/piotrmocko/mzd-v74-tweaks/wiki/Getting-started)**, **[Compatibility & Firmware Update](https://github.com/piotrmocko/mzd-v74-tweaks/wiki/Compatibility-and-Firmware-Update)**, and **[Troubleshooting](https://github.com/piotrmocko/mzd-v74-tweaks/wiki/Troubleshooting)** pages first.
+        - **Privacy:** Never post personal data (Bluetooth names, Wi-Fi passwords, private keys, or full vehicle dumps).
+
+  - type: textarea
+    id: summary
+    attributes:
+      label: Topic or question
+      description: Describe what you would like to discuss with the community.
+    validations:
+      required: true
+
+  - type: input
+    id: firmware
+    attributes:
+      label: CMU Firmware Version (if relevant)
+      description: Check Settings > System > About > Version Information (e.g. 74.00.324 EU).
+      placeholder: "74.00.324 EU"
+    validations:
+      required: false
+
+  - type: input
+    id: vehicle
+    attributes:
+      label: Vehicle Model, Year & HUD Type (if relevant)
+      description: Example - "2017 Mazda 3, Windshield Color HUD" or "2016 CX-5, No HUD".
+      placeholder: "2018 Mazda 6, Windshield Color HUD"
+    validations:
+      required: false
+
+  - type: textarea
+    id: docs_read
+    attributes:
+      label: Documentation pages you read
+      description: Provide links to the documentation pages (Wiki, README, or tweak docs) you read before posting.
+      placeholder: |
+        https://github.com/piotrmocko/mzd-v74-tweaks/wiki
+    validations:
+      required: true

@@ -5,10 +5,12 @@ Choosing the right place to post helps you get answers faster and helps maintain
 ## 🤔 Discussions vs. Issues — Where Should I Post?
 
 ### 💬 Use [GitHub Discussions](https://github.com/piotrmocko/mzd-v74-tweaks/discussions) for:
-- ❓ **Questions & "Will this work on my car?"** (checking model, HUD type, or firmware compatibility)
-- 💾 **Help with USB setup or updating firmware** to `74.00.324`
-- 🔧 **Troubleshooting before confirming a bug** (for example, Android Auto wireless adapter quirks or settings questions)
-- 💡 **Feature ideas & sharing setups** (themes, wallpapers, DriveDash ideas)
+- ❓ **Q&A** (`q-a`): Questions, checking model/HUD/firmware compatibility, USB setup or firmware update help, and troubleshooting before confirming a bug
+- 💭 **General** (`general`): Open-ended community discussions that do not fit a specific Q&A question
+- 💡 **Ideas** (`ideas`): Brainstorming new tweaks, UI improvements, or workflow ideas
+- 🎨 **Show and tell** (`show-and-tell`): Sharing your installed tweaks, custom wallpapers, DriveDash layouts, and screen photos
+
+When posting in **Q&A** or **General**, the discussion form will ask for your CMU firmware version, vehicle/HUD details, and links to the Wiki or documentation pages you read first.
 
 ### 🐛 Use [GitHub Issues](https://github.com/piotrmocko/mzd-v74-tweaks/issues) for:
 - 🐞 **Reproducible bugs** in a specific tweak or in the MZD Tweaks USB installer

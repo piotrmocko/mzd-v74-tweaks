@@ -1,0 +1,89 @@
+title: "[Question]: "
+labels: ["question"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        ### Before you ask
+        - Check the **[Wiki Home](https://github.com/piotrmocko/mzd-v74-tweaks/wiki)**, **[Getting Started](https://github.com/piotrmocko/mzd-v74-tweaks/wiki/Getting-started)**, **[Compatibility & Firmware Update](https://github.com/piotrmocko/mzd-v74-tweaks/wiki/Compatibility-and-Firmware-Update)**, and **[Troubleshooting](https://github.com/piotrmocko/mzd-v74-tweaks/wiki/Troubleshooting)** pages first.
+        - **Found a reproducible bug?** Please use a **[Bug Report](https://github.com/piotrmocko/mzd-v74-tweaks/issues/new/choose)** instead.
+        - **Privacy:** Never post personal data (Bluetooth names, Wi-Fi passwords, private keys, or full vehicle dumps).
+
+  - type: dropdown
+    id: topic
+    attributes:
+      label: Related Tweak or Topic
+      description: Select the tweak or area your question is about.
+      options:
+        - Firmware Update / Compatibility
+        - MZD Installer / USB Launcher (installer)
+        - Android Auto Mod (android-auto)
+        - Backup JCI (backup-jci)
+        - CarPlay Display (carplay-display)
+        - CarPlay HUD Mod (carplay-hud)
+        - CarPlay Wireless (carplay-wireless)
+        - DriveDash (drivedash)
+        - Fuel Consumption Ending Screen (fuel-consumption-ending)
+        - Fuel Consumption Values (fuel-consumption-values)
+        - HUD Hidden Street Name Menu (hud-street-name)
+        - Instrument Cluster and HUD Language (cluster-language)
+        - Log Collector (logs-collector)
+        - Minesweeper (minesweeper)
+        - MZD Tweaks (mzd-tweaks)
+        - Remove Safety Warnings (remove-safety-warnings)
+        - Restore Originals (restore-originals)
+        - Snake (snake)
+        - SSH Access (ssh)
+        - Terminal (terminal)
+        - Tetris (tetris)
+        - TP-Link Archer T2U Wi-Fi 5GHz RTL8811AU Driver (tplink-rtl8811au)
+        - Touchscreen While Driving (touch-while-driving)
+        - Wallpaper Manager (wallpaper-manager)
+        - Widescreen (widescreen)
+        - Other / General
+    validations:
+      required: true
+
+  - type: input
+    id: firmware
+    attributes:
+      label: CMU Firmware Version
+      description: Check Settings > System > About > Version Information (e.g. 74.00.324 EU, 70.00.100 NA).
+      placeholder: "74.00.324 EU"
+    validations:
+      required: true
+
+  - type: input
+    id: vehicle
+    attributes:
+      label: Vehicle Model, Year & HUD Type
+      description: Example - "2017 Mazda 3, Windshield Color HUD" or "2016 CX-5, No HUD".
+      placeholder: "2018 Mazda 6, Windshield Color HUD"
+    validations:
+      required: true
+
+  - type: textarea
+    id: question
+    attributes:
+      label: Question & what you already tried
+      description: Explain what you are trying to do, what you already tried, and what is unclear.
+    validations:
+      required: true
+
+  - type: textarea
+    id: docs_read
+    attributes:
+      label: Documentation pages you read
+      description: Provide links to the documentation pages (Wiki, README, or tweak docs) you read before posting this question.
+      placeholder: |
+        https://github.com/piotrmocko/mzd-v74-tweaks/wiki/Getting-started
+    validations:
+      required: true
+
+  - type: checkboxes
+    id: checklist
+    attributes:
+      label: Pre-post checklist
+      options:
+        - label: I searched existing Discussions to see if this was already answered
+        - label: I removed any personal data from logs, configs, or screenshots

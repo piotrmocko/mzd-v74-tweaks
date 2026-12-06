@@ -8,7 +8,9 @@ body:
       value: |
         ### Before you submit — should this be in Discussions?
         - If you need help formatting your USB drive or copying files, please ask in **[GitHub Discussions](https://github.com/piotrmocko/mzd-v74-tweaks/discussions)** first.
+        - Check the **[Wiki Home](https://github.com/piotrmocko/mzd-v74-tweaks/wiki)**, **[Getting Started](https://github.com/piotrmocko/mzd-v74-tweaks/wiki/Getting-started)**, **[Compatibility & Firmware Update](https://github.com/piotrmocko/mzd-v74-tweaks/wiki/Compatibility-and-Firmware-Update)**, and **[Troubleshooting](https://github.com/piotrmocko/mzd-v74-tweaks/wiki/Troubleshooting)** pages first.
         - Make sure you copied the **contents** of the release ZIP (or `usb/` folder) to the **root** of a **FAT32** USB drive, not inside a subfolder.
+        - **Privacy:** Never upload personal data (Bluetooth names, Wi-Fi passwords, private keys, or full vehicle dumps).
 
   - type: input
     id: firmware
@@ -41,6 +43,16 @@ body:
     attributes:
       label: What happened?
       description: Describe what you saw on the Mazda screen and what you expected.
+    validations:
+      required: true
+
+  - type: textarea
+    id: docs_read
+    attributes:
+      label: Documentation pages you read
+      description: Provide links to the documentation pages (Wiki, README, or installer docs) you read before reporting this bug.
+      placeholder: |
+        URLs of relevant documentation pages
     validations:
       required: true
 
