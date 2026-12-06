@@ -1,14 +1,14 @@
-# Compatibility & Firmware Update
+# ✅ Compatibility & Firmware Update
 
 Before installing any tweaks, check two things: **which Mazda Connect system** your car has, and **which firmware version** is installed.
 
-## 1. Does My Mazda Have MZD Connect 1?
+## 1. 🚗 Does My Mazda Have MZD Connect 1?
 
 **MZD Tweaks** works on **all Mazda vehicles equipped with MZD Connect Generation 1** — the infotainment system whose home screen has **circular icons on a curved arc with a red glow**:
 
 ![MZD Connect 1 Home Screen with circles and red glow](images/mzd-tweaks/mzd-home-stock-red-glow.png)
 
-### Compatible Vehicles (with MZD Connect 1)
+### ✅ Compatible Vehicles (with MZD Connect 1)
 - **Mazda 2 / Demio** (DJ / DL, 2014+)
 - **Mazda 3 / Axela** (BM / BN, 2013–2018)
 - **Mazda 6 / Atenza** (GJ / GL, 2015+ facelift)
@@ -21,19 +21,19 @@ Before installing any tweaks, check two things: **which Mazda Connect system** y
 > [!NOTE]
 > **Not supported:** Newer **Mazda Connect 2** systems (widescreen display with a vertical/card-style menu, found on 2019+ Mazda 3 BP, CX-30, CX-50, CX-60, CX-90, etc.) use completely different hardware and are **not** compatible.
 
-### Head-Up Display (Active Driving Display) Types
+### 🛣️ Head-Up Display (Active Driving Display) Types
 If you plan to use HUD navigation tweaks (**Android Auto Mod**, **CarPlay HUD Mod**, or **HUD Hidden Street Name Menu**):
-- **Windshield Color HUD (projects onto windshield):** Fully supported (arrows, distances, lane guidance, street names, and speed limits).
-- **Flip-up Combiner HUD (clear plastic screen above gauges):** Supports turn arrows and distances; street names are not supported by the combiner hardware.
-- **No HUD:** All other tweaks (themes, touchscreen while driving, Android Auto wireless/audio fixes, Fuel Consumption, games) still work normally.
+- 🚘 **Windshield Color HUD (projects onto windshield):** Fully supported (arrows, distances, lane guidance, street names, and speed limits).
+- 🪟 **Flip-up Combiner HUD (clear plastic screen above gauges):** Supports turn arrows and distances; street names are not supported by the combiner hardware.
+- ➖ **No HUD:** All other tweaks (themes, touchscreen while driving, Android Auto wireless/audio fixes, Fuel Consumption, games) still work normally.
 
 ---
 
-## 2. Required Firmware Version: `74.00.324`
+## 2. 📌 Required Firmware Version: `74.00.324`
 
 All tweaks in this project require **firmware version `74.00.324`** (any region: EU, NA, 4A, etc.).
 
-### How to Check Your Current Firmware Version
+### 🔍 How to Check Your Current Firmware Version
 1. On your Mazda screen, open **Settings**.
 2. Go to the **System** tab on the far right.
 3. Select **About** > **Version Information**.
@@ -43,7 +43,7 @@ All tweaks in this project require **firmware version `74.00.324`** (any region:
 > **Not compatible with older `74.00.xxx` releases:**
 > **MZD Tweaks** is built specifically for **`74.00.324`** and is **not** compatible with older v74 releases on the market (such as `74.00.200`, `74.00.230`, `74.00.310`, or `74.00.311`), nor with older `59.xx.xxx` or `70.00.xxx` versions. You must update to **`74.00.324`** first.
 
-### MZD-AIO (AIO Tweaks) & Other Tweak Projects Compatibility
+### ⚠️ MZD-AIO (AIO Tweaks) & Other Tweak Projects Compatibility
 
 **MZD Tweaks** is **not** compatible with **MZD-AIO (AIO Tweaks)** or other legacy tweak installers.
 - If you previously installed tweaks using **MZD-AIO** or another project, they **must be reverted first** before using **MZD Tweaks** — **best done by re-flashing firmware `74.00.324`** so your `/jci` system files are completely clean and stock.
@@ -52,13 +52,13 @@ All tweaks in this project require **firmware version `74.00.324`** (any region:
 
 ---
 
-## 3. How to Update Your CMU to `74.00.324`
+## 3. 🔄 How to Update Your CMU to `74.00.324`
 
-### Where to Get the Firmware Files
+### ⬇️ Where to Get the Firmware Files
 Download the official `74.00.324` update package matching your region (EU, NA, or 4A) from the Mazda3Revolution community thread:
-- [Mazda3Revolution — Firmware Links Here (Read This)](https://www.mazda3revolution.com/threads/firmware-links-here-read-this.256204/?post_id=2592063#post-2592063)
+- 🔗 [Mazda3Revolution — Firmware Links Here (Read This)](https://www.mazda3revolution.com/threads/firmware-links-here-read-this.256204/?post_id=2592063#post-2592063)
 
-### Step-by-Step Update Summary (Based on Mazda's Official Procedure)
+### 📋 Step-by-Step Update Summary (Based on Mazda's Official Procedure)
 
 > [!WARNING]
 > **Read carefully before starting:** Do **not** turn off the ignition or start the engine while the update bar is moving. Updating takes about **40 minutes** and requires pressing the brake or clutch pedal once at ~25 minutes so the car's battery-saver timer does not shut off power mid-update.
@@ -84,4 +84,4 @@ Download the official `74.00.324` update package matching your region (EU, NA, o
     - Unplug the USB stick, close all doors, lock the car, and keep keys 5+ meters away for **3 minutes**.
 11. **Verify:** Unlock, enter **ACC mode**, wait 1 minute without touching anything, then check **Settings > System > About > Version Information** to confirm `74.00.324`. Turn the car **OFF** and reinsert your Navigation SD card.
 
-Once your CMU shows **`74.00.324`**, head to [Getting Started](Getting-started)!
+Once your CMU shows **`74.00.324`**, head to 🚀 [Getting Started](Getting-started)!

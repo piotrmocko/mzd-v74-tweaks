@@ -1,8 +1,8 @@
-# Backup and Restore
+# 💾 Backup and Restore
 
 Before modifying your Mazda Connect system, we strongly recommend creating a backup so you always have a clean copy of your car's files.
 
-## 1. Create a Full `/jci` Backup (Recommended First Step)
+## 1. 💾 Create a Full `/jci` Backup (Recommended First Step)
 
 1. Plug in your **MZD Tweaks** USB drive and tap **OK**.
 2. Go to the **Tools** tab and select **Backup JCI** -> **Run**.
@@ -12,14 +12,14 @@ Before modifying your Mazda Connect system, we strongly recommend creating a bac
 > [!NOTE]
 > Make sure your USB drive has at least **170 MB** of free space.
 
-## 2. Uninstalling a Single Tweak
+## 2. 🗑️ Uninstalling a Single Tweak
 
 To remove just one tweak without affecting others:
 1. Plug in your **MZD Tweaks** USB drive.
 2. Open the tweak you want to remove and select **Uninstall**.
 3. Restart the CMU when prompted.
 
-## 3. Restoring All Modified Files to Stock
+## 3. ♻️ Restoring All Modified Files to Stock
 
 If you want to remove **all** registered tweaks and restore internal `.org` backups across affected files:
 1. Go to the **Tools** tab and select **Restore originals**.

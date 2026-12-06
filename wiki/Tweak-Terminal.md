@@ -1,4 +1,4 @@
-# Terminal
+# 💻 Terminal
 
 *Part of [All Tweaks](Tweaks) (Tools)* · Version **0.1.0** · Firmware **74.00.324**
 
@@ -7,18 +7,18 @@ Opens an interactive root command-line terminal directly on the Mazda screen usi
 > [!WARNING]
 > The Terminal gives full (root) access to the car's computer. A wrong command can damage the system or leave the CMU unusable. Use it only if you know what you are doing, and only while parked.
 
-## Compatibility
+## ✅ Compatibility
 
 - Requires a **USB keyboard** connected to the Mazda USB hub.
 - Leave the USB drive plugged in until you exit back to the installer.
 
-## How to Run
+## 🚀 How to Run
 
 - Select **Tools > Terminal > Run** in the MZD Tweaks installer.
 - Press **HOME** on the multicontroller or type `exit` to return to the installer.
 - The Terminal itself installs and changes nothing on the USB drive or in the car's flash memory.
 
-## Credits and License
+## 🙏 Credits and License
 
 - Author: [@ScorpAL](https://github.com/ScorpAL)
 - License: CC BY-NC-SA 4.0 (non-commercial use only).

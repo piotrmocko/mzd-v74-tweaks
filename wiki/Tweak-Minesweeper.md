@@ -1,17 +1,17 @@
-# Minesweeper
+# 💣 Minesweeper
 
 *Part of [All Tweaks](Tweaks) (Traffic Jam)* · Version **0.1.3** · Firmware **74.00.324**
 
 Adds classic Minesweeper under **Applications > Traffic Jam > Minesweeper**, playable with the Mazda commander knob while parked.
 
-## Features
+## ✨ Features
 
 - **16x12 board with 30 mines**: First opened tile and its neighbors are always safe.
 - **Commander controls**: Tilt to move cursor, press to open a field, rotate right to flag, rotate left to unflag, **Back** to pause.
 - **High scores saved**: Records are stored on the car's persistent storage (no USB required while playing).
 - **Phone call safe**: Incoming calls pause the game and timer automatically.
 
-## Screenshots
+## 📸 Screenshots
 
 | Start Menu | Gameplay | Pause Menu |
 | --- | --- | --- |
@@ -21,17 +21,17 @@ Adds classic Minesweeper under **Applications > Traffic Jam > Minesweeper**, pla
 | --- | --- | --- |
 | ![Minesweeper Game Over Board](images/games/minesweeper-game-over-gameplayfeld.png) | ![Minesweeper Game Over Menu](images/games/minesweeper-game-over-menu.png) | |
 
-## Installation and Removal
+## 💿 Installation and Removal
 
 - **Install**: Select **Minesweeper** in the MZD Tweaks installer and choose **Install**. Restart the CMU when prompted, then open **Applications > Traffic Jam > Minesweeper**.
 - **Uninstall**: Select **Uninstall** in the installer and restart the CMU. Choose whether to keep or remove your saved records when prompted.
 
-## Files and Diagnostics
+## 📂 Files and Diagnostics
 
 - **Records**: `/tmp/mnt/data_persist/mzd-tweaks/gui-data/minesweeper/record.conf`
 - **Action reports**: Saved on the USB drive under `reports/minesweeper/<action>-<timestamp>-<unique>/`.
 
-## Credits and License
+## 🙏 Credits and License
 
 - Author: [@softwarecrash](https://github.com/softwarecrash)
 - License: CC BY-NC-SA 4.0 (non-commercial use only).

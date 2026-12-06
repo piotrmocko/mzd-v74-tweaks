@@ -1,10 +1,10 @@
-# MZD Tweaks
+# 🎨 MZD Tweaks
 
 *Part of [All Tweaks](Tweaks) (Interface)* · Version **1.2.0** · Firmware **74.00.324**
 
 Adds interface customization options directly inside **Applications > MZD Tweaks** on your car screen — including custom color themes, flat main menu layout, icon sizing and ordering, list behavior, status bar date, and notification controls. Changes apply immediately in memory without modifying stock system files.
 
-## Features
+## ✨ Features
 
 - **Color theme**: Change the red accent color across menus, glows, sliders, buttons, and media controls (**Stock Red**, **Cobalt Blue**, **Emerald Green**, **Amber Orange**, **Neon Violet**, **Hot Pink**, **Titanium Silver**, **Sunset Gold**, **Electric Cyan**). Custom themes cover about **95% of UI elements**, leaving out the **backup camera and 360° view settings**, the **FM radio frequency dial**, and the **intro animation**.
 - **Main menu layout & icons**: Switch between the stock curved arc and a flat bottom dock, loop past the first/last icon, toggle icon glow, resize icons (**Default**, **Small**, **Mini**), and reorder the 5 main menu icons.
@@ -13,7 +13,7 @@ Adds interface customization options directly inside **Applications > MZD Tweaks
 - **Entertainment menu order**: Reorder audio sources in the factory Entertainment menu.
 - **Fuel ending time**: Adjust the [Fuel Consumption Ending Screen](Tweak-Fuel-Consumption-Ending) duration from 5 to 30 seconds (appears when v1.1.0+ of that tweak is installed).
 
-## Screenshots
+## 📸 Screenshots
 
 | MZD Tweaks Menu (Cobalt Blue) | Flat Main Menu (Neon Violet) |
 | --- | --- |
@@ -47,21 +47,21 @@ Adds interface customization options directly inside **Applications > MZD Tweaks
 | --- | --- |
 | ![Other Settings](images/mzd-tweaks/mzd-tweaks-others.png) | |
 
-## Settings
+## ⚙️ Settings
 
 After installing and rebooting once, open **Applications > MZD Tweaks** on your Mazda screen. All changes take effect immediately and are saved automatically. There is no USB configuration file; all settings are managed in the car.
 
-## Installation and Removal
+## 💿 Installation and Removal
 
 - **Install**: Select **MZD Tweaks** in the MZD Tweaks installer and choose **Install**. Restart the CMU once to load the shared GUI runtime.
 - **Uninstall**: Select **Uninstall** in the installer. Choose whether to keep or remove your saved settings when prompted.
 
-## Files and Diagnostics
+## 📂 Files and Diagnostics
 
 - **Saved settings**: `/tmp/mnt/data_persist/mzd-tweaks/data/mzd-tweaks/settings.js`
 - **Action reports**: Saved on the USB drive under `reports/mzd-tweaks/<action>-<timestamp>-<unique>/`.
 
-## Credits and license
+## 🙏 Credits and license
 
 - Authors: [@piotrmocko](https://github.com/piotrmocko), [@patrikguth](https://github.com/patrikguth); based on [MZD-AIO](https://github.com/Trevelopment/MZD-AIO) concepts; v74 GUI integration: [@softwarecrash](https://github.com/softwarecrash)
 - License: CC BY-NC-SA 4.0 (non-commercial use only).

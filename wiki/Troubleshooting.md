@@ -1,36 +1,36 @@
-# Troubleshooting
+# 🔧 Troubleshooting
 
-## The Installer Does Not Open
-- Check that your firmware version is **`74.00.324`** ([Compatibility & Firmware Update](Compatibility-and-Firmware-Update)).
+## ❌ The Installer Does Not Open
+- Check that your firmware version is **`74.00.324`** (✅ [Compatibility & Firmware Update](Compatibility-and-Firmware-Update)).
 - Make sure your USB drive is formatted as **FAT32** (32 GB or smaller recommended).
 - Make sure you copied the **contents** of the release ZIP (or `usb/` folder) directly to the **root** of the USB drive — not inside another subfolder. Both `jci-autoupdate` and the long `.up` file must be in the root folder.
 - Try the other USB port in your car, and unplug any other USB drives or phones first.
 
-## A Tweak Says "Not installed" but Installation Is Refused
+## 🚫 A Tweak Says "Not installed" but Installation Is Refused
 The overview checks saved installation records. If an older test package or legacy MZD-AIO tweak modified the same file without a record, the installer blocks overwriting it for safety.
 - Read the exact reason shown in the installer.
-- Uninstall the older tweak using its original package first, or review [Backup and Restore](Backup-and-restore) if you want to use **Restore originals**.
+- Uninstall the older tweak using its original package first, or review 💾 [Backup and Restore](Backup-and-restore) if you want to use **Restore originals**.
 
-## "Unavailable" or "Broken installation"
+## 🟡 "Unavailable" or 🔴 "Broken installation"
 Open the tweak in the installer to read the exact reason:
-- **Unavailable** usually means a hardware requirement is not met (for example, your car does not have a color windshield HUD, or already has factory wireless CarPlay).
-- **Broken installation** means a file was changed or damaged outside the installer. Check the message and consider [Restore originals](Backup-and-restore) if needed.
+- 🟡 **Unavailable** usually means a hardware requirement is not met (for example, your car does not have a color windshield HUD, or already has factory wireless CarPlay).
+- 🔴 **Broken installation** means a file was changed or damaged outside the installer. Check the message and consider 💾 [Backup and Restore](Backup-and-restore) (**Restore originals**) if needed.
 
-## An Operation Fails or Says "Do NOT reboot"
+## ⚠️ An Operation Fails or Says "Do NOT reboot"
 - Keep the USB drive plugged in until the message appears.
-- If a critical message says **Do NOT reboot**, do **not** restart the car yet — save the USB folder `reports/<tweak-id>/` and `installer-logs/`, and ask for help in [Discussions](https://github.com/piotrmocko/mzd-v74-tweaks/discussions) or open an [Issue](https://github.com/piotrmocko/mzd-v74-tweaks/issues) with those files.
+- If a critical message says **Do NOT reboot**, do **not** restart the car yet — save the USB folder `reports/<tweak-id>/` and `installer-logs/`, and ask for help in 💬 [Discussions](https://github.com/piotrmocko/mzd-v74-tweaks/discussions) or open an 🐛 [Issue](https://github.com/piotrmocko/mzd-v74-tweaks/issues) with those files.
 
-## How to Restart Mazda Connect Manually
+## 🔄 How to Restart Mazda Connect Manually
 If the screen freezes or you need to reboot after changing settings:
 - Press and hold **NAV + MUTE** together for about 10 seconds until the screen goes black, then wait 30–90 seconds for it to restart.
 
-## Android Auto Common Fixes
+## 🤖 Android Auto Common Fixes
 - **Touchscreen works only when parked:** Install **Touchscreen While Driving** as well — Android Auto touch uses Mazda's system-wide speed lock.
 - **Calls kick back to Mazda UI or freeze AA:** In **Applications > Android Auto Settings**, turn off **Pause media when muted**, **Force play on unmute**, and **Prevent car media auto-play**. If using a wireless adapter, unpair your phone from Mazda's native Bluetooth menu so calls route cleanly through Android Auto.
 - **Cut-off voice prompts:** Enable **Fix cut-off navigation voice** in **Applications > Android Auto Settings**.
 
-## SSH Is Installed but Cannot Connect
+## 🔐 SSH Is Installed but Cannot Connect
 The **Installed** status only confirms SSH is installed, not that Wi-Fi is connected. Connect your car to a saved Wi-Fi network with auto-connect enabled in Mazda **Settings > Devices > Wi-Fi** first.
 
-## Taking Screenshots for Support
-If you need to share what appears on your Mazda Connect screen when asking for help or reporting a bug, see [Taking Screenshots](Taking-Screenshots).
+## 📸 Taking Screenshots for Support
+If you need to share what appears on your Mazda Connect screen when asking for help or reporting a bug, see 📸 [Taking Screenshots](Taking-Screenshots).

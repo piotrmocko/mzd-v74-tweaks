@@ -5,13 +5,13 @@
 **Make your Mazda Connect screen truly yours.**
 **MZD Tweaks** is a free, ready-to-run USB installer that lets Mazda drivers customize colors and menus, unlock touchscreen while driving, bring Android Auto & Apple CarPlay navigation to the Head-Up Display (HUD), and much more — right from the car screen, with no coding or command line needed.
 
-> **[Read the Full User Guide in the Wiki](wiki/Home.md)** · **[Browse All 23 Tweaks](wiki/Tweaks.md)** · **[Ask a Question in Discussions](https://github.com/piotrmocko/mzd-v74-tweaks/discussions)**
+> 📖 **[Read the Full User Guide in the Wiki](wiki/Home.md)** · 🧩 **[Browse All 23 Tweaks](wiki/Tweaks.md)** · 💬 **[Ask a Question in Discussions](https://github.com/piotrmocko/mzd-v74-tweaks/discussions)**
 
 ![MZD Tweaks UI Installer and In-Car Settings Showcase](wiki/images/installer/mzd-tweaks-showcase.png)
 
 ---
 
-## Compatibility
+## ✅ Compatibility
 
 Works on **all Mazda vehicles equipped with MZD Connect Generation 1** (the infotainment system with **circular icons and red glow**, such as Mazda 2, 3, 6, CX-3, CX-5, CX-8, CX-9, and MX-5) running **firmware `74.00.324`**.
 
@@ -21,41 +21,41 @@ Works on **all Mazda vehicles equipped with MZD Connect Generation 1** (the info
 
 ---
 
-## What You Can Customize
+## ✨ What You Can Customize
 
-- **Interface & Look:** Change the red accent color to 9 custom themes (Blue, Green, Purple, Orange, Pink, Gold, Cyan, Silver), switch to a flat dock home screen, resize or reorder icons, add the date to the status bar, set custom wallpapers & slideshows, show numeric values on Fuel Consumption graphs, and fix widescreen stretching on 10.25"/12.3" displays.
-- **Android Auto & Apple CarPlay:** Unlock touchscreen while driving, show turn-by-turn arrows, lanes, street names, and SD-card speed limits on the HUD, enable Wireless Android Auto or Wireless CarPlay (on compatible CMU150), and fix cut-off navigation voice prompts.
-- **Driving Convenience & Fun:** Skip startup and camera safety warnings, view **DriveDash** instrument gauges, or play **Tetris**, **Snake**, and **Minesweeper** while parked.
-- **Safe Backup & Recovery:** Create a full `/jci` backup on USB before making changes and restore stock files anytime.
+- 🎨 **Interface & Look:** Change the red accent color to 9 custom themes (Blue, Green, Purple, Orange, Pink, Gold, Cyan, Silver), switch to a flat dock home screen, resize or reorder icons, add the date to the status bar, set custom wallpapers & slideshows, show numeric values on Fuel Consumption graphs, and fix widescreen stretching on 10.25"/12.3" displays.
+- 📱 **Android Auto & Apple CarPlay:** Unlock touchscreen while driving, show turn-by-turn arrows, lanes, street names, and SD-card speed limits on the HUD, enable Wireless Android Auto or Wireless CarPlay (on compatible CMU150), and fix cut-off navigation voice prompts.
+- 🎮 **Driving Convenience & Fun:** Skip startup and camera safety warnings, view **DriveDash** instrument gauges, or play **Tetris**, **Snake**, and **Minesweeper** while parked.
+- 💾 **Safe Backup & Recovery:** Create a full `/jci` backup on USB before making changes and restore stock files anytime.
 
-**[See all 23 tweaks with screenshots in the Wiki](wiki/Tweaks.md)**
+🧩 **[See all 23 tweaks with screenshots in the Wiki](wiki/Tweaks.md)**
 
 ---
 
-## How to Start Using It
+## 🚀 How to Start Using It
 
 [![Download MZD Tweaks](wiki/images/download-button.png)](https://github.com/piotrmocko/mzd-v74-tweaks/releases/latest)
 
-1. **Download:** Grab the latest release `.zip` from the **[Releases page](https://github.com/piotrmocko/mzd-v74-tweaks/releases)**.
-2. **Copy to USB:** Extract the files directly onto the main (root) folder of a **FAT32** USB drive (up to 32 GB).
-3. **Plug Into Your Car:** Park safely, put the car in **ACC** mode (Start button once without pressing brake/clutch), wait for Mazda Connect to finish loading until Main Menu icons (coins) are displayed and the rotary knob is working, then plug in the USB drive and tap **OK** when **MZD Tweaks** appears.
-4. **Before Using It for the First Time:** Go to the **Tools** tab and run **Backup JCI** (takes 20–30 minutes) to save a verified copy of your car's `/jci` system files onto your USB drive. Then install the tweaks you want and restart when prompted.
+1. ⬇️ **Download:** Grab the latest release `.zip` from the **[Releases page](https://github.com/piotrmocko/mzd-v74-tweaks/releases)**.
+2. 📁 **Copy to USB:** Extract the files directly onto the main (root) folder of a **FAT32** USB drive (up to 32 GB).
+3. 🚗 **Plug Into Your Car:** Park safely, put the car in **ACC** mode (Start button once without pressing brake/clutch), wait for Mazda Connect to finish loading until Main Menu icons (coins) are displayed and the rotary knob is working, then plug in the USB drive and tap **OK** when **MZD Tweaks** appears.
+4. 💾 **Before Using It for the First Time:** Go to the **Tools** tab and run **Backup JCI** (takes 20–30 minutes) to save a verified copy of your car's `/jci` system files onto your USB drive. Then install the tweaks you want and restart when prompted.
 
-**[Step-by-Step Getting Started Guide](wiki/Getting-started.md)** · **[Using the Installer](wiki/Using-the-installer.md)** · **[Backup and Restore](wiki/Backup-and-restore.md)**
-
----
-
-## Need Help or Found a Bug?
-
-- **Questions, compatibility checks, USB help, or ideas?** Post in **[GitHub Discussions](https://github.com/piotrmocko/mzd-v74-tweaks/discussions)**.
-- **Found a reproducible bug?** Open an **[Issue](https://github.com/piotrmocko/mzd-v74-tweaks/issues)** using our guided templates — they walk you through what to include so the tweak author can test and fix it.
-- **Video guides & Mazda mods:** Check out **[Piotr Moćko - YouTube](https://www.youtube.com/@pmocko)** and the **[Mazda Mods & Guides](wiki/Mazda-Mods-and-Guides.md)** wiki page.
-
-**[Issues vs. Discussions Guide](wiki/Reporting-Issues-and-Discussions.md)**
+🚀 **[Step-by-Step Getting Started Guide](wiki/Getting-started.md)** · 💿 **[Using the Installer](wiki/Using-the-installer.md)** · 💾 **[Backup and Restore](wiki/Backup-and-restore.md)**
 
 ---
 
-## Contributors
+## 💬 Need Help or Found a Bug?
+
+- 💬 **Questions, compatibility checks, USB help, or ideas?** Post in **[GitHub Discussions](https://github.com/piotrmocko/mzd-v74-tweaks/discussions)**.
+- 🐛 **Found a reproducible bug?** Open an **[Issue](https://github.com/piotrmocko/mzd-v74-tweaks/issues)** using our guided templates — they walk you through what to include so the tweak author can test and fix it.
+- 🎬 **Video guides & Mazda mods:** Check out **[Piotr Moćko - YouTube](https://www.youtube.com/@pmocko)** and the **[Mazda Mods & Guides](wiki/Mazda-Mods-and-Guides.md)** wiki page.
+
+📖 **[Issues vs. Discussions Guide](wiki/Reporting-Issues-and-Discussions.md)**
+
+---
+
+## 👥 Contributors
 
 ### Core Contributors
 - [@piotrmocko](https://github.com/piotrmocko)
@@ -77,15 +77,15 @@ Works on **all Mazda vehicles equipped with MZD Connect Generation 1** (the info
 
 ---
 
-## Developers & AI Agents
+## 🧑‍💻 Developers & AI Agents
 
 Want to build a new tweak, inspect the worker contract, or run containerized checks?
 Start with **[CONTRIBUTING.md](CONTRIBUTING.md)**, **[development/README.md](development/README.md)**, and **[AGENTS.md](AGENTS.md)**.
 
 ---
 
-## License & Disclaimer
+## 📜 License & Disclaimer
 
-- **Non-Commercial Use Only:** Project-authored material is licensed under the **[Creative Commons Attribution-NonCommercial-ShareAlike 4.0 International License (CC BY-NC-SA 4.0)](LICENSE)**. You may use and share it freely, **but you may not sell it or use it for commercial purposes**.
+- 📜 **Non-Commercial Use Only:** Project-authored material is licensed under the **[Creative Commons Attribution-NonCommercial-ShareAlike 4.0 International License (CC BY-NC-SA 4.0)](LICENSE)**. You may use and share it freely, **but you may not sell it or use it for commercial purposes**.
 - Third-party components (such as AGPL-3.0-or-later and MIT-licensed upstream mods) retain their own licenses and copyright notices.
-- **Disclaimer:** Modifying your vehicle's infotainment system is done at your own risk. Always create a backup first and use the installer only while parked.
+- ⚠️ **Disclaimer:** Modifying your vehicle's infotainment system is done at your own risk. Always create a backup first and use the installer only while parked.

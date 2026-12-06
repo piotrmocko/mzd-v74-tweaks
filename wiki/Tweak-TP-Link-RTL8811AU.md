@@ -1,4 +1,4 @@
-# TP-Link Archer T2U Wi-Fi 5GHz RTL8811AU Driver
+# 📶 TP-Link Archer T2U Wi-Fi 5GHz RTL8811AU Driver
 
 *Part of [All Tweaks](Tweaks) (System)* · Version **1.1.0** (bundles `cmu150-rtl8811au` **1.0.0**) · Firmware **74.00.324**
 
@@ -6,7 +6,7 @@ Loads a supported **TP-Link Archer T2U** USB Wi-Fi adapter at every startup as a
 
 To use `wlan1` for 5 GHz Wireless Android Auto, install [Android Auto Mod](Tweak-Android-Auto), enable **Android Auto Wireless** and select **External USB 5 GHz**. This tweak then starts Android Auto Mod's access point on `wlan1` at every startup. Without Android Auto Mod, or with the built-in radio selected, it only loads the driver.
 
-## Features
+## ✨ Features
 
 - **Dedicated 5 GHz radio (`wlan1`)**: Brings up the USB adapter as `wlan1` after `start_wifi` and `stage_usb` so built-in `wlan0` stays intact.
 - **Wireless Android Auto on `wlan1`**: A `start_aa_ap` boot service runs after the driver and `aap_service` and starts Android Auto Mod's access point only when **Android Auto Wireless** is on with **External USB 5 GHz** selected.
@@ -15,15 +15,15 @@ To use `wlan1` for 5 GHz Wireless Android Auto, install [Android Auto Mod](Tweak
 - **Safety preflight checks**: Refuses to install if manual `cmu150-rtl8811au` files are already present or if `cfg80211.ko` does not match stock `74.00.324`.
 - **Bounded boot diagnostics**: Records startup status and failure `dmesg` extracts in `/data_persist/log/` (capped at 16 KiB total).
 
-## Hardware and Compatibility
+## ✅ Hardware and Compatibility
 
-### Supported Adapters
+### 🔌 Supported Adapters
 
 - **TP-Link Archer T2U v3** (USB ID `2357:011f`). Check `Ver:` on the box or label: **v1 uses a MediaTek chip and does not work.**
 - **TP-Link Archer T2U Nano** (USB ID `2357:011e`) — same chip, included in the driver's ID table.
 - **TP-Link Archer T2U Plus** (USB ID `2357:0120`) — same chip, included in the driver's ID table.
 
-### Connection and Firmware Requirements
+### 📋 Connection and Firmware Requirements
 
 - Plug the adapter into the stock Mazda USB hub. The hub only has power with ACC/ignition on, so the adapter shows up only then.
 - The installer preflight details report whether a supported adapter is connected. This is informational only: installing with the adapter unplugged or ACC/ignition off is fine.
@@ -31,12 +31,12 @@ To use `wlan1` for 5 GHz Wireless Android Auto, install [Android Auto Mod](Tweak
 - Installing is refused, without changing anything, when a `load_wlan1` boot entry is already in `/jci/sm/sm.conf` or `/jci/sm/sm_WCP.conf`, or `/data_persist/wl` already exists (left behind by a manual `cmu150-rtl8811au` installation). Remove that manual installation using the upstream guide's Uninstall section first.
 - Installing or updating from 1.0.x is also refused when a `start_aa_ap` boot entry is already there (added by hand from oem-aa-mod's `sm.conf.snippet`), because this tweak adds its own. Remove that entry first.
 
-## Installation and Removal
+## 💿 Installation and Removal
 
 - **Install**: Select **System > TP-Link Archer T2U Wi-Fi 5GHz RTL8811AU Driver** in the MZD Tweaks installer and choose **Install**. Exit the installer and restart the CMU.
 - **Uninstall**: Select **Uninstall** in the installer and restart the CMU to remove the boot entry, `/data_persist/wl/`, and diagnostic log files.
 
-### Verifying Startup over SSH
+### 🔐 Verifying Startup over SSH
 
 With ACC/ignition on and the adapter plugged in, the driver writes its latest startup result to `/data_persist/log/mzd-tplink-rtl8811au-boot.log` (at most 4 KiB):
 
@@ -48,11 +48,11 @@ cat /data_persist/log/mzd-tplink-rtl8811au-boot.log
 - On any other result, the reason is in that line and a `dmesg` extract is saved as `/data_persist/log/mzd-tplink-rtl8811au-dmesg.log` (at most 40 lines / 8 KiB).
 - Logs survive reboot; the kernel boot ID correlates them with Wireless Android Auto logs even when the clock starts at 1970. On a new boot the previous breadcrumb moves to `mzd-tplink-rtl8811au-boot.log.1` (at most 4 KiB), while retries in the same boot replace only the current breadcrumb. The latest failure dump remains after a successful boot (total diagnostic content is bounded to 16 KiB). Uninstall and Restore Originals remove all owned diagnostic log files (including `/data_persist/log/aaw-dongle-reset.log` if `reset-aa-dongle.sh` ran).
 
-## Regulatory
+## 📜 Regulatory
 
 The driver uses a fixed regulatory domain regardless of country: **2.4 GHz channels 1–13** and **5 GHz channels 36–48**. Make sure these channels are permitted where you use it.
 
-## Files and Diagnostics
+## 📂 Files and Diagnostics
 
 - **Payload directory** (`/data_persist/wl/`, persistent storage):
   - `rtl8812au.ko`: the driver kernel module
@@ -65,7 +65,7 @@ The driver uses a fixed regulatory domain regardless of country: **2.4 GHz chann
 - **Dongle reset diagnostics**: `/data_persist/log/aaw-dongle-reset.log` (appended when `reset-aa-dongle.sh` runs)
 - **Action reports**: Saved on the USB drive under `reports/tplink-rtl8811au/<action>-<timestamp>-<unique>/`.
 
-## Credits and License
+## 🙏 Credits and License
 
 - Author: [@PingusPepan](https://github.com/PingusPepan) ([cmu150-rtl8811au](https://github.com/PingusPepan/cmu150-rtl8811au), release [v1.0.0](https://github.com/PingusPepan/cmu150-rtl8811au/releases/tag/v1.0.0))
 - License: GPL-2.0-only (upstream driver and loader source).
