@@ -4,6 +4,9 @@
 
 Enables SSH access to the CMU on port **22** (default login: `cmu` / `jci`) and automatically turns Wi-Fi on at every startup.
 
+> [!WARNING]
+> SSH gives full (root) access to the car's computer. A wrong command can damage the system or leave the CMU unusable. Use it only if you know what you are doing.
+
 ## ✨ Features
 
 - **SSH on port 22**: Allows remote shell access over Wi-Fi for advanced troubleshooting and development.

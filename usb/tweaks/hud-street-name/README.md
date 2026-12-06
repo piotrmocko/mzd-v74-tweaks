@@ -1,7 +1,5 @@
 # HUD Hidden Street Name Menu
 
-HUD Hidden Street Name Menu version **0.0.1** for Mazda CMU **74.00.324**.
-
 Unlocks the hidden **Street Information** menu under **Settings > Active Driving Display > Display Information** on vehicles with a color windshield Head-Up Display (HUD), allowing you to choose **Always**, **At Maneuver**, or **Off**.
 
 ## Features
@@ -9,33 +7,15 @@ Unlocks the hidden **Street Information** menu under **Settings > Active Driving
 - **Unlocks native HUD menu**: Reveals the **Street Information** setting normally hidden in European and non-North-American firmware.
 - **Keeps your language and region**: Only changes the HUD settings check; your CMU language and region stay untouched.
 
-![Supported windshield HUD and unsupported combiner HUD](../../../wiki/images/hud/WHUD-supported-CHUD-unsupported.jpg)
+## HUD requirements
 
-![Active Driving Display settings](../../../wiki/images/hud/mzd-hud.jpg)
+- **Windshield Color HUD**: Supported.
+- **Combiner flip-up HUD, no HUD, or unknown HUD**: Not supported (installation is blocked automatically).
+- Street-name display also depends on your vehicle's navigation SD card or a navigation tweak (such as **Android Auto Mod** or **CarPlay HUD Mod**). If the menu is greyed out, your HUD hardware does not support road names.
 
-![Display Information settings](../../../wiki/images/hud/mzd-hud-display-info.jpg)
+## Installer logs
 
-![Street Information settings](../../../wiki/images/hud/mzd-hud-street-info.jpg)
-
-## Compatibility
-
-- **Windshield Color HUD (`WHUD_color`)**: Supported.
-- **Combiner flip-up HUD, no HUD, or unknown HUD**: Not supported (blocked automatically before installation).
-- Street-name display also depends on your vehicle's navigation SD card or navigation tweak (such as Android Auto Mod or CarPlay HUD Mod).
-
-## Issues
-
-- **Street Information menu is greyed out**: Your HUD hardware does not support displaying road names.
-
-## Installation and removal
-
-- **Install**: Select **HUD Hidden Street Name Menu** in the MZD Tweaks installer and choose **Install**. Restart the CMU when prompted, then open **Settings > Active Driving Display > Display Information > Street Information**.
-- **Uninstall**: Select **Uninstall** in the installer and restart the CMU. Only this patch is reversed; unrelated changes to `vehsettingsApp.js` are preserved where possible.
-
-## Installed files and diagnostics
-
-- **Patched file**: `/jci/gui/apps/vehsettings/js/vehsettingsApp.js`
-- **Action reports**: Saved on the USB drive under `reports/hud-street-name/<action>-<timestamp>-<unique>/`.
+Installer logs and action reports are saved on the USB drive under `reports/hud-street-name/`.
 
 ## Credits and license
 

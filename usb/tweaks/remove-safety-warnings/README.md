@@ -1,7 +1,5 @@
 # Remove Safety Warnings
 
-Remove Safety Warnings version **0.1.0** for Mazda CMU **74.00.324**.
-
 Automatically dismisses the startup safety disclaimer and hides the reversing-camera warning banner using transparent images, without touching native binaries or camera guidelines.
 
 ## Features
@@ -9,22 +7,14 @@ Automatically dismisses the startup safety disclaimer and hides the reversing-ca
 - **Skip startup disclaimer**: Automatically acknowledges the MZD Connect startup warning screen.
 - **Clean reversing camera**: Replaces the 46 reversing-camera warning overlay images with transparent PNGs of the exact same dimensions while keeping camera guidelines intact.
 
-![MZD Connect startup disclaimer](../../../wiki/images/remove-safety-warnings/mzd-disclaimer.jpg)
+## Installation blockers
 
-## Compatibility
-
-- Requires stock `systemApp.js` and stock reversing-camera warning images on firmware **74.00.324**.
+- Requires stock `systemApp.js` and stock reversing-camera warning images.
 - If you previously installed an older `no-more-disclaimer` test package, uninstall it with its saved uninstaller first.
 
-## Installation and removal
+## Installer logs
 
-- **Install**: Select **Remove Safety Warnings** in the MZD Tweaks installer and choose **Install**. Restart the CMU when prompted.
-- **Uninstall**: Select **Uninstall** in the installer and restart the CMU. All 47 modified targets are restored from verified backups.
-
-## Installed files and diagnostics
-
-- **Patched files**: `/jci/gui/apps/system/js/systemApp.js` and 46 warning PNGs
-- **Action reports**: Saved on the USB drive under `reports/remove-safety-warnings/<action>-<timestamp>-<unique>/`.
+Installer logs and action reports are saved on the USB drive under `reports/remove-safety-warnings/`.
 
 ## Credits and license
 

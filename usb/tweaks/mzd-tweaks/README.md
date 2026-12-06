@@ -1,39 +1,40 @@
 # MZD Tweaks
 
-MZD Tweaks version **1.2.0** for Mazda CMU **74.00.324**.
-
-Adds interface customization options directly inside **Applications > MZD Tweaks** on your car screen — including custom color themes, flat main menu layout, icon sizing and ordering, list behavior, status bar date, and notification controls. Changes apply immediately in memory without modifying stock system files.
+Adds interface customization options directly inside **Applications > MZD Tweaks** on your car screen. All changes apply immediately in memory without modifying stock system files and are saved automatically to `/tmp/mnt/data_persist/mzd-tweaks/data/mzd-tweaks/settings.js`.
 
 ## Features
 
-- **Color theme**: Change the red accent color across menus, glows, sliders, buttons, and media controls (Stock Red, Cobalt Blue, Emerald Green, Amber Orange, Neon Violet, Hot Pink, Titanium Silver, Sunset Gold, Electric Cyan).
-- **Main menu layout & icons**: Switch between the stock curved arc and a flat bottom dock, loop past the first/last icon, toggle icon glow, resize icons (Default, Small, Mini), and reorder the 5 main menu icons.
-- **List menu**: Loop from bottom to top in lists, mute list scroll beeps, and shorten scroll delay for faster commander knob scrolling.
-- **Status bar & notifications**: Show the date below a smaller clock (`Thu 3`, `Dec 3`, or `12/03`), and toggle street name, AA/CP connection, Bluetooth connection, and USB reconnect notifications.
-- **Entertainment menu order**: Reorder audio sources in the factory Entertainment menu.
-- **Fuel ending time**: Adjust the [Fuel Consumption Ending Screen](../fuel-consumption-ending/README.md) duration from 5 to 30 seconds (appears when v1.1.0+ of that tweak is installed).
+### Theme
+- **Theme**: Changes the red accent color across menus, glows, sliders, buttons, and media controls (**Stock Red**, **Cobalt Blue**, **Emerald Green**, **Amber Orange**, **Neon Violet**, **Hot Pink**, **Titanium Silver**, **Sunset Gold**, **Electric Cyan**). Covers ~95% of the UI (excludes backup camera/360° settings, FM frequency dial, and intro animation).
 
-![MZD Tweaks menu with Cobalt Blue theme](../../../wiki/images/mzd-tweaks/mzd-tweaks-theme-blue.png)
+### Main menu
+- **Main menu flat layout**: Switches the 5 main menu icons between the stock curved ellipse arc and a flat bottom dock.
+- **Main menu loop**: Wraps selection from the last main menu icon back to the first (and vice versa) when rotating the commander knob.
+- **Main menu icons glow**: Toggles the colored glow highlight behind the 5 main menu icons.
+- **Main menu icons size**: Resizes the 5 main menu icons between **Default** (100%), **Small** (80%), and **Mini** (60%).
+- **Main menu icons order**: Lets you reorder the 5 main menu icons (**Applications**, **Entertainment**, **Communication**, **Navigation**, **Settings**) by pressing and rotating the commander knob.
 
-![Flat main menu layout with Neon Violet theme](../../../wiki/images/mzd-tweaks/mzd-home-flat-purple.png)
+### List menu
+- **List menu loop**: Wraps selection from the bottom of a list back to the top (and vice versa) when scrolling.
+- **List menu beep**: Disables the beep sound when holding a tilted commander knob while scrolling through lists.
+- **List menu shorter delay**: Reduces the input delay for faster commander knob scrolling through long lists.
 
-![Status bar date format options](../../../wiki/images/mzd-tweaks/mzd-tweaks-date-format.png)
+### Status bar
+- **Date in status bar**: Shows the date below a smaller clock in the status bar (**Off**, weekday + day like `Thu 3`, month + day like `Dec 3`, or numeric `12/03`).
+- **Current street notification**: Toggles the status bar notification showing the current street name.
+- **AA/CP connection notification**: Toggles the status bar notification when Android Auto or Apple CarPlay connects.
+- **Bluetooth connection notification**: Toggles the status bar notification when a Bluetooth device connects or imports contacts.
+- **USB reconnect notification**: Toggles the status bar notification when a USB device reconnects.
 
-## Settings
+### Others
+- **Entertainment menu order**: Lets you reorder audio sources in the factory Entertainment menu.
+- **Fuel ending time (s)**: Adjusts the **Fuel Consumption Ending Screen** display duration from **5 to 30 seconds** (visible when Fuel Consumption Ending Screen is installed).
 
-After installing and rebooting once, open **Applications > MZD Tweaks** on your Mazda screen. All changes take effect immediately and are saved automatically. There is no USB configuration file; all settings are managed in the car.
+## Installer logs
 
-## Installation and removal
-
-- **Install**: Select **MZD Tweaks** in the MZD Tweaks installer and choose **Install**. Restart the CMU once to load the shared GUI runtime.
-- **Uninstall**: Select **Uninstall** in the installer. Choose whether to keep or remove your saved settings when prompted.
-
-## Installed files and diagnostics
-
-- **Saved settings**: `/tmp/mnt/data_persist/mzd-tweaks/data/mzd-tweaks/settings.js`
-- **Action reports**: Saved on the USB drive under `reports/mzd-tweaks/<action>-<timestamp>-<unique>/`.
+Installer logs and action reports are saved on the USB drive under `reports/mzd-tweaks/`.
 
 ## Credits and license
 
-- Authors: `@piotrmocko`, `@patrikguth`; based on MZD-AIO concepts; v74 GUI integration: `@softwarecrash`
+- Authors: `@piotrmocko`, `@patrikguth`, `@softwarecrash` (based on MZD-AIO concepts)
 - License: [CC BY-NC-SA 4.0](../../../LICENSE) (non-commercial use only).

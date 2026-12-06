@@ -1,7 +1,5 @@
 # Tetris
 
-Tetris version **0.5.2** for Mazda CMU **74.00.324**.
-
 Adds classic Tetris under **Applications > Traffic Jam > Tetris**, playable with the Mazda commander knob while parked.
 
 ## Features
@@ -11,16 +9,11 @@ Adds classic Tetris under **Applications > Traffic Jam > Tetris**, playable with
 - **Multi-language**: Follows Mazda Connect's language automatically.
 - **Phone call safe**: Incoming calls pause the game automatically.
 
-## Installation and removal
+## Installer logs
 
-- **Install**: Select **Tetris** in the MZD Tweaks installer and choose **Install**. Restart the CMU when prompted, then open **Applications > Traffic Jam > Tetris**.
-- **Uninstall**: Select **Uninstall** in the installer and restart the CMU. Choose whether to keep or remove your saved data when prompted.
-
-## Installed files and diagnostics
-
-- **Action reports**: Saved on the USB drive under `reports/tetris/<action>-<timestamp>-<unique>/`.
+Installer logs and action reports are saved on the USB drive under `reports/tetris/`.
 
 ## Credits and license
 
-- Upstream: Adapted from [Jake Gordon's javascript-tetris](https://github.com/jakesgordon/javascript-tetris) (MIT license in `assets/LICENSE.upstream`)
+- Upstream: Adapted from [Jake Gordon's javascript-tetris](https://github.com/jakesgordon/javascript-tetris) (`assets/LICENSE.upstream`, MIT)
 - CMU integration: `@softwarecrash`

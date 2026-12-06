@@ -1,7 +1,5 @@
 # Touchscreen While Driving
 
-Touchscreen While Driving version **0.1.3** for Mazda CMU **74.00.324**.
-
 Unlocks touchscreen input and Mazda menus while the vehicle is moving, while keeping GPS, compass, and navigation working normally.
 
 ## Features
@@ -12,22 +10,13 @@ Unlocks touchscreen input and Mazda menus while the vehicle is moving, while kee
 
 ## Settings
 
-Configurable in the MZD Tweaks installer before installing:
+Configured before installing:
 
-| Setting | Default | Description |
-| --- | --- | --- |
-| **GPS & General Speed Restriction** | `enabled` | Keeps the vehicle's general speed signal intact for GPS and compass. Only set to `disabled` if you specifically want to disable the general bus speed restriction (this can interrupt GPS/compass signals). |
+- **GPS & General Speed Restriction** (default `enabled`): Keeps the vehicle's general speed signal intact for GPS and compass. Only set to `disabled` if you specifically want to disable the general bus speed restriction — disabling this blocks MZD navigation, Android Auto, CarPlay, and navigation apps from receiving GPS/GNSS signals from the car.
 
-## Installation and removal
+## Installer logs
 
-- **Install**: Select **Touchscreen While Driving** in the MZD Tweaks installer and choose **Install**. Restart the CMU when prompted.
-- **Uninstall**: Select **Uninstall** in the installer and restart the CMU. Original settings and `Common.js` are restored cleanly.
-
-## Installed files and diagnostics
-
-- **Backup**: `/tmp/mnt/resources/mzd-tweaks/touch-while-driving/original.txt`
-- **Patched file**: `/jci/gui/common/js/Common.js`
-- **Action reports**: Saved on the USB drive under `reports/touch-while-driving/<action>-<timestamp>-<unique>/`.
+Installer logs and action reports are saved on the USB drive under `reports/touch-while-driving/`.
 
 ## Credits and license
 

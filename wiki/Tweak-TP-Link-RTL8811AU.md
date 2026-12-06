@@ -67,5 +67,6 @@ The driver uses a fixed regulatory domain regardless of country: **2.4 GHz chann
 
 ## 🙏 Credits and License
 
-- Author: [@PingusPepan](https://github.com/PingusPepan) ([cmu150-rtl8811au](https://github.com/PingusPepan/cmu150-rtl8811au), release [v1.0.0](https://github.com/PingusPepan/cmu150-rtl8811au/releases/tag/v1.0.0))
+- Author: [@PingusPepan](https://github.com/PingusPepan) ([cmu150-rtl8811au](https://github.com/PingusPepan/cmu150-rtl8811au), release [v1.0.0](https://github.com/PingusPepan/cmu150-rtl8811au/releases/tag/v1.0.0), commit `f38166f5757aa88f2e4a15c60579caa0f77739ad`, archive `cmu150-rtl8811au-1.0.0.tar.gz` SHA256 `862112dcada1582716927fdf0d18c11b9f37f155e13cadd1f238fadfc9d8cf66`)
+- Wireless Android Auto on `wlan1`: `reset-aa-dongle.sh` and the `start_aa_ap` boot entry are adapted from [PingusPepan/oem-aa-mod](https://github.com/PingusPepan/oem-aa-mod) release [2.0.0](https://github.com/PingusPepan/oem-aa-mod/releases/tag/2.0.0) (AGPL-3.0-or-later); `start-aa-wlan1.sh` and `load-wlan1.sh` adaptations are GPL-2.0-only.
 - License: GPL-2.0-only (upstream driver and loader source).

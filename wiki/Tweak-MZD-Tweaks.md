@@ -6,12 +6,31 @@ Adds interface customization options directly inside **Applications > MZD Tweaks
 
 ## ✨ Features
 
-- **Color theme**: Change the red accent color across menus, glows, sliders, buttons, and media controls (**Stock Red**, **Cobalt Blue**, **Emerald Green**, **Amber Orange**, **Neon Violet**, **Hot Pink**, **Titanium Silver**, **Sunset Gold**, **Electric Cyan**). Custom themes cover about **95% of UI elements**, leaving out the **backup camera and 360° view settings**, the **FM radio frequency dial**, and the **intro animation**.
-- **Main menu layout & icons**: Switch between the stock curved arc and a flat bottom dock, loop past the first/last icon, toggle icon glow, resize icons (**Default**, **Small**, **Mini**), and reorder the 5 main menu icons.
-- **List menu**: Loop from bottom to top in lists, mute list scroll beeps, and shorten scroll delay for faster commander knob scrolling.
-- **Status bar & notifications**: Show the date below a smaller clock (`Thu 3`, `Dec 3`, or `12/03`), and toggle street name, AA/CP connection, Bluetooth connection, and USB reconnect notifications.
+### 🎨 Theme
+- **Theme**: Change the red accent color across menus, glows, sliders, buttons, and media controls (**Stock Red (default)**, **Cobalt Blue**, **Emerald Green**, **Amber Orange**, **Neon Violet**, **Hot Pink**, **Titanium Silver**, **Sunset Gold**, **Electric Cyan**). Custom themes cover about **95% of UI elements**, leaving out the **backup camera and 360° view settings**, the **FM radio frequency dial**, and the **intro animation**.
+
+### 🏠 Main Menu
+- **Main menu flat layout**: Switch between the stock curved ellipse arc and a flat bottom dock layout.
+- **Main menu loop**: Wrap around from the last main menu icon back to the first (and vice versa) when rotating the commander knob.
+- **Main menu icons glow**: Toggle the colored glow highlight behind the 5 main menu icons.
+- **Main menu icons size**: Resize the 5 main menu icons between **Default** (100%), **Small** (80%), and **Mini** (60%).
+- **Main menu icons order**: Reorder the 5 main menu icons (**Applications**, **Entertainment**, **Communication**, **Navigation**, **Settings**) by pressing and rotating the commander knob.
+
+### 📋 List Menu
+- **List menu loop**: Wrap around from the bottom of a list to the top (and vice versa) when scrolling.
+- **List menu beep**: Disables the beep sound when holding a tilted commander knob while scrolling through lists.
+- **List menu shorter delay**: Reduce the input delay for faster commander knob scrolling through long lists.
+
+### 🕒 Status Bar
+- **Date in status bar**: Display the date below a smaller clock in the status bar (**Off**, weekday + day such as `Thu 3`, month + day such as `Dec 3`, or numeric `12/03`).
+- **Current street notification**: Toggle the status bar banner showing the current street name.
+- **AA/CP connection notification**: Toggle the status bar notification when Android Auto or Apple CarPlay connects.
+- **Bluetooth connection notification**: Toggle the status bar notification when a Bluetooth device connects or imports contacts.
+- **USB reconnect notification**: Toggle the status bar notification when a USB device reconnects.
+
+### 🔧 Others
 - **Entertainment menu order**: Reorder audio sources in the factory Entertainment menu.
-- **Fuel ending time**: Adjust the [Fuel Consumption Ending Screen](Tweak-Fuel-Consumption-Ending) duration from 5 to 30 seconds (appears when v1.1.0+ of that tweak is installed).
+- **Fuel ending time (s)**: Adjust the [Fuel Consumption Ending Screen](Tweak-Fuel-Consumption-Ending) duration from **5 to 30 seconds** (appears when that tweak is installed).
 
 ## 📸 Screenshots
 

@@ -12,7 +12,7 @@ Unlocks touchscreen input while driving in Android Auto, forwards turn-by-turn n
 - **Android Auto Wireless**: Supports built-in 2.4 GHz or external USB 5 GHz Wi-Fi adapters (pair with [TP-Link Archer T2U Wi-Fi 5GHz RTL8811AU Driver](Tweak-TP-Link-RTL8811AU) for 5 GHz).
 - **Media control & audio fixes**: Pauses music when muted and resumes on unmute, prevents unwanted auto-play, and uses a low-latency ALSA audio pipeline with amp mix hold to prevent clipped navigation voice prompts.
 - **Display scaling**: Supports factory 7-inch and 8-inch screens as well as aftermarket 10.25-inch and 12.3-inch displays.
-- **GAL v1.6 support**: Protocol negotiation for modern Android Auto capabilities.
+- **Google Automotive Link (GAL) v1.6 support**: Protocol negotiation for modern Android Auto capabilities.
 
 ## ⚙️ Settings
 
@@ -46,17 +46,18 @@ Once installed, open **Applications > Android Auto Settings** directly on your M
 - **Touchscreen in Android Auto** (`touch`): Enables touchscreen in the Android Auto interface, with a secondary hint line (*Requires Touchscreen While Driving tweak installation*).
 
 #### 📶 Wireless Connection
-- **Android Auto Wireless** (`wireless`: default `false`, `aa_iface`: `wlan0` / `wlan1` default `wlan1`, `aa_channel`: `1`–`13` grouped with hints for `wlan0` default `6`, or `36`–`48` / `149`–`165` grouped with hints for `wlan1` default `36`): Opens a subpage to configure **Android Auto Wireless**, **Wi-Fi adapter** (**Built-in 2.4 GHz** or **External USB 5 GHz**, which requires [TP-Link Archer T2U Wi-Fi 5GHz RTL8811AU Driver](Tweak-TP-Link-RTL8811AU)), and **Wi-Fi channel**. Adapter and channel rows are disabled while Wireless AA is off, only channels valid for the selected adapter are shown, and switching adapters automatically resets an out-of-range channel to that adapter's default. Changes commit when leaving the subpage (with a spinner) and require a CMU reboot.
+- **Android Auto Wireless** (`wireless`: default `false`, `aa_iface`: `wlan0` / `wlan1` default `wlan1`, `aa_channel`: `1`–`13` grouped with hints for `wlan0` default `6`, or `36`–`48` / `149`–`165` grouped with hints for `wlan1` default `36`): Opens a subpage to configure **Android Auto Wireless**, **Wi-Fi adapter** (**Built-in 2.4 GHz** with hint *Disables SSH gateway if installed*, or **External USB 5 GHz** with hint *TP-Link Archer T2U requires RTL8811AU driver*, which requires [TP-Link Archer T2U Wi-Fi 5GHz RTL8811AU Driver](Tweak-TP-Link-RTL8811AU)), **Wi-Fi channel**, and **Read more about AA Wireless** (a modal summarizing Bluetooth re-pairing, SSH gateway behavior, and external USB Wi-Fi adapter requirements). Adapter and channel rows are disabled while Wireless AA is off, only channels valid for the selected adapter are shown, and switching adapters automatically resets an out-of-range channel to that adapter's default. Changes commit when leaving the subpage (with a spinner) and require a CMU reboot.
+  - The phone receives the Wi-Fi name (`aa_ssid`, default `MazdaAA`) and password (`aa_psk`) over Bluetooth, so nobody types them. The installer replaces the template password with a random one when it creates `libpatch.conf`; an existing password is kept. With **Built-in 2.4 GHz** (`wlan0`), turn the car's own Wi-Fi / hotspot off and pair the phone again after rebooting. With **External USB 5 GHz** (`wlan1`), the TP-Link driver tweak loads the adapter driver and starts `start-aa-ap.sh` on `wlan1` at boot.
 
 #### 🧭 Navigation
 - **Show navigation on HUD** (`hud`): Forwards turn-by-turn arrows and distance to the HUD. When off, navigation stays on the center display only.
 - **Show speed limit with Nav SD** (`hud_transport`: `svcnavi` = ON, `vbs` = OFF): Routes HUD data through `svcnavi` so Mazda SD-card speed limits stay visible alongside AA directions. Turn off (`vbs`) only if your car has no factory navigation SD card and turns fail to display.
 - **Show street name on HUD** (`force_street_name`): Forces upcoming street names onto the HUD even in regions (such as Europe) where factory firmware hides them; maneuver arrows and countdowns work regardless. Compatible with **windshield color HUD only**.
 - **Fix accented HUD letters** (`hud_fold_latin`): Replaces accented letters (such as Vietnamese or Eastern European diacritics) with base letters so they do not appear as blank spaces due to limited HUD font support.
-- **Detailed HUD turns & lanes** (`use_protocol_v1_6`): Enables GAL 1.6 for lane recommendations, detailed junction maneuvers, and distance countdowns.
+- **Detailed HUD turns & lanes** (`use_protocol_v1_6`): Enables Google Automotive Link (GAL) 1.6 for lane recommendations, detailed junction maneuvers, and distance countdowns.
 - **Show roundabout exit number** (`roundabout_prepend_exit_number`): Prepends the exit number before the street name (e.g. `"(2) Main St"`) when exit angles are not provided by the navigation app (Waze). Compatible with **windshield color HUD only**.
 - **Show HUD turns within** (`hud_maneuver_max_distance_m`: `500`, `1000`, `1500`, `2000`, `3000`, `5000`, `7500`, `10000`, `20000`, `0` = **Always** [default]): Hides arrows, distance, and street name on long highway stretches until within the selected distance. Opens a dedicated single-choice submenu with checkmarks where selecting saves and returns.
-- **Cluster compass always on** (`compass_always_on`): Keeps the instrument cluster digital compass active at all times, fixing the issue where a touchscreen-while-driving tweak disables it.
+- **Cluster compass always on** (`compass_always_on`): Keeps the instrument cluster digital compass active at low speed and preserves direction when stopped.
 
 #### 📡 Bluetooth Pairing
 - **Allow unknown wireless adapters** (`bt_pairing_bypass_all_devices`): Allows aftermarket wireless AA dongles not in the recognized devices list to connect. Enable if a wireless adapter gets stuck connecting.
@@ -65,7 +66,7 @@ Once installed, open **Applications > Android Auto Settings** directly on your M
 #### 🔊 Audio
 - **Pause media when muted** (`mute_pauses_phone`): Pauses music, podcasts, or audiobooks on mute and resumes on unmute.
 - **Force play on unmute** (`unmute_starts_playback`): Sends a play command on every unmute even if playback was not paused by mute.
-- **Prevent car media auto-play** (`block_headunit_media_play`): Stops the car from auto-starting music on AA connect or audio source switches.
+- **Prevent car media auto-play** (`block_headunit_media_play`): Stops Android Auto from auto-starting music on connect by car or on audio source switches.
 - **Fix cut-off navigation voice** (`aa_audio_low_latency`): Keeps the car audio channel ready so Google Maps/Waze voice prompts are not clipped at the start or end.
 
 #### 💾 Settings Persistence & Overrides
@@ -94,7 +95,7 @@ You can also place a replacement `user/android-auto/libpatch.conf` on your USB d
 - **Stretched image on aftermarket 10.25-inch displays**: Because 1920×720 screens stretch the stock 800×480 CMU output at the default `10670` PAR, set `resolution_par` to `15880` and `resolution_dpi` to `153`.
 - **UI elements too small or crowded in divided screen mode**: Very low DPI values (such as `103`) can hide turn details or shrink touch targets. Use `122` for split screen (or adjust in the AAWireless companion app), and `153` on 10.25-inch displays with corrected PAR.
 - **Wireless AA adapters & AI boxes (Carlinkit, P3.2, AAWireless)**:
-  - For native AA dongles (AAWireless, Carlinkit AA), enable **Allow unknown wireless adapters** (`bt_pairing_bypass_all_devices = true`) if pairing stalls or wireless HUD fails.
+  - For unrecognized wireless AA dongles, enable **Allow unknown wireless adapters** (`bt_pairing_bypass_all_devices = true`) if pairing stalls or wireless HUD fails.
   - Standalone Android boxes (P3.2, Carlinkit TBox) must connect using native Android Auto protocol (AA icon top-left on the Mazda home screen); CarPlay emulation is not affected by this tweak.
 - **Coexistence with legacy AIO Tweaks**: If touchscreen while driving was already unlocked via AIO, do not reapply speed restriction toggles. Never run legacy AIO scripts on v74, and remove *No More Disclaimer* / *Order of Audio Sources* if previously installed.
 - **Spurious "Enable Android Auto" prompt upon startup**: Often a GAL 1.6 race condition (e.g. Google Pixel or wireless dongles) or legacy AIO conflict. Turn off **Detailed HUD turns & lanes** (`use_protocol_v1_6 = false`), try turning off **Fix cut-off navigation voice** (`aa_audio_low_latency = false`), unpair your phone from Mazda's native Bluetooth menu, and enable **Auto Video Focus** in AAWireless Advanced Settings.
@@ -114,12 +115,22 @@ You can also place a replacement `user/android-auto/libpatch.conf` on your USB d
   - `libpatch-svcjcinavi.so` (preloaded into `jcinavi`)
   - `libpatch-aap_service.so` (preloaded into `aap_service`)
   - `libpatch.conf` (runtime configuration)
+  - `aaw_listend`, `aaw_handler` (wireless Android Auto Bluetooth handshake)
+  - `start-aa-ap.sh` (starts the wireless access point; with `aa_iface = wlan0`, `libpatch-aap_service.so` runs it at boot; with `wlan1`, the TP-Link driver tweak's `start_aa_ap` boot service runs it)
 - **Service configurations**: `/jci/sm/sm.conf` and `/jci/sm/sm_WCP.conf`
 - **System attributes**: `/etc/aap_system_attributes.xml` and `/etc/aap_system_attributes_UCP.xml`
+- **Bluetooth configuration**: `/jci/bds/BdsConfiguration.xml` (adds the Android Auto Wireless RFCOMM record so the phone offers wireless Android Auto)
 - **Action reports**: Saved on the USB drive under `reports/android-auto/<action>-<timestamp>-<unique>/`.
 
 ## 🙏 Credits and License
 
 - Authors: [@PingusPepan](https://github.com/PingusPepan) ([OEM AA Wireless Mod](https://github.com/PingusPepan/oem-aa-mod), release [2.0.0](https://github.com/PingusPepan/oem-aa-mod/releases/tag/2.0.0)), [@VitaliyKurokhtin](https://github.com/VitaliyKurokhtin) ([OEM Android Auto Mods](https://github.com/VitaliyKurokhtin/oem-aa-mod)), [@patrikguth](https://github.com/patrikguth), [@piotrmocko](https://github.com/piotrmocko), and [@Bijan-A](https://github.com/Bijan-A) ([Bijan-A/oem-aa-mod-installer](https://github.com/Bijan-A/oem-aa-mod-installer))
 - Discussion & issues: [v74 OEM Android Auto mod (multi-touch, HUD, SD card speed limit) | Mazda 3 Forum](https://www.mazda3revolution.com/threads/v74-oem-android-auto-mod-multi-touch-hud-sd-card-speed-limit.257358/) · [VitaliyKurokhtin/oem-aa-mod/issues](https://github.com/VitaliyKurokhtin/oem-aa-mod/issues) · [PingusPepan/oem-aa-mod/issues](https://github.com/PingusPepan/oem-aa-mod/issues)
-- Upstream source & license: AGPL-3.0-or-later (the complete source is the upstream [`2.0.0` tag](https://github.com/PingusPepan/oem-aa-mod/tree/2.0.0) with the Makefile, headers, and build instructions; rebuilding requires the upstream CMU `m3-toolchain` separately. The libraries are unchanged; launcher integration, Applications menu settings view, and generated config are new).
+- Upstream source & license: AGPL-3.0-or-later (the complete source is the upstream [`2.0.0` tag](https://github.com/PingusPepan/oem-aa-mod/tree/2.0.0), commit `a326335b`, built with `make -C mazda release tools` using the upstream CMU `m3-toolchain`; the source archive does not contain Git submodules, so the toolchain must be obtained separately. The libraries are unchanged; launcher integration, Applications menu settings view, and separate generated configuration are new).
+  - Release ZIP SHA256 (`oem-aa-mod-2.0.0.zip`): `e0700f62c999d75b938203253aa0c1ed926fe9fd8215b5ed00d9142600422aac`
+  - `libpatch-aap_service.so`: `bc81fe33eef5012f259b6d695ee666830e344e482c0f8e3a28d0bd0059e66c4f`
+  - `libpatch-blmjciaapa.so`: `977f0b7d471787e97d791e258d17d5dd3919f3696fe57fcdf99cf1f06295fa68`
+  - `libpatch-svcjcinavi.so`: `4331c9581f18ee69b8b92fbf6a67c395f47386ee35ee591812fb7bfcbba77478`
+  - `aaw_listend`: `15eef1c1a578f6b5e0d895c39fe3eddb6f2e87efd9f5327bf2230ccabdb609de`
+  - `aaw_handler`: `d87343b735c377a0ef727dd6cc13d16f7f66a71dc47cc7bb7219ed403dc881fc`
+  - `start-aa-ap.sh` and the `BdsConfiguration.xml` record are upstream's `resources/wl/start-aa-ap.sh` and `resources/BdsConfiguration.xml.patch` at the same commit.

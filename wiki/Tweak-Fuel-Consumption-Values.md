@@ -7,7 +7,7 @@ Displays the numeric fuel consumption value above or inside every bar of both Fu
 ## ✨ Features
 
 - **Values on every bar**: Shows the average fuel consumption (in your car's selected unit, such as L/100km or mpg) on every non-empty bar.
-- **2-minute bar pairs**: Combines the last 10 one-minute bars into five 2-minute bars (`1+2`, `3+4`, `5+6`, `7+8`, `9+10`) so the numbers fit cleanly without overlapping.
+- **2-minute bar pairs**: Combines the last 10 one-minute bars into five 2-minute bars so the numbers fit cleanly without overlapping.
 
 | Stock | Tweak |
 | --- | --- |

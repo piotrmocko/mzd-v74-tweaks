@@ -16,7 +16,7 @@ Configurable in the MZD Tweaks installer before installing:
 
 | Setting | Default | Description |
 | --- | --- | --- |
-| **GPS & General Speed Restriction** | `enabled` | Keeps the vehicle's general speed signal intact for GPS and compass. Only set to `disabled` if you specifically want to disable the general bus speed restriction (this can interrupt GPS/compass signals). |
+| **GPS & General Speed Restriction** | `enabled` | Keeps the vehicle's general speed signal intact for GPS and compass. Only set to `disabled` if you specifically want to disable the general bus speed restriction — disabling this blocks MZD navigation, Android Auto, CarPlay, and navigation apps from receiving GPS/GNSS signals from the car. |
 
 ## 💿 Installation and Removal
 
