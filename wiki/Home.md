@@ -1,5 +1,7 @@
 # MZD Tweaks — Personalize Your Drive
 
+![MZD Tweaks — Personalize Your Drive](images/mzd-tweaks-logo.png)
+
 Welcome to the **MZD Tweaks** user guide!
 
 **MZD Tweaks** is a free, ready-to-run USB installer for Mazda owners who want to unlock hidden features, customize the look of their infotainment screen, and improve Android Auto and Apple CarPlay — all without needing technical skills or a computer terminal.

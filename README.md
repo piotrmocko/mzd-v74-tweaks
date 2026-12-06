@@ -1,5 +1,7 @@
 # MZD Tweaks — Personalize Your Drive
 
+![MZD Tweaks — Personalize Your Drive](wiki/images/mzd-tweaks-logo.png)
+
 **Make your Mazda Connect screen truly yours.**
 **MZD Tweaks** is a free, ready-to-run USB installer that lets Mazda drivers customize colors and menus, unlock touchscreen while driving, bring Android Auto & Apple CarPlay navigation to the Head-Up Display (HUD), and much more — right from the car screen, with no coding or command line needed.
 
@@ -31,6 +33,8 @@ Works on **all Mazda vehicles equipped with MZD Connect Generation 1** (the info
 ---
 
 ## How to Start Using It
+
+[![Download MZD Tweaks](wiki/images/download-button.png)](https://github.com/piotrmocko/mzd-v74-tweaks/releases/latest)
 
 1. **Download:** Grab the latest release `.zip` from the **[Releases page](https://github.com/piotrmocko/mzd-v74-tweaks/releases)**.
 2. **Copy to USB:** Extract the files directly onto the main (root) folder of a **FAT32** USB drive (up to 32 GB).

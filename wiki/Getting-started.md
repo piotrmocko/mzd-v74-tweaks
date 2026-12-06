@@ -10,6 +10,9 @@ Make sure your Mazda has **MZD Connect 1** and firmware **`74.00.324`**. If you 
 - Format it as **FAT32** (on Windows: right-click the USB drive -> *Format...* -> File system: *FAT32*; on macOS: *Disk Utility* -> *Erase* -> *MS-DOS (FAT)*).
 
 ## Step 3: Download and Copy the Files
+
+[![Download MZD Tweaks](images/download-button.png)](https://github.com/piotrmocko/mzd-v74-tweaks/releases/latest)
+
 - **Recommended:** Download the latest `.zip` file from the [Releases page](https://github.com/piotrmocko/mzd-v74-tweaks/releases) and extract its contents **directly onto the USB drive**.
 - **Alternative (from the repository `usb/` folder):** Download the repository and copy everything **inside** the `usb/` folder directly onto the USB drive.
 
