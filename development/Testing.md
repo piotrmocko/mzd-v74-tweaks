@@ -11,6 +11,7 @@ runner, run the checks in Docker. Only Docker is needed on the host
 
 ```sh
 sh tools/test-in-container.sh                 # every Validate tweaks step
+sh tools/test-in-container.sh online          # network-dependent release check (skips if offline)
 sh tools/test-in-container.sh workers         # worker suite on the CMU-like BusyBox
 sh tools/test-in-container.sh run python tests/contract/test_packages.py
 sh tools/test-in-container.sh busybox sh -c 'busybox | head -n 1'
@@ -23,7 +24,9 @@ the first run builds and checks the BusyBox in `.cache/cmu-busybox`, later runs
 reuse it until its build or check files change.
 [run-ci-steps.py](../tools/container/run-ci-steps.py) reads the steps from the
 workflow, so new CI steps run locally without editing these tools. Containers
-have no network and mount the repository read-only. AI agents are directed here
+have no network and mount the repository read-only, except `online` (and the
+`tplink-rtl8811au-release` step when outbound network access to `github.com` is
+available; set `MZD_ALLOW_NETWORK=0` to skip it). AI agents are directed here
 by [AGENTS.md](../AGENTS.md) and the `run-checks` skill (`.github/skills/` for
 Copilot, `.agent/skills/` for Antigravity; keep the two copies identical).
 

@@ -17,6 +17,8 @@ import yaml
 REPO = Path(__file__).resolve().parents[2]
 WORKFLOW = REPO / '.github/workflows/validate-tweaks.yml'
 
+NETWORK_JOBS = ('tplink-rtl8811au-release',)
+
 def steps():
     jobs = yaml.safe_load(WORKFLOW.read_text(encoding='utf-8'))['jobs']
     for job_id, job in jobs.items():
@@ -32,22 +34,46 @@ def steps():
             # The image already contains every apt package; keep the checks.
             script = '\n'.join(l for l in script.splitlines() if 'apt-get' not in l)
             if script.strip():
-                yield '%s #%d: %s' % (job_id, number, name), script
+                yield job_id, '%s #%d: %s' % (job_id, number, name), script
 
 def main():
-    if sys.argv[1:] == ['--list']:
-        for label, script in steps():
+    args = sys.argv[1:]
+    only_job = None
+    list_only = False
+    while args:
+        arg = args.pop(0)
+        if arg == '--list':
+            list_only = True
+        elif arg == '--only' and args:
+            only_job = args.pop(0)
+        else:
+            sys.exit('Usage: run-ci-steps.py [--list] [--only <job-id>]')
+    selected = [(job_id, label, script) for job_id, label, script in steps()
+                if only_job is None or job_id == only_job]
+    if only_job is not None and not selected:
+        sys.exit('Unknown or empty workflow job: ' + only_job)
+    if list_only:
+        for _, label, _ in selected:
             print(label)
         return
     if not os.path.exists('/.dockerenv') and os.environ.get('MZD_TEST_CONTAINER') != '1':
         sys.exit('Run this through tools/test-in-container.sh, not on the host.')
+    allow_network = os.environ.get('MZD_TEST_NETWORK') == '1'
     failed = []
-    for label, script in steps():
+    skipped = []
+    for job_id, label, script in selected:
         print('\n=== ' + label, flush=True)
+        if job_id in NETWORK_JOBS and not allow_network:
+            skipped.append(label)
+            print('--- SKIPPED (requires network; use "sh tools/test-in-container.sh online"): ' + label, flush=True)
+            continue
         if subprocess.run(['bash', '-e', '-c', script], cwd=REPO).returncode:
             failed.append(label)
             print('--- FAILED: ' + label, flush=True)
-    print('\n=== Summary: %s' % ('all workflow steps passed' if not failed else '%d failed' % len(failed)))
+    summary = 'all workflow steps passed' if not failed else '%d failed' % len(failed)
+    if skipped:
+        summary += ' (%d skipped)' % len(skipped)
+    print('\n=== Summary: ' + summary)
     for label in failed:
         print('FAILED ' + label)
     sys.exit(1 if failed else 0)
