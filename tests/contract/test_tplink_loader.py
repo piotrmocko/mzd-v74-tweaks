@@ -49,8 +49,9 @@ with tempfile.TemporaryDirectory(prefix='tplink-loader-') as folder:
     helper=helper.replace('/data_persist/log',bp(b))
     write(b/'diagnostics.sh',helper)
     def cleanup():return subprocess.run([SHELL,'-c','. '+shlex.quote(bp(b/'diagnostics.sh'))+'; driver_diagnostics_remove'],capture_output=True,text=True)
+    reset_log=b/'aaw-dongle-reset.log';write(reset_log,'owned reset\n')
     write(dump,'owned failure\n');assert cleanup().returncode==0
-    assert not boot.exists() and not dump.exists() and not previous.exists()
+    assert not boot.exists() and not dump.exists() and not previous.exists() and not reset_log.exists()
     if os.name!='nt':
         unrelated=b/'unrelated';write(unrelated,'keep\n');boot.symlink_to(unrelated)
         assert cleanup().returncode!=0 and unrelated.read_text()=='keep\n' and boot.is_symlink()

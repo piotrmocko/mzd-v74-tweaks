@@ -46,7 +46,7 @@ cat /data_persist/log/mzd-tplink-rtl8811au-boot.log
 
 - `result=ok` means the driver loaded. `wlan1` in `wlans=` means the adapter was found (a line without `wlan1` is normal if the CMU started with ACC/ignition off).
 - On any other result, the reason is in that line and a `dmesg` extract is saved as `/data_persist/log/mzd-tplink-rtl8811au-dmesg.log` (at most 40 lines / 8 KiB).
-- Logs survive reboot; the kernel boot ID correlates them with Wireless Android Auto logs even when the clock starts at 1970. On a new boot the previous breadcrumb moves to `mzd-tplink-rtl8811au-boot.log.1` (at most 4 KiB), while retries in the same boot replace only the current breadcrumb. The latest failure dump remains after a successful boot (total diagnostic content is bounded to 16 KiB). Uninstall and Restore Originals remove all three owned log files without deleting unrelated files.
+- Logs survive reboot; the kernel boot ID correlates them with Wireless Android Auto logs even when the clock starts at 1970. On a new boot the previous breadcrumb moves to `mzd-tplink-rtl8811au-boot.log.1` (at most 4 KiB), while retries in the same boot replace only the current breadcrumb. The latest failure dump remains after a successful boot (total diagnostic content is bounded to 16 KiB). Uninstall and Restore Originals remove all owned diagnostic log files (including `/data_persist/log/aaw-dongle-reset.log` if `reset-aa-dongle.sh` ran) without deleting unrelated files.
 
 ## Regulatory
 
@@ -62,6 +62,7 @@ The driver uses a fixed regulatory domain regardless of country: **2.4 GHz chann
   - `reset-aa-dongle.sh`: re-probes a silent adapter for wireless Android Auto (executable)
 - **Service configurations**: `/jci/sm/sm.conf` and `/jci/sm/sm_WCP.conf` — adds a `load_wlan1` boot service right after `start_wifi` and `stage_usb` (`reset_board="no"`), keeping `wlan0` for built-in Wi-Fi and assigning `wlan1` to the adapter, and a `start_aa_ap` boot service after `load_wlan1` and `aap_service` (`reset_board="no"`).
 - **Boot diagnostics**: `/data_persist/log/mzd-tplink-rtl8811au-boot.log`, `/data_persist/log/mzd-tplink-rtl8811au-boot.log.1`, and `/data_persist/log/mzd-tplink-rtl8811au-dmesg.log`.
+- **Dongle reset diagnostics**: `/data_persist/log/aaw-dongle-reset.log` (appended when `reset-aa-dongle.sh` runs).
 
 ## Upstream provenance and source
 

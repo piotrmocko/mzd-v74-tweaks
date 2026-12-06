@@ -294,6 +294,7 @@ with tempfile.TemporaryDirectory(prefix='cmu-tplink-rtl8811au-') as temporary:
     state_file=store/'tplink-rtl8811au/state.conf'
     assert 'state=failed' in state_file.read_text()
     for suffix in ['-boot.log','-boot.log.1','-dmesg.log']:write(Path(diagnostic_prefix+suffix),'owned diagnostic\n')
+    reset_log = base / 'aaw-dongle-reset.log'; write(reset_log, 'owned reset diagnostic\n')
 
     # Saved removal works with a changed cfg80211 and a broken newer USB copy.
     cfg80211.write_bytes(b'changed after install\n')
@@ -302,4 +303,5 @@ with tempfile.TemporaryDirectory(prefix='cmu-tplink-rtl8811au-') as temporary:
     assert config.read_text() == edited and second.read_text() == stock_wcp and not payload_dir.exists()
     assert not lock.exists() and gpio.read_text() == '0\n'
     assert all(not Path(diagnostic_prefix+suffix).exists() for suffix in ['-boot.log','-boot.log.1','-dmesg.log'])
+    assert not reset_log.exists()
     print('TPLINK_RTL8811AU_PASSED:', checks, 'real package checks; release asset pins, adapter info, hand-installed driver and cfg80211 refusal, unrelated sm.conf edits preserved, executable loader mode, wireless Android Auto service on wlan1 only, manual start_aa_ap refusal, exact saved uninstall.')
