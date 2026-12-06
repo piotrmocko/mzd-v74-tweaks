@@ -1,7 +1,7 @@
 /* Developer-only offline bridge. Never loaded by the USB installer. */
 (function () {
     "use strict";
-    var frame = document.getElementById("transport"), manifests = window.previewManifests || {};
+    var frame = document.getElementById("transport"), manifests = window.previewManifests || {}, readmes = window.previewReadmes || {};
     var states = {"patch-example":"installed", "hud-street-name":"uninstalled", "fuel-consumption-values":"broken", "android-auto":"uninstalled", "carplay-hud":"uninstalled", "bundle-example":"uninstalled"};
     if (window.previewBrokenUninstallDemo) states.ssh = "broken";
     if (window.previewRecoveryDemo) states["patch-example-two"] = "broken";
@@ -33,15 +33,29 @@
         contentWindow: mockWindow
     };
 
+    var messageListeners = [];
+    var origAddEventListener = window.addEventListener;
+    window.addEventListener = function (type, fn, capture) {
+        if (type === "message" && typeof fn === "function") {
+            messageListeners.push(fn);
+        }
+        if (origAddEventListener) {
+            return origAddEventListener.call(window, type, fn, capture);
+        }
+    };
+
     // Override getElementById for transport so browsers don't navigate the iframe or block cross-origin
-    var origGetElementById = document.getElementById.bind(document);
+    var origGetElementById = document.getElementById;
     document.getElementById = function (id) {
         if (id === "transport") return fakeTransport;
-        return origGetElementById(id);
+        return origGetElementById.call(document, id);
     };
 
     function reply(data) {
-        window.dispatchEvent(new MessageEvent("message", {origin: "preview", data: data}));
+        var ev = {origin: "preview", source: mockWindow, data: data};
+        for (var i = 0; i < messageListeners.length; i++) {
+            messageListeners[i].call(window, ev);
+        }
     }
     function ok(stdout, code, stderr) {
         return {started:true, exitCode:code || 0, signal:null, stdout:stdout || "", stderr:stderr || "",
@@ -71,6 +85,8 @@
             }).join("\n")+(keys.length?"\n":""));
         }
         if(args[0]==="update-info")return ok("",1,"No update in the offline preview.");
+        if(args[0]==="readme-info")return ok(Object.prototype.hasOwnProperty.call(readmes, id) ? "present\n" : "none\n");
+        if(args[0]==="readme")return Object.prototype.hasOwnProperty.call(readmes, id) ? ok(readmes[id]) : ok("", 1, "Documentation file is missing.");
         if (args[0] === "list") return ok(Object.keys(manifests).join("\n")+"\n");
         // Demonstrate an old unmanaged JS patch without touching vehicle files.
         if (args[0] === "restore-check" && window.previewRecoveryDeniedDemo && id === "patch-example")
