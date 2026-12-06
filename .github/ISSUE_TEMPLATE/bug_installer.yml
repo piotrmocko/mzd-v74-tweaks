@@ -34,7 +34,7 @@ body:
     attributes:
       label: Release / Installer Version
       description: Shown in the bottom-right corner of the installer or in `usb/VERSION`.
-      placeholder: "V0.12.7"
+      placeholder: "V2.0.0"
     validations:
       required: false
 
