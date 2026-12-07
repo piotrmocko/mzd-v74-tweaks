@@ -1,9 +1,9 @@
 #!/bin/sh
-# Runs usb/tweaks/lvds-boot-fix/assets/lvds_boot_fix.so under qemu-arm
+# Runs usb/tweaks/widescreen/assets/lvds-handshake-fix.so under qemu-arm
 # against stand-in libraries (fixture.c; the Mazda libraries cannot be in the repo),
 # in a small root with the /jci paths the shim looks for.
 #
-# Usage (Linux x86_64, needs qemu-user):  sh tests/tweaks/lvds-boot-fix/shim/run.sh [path/to/m3-toolchain]
+# Usage (Linux x86_64, needs qemu-user):  sh tests/tweaks/widescreen/shim/run.sh [path/to/m3-toolchain]
 # Exit code: 0 if every check passed.
 set -u
 ROOT=$(cd "$(dirname "$0")/../../../.." && pwd)
@@ -12,9 +12,9 @@ TARGET=arm-cortexa9_neon-linux-gnueabi
 CC="$TC/bin/$TARGET-gcc"
 READELF="$TC/bin/$TARGET-readelf"
 SYSROOT="$TC/$TARGET/sysroot"
-SHIM="$ROOT/usb/tweaks/lvds-boot-fix/assets/lvds_boot_fix.so"
-FIXTURE="$ROOT/tests/tweaks/lvds-boot-fix/shim/fixture.c"
-LOG=/tmp/lvds-boot-fix.log
+SHIM="$ROOT/usb/tweaks/widescreen/assets/lvds-handshake-fix.so"
+FIXTURE="$ROOT/tests/tweaks/widescreen/shim/fixture.c"
+LOG=/tmp/lvds-handshake-fix.log
 A="-march=armv7-a -mtune=cortex-a9 -mfpu=neon --sysroot=$SYSROOT -std=gnu99 -O2 -Wall"
 command -v qemu-arm >/dev/null || { echo "ERROR: qemu-arm not found (qemu-user)"; exit 2; }
 [ -x "$CC" ] || { echo "ERROR: $CC not found"; exit 2; }
@@ -137,5 +137,5 @@ if [ -x "$READELF" ]; then
   case "$_new" in 2.4|2.[0-3]|2.[0-3].*) ;; *) fail "(glibc): needs GLIBC_$_new";; esac
 fi
 
-echo "lvds-boot-fix shim: $CHECKS checks, $FAILS failed"
+echo "lvds-handshake-fix shim: $CHECKS checks, $FAILS failed"
 [ "$FAILS" = 0 ]

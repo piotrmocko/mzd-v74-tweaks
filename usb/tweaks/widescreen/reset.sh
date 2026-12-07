@@ -16,6 +16,13 @@ FONT_BASE_DIR=/jci/fonts
 FONT_CHN_DIR="$FONT_BASE_DIR/CHN"
 RESOURCES_DIR=/jci/resources
 ANIM_TABLE="$HERE/assets/animations.tsv"
+SHIM_SERVICE=system_mazda_my14
+SHIM_ASSET="$HERE/assets/lvds-handshake-fix.so"
+SHIM_DEPLOY_PATH=/tmp/mnt/data_persist/mzd-tweaks/shims/widescreen/lvds-handshake-fix.so
+SHIM_PRIMARY_TARGET=/jci/sm/sm.conf
+SHIM_PRIMARY_MD5=74d9fc389b74fb01d0cfc2615a82c782
+SHIM_SECOND_TARGET=/jci/sm/sm_WCP.conf
+SHIM_SECOND_MD5=030e918f5d6edcd62d196ee37b86fe99
 
 widescreen_reset_pairs() {
     printf '%s\t%s\n' "$GUI_CSS_DIR/widescreen.css" "$HERE/assets/widescreen.css"
@@ -78,4 +85,45 @@ done < "$ANIM_TABLE"
 if [ "$phase" = prepare ]; then
     cp "$ANIM_TABLE" "$MZD_RESET_DIR/animations.tsv" &&
         cmp -s "$ANIM_TABLE" "$MZD_RESET_DIR/animations.tsv" || exit 1
+fi
+
+shim_present=0
+mzd_shim_parent_ok "$SHIM_DEPLOY_PATH" || exit 1
+for path in "${SHIM_DEPLOY_PATH%/*}"/* "${SHIM_DEPLOY_PATH%/*}"/.[!.]* "${SHIM_DEPLOY_PATH%/*}"/..?*; do
+    [ -e "$path" ] || [ -L "$path" ] || continue
+    [ "$path" = "$SHIM_DEPLOY_PATH" ] || { printf 'Unknown files in the owned shim directory: %s\n' "$path" >&2; exit 1; }
+    shim_present=1
+done
+if [ "$shim_present" = 1 ]; then
+    mzd_asset_readable "$SHIM_DEPLOY_PATH" && mzd_asset_readable "$SHIM_ASSET" && cmp -s "$SHIM_DEPLOY_PATH" "$SHIM_ASSET" || {
+        printf 'Unknown shim payload; nothing removed.\n' >&2
+        exit 1
+    }
+fi
+for pair in "$SHIM_PRIMARY_TARGET:$SHIM_PRIMARY_MD5" "$SHIM_SECOND_TARGET:$SHIM_SECOND_MD5"; do
+    target=${pair%:*}
+    original=${pair##*:}
+    [ -f "$target" ] && [ ! -L "$target" ] && [ -r "$target" ] || continue
+    probe=$(SHIM_PATH=$SHIM_DEPLOY_PATH mzd_shim_transform "$target" status) || exit 1
+    if [ "$probe" = installed ]; then
+        if [ "$phase" = finish ]; then
+            printf 'A loader still references the shim: %s\n' "$target" >&2
+            exit 1
+        fi
+        mzd_asset_readable "$target.org" && [ "$(mzd_hash "$target.org")" = "$original" ] || {
+            printf 'Reset requires the verified OEM loader backup: %s.org\n' "$target" >&2
+            exit 1
+        }
+        shim_present=1
+    fi
+done
+if [ "$shim_present" = 1 ]; then
+    if [ "$phase" = prepare ] && [ -f "$SHIM_DEPLOY_PATH" ]; then
+        cp "$SHIM_DEPLOY_PATH" "$MZD_RESET_DIR/lvds-handshake-fix.so" &&
+            cmp -s "$SHIM_DEPLOY_PATH" "$MZD_RESET_DIR/lvds-handshake-fix.so" || exit 1
+    elif [ "$phase" = finish ] && { [ -e "$SHIM_DEPLOY_PATH" ] || [ -L "$SHIM_DEPLOY_PATH" ]; }; then
+        mount_point=$(mzd_shim_mount "$SHIM_DEPLOY_PATH") || exit 1
+        mzd_system_remount_rw "$mount_point" || exit 1
+        rm -f "$SHIM_DEPLOY_PATH" || exit 1
+    fi
 fi

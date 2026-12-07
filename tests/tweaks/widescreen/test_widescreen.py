@@ -130,6 +130,10 @@ expected_managed = [
     'create\t/jci/fonts/SairaExtraCondensed-Medium.ttf',
     'create\t/jci/fonts/CHN/SairaExtraCondensed-Regular.ttf',
     'create\t/jci/fonts/CHN/SairaExtraCondensed-Medium.ttf',
+    'patch\t/jci/sm/sm.conf',
+    'patch\t/jci/sm/sm_WCP.conf',
+    'shim\t/tmp/mnt/data_persist/mzd-tweaks/shims/widescreen/lvds-handshake-fix.so',
+    'create\t/tmp/mnt/data_persist/mzd-tweaks/shims/widescreen',
 ]
 assert managed_lines == expected_managed, managed_lines
 
@@ -217,12 +221,33 @@ with tempfile.TemporaryDirectory(prefix='cmu-widescreen-') as directory:
     stock = ''.join(lines)
     write(target, stock)
 
+    sm_conf = internal / 'jci/sm/sm.conf'
+    sm_wcp_conf = internal / 'jci/sm/sm_WCP.conf'
+    system_mod = internal / 'jci/system/svcjciblmsystem.so'
+    client_mod = internal / 'jci/lib/libjcilvds_client.so'
+    stock_sm = (
+        '<services>\n'
+        '    <service type="jci_service" name="system_mazda_my14" path="/jci/system/svcjciblmsystem.so">\n'
+        '    </service>\n'
+        '</services>\n'
+    )
+    write(sm_conf, stock_sm)
+    write(sm_wcp_conf, stock_sm)
+    write(system_mod, 'synthetic system service\n')
+    write(client_mod, 'synthetic lvds client\n')
+    sm_md5 = md5(stock_sm.encode('utf-8'))
+    system_md5 = md5(system_mod.read_bytes())
+    client_md5 = md5(client_mod.read_bytes())
+
     managed = (SOURCE / 'managed-paths.tsv').read_text(encoding='utf-8')
     managed = managed.replace('/jci/gui/index.html', bp(target))
     managed = managed.replace('/jci/gui/common/css', bp(gui_css_dir))
     managed = managed.replace('/jci/fonts/CHN', bp(font_dir))
     managed = managed.replace('/jci/fonts', bp(font_base_dir))
     managed = managed.replace('/jci/resources', bp(resources_dir))
+    managed = managed.replace('/jci/sm/sm.conf', bp(sm_conf))
+    managed = managed.replace('/jci/sm/sm_WCP.conf', bp(sm_wcp_conf))
+    managed = managed.replace('/tmp/mnt/data_persist', bp(persist))
     write(worker / 'managed-paths.tsv', managed)
 
     manifest = (worker / 'manifest.conf').read_text(encoding='utf-8')
@@ -251,6 +276,15 @@ with tempfile.TemporaryDirectory(prefix='cmu-widescreen-') as directory:
         '/jci/fonts': bp(font_base_dir),
         '/jci/resources': bp(resources_dir),
         '/tmp/mzd-widescreen-resources.lock': bp(b / 'resources.lock'),
+        '/tmp/mzd-sm-config-tweak.lock': bp(b / 'sm-config.lock'),
+        '/jci/sm/sm.conf': bp(sm_conf),
+        '/jci/sm/sm_WCP.conf': bp(sm_wcp_conf),
+        '74d9fc389b74fb01d0cfc2615a82c782': sm_md5,
+        '030e918f5d6edcd62d196ee37b86fe99': sm_md5,
+        '/jci/system/svcjciblmsystem.so': bp(system_mod),
+        '99e69bc2ce43e73be2f6001d9eec6a83': system_md5,
+        '/jci/lib/libjcilvds_client.so': bp(client_mod),
+        '3e8fbfa2870ce3f54ff26cb2934ba0b6': client_md5,
         '/tmp/mnt/data_persist': bp(persist),
         '/proc/mounts': bp(mounts),
         '/jci/version.ini': bp(version),
@@ -471,6 +505,26 @@ with tempfile.TemporaryDirectory(prefix='cmu-widescreen-') as directory:
         assert (resources_dir / name).read_bytes() == stock_anims[name]
         assert not (resources_dir / f'{name}.org').exists()
     assert not (gui_css_dir / 'widescreen.css').exists()
+
+    # 7b. Restore originals also cleans up the optional LVDS handshake fix shim.
+    res_install_shim = subprocess.run(
+        [SHELL, bp(usb / 'installer.sh'), 'action', 'widescreen', 'install', 'lvds_handshake_fix=true'],
+        env=dict(os.environ), capture_output=True, text=True, timeout=60,
+    )
+    assert res_install_shim.returncode == 0, res_install_shim.stderr
+    shim_deploy = persist / 'mzd-tweaks/shims/widescreen/lvds-handshake-fix.so'
+    assert shim_deploy.is_file()
+    assert 'lvds-handshake-fix.so' in sm_conf.read_text(encoding='utf-8')
+    res_restore_shim = subprocess.run(
+        [SHELL, bp(usb / 'installer.sh'), 'action', 'restore-originals', 'run'],
+        env=dict(os.environ), capture_output=True, text=True, timeout=60,
+    )
+    assert res_restore_shim.returncode == 0, f'restore-originals with shim failed: {res_restore_shim.stderr}'
+    assert not shim_deploy.exists()
+    assert sm_conf.read_text(encoding='utf-8') == stock_sm
+    assert sm_wcp_conf.read_text(encoding='utf-8') == stock_sm
+    assert not (internal / 'jci/sm/sm.conf.org').exists()
+    assert not (internal / 'jci/sm/sm_WCP.conf.org').exists()
 
     # 8. Busy ro,remount on internal root after committed uninstall (e.g. Opera holding unlinked fonts)
     # must succeed so package cleanup removes .org backups; other remount errors or

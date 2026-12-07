@@ -107,13 +107,14 @@ with tempfile.TemporaryDirectory(prefix='cmu-widescreen-') as temporary:
         assert busybox, 'BusyBox requested but missing.'
         for name in [
             'awk', 'patch', 'diff', 'cp', 'cmp', 'md5sum', 'cut', 'readlink',
-            'dirname', 'mktemp', 'mkdir', 'rm', 'cat', 'grep', 'chmod',
+            'dirname', 'mktemp', 'mkdir', 'rm', 'cat', 'grep', 'chmod', 'du', 'dd', 'od',
         ]:
             os.symlink(busybox, bins / name)
         real_mv = shlex.quote(bp(busybox)) + ' mv'
     else:
         real_mv = shlex.quote(bp(shutil.which('mv') or '/bin/mv'))
     write(bins / 'sync', '#!/bin/sh\nexit 0\n')
+    write(bins / 'df', '#!/bin/sh\nprintf "Filesystem 1024-blocks Used Available Capacity Mounted\\nfixture 1000000 1 900000 1%% persist\\n"\n')
     write(
         bins / 'mount',
         '#!/bin/sh\n'
@@ -169,6 +170,28 @@ with tempfile.TemporaryDirectory(prefix='cmu-widescreen-') as temporary:
     )
     write(folder / 'manifest.conf', manifest_text)
 
+    sm_conf = internal / 'jci/sm/sm.conf'
+    sm_wcp_conf = internal / 'jci/sm/sm_WCP.conf'
+    system_mod = internal / 'jci/system/svcjciblmsystem.so'
+    client_mod = internal / 'jci/lib/libjcilvds_client.so'
+    stock_sm = (
+        '<services>\n'
+        '    <service type="jci_service" name="system_mazda_my14" path="/jci/system/svcjciblmsystem.so">\n'
+        '        <!-- dependency type="service" value="vim_app"/ -->\n'
+        '    </service>\n'
+        '    <service type="jci_service" name="jciBLMSettings" path="/jci/settings/svcjciblmsettings.so">\n'
+        '        <dependency type="service" value="system_mazda_my14"/>\n'
+        '    </service>\n'
+        '</services>\n'
+    )
+    write(sm_conf, stock_sm)
+    write(sm_wcp_conf, stock_sm)
+    write(system_mod, 'synthetic system service\n')
+    write(client_mod, 'synthetic lvds client\n')
+    sm_md5 = md5(stock_sm.encode('utf-8'))
+    system_md5 = md5(system_mod.read_bytes())
+    client_md5 = md5(client_mod.read_bytes())
+
     managed_text = (
         (folder / 'managed-paths.tsv')
         .read_text(encoding='utf-8')
@@ -177,6 +200,9 @@ with tempfile.TemporaryDirectory(prefix='cmu-widescreen-') as temporary:
         .replace('/jci/fonts/CHN', bp(font_dir))
         .replace('/jci/fonts', bp(font_base_dir))
         .replace('/jci/resources', bp(resources_dir))
+        .replace('/jci/sm/sm.conf', bp(sm_conf))
+        .replace('/jci/sm/sm_WCP.conf', bp(sm_wcp_conf))
+        .replace('/tmp/mnt/data_persist', bp(persist))
     )
     write(folder / 'managed-paths.tsv', managed_text)
 
@@ -200,6 +226,16 @@ with tempfile.TemporaryDirectory(prefix='cmu-widescreen-') as temporary:
             .replace('FONT_BASE_DIR=/jci/fonts', 'FONT_BASE_DIR=' + shlex.quote(bp(font_base_dir)))
             .replace('RESOURCES_DIR=/jci/resources', 'RESOURCES_DIR=' + shlex.quote(bp(resources_dir)))
             .replace('RESOURCES_LOCK=/tmp/mzd-widescreen-resources.lock', 'RESOURCES_LOCK=' + shlex.quote(bp(base / 'locks/resources.lock')))
+            .replace('/tmp/mzd-sm-config-tweak.lock', bp(base / 'locks/sm-config.lock'))
+            .replace('/tmp/mnt/data_persist', bp(persist))
+            .replace('/jci/sm/sm.conf', bp(sm_conf))
+            .replace('/jci/sm/sm_WCP.conf', bp(sm_wcp_conf))
+            .replace('74d9fc389b74fb01d0cfc2615a82c782', sm_md5)
+            .replace('030e918f5d6edcd62d196ee37b86fe99', sm_md5)
+            .replace('/jci/system/svcjciblmsystem.so', bp(system_mod))
+            .replace('99e69bc2ce43e73be2f6001d9eec6a83', system_md5)
+            .replace('/jci/lib/libjcilvds_client.so', bp(client_mod))
+            .replace('3e8fbfa2870ce3f54ff26cb2934ba0b6', client_md5)
         )
         write(script, text)
 
@@ -419,5 +455,66 @@ with tempfile.TemporaryDirectory(prefix='cmu-widescreen-') as temporary:
     deep('uninstalled')
     assert index_file.read_text(encoding='utf-8') == stock_index
     assert not index_backup.exists()
+
+    # Optional LVDS handshake fix: default off leaves sm.conf/sm_WCP.conf untouched.
+    shim_asset = folder / 'assets/lvds-handshake-fix.so'
+    assert shim_asset.read_bytes()[:4] == b'\x7fELF', 'lvds-handshake-fix.so must be an ARM ELF binary.'
+    shim_deploy = persist / 'mzd-tweaks/shims' / ID / 'lvds-handshake-fix.so'
+    assert sm_conf.read_text(encoding='utf-8') == stock_sm
+    assert sm_wcp_conf.read_text(encoding='utf-8') == stock_sm
+    assert not shim_deploy.exists()
+
+    # With lvds_handshake_fix=true, incompatible native modules are refused.
+    orig_system = system_mod.read_bytes()
+    system_mod.write_bytes(b'unsupported system module')
+    call(['action', ID, 'install', 'lvds_handshake_fix=true'], code=1)
+    assert sm_conf.read_text(encoding='utf-8') == stock_sm and not shim_deploy.exists()
+    system_mod.write_bytes(orig_system)
+
+    orig_client = client_mod.read_bytes()
+    client_mod.write_bytes(b'unsupported client module')
+    call(['action', ID, 'install', 'lvds_handshake_fix=true'], code=1)
+    assert sm_wcp_conf.read_text(encoding='utf-8') == stock_sm and not shim_deploy.exists()
+    client_mod.write_bytes(orig_client)
+
+    # Fresh install with lvds_handshake_fix=true deploys shim and updates only system_mazda_my14.
+    call(['action', ID, 'install', 'lvds_handshake_fix=true'])
+    assert shim_deploy.read_bytes() == shim_asset.read_bytes()
+    for path in (sm_conf, sm_wcp_conf):
+        text = path.read_text(encoding='utf-8')
+        sys_block = text.split('<service type="jci_service" name="system_mazda_my14"')[1].split('</service>')[0]
+        assert 'lvds-handshake-fix.so' in sys_block
+        assert 'lvds-handshake-fix.so' not in text.split('<service type="jci_service" name="jciBLMSettings"')[1]
+    saved_pkg = persist / 'mzd-tweaks/installed' / ID / 'package'
+    saved_settings = saved_pkg / 'settings.conf'
+    r_saved = subprocess.run(
+        [SHELL, '-c', 'exec /bin/sh ' + shlex.quote(bp(saved_pkg / 'tweaks' / ID / 'run.sh')) + ' status'],
+        env=dict(env, MZD_WORKER_DIRECT='1', MZD_SETTINGS_FILE=bp(saved_settings)),
+        capture_output=True, text=True, timeout=90,
+    )
+    assert r_saved.returncode == 0 and r_saved.stdout == 'installed\n', (r_saved.returncode, r_saved.stdout, r_saved.stderr)
+
+    # Corrupted deployed shim maps status -> broken.
+    orig_deployed = shim_deploy.read_bytes()
+    shim_deploy.write_bytes(b'corrupted shim')
+    r_broken = subprocess.run(
+        [SHELL, '-c', 'exec /bin/sh ' + shlex.quote(bp(saved_pkg / 'tweaks' / ID / 'run.sh')) + ' status'],
+        env=dict(env, MZD_WORKER_DIRECT='1', MZD_SETTINGS_FILE=bp(saved_settings)),
+        capture_output=True, text=True, timeout=90,
+    )
+    assert r_broken.returncode == 0 and r_broken.stdout == 'broken\n', (r_broken.returncode, r_broken.stdout, r_broken.stderr)
+    shim_deploy.write_bytes(orig_deployed)
+
+    # Saved uninstall works even if native modules or USB shim changed after install.
+    shim_asset.write_bytes(b'invalid usb shim')
+    system_mod.write_bytes(b'changed after install')
+    client_mod.write_bytes(b'changed after install')
+    call(['action', ID, 'uninstall'])
+    deep('uninstalled')
+    assert not shim_deploy.exists()
+    assert sm_conf.read_text(encoding='utf-8') == stock_sm
+    assert sm_wcp_conf.read_text(encoding='utf-8') == stock_sm
+    assert not (internal / 'jci/sm/sm.conf.org').exists()
+    assert not (internal / 'jci/sm/sm_WCP.conf.org').exists()
 
 print('Widescreen checks:', checks)
