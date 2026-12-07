@@ -4,6 +4,8 @@
 # USB. Under the package and target locks it republishes the saved settings.conf
 # with its package.files line first, then re-patches the XML targets, so status,
 # Update and Uninstall always derive the applied content from the saved settings.
+# The wireless keys live in libpatch.conf instead; the Bluetooth record follows
+# its wireless key, so they are written here too, together with that record.
 # Exit: 0 applied or unchanged, 1 refused with nothing changed, 2 uncertain state.
 set -u
 SELF=$(readlink -f "$0") || exit 1
@@ -13,12 +15,20 @@ ROOT=$(CDPATH= cd "$HERE/../.." && pwd) || exit 1
 . "$HERE/settings-patch.sh" || exit 1
 
 fail() { printf 'ERROR: %s\n' "$*" >&2; exit 1; }
+usage='Usage: apply-settings.sh resolution_dpi=N | wireless=true|false aa_iface=wlan0|wlan1 aa_channel=N'
 # Only settings exposed in the car are accepted; others need the launcher.
-# Wireless keys are not applied here: the GUI service writes them straight to
-# libpatch.conf, which the shims read when the CMU boots.
-case "${1:-}:$#" in
-    resolution_dpi=*:1) key=${1%%=*}; value=${1#*=} ;;
-    *) fail 'Usage: apply-settings.sh resolution_dpi=N' ;;
+case "${1:-}:${2:-}:${3:-}:$#" in
+    resolution_dpi=*:::1) mode=dpi; key=${1%%=*}; value=${1#*=} ;;
+    wireless=*:aa_iface=*:aa_channel=*:3)
+        mode=wireless; key=wireless; wireless=${1#*=}; iface=${2#*=}; channel=${3#*=}
+        case "$wireless" in true|false) ;; *) fail "$usage" ;; esac
+        # The radio decides the band: wlan0 2.4 GHz 1..13, wlan1 5 GHz non-DFS.
+        case "$iface:$channel" in
+            wlan0:[1-9]|wlan0:1[0-3]) ;;
+            wlan1:36|wlan1:40|wlan1:44|wlan1:48|wlan1:149|wlan1:153|wlan1:157|wlan1:161|wlan1:165) ;;
+            *) fail "Invalid aa_channel for $iface: $channel" ;;
+        esac ;;
+    *) fail "$usage" ;;
 esac
 
 mzd_bundle_load || exit 1
@@ -43,18 +53,44 @@ mzd_system_lock "$LOCK" || exit 1
 [ "$(mzd_package_state "$entry")" = installed ] || fail 'The saved installation is incomplete; use the launcher. Nothing changed.'
 mzd_package_check_full "$entry" || fail 'The saved package failed its integrity check; nothing changed.'
 
-# Keep every other saved value; the manifest schema validates the new one.
-MZD_SETTINGS_FILE=$saved; export MZD_SETTINGS_FILE
-set --
-for name in $SETTINGS; do
-    if [ "$name" = "$key" ]; then current=$value
-    else current=$(mzd_setting "$name") || fail "Saved setting is missing: $name"; fi
-    set -- "$@" "$name=$current"
-done
-mzd_settings_normalize "$HERE/manifest.conf" "$@" > "$scratch/settings.conf" || fail 'Invalid setting value; nothing changed.'
-mzd_settings_check "$HERE/manifest.conf" "$scratch/settings.conf" || exit 1
-if cmp -s "$scratch/settings.conf" "$saved"; then
-    printf 'Settings are unchanged.\n'; exit 0
+if [ "$mode" = dpi ]; then
+    # Keep every other saved value; the manifest schema validates the new one.
+    MZD_SETTINGS_FILE=$saved; export MZD_SETTINGS_FILE
+    set --
+    for name in $SETTINGS; do
+        if [ "$name" = "$key" ]; then current=$value
+        else current=$(mzd_setting "$name") || fail "Saved setting is missing: $name"; fi
+        set -- "$@" "$name=$current"
+    done
+    mzd_settings_normalize "$HERE/manifest.conf" "$@" > "$scratch/settings.conf" || fail 'Invalid setting value; nothing changed.'
+    mzd_settings_check "$HERE/manifest.conf" "$scratch/settings.conf" || exit 1
+    if cmp -s "$scratch/settings.conf" "$saved"; then
+        printf 'Settings are unchanged.\n'; exit 0
+    fi
+    libpatch=; old_libpatch=; new_libpatch=
+else
+    # settings.conf stays; libpatch.conf gets the three keys, each line holding
+    # one replaced in place and a missing one appended, like the GUI service.
+    cp "$saved" "$scratch/settings.conf" || exit 1
+    libpatch=$(aa_libpatch_path) || fail 'The saved package declares no libpatch.conf.'
+    [ -f "$libpatch" ] && [ ! -L "$libpatch" ] && [ -r "$libpatch" ] || fail "Missing libpatch.conf: $libpatch. Use the launcher."
+    cp "$libpatch" "$scratch/libpatch.old" || exit 1
+    awk -v wireless="$wireless" -v iface="$iface" -v channel="$channel" '
+        BEGIN { value["wireless"] = wireless; value["aa_iface"] = iface; value["aa_channel"] = channel }
+        {
+            raw = $0; sub(/\r$/, "", raw); clean = raw; sub(/#.*/, "", clean)
+            if (index(clean, "=")) {
+                k = substr(clean, 1, index(clean, "=") - 1); gsub(/^[ \t]+|[ \t]+$/, "", k); k = tolower(k)
+                if (k in value) { print k " = " value[k]; seen[k] = 1; next }
+            }
+            print raw
+        }
+        END { n = split("wireless aa_iface aa_channel", order, " "); for (i = 1; i <= n; i++) if (!(order[i] in seen)) print order[i] " = " value[order[i]] }
+    ' "$scratch/libpatch.old" > "$scratch/libpatch.new" || exit 1
+    if cmp -s "$scratch/libpatch.new" "$scratch/libpatch.old"; then
+        printf 'Settings are unchanged.\n'; exit 0
+    fi
+    old_libpatch="$scratch/libpatch.old"; new_libpatch="$scratch/libpatch.new"
 fi
 
 # Plan in RAM: reverse the saved patch from the current target (proving its
@@ -69,12 +105,12 @@ while IFS="$tab" read -r kind target source service original; do
     asset_file=$(mzd_tweak_asset "$source") && mzd_asset_readable "$asset_file" || exit 1
     [ -f "$target" ] && [ ! -L "$target" ] || fail "Missing target: $target"
     cp -a "$target" "$folder/before.data" || exit 1
-    MZD_SETTINGS_FILE=$saved mzd_bundle_patch "$asset_file" "$folder/old.patch" || exit 1
-    MZD_SETTINGS_FILE="$scratch/settings.conf" mzd_bundle_patch "$asset_file" "$folder/new.patch" || exit 1
+    MZD_SETTINGS_FILE=$saved MZD_AA_LIBPATCH=$old_libpatch mzd_bundle_patch "$asset_file" "$folder/old.patch" || exit 1
+    MZD_SETTINGS_FILE="$scratch/settings.conf" MZD_AA_LIBPATCH=$new_libpatch mzd_bundle_patch "$asset_file" "$folder/new.patch" || exit 1
     for patch_file in "$folder/old.patch" "$folder/new.patch"; do
         awk '/^--- /{a++;if($0!="--- target.data")bad=1} /^\+\+\+ /{b++;if($0!="+++ target.data")bad=1} END{exit bad || a!=1 || b!=1}' "$patch_file" || fail "Invalid generated patch for: $target"
     done
-    # A patch the settings do not shape (the Bluetooth record) stays as it is.
+    # A patch this change does not shape stays as it is.
     if cmp -s "$folder/old.patch" "$folder/new.patch"; then rm -rf "$folder"; continue; fi
     mzd_patch_probe "$folder" uninstall "$folder/old.patch" && [ ! -e "$folder/probe-error" ] ||
         fail "Target does not match the saved settings: $target. Nothing changed."
@@ -85,11 +121,16 @@ while IFS="$tab" read -r kind target source service original; do
 done < "$scratch/components"
 [ "$count" -gt 0 ] || fail 'No XML patch components are declared.'
 
-# Only the settings.conf line of the saved inventory may change.
-new_hash=$(mzd_hash "$scratch/settings.conf") || exit 1
-awk -F "$tab" -v hash="$new_hash" 'BEGIN {OFS="\t"} $2=="package/settings.conf" {$1=hash; found++} {print} END {exit found!=1}' \
-    "$entry/package.files" > "$scratch/package.files" || fail 'Saved inventory has no settings record.'
-cp "$saved" "$scratch/settings.old" && cp "$entry/package.files" "$scratch/package.files.old" || exit 1
+if [ "$mode" = dpi ]; then
+    # Only the settings.conf line of the saved inventory may change.
+    new_hash=$(mzd_hash "$scratch/settings.conf") || exit 1
+    awk -F "$tab" -v hash="$new_hash" 'BEGIN {OFS="\t"} $2=="package/settings.conf" {$1=hash; found++} {print} END {exit found!=1}' \
+        "$entry/package.files" > "$scratch/package.files" || fail 'Saved inventory has no settings record.'
+    cp "$saved" "$scratch/settings.old" && cp "$entry/package.files" "$scratch/package.files.old" || exit 1
+else
+    mount_point=$(mzd_shim_mount "$libpatch") || fail "Unsupported libpatch.conf filesystem: $libpatch"
+    mzd_system_remount_rw "$mount_point" || exit 1
+fi
 
 while IFS="$tab" read -r target folder; do
     mount_point=$(mzd_shim_mount "$target") || fail "Unsupported target filesystem: $target"
@@ -130,8 +171,15 @@ publish() {
 mzd_package_set_state "$entry" failed || fail 'Cannot mark the saved installation as changing; nothing changed.'
 printf 'phase=in-car-settings\nAn in-car %s change did not finish. Saved settings and XML targets may disagree.\n' "$key" > "$entry/failure.next" &&
     mv "$entry/failure.next" "$entry/failure.log" || rollback 'Cannot record the change state.'
-publish "$saved" "$scratch/settings.conf" "$scratch/settings.old" || rollback 'Cannot save the new settings.'
-publish "$entry/package.files" "$scratch/package.files" "$scratch/package.files.old" || rollback 'Cannot update the saved inventory.'
+if [ "$mode" = dpi ]; then
+    publish "$saved" "$scratch/settings.conf" "$scratch/settings.old" || rollback 'Cannot save the new settings.'
+    publish "$entry/package.files" "$scratch/package.files" "$scratch/package.files.old" || rollback 'Cannot update the saved inventory.'
+else
+    # libpatch.conf is not part of the saved inventory; it must still match the
+    # Bluetooth record, so it is published and rolled back with it.
+    cmp -s "$libpatch" "$scratch/libpatch.old" || rollback 'libpatch.conf changed during the update.'
+    publish "$libpatch" "$scratch/libpatch.new" "$scratch/libpatch.old" || rollback 'Cannot save libpatch.conf.'
+fi
 while IFS="$tab" read -r target folder; do
     publish "$target" "$folder/new/install/target.data" "$folder/before.data" || rollback "Cannot write target: $target."
 done < "$scratch/plan"
@@ -139,5 +187,9 @@ sync
 mzd_package_check_full "$entry" || rollback 'The saved package failed verification after the change.'
 mzd_package_set_state "$entry" installed || rollback 'Cannot mark the saved installation as complete.'
 rm -f "$entry/failure.log" && sync || printf 'Could not remove the finished change record: %s/failure.log\n' "$entry" >&2
-applied=$(mzd_setting "$key") || applied=$value
-printf '%s is now %s. Restart the CMU to apply it to Android Auto.\n' "$key" "$applied"
+if [ "$mode" = dpi ]; then
+    applied=$(mzd_setting "$key") || applied=$value
+    printf '%s is now %s. Restart the CMU to apply it to Android Auto.\n' "$key" "$applied"
+else
+    printf 'wireless is now %s (%s, channel %s). Restart the CMU to apply it to Android Auto.\n' "$wireless" "$iface" "$channel"
+fi

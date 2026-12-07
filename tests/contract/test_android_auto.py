@@ -129,11 +129,11 @@ with tempfile.TemporaryDirectory(prefix='cmu-aa-') as temporary:
     write(bins / 'df', '#!/bin/sh\nprintf "Filesystem 1024-blocks Used Available Capacity Mounted\\nfixture 1000000 1 900000 1%% internal\\n"\n')
     write(bins / 'mount', '#!/bin/sh\nexit 0\n')
     real_mv = (shlex.quote(bp(shutil.which('busybox'))) + ' mv') if os.environ.get('CMU_TEST_BUSYBOX') else shlex.quote(bp(shutil.which('mv') or '/bin/mv'))
-    # Fails the publish of the UCP target while the flag file exists: once, or
+    # Fails the publish of the UCP target (or MZD_TEST_FAIL_MV_NAME) while the flag file exists: once, or
     # always (including rollback) when MZD_TEST_FAIL_MV_KEEP is set.
     write(bins / 'mv', '''#!/bin/sh
 if [ -n "${MZD_TEST_FAIL_MV:-}" ] && [ -f "$MZD_TEST_FAIL_MV" ]; then
-    case "$*" in *aap_system_attributes_UCP.xml)
+    case "$*" in *"${MZD_TEST_FAIL_MV_NAME:-aap_system_attributes_UCP.xml}")
         [ -n "${MZD_TEST_FAIL_MV_KEEP:-}" ] || rm -f "$MZD_TEST_FAIL_MV"; exit 1 ;;
     esac
 fi
@@ -447,9 +447,12 @@ esac
         assert (payload_dir / name).stat().st_mode & 0o777 == 0o755, name
     assert (payload_dir / 'start-aa-ap.sh').stat().st_mode & 0o777 == 0o644
     assert not (payload_dir / 'wireless.conf').exists()
+    # This libpatch.conf has no wireless key, so wireless is off: the patch adds
+    # only its comment, without the RFCOMM record, so the CMU Bluetooth does not
+    # offer wireless Android Auto (an external dongle can win the phone).
     bds_text = bds.read_text()
-    assert 'name="Android Auto Wireless"' in bds_text and 'uuidServer="4de17a0052cb11e6bdf40800200c9a66"' in bds_text
-    assert bds_text.count('<serialPort id="15"') == 1
+    assert 'Android Auto Wireless RFCOMM service' in bds_text and bds_text != orig_bds
+    assert '<serialPort id="15"' not in bds_text and '4de17a0052cb11e6bdf40800200c9a66"' not in bds_text
     # A user libpatch.conf without the template passphrase is installed as given.
     assert 'aa_psk' not in (payload_dir / 'libpatch.conf').read_text()
 
@@ -613,11 +616,86 @@ esac
     # DPI changes never rewrite the Bluetooth record
     assert bds.read_text() == bds_text
 
-    # Wireless keys are saved to libpatch.conf by the GUI service, not by apply-settings.sh
-    for args in [('wireless=true', 'aa_iface=wlan0', 'aa_channel=6'), ('wireless=true',)]:
+    # In-car wireless change: libpatch.conf and the Bluetooth record are written
+    # together, so a disabled wireless AA no longer advertises over Bluetooth.
+    libpatch = payload_dir / 'libpatch.conf'
+    conf_off = libpatch.read_text()
+
+    def wsnap():
+        return [p.read_bytes() for p in [libpatch, bds, saved / 'settings.conf', entry / 'package.files', entry / 'state.conf', xml_std, xml_ucp]]
+
+    before_w = wsnap()
+    for args in [('wireless=true',), ('wireless=maybe', 'aa_iface=wlan0', 'aa_channel=6'),
+                 ('wireless=true', 'aa_iface=wlan0', 'aa_channel=36'), ('wireless=true', 'aa_iface=wlan0', 'aa_channel=14'),
+                 ('wireless=true', 'aa_iface=wlan1', 'aa_channel=52'), ('wireless=true', 'aa_iface=wlan2', 'aa_channel=6'),
+                 ('aa_iface=wlan0', 'wireless=true', 'aa_channel=6'), ('wireless=true', 'aa_iface=wlan0', 'aa_channel=6', 'extra'),
+                 ('wireless=true', 'aa_iface=wlan0', "aa_channel=6;touch /tmp/x")]:
         r_wireless = apply_settings(*args, code=1)
-        assert 'Usage: apply-settings.sh resolution_dpi=N' in r_wireless.stderr, r_wireless.stderr
-    assert xml_std.read_text() == std_patched and xml_ucp.read_text() == ucp_patched and bds.read_text() == bds_text
+        assert 'ERROR:' in r_wireless.stderr, (args, r_wireless.stderr)
+        assert wsnap() == before_w, args
+
+    r = apply_settings('wireless=true', 'aa_iface=wlan0', 'aa_channel=6')
+    assert 'wireless is now true (wlan0, channel 6). Restart the CMU' in r.stdout, r.stdout
+    assert libpatch.read_text() == conf_off + 'wireless = true\naa_iface = wlan0\naa_channel = 6\n', libpatch.read_text()
+    bds_on = bds.read_text()
+    assert bds_on.count('<serialPort id="15" name="Android Auto Wireless"') == 1 and 'uuidServer="4de17a0052cb11e6bdf40800200c9a66"' in bds_on
+    assert bds_on.replace(next(l for l in bds_on.splitlines(keepends=True) if '<serialPort id="15"' in l), '') == bds_text
+    assert [xml_std.read_text(), xml_ucp.read_text()] == [std_patched, ucp_patched]
+    assert wsnap()[2:5] == before_w[2:5], 'settings.conf, package.files and state.conf stay'
+    assert not (entry / 'failure.log').exists()
+    deep(saved / 'tweaks/android-auto/run.sh', saved / 'settings.conf', 'installed')
+    assert 'android-auto\tinstalled\t\n' in call(['statuses', 'android-auto']).stdout
+
+    # Same values: nothing to do
+    before_w = wsnap()
+    assert 'unchanged' in apply_settings('wireless=true', 'aa_iface=wlan0', 'aa_channel=6').stdout
+    assert wsnap() == before_w
+
+    # Only the channel: libpatch.conf line replaced in place, record kept
+    apply_settings('wireless=true', 'aa_iface=wlan0', 'aa_channel=11')
+    assert libpatch.read_text() == conf_off + 'wireless = true\naa_iface = wlan0\naa_channel = 11\n'
+    assert bds.read_text() == bds_on
+
+    # DPI changes keep the wireless record
+    apply_settings('resolution_dpi=113')
+    assert bds.read_text() == bds_on
+    apply_settings('resolution_dpi=122')
+    assert [xml_std.read_text(), xml_ucp.read_text()] == [std_patched, ucp_patched]
+
+    # Off: the record is removed again, the keys are kept in their lines
+    r = apply_settings('wireless=false', 'aa_iface=wlan0', 'aa_channel=11')
+    assert 'wireless is now false' in r.stdout, r.stdout
+    assert libpatch.read_text() == conf_off + 'wireless = false\naa_iface = wlan0\naa_channel = 11\n'
+    assert bds.read_text() == bds_text
+    deep(saved / 'tweaks/android-auto/run.sh', saved / 'settings.conf', 'installed')
+
+    # Key lines are matched like the GUI service: case and spacing, comments kept
+    write(libpatch, libpatch.read_text().replace('wireless = false', '  Wireless=off   # set by hand'))
+    apply_settings('wireless=true', 'aa_iface=wlan0', 'aa_channel=11')
+    assert libpatch.read_text() == conf_off + 'wireless = true\naa_iface = wlan0\naa_channel = 11\n'
+    assert bds.read_text() == bds_on
+
+    # A Bluetooth record that does not match libpatch.conf is refused unchanged
+    write(bds, bds_text)
+    before_w = wsnap()
+    r = apply_settings('wireless=false', 'aa_iface=wlan0', 'aa_channel=11', code=1)
+    assert 'does not match' in r.stderr, r.stderr
+    assert wsnap() == before_w
+    write(bds, bds_on)
+
+    # A failed Bluetooth write restores libpatch.conf too
+    before_w = wsnap()
+    flag = base / 'fail-mv'
+    flag.write_text('')
+    r = apply_settings('wireless=false', 'aa_iface=wlan0', 'aa_channel=11', code=1,
+                       extra={'MZD_TEST_FAIL_MV': bp(flag), 'MZD_TEST_FAIL_MV_NAME': 'BdsConfiguration.xml'})
+    assert 'Previous settings restored' in r.stderr, r.stderr
+    assert wsnap() == before_w and not (entry / 'failure.log').exists()
+    deep(saved / 'tweaks/android-auto/run.sh', saved / 'settings.conf', 'installed')
+
+    # Leave wireless on: the later saved uninstalls must remove the record
+    bds_text = bds_on
+    conf_on = libpatch.read_text()
 
     # Tamper detection
     orig_bytes = (payload_dir / 'libpatch-blmjciaapa.so').read_bytes()
@@ -674,7 +752,8 @@ exec {real_mv} "$@"
     assert (payload_dir / 'libpatch-blmjciaapa.so').read_bytes() == (folder / 'assets/libpatch-blmjciaapa.so').read_bytes()
     assert (payload_dir / 'libpatch-svcjcinavi.so').read_bytes() == (folder / 'assets/libpatch-svcjcinavi.so').read_bytes()
     assert (payload_dir / 'libpatch-aap_service.so').read_bytes() == (folder / 'assets/libpatch-aap_service.so').read_bytes()
-    assert (payload_dir / 'libpatch.conf').read_text() == custom_asset_content
+    assert (payload_dir / 'libpatch.conf').read_text() == conf_on
+    assert bds.read_text() == bds_on, 'Bluetooth record kept by the failed uninstall'
     for path in [config, second]:
         text = path.read_text()
         assert 'libpatch-blmjciaapa.so' in text
@@ -1087,17 +1166,19 @@ assert(not pcall(w_svc.request, "save", {{ settings = {{ wireless = true, aa_ifa
 assert(not pcall(w_svc.request, "save", {{ settings = {{ wireless = true, aa_iface = "wlan1", aa_channel = 52 }} }}), "DFS channel 52 must fail on wlan1")
 assert(not pcall(w_svc.request, "save", {{ settings = {{ wireless = true, aa_iface = "wlan1", aa_channel = 169 }} }}), "Channel 169 must fail on wlan1")
 
--- Valid wireless batch save persists to libpatch.conf with rebootRequired=true and never runs apply-settings.sh
+-- A valid wireless save runs the saved apply script (libpatch.conf and the
+-- Bluetooth record together) with the three validated keys; reboot required
 local apply_script = pkg .. "/tweaks/android-auto/apply-settings.sh"
 local sf = assert(io.open(apply_script, "w"))
-sf:write("#!/bin/sh\\nprintf '%s\\n' \\"$*\\" > '" .. apply_args .. "'\\n")
+sf:write("#!/bin/sh\\nprintf '%s\\n' \\"$*\\" > '" .. apply_args .. "'\\n" ..
+    "printf 'wireless = %s\\\\naa_iface = %s\\\\naa_channel = %s\\\\n' \\"${{1#wireless=}}\\" \\"${{2#aa_iface=}}\\" \\"${{3#aa_channel=}}\\" > '" .. w_conf .. "'\\n")
 sf:close()
 os.execute("chmod +x '" .. apply_script .. "'")
 os.remove(apply_args)
 local w_saved = w_svc.request("save", {{ settings = {{ wireless = true, aa_iface = "wlan0", aa_channel = 11 }} }})
 assert(w_saved.rebootRequired == true and w_saved.restart_required == true, "Wireless save must require reboot")
 assert(w_saved.settings.wireless == true and w_saved.settings.aa_iface == "wlan0" and w_saved.settings.aa_channel == 11)
-assert(not io.open(apply_args, "r"), "Wireless save must not run apply-settings.sh")
+assert(files.read(apply_args) == "wireless=true aa_iface=wlan0 aa_channel=11\\n", "Unexpected apply arguments: " .. tostring(files.read(apply_args)))
 local w_disk = files.read(w_conf)
 assert(w_disk:find("wireless = true", 1, true) and w_disk:find("aa_iface = wlan0", 1, true) and w_disk:find("aa_channel = 11", 1, true))
 
@@ -1110,6 +1191,17 @@ assert(files.read(w_conf):find("wireless = true", 1, true), "Expected wireless =
 local w_off_only = w_svc.request("save", {{ settings = {{ wireless = false }} }})
 assert(w_off_only.settings.wireless == false and w_off_only.settings.aa_iface == "wlan0" and w_off_only.settings.aa_channel == 11, "Wireless-only save keeps iface and channel")
 assert(files.read(w_conf):find("wireless = false", 1, true), "Expected wireless = false after a wireless-only save")
+assert(files.read(apply_args) == "wireless=false aa_iface=wlan0 aa_channel=11\\n", "Wireless off runs the apply script: " .. tostring(files.read(apply_args)))
+-- A single wireless key set keeps the other two
+local w_set = w_svc.request("set", {{ key = "aa_channel", value = 6 }})
+assert(w_set.settings.aa_channel == 6 and files.read(apply_args) == "wireless=false aa_iface=wlan0 aa_channel=6\\n", "Unexpected apply arguments: " .. tostring(files.read(apply_args)))
+-- A refused wireless change reports the script's reason and changes nothing
+local rf = assert(io.open(apply_script, "w"))
+rf:write("#!/bin/sh\\nprintf 'ERROR: Target does not match the saved settings.\\\\n' >&2\\nexit 1\\n")
+rf:close()
+local ok_w, reason_w = pcall(w_svc.request, "save", {{ settings = {{ wireless = true }} }})
+assert(not ok_w and reason_w == "Target does not match the saved settings.", "Unexpected failure: " .. tostring(reason_w))
+assert(files.read(w_conf):find("wireless = false", 1, true), "Refused change keeps libpatch.conf")
 '''
         r = subprocess.run([lua, '-e', lua_code], capture_output=True, text=True)
         assert r.returncode == 0, (r.returncode, r.stdout, r.stderr)
