@@ -823,6 +823,60 @@ body {
     text-overflow: ellipsis;
     white-space: nowrap;
 }
+#cmu-dialog {
+    display: none;
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 800px;
+    height: 480px;
+    background: rgba(0, 0, 0, 0.85);
+    z-index: 50;
+    align-items: center;
+    justify-content: center;
+}
+#cmu-dialog-box {
+    width: 620px;
+    max-width: 90%;
+    background: #1a1c1e;
+    border: 1px solid #444;
+    border-radius: 6px;
+    padding: 24px;
+    box-shadow: 0 12px 36px rgba(0, 0, 0, 0.8);
+}
+#cmu-dialog-title {
+    font-size: 22px;
+    font-weight: 600;
+    margin-bottom: 12px;
+    color: #fff;
+}
+#cmu-dialog-text {
+    font-size: 18px;
+    line-height: 1.4;
+    color: #ddd;
+    white-space: pre-line;
+    margin-bottom: 20px;
+}
+#cmu-dialog-buttons {
+    display: flex;
+    justify-content: flex-end;
+    gap: 12px;
+}
+.cmu-dialog-btn {
+    min-width: 110px;
+    padding: 10px 20px;
+    font-size: 18px;
+    font-weight: 600;
+    border: 1px solid #555;
+    border-radius: 4px;
+    background: #2b2e31;
+    color: #fff;
+    cursor: pointer;
+}
+.cmu-dialog-btn.primary {
+    background: #e52100;
+    border-color: #e52100;
+}
 </style>
 </head>
 <body>
@@ -839,6 +893,13 @@ body {
             <div id="cmu-status-msg"></div>
         </div>
         <div id="cmu-menu-list"></div>
+    </div>
+    <div id="cmu-dialog">
+        <div id="cmu-dialog-box">
+            <div id="cmu-dialog-title"></div>
+            <div id="cmu-dialog-text"></div>
+            <div id="cmu-dialog-buttons"></div>
+        </div>
     </div>
 </div>
 <div id="preview-help">
@@ -894,6 +955,50 @@ cat << 'FOOTER_END' >> "$PREVIEW_HTML"
     var sbnEl = document.getElementById('cmu-sbn');
     var sbnTextEl = document.getElementById('cmu-sbn-text');
     var sbnTimer = null;
+    var dialogEl = document.getElementById('cmu-dialog');
+    var dialogTitleEl = document.getElementById('cmu-dialog-title');
+    var dialogTextEl = document.getElementById('cmu-dialog-text');
+    var dialogButtonsEl = document.getElementById('cmu-dialog-buttons');
+
+    function dialogButtonLabel(btn) {
+        if (btn && btn.label) return btn.label;
+        var id = (btn && btn.labelId) || '';
+        if (id === 'common.Yes') return 'Yes';
+        if (id === 'common.No') return 'No';
+        if (id === 'common.Ok') return 'OK';
+        return (btn && btn.value) ? String(btn.value) : 'OK';
+    }
+
+    function renderNativeDialog(dialog) {
+        if (!dialogEl) return;
+        if (!dialog) {
+            dialogEl.style.display = 'none';
+            dialogButtonsEl.innerHTML = '';
+            return;
+        }
+        dialogTitleEl.textContent = dialog.title || '';
+        dialogTitleEl.style.display = dialog.title ? 'block' : 'none';
+        dialogTextEl.textContent = dialog.text || '';
+        dialogTextEl.style.fontSize = dialog.smallText ? '16px' : '18px';
+        dialogButtonsEl.innerHTML = '';
+        var buttons = (dialog.buttons && dialog.buttons.length) ? dialog.buttons : [
+            { value: 'no', label: 'No' },
+            { value: 'yes', label: 'Yes' }
+        ];
+        var respType = (tweakId === 'mzd-tweaks') ? 'mzd-tweaks-native-dialog-select' : 'aa-native-dialog-select';
+        buttons.forEach(function(btn, idx) {
+            var b = document.createElement('button');
+            b.type = 'button';
+            b.className = 'cmu-dialog-btn' + (idx === buttons.length - 1 ? ' primary' : '');
+            b.textContent = dialogButtonLabel(btn);
+            b.addEventListener('click', function() {
+                dialogEl.style.display = 'none';
+                sendToFrame({ type: respType, token: token, value: btn.value });
+            });
+            dialogButtonsEl.appendChild(b);
+        });
+        dialogEl.style.display = 'flex';
+    }
 
     function showSbn(text) {
         if (!sbnEl || !sbnTextEl) return;
@@ -946,7 +1051,7 @@ cat << 'FOOTER_END' >> "$PREVIEW_HTML"
                     : (idx === focusedIndex
                         ? 'background:#e52100;color:#fff;cursor:pointer;'
                         : (row.disabled ? 'background:transparent;color:#666;cursor:default;' : 'background:transparent;color:#ddd;cursor:pointer;')));
-            item.style.cssText = 'height:56px;padding:0 24px;display:flex;align-items:center;border-bottom:1px solid #1a1a1a;font-size:20px;' + rowStyle;
+            item.style.cssText = 'min-height:56px;padding:6px 24px;display:flex;align-items:center;border-bottom:1px solid #1a1a1a;font-size:20px;' + rowStyle;
 
             if (isHint && row.image1 && row.image1.indexOf('Info') !== -1) {
                 var infoBadge = document.createElement('span');
@@ -955,10 +1060,24 @@ cat << 'FOOTER_END' >> "$PREVIEW_HTML"
                 item.appendChild(infoBadge);
             }
 
+            var textCol = document.createElement('div');
+            textCol.style.cssText = 'flex:1;min-width:0;display:flex;flex-direction:column;justify-content:center;';
+
             var labelSpan = document.createElement('span');
             labelSpan.textContent = row.label;
-            labelSpan.style.cssText = 'flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;';
-            item.appendChild(labelSpan);
+            labelSpan.style.cssText = 'overflow:hidden;text-overflow:ellipsis;white-space:nowrap;';
+            textCol.appendChild(labelSpan);
+
+            if (row.text2) {
+                var text2Span = document.createElement('span');
+                text2Span.textContent = row.text2;
+                text2Span.style.cssText = 'font-size:14px;line-height:1.25;margin-top:2px;color:' +
+                    (idx === focusedIndex ? '#eee' : (row.disabled ? '#666' : '#9aa6b2')) +
+                    ';overflow:hidden;text-overflow:ellipsis;white-space:nowrap;';
+                textCol.appendChild(text2Span);
+            }
+
+            item.appendChild(textCol);
 
             if (row.detail) {
                 var detailSpan = document.createElement('span');
@@ -1017,6 +1136,11 @@ cat << 'FOOTER_END' >> "$PREVIEW_HTML"
                 stepContainer.appendChild(valSpan);
                 stepContainer.appendChild(plusBtn);
                 item.appendChild(stepContainer);
+            } else if (row.image1 && row.image1.indexOf('Checkmark') !== -1) {
+                var checkSpan = document.createElement('span');
+                checkSpan.textContent = '✓';
+                checkSpan.style.cssText = 'margin-left:16px;font-size:20px;font-weight:bold;';
+                item.appendChild(checkSpan);
             } else if (row.caret) {
                 var caret = document.createElement('span');
                 caret.innerHTML = '&rsaquo;';
@@ -1052,10 +1176,27 @@ cat << 'FOOTER_END' >> "$PREVIEW_HTML"
         idx = (idx % total + total) % total;
         focusedIndex = idx;
         for (var i = 0; i < menuList.children.length; i++) {
+            var row = currentMenu.rows[i] || {};
+            var isHint = row.styleMod === 'hint' || row.type === 'hint';
+            var isSection = !isHint && row.disabled && row.background === 'lightGrey';
             var el = menuList.children[i];
             var isFocus = (i === focusedIndex);
-            el.style.background = isFocus ? '#e52100' : 'transparent';
-            el.style.color = isFocus ? '#fff' : '#ddd';
+            if (isHint) {
+                el.style.background = '#1f1f1f';
+                el.style.color = '#bbb';
+            } else if (isSection) {
+                el.style.background = '#2a2a2a';
+                el.style.color = '#fff';
+            } else if (isFocus) {
+                el.style.background = '#e52100';
+                el.style.color = '#fff';
+            } else if (row.disabled) {
+                el.style.background = 'transparent';
+                el.style.color = '#666';
+            } else {
+                el.style.background = 'transparent';
+                el.style.color = '#ddd';
+            }
         }
         sendToFrame({ type: (tweakId === 'mzd-tweaks' ? 'mzd-tweaks-native-focus' : 'aa-native-focus'), token: token, index: focusedIndex });
         var activeEl = menuList.children[focusedIndex];
@@ -1095,9 +1236,25 @@ cat << 'FOOTER_END' >> "$PREVIEW_HTML"
 
     menuBackBtn.addEventListener('click', sendBack);
 
+    var applied = {};
     var rebootRequired = false;
     var saving = false;
     var pendingKeys = [];
+
+    function rememberBaseline(key) {
+        if (!Object.prototype.hasOwnProperty.call(applied, key)) {
+            applied[key] = settings[key];
+        }
+    }
+
+    function isRebootRequired() {
+        for (var key in applied) {
+            if (Object.prototype.hasOwnProperty.call(applied, key) && settings[key] !== applied[key]) {
+                return true;
+            }
+        }
+        return false;
+    }
 
     window.addEventListener('message', function(event) {
         var data = event.data;
@@ -1119,7 +1276,7 @@ cat << 'FOOTER_END' >> "$PREVIEW_HTML"
             if (act === 'get' || act === 'sync') {
                 var limits = (tweakId === 'mzd-tweaks') ?
                     { fuel_ending_delay: { min: 5, max: 30, step: 1 } } :
-                    { resolution_dpi: { min: 100, max: 160, step: 1 } };
+                    { resolution_dpi: { min: 100, max: 240, step: 1 } };
                 sendToFrame({
                     type: respType,
                     token: data.token || token,
@@ -1136,7 +1293,8 @@ cat << 'FOOTER_END' >> "$PREVIEW_HTML"
             } else if (act === 'set' || act === 'save') {
                 var isBatch = (act === 'save');
                 var primaryKey = (data.payload && data.payload.key) ? data.payload.key : (isBatch ? 'wireless' : '');
-                var saveDelay = (primaryKey === 'resolution_dpi' || isBatch) ? 1500 : 0;
+                var isWirelessKey = (primaryKey === 'wireless' || primaryKey === 'aa_iface' || primaryKey === 'aa_channel');
+                var saveDelay = (primaryKey === 'resolution_dpi' || isWirelessKey || isBatch) ? 1500 : 0;
                 if (saveDelay > 0 && primaryKey) {
                     saving = true;
                     pendingKeys = [primaryKey];
@@ -1172,10 +1330,12 @@ cat << 'FOOTER_END' >> "$PREVIEW_HTML"
                         if (isBatch && data.payload && data.payload.settings && typeof data.payload.settings === 'object') {
                             for (var bk in data.payload.settings) {
                                 if (Object.prototype.hasOwnProperty.call(data.payload.settings, bk)) {
+                                    rememberBaseline(bk);
                                     settings[bk] = data.payload.settings[bk];
                                 }
                             }
                         } else if (data.payload && data.payload.key !== undefined) {
+                            rememberBaseline(data.payload.key);
                             settings[data.payload.key] = data.payload.value;
                             if ((data.payload.key === 'audio_order' || data.payload.key === 'main_menu_order') && typeof data.payload.value === 'object' && data.payload.value !== null) {
                                 for (var aok in data.payload.value) {
@@ -1185,7 +1345,7 @@ cat << 'FOOTER_END' >> "$PREVIEW_HTML"
                                 }
                             }
                         }
-                        rebootRequired = true;
+                        rebootRequired = isRebootRequired();
                         sendToFrame({
                             type: respType,
                             token: data.token || token,
@@ -1209,6 +1369,8 @@ cat << 'FOOTER_END' >> "$PREVIEW_HTML"
             }
         } else if (data.type === 'aa-native-render' || data.type === 'mzd-tweaks-native-render') {
             renderNativeMenu(data.menu);
+        } else if (data.type === 'aa-native-dialog' || data.type === 'mzd-tweaks-native-dialog') {
+            renderNativeDialog(data.dialog);
         } else if (data.type === 'aa-native-release' || data.type === 'mzd-tweaks-native-release') {
             nativeMenu.style.display = 'none';
             currentMenu = null;

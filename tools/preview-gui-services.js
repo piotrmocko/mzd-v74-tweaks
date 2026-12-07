@@ -60,14 +60,14 @@
             return {
                 success: true,
                 settings: copy(settings),
-                limits: { resolution_dpi: { min: 100, max: 160, step: 1 } },
+                limits: { resolution_dpi: { min: 100, max: 240, step: 1 } },
                 unavailable: {},
                 rebootRequired: rebootRequired
             };
         }
         function valid(name, value, targetIface) {
             if (!settings.hasOwnProperty(name)) { return false; }
-            if (name === 'resolution_dpi') { return typeof value === 'number' && value >= 100 && value <= 160; }
+            if (name === 'resolution_dpi') { return typeof value === 'number' && value >= 100 && value <= 240; }
             if (name === 'hud_transport') { return value === 'svcnavi' || value === 'vbs'; }
             if (name === 'hud_maneuver_max_distance_m') { return typeof value === 'number' && value >= 0; }
             if (name === 'aa_iface') { return value === 'wlan0' || value === 'wlan1'; }
