@@ -135,8 +135,12 @@ and `value.NAME=VALUE` lines. Installed packages use their saved schema and
 values, even if the USB contains a newer manifest. For uninstalled packages or
 command workers, `settings-info` queries `run.sh settings` when supported to inspect
 live configuration on the target system before falling back to USB
-`user/<id>/settings.conf` or manifest defaults. The menu scan never calls
-this detail-only interface. Existing manifests without settings are unchanged.
+`user/<id>/settings.conf` or manifest defaults. For declared `choice` settings,
+`run.sh settings` may also emit `setting.<name>.options`, `setting.<name>.labels`,
+and `setting.<name>.default` lines to dynamically populate choices at runtime
+(validated by the same schema rules during `settings-info`, `action ... run`, and
+`start-run`). The menu scan never calls this detail-only interface. Existing
+manifests without settings are unchanged.
 
 ## Optional shared shim installation
 

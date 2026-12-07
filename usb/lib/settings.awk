@@ -77,6 +77,24 @@ defaults != "" && FILENAME == defaults {
     user_def[key]=value
     next
 }
+live != "" && FILENAME == live {
+    sub(/\r$/, "")
+    if($0 ~ /[[:cntrl:]]/)fail("Control characters in live settings.")
+    if($0 ~ /^[[:space:]]*$/ || substr($0,1,1)=="#")next
+    at=index($0,"="); key=substr($0,1,at-1); value=substr($0,at+1)
+    if(!at)fail("Invalid live setting line.")
+    if(key ~ /^setting\./) {
+        if(split(key,parts,"[.]")!=3 || parts[3] !~ /^(options|labels|default)$/)fail("Unsupported live setting field: " key)
+        if(length(value)>(parts[3]=="default"?256:4096) || live_present[parts[2],parts[3]]++)fail("Duplicate or oversized live setting field: " key)
+        live_field[parts[2],parts[3]]=value
+        next
+    }
+    if(mode=="info") {
+        if(length($0)>128 || supplied[key]++)fail("Invalid or duplicate value: " key)
+        input[key]=value
+    }
+    next
+}
 {
     sub(/\r$/, "")
     if($0 ~ /[[:cntrl:]]/)fail("Control characters in supplied value.")
@@ -87,6 +105,19 @@ defaults != "" && FILENAME == defaults {
 }
 END {
     if(bad)exit 1
+    for(p in live_present) {
+        split(p,a,SUBSEP)
+        if(field[a[1],"type"]!="choice")fail("Live override requires a declared choice setting: " a[1])
+        field[a[1],a[2]]=live_field[p]
+        present[a[1],a[2]]=1
+    }
+    for(p in live_present) {
+        split(p,a,SUBSEP)
+        if(a[2]=="options" && !((a[1] SUBSEP "labels") in live_present)) {
+            delete field[a[1],"labels"]
+            delete present[a[1],"labels"]
+        }
+    }
     count=schema()
     for(u=1; u<=user_def_count; u++) {
         key=user_def_order[u]

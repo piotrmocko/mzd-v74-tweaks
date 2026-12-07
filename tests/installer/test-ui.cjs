@@ -411,6 +411,12 @@ function boot(
             "value.log_rotation_size=512\n"
         );
       }
+      if (a[1] === "scripts-runner") {
+        return ok(
+          savedSettings.scriptsRunnerInfo ||
+            "settings_saved=false\nsettings=script\nsetting.script.type=choice\nsetting.script.label=Script\nsetting.script.default=s1\nsetting.script.options=s1 s2 s3\nsetting.script.labels=01-check.sh|backup.sh|wifi.sh\nsetting.script.help=Place .sh files in the scripts/ folder on your USB drive.\nvalue.script=s1\n"
+        );
+      }
       if (a[1] !== "settings-example")
         return ok("settings_saved=true\nsettings=\n");
       const text =
@@ -475,6 +481,9 @@ function boot(
           (includeCommand ? "hello\n" : "") +
           (includeExports
             ? "backup-jci\nlogs-collector\nrestore-originals\n"
+            : "") +
+          (Object.prototype.hasOwnProperty.call(usb.manifests, "scripts-runner")
+            ? "scripts-runner\n"
             : "")
       );
     if (a[0] === "manifest") {
@@ -2229,6 +2238,46 @@ test("CHOICE_PICKER_UI", async (t) => {
         "log_limit_mb=25",
         "compress=false",
         "profile=medium"
+      ]);
+    }
+  );
+
+  await t.test(
+    "scripts-runner displays dynamic .sh script choices and passes the selected token to start-run",
+    () => {
+      x = boot(null, false, false, false, false);
+      x.usb.manifests["scripts-runner"] = fs.readFileSync(
+        path.join(ROOT, "tweaks/scripts-runner/manifest.conf"),
+        "utf8"
+      );
+      x.states["scripts-runner"] = "uninstalled";
+      x.click("refresh");
+      x.pump();
+      x.nodes.tabs.children
+        .find((n) => n.textContent.indexOf("Tools") === 0)
+        .onclick();
+      x.click("tweak-scripts-runner");
+      x.pump();
+      assert.equal(
+        x.nodes["dialog-settings"]
+          .getElementsByTagName("button")
+          .find((n) => n.id === "setting-script-choice").textContent,
+        "01-check.sh"
+      );
+      x.click("setting-script-choice");
+      x.click("choice-option-1");
+      assert.equal(
+        x.nodes["dialog-settings"]
+          .getElementsByTagName("button")
+          .find((n) => n.id === "setting-script-choice").textContent,
+        "backup.sh"
+      );
+      x.click("action");
+      x.pump();
+      assert.deepEqual(Array.from(x.calls.find((a) => a[0] === "start-run")), [
+        "start-run",
+        "scripts-runner",
+        "script=s2"
       ]);
     }
   );

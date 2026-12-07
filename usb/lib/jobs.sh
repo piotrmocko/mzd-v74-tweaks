@@ -16,13 +16,23 @@ mzd_job_start() {
     [ -n "${INSTALLER_STATE:-}" ] && [ -d "$INSTALLER_STATE" ] || fail 'Installer session is missing.'
     . "$HERE/lib/settings.sh" || exit 1
     settings_temp=$(mktemp /tmp/mzd-job-settings.XXXXXX) || exit 1
-    trap 'rm -f "$settings_temp"' 0
+    live_temp=$(mktemp /tmp/mzd-job-live.XXXXXX) || { rm -f "$settings_temp"; exit 1; }
+    trap 'rm -f "$settings_temp" "$live_temp"' 0
     id=$1; shift
-    mzd_settings_normalize "$TWEAK/manifest.conf" "$@" > "$settings_temp" || exit 1
+    has_live=false
+    if /bin/sh "$TWEAK/run.sh" settings > "$live_temp" 2>/dev/null; then
+        has_live=true
+        MZD_SETTINGS_LIVE=$live_temp mzd_settings_normalize "$TWEAK/manifest.conf" "$@" > "$settings_temp" || exit 1
+    else
+        mzd_settings_normalize "$TWEAK/manifest.conf" "$@" > "$settings_temp" || exit 1
+    fi
     mkdir "$INSTALLER_STATE/active-job" || fail 'Another command job is running.'
     JOB=$(mktemp -d "$INSTALLER_STATE/job.XXXXXX") || { rmdir "$INSTALLER_STATE/active-job"; exit 1; }
     cp "$settings_temp" "$JOB/settings.conf" && cmp -s "$settings_temp" "$JOB/settings.conf" || { rmdir "$INSTALLER_STATE/active-job"; exit 1; }
-    rm -f "$settings_temp"; trap - 0
+    if [ "$has_live" = true ]; then
+        cp "$live_temp" "$JOB/live-settings.conf" && cmp -s "$live_temp" "$JOB/live-settings.conf" || { rmdir "$INSTALLER_STATE/active-job"; exit 1; }
+    fi
+    rm -f "$settings_temp" "$live_temp"; trap - 0
     token=${JOB##*/}
     printf '%s\n' "$token" > "$INSTALLER_STATE/active-job/token"
     printf '0\n0\nStarting command\n' > "$JOB/progress"
@@ -34,6 +44,9 @@ mzd_job_start() {
 mzd_job_execute() {
     mzd_job_path "$1"; valid_id "$2" || exit 1
     . "$HERE/lib/settings.sh" || exit 1
+    if [ -f "$JOB/live-settings.conf" ]; then
+        MZD_SETTINGS_LIVE="$JOB/live-settings.conf"; export MZD_SETTINGS_LIVE
+    fi
     mzd_settings_check "$HERE/tweaks/$2/manifest.conf" "$JOB/settings.conf" || exit 1
     MZD_SETTINGS_FILE="$JOB/settings.conf"; export MZD_SETTINGS_FILE
     MZD_PROGRESS_FILE="$JOB/progress"; export MZD_PROGRESS_FILE

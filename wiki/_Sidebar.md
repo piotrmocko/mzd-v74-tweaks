@@ -29,6 +29,7 @@
   - 💾 [Backup JCI](Tweak-Backup-JCI)
   - 📋 [Log Collector](Tweak-Logs-Collector)
   - ♻️ [Restore Originals](Tweak-Restore-Originals)
+  - 📜 [Scripts Runner](Tweak-Scripts-Runner)
   - 🔐 [SSH Access](Tweak-SSH)
   - 💻 [Terminal](Tweak-Terminal)
 - 🎮 **Traffic Jam**
