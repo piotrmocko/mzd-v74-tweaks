@@ -1,6 +1,6 @@
 # 🧩 All Tweaks
 
-All 25 tweaks below are grouped into the exact same four tabs shown in the **MZD Tweaks** installer. Click any tweak to read its full guide, screenshots, settings, and compatibility notes without leaving the Wiki.
+All 26 tweaks below are grouped into the exact same four tabs shown in the **MZD Tweaks** installer. Click any tweak to read its full guide, screenshots, settings, and compatibility notes without leaving the Wiki.
 
 ## 🎨 Interface
 
@@ -42,6 +42,7 @@ Backup, recovery, diagnostics, and advanced access tools.
 | 💾 [Backup JCI](Tweak-Backup-JCI) | Creates and verifies a full `jci.zip` backup of `/jci` on your USB drive (20–30 min). |
 | 📋 [Log Collector](Tweak-Logs-Collector) | Copies running logs to USB or increases log rotation size for troubleshooting. |
 | ♻️ [Restore Originals](Tweak-Restore-Originals) | Restores `.org` backups and resets registered tweaks back to stock. |
+| 📜 [Scripts Runner](Tweak-Scripts-Runner) | Runs custom `.sh` scripts from `scripts/` on your USB drive and reports the exit code and last output line. |
 | 🔐 [SSH Access](Tweak-SSH) | Enables SSH on port 22 with optional Wi-Fi activation at unit start (for advanced users). |
 | 💻 [Terminal](Tweak-Terminal) | Opens a root command line on the car screen using a USB keyboard (for advanced users). |
 

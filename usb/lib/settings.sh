@@ -26,9 +26,25 @@ mzd_settings_process() (
             defaults_file=$user_file
         fi
     fi
+    live_file=''
+    if [ -n "${MZD_SETTINGS_LIVE:-}" ]; then
+        [ -f "$MZD_SETTINGS_LIVE" ] && [ ! -L "$MZD_SETTINGS_LIVE" ] && [ -r "$MZD_SETTINGS_LIVE" ] || {
+            mzd_settings_error 'Live configuration is missing or unreadable.'; exit 1
+        }
+        [ -n "${MZD_CONFIG_SIZE_LIMIT:-}" ] || . "${manifest%/*}/../../lib/defines.sh" 2>/dev/null || :
+        live_size=$(( $(wc -c < "$MZD_SETTINGS_LIVE") ))
+        [ "$live_size" -le "${MZD_CONFIG_SIZE_LIMIT:-65536}" ] || {
+            mzd_settings_error "Live configuration exceeds size limit of $(( ${MZD_CONFIG_SIZE_LIMIT:-65536} / 1024 )) KB."; exit 1
+        }
+        live_file=$MZD_SETTINGS_LIVE
+    fi
     # Keep diagnostics on stderr without assuming /dev/stderr exists on the CMU.
-    if [ -n "$defaults_file" ]; then
+    if [ -n "$defaults_file" ] && [ -n "$live_file" ]; then
+        output=$(awk -v mode="$mode" -v strict="$strict" -v defaults="$defaults_file" -v live="$live_file" -f "$schema" "$manifest" "$defaults_file" "$live_file" "$@")
+    elif [ -n "$defaults_file" ]; then
         output=$(awk -v mode="$mode" -v strict="$strict" -v defaults="$defaults_file" -f "$schema" "$manifest" "$defaults_file" "$@")
+    elif [ -n "$live_file" ]; then
+        output=$(awk -v mode="$mode" -v strict="$strict" -v live="$live_file" -f "$schema" "$manifest" "$live_file" "$@")
     else
         output=$(awk -v mode="$mode" -v strict="$strict" -f "$schema" "$manifest" "$@")
     fi || {

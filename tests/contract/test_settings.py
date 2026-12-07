@@ -124,6 +124,31 @@ with tempfile.TemporaryDirectory(prefix='cmu-settings-') as temporary:
     write(worker, worker_orig.replace("run|status) action=$1; shift ;;", "settings) exit 1 ;;\n    run|status) action=$1; shift ;;"))
     info = call(['settings-info', 'settings-example']).stdout
     assert 'value.log_limit_mb=20' in info and 'value.compress=true' in info and 'value.profile=stock' in info
+    # Dynamic choice schema overrides via run.sh settings (options, labels, default)
+    write(
+        worker,
+        worker_orig.replace(
+            "run|status) action=$1; shift ;;",
+            "settings) printf 'setting.profile.options=dyn1 dyn2\\nsetting.profile.labels=First Script|Second Script\\nsetting.profile.default=dyn2\\nprofile=dyn2\\n'; exit 0 ;;\n    run|status) action=$1; shift ;;",
+        ),
+    )
+    info = call(['settings-info', 'settings-example']).stdout
+    assert 'setting.profile.options=dyn1 dyn2\n' in info
+    assert 'setting.profile.labels=First Script|Second Script\n' in info
+    assert 'setting.profile.default=dyn2\n' in info
+    assert 'value.profile=dyn2\n' in info
+    out = call(['action', 'settings-example', 'run', 'profile=dyn1']).stdout
+    assert 'dyn1' in out
+    # Live schema overrides on non-choice or undeclared settings are rejected
+    write(
+        worker,
+        worker_orig.replace(
+            "run|status) action=$1; shift ;;",
+            "settings) printf 'setting.compress.options=a b\\n'; exit 0 ;;\n    run|status) action=$1; shift ;;",
+        ),
+    )
+    r = call(['settings-info', 'settings-example'], 1)
+    assert 'Live override requires a declared choice setting' in r.stderr
     write(worker, worker_orig)
     # Real logs-collector live settings inspection with installer.sh
     shutil.copytree(ROOT / 'usb/tweaks/logs-collector', usb / 'tweaks/logs-collector')

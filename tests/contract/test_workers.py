@@ -73,7 +73,7 @@ for id_, runner in CASES.items():
         subprocess.run([sys.executable, str(Path(__file__).with_name(module))], check=True)
         subprocess.run([sys.executable, str(Path(__file__).resolve().parents[1] / 'tweaks' / id_ / module)], check=True)
         continue
-    if runner in ['export-command', 'restore-command', 'terminal-command']: continue
+    if runner in ['export-command', 'restore-command', 'scripts-runner-command', 'terminal-command']: continue
     assert runner == 'shared-patch', 'Add a dedicated runner for this implementation.'
     with tempfile.TemporaryDirectory(prefix='cmu-contract-') as directory:
         base = Path(directory); usb = base / 'usb'; usb.mkdir()

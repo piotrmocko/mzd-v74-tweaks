@@ -50,6 +50,7 @@ Target firmware: MZD Connect 1, version 74.00.324 only.
 -----------------------------------------------
 - JCI backups (from Backup JCI):  exports/backup-jci/
 - Running logs (from Log Collector): exports/logs-collector/
+- Custom scripts (for Scripts Runner): scripts/*.sh
 - Action reports (for troubleshooting): reports/<tweak-id>/
 - Installer logs: installer-logs/
 

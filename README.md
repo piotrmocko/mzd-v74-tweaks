@@ -5,7 +5,7 @@
 **Make your Mazda Connect screen truly yours.**
 **MZD Tweaks** is a free, ready-to-run USB installer that lets Mazda drivers customize colors and menus, unlock touchscreen while driving, bring Android Auto & Apple CarPlay navigation to the Head-Up Display (HUD), and much more — right from the car screen, with no coding or command line needed.
 
-> 📖 **[Read the Full User Guide in the Wiki](wiki/Home.md)** · 🧩 **[Browse All 25 Tweaks](wiki/Tweaks.md)** · 💬 **[Ask a Question in Discussions](https://github.com/piotrmocko/mzd-v74-tweaks/discussions)**
+> 📖 **[Read the Full User Guide in the Wiki](wiki/Home.md)** · 🧩 **[Browse All 26 Tweaks](wiki/Tweaks.md)** · 💬 **[Ask a Question in Discussions](https://github.com/piotrmocko/mzd-v74-tweaks/discussions)**
 
 ![MZD Tweaks UI Installer and In-Car Settings Showcase](wiki/images/installer/mzd-tweaks-showcase.png)
 
@@ -26,9 +26,9 @@ Works on **all Mazda vehicles equipped with MZD Connect Generation 1** (the info
 - 🎨 **Interface & Look:** Change the red accent color to 9 custom themes (Blue, Green, Purple, Orange, Pink, Gold, Cyan, Silver), switch to a flat dock home screen, replace the red-coins boot transition with a neutral fading Mazda logo that matches any theme, resize or reorder icons, add the date to the status bar, set custom wallpapers & slideshows, show numeric values on Fuel Consumption graphs, and fix widescreen stretching on 10.25"/12.3" displays.
 - 📱 **Android Auto & Apple CarPlay:** Unlock touchscreen while driving, show turn-by-turn arrows, lanes, street names, and SD-card speed limits on the HUD, enable Wireless Android Auto or Wireless CarPlay (on compatible CMU150), and fix cut-off navigation voice prompts.
 - 🎮 **Driving Convenience & Fun:** Skip startup and camera safety warnings, view **DriveDash** instrument gauges, or play **Tetris**, **Snake**, and **Minesweeper** while parked.
-- 💾 **Safe Backup & Recovery:** Create a full `/jci` backup on USB before making changes and restore stock files anytime.
+- 💾 **Safe Backup, Recovery & Tools:** Create a full `/jci` backup on USB before making changes, restore stock files anytime, collect logs, or run custom `.sh` scripts from USB with **Scripts Runner**.
 
-🧩 **[See all 25 tweaks with screenshots in the Wiki](wiki/Tweaks.md)**
+🧩 **[See all 26 tweaks with screenshots in the Wiki](wiki/Tweaks.md)**
 
 ---
 

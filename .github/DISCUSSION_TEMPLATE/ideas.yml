@@ -33,6 +33,7 @@ body:
         - MZD Tweaks (mzd-tweaks)
         - Remove Safety Warnings (remove-safety-warnings)
         - Restore Originals (restore-originals)
+        - Scripts Runner (scripts-runner)
         - Snake (snake)
         - SSH Access (ssh)
         - Terminal (terminal)
