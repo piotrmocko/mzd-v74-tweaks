@@ -286,7 +286,7 @@ def test_terminal_sh_patches_stock_script(cmu):
         patched[name] = (folder / "patched-run-terminal.sh").read_text()
 
         # always: the font size, and the bridge as the Terminal's shell
-        font_line = "{ echo '[terminal]'; echo 'font-size=20'; } > /tmp/root/weston.ini"
+        font_line = "{ echo '[terminal]'; echo 'font-size=18'; } > /tmp/root/weston.ini"
         shell_line = "export SHELL='" + shell_path(own_tmp) + "/mzd-kbd-bridge'"
         assert font_line in patched[name], patched[name]
         assert shell_line in patched[name], patched[name]
@@ -344,10 +344,10 @@ def test_terminal_sh_recovers_from_a_failed_hook(cmu):
         )
         return process, folder, up, own_tmp
 
-    # name: (failing ivi-shell calls, the stock script makes the first one; expected exit code; text expected in the log)
+    # name: (failing ivi-shell calls, the stock script makes 1 and configure_surface makes 2; expected exit code; text expected in the log)
     cases = {
         "all-works": ("0", 0, "the hook did not run in 2 s"),
-        "focus-works-on-retry": ("3", 0, "focus rc=0 (try 2)"),
+        "focus-works-on-retry": ("5", 0, "focus rc=0 (try 2)"),
         "focus-never-works": ("all", 4, "was not returned"),
     }
     runs = {name: start(name, fails, "0") + (code, expected) for name, (fails, code, expected) in cases.items()}

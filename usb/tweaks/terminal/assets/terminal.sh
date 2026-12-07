@@ -43,7 +43,9 @@ SCRIPT_DIR=$(dirname "$SELF")
 : "${MZD_DBUS_SEND:=/usr/bin/dbus-send}"
 : "${MZD_HMI_BUS:=unix:path=/tmp/dbus_hmi_socket}"
 
-TERMINAL_FONT_SIZE=20
+TERMINAL_FONT_SIZE=18
+TERMINAL_SRC_SIZE=1200,480
+TERMINAL_DST_SIZE=800,480
 TERMINAL_ALPHA=          # window transparency, 0-255, for debugging. Empty = the stock value
 TERMINAL_TIMEOUT=0       # seconds; 0 = no time limit
 TERMINAL_OPEN_WAIT=15    # seconds to wait for the Terminal to appear
@@ -300,6 +302,13 @@ wait_until_open() {
   log "open"
 }
 
+# Adjust source and destination dimensions of the Terminal surface (e.g. aspect-ratio scaling on wider displays).
+configure_surface() {
+  [ -n "$TERMINAL_SRC_SIZE" ] && XDG_RUNTIME_DIR=/tmp "$MZD_IVI" -s "Wayland Terminal:${TERMINAL_SRC_SIZE}" > /dev/null 2>&1
+  [ -n "$TERMINAL_DST_SIZE" ] && XDG_RUNTIME_DIR=/tmp "$MZD_IVI" -d "Wayland Terminal:${TERMINAL_DST_SIZE}" > /dev/null 2>&1
+  return 0
+}
+
 # Waits until the Terminal is closed and the hook has run. Normally the hook writes FLAG. After the time limit the Terminal is
 # closed here. If the Terminal has been gone for HOOK_GRACE s and there is still no FLAG (the helper failed), the hook is run
 # here. An open Terminal is not limited in time. Exit 4: the hook could not return the screen or the focus, or did not finish.
@@ -358,6 +367,7 @@ write_hook
 patch_stock_script
 run_stock_script
 wait_until_open
+configure_surface
 
 [ "$WAIT" -eq 1 ] || exit 0
 
