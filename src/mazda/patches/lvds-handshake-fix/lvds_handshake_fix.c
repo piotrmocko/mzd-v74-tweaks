@@ -1,5 +1,5 @@
 /*
- * lvds_boot_fix.c -- LD_PRELOAD shim for the system_mazda_my14 service (74.00.324).
+ * lvds_handshake_fix.c -- LD_PRELOAD shim for the system_mazda_my14 service (74.00.324).
  *
  * Purpose: prevent 1-2 minute boot animation freezes (TranLogoEnd stuck on screen),
  * 15 s ACC-OFF Delay/Ending Screen timeouts, 10.5 s Delay -> Standby timeouts,
@@ -49,7 +49,7 @@
  * logged once per symbol, retried on later calls, and return -1 cleanly.
  * dispatch_mode_resp runs on the single D-Bus mainloop thread in system_mazda_my14.
  *
- * Log: /tmp/lvds-boot-fix.log (tmpfs, capped at 32 KB).
+ * Log: /tmp/lvds-handshake-fix.log (tmpfs, capped at 32 KB).
  */
 #define _GNU_SOURCE
 #include <dlfcn.h>
@@ -80,7 +80,7 @@ struct mode_resp_hook {
 
 static const char *const kClientSo = "/jci/lib/libjcilvds_client.so";
 static const char *const kSystemSo = "/jci/system/svcjciblmsystem.so";
-static const char *const kLog = "/tmp/lvds-boot-fix.log";
+static const char *const kLog = "/tmp/lvds-handshake-fix.log";
 
 static int g_in_system;
 

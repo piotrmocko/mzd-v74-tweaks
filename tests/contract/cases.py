@@ -27,5 +27,4 @@ CASES = {
     'terminal': 'terminal-command',
     'ssh': 'shared-patch',
     'widescreen': 'widescreen',
-    'lvds-boot-fix': 'component-bundle',
 }

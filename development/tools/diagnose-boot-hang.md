@@ -25,7 +25,7 @@ When installed, `diagnose-boot-hang.sh`:
 - Comparing good boots against intermittent stuck boots side by side to identify which service or D-Bus state transition stalled (`INIT` vs `NORMAL`).
 - Debugging aftermarket LVDS display UART handshakes (`Invalid NormalMode response`, `Send NormalMode Failed`, UART checksum errors, display type / HDCP configuration).
 - Investigating Service Manager startup ordering, Opera GUI launch delays, or late `wlan0`/SSH startup.
-- Confirming before/after behavior when testing or validating boot-hang fixes (such as `usb/tweaks/lvds-boot-fix/`).
+- Confirming before/after behavior when testing or validating boot-hang fixes (such as `usb/tweaks/widescreen/` with `lvds_handshake_fix`).
 
 ---
 

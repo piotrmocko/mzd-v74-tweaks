@@ -10,3 +10,7 @@ create	/jci/fonts/SairaExtraCondensed-Regular.ttf
 create	/jci/fonts/SairaExtraCondensed-Medium.ttf
 create	/jci/fonts/CHN/SairaExtraCondensed-Regular.ttf
 create	/jci/fonts/CHN/SairaExtraCondensed-Medium.ttf
+patch	/jci/sm/sm.conf
+patch	/jci/sm/sm_WCP.conf
+shim	/tmp/mnt/data_persist/mzd-tweaks/shims/widescreen/lvds-handshake-fix.so
+create	/tmp/mnt/data_persist/mzd-tweaks/shims/widescreen
