@@ -958,7 +958,7 @@ assert.equal(writes, 14);
     assert.equal(dialogConfig.title, 'How to connect AA Wireless?');
     assert.equal(
         dialogConfig.text1,
-        'Unpair Bluetooth on both phone and MZD, and pair again.\nTurn MZD Wi-Fi off to use built-in 2.4 GHz AAW and unplug any AAW dongle.\nTo use external 5 GHz Wi-Fi, install RTL8811AU driver and plug TP-Link Archer T2U into USB.'
+        'Unpair all phones in MZD Bluetooth and unpair Mazda in all phones, and pair again only one phone.\nTurn MZD Wi-Fi off to use built-in 2.4 GHz AAW and unplug any AAW dongle.\nTo use external 5 GHz Wi-Fi, install RTL8811AU driver and plug TP-Link Archer T2U into USB.'
     );
     assert.equal(dialogConfig.buttonCount, 1);
     assert.equal(dialogConfig.buttonConfig.button1.labelId, 'common.Ok');
@@ -987,7 +987,7 @@ assert.equal(writes, 14);
     assert.equal(sb, 'Wi-Fi adapter');
     assert.equal(control.dataList.items[0].text1, 'MZD built-in 2.4 GHz');
     assert.equal(control.dataList.items[0].itemStyle, 'style04');
-    assert.equal(control.dataList.items[0].text2, 'Requires turning MZD Wi-Fi off');
+    assert.equal(control.dataList.items[0].text2, 'Turn MZD Wi-Fi off, pair only one phone');
     assert.equal(control.dataList.items[0].image1, '');
     assert.equal(control.dataList.items[1].text1, 'External USB 5 GHz');
     assert.equal(control.dataList.items[1].itemStyle, 'style04');

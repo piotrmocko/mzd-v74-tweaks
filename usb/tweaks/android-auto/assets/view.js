@@ -47,7 +47,7 @@
         }
     ];
     var IFACE_OPTIONS = [
-        { value: 'wlan0', labelKey: 'aa_iface_wlan0', label: 'MZD built-in 2.4 GHz', text2Key: 'aa_iface_wlan0_hint', text2: 'Requires turning MZD Wi-Fi off', shortKey: 'aa_iface_wlan0_short', shortLabel: 'Built-in' },
+        { value: 'wlan0', labelKey: 'aa_iface_wlan0', label: 'MZD built-in 2.4 GHz', text2Key: 'aa_iface_wlan0_hint', text2: 'Turn MZD Wi-Fi off, pair only one phone', shortKey: 'aa_iface_wlan0_short', shortLabel: 'Built-in' },
         { value: 'wlan1', labelKey: 'aa_iface_wlan1', label: 'External USB 5 GHz', text2Key: 'aa_iface_wlan1_hint', text2: 'TP-Link Archer T2U requires RTL8811AU driver', shortKey: 'aa_iface_wlan1_short', shortLabel: 'USB' }
     ];
     var wirelessDraft = null;
@@ -208,7 +208,7 @@
                                         title: tr('aa_wireless_info_title', 'How to connect AA Wireless?'),
                                         text: tr(
                                             'aa_wireless_info_body',
-                                            'Unpair Bluetooth on both phone and MZD, and pair again.\nTurn MZD Wi-Fi off to use built-in 2.4 GHz AAW and unplug any AAW dongle.\nTo use external 5 GHz Wi-Fi, install RTL8811AU driver and plug TP-Link Archer T2U into USB.'
+                                            'Unpair all phones in MZD Bluetooth and unpair Mazda in all phones, and pair again only one phone.\nTurn MZD Wi-Fi off to use built-in 2.4 GHz AAW and unplug any AAW dongle.\nTo use external 5 GHz Wi-Fi, install RTL8811AU driver and plug TP-Link Archer T2U into USB.'
                                         ),
                                         smallText: true,
                                         buttons: [{ value: 'ok', labelId: 'common.Ok', label: tr('ok', 'OK') }]
