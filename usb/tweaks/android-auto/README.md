@@ -34,8 +34,10 @@ Changes are saved to `/tmp/mnt/data_persist/mzd-tweaks/shims/android-auto/libpat
 
 ### Wireless connection
 - **Android Auto Wireless**: Enables wireless AA and opens adapter/channel options. The phone receives the Wi-Fi name (`aa_ssid`, default `MazdaAA`) and auto-generated password (`aa_psk`) over Bluetooth.
-  - **Built-in 2.4 GHz (`wlan0`, channels 1–13)**: No adapter needed, but disables the SSH gateway if installed. Turn off the car's own Wi-Fi/hotspot and re-pair your phone after rebooting.
-  - **External USB 5 GHz (`wlan1`, channels 36–48 / 149–165)**: Requires **TP-Link Archer T2U Wi-Fi 5GHz RTL8811AU Driver** and a supported adapter.
+  - **Built-in 2.4 GHz (`wlan0`, channels 1–13)**: Requires turning MZD Wi-Fi off. Enabling Wi-Fi CarPlay or Wi-Fi Connected Services in MZD **Devices** settings prevents built-in 2.4 GHz AAW from working. To keep SSH access, reinstall the SSH tweak with MZD Wi-Fi turned off.
+  - **External USB 5 GHz (`wlan1`, channels 36–48 / 149–165)**: Requires **TP-Link Archer T2U Wi-Fi 5GHz RTL8811AU Driver** and a supported USB Wi-Fi network adapter (not an AAW dongle).
+  - **Connecting / troubleshooting**: Unpair MZD in your phone's Bluetooth settings and unpair your phone in MZD Bluetooth device settings, reboot MZD (**NAV + MUTE**), then pair again (reboot once more if AAW still does not connect). Do not use built-in AAW together with an external AAW USB dongle or wireless aftermarket hub: either disable AAW in MZD when using a dongle/hub, or unplug the dongle / disable hub wireless when using MZD AAW (built-in or with a USB 5 GHz Wi-Fi adapter).
+  - **CMU CPU stability**: On lower-powered CMU units **792 MHz** CPU, the AAW connection may drop out and be less stable. Dropouts can also occur on higher-powered 996 MHz CPU units, but less likely.
 
 ### Navigation (HUD)
 - **Show navigation on HUD**: Forwards turn arrows and distances to the HUD.
