@@ -101,27 +101,31 @@ return function(context)
             local message = line:match('^ERROR: (.+)$')
             if message then reason = message elseif reason == '' then reason = line end
         end
-        if reason == '' then reason = 'Resolution DPI could not be applied.' end
+        if reason == '' then reason = 'The setting could not be applied.' end
         return reason:sub(1, 400)
     end
 
     -- Runs the saved apply script; it owns locks, rollback and the saved inventory.
-    -- Returns true when the value changed and a CMU restart is needed.
-    local function apply_dpi(value)
-        local current, limits = package_dpi()
-        assert(type(value) == 'number' and value % 1 == 0 and value >= limits.min and value <= limits.max
-            and (value - limits.min) % limits.step == 0, 'Invalid Resolution DPI value.')
-        if value == current then return false end
+    -- Callers pass only validated values: no caller text reaches the shell.
+    local function run_apply(arguments)
         local log = '/tmp/mzd-aa-settings.' .. fs.random() .. '.log'
-        -- Fixed script path and a validated integer: no caller text reaches the shell.
-        local status = os.execute(string.format("/bin/sh '%s/tweaks/android-auto/apply-settings.sh' resolution_dpi=%d >'%s' 2>&1",
-            PACKAGE, value, log))
+        local status = os.execute(string.format("/bin/sh '%s/tweaks/android-auto/apply-settings.sh' %s >'%s' 2>&1",
+            PACKAGE, arguments, log))
         local output = ''
         local handle = io.open(log, 'rb')
         if handle then output = handle:read(8192) or ''; handle:close() end
         os.remove(log)
         -- Lua 5.1 returns the wait status; later versions return true on success.
         if status ~= 0 and status ~= true then error(failure_reason(output), 0) end
+    end
+
+    -- Returns true when the value changed and a CMU restart is needed.
+    local function apply_dpi(value)
+        local current, limits = package_dpi()
+        assert(type(value) == 'number' and value % 1 == 0 and value >= limits.min and value <= limits.max
+            and (value - limits.min) % limits.step == 0, 'Invalid Resolution DPI value.')
+        if value == current then return false end
+        run_apply(string.format('resolution_dpi=%d', value))
         return true
     end
 
@@ -300,17 +304,32 @@ return function(context)
         return DEFAULTS[k] ~= nil and type(v) == 'boolean'
     end
 
-    -- Saves wireless, aa_iface and aa_channel to libpatch.conf (atomically, via a
-    -- temp file). The shims read them when the CMU boots; no package file changes.
+    -- Saves wireless, aa_iface and aa_channel through the saved apply script: it
+    -- writes them to libpatch.conf and adds or removes the Bluetooth wireless
+    -- Android Auto record to match, both or neither. With wireless off the CMU
+    -- no longer offers wireless Android Auto, so an external dongle can connect.
+    -- The shims and Bluetooth read them when the CMU boots.
     local function apply_wireless(wireless, iface, channel)
         assert(type(wireless) == 'boolean', 'Invalid wireless value')
         assert(iface == 'wlan0' or iface == 'wlan1', 'Invalid aa_iface value')
         assert(is_valid_channel(iface, channel), 'Invalid aa_channel for ' .. tostring(iface))
-        write_settings({
-            wireless = wireless,
-            aa_iface = iface,
-            aa_channel = channel
-        })
+        run_apply(string.format('wireless=%s aa_iface=%s aa_channel=%d',
+            wireless and 'true' or 'false', iface, channel))
+    end
+
+    -- Effective wireless keys: a given value, else the saved one.
+    -- Not `a and b or c`: that turns wireless = false back into the saved true.
+    local function save_wireless(settings)
+        local cur = read_settings()
+        local function pick(value, saved)
+            if value == nil then return saved end
+            return value
+        end
+        local eff_wireless = pick(settings.wireless, cur.wireless)
+        local eff_iface = pick(settings.aa_iface, cur.aa_iface)
+        local eff_channel = pick(settings.aa_channel, cur.aa_channel)
+        remember({ wireless = eff_wireless, aa_iface = eff_iface, aa_channel = eff_channel })
+        apply_wireless(eff_wireless, eff_iface, eff_channel)
     end
 
     return {
@@ -341,8 +360,12 @@ return function(context)
                     local cur = read_settings()
                     assert(is_valid_channel(value, cur.aa_channel), 'Current aa_channel is invalid for ' .. value)
                 end
-                remember({ [key] = value })
-                write_settings({ [key] = value })
+                if key == 'wireless' or key == 'aa_iface' or key == 'aa_channel' then
+                    save_wireless({ [key] = value })
+                else
+                    remember({ [key] = value })
+                    write_settings({ [key] = value })
+                end
                 local settings = read_settings()
                 for k, v in pairs(settings) do
                     current_values[k] = v
@@ -369,17 +392,7 @@ return function(context)
                     current_values[DPI] = settings[DPI]
                 end
                 if settings.wireless ~= nil or settings.aa_iface ~= nil or settings.aa_channel ~= nil then
-                    local cur = read_settings()
-                    -- Not `a and b or c`: that turns wireless = false back into the saved true.
-                    local function pick(value, saved)
-                        if value == nil then return saved end
-                        return value
-                    end
-                    local eff_wireless = pick(settings.wireless, cur.wireless)
-                    local eff_iface = pick(settings.aa_iface, cur.aa_iface)
-                    local eff_channel = pick(settings.aa_channel, cur.aa_channel)
-                    remember({ wireless = eff_wireless, aa_iface = eff_iface, aa_channel = eff_channel })
-                    apply_wireless(eff_wireless, eff_iface, eff_channel)
+                    save_wireless(settings)
                 end
                 local valid_updates = {}
                 for k, v in pairs(settings) do

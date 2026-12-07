@@ -119,7 +119,7 @@ You can also place a replacement `user/android-auto/libpatch.conf` on your USB d
   - `start-aa-ap.sh` (starts the wireless access point; with `aa_iface = wlan0`, `libpatch-aap_service.so` runs it at boot; with `wlan1`, the TP-Link driver tweak's `start_aa_ap` boot service runs it)
 - **Service configurations**: `/jci/sm/sm.conf` and `/jci/sm/sm_WCP.conf`
 - **System attributes**: `/etc/aap_system_attributes.xml` and `/etc/aap_system_attributes_UCP.xml`
-- **Bluetooth configuration**: `/jci/bds/BdsConfiguration.xml` (adds the Android Auto Wireless RFCOMM record so the phone offers wireless Android Auto)
+- **Bluetooth configuration**: `/jci/bds/BdsConfiguration.xml` (adds the Android Auto Wireless RFCOMM record so the phone offers wireless Android Auto, only while `wireless = true`; with wireless off only a comment is added, so an external wireless dongle is not outraced by the CMU Bluetooth. Turning wireless on or off in the car writes `libpatch.conf` and this record together through `apply-settings.sh`.)
 - **Action reports**: Saved on the USB drive under `reports/android-auto/<action>-<timestamp>-<unique>/`.
 
 ## 🙏 Credits and License
