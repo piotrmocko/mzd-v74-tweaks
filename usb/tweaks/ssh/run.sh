@@ -317,6 +317,11 @@ ssh_complete() {
         else
             printf 'SSH: port 22, user cmu, public-key login; password login disabled.\n' >&3
         fi
+        if grep -q '^wifi_on_start=true$' "$SERVICE/settings.conf"; then
+            printf 'Wi-Fi: turned on automatically at unit start.\n' >&3
+        else
+            printf 'Wi-Fi: not forced on at unit start.\n' >&3
+        fi
 
     elif [ -d "$SERVICE" ]
     then

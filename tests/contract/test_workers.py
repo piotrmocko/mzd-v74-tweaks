@@ -421,10 +421,18 @@ esac
                 managed('install');managed('status','installed')
                 if id_=='ssh':
                     assert 'ssh_password=enabled' in (service/'settings.conf').read_text()
+                    assert 'wifi_on_start=false' in (service/'settings.conf').read_text()
                     managed('uninstall')
+                    # USB user/ssh/settings.conf overrides manifest defaults when omitted.
+                    write(usb/'user/ssh/settings.conf','wifi_on_start=true\n')
+                    managed('install')
+                    assert 'wifi_on_start=true' in (service/'settings.conf').read_text()
+                    managed('uninstall')
+                    (usb/'user/ssh/settings.conf').unlink()
                     # Ignored key files must never enter the service or immutable snapshot.
                     write(usb/'user/ssh/public.key','unsupported-key fixture\n')
                     managed('install',settings=('ssh_key=ignore','ssh_password=enabled'))
+                    assert 'wifi_on_start=false' in (service/'settings.conf').read_text()
                     assert not (service/'public.key').read_text()
                     snapshot=persist/'installed/ssh/package'
                     assert not (snapshot/'tweaks/ssh/assets/public.key').read_text()
@@ -432,9 +440,10 @@ esac
                     managed('uninstall')
                     key='ssh-rsa AAAAB3NzaC1yc2EAAAADAQABAAABAQCTest fixture\n'
                     write(usb/'user/ssh/public.key',key)
-                    managed('install',settings=('ssh_key=install','ssh_password=disabled'))
+                    managed('install',settings=('ssh_key=install','ssh_password=disabled','wifi_on_start=true'))
                     assert (service/'public.key').read_text()==key
                     assert 'ssh_password=disabled' in (service/'settings.conf').read_text()
+                    assert 'wifi_on_start=true' in (service/'settings.conf').read_text()
                     snapshot=persist/'installed/ssh/package'
                     assert (snapshot/'tweaks/ssh/assets/public.key').read_text()==key
                     assert (snapshot/'settings.conf').read_bytes()==(service/'settings.conf').read_bytes()
@@ -448,6 +457,7 @@ esac
                     managed('update')
                     assert (service/'public.key').read_text()==key
                     assert 'ssh_password=disabled' in (service/'settings.conf').read_text()
+                    assert 'wifi_on_start=true' in (service/'settings.conf').read_text()
                     (usb/'user/ssh/public.key').unlink()
                     write(worker/'assets/public.key','changed USB key\n')
                 # A newer USB payload/patch must not be used for the saved uninstall.

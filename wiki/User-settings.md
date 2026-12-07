@@ -15,6 +15,7 @@ Once installed, these tweaks add their own settings menu under **Applications** 
 You can also place default settings on your USB drive under `user/<tweak-id>/`:
 
 - **`user/<tweak-id>/settings.conf`**: Plain `key=value` options for installer settings (for example, `user/carplay-display/settings.conf` with `display_size=177x100`, or `user/android-auto/settings.conf` with `resolution_dpi` and `resolution_par`).
+- **`user/ssh/settings.conf`**: Pre-configure defaults for 🔐 [SSH Access](Tweak-SSH) (for example, `wifi_on_start=true` to turn MZD Wi-Fi on at unit start instead of the default `false`, `ssh_key=ignore|install`, and `ssh_password=enabled|disabled`).
 - **`user/android-auto/libpatch.conf`**: Full replacement runtime configuration for Android Auto Mod (max 64 KB). Note that this replaces the bundled `libpatch.conf` completely rather than merging.
 - **`user/ssh/public.key`**: Your OpenSSH public key if you enable public-key login in **SSH Access**.
 
