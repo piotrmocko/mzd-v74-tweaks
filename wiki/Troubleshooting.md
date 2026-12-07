@@ -30,7 +30,7 @@ If the screen freezes or you need to reboot after changing settings:
 - **Cut-off voice prompts:** Enable **Fix cut-off navigation voice** in **Applications > Android Auto Settings**.
 
 ## 🔐 SSH Is Installed but Cannot Connect
-The **Installed** status only confirms SSH is installed, not that Wi-Fi is connected. Connect your car to a saved Wi-Fi network with auto-connect enabled in Mazda **Settings > Devices > Wi-Fi** first.
+The **Installed** status only confirms SSH is installed, not that Wi-Fi is connected. Connect your car to a saved Wi-Fi network with auto-connect enabled in Mazda **Settings > Devices > Wi-Fi**, and make sure Wi-Fi is turned on — by default Wi-Fi is **not** forced on at startup unless you enable it manually in Mazda settings or reinstall 🔐 [SSH Access](Tweak-SSH) with **Turn Wi-Fi on unit start** set to **On**.
 
 ## 📸 Taking Screenshots for Support
 If you need to share what appears on your Mazda Connect screen when asking for help or reporting a bug, see 📸 [Taking Screenshots](Taking-Screenshots).

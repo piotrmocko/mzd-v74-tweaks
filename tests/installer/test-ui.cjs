@@ -3550,7 +3550,13 @@ test("AGGREGATE_RECOVERY", async (t) => {
 
 test("SSH_CONDITIONAL_KEY_MANIFEST", () => {
   const raw = fs.readFileSync(path.join(ROOT, "tweaks/ssh/manifest.conf"), "utf8");
-  assert.equal(parseConf("ssh", raw).id, "ssh");
+  const parsed = parseConf("ssh", raw);
+  assert.equal(parsed.id, "ssh");
+  const wifiSetting = parsed.settingDefs.find((d) => d.key === "wifi_on_start");
+  assert(wifiSetting, "Missing wifi_on_start setting");
+  assert.equal(wifiSetting.type, "boolean");
+  assert.equal(wifiSetting.default, "false");
+  assert.equal(wifiSetting.label, "Turn Wi-Fi on unit start");
   for (const invalid of [
     raw.replace("asset=public.key", "asset=../public.key"),
     raw.replace("asset_source=public.key", "asset_source=../public.key"),

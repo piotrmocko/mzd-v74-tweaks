@@ -87,10 +87,14 @@ authentication() {
     AUTH=$(awk -F= '
         $1=="ssh_key" && ($2=="ignore" || $2=="install") {key=$2;k++;next}
         $1=="ssh_password" && ($2=="enabled" || $2=="disabled") {password=$2;p++;next}
+        $1=="wifi_on_start" && ($2=="true" || $2=="false") {wifi=$2;w++;next}
         {bad=1}
-        END {if(bad || k!=1 || p!=1)exit 1; print key " " password}
-    ' "$AUTH_SETTINGS") || fail 'Invalid SSH authentication settings.'
-    KEY_AUTH=${AUTH% *}; PASSWORD_AUTH=${AUTH#* }
+        END {if(bad || k!=1 || p!=1 || w!=1)exit 1; print key " " password " " wifi}
+    ' "$AUTH_SETTINGS") || fail 'Invalid SSH settings.'
+    KEY_AUTH=${AUTH%% *}
+    _REST=${AUTH#* }
+    PASSWORD_AUTH=${_REST%% *}
+    WIFI_ON_START=${_REST#* }
     [ "$PASSWORD_AUTH" != disabled ] || [ "$KEY_AUTH" = install ] || fail 'Password login can only be disabled with an installed public key.'
     # Ignored keys are excluded during package staging and never validated here.
     KEY_FILE="$SELF_DIR/public.key"
@@ -303,8 +307,12 @@ else
 fi
 # Startup is complete: release the installer's startup-log streams.
 exec >/dev/null 2>&1
-wifi_enable_once >/dev/null 2>&1 &
-WIFI_PID=$!
+if [ "$WIFI_ON_START" = true ]; then
+    wifi_enable_once >/dev/null 2>&1 &
+    WIFI_PID=$!
+else
+    write_log 'Wi-Fi startup enablement is disabled by settings.'
+fi
 while kill -0 "$DAEMON" 2>/dev/null; do
     firewall || write_log 'Firewall will be checked again on the next iteration.'
     sleep 5 &

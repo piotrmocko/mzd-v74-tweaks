@@ -40,7 +40,7 @@ Backup, recovery, diagnostics, and advanced access tools.
 | 💾 [Backup JCI](Tweak-Backup-JCI) | Creates and verifies a full `jci.zip` backup of `/jci` on your USB drive (20–30 min). |
 | 📋 [Log Collector](Tweak-Logs-Collector) | Copies running logs to USB or increases log rotation size for troubleshooting. |
 | ♻️ [Restore Originals](Tweak-Restore-Originals) | Restores `.org` backups and resets registered tweaks back to stock. |
-| 🔐 [SSH Access](Tweak-SSH) | Enables SSH on port 22 and turns Wi-Fi on at startup (for advanced users). |
+| 🔐 [SSH Access](Tweak-SSH) | Enables SSH on port 22 with optional Wi-Fi activation at unit start (for advanced users). |
 | 💻 [Terminal](Tweak-Terminal) | Opens a root command line on the car screen using a USB keyboard (for advanced users). |
 
 ## 🎮 Traffic Jam
