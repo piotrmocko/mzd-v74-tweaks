@@ -792,6 +792,36 @@ button:disabled {
     top: 74px
 }
 
+#dialog-body.keep-config {
+    top: 74px
+}
+
+#dialog-body.keep-config #dialog-state:empty {
+    display: none
+}
+
+#dialog-body.keep-config #dialog-description {
+    margin: 0
+}
+
+.keep-config-paths {
+    margin-top: 16px
+}
+
+.keep-config-label {
+    color: #999da9;
+    font-size: 15px;
+    line-height: 20px;
+    margin-bottom: 2px
+}
+
+.keep-config-path {
+    color: #e5e6eb;
+    font-size: 15px;
+    line-height: 21px;
+    word-wrap: break-word
+}
+
 /* Text sections are scroll targets, not clickable actions. */
 .section-list button.dialog-section {
     cursor: default

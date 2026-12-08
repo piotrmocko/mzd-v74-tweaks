@@ -840,7 +840,7 @@
         }
         var required = "contract_version id name description version type group firmware entrypoint actions status_scope reboot_required requires conflicts".split(" ");
         for (var r = 0; r < required.length; r++) if (!Object.prototype.hasOwnProperty.call(m,required[r])) throw new Error("Missing manifest field: " + required[r]);
-        var configNames=[],configTargets=[],configKey,ci,cname,ctype,cpath,csource,cp;
+        var configNames=[],configTargets=[],configPaths=[],configKey,ci,cname,ctype,cpath,csource,cp;
         for(configKey in m)if(m.hasOwnProperty(configKey) && configKey.indexOf("config.")===0) {
             if(String(m[configKey]).length>512)throw new Error("Oversized config field.");
             cp=configKey.split(".");if(cp.length!==3 || ["path","source"].indexOf(cp[2])<0)throw new Error("Invalid config field.");
@@ -859,7 +859,9 @@
             if(scope && scope[2]!==m.id)throw new Error("Config overlaps another app namespace.");
             if(/\/mzd-tweaks\/(installed|gui-provider|config-owners)($|\/)|\/mzd-tweaks$/.test(cpath))throw new Error("Config overlaps installer metadata.");
             configTargets.push(cpath);
+            configPaths.push(ctype==="dir"?cpath+"/":cpath);
         }
+        m.configPaths=configPaths;
         if (m.contract_version !== "1") throw new Error("Unsupported manifest contract version.");
         m.contract_version = 1;
         if (m.type==="gui-extension" || m.gui_api) {
@@ -1040,14 +1042,45 @@
         operating=true;controls();setDialogMode("working");el("back").disabled=true;el("action").disabled=true;text("dialog-state","Checking configuration");
         call(["config-info",item.id],function(error,result){
             operating=false;
-            var problem=error||resultError(result), answer=result?trim(result.stdout):"";
-            if(problem || (answer!=="present" && answer!=="none")) {
+            var problem=error||resultError(result), raw=result?trim(result.stdout):"", lines=raw?raw.split(/\r?\n/):[], answer=lines.length?trim(lines[0]):"", paths=[], i, p, desc, prompt, locBox, locLabel, locItem;
+            if(!problem && result && (result.stdoutTruncated || result.stderrTruncated))problem="Configuration response was truncated.";
+            if(problem || (answer!=="present" && answer!=="none") || (answer==="none" && lines.length>1)) {
                 controls();showResult("Cannot uninstall",String(problem||"Invalid configuration response"),false,function(){openDetails(item);},"","error");return;
             }
             if(answer==="none"){item.preserveConfig=false;perform(item,"uninstall");return;}
-            setDialogMode("confirm");text("dialog-title","Keep configuration?");text("dialog-state",item.name);
-            text("dialog-description","Keep this tweak's configuration and user data for a later installation?");
-            clear(el("dialog-meta"));text("dialog-output","");text("back","No, remove");text("action","Yes, keep");
+            for(i=1;i<lines.length;i++){
+                p=trim(lines[i]);
+                if(!p)continue;
+                if(!/^\/[A-Za-z0-9_.\/-]+$/.test(p) || /\/\.\.?($|\/)|\/\//.test(p)) {
+                    controls();showResult("Cannot uninstall","Invalid configuration response",false,function(){openDetails(item);},"","error");return;
+                }
+                paths.push(p);
+            }
+            if(!paths.length && item.manifest && item.manifest.configPaths)paths=item.manifest.configPaths.slice(0);
+            setDialogMode("confirm");
+            el("dialog-heading").className="detail-heading";
+            el("dialog-body").className="keep-config";
+            el("dialog-body").scrollTop=0;
+            text("dialog-title",item.name+" - Keep configuration?");
+            el("dialog-state").className="";text("dialog-state","");
+            desc=el("dialog-description");clear(desc);
+            prompt=document.createElement("div");prompt.className="dialog-description-text";
+            prompt.textContent="Keep this tweak's configuration and user data for a later installation?";
+            desc.appendChild(prompt);
+            if(paths.length) {
+                locBox=document.createElement("div");locBox.className="keep-config-paths";
+                locLabel=document.createElement("div");locLabel.className="keep-config-label";
+                locLabel.textContent=paths.length>1?"Configuration locations:":"Configuration location:";
+                locBox.appendChild(locLabel);
+                for(i=0;i<paths.length;i++) {
+                    locItem=document.createElement("div");locItem.className="keep-config-path";
+                    locItem.textContent=paths[i];
+                    locBox.appendChild(locItem);
+                }
+                desc.appendChild(locBox);
+            }
+            el("dialog-meta").className="";clear(el("dialog-meta"));
+            text("dialog-output","");text("back","No, remove");text("action","Yes, keep");
             el("back").disabled=false;el("action").disabled=false;
             el("back").onclick=function(){item.preserveConfig=false;perform(item,"uninstall");};
             el("action").onclick=function(){item.preserveConfig=true;perform(item,"uninstall");};el("action").focus();
