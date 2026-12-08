@@ -30,7 +30,10 @@ def md5(b):
 
 
 shim_asset = ROOT / 'usb/tweaks' / ID / 'assets/lvds_handshake_fix.so'
-assert shim_asset.read_bytes()[:4] == b'\x7fELF', 'The shim asset must be the built ARM library.'
+elf = shim_asset.read_bytes()
+assert len(elf) >= 52 and elf[:7] == b'\x7fELF\x01\x01\x01' and elf[16:20] == b'\x03\x00\x28\x00', (
+    'The shim asset must be the built ARM ELF32 shared library (e_machine == 0x28).'
+)
 checks = 0
 with tempfile.TemporaryDirectory(prefix='cmu-lvds-handshake-fix-') as temporary:
     base = Path(temporary)
@@ -57,6 +60,12 @@ with tempfile.TemporaryDirectory(prefix='cmu-lvds-handshake-fix-') as temporary:
         '    </service>\n'
         '</services>\n'
     )
+    stock_wcp = stock.replace(
+        '<!-- dependency type="service" value="vim_app"/ -->',
+        '<!-- WCP loader variant -->\n        <!-- dependency type="service" value="vim_app"/ -->',
+        1,
+    )
+    assert stock_wcp != stock
     shutil.copytree(ROOT / 'usb/lib', usb / 'lib')
     write(
         usb / 'installer.sh',
@@ -93,7 +102,7 @@ with tempfile.TemporaryDirectory(prefix='cmu-lvds-handshake-fix-') as temporary:
     write(bins / 'df', '#!/bin/sh\nprintf "Filesystem 1024-blocks Used Available Capacity Mounted\\nfixture 1000000 1 900000 1%% internal\\n"\n')
     write(bins / 'mount', '#!/bin/sh\nexit 0\n')
     write(config, stock)
-    write(second, stock)
+    write(second, stock_wcp)
     env = dict(os.environ, PATH=bp(bins) + ':/usr/bin:/bin')
 
     folder = usb / 'tweaks' / ID
@@ -104,19 +113,20 @@ with tempfile.TemporaryDirectory(prefix='cmu-lvds-handshake-fix-') as temporary:
     write(system_mod, 'synthetic system service\n')
     write(client_mod, 'synthetic lvds client\n')
 
-    m = (
-        (folder / 'manifest.conf')
-        .read_text()
-        .replace('/jci/sm/sm.conf', bp(config))
-        .replace('74d9fc389b74fb01d0cfc2615a82c782', md5(stock.encode()))
-    )
+    m = (folder / 'manifest.conf').read_text()
+    for old, new in {
+        '/jci/sm/sm.conf': bp(config),
+        '74d9fc389b74fb01d0cfc2615a82c782': md5(stock.encode()),
+    }.items():
+        assert old in m, old
+        m = m.replace(old, new)
     write(folder / 'manifest.conf', m)
     table = (folder / 'components.tsv').read_text()
     for old, new in {
         '/jci/sm/sm.conf': bp(config),
         '/jci/sm/sm_WCP.conf': bp(second),
         '74d9fc389b74fb01d0cfc2615a82c782': md5(stock.encode()),
-        '030e918f5d6edcd62d196ee37b86fe99': md5(stock.encode()),
+        '030e918f5d6edcd62d196ee37b86fe99': md5(stock_wcp.encode()),
         '/tmp/mnt/data_persist': bp(persist),
         '/jci/system/svcjciblmsystem.so': bp(system_mod),
         '99e69bc2ce43e73be2f6001d9eec6a83': md5(system_mod.read_bytes()),
@@ -151,6 +161,8 @@ with tempfile.TemporaryDirectory(prefix='cmu-lvds-handshake-fix-') as temporary:
     settings = base / 'settings.conf'
     write(settings, '')
     deep(folder / 'run.sh', settings, 'uninstalled')
+    assert call(['action', ID, 'status']).stdout == 'uninstalled\n'
+    assert call(['statuses', ID]).stdout == f'{ID}\tuninstalled\t\n'
     config.unlink()
     r = deep(folder / 'run.sh', settings, 'unavailable')
     assert 'Missing target' in r.stderr
@@ -159,17 +171,29 @@ with tempfile.TemporaryDirectory(prefix='cmu-lvds-handshake-fix-') as temporary:
     r = call(['preflight-info', ID])
     assert not r.stdout
 
+    # Missing second loader or mismatched .org backup is refused cleanly.
+    second.unlink()
+    call(['action', ID, 'install'], 1)
+    assert config.read_text() == stock and not payload_dir.exists()
+    write(second, stock_wcp)
+
+    fake_org = config.with_name(config.name + '.org')
+    write(fake_org, '<services><service name="other"/></services>\n')
+    call(['action', ID, 'install'], 1)
+    assert config.read_text() == stock and second.read_text() == stock_wcp and not payload_dir.exists()
+    fake_org.unlink()
+
     # Unsupported native modules are refused without changing loaders or payload.
     orig_system = system_mod.read_bytes()
     system_mod.write_bytes(b'unsupported system module')
     call(['action', ID, 'install'], 1)
-    assert config.read_text() == stock and second.read_text() == stock and not payload_dir.exists()
+    assert config.read_text() == stock and second.read_text() == stock_wcp and not payload_dir.exists()
     system_mod.write_bytes(orig_system)
 
     orig_client = client_mod.read_bytes()
     client_mod.write_bytes(b'unsupported client module')
     call(['action', ID, 'install'], 1)
-    assert config.read_text() == stock and second.read_text() == stock and not payload_dir.exists()
+    assert config.read_text() == stock and second.read_text() == stock_wcp and not payload_dir.exists()
     client_mod.write_bytes(orig_client)
 
     # Fresh install writes shim and updates only system_mazda_my14 in both loaders.
@@ -180,12 +204,25 @@ with tempfile.TemporaryDirectory(prefix='cmu-lvds-handshake-fix-') as temporary:
         text = path.read_text()
         assert 'lvds_handshake_fix.so' in system_block(text)
         assert 'lvds_handshake_fix.so' not in text.split('<service type="jci_service" name="jciBLMSettings"')[1]
-    call(['action', ID, 'status'])
+    assert call(['action', ID, 'status']).stdout == 'installed\n'
+    assert call(['statuses', ID]).stdout == f'{ID}\tinstalled\t\n'
     saved = store / ID / 'package'
     deep(saved / 'tweaks' / ID / 'run.sh', saved / 'settings.conf', 'installed')
 
-    # Corrupted deployed shim maps status -> broken.
+    # Partial/broken detection: missing second loader entry or missing/corrupted payload -> broken with reason.
+    installed_second = second.read_text()
+    write(second, stock_wcp)
+    r = deep(saved / 'tweaks' / ID / 'run.sh', saved / 'settings.conf', 'broken')
+    assert r.stderr.strip(), 'Partial loader state must report a reason on stderr'
+    write(second, installed_second)
+
     original_library = library.read_bytes()
+    library.unlink()
+    r = deep(saved / 'tweaks' / ID / 'run.sh', saved / 'settings.conf', 'broken')
+    assert r.stderr.strip(), 'Missing deployed payload must report a reason on stderr'
+    library.write_bytes(original_library)
+
+    # Corrupted deployed shim maps status -> broken.
     library.write_bytes(b'corrupted payload')
     r = deep(saved / 'tweaks' / ID / 'run.sh', saved / 'settings.conf', 'broken')
     assert 'payload differs' in r.stderr
@@ -198,7 +235,57 @@ with tempfile.TemporaryDirectory(prefix='cmu-lvds-handshake-fix-') as temporary:
     system_mod.write_bytes(b'changed after install')
     client_mod.write_bytes(b'changed after install')
     call(['action', ID, 'uninstall'])
-    assert config.read_text() == stock and second.read_text() == stock
+    assert config.read_text() == stock and second.read_text() == stock_wcp
+    assert call(['action', ID, 'status']).stdout == 'uninstalled\n'
     assert not payload_dir.exists()
     assert not lock.exists() and gpio.read_text() == '0\n'
-    print('LVDS_HANDSHAKE_FIX_PASSED:', checks, 'real package checks; native-module refusal, shim in both loaders, broken payload detection, and saved uninstall.')
+
+    # Reset hook (reset.sh) check, prepare, and finish phases on a saved installation.
+    (folder / 'assets/lvds_handshake_fix.so').write_bytes(elf)
+    write(system_mod, 'synthetic system service\n')
+    write(client_mod, 'synthetic lvds client\n')
+    call(['action', ID, 'install'])
+    reset_archive = base / 'reset-archive'
+    reset_system = base / 'reset-system'
+    reset_archive.mkdir()
+    reset_system.mkdir()
+    write(reset_system / 'mounts', '')
+    write(reset_system / 'locks', '')
+    reset_env = dict(
+        env,
+        ACTION='run',
+        MZD_SETTINGS_FILE=bp(saved / 'settings.conf'),
+        MZD_RESET_DIR=bp(reset_archive),
+        MZD_SYSTEM=bp(reset_system),
+    )
+
+    def reset_hook(phase, code=0):
+        global checks
+        r = subprocess.run(
+            [SHELL, '-c', 'exec /bin/sh ' + shlex.quote(bp(saved / 'tweaks' / ID / 'reset.sh')) + ' ' + phase],
+            env=reset_env,
+            capture_output=True,
+            text=True,
+            timeout=45,
+        )
+        assert r.returncode == code, (phase, r.returncode, r.stdout, r.stderr)
+        checks += 1
+        return r
+
+    write(payload_dir / 'foreign.txt', 'keep me\n')
+    reset_hook('check', 1)
+    assert (payload_dir / 'foreign.txt').exists()
+    (payload_dir / 'foreign.txt').unlink()
+    library.write_bytes(b'corrupted during reset check')
+    reset_hook('check', 1)
+    library.write_bytes(elf)
+    reset_hook('check')
+    reset_hook('prepare')
+    assert len(list(reset_archive.glob('payload-*'))) == 1
+    reset_hook('finish', 1)
+    assert library.exists()
+    shutil.copyfile(config.with_name(config.name + '.org'), config)
+    shutil.copyfile(second.with_name(second.name + '.org'), second)
+    reset_hook('finish')
+    assert not payload_dir.exists()
+    print('LVDS_HANDSHAKE_FIX_PASSED:', checks, 'real package checks; ARM ELF header, distinct loaders, native-module refusal, broken states, reset hook, and saved uninstall.')

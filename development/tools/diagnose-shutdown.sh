@@ -36,6 +36,10 @@ SYS_NVRAM=$(rpath /sys/class/nvram/nv-config/keys)
 FB_DEV=$(rpath /dev/fb0)
 VERSION_INI=$(rpath /jci/version.ini)
 LVDS_BIN=$(rpath /jci/lvds/lvds_service)
+OEM_LVDS_SERVICE_MD5='1d3e74362d4a97814a9f0fb316ff583f'
+LVDS_SHIM=$(rpath /tmp/mnt/data_persist/mzd-tweaks/shims/lvds-handshake-fix/lvds_handshake_fix.so)
+SM_CONF=$(rpath /jci/sm/sm.conf)
+SM_WCP_CONF=$(rpath /jci/sm/sm_WCP.conf)
 ECO_APP=$(rpath /jci/gui/apps/ecoenergy/js/ecoenergyApp.js)
 FUEL_SHIM_DIR=$(rpath /tmp/mnt/data_persist/mzd-tweaks/shims/fuel-consumption-ending)
 JCI_LOG_SH=$(rpath /jci/scripts/jci-log.sh)
@@ -84,13 +88,6 @@ read_acc_value() {
         tr -d ' \n\r\t' < "$SYS_GPIO/ACC_Sense/value" 2>/dev/null || printf 'err'
     else
         printf 'missing'
-    fi
-}
-
-read_window_hex() {
-    if command -v od >/dev/null 2>&1 && command -v tr >/dev/null 2>&1; then
-        raw=$(od -An -tx1 -j "$2" -N 16 "$1" 2>/dev/null) || return 1
-        printf '%s' "$raw" | tr -d ' \n\r\t'
     fi
 }
 
@@ -145,15 +142,39 @@ prune_old_runs() {
 
 next_run_dir() {
     seq_file="$DATA_DIR/seq.txt"
-    seq=0
-    if [ -f "$seq_file" ]; then
-        raw_seq=$(cat "$seq_file" 2>/dev/null || printf '0')
-        is_uint "$raw_seq" && seq=$raw_seq
+    max_seq=0
+    if [ -r "$seq_file" ]; then
+        raw_seq=$(cat "$seq_file" 2>/dev/null || printf '')
+        is_uint "$raw_seq" && max_seq=$raw_seq
     fi
-    seq=$((seq + 1))
-    printf '%s\n' "$seq" > "$seq_file"
-    tag=$(printf '%04d' "$seq")
-    mkdir -p "$DATA_DIR/run-$tag-u$START_UP" && printf '%s\n' "$DATA_DIR/run-$tag-u$START_UP"
+    for d in "$DATA_DIR"/run-[0-9]*; do
+        [ -d "$d" ] || continue
+        d_base=${d##*/}
+        d_num=${d_base#run-}
+        d_num=${d_num%%-*}
+        while :; do
+            case "$d_num" in 0[0-9]*) d_num=${d_num#0} ;; *) break ;; esac
+        done
+        is_uint "$d_num" && [ "$d_num" -gt "$max_seq" ] && max_seq=$d_num
+    done
+
+    seq=$((max_seq + 1))
+    attempts=0
+    while [ "$attempts" -lt 100 ]; do
+        tag=$(printf '%04d' "$seq")
+        cand="$DATA_DIR/run-$tag-u$START_UP"
+        if mkdir "$cand" 2>/dev/null; then
+            if ! printf '%s\n' "$seq" > "$seq_file"; then
+                printf 'warning: failed to update %s\n' "$seq_file" >&2
+            fi
+            printf '%s\n' "$cand"
+            return 0
+        fi
+        seq=$((seq + 1))
+        attempts=$((attempts + 1))
+    done
+    printf 'error: failed to create unique run directory in %s\n' "$DATA_DIR" >&2
+    return 1
 }
 
 write_static_snapshot() {
@@ -176,22 +197,39 @@ write_static_snapshot() {
         printf '\n=== lvds_service status ===\n'
         if [ -r "$LVDS_BIN" ]; then
             if command -v md5sum >/dev/null 2>&1; then
-                printf 'md5=%s\n' "$(md5sum "$LVDS_BIN" 2>/dev/null | awk '{print $1}')"
-            fi
-            w1=$(read_window_hex "$LVDS_BIN" 53172 2>/dev/null || printf '')
-            w2=$(read_window_hex "$LVDS_BIN" 55472 2>/dev/null || printf '')
-            printf 'win_53172=%s\n' "${w1:-unknown}"
-            printf 'win_55472=%s\n' "${w2:-unknown}"
-            if [ "$w1" = 'ecae00eb0100a0e3bd6000ebc70300ea' ] && [ "$w2" = 'adac00eb0100a0e37e5e00eb880100ea' ]; then
-                printf 'lvds_boot_fix=patched\n'
-            elif [ "$w1" = 'ecae00eb0000a0e3bd6000ebc70300ea' ] && [ "$w2" = 'adac00eb0000a0e37e5e00eb880100ea' ]; then
-                printf 'lvds_boot_fix=stock\n'
-            else
-                printf 'lvds_boot_fix=other\n'
+                lvds_md5=$(md5sum "$LVDS_BIN" 2>/dev/null | awk '{print $1}')
+                printf 'md5=%s\n' "${lvds_md5:-unknown}"
+                if [ "$lvds_md5" = "$OEM_LVDS_SERVICE_MD5" ]; then
+                    printf 'state=stock\n'
+                else
+                    printf 'state=modified\n'
+                fi
             fi
         else
             printf 'missing: %s\n' "$LVDS_BIN"
         fi
+
+        printf '\n=== lvds-handshake-fix status ===\n'
+        if [ -f "$LVDS_SHIM" ]; then
+            shim_md5=''
+            if command -v md5sum >/dev/null 2>&1; then
+                shim_md5=$(md5sum "$LVDS_SHIM" 2>/dev/null | awk '{print $1}')
+            fi
+            printf 'shim=present md5=%s (%s)\n' "${shim_md5:-unknown}" "$LVDS_SHIM"
+        else
+            printf 'shim=absent (%s)\n' "$LVDS_SHIM"
+        fi
+        for sc in "$SM_CONF" "$SM_WCP_CONF"; do
+            if [ -r "$sc" ]; then
+                if grep -q 'lvds_handshake_fix.so' "$sc" 2>/dev/null; then
+                    printf 'loader=%s preload=present\n' "$sc"
+                else
+                    printf 'loader=%s preload=absent\n' "$sc"
+                fi
+            else
+                printf 'loader=%s unreadable\n' "$sc"
+            fi
+        done
 
         printf '\n=== fuel-consumption-ending status ===\n'
         if [ -d "$FUEL_SHIM_DIR" ]; then
@@ -317,7 +355,7 @@ sample_timeline() {
 extract_logs() {
     tag=$1
     if [ -d "$LOG_DIR" ]; then
-        filter='LVDS|BLM_LVDS|SYSTEM|DisplayStateManager|NormalMode|ExtendMode|Extend|SleepMode|ACCOff|DispOff|brightness|HDCP|DESERR|fault|linefault|MMUI_SYSTEM|ECOENERGY|Ending|fuel-ending|PowerDown|Standby|DelayState|NATGUICTRL|VBS|EEM|ACC'
+        filter='LVDS|BLM_LVDS|lvds-handshake-fix|SYSTEM|DisplayStateManager|NormalMode|ExtendMode|Extend|SleepMode|ACCOff|DispOff|brightness|HDCP|DESERR|fault|linefault|MMUI_SYSTEM|ECOENERGY|Ending|fuel-ending|PowerDown|Standby|DelayState|NATGUICTRL|VBS|EEM|ACC'
         {
             archives=$(
                 for af in "$LOG_DIR"/log_*.tar.gz; do
@@ -520,7 +558,7 @@ do_arm() {
     fi
 
     rm -f "$PID_FILE"
-    sh "$INSTALLED_SELF" _collect "$wait_sec" "$dur_sec" "$now_flag" </dev/null >/dev/null 2>&1 &
+    sh "$INSTALLED_SELF" _collect "$wait_sec" "$dur_sec" "$now_flag" </dev/null >"$DATA_DIR/collector.err" 2>&1 &
     bg_pid=$!
     [ -f "$PID_FILE" ] || printf '%s\n' "$bg_pid" > "$PID_FILE"
     sleep 1
@@ -574,6 +612,11 @@ do_stop() {
         done
         if kill -0 "$live_pid" 2>/dev/null; then
             kill -9 "$live_pid" 2>/dev/null || :
+            sleep_200ms || sleep 1
+        fi
+        if kill -0 "$live_pid" 2>/dev/null; then
+            printf 'error: shutdown collector (pid=%s) did not stop.\n' "$live_pid" >&2
+            return 1
         fi
         rm -f "$PID_FILE"
         printf 'Stopped shutdown collector (pid=%s).\n' "$live_pid"
@@ -613,7 +656,7 @@ do_pack() {
 }
 
 do_clean() {
-    do_stop >/dev/null 2>&1 || :
+    do_stop || return 1
     if [ -d "$DATA_DIR" ]; then
         rm -rf "$DATA_DIR" || {
             printf 'error: failed to remove %s\n' "$DATA_DIR" >&2

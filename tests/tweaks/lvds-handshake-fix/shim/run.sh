@@ -4,6 +4,8 @@
 # in a small root with the /jci paths the shim looks for.
 #
 # Usage (Linux x86_64, needs qemu-user):  sh tests/tweaks/lvds-handshake-fix/shim/run.sh [path/to/m3-toolchain]
+# Standard mode checks run against wall-clock time (assuming <10 s execution);
+# "clock" mode sets TEST_FAKE_CLOCK=1 to exercise >10 s gap and backwards-clock resets deterministically.
 # Exit code: 0 if every check passed.
 set -u
 ROOT=$(cd "$(dirname "$0")/../../../.." && pwd)
@@ -14,10 +16,10 @@ READELF="$TC/bin/$TARGET-readelf"
 SYSROOT="$TC/$TARGET/sysroot"
 SHIM="$ROOT/usb/tweaks/lvds-handshake-fix/assets/lvds_handshake_fix.so"
 FIXTURE="$ROOT/tests/tweaks/lvds-handshake-fix/shim/fixture.c"
-LOG=/tmp/lvds-handshake-fix.log
 A="-march=armv7-a -mtune=cortex-a9 -mfpu=neon --sysroot=$SYSROOT -std=gnu99 -O2 -Wall"
 command -v qemu-arm >/dev/null || { echo "ERROR: qemu-arm not found (qemu-user)"; exit 2; }
 [ -x "$CC" ] || { echo "ERROR: $CC not found"; exit 2; }
+[ -x "$READELF" ] || { echo "ERROR: $READELF not found"; exit 2; }
 
 W=$(mktemp -d)
 trap 'rm -rf "$W"' EXIT
@@ -34,7 +36,7 @@ set -e
     -L"$R/jci/lib" -ljcilvds_client
 cp "$R/jci/system/svcjciblmsystem.so" "$R/other/service.so"
 # shellcheck disable=SC2086
-"$CC" $A -o "$R/sm_svclauncher" "$FIXTURE" -ldl
+"$CC" $A -rdynamic -o "$R/sm_svclauncher" "$FIXTURE" -ldl
 cp "$SHIM" "$R/shim/shim.so"
 set +e
 
@@ -42,16 +44,15 @@ FAILS=0
 CHECKS=0
 OUT=""
 
-# run <preload 0|1> <launcher arguments...>
+# run <preload 0|1> <fake_clock 0|1> <launcher arguments...>
 run() {
-  rm -f "$LOG"
+  _preload=$1 _fake=$2
+  shift 2
   _env="LD_LIBRARY_PATH=/jci/lib"
-  [ "$1" = 1 ] && _env="$_env,LD_PRELOAD=/shim/shim.so"
-  shift
+  [ "$_preload" = 1 ] && _env="$_env,LD_PRELOAD=/shim/shim.so"
+  [ "$_fake" = 1 ] && _env="$_env,TEST_FAKE_CLOCK=1"
   OUT=$(QEMU_LD_PREFIX="$R" QEMU_SET_ENV="$_env" qemu-arm "$R/sm_svclauncher" "$@" 2>&1)
   RC=$?
-  [ -f "$LOG" ] && OUT="$OUT
-$(sed 's/^@[0-9]* /log: /' "$LOG")"
 }
 fail() { FAILS=$((FAILS + 1)); echo "    FAIL $*"; }
 check() {  # check <name> <0|1: must contain> <pattern>
@@ -78,7 +79,7 @@ check_mode_untouched() {
   check "$_tag" 1 "ret_enable mode=$_mode ret=7"
   check "$_tag" 1 "unregistered_match mode=$_mode match=0"
   check "$_tag" 1 "unregistered_match mode=$_mode match=1"
-  check "$_tag" 0 "$_label status 0 -> 1"
+  check "$_tag" 0 "lvds-handshake-fix:"
 }
 untouched() {
   exit_ok "$1"
@@ -89,53 +90,56 @@ untouched() {
 
 SVC=/jci/system/svcjciblmsystem.so
 
-run 0 "$SVC"; untouched "no shim"
-run 1 /other/service.so; untouched "other process"
+run 0 0 "$SVC"; untouched "no shim"
+run 1 0 /other/service.so; untouched "other process"
 
-run 1 "$SVC"
+run 1 0 "$SVC"
 exit_ok "system service"
 for _spec in "normal 0x44 NormalModeResp 4 6" "extend 0x55 ExtendModeResp 1 0" "sleep 0x66 SleepModeResp 3 4"; do
   set -- $_spec
   check_count "system service $1 status=0" "$5" "service_cb mode=$1 conn=0x11 status=0 user=$2"
   check_count "system service $1 status=1" 2 "service_cb mode=$1 conn=0x11 status=1 user=$2"
-  check "system service $1" 1 "log: $3 status 0 -> 1 (streak $4)"
+  check "system service $1" 1 "syslog\[info\]: lvds-handshake-fix: hooked $3"
+  check "system service $1" 1 "syslog\[info\]: lvds-handshake-fix: $3 status 0 -> 1 (streak $4)"
   check "system service $1" 1 "unregistered_match mode=$1 match=0"
   check "system service $1" 1 "unregistered_match mode=$1 match=1"
 done
 
-run 1 direct
+run 1 0 direct
 exit_ok "no original"
 check "no original" 1 'ret=-1'
-check "no original" 1 'log: original LVDS_NormalModeResp_enable not found'
+check "no original" 1 'syslog\[warn\]: lvds-handshake-fix: original LVDS_NormalModeResp_enable not found'
 
-run 1 direct /jci/lib/libjcilvds_client.so
+run 1 0 direct /jci/lib/libjcilvds_client.so
 exit_ok "late original"
 check "late original" 1 'ret=-1'
 check "late original" 1 'ret=7'
 
-run 1 idle
+run 1 0 idle
 exit_ok "idle"
-CHECKS=$((CHECKS + 1))
-[ ! -e "$LOG" ] || fail "(idle): log created at load"
+check "idle" 0 "lvds-handshake-fix:"
 
-# Log cap.
-run 1 "$SVC"
-head -c 40000 /dev/zero > "$LOG"
-QEMU_LD_PREFIX="$R" QEMU_SET_ENV="LD_LIBRARY_PATH=/jci/lib,LD_PRELOAD=/shim/shim.so" \
-  qemu-arm "$R/sm_svclauncher" "$SVC" >/dev/null 2>&1
+# Deterministic time-window & backwards-clock tests.
+run 1 1 clock "$SVC"
+exit_ok "clock resets"
+check_count "clock total remaps" 2 "syslog\[info\]: lvds-handshake-fix: NormalModeResp status 0 -> 1 (streak 4)"
+_p1=$(echo "$OUT" | awk '/clock_phase=reset_on_success/{f=1} /clock_phase=gap_timeout/{f=0} f')
 CHECKS=$((CHECKS + 1))
-[ "$(wc -c < "$LOG")" = 40000 ] || fail "(log cap)"
-rm -f "$LOG"
+echo "$_p1" | grep -q "status 0 -> 1" && fail "(reset_on_success): unexpected remap"
+_p2=$(echo "$OUT" | awk '/clock_phase=gap_timeout/{f=1} /clock_marker=gap_before_4th/{f=0} f')
+CHECKS=$((CHECKS + 1))
+echo "$_p2" | grep -q "status 0 -> 1" && fail "(gap_timeout): unexpected remap before 4th"
+_p3=$(echo "$OUT" | awk '/clock_phase=clock_backwards/{f=1} /clock_marker=backwards_before_4th/{f=0} f')
+CHECKS=$((CHECKS + 1))
+echo "$_p3" | grep -q "status 0 -> 1" && fail "(clock_backwards): unexpected remap before 4th"
 
 # The head unit's glibc: only libc, libdl and libpthread, no symbol newer than GLIBC_2.4.
-if [ -x "$READELF" ]; then
-  _needed=$("$READELF" -d "$SHIM" | sed -n 's/.*(NEEDED).*\[\(.*\)\]/\1/p' | sort | tr '\n' ' ')
-  CHECKS=$((CHECKS + 1))
-  [ "$_needed" = "libc.so.6 libdl.so.2 libpthread.so.0 " ] || fail "(NEEDED): $_needed"
-  _new=$("$READELF" -V "$SHIM" | sed -n 's/.*Name: GLIBC_\([0-9.]*\).*/\1/p' | sort -t. -k1,1n -k2,2n | tail -1)
-  CHECKS=$((CHECKS + 1))
-  case "$_new" in 2.4|2.[0-3]|2.[0-3].*) ;; *) fail "(glibc): needs GLIBC_$_new";; esac
-fi
+_needed=$("$READELF" -d "$SHIM" | sed -n 's/.*(NEEDED).*\[\(.*\)\]/\1/p' | sort | tr '\n' ' ')
+CHECKS=$((CHECKS + 1))
+[ "$_needed" = "libc.so.6 libdl.so.2 libpthread.so.0 " ] || fail "(NEEDED): $_needed"
+_new=$("$READELF" -V "$SHIM" | sed -n 's/.*Name: GLIBC_\([0-9.]*\).*/\1/p' | sort -t. -k1,1n -k2,2n | tail -1)
+CHECKS=$((CHECKS + 1))
+case "$_new" in 2.4|2.[0-3]|2.[0-3].*) ;; *) fail "(glibc): needs GLIBC_$_new";; esac
 
 echo "lvds-handshake-fix shim: $CHECKS checks, $FAILS failed"
 [ "$FAILS" = 0 ]

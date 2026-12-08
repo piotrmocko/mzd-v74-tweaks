@@ -22,6 +22,7 @@
   - 🛣️ [CarPlay HUD Mod](Tweak-CarPlay-HUD)
   - 📶 [CarPlay Wireless](Tweak-CarPlay-Wireless)
   - 🌐 [Instrument Cluster & HUD Language](Tweak-Cluster-Language)
+  - 🔌 [LVDS Handshake Fix](Tweak-LVDS-Handshake-Fix)
   - 📶 [TP-Link Archer T2U Wi-Fi 5GHz RTL8811AU Driver](Tweak-TP-Link-RTL8811AU)
 - 🛠️ **Tools**
   - 💾 [Backup JCI](Tweak-Backup-JCI)
