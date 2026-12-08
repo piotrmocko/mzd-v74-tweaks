@@ -1,4 +1,4 @@
-# LVDS Boot Hang Fix
+# LVDS Handshake Fix
 
 Fixes 1–2 minute boot animation freezes (`TranLogoEnd` stuck on screen), 15-second `ACC OFF` Delay/Ending Screen delays, 10.5-second Delay → Standby timeouts, and background UART retry/log spam on Mazda firmware **74.00.324** when paired with aftermarket LVDS displays whose MCU intermittently returns invalid UART responses to `NormalMode`, `ExtendMode`, or `SleepMode` commands.
 
@@ -14,7 +14,7 @@ In `/jci/system/svcjciblmsystem.so` (the `system_mazda_my14` service), `VideoPro
 
 ## What It Changes
 
-Leaves `/jci/system/svcjciblmsystem.so` and `/jci/lvds/lvds_service` completely untouched on disk. Installs an `LD_PRELOAD` shim built from `src/mazda/patches/lvds_boot_fix/lvds_boot_fix.c` into `/tmp/mnt/data_persist/mzd-tweaks/shims/lvds-boot-fix/lvds_boot_fix.so` and adds it to `system_mazda_my14` in `/jci/sm/sm.conf` and `/jci/sm/sm_WCP.conf`:
+Leaves `/jci/system/svcjciblmsystem.so` and `/jci/lvds/lvds_service` completely untouched on disk. Installs an `LD_PRELOAD` shim built from `src/mazda/patches/lvds_handshake_fix/lvds_handshake_fix.c` into `/tmp/mnt/data_persist/mzd-tweaks/shims/lvds-handshake-fix/lvds_handshake_fix.so` and adds it to `system_mazda_my14` in `/jci/sm/sm.conf` and `/jci/sm/sm_WCP.conf`:
 
 - Interposes `LVDS_NormalModeResp_enable()`, `LVDS_ExtendModeResp_enable()`, and `LVDS_SleepModeResp_enable()` when running inside `/jci/system/svcjciblmsystem.so`.
 - Uses per-mode consecutive-failure thresholds within a 10 s sliding window so transient UART glitches on factory displays continue using the stock retry path, while sustained failures are unblocked:
@@ -22,11 +22,11 @@ Leaves `/jci/system/svcjciblmsystem.so` and `/jci/lvds/lvds_service` completely 
   - `ExtendModeResp`: logs and remaps `0 → 1` on the 1st failure (after `lvds_service`'s own 3 UART attempts) so the Ending Screen starts immediately on `ACC OFF`.
   - `SleepModeResp`: passes the first 2 consecutive `status == 0` events through untouched, then logs and remaps `0 → 1` on the 3rd (~2.2 s at 1 Hz).
 - Any `status != 0` event or a gap longer than 10 s resets that mode's counter.
-- Logs remaps to `/tmp/lvds-boot-fix.log` (32 KB cap); successful handshakes (`status == 1`) and other processes pass through untouched.
+- Logs remaps to `/tmp/lvds-handshake-fix.log` (32 KB cap); successful handshakes (`status == 1`) and other processes pass through untouched.
 
 ## Installation & Removal
 
 Supported firmware: **74.00.324**.
 
-- **Install**: Select **System → LVDS Boot Hang Fix** in the USB installer and choose **Install**. Restart the CMU to apply.
-- **Uninstall**: Select **Uninstall** in the installer and restart to remove the shim from `/tmp/mnt/data_persist/mzd-tweaks/shims/lvds-boot-fix/` and restore `/jci/sm/sm.conf` and `/jci/sm/sm_WCP.conf`.
+- **Install**: Select **System → LVDS Handshake Fix** in the USB installer and choose **Install**. Restart the CMU to apply.
+- **Uninstall**: Select **Uninstall** in the installer and restart to remove the shim from `/tmp/mnt/data_persist/mzd-tweaks/shims/lvds-handshake-fix/` and restore `/jci/sm/sm.conf` and `/jci/sm/sm_WCP.conf`.

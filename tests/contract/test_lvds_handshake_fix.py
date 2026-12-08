@@ -1,4 +1,4 @@
-"""LVDS Boot Hang Fix real package on synthetic CMU files; the shim is not executed."""
+"""LVDS Handshake Fix real package on synthetic CMU files; the shim is not executed."""
 from pathlib import Path
 import hashlib
 import os
@@ -9,7 +9,7 @@ import tempfile
 
 ROOT = Path(__file__).resolve().parents[2]
 SHELL = 'C:/Program Files/Git/bin/bash.exe' if os.name == 'nt' else '/bin/sh'
-ID = 'lvds-boot-fix'
+ID = 'lvds-handshake-fix'
 
 
 def bp(p):
@@ -29,10 +29,10 @@ def md5(b):
     return hashlib.md5(b).hexdigest()
 
 
-shim_asset = ROOT / 'usb/tweaks' / ID / 'assets/lvds_boot_fix.so'
+shim_asset = ROOT / 'usb/tweaks' / ID / 'assets/lvds_handshake_fix.so'
 assert shim_asset.read_bytes()[:4] == b'\x7fELF', 'The shim asset must be the built ARM library.'
 checks = 0
-with tempfile.TemporaryDirectory(prefix='cmu-lvds-boot-fix-') as temporary:
+with tempfile.TemporaryDirectory(prefix='cmu-lvds-handshake-fix-') as temporary:
     base = Path(temporary)
     usb = base / 'usb'
     internal = base / 'internal'
@@ -174,12 +174,12 @@ with tempfile.TemporaryDirectory(prefix='cmu-lvds-boot-fix-') as temporary:
 
     # Fresh install writes shim and updates only system_mazda_my14 in both loaders.
     call(['action', ID, 'install'])
-    library = payload_dir / 'lvds_boot_fix.so'
+    library = payload_dir / 'lvds_handshake_fix.so'
     assert library.read_bytes() == shim_asset.read_bytes()
     for path in [config, second]:
         text = path.read_text()
-        assert 'lvds_boot_fix.so' in system_block(text)
-        assert 'lvds_boot_fix.so' not in text.split('<service type="jci_service" name="jciBLMSettings"')[1]
+        assert 'lvds_handshake_fix.so' in system_block(text)
+        assert 'lvds_handshake_fix.so' not in text.split('<service type="jci_service" name="jciBLMSettings"')[1]
     call(['action', ID, 'status'])
     saved = store / ID / 'package'
     deep(saved / 'tweaks' / ID / 'run.sh', saved / 'settings.conf', 'installed')
@@ -193,12 +193,12 @@ with tempfile.TemporaryDirectory(prefix='cmu-lvds-boot-fix-') as temporary:
 
     # Repeated install keeps one loader entry; saved uninstall works after USB/native changes.
     call(['action', ID, 'install'])
-    assert system_block(config.read_text()).count('lvds_boot_fix.so') == 1
-    (folder / 'assets/lvds_boot_fix.so').write_bytes(b'new invalid USB version')
+    assert system_block(config.read_text()).count('lvds_handshake_fix.so') == 1
+    (folder / 'assets/lvds_handshake_fix.so').write_bytes(b'new invalid USB version')
     system_mod.write_bytes(b'changed after install')
     client_mod.write_bytes(b'changed after install')
     call(['action', ID, 'uninstall'])
     assert config.read_text() == stock and second.read_text() == stock
     assert not payload_dir.exists()
     assert not lock.exists() and gpio.read_text() == '0\n'
-    print('LVDS_BOOT_FIX_PASSED:', checks, 'real package checks; native-module refusal, shim in both loaders, broken payload detection, and saved uninstall.')
+    print('LVDS_HANDSHAKE_FIX_PASSED:', checks, 'real package checks; native-module refusal, shim in both loaders, broken payload detection, and saved uninstall.')
