@@ -4,7 +4,7 @@
 #
 #   sh build/contributors.sh <owner/repo> <head> [<base>]
 #
-# With <base>: commits in <base>...<head> (GitHub compare, up to 250 commits).
+# With <base>: commits in <base>...<head> (GitHub compare, paginated).
 # Without: every commit reachable from <head>.
 #
 # Commit authors are resolved through GitHub accounts or noreply addresses.
@@ -21,7 +21,7 @@ tmp=$(mktemp)
 trap 'rm -f "$tmp"' EXIT
 
 if [ -n "$base" ]; then
-  gh api "repos/$repo/compare/$base...$head" --jq ".commits[] | $jq_fields" > "$tmp"
+  gh api --paginate "repos/$repo/compare/$base...$head?per_page=100" --jq ".commits[] | $jq_fields" > "$tmp"
 else
   gh api --paginate "repos/$repo/commits?sha=$head&per_page=100" --jq ".[] | $jq_fields" > "$tmp"
 fi
