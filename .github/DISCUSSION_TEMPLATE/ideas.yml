@@ -1,20 +1,20 @@
-title: "[Idea]: "
+title: "[Idea / Feature Request]: "
 labels: ["enhancement"]
 body:
   - type: markdown
     attributes:
       value: |
-        ### Share an idea
-        - Use this category to brainstorm new tweaks, UI improvements, or workflow ideas.
+        ### Idea / Feature Request
+        - Use this category to suggest a new tweak, request a feature or improvement to an existing tweak, or brainstorm UI and workflow ideas.
         - Check the **[Tweaks List](https://github.com/piotrmocko/mzd-v74-tweaks/wiki/Tweaks)** in the Wiki to see what already exists.
 
   - type: dropdown
     id: tweak
     attributes:
       label: Tweak or Area
-      description: Select the tweak this idea relates to, or choose New Tweak / Idea.
+      description: Select the tweak this idea or feature request relates to, or choose New Tweak / Feature Request.
       options:
-        - New Tweak / Idea
+        - New Tweak / Feature Request
         - MZD Installer / USB Launcher (installer)
         - Android Auto Mod (android-auto)
         - Backup JCI (backup-jci)
@@ -45,10 +45,18 @@ body:
   - type: textarea
     id: idea
     attributes:
-      label: Describe your idea
+      label: Describe your idea or feature request
       description: Explain what you would like to see and how it would help Mazda drivers.
     validations:
       required: true
+
+  - type: input
+    id: car_model
+    attributes:
+      label: Your Mazda Model & Year (optional)
+      placeholder: "2018 Mazda 3"
+    validations:
+      required: false
 
   - type: textarea
     id: docs_read
