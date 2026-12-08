@@ -47,7 +47,7 @@
         }
     ];
     var IFACE_OPTIONS = [
-        { value: 'wlan0', labelKey: 'aa_iface_wlan0', label: 'MZD built-in 2.4 GHz', text2Key: 'aa_iface_wlan0_hint', text2: 'Turn MZD Wi-Fi off, pair only one phone', shortKey: 'aa_iface_wlan0_short', shortLabel: 'Built-in' },
+        { value: 'wlan0', labelKey: 'aa_iface_wlan0', label: 'MZD built-in 2.4 GHz', text2Key: 'aa_iface_wlan0_hint', text2: 'Turn off MZD Wi-Fi and CPW, pair only one phone', shortKey: 'aa_iface_wlan0_short', shortLabel: 'Built-in' },
         { value: 'wlan1', labelKey: 'aa_iface_wlan1', label: 'External USB 5 GHz', text2Key: 'aa_iface_wlan1_hint', text2: 'TP-Link Archer T2U requires RTL8811AU driver', shortKey: 'aa_iface_wlan1_short', shortLabel: 'USB' }
     ];
     var wirelessDraft = null;
@@ -98,6 +98,45 @@
             }
         } catch (ignore) {}
         return { hudInstalled: true, whudColor: true };
+    }
+
+    function isMzdWifiNotOff() {
+        try {
+            var fw = (window.parent && window.parent.framework) || window.framework;
+            if (!fw) { return false; }
+            if (typeof fw.getAppInstance === 'function') {
+                var netApp = fw.getAppInstance('netmgmt');
+                if (netApp && typeof netApp._wifiMode === 'number' && netApp._wifiMode !== 0) {
+                    return true;
+                }
+            }
+            var icon = fw.common && fw.common.statusBar && fw.common.statusBar._iconDivs && fw.common.statusBar._iconDivs.WifiSignal;
+            if (icon && icon._display === 'inline-block') {
+                return true;
+            }
+        } catch (ignore) {}
+        return false;
+    }
+
+    function hasMultiplePairedBtDevices() {
+        try {
+            var fw = (window.parent && window.parent.framework) || window.framework;
+            if (fw && typeof fw.getAppInstance === 'function') {
+                var btApp = fw.getAppInstance('btpairing');
+                var cached = btApp && btApp._cachedBTStatusAndList;
+                var list = cached && cached.listItem;
+                if (list && typeof list.length === 'number') {
+                    var count = 0, i;
+                    for (i = 0; i < list.length; i += 1) {
+                        if (list[i] && typeof list[i].itemLabel === 'string' && list[i].itemLabel !== '') {
+                            count += 1;
+                            if (count > 1) { return true; }
+                        }
+                    }
+                }
+            }
+        } catch (ignore) {}
+        return false;
     }
 
     function formatDistance(meters) {
@@ -208,7 +247,7 @@
                                         title: tr('aa_wireless_info_title', 'How to connect AA Wireless?'),
                                         text: tr(
                                             'aa_wireless_info_body',
-                                            'Unpair all phones in MZD Bluetooth and unpair Mazda in all phones, and pair again only one phone.\nTurn MZD Wi-Fi off to use built-in 2.4 GHz AAW and unplug any AAW dongle.\nTo use external 5 GHz Wi-Fi, install RTL8811AU driver and plug TP-Link Archer T2U into USB.'
+                                            'Unpair all phones in MZD Bluetooth and  Mazda in all phones. Pair again only one phone.\nTurn off MZD Wi-Fi and CPW to use built-in 2.4 GHz AAW and unplug any wireless dongle.\nTo use external 5 GHz Wi-Fi, install RTL8811AU driver and plug TP-Link Archer T2U into USB.'
                                         ),
                                         smallText: true,
                                         buttons: [{ value: 'ok', labelId: 'common.Ok', label: tr('ok', 'OK') }]
@@ -318,7 +357,8 @@
             var hudInstalled = hudStatus.hudInstalled;
             var whudColor = hudStatus.whudColor;
             var requiresWhudText = !whudColor ? t('requires_whud_color', 'Requires windshield color HUD') : undefined;
-            return [
+            var wlan0Active = !!(state && state.wireless === true && state.aa_iface === 'wlan0');
+            var list = [
                 {
                     type: 'reboot',
                     id: 'reboot',
@@ -361,7 +401,23 @@
                     savingSpinner: true,
                     savingDisabled: true,
                     busyDisabled: true
-                },
+                }
+            ];
+            if (wlan0Active && isMzdWifiNotOff()) {
+                list.push({
+                    id: 'aa_wlan0_wifi_hint',
+                    type: 'hint',
+                    label: t('aa_wlan0_wifi_hint', 'Turn off MZD Wi-Fi and CPW')
+                });
+            }
+            if (wlan0Active && hasMultiplePairedBtDevices()) {
+                list.push({
+                    id: 'aa_wlan0_bt_hint',
+                    type: 'hint',
+                    label: t('aa_wlan0_bt_hint', 'Pair only one phone with MZD Bluetooth')
+                });
+            }
+            return list.concat([
                 {
                     id: 'section_navigation',
                     type: 'section',
@@ -473,7 +529,7 @@
                     type: 'bool',
                     label: t('aa_audio_low_latency', 'Fix cut-off navigation voice')
                 }
-            ];
+            ]);
         }
     });
 }());
