@@ -31,6 +31,7 @@ def parse_args():
     parser.add_argument("--restore", action="store_true", help="Show recovery demo")
     parser.add_argument("--restore-denied", action="store_true", help="Show recovery denied demo")
     parser.add_argument("--broken-uninstall", action="store_true", help="Show broken uninstall demo")
+    parser.add_argument("--keep-config", "--keep-configuration", dest="keep_config", action="store_true", help="Show keep configuration prompt demo")
     parser.add_argument("--contributors", action="store_true", help="Show tweak contributors")
     parser.add_argument("--widescreen", action="store_true", help="Preview with widescreen condensed font and horizontal display scaling")
     parser.add_argument("--out", type=pathlib.Path, help="Custom output path for preview HTML")
@@ -148,7 +149,7 @@ def main():
     args = parse_args()
     if args.settings_warning:
         args.settings = True
-    scenarios = [args.docs, args.settings, args.restore, args.restore_denied, args.broken_uninstall, args.messages]
+    scenarios = [args.docs, args.settings, args.restore, args.restore_denied, args.broken_uninstall, args.messages, args.keep_config]
     if sum(bool(s) for s in scenarios) > 1:
         sys.exit("Error: Choose one preview scenario.")
 
@@ -246,6 +247,7 @@ def main():
     recovery_denied_demo = "true" if args.restore_denied else "false"
     recovery_demo = "true" if (args.restore or args.restore_denied) else "false"
     messages_demo = "true" if args.messages else "false"
+    keep_config_demo = "true" if args.keep_config else "false"
 
     init_script = (
         f"<script>"
@@ -259,6 +261,7 @@ def main():
         f"window.previewRecoveryDemo={recovery_demo};"
         f"window.previewRecoveryDeniedDemo={recovery_denied_demo};"
         f"window.previewMessagesDemo={messages_demo};"
+        f"window.previewKeepConfigDemo={keep_config_demo};"
         f"</script>"
         f"<script>{mock}</script>"
     )
