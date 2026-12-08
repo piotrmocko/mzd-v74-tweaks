@@ -108,7 +108,11 @@ ID remains unresolved.
 0: verified success; 1: ordinary failure/refusal with known safe state;
 2: critical rollback/cleanup failure or uncertain changes. Output is readable
 progress/result text. stderr explains failures. Critical errors explicitly say
-not to reboot. Signals/transport loss are not successful outcomes.
+not to reboot. Signals/transport loss are not successful outcomes. Command
+workers that wrap external tools or user scripts must map non-zero child exit
+codes (including `2`) to worker exit code `1` and report the underlying exit
+code in stdout/stderr so ordinary child failures are not treated as critical
+exit code `2`.
 
 Action reports use `reports/<tweak-id>/<action>-<timestamp>-<unique>/` on the
 originating USB, with `run.log` and `status.txt`. The result displays that same

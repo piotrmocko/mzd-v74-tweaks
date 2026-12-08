@@ -46,15 +46,19 @@ case "${1:-}" in
       manifest="$HERE/tweaks/$2/manifest.conf"
       mzd_manifest_load "$manifest" && [ "$ID" = "$2" ] || exit 1
       printf 'settings_saved=false\n'
-      live_temp=$(mktemp /tmp/mzd-live-settings.XXXXXX) || exit 1
-      code=0
-      if /bin/sh "$HERE/tweaks/$2/run.sh" settings > "$live_temp" 2>/dev/null; then
-        MZD_SETTINGS_LIVE=$live_temp mzd_settings_process "$manifest" info 0 /dev/null || code=$?
-      else
-        mzd_settings_process "$manifest" info 0 /dev/null || code=$?
+      unset MZD_SETTINGS_LIVE
+      if [ -n "$SETTINGS" ]; then
+        live_temp=$(mktemp /tmp/mzd-live-settings.XXXXXX) || exit 1
+        code=0
+        if /bin/sh "$HERE/tweaks/$2/run.sh" settings > "$live_temp" 2>/dev/null; then
+          MZD_SETTINGS_LIVE=$live_temp mzd_settings_process "$manifest" info 0 /dev/null || code=$?
+        else
+          mzd_settings_process "$manifest" info 0 /dev/null || code=$?
+        fi
+        rm -f "$live_temp" 2>/dev/null || :
+        exit $code
       fi
-      rm -f "$live_temp" 2>/dev/null || :
-      exit $code
+      mzd_settings_process "$manifest" info 0 /dev/null
     fi ;;
   statuses)
     shift
@@ -205,11 +209,15 @@ MZD_CONFIG_RECORDS
         . "$HERE/lib/manifest.sh" && . "$HERE/lib/settings.sh" || exit 1
         mzd_manifest_load "$TWEAK/manifest.conf" && [ "$ID" = "$2" ] || exit 1
         settings_action=$3; shift 3
+        unset MZD_SETTINGS_LIVE
         settings_temp=$(mktemp /tmp/mzd-run-settings.XXXXXX) || exit 1
-        live_temp=$(mktemp /tmp/mzd-live-settings.XXXXXX) || { rm -f "$settings_temp"; exit 1; }
-        trap 'rm -f "$settings_temp" "$live_temp"' 0
-        if /bin/sh "$TWEAK/run.sh" settings > "$live_temp" 2>/dev/null; then
-          MZD_SETTINGS_LIVE=$live_temp; export MZD_SETTINGS_LIVE
+        live_temp=''
+        trap 'rm -f "$settings_temp"; [ -z "$live_temp" ] || rm -f "$live_temp"' 0
+        if [ "${SETTINGS_HAS_CHOICE:-false}" = true ]; then
+          live_temp=$(mktemp /tmp/mzd-live-settings.XXXXXX) || exit 1
+          if /bin/sh "$TWEAK/run.sh" settings > "$live_temp" 2>/dev/null; then
+            MZD_SETTINGS_LIVE=$live_temp; export MZD_SETTINGS_LIVE
+          fi
         fi
         mzd_settings_normalize "$TWEAK/manifest.conf" "$@" > "$settings_temp" || exit 1
         MZD_SETTINGS_FILE=$settings_temp; export MZD_SETTINGS_FILE

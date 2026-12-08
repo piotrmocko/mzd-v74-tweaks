@@ -81,8 +81,9 @@ live != "" && FILENAME == live {
     sub(/\r$/, "")
     if($0 ~ /[[:cntrl:]]/)fail("Control characters in live settings.")
     if($0 ~ /^[[:space:]]*$/ || substr($0,1,1)=="#")next
-    at=index($0,"="); key=substr($0,1,at-1); value=substr($0,at+1)
+    at=index($0,"=")
     if(!at)fail("Invalid live setting line.")
+    key=substr($0,1,at-1); value=substr($0,at+1)
     if(key ~ /^setting\./) {
         if(split(key,parts,"[.]")!=3 || parts[3] !~ /^(options|labels|default)$/)fail("Unsupported live setting field: " key)
         if(length(value)>(parts[3]=="default"?256:4096) || live_present[parts[2],parts[3]]++)fail("Duplicate or oversized live setting field: " key)

@@ -15,14 +15,20 @@ mzd_job_start() {
     [ "$ID" = "$1" ] && [ "$TYPE" = command ] && [ "$PROGRESS" = true ] || fail 'This is not a progress-enabled command.'
     [ -n "${INSTALLER_STATE:-}" ] && [ -d "$INSTALLER_STATE" ] || fail 'Installer session is missing.'
     . "$HERE/lib/settings.sh" || exit 1
+    unset MZD_SETTINGS_LIVE
     settings_temp=$(mktemp /tmp/mzd-job-settings.XXXXXX) || exit 1
-    live_temp=$(mktemp /tmp/mzd-job-live.XXXXXX) || { rm -f "$settings_temp"; exit 1; }
-    trap 'rm -f "$settings_temp" "$live_temp"' 0
+    live_temp=''
+    trap 'rm -f "$settings_temp"; [ -z "$live_temp" ] || rm -f "$live_temp"' 0
     id=$1; shift
     has_live=false
-    if /bin/sh "$TWEAK/run.sh" settings > "$live_temp" 2>/dev/null; then
-        has_live=true
-        MZD_SETTINGS_LIVE=$live_temp mzd_settings_normalize "$TWEAK/manifest.conf" "$@" > "$settings_temp" || exit 1
+    if [ "${SETTINGS_HAS_CHOICE:-false}" = true ]; then
+        live_temp=$(mktemp /tmp/mzd-job-live.XXXXXX) || exit 1
+        if /bin/sh "$TWEAK/run.sh" settings > "$live_temp" 2>/dev/null; then
+            has_live=true
+            MZD_SETTINGS_LIVE=$live_temp mzd_settings_normalize "$TWEAK/manifest.conf" "$@" > "$settings_temp" || exit 1
+        else
+            mzd_settings_normalize "$TWEAK/manifest.conf" "$@" > "$settings_temp" || exit 1
+        fi
     else
         mzd_settings_normalize "$TWEAK/manifest.conf" "$@" > "$settings_temp" || exit 1
     fi
@@ -32,7 +38,7 @@ mzd_job_start() {
     if [ "$has_live" = true ]; then
         cp "$live_temp" "$JOB/live-settings.conf" && cmp -s "$live_temp" "$JOB/live-settings.conf" || { rmdir "$INSTALLER_STATE/active-job"; exit 1; }
     fi
-    rm -f "$settings_temp" "$live_temp"; trap - 0
+    rm -f "$settings_temp"; [ -z "$live_temp" ] || rm -f "$live_temp"; trap - 0
     token=${JOB##*/}
     printf '%s\n' "$token" > "$INSTALLER_STATE/active-job/token"
     printf '0\n0\nStarting command\n' > "$JOB/progress"

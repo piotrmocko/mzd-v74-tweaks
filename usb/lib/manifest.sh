@@ -69,7 +69,7 @@ mzd_manifest_load() {
     }
     COMPONENTS=; PAYLOAD_DIR=; SHIM_SERVICE=; SHIM_ASSET=; SHIM_PATH=; SHIM_EXTRA_TARGETS=; SHIM_CHECKS=
     GUI_API=; GUI_MENU_PATH=; GUI_LABEL=; GUI_ENTRYPOINT=; GUI_RESIDENT=; GUI_SERVICE=; GUI_TRANSLATIONS=
-    CONFIGS=; SETTINGS=; MZD_MANIFEST_FILE=$mzd_manifest_file; mzd_manifest_settings=0; mzd_manifest_configs=0
+    CONFIGS=; SETTINGS=; SETTINGS_HAS_CHOICE=false; MZD_MANIFEST_FILE=$mzd_manifest_file; mzd_manifest_settings=0; mzd_manifest_configs=0
     CONTRACT_VERSION=; ID=; NAME=; DESCRIPTION=; VERSION=; TYPE=; GROUP=
     FIRMWARE=; ENTRYPOINT=; ACTIONS=; APP=; ORIGINAL=; LOCK_GROUP=
     STATUS_SCOPE=; REBOOT_REQUIRED=; REQUIRES=; CONFLICTS=; PROGRESS=false; CONFIRMATION=; REFRESH_ALL=false; RESET_ENTRYPOINT=; PREFLIGHT=false
@@ -104,6 +104,10 @@ mzd_manifest_load() {
             shim_extra_targets) SHIM_EXTRA_TARGETS=$mzd_manifest_value ;;
             shim_checks) SHIM_CHECKS=$mzd_manifest_value ;;
             settings) SETTINGS=$mzd_manifest_value; mzd_manifest_settings=1 ;;
+            setting.*.type)
+                mzd_manifest_settings=1
+                [ "$mzd_manifest_value" = choice ] && SETTINGS_HAS_CHOICE=true
+                ;;
             setting.*) mzd_manifest_settings=1 ;;
             contract_version) CONTRACT_VERSION=$mzd_manifest_value ;;
             id) ID=$mzd_manifest_value ;;
