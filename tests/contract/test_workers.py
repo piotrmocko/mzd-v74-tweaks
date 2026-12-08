@@ -423,6 +423,27 @@ esac
                     assert 'ssh_password=enabled' in (service/'settings.conf').read_text()
                     assert 'wifi_on_start=false' in (service/'settings.conf').read_text()
                     managed('uninstall')
+                    # Legacy 2-key install updates cleanly to the 3-key schema with wifi_on_start=false.
+                    manifest=worker/'manifest.conf'
+                    orig_manifest=manifest.read_text()
+                    orig_settings=(worker/'assets/settings.conf').read_text()
+                    legacy_manifest='\n'.join(l for l in orig_manifest.splitlines() if not l.startswith('setting.wifi_on_start.'))+'\n'
+                    legacy_manifest=legacy_manifest.replace('version=1.0.0','version=0.8.12').replace('settings=ssh_key ssh_password wifi_on_start','settings=ssh_key ssh_password')
+                    write(manifest,legacy_manifest)
+                    write(worker/'assets/settings.conf','ssh_key=ignore\nssh_password=enabled\n')
+                    key='ssh-rsa AAAAB3NzaC1yc2EAAAADAQABAAABAQCTest fixture\n'
+                    write(usb/'user/ssh/public.key',key)
+                    managed('install',settings=('ssh_key=install','ssh_password=disabled'))
+                    assert 'wifi_on_start' not in (service/'settings.conf').read_text()
+                    write(manifest,orig_manifest);write(worker/'assets/settings.conf',orig_settings)
+                    managed('update')
+                    managed('status','installed')
+                    assert 'ssh_key=install' in (service/'settings.conf').read_text()
+                    assert 'ssh_password=disabled' in (service/'settings.conf').read_text()
+                    assert 'wifi_on_start=false' in (service/'settings.conf').read_text()
+                    assert (persist/'installed/ssh/package/settings.conf').read_bytes()==(service/'settings.conf').read_bytes()
+                    managed('uninstall')
+                    (usb/'user/ssh/public.key').unlink()
                     # USB user/ssh/settings.conf overrides manifest defaults when omitted.
                     write(usb/'user/ssh/settings.conf','wifi_on_start=true\n')
                     managed('install')

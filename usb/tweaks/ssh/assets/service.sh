@@ -89,12 +89,11 @@ authentication() {
         $1=="ssh_password" && ($2=="enabled" || $2=="disabled") {password=$2;p++;next}
         $1=="wifi_on_start" && ($2=="true" || $2=="false") {wifi=$2;w++;next}
         {bad=1}
-        END {if(bad || k!=1 || p!=1 || w!=1)exit 1; print key " " password " " wifi}
+        END {if(bad || k!=1 || p!=1 || w>1)exit 1; if(!w)wifi="false"; print key " " password " " wifi}
     ' "$AUTH_SETTINGS") || fail 'Invalid SSH settings.'
-    KEY_AUTH=${AUTH%% *}
-    _REST=${AUTH#* }
-    PASSWORD_AUTH=${_REST%% *}
-    WIFI_ON_START=${_REST#* }
+    # shellcheck disable=SC2086
+    set -- $AUTH
+    KEY_AUTH=$1; PASSWORD_AUTH=$2; WIFI_ON_START=$3
     [ "$PASSWORD_AUTH" != disabled ] || [ "$KEY_AUTH" = install ] || fail 'Password login can only be disabled with an installed public key.'
     # Ignored keys are excluded during package staging and never validated here.
     KEY_FILE="$SELF_DIR/public.key"
