@@ -1,8 +1,8 @@
-param([switch]$NoOpen, [switch]$Settings, [switch]$SettingsWarning, [switch]$Restore, [switch]$RestoreDenied, [switch]$BrokenUninstall, [switch]$Contributors, [switch]$Widescreen)
+param([switch]$NoOpen, [switch]$Settings, [switch]$SettingsWarning, [switch]$Restore, [switch]$RestoreDenied, [switch]$BrokenUninstall, [switch]$KeepConfig, [switch]$Contributors, [switch]$Widescreen)
 $ErrorActionPreference = 'Stop'
 if ($SettingsWarning) { $Settings = $true }
 if ($Settings -and ($Restore -or $RestoreDenied)) { throw 'Choose either -Settings or -Restore.' }
-if ($BrokenUninstall -and ($Settings -or $Restore -or $RestoreDenied)) { throw 'Choose one preview scenario.' }
+if (($BrokenUninstall -or $KeepConfig) -and ($Settings -or $Restore -or $RestoreDenied -or ($BrokenUninstall -and $KeepConfig))) { throw 'Choose one preview scenario.' }
 $repo = Split-Path $PSScriptRoot -Parent
 $ui = Join-Path $repo 'usb/ui'
 $manifests = @{}
@@ -31,6 +31,7 @@ $app = [System.IO.File]::ReadAllText((Join-Path $ui 'app.js'))
 $mock = [System.IO.File]::ReadAllText((Join-Path $PSScriptRoot 'preview-bridge.js'))
 $settingsScript = [System.IO.File]::ReadAllText((Join-Path $PSScriptRoot 'preview-navigation.js'))
 $brokenUninstallDemo = if ($BrokenUninstall) { 'true' } else { 'false' }
+$keepConfigDemo = if ($KeepConfig) { 'true' } else { 'false' }
 $settingsDemo = if ($Settings) { 'true' } else { 'false' }
 $settingsWarningDemo = if ($SettingsWarning) { 'true' } else { 'false' }
 $recoveryDeniedDemo = if ($RestoreDenied) { 'true' } else { 'false' }
@@ -53,7 +54,7 @@ $installerVersion = [System.IO.File]::ReadAllText((Join-Path $repo 'usb/VERSION'
 if ($installerVersion -notmatch '^[0-9]+[.][0-9]+[.][0-9]+$') { throw 'Invalid installer VERSION.' }
 $html = $html.Replace('@INSTALLER_VERSION@', $installerVersion)
 $html = $html.Replace('@ORIGIN@', 'preview').Replace('@TOKEN@', 'preview')
-$html = $html.Replace('<script src="app.js"></script>', "<script>window.previewManifests=$json;window.previewSettingsDemo=$settingsDemo;window.previewSettingsWarningDemo=$settingsWarningDemo;window.previewBrokenUninstallDemo=$brokenUninstallDemo;window.previewRecoveryDemo=$recoveryDemo;window.previewRecoveryDeniedDemo=$recoveryDeniedDemo;</script><script>$settingsScript</script><script>$mock</script><script>$app</script>")
+$html = $html.Replace('<script src="app.js"></script>', "<script>window.previewManifests=$json;window.previewSettingsDemo=$settingsDemo;window.previewSettingsWarningDemo=$settingsWarningDemo;window.previewBrokenUninstallDemo=$brokenUninstallDemo;window.previewKeepConfigDemo=$keepConfigDemo;window.previewRecoveryDemo=$recoveryDemo;window.previewRecoveryDeniedDemo=$recoveryDeniedDemo;</script><script>$settingsScript</script><script>$mock</script><script>$app</script>")
 $html = $html.Replace('<title>MZD Tweaks</title>', '<title>MZD Tweaks - OFFLINE PREVIEW</title>')
 $previewPath = Join-Path ([System.IO.Path]::GetTempPath()) 'cmu-tweaks-preview.html'
 [System.IO.File]::WriteAllText($previewPath, $html, (New-Object System.Text.UTF8Encoding($false)))
