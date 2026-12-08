@@ -247,7 +247,7 @@
                                         title: tr('aa_wireless_info_title', 'How to connect AA Wireless?'),
                                         text: tr(
                                             'aa_wireless_info_body',
-                                            'Unpair all phones in MZD Bluetooth and  Mazda in all phones. Pair again only one phone.\nTurn off MZD Wi-Fi and CPW to use built-in 2.4 GHz AAW and unplug any wireless dongle.\nTo use external 5 GHz Wi-Fi, install RTL8811AU driver and plug TP-Link Archer T2U into USB.'
+                                            'Unpair all phones in MZD Bluetooth and unpair Mazda in all phones. Pair again only one phone.\nTurn off MZD Wi-Fi and CPW to use built-in 2.4 GHz AAW and unplug any wireless dongle.\nTo use external 5 GHz Wi-Fi, install RTL8811AU driver and plug TP-Link Archer T2U into USB.'
                                         ),
                                         smallText: true,
                                         buttons: [{ value: 'ok', labelId: 'common.Ok', label: tr('ok', 'OK') }]
