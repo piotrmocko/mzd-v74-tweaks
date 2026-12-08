@@ -294,9 +294,10 @@ button:disabled {
     left: 24px;
     right: 20px;
     top: 16px;
-    font-size: 25px;
-    line-height: 30px;
-    white-space: nowrap;
+    font-size: 26px;
+    line-height: 25px;
+    white-space: normal;
+    max-height: 50px;
     overflow: hidden
 }
 
@@ -308,7 +309,7 @@ button:disabled {
     position: absolute;
     left: 25px;
     right: 22px;
-    top: 61px;
+    top: 74px;
     bottom: 82px;
     overflow: auto;
     font-size: 17px;
@@ -779,21 +780,6 @@ button:disabled {
 
 .section-list #dialog-state:empty {
     display: none
-}
-
-#dialog-heading.detail-heading {
-    font-size: 26px;
-    line-height: 25px;
-    white-space: normal;
-    max-height: 50px
-}
-
-#dialog-body.section-list {
-    top: 74px
-}
-
-#dialog-body.keep-config {
-    top: 74px
 }
 
 #dialog-body.keep-config #dialog-state:empty {

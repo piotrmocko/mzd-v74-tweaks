@@ -3232,7 +3232,7 @@ test("MUTABLE_CONFIG_UI", async (t) => {
       x.nodes["dialog-title"].textContent,
       "Patch Example - Keep configuration?"
     );
-    assert.equal(x.nodes["dialog-heading"].className, "detail-heading");
+    assert.equal(x.nodes["dialog-heading"].className, "");
     assert.equal(x.nodes["dialog-state"].textContent, "");
     assert.equal(x.nodes["dialog-body"].className, "keep-config");
     assert.equal(x.nodes["dialog-body"].scrollTop, 0);
@@ -3766,4 +3766,33 @@ test("installer stylesheet prefers widescreen font when available", () => {
   const css = fs.readFileSync(path.join(ROOT, "ui/style.css"), "utf8");
   const matches = css.match(/"Saira ExtraCondensed",\s*"Tipperary",\s*Arial,\s*sans-serif/g) || [];
   assert.equal(matches.length, 3);
+});
+
+test("dialog heading styling is consistent across modal modes", () => {
+  const css = fs.readFileSync(path.join(ROOT, "ui/style.css"), "utf8");
+  assert(!css.includes("#dialog-heading.detail-heading"));
+  const headingMatch = css.match(/#dialog-heading\s*\{([^}]+)\}/);
+  assert(headingMatch, "expected #dialog-heading rule");
+  assert(headingMatch[1].includes("top: 16px"));
+  assert(headingMatch[1].includes("font-size: 26px"));
+  assert(headingMatch[1].includes("line-height: 25px"));
+  assert(headingMatch[1].includes("white-space: normal"));
+  assert(headingMatch[1].includes("max-height: 50px"));
+  const bodyMatch = css.match(/#dialog-body\s*\{([^}]+)\}/);
+  assert(bodyMatch, "expected #dialog-body rule");
+  assert(bodyMatch[1].includes("top: 74px"));
+
+  const x = boot();
+  x.nodes.tabs.children
+    .find((n) => n.textContent.indexOf("Interface") === 0)
+    .onclick();
+  x.click("tweak-patch-example");
+  x.pump();
+  assert.equal(x.nodes["dialog-heading"].className, "");
+  x.click("action");
+  assert.equal(x.nodes["dialog-heading"].className, "");
+  assert.equal(x.nodes["dialog-state"].textContent, "Installing");
+  x.pump();
+  assert.equal(x.nodes["dialog-heading"].className, "");
+  assert.equal(x.nodes["dialog-state"].textContent, "Install completed");
 });

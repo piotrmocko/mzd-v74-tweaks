@@ -168,7 +168,6 @@
         el("dialog").className=mode==="disclaimer"?"welcome-dialog":"";
         actions.className=mode==="details"?"detail-actions":"";
         var welcome=el("dialog-welcome");if(welcome)show("dialog-welcome",mode==="disclaimer");
-        el("dialog-heading").className=mode==="details"?"detail-heading":"";
         if (mode!=="details") {el("dialog-meta").tabIndex=-1;show("doc-action",false);show("restore-action",false);show("uninstall-action",false);show("update-action",false);clear(el("dialog-settings"));clear(el("dialog-contributors"));}
         actions.style.display=previousDisplay||"";
     }
@@ -1058,7 +1057,6 @@
             }
             if(!paths.length && item.manifest && item.manifest.configPaths)paths=item.manifest.configPaths.slice(0);
             setDialogMode("confirm");
-            el("dialog-heading").className="detail-heading";
             el("dialog-body").className="keep-config";
             el("dialog-body").scrollTop=0;
             text("dialog-title",item.name+" - Keep configuration?");
