@@ -140,12 +140,105 @@ void service_start(void)
                tests[i].enable((void *)0x11, 0, tests[i].cb, tests[i].user));
     }
 }
+
+extern void test_clock_set(long sec);
+
+void service_clock_test(void)
+{
+    printf("clock_phase=reset_on_success\n");
+    test_clock_set(1000);
+    LVDS_NormalModeResp_enable((void *)0x11, 1, normal_cb, (void *)0x44);
+    fire_zeros(0, 3);
+    fire_resp(0, 1);
+    fire_zeros(0, 3);
+
+    printf("clock_phase=gap_timeout\n");
+    test_clock_set(1100);
+    fire_zeros(0, 3);
+    test_clock_set(1111);
+    fire_zeros(0, 3);
+    printf("clock_marker=gap_before_4th\n");
+    fire_zeros(0, 1);
+
+    printf("clock_phase=clock_backwards\n");
+    test_clock_set(2000);
+    fire_zeros(0, 3);
+    test_clock_set(1990);
+    fire_zeros(0, 3);
+    printf("clock_marker=backwards_before_4th\n");
+    fire_zeros(0, 1);
+
+    LVDS_NormalModeResp_enable((void *)0x11, 0, normal_cb, (void *)0x44);
+}
 #else
 /* launcher <service.so>: dlopen without RTLD_GLOBAL, like sm_svclauncher.
  * launcher direct [client.so]: call the interposed symbol with no client loaded,
- * then again once the client has been loaded. launcher idle: never call it. */
+ * then again once the client has been loaded.
+ * launcher clock <service.so>: exercise inter-failure gap & backwards-clock resets.
+ * launcher idle: never call it. */
+#include <stdarg.h>
 #include <string.h>
+#include <syslog.h>
+#include <time.h>
 typedef int (*enable_fn)(void *, int, resp_cb, void *);
+typedef time_t (*time_fn)(time_t *);
+
+static time_t g_fake_time = 1000;
+
+void test_clock_set(long sec)
+{
+    g_fake_time = (time_t)sec;
+}
+
+time_t time(time_t *t)
+{
+    const char *fake = getenv("TEST_FAKE_CLOCK");
+    if (fake != NULL && strcmp(fake, "1") == 0) {
+        if (t != NULL)
+            *t = g_fake_time;
+        return g_fake_time;
+    }
+    time_fn real_time = (time_fn)dlsym(RTLD_NEXT, "time");
+    if (real_time != NULL)
+        return real_time(t);
+    if (t != NULL)
+        *t = 0;
+    return 0;
+}
+
+static void emit_syslog(int priority, const char *fmt, va_list ap)
+{
+    char buf[512];
+    const char *lvl;
+
+    vsnprintf(buf, sizeof(buf), fmt, ap);
+    if (priority == LOG_INFO)
+        lvl = "info";
+    else if (priority == LOG_WARNING)
+        lvl = "warn";
+    else
+        lvl = "other";
+    printf("syslog[%s]: %s\n", lvl, buf);
+}
+
+void syslog(int priority, const char *fmt, ...)
+{
+    va_list ap;
+
+    va_start(ap, fmt);
+    emit_syslog(priority, fmt, ap);
+    va_end(ap);
+}
+
+void __syslog_chk(int priority, int flag, const char *fmt, ...)
+{
+    va_list ap;
+
+    (void)flag;
+    va_start(ap, fmt);
+    emit_syslog(priority, fmt, ap);
+    va_end(ap);
+}
 
 static void dummy_cb(void *conn, short status, void *user)
 {
@@ -157,6 +250,8 @@ static void dummy_cb(void *conn, short status, void *user)
 int main(int argc, char **argv)
 {
     setvbuf(stdout, NULL, _IONBF, 0);
+    if (argc < 2)
+        return 1;
     if (strcmp(argv[1], "idle") == 0)
         return 0;
     if (strcmp(argv[1], "direct") == 0) {
@@ -167,6 +262,15 @@ int main(int argc, char **argv)
         if (argc > 2 && dlopen(argv[2], RTLD_NOW) == NULL)
             return 4;
         printf("ret=%d\n", fn((void *)0x11, 1, dummy_cb, (void *)0x22));
+        return 0;
+    }
+    if (strcmp(argv[1], "clock") == 0) {
+        void *service = argc > 2 ? dlopen(argv[2], RTLD_NOW) : NULL;
+        if (service == NULL) {
+            printf("dlopen: %s\n", dlerror());
+            return 2;
+        }
+        ((void (*)(void))dlsym(service, "service_clock_test"))();
         return 0;
     }
     void *service = dlopen(argv[1], RTLD_NOW);

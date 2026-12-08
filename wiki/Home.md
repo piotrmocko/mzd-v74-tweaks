@@ -16,7 +16,7 @@ Welcome to the **MZD Tweaks** user guide!
 1. ✅ **Check your car & firmware:** [Compatibility & Firmware Update](Compatibility-and-Firmware-Update) — make sure you have **MZD Connect 1** (the menu with circular icons and red glow) on firmware **74.00.324**.
 2. 🚀 **Prepare your USB drive:** [Getting Started](Getting-started) — download the latest release and copy the files to a FAT32 USB stick.
 3. 💿 **Install tweaks in your car:** [Using the Installer](Using-the-installer) — plug in the USB and pick what you want using the touchscreen or commander knob.
-4. 🧩 **Browse what's included:** [All Tweaks Overview](Tweaks) — explore all 23 tweaks with screenshots and descriptions.
+4. 🧩 **Browse what's included:** [All Tweaks Overview](Tweaks) — explore all 24 tweaks with screenshots and descriptions.
 5. 🔧 **Need help?** [Troubleshooting](Troubleshooting), 📸 [Taking Screenshots](Taking-Screenshots), and 💬 [Issues vs. Discussions](Reporting-Issues-and-Discussions).
 6. 🎬 **More Mazda mods & video guides:** [Mazda Mods & Guides](Mazda-Mods-and-Guides) and [Piotr Moćko - YouTube](https://www.youtube.com/@pmocko).
 

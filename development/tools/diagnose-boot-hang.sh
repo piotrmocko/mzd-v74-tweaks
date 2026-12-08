@@ -40,6 +40,8 @@ SYS_GPIO=$(rpath /sys/class/gpio)
 FB_DEV=$(rpath /dev/fb0)
 VERSION_INI=$(rpath /jci/version.ini)
 SM_CONF=$(rpath /jci/sm/sm.conf)
+SM_WCP_CONF=$(rpath /jci/sm/sm_WCP.conf)
+LVDS_SHIM=$(rpath /tmp/mnt/data_persist/mzd-tweaks/shims/lvds-handshake-fix/lvds_handshake_fix.so)
 START_NORMAL=$(rpath /jci/scripts/start_normal_mode.sh)
 STAGE_WIFI=$(rpath /jci/scripts/stage_wifi.sh)
 JCI_LOG_SH=$(rpath /jci/scripts/jci-log.sh)
@@ -51,7 +53,8 @@ usage() {
 Usage: sh diagnose-boot-hang.sh <install|uninstall|status|collect|pack> [options]
 
 Subcommands:
-  install                 Copy script to /data/mzd-boot-diag and hook /jci/scripts/stage_1.sh
+  install [--allow-non-oem]
+                          Copy script to /data/mzd-boot-diag and hook /jci/scripts/stage_1.sh
   uninstall [--keep-logs] Restore /jci/scripts/stage_1.sh and remove /data/mzd-boot-diag
   status                  Show hook status, backup MD5, and captured boot directories
   collect                 Run boot-time sampling window (called automatically by stage_1.sh)
@@ -90,9 +93,13 @@ REMOUNTED_RW=0
 cleanup_remount() {
     if [ "$REMOUNTED_RW" = 1 ] && [ "$BOOT_DIAG_SKIP_REMOUNT" != 1 ]; then
         sync 2>/dev/null || :
-        mount -o ro,remount / 2>/dev/null || :
+        if ! mount -o ro,remount /; then
+            printf 'error: failed to remount / read-only; check mount state before rebooting.\n' >&2
+            return 1
+        fi
         REMOUNTED_RW=0
     fi
+    return 0
 }
 
 ensure_root_rw() {
@@ -153,6 +160,14 @@ do_status() {
 }
 
 do_install() {
+    allow_non_oem=0
+    if [ "${1:-}" = '--allow-non-oem' ]; then
+        allow_non_oem=1
+    elif [ -n "${1:-}" ]; then
+        printf 'error: unknown install option: %s\n' "$1" >&2
+        return 1
+    fi
+
     if [ ! -f "$STAGE1" ] || [ ! -r "$STAGE1" ]; then
         printf 'error: cannot read %s\n' "$STAGE1" >&2
         return 1
@@ -170,6 +185,16 @@ do_install() {
     ensure_root_rw || return 1
 
     if [ ! -e "$STAGE1_ORG" ] && [ ! -L "$STAGE1_ORG" ]; then
+        if line_is "$HOOK_MARKER" "$STAGE1"; then
+            printf 'error: %s already contains boot diagnostic hook and %s is missing; refusing to save hooked backup.\n' "$STAGE1" "$STAGE1_ORG" >&2
+            return 1
+        fi
+        cur_md5=$(file_md5 "$STAGE1")
+        if [ "$cur_md5" != "$OEM_STAGE1_MD5" ] && [ "$allow_non_oem" != 1 ]; then
+            printf 'error: %s MD5 (%s) differs from OEM (%s); pass --allow-non-oem to back up anyway.\n' \
+                "$STAGE1" "${cur_md5:-unknown}" "$OEM_STAGE1_MD5" >&2
+            return 1
+        fi
         cp -p "$STAGE1" "$STAGE1_ORG" || {
             printf 'error: failed to back up %s to %s\n' "$STAGE1" "$STAGE1_ORG" >&2
             return 1
@@ -191,8 +216,8 @@ do_install() {
                 return 1
             }
         fi
-        printf '%s\n( exec </dev/null >/dev/null 2>&1; sh %s collect ) &\n' \
-            "$HOOK_MARKER" "$INSTALLED_SELF" >> "$STAGE1" || {
+        printf '%s\n( exec </dev/null >/dev/null 2>"%s/collector.err"; sh %s collect ) &\n' \
+            "$HOOK_MARKER" "$DATA_DIR" "$INSTALLED_SELF" >> "$STAGE1" || {
             printf 'error: failed to append hook to %s\n' "$STAGE1" >&2
             return 1
         }
@@ -200,7 +225,10 @@ do_install() {
     fi
 
     sync 2>/dev/null || :
-    cleanup_remount
+    cleanup_remount || {
+        trap - 0
+        return 1
+    }
     trap - 0
     printf 'Done. Reboot the CMU; logs will be stored under %s/boot-*\n' "$DATA_DIR"
     return 0
@@ -282,7 +310,10 @@ do_uninstall() {
     fi
 
     sync 2>/dev/null || :
-    cleanup_remount
+    cleanup_remount || {
+        trap - 0
+        return 1
+    }
     trap - 0
     return 0
 }
@@ -378,8 +409,25 @@ write_static_snapshot() {
         done
         if [ -r "$SM_CONF" ]; then
             printf '\n=== sm.conf relevant entries ===\n'
-            grep -E 'system_mazda_my14|tranlogo|quicktranlogo|Opera|jcilvds_blm|stage_wifi|lvds_service|nativeguictrl' "$SM_CONF" || :
+            grep -E 'system_mazda_my14|tranlogo|quicktranlogo|Opera|jcilvds_blm|stage_wifi|lvds_service|nativeguictrl|lvds_handshake_fix' "$SM_CONF" || :
         fi
+        printf '\n=== lvds-handshake-fix shim ===\n'
+        if [ -f "$LVDS_SHIM" ]; then
+            printf 'shim=present md5=%s (%s)\n' "$(file_md5 "$LVDS_SHIM")" "$LVDS_SHIM"
+        else
+            printf 'shim=absent (%s)\n' "$LVDS_SHIM"
+        fi
+        for sc in "$SM_CONF" "$SM_WCP_CONF"; do
+            if [ -r "$sc" ]; then
+                if grep -q 'lvds_handshake_fix.so' "$sc" 2>/dev/null; then
+                    printf 'loader=%s preload=present\n' "$sc"
+                else
+                    printf 'loader=%s preload=absent\n' "$sc"
+                fi
+            else
+                printf 'loader=%s unreadable\n' "$sc"
+            fi
+        done
         for sf in "$START_NORMAL" "$STAGE1" "$STAGE_WIFI"; do
             if [ -r "$sf" ]; then
                 printf '\n=== %s ===\n' "$sf"
@@ -503,7 +551,7 @@ extract_logs() {
             for lf in "$LOG_DIR"/*; do
                 if [ ! -f "$lf" ] || [ ! -r "$lf" ]; then continue; fi
                 printf '=== %s ===\n' "$lf"
-                grep -E 'LVDS|BLM_LVDS|SYSTEM|DisplayStateManager|NormalMode|HDCP|NATGUICTRL|NATIVEGUI|TranLogo|tranlogo|IntroAnimation|Disclaimer|GUICORE|OPERA|UIAMGR|BUCPSA|VIDEOCTRL|SM|Reboot CMU|wlan|nms' "$lf" 2>/dev/null || :
+                grep -E 'LVDS|BLM_LVDS|lvds-handshake-fix|SYSTEM|DisplayStateManager|NormalMode|HDCP|NATGUICTRL|NATIVEGUI|TranLogo|tranlogo|IntroAnimation|Disclaimer|GUICORE|OPERA|UIAMGR|BUCPSA|VIDEOCTRL|SM|Reboot CMU|wlan|nms' "$lf" 2>/dev/null || :
             done
         } | awk 'NR <= 4000 { print }' > "$RUN_DIR/running_log-${tag}.txt"
     fi
@@ -578,18 +626,46 @@ do_collect() {
     esac
     mkdir -p "$DATA_DIR" || return 1
 
-    seq_num=0
+    max_seq=0
     if [ -r "$DATA_DIR/seq.txt" ]; then
         seq_raw=$(cat "$DATA_DIR/seq.txt" 2>/dev/null)
-        case "$seq_raw" in ''|*[!0-9]*) seq_num=0 ;; *) seq_num=$seq_raw ;; esac
+        case "$seq_raw" in ''|*[!0-9]*) ;; *) max_seq=$seq_raw ;; esac
     fi
-    seq_num=$((seq_num + 1))
-    printf '%s\n' "$seq_num" > "$DATA_DIR/seq.txt"
-    seq_fmt=$(printf '%04d' "$seq_num")
+    for d in "$DATA_DIR"/boot-[0-9]*; do
+        [ -d "$d" ] || continue
+        d_base=${d##*/}
+        d_num=${d_base#boot-}
+        d_num=${d_num%%-*}
+        while :; do
+            case "$d_num" in 0[0-9]*) d_num=${d_num#0} ;; *) break ;; esac
+        done
+        case "$d_num" in
+            ''|*[!0-9]*) ;;
+            *) [ "$d_num" -gt "$max_seq" ] && max_seq=$d_num ;;
+        esac
+    done
 
     START_UP=$(now_uptime)
-    RUN_DIR="$DATA_DIR/boot-${seq_fmt}-u${START_UP}"
-    mkdir -p "$RUN_DIR" || return 1
+    seq_num=$((max_seq + 1))
+    attempts=0
+    RUN_DIR=''
+    while [ "$attempts" -lt 100 ]; do
+        seq_fmt=$(printf '%04d' "$seq_num")
+        cand="$DATA_DIR/boot-${seq_fmt}-u${START_UP}"
+        if mkdir "$cand" 2>/dev/null; then
+            RUN_DIR=$cand
+            break
+        fi
+        seq_num=$((seq_num + 1))
+        attempts=$((attempts + 1))
+    done
+    [ -n "$RUN_DIR" ] || {
+        printf 'error: failed to create unique boot directory in %s\n' "$DATA_DIR" >&2
+        return 1
+    }
+    if ! printf '%s\n' "$seq_num" > "$DATA_DIR/seq.txt"; then
+        printf 'warning: failed to update %s/seq.txt\n' "$DATA_DIR" >&2
+    fi
     prune_old_boots
 
     trap 'collect_cleanup; exit 0' INT TERM
@@ -651,7 +727,7 @@ do_collect() {
 case "${1:-}" in
     ''|-h|--help) usage; exit 0 ;;
     status) shift; [ "$#" = 0 ] || { usage >&2; exit 1; }; do_status ;;
-    install) shift; [ "$#" = 0 ] || { usage >&2; exit 1; }; do_install ;;
+    install) shift; [ "$#" -le 1 ] || { usage >&2; exit 1; }; do_install "${1:-}" ;;
     uninstall) shift; [ "$#" -le 1 ] || { usage >&2; exit 1; }; do_uninstall "${1:-}" ;;
     collect) shift; [ "$#" = 0 ] || { usage >&2; exit 1; }; do_collect ;;
     pack) shift; [ "$#" -le 1 ] || { usage >&2; exit 1; }; do_pack "${1:-}" ;;

@@ -1,16 +1,17 @@
 /*
  * lvds_handshake_fix.c -- LD_PRELOAD shim for the system_mazda_my14 service (74.00.324).
  *
- * Purpose: prevent 1-2 minute boot animation freezes (TranLogoEnd stuck on screen),
- * 15 s ACC-OFF Delay/Ending Screen timeouts, 10.5 s Delay -> Standby timeouts,
+ * Purpose: prevent 2-minute boot animation freezes (TranLogoEnd stuck on screen),
+ * 15 s ACC-OFF Delay/Ending Screen timeouts, ~10.5 s Delay -> Standby timeouts,
  * and background UART retry/log spam on aftermarket LVDS displays when UART mode
  * handshakes fail.
  *
  * How the stock code behaves:
  *   - During startup, wakeup, ACC-OFF Delay entry, and Standby entry,
- *     /jci/lvds/lvds_service (pid=61) sends the UART NormalMode, ExtendMode, or
- *     SleepMode command up to 3 times. When an aftermarket display returns an
- *     invalid/corrupted response, lvds_service emits the matching *ModeResp(0).
+ *     /jci/lvds/lvds_service (spawned from early-boot initramfs before / is
+ *     mounted) sends the UART NormalMode, ExtendMode, or SleepMode command up to
+ *     3 times. When an aftermarket display returns an invalid/corrupted response,
+ *     lvds_service emits the matching *ModeResp(0).
  *   - /jci/system/svcjciblmsystem.so (loaded by sm_svclauncher without
  *     RTLD_GLOBAL) registers display_*_confirmed_cb via PLT calls to
  *     LVDS_NormalModeResp_enable(), LVDS_ExtendModeResp_enable(), and
@@ -19,7 +20,7 @@
  *       * NormalMode (boot/wakeup): ~10 Hz until the ~120 s failsafe trips.
  *       * ExtendMode (ACC OFF): ~1 Hz for ~15 s until SYSTEM_NormalState ->
  *         SYSTEM_DelayState times out, delaying the Ending Screen & outro.
- *       * SleepMode (Standby): ~1 Hz for ~10 s until SYSTEM_DelayState ->
+ *       * SleepMode (Standby): ~1 Hz for ~10.5 s until SYSTEM_DelayState ->
  *         SYSTEM_StandbyState times out and keeps retrying during standby.
  *
  * What we do:
@@ -32,34 +33,42 @@
  *     same address).
  *   - Preserve stock retries for isolated/transient failures (e.g. 1-3x NormalMode
  *     failures seen on factory displays) using a per-mode consecutive-zero
- *     threshold within a 10 s sliding window (ZERO_STREAK_WINDOW_SEC):
+ *     threshold with a 10 s inter-failure gap timeout (ZERO_STREAK_WINDOW_SEC,
+ *     comparing each status == 0 timestamp against the previous status == 0):
  *       * NormalModeResp: remap 0 -> 1 on the 4th consecutive 0 (~0.4 s at 10 Hz).
  *       * ExtendModeResp: remap 0 -> 1 on the 1st 0 (after lvds_service's 3 UART
  *         retries, so Ending Screen starts promptly before ACC-cut displays blank).
  *       * SleepModeResp:  remap 0 -> 1 on the 3rd consecutive 0 (~2.2 s at 1 Hz).
- *   - Any status != 0 delivery, or a gap > 10 s between status == 0 events, resets
- *     that hook's streak to 0. Once a streak reaches remap_after, the shim logs it,
- *     resets the streak, and forwards status == 1.
+ *   - Any status != 0 delivery, a gap > 10 s between consecutive status == 0
+ *     events, a backwards clock jump (now < last_zero_time), or callback
+ *     re-registration (enable != 0) resets that hook's streak to 0. Once a
+ *     streak reaches remap_after, the shim logs it, resets the streak, and
+ *     forwards status == 1.
  *   - All other processes, enable == 0 with another callback, and status != 0
  *     callbacks pass through untouched.
  *
- * Safety: system_mazda_my14 has reset_board="yes". No constructor runs at load
- * time and no threads are started. Only libc/libdl/libpthread are linked (no
- * clock_gettime / librt for the head unit's old glibc). Missing originals are
- * logged once per symbol, retried on later calls, and return -1 cleanly.
- * dispatch_mode_resp runs on the single D-Bus mainloop thread in system_mazda_my14.
+ * Safety: system_mazda_my14 has reset_board="yes" in
+ * src/mazda/cmu/jci/sm/sm.conf and src/mazda/cmu/jci/sm/sm_WCP.conf. No
+ * constructor runs at load time and no threads are started. Only
+ * libc/libdl/libpthread are linked (no clock_gettime / librt for the head
+ * unit's old glibc). Missing originals are logged once per symbol, retried on
+ * later calls, and return -1 cleanly. real and real_cb use atomic loads/stores;
+ * zero_streak and last_zero_time are accessed on the D-Bus callback loop after
+ * registration.
  *
- * Log: /tmp/lvds-handshake-fix.log (tmpfs, capped at 32 KB).
+ * Logging: writes via syslog() (LOG_INFO / LOG_WARNING, without calling
+ * openlog()/closelog()) so entries appear in CMU running logs under
+ * /var/log/running_log/ (src/mazda/cmu/data/log/syslog-ng.conf) without
+ * writing to persistent error_logs (LOG_ERR+).
  */
 #define _GNU_SOURCE
 #include <dlfcn.h>
 #include <stdarg.h>
 #include <stdio.h>
-#include <sys/stat.h>
+#include <syslog.h>
 #include <time.h>
 
 #define EXPORT __attribute__((visibility("default")))
-#define LOG_LIMIT 32768
 #define ZERO_STREAK_WINDOW_SEC 10
 
 typedef void (*mode_resp_cb)(void *conn, short status, void *user);
@@ -76,11 +85,11 @@ struct mode_resp_hook {
     unsigned int zero_streak;
     long last_zero_time;
     int missing_logged;
+    int missing_cb_logged;
 };
 
 static const char *const kClientSo = "/jci/lib/libjcilvds_client.so";
 static const char *const kSystemSo = "/jci/system/svcjciblmsystem.so";
-static const char *const kLog = "/tmp/lvds-handshake-fix.log";
 
 static int g_in_system;
 
@@ -91,23 +100,16 @@ EXPORT int LVDS_ExtendModeResp_enable(void *conn, int enable,
 EXPORT int LVDS_SleepModeResp_enable(void *conn, int enable,
                                      mode_resp_cb cb, void *user);
 
-static void log_line(const char *format, ...)
+static void log_line(int priority, const char *format, ...)
 {
-    struct stat st;
-    FILE *f;
+    char msg[256];
     va_list args;
 
-    if (stat(kLog, &st) == 0 && st.st_size > LOG_LIMIT)
-        return;
-    f = fopen(kLog, "a");
-    if (f == NULL)
-        return;
-    fprintf(f, "@%ld ", (long)time(NULL));
     va_start(args, format);
-    vfprintf(f, format, args);
+    vsnprintf(msg, sizeof(msg), format, args);
     va_end(args);
-    fputc('\n', f);
-    fclose(f);
+    /* Never call openlog()/closelog(): system_mazda_my14 owns process syslog state. */
+    syslog(priority, "lvds-handshake-fix: %s", msg);
 }
 
 static mode_resp_enable_fn find_original(struct mode_resp_hook *hook, void *self)
@@ -152,8 +154,12 @@ static void dispatch_mode_resp(struct mode_resp_hook *hook,
 {
     mode_resp_cb cb = (mode_resp_cb)__atomic_load_n(&hook->real_cb, __ATOMIC_ACQUIRE);
 
-    if (cb == NULL)
+    if (cb == NULL) {
+        if (!__atomic_exchange_n(&hook->missing_cb_logged, 1, __ATOMIC_ACQ_REL))
+            log_line(LOG_WARNING, "%s callback missing (status %d)",
+                     hook->label, (int)status);
         return;
+    }
     if (status != 0) {
         hook->zero_streak = 0;
         hook->last_zero_time = 0;
@@ -172,7 +178,8 @@ static void dispatch_mode_resp(struct mode_resp_hook *hook,
     hook->last_zero_time = now;
 
     if (hook->zero_streak >= hook->remap_after) {
-        log_line("%s status 0 -> 1 (streak %u)", hook->label, hook->zero_streak);
+        log_line(LOG_INFO, "%s status 0 -> 1 (streak %u)",
+                 hook->label, hook->zero_streak);
         hook->zero_streak = 0;
         hook->last_zero_time = 0;
         status = 1;
@@ -189,7 +196,7 @@ static int enable_mode_resp(struct mode_resp_hook *hook, void *self,
     real = find_original(hook, self);
     if (real == NULL) {
         if (!__atomic_exchange_n(&hook->missing_logged, 1, __ATOMIC_ACQ_REL))
-            log_line("original %s not found", hook->symbol);
+            log_line(LOG_WARNING, "original %s not found", hook->symbol);
         return -1;
     }
     if (in_system_service() && cb != NULL && cb != hook->wrapper) {
@@ -197,6 +204,7 @@ static int enable_mode_resp(struct mode_resp_hook *hook, void *self,
             hook->zero_streak = 0;
             hook->last_zero_time = 0;
             __atomic_store_n(&hook->real_cb, (void *)cb, __ATOMIC_RELEASE);
+            log_line(LOG_INFO, "hooked %s", hook->label);
             return real(conn, enable, hook->wrapper, user);
         }
         if ((void *)cb == __atomic_load_n(&hook->real_cb, __ATOMIC_ACQUIRE))
@@ -211,15 +219,15 @@ static void sleep_mode_resp_wrapper(void *conn, short status, void *user);
 
 static struct mode_resp_hook g_normal_hook = {
     "LVDS_NormalModeResp_enable", "NormalModeResp",
-    normal_mode_resp_wrapper, 4, NULL, NULL, 0, 0, 0
+    normal_mode_resp_wrapper, 4, NULL, NULL, 0, 0, 0, 0
 };
 static struct mode_resp_hook g_extend_hook = {
     "LVDS_ExtendModeResp_enable", "ExtendModeResp",
-    extend_mode_resp_wrapper, 1, NULL, NULL, 0, 0, 0
+    extend_mode_resp_wrapper, 1, NULL, NULL, 0, 0, 0, 0
 };
 static struct mode_resp_hook g_sleep_hook = {
     "LVDS_SleepModeResp_enable", "SleepModeResp",
-    sleep_mode_resp_wrapper, 3, NULL, NULL, 0, 0, 0
+    sleep_mode_resp_wrapper, 3, NULL, NULL, 0, 0, 0, 0
 };
 
 static void normal_mode_resp_wrapper(void *conn, short status, void *user)

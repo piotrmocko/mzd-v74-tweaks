@@ -9,19 +9,19 @@ Because Wi-Fi and SSH only start after `system_mazda_my14` finishes transitionin
 When installed, `diagnose-boot-hang.sh`:
 
 1. Copies itself to `/data/mzd-boot-diag/diagnose-boot-hang.sh`.
-2. Backs up `/jci/scripts/stage_1.sh` to `/jci/scripts/stage_1.sh.bootdiag.org` (if no backup exists yet).
-3. Appends an idempotent, non-blocking background hook (`sh /data/mzd-boot-diag/diagnose-boot-hang.sh collect`) to `/jci/scripts/stage_1.sh` (ensuring a trailing newline first if the file does not already end with one).
+2. Backs up `/jci/scripts/stage_1.sh` to `/jci/scripts/stage_1.sh.bootdiag.org` (if no backup exists yet; refuses if `stage_1.sh` already contains the hook or differs from the stock OEM MD5 `d740449dea568696660a62fce0fb35bd` unless `--allow-non-oem` is passed to `install`).
+3. Appends an idempotent, non-blocking background hook (`sh /data/mzd-boot-diag/diagnose-boot-hang.sh collect`, logging collector stderr to `/data/mzd-boot-diag/collector.err`) to `/jci/scripts/stage_1.sh` (ensuring a trailing newline first if the file does not already end with one).
 4. On each boot, records a rolling window of up to 5 boots (`MAX_BOOTS=5`) under `/data/mzd-boot-diag/boot-<seq>-u<uptime>/` over a 120-second window without modifying system settings or blocking startup:
-   - `static.txt`: `/jci/version.ini`, `/proc/mounts`, NVRAM `lvds_*` and `region_info` keys, GPIO `ACC_Sense` / `Reverse`, relevant `sm.conf` entries, startup scripts, and `jci-log.sh status all`.
+   - `static.txt`: `/jci/version.ini`, `/proc/mounts`, NVRAM `lvds_*` and `region_info` keys, GPIO `ACC_Sense` / `Reverse`, relevant `sm.conf` entries, `lvds-handshake-fix` shim status (`lvds_handshake_fix.so` MD5 and `sm.conf` / `sm_WCP.conf` preload state), startup scripts, and `jci-log.sh status all`.
    - `timeline.log`: periodic snapshots of key CMU processes (`splashplayer`, `opera`, `lvds_service`, `svcjcinativeguictrl`, `sm_svclauncher`, etc.), `/var/run` and `/tmp` ready/PID flags, D-Bus `GetCurrentSystemState` (`1=INIT`, `2=NORMAL`) and `GetCurrentAccStatus`, `/dev/fb0` hashes, loopback TCP sockets, and `wlan0` status.
    - `smctl-t*.txt` and `smctl-final.txt`: Service Manager state checkpoints (`smctl -g`) at ~10 s, ~25 s, ~45 s, ~90 s, and completion.
-   - `running_log-t*.txt` / `running_log-final.txt`: filtered `/var/log/running_log/*` entries for `LVDS`, `SYSTEM`, `DisplayStateManager`, `NormalMode`, `HDCP`, `TranLogo`, `Opera`, `SM`, `wlan`, etc.
+   - `running_log-t*.txt` / `running_log-final.txt`: filtered `/var/log/running_log/*` entries for `LVDS`, `lvds-handshake-fix`, `SYSTEM`, `DisplayStateManager`, `NormalMode`, `HDCP`, `TranLogo`, `Opera`, `SM`, `wlan`, etc.
    - `dmesg-t*.txt` / `dmesg-final.txt`: kernel ring buffer snapshots.
    - `dbus-service.log` / `dbus-hmi.log`: filtered `dbus-monitor` traces (when `dbus-monitor` is available on the CMU).
 
 ## What It Can Be Used For
 
-- Diagnosing boot animation hangs (`TranLogo` / `TranLogoEnd` stuck on screen for 1–2 minutes) when SSH is unreachable during the freeze.
+- Diagnosing boot animation hangs (`TranLogo` / `TranLogoEnd` stuck on screen for 2 minutes) when SSH is unreachable during the freeze.
 - Comparing good boots against intermittent stuck boots side by side to identify which service or D-Bus state transition stalled (`INIT` vs `NORMAL`).
 - Debugging aftermarket LVDS display UART handshakes (`Invalid NormalMode response`, `Send NormalMode Failed`, UART checksum errors, display type / HDCP configuration).
 - Investigating Service Manager startup ordering, Opera GUI launch delays, or late `wlan0`/SSH startup.
@@ -138,10 +138,10 @@ ssh cmu 'grep -E "Send NormalMode Failed|Normal Mode Resp|Display request for 0 
 ssh cmu 'for i in 1 2 3 4 5; do grep -c "Normal Mode Resp" /var/log/running_log/* 2>/dev/null; sleep 1; done'
 ```
 
-5. Check `/jci/lvds/lvds_service` MD5 checksum:
+5. Verify the `lvds-handshake-fix` shim is deployed, mapped into `system_mazda_my14`, logging via running logs, and `/jci/lvds/lvds_service` remains stock (`1d3e74362d4a97814a9f0fb316ff583f`):
 
 ```sh
-ssh cmu 'md5sum /jci/lvds/lvds_service'
+ssh cmu 'ls -l /tmp/mnt/data_persist/mzd-tweaks/shims/lvds-handshake-fix/lvds_handshake_fix.so; grep -n "lvds_handshake_fix" /jci/sm/sm.conf /jci/sm/sm_WCP.conf; grep -E "lvds-handshake-fix:" /var/log/running_log/* 2>/dev/null | tail -n 20; md5sum /jci/lvds/lvds_service'
 ```
 
 ---
