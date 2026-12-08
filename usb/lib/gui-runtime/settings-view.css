@@ -46,8 +46,50 @@
     text-align: left;
 }
 
+.mzd-dialog-compact .Dialog3CtrlFs {
+    background-image: none;
+    background-color: rgba(0, 0, 0, 0.78);
+}
+
+.mzd-dialog-compact .Dialog3CtrlContainerFs {
+    top: 0;
+    left: 0;
+    width: 800px;
+    height: 480px;
+}
+
+.mzd-dialog-compact .Dialog3CtrlContainerFs:before {
+    content: '';
+    position: absolute;
+    top: 10px;
+    left: 49px;
+    width: 702px;
+    height: 460px;
+    background: -o-linear-gradient(top, #333333 0%, #1a1a1a 16%, #0c0c0c 100%);
+    background: linear-gradient(to bottom, #333333 0%, #1a1a1a 16%, #0c0c0c 100%);
+    border: 1px solid #4d4d4d;
+    border-radius: 6px;
+    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.85);
+}
+
+.mzd-dialog-compact .Dialog3Ctrl_Title {
+    top: 16px;
+}
+
+.mzd-dialog-compact .Dialog3Ctrl_Style02 {
+    top: 86px;
+    height: 299px;
+}
+
+.mzd-dialog-compact .Dialog3Ctrl_Buttons {
+    top: 384px;
+}
+
 .mzd-dialog-compact .Dialog3Ctrl_Style02_Text1 {
+    top: 6px !important;
+    height: auto !important;
+    max-height: 286px;
     font-size: 26px;
-    line-height: 34px;
+    line-height: 40px;
     text-align: left;
 }
