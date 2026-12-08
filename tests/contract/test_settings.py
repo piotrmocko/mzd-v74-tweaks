@@ -149,6 +149,16 @@ with tempfile.TemporaryDirectory(prefix='cmu-settings-') as temporary:
     )
     r = call(['settings-info', 'settings-example'], 1)
     assert 'Live override requires a declared choice setting' in r.stderr
+    # Undeclared key=value emitted by run.sh settings in info mode is rejected
+    write(
+        worker,
+        worker_orig.replace(
+            "run|status) action=$1; shift ;;",
+            "settings) printf 'unknown_live_key=1\\n'; exit 0 ;;\n    run|status) action=$1; shift ;;",
+        ),
+    )
+    r = call(['settings-info', 'settings-example'], 1)
+    assert 'Unknown value: unknown_live_key' in r.stderr
     write(worker, worker_orig)
     # Real logs-collector live settings inspection with installer.sh
     shutil.copytree(ROOT / 'usb/tweaks/logs-collector', usb / 'tweaks/logs-collector')
@@ -280,4 +290,54 @@ esac
     assert folder.resolve().is_relative_to(base.resolve())
     shutil.rmtree(folder)
     call(['action','configured','uninstall']); assert not target.exists() and not (store/'configured').exists()
+
+    # Probe gating: command tweaks without settings= never call run.sh settings;
+    # command tweaks without choice settings never call run.sh settings during run/start-run.
+    no_settings_dir = usb / 'tweaks/no-settings-cmd'
+    no_settings_marker = base / 'probe-no-settings'
+    write(no_settings_dir / 'manifest.conf', (
+        'contract_version=1\nid=no-settings-cmd\nname=No Settings\ndescription=Test.\n'
+        'version=1.0.0\ntype=command\ngroup=tools\nfirmware=74.00.324\n'
+        'entrypoint=run.sh\nactions=run status\nstatus_scope=configuration\n'
+        'reboot_required=false\nrequires=\nconflicts=\nprogress=true\n'
+    ))
+    write(no_settings_dir / 'run.sh', (
+        '#!/bin/sh\ncase "$1" in\n'
+        f'settings) : > {shlex.quote(bp(no_settings_marker))}; exit 0 ;;\n'
+        'run) echo ok; exit 0 ;;\nstatus) echo uninstalled; exit 0 ;;\nesac\n'
+    ))
+    assert 'settings=\n' in call(['settings-info', 'no-settings-cmd']).stdout
+    assert 'ok' in call(['action', 'no-settings-cmd', 'run']).stdout
+    tok = call(['start-run', 'no-settings-cmd']).stdout.strip()
+    for _ in range(100):
+        if call(['job-status', tok]).stdout.startswith('done\n'): break
+        time.sleep(0.05)
+    assert not no_settings_marker.exists()
+    shutil.rmtree(no_settings_dir)
+
+    non_choice_dir = usb / 'tweaks/non-choice-cmd'
+    non_choice_marker = base / 'probe-non-choice'
+    write(non_choice_dir / 'manifest.conf', (
+        'contract_version=1\nid=non-choice-cmd\nname=Non Choice\ndescription=Test.\n'
+        'version=1.0.0\ntype=command\ngroup=tools\nfirmware=74.00.324\n'
+        'entrypoint=run.sh\nactions=run status\nstatus_scope=configuration\n'
+        'reboot_required=false\nrequires=\nconflicts=\nprogress=true\n'
+        'settings=count\nsetting.count.type=number\nsetting.count.label=Count\n'
+        'setting.count.default=5\nsetting.count.min=1\nsetting.count.max=10\nsetting.count.step=1\n'
+    ))
+    write(non_choice_dir / 'run.sh', (
+        '#!/bin/sh\ncase "$1" in\n'
+        f'settings) : > {shlex.quote(bp(non_choice_marker))}; printf "count=7\\n"; exit 0 ;;\n'
+        'run) echo ok; exit 0 ;;\nstatus) echo uninstalled; exit 0 ;;\nesac\n'
+    ))
+    assert 'ok' in call(['action', 'non-choice-cmd', 'run']).stdout
+    tok = call(['start-run', 'non-choice-cmd']).stdout.strip()
+    for _ in range(100):
+        if call(['job-status', tok]).stdout.startswith('done\n'): break
+        time.sleep(0.05)
+    assert not non_choice_marker.exists()
+    assert 'value.count=7\n' in call(['settings-info', 'non-choice-cmd']).stdout
+    assert non_choice_marker.exists()
+    shutil.rmtree(non_choice_dir)
+
     print('SETTINGS_PASSED:', checks, 'checks: schemas, defaults, refusal before Run, background lifetime, saved configuration and uninstall.')

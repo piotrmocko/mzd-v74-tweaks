@@ -133,14 +133,18 @@ sh installer.sh start-run settings-example log_limit_mb=30
 `settings-info ID` returns the effective schema, `settings_saved=true|false`,
 and `value.NAME=VALUE` lines. Installed packages use their saved schema and
 values, even if the USB contains a newer manifest. For uninstalled packages or
-command workers, `settings-info` queries `run.sh settings` when supported to inspect
-live configuration on the target system before falling back to USB
-`user/<id>/settings.conf` or manifest defaults. For declared `choice` settings,
-`run.sh settings` may also emit `setting.<name>.options`, `setting.<name>.labels`,
-and `setting.<name>.default` lines to dynamically populate choices at runtime
-(validated by the same schema rules during `settings-info`, `action ... run`, and
-`start-run`). The menu scan never calls this detail-only interface. Existing
-manifests without settings are unchanged.
+command workers that declare `settings`, `settings-info` queries `run.sh settings`
+when supported to inspect live configuration on the target system before falling
+back to USB `user/<id>/settings.conf` or manifest defaults. For declared `choice`
+settings, `run.sh settings` may also emit `setting.<name>.options`,
+`setting.<name>.labels`, and `setting.<name>.default` lines to dynamically
+populate choices at runtime (validated by the same schema rules during
+`settings-info`, `action ... run`, and `start-run`). Only command workers
+declaring at least one `choice` setting are probed with `run.sh settings` during
+`action ... run` and `start-run`. Because `settings` runs both when opening the
+details view and immediately before Run, it must be fast, read-only, and
+side-effect free. The menu scan never calls this interface. Existing manifests
+without settings are unchanged.
 
 ## Optional shared shim installation
 

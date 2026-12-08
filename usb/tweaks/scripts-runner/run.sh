@@ -8,7 +8,7 @@ SCRIPTS_DIR="$ROOT/scripts"
 
 case "${1:-}" in
     ''|-h|--help)
-        printf 'Usage: sh run.sh <run|status|settings> [script=s1]\n'
+        printf 'Usage: sh run.sh <run|status|settings> [script=<token>] [timeout=30|60|300|0]\n'
         printf 'Actions:\n'
         printf '  run       Execute the selected .sh script from scripts/ on USB\n'
         printf '  status    Check firmware and whether any .sh scripts are available\n'
@@ -50,7 +50,8 @@ scripts_runner_list() {
     ) | LC_ALL=C sort | LC_ALL=C awk '!/[[:cntrl:]]/'
 }
 
-scripts_runner_emit_settings() {
+scripts_runner_catalog() {
+    tab=$(printf '\t')
     scripts_runner_list | LC_ALL=C awk '
         {
             label = $0
@@ -59,9 +60,33 @@ scripts_runner_emit_settings() {
             next_len = (count == 0 ? 0 : length(labels) + 1) + length(label)
             if (next_len > 4000) next
             count++
-            tok = "s" count
+            labels = (count == 1 ? label : labels "|" label)
+            printf "%s\t%s\n", label, $0
+        }
+    ' | while IFS="$tab" read -r label name; do
+        [ -n "$name" ] || continue
+        sum=$(printf '%s' "$name" | md5sum) || return 1
+        sum=${sum%% *}
+        case "$sum" in
+            ''|*[!0-9a-f]*) return 1 ;;
+        esac
+        [ "${#sum}" = 32 ] || return 1
+        tail=${sum#????????????????}
+        tok="s_${sum%"$tail"}"
+        printf '%s\t%s\t%s\n' "$tok" "$label" "$name"
+    done
+}
+
+scripts_runner_emit_from_catalog() {
+    LC_ALL=C awk -F"$(printf '\t')" '
+        NF >= 3 {
+            tok = $1
+            label = $2
+            if (seen[tok]++) next
+            count++
             options = (count == 1 ? tok : options " " tok)
             labels = (count == 1 ? label : labels "|" label)
+            if (count == 1) first_tok = tok
         }
         END {
             if (count == 0) {
@@ -72,29 +97,20 @@ scripts_runner_emit_settings() {
             } else {
                 print "setting.script.options=" options
                 print "setting.script.labels=" labels
-                print "setting.script.default=s1"
-                print "script=s1"
+                print "setting.script.default=" first_tok
+                print "script=" first_tok
             }
         }
     '
 }
 
-scripts_runner_resolve() {
+scripts_runner_resolve_from_catalog() {
     want=$1
-    scripts_runner_list | LC_ALL=C awk -v want="$want" '
-        {
-            label = $0
-            gsub(/\|/, "_", label)
-            if (count >= 64) next
-            next_len = (count == 0 ? 0 : length(labels) + 1) + length(label)
-            if (next_len > 4000) next
-            count++
-            labels = (count == 1 ? label : labels "|" label)
-            if ("s" count == want) {
-                print $0
-                found = 1
-                exit 0
-            }
+    LC_ALL=C awk -F"$(printf '\t')" -v want="$want" '
+        NF >= 3 && $1 == want {
+            print $3
+            found = 1
+            exit 0
         }
         END { exit !found }
     '
@@ -129,7 +145,7 @@ scripts_runner_status() {
 case "${1:-}" in
     settings)
         [ "$#" = 1 ] || { printf 'Unexpected arguments for settings.\n' >&2; exit 1; }
-        scripts_runner_emit_settings
+        scripts_runner_catalog | scripts_runner_emit_from_catalog
         exit $?
         ;;
     status)
@@ -155,12 +171,38 @@ esac
 
 . "$ROOT/lib/settings.sh" || exit 1
 
-live_tmp=$(mktemp /tmp/mzd-scripts-runner-live.XXXXXX) || exit 1
-out_tmp=$(mktemp /tmp/mzd-scripts-runner-out.XXXXXX) || { rm -f "$live_tmp"; exit 1; }
+catalog_tmp=''
+live_tmp=''
+out_tmp=''
+timed_out_flag=''
 settings_tmp=''
-trap 'rm -f "$live_tmp" "$out_tmp" "$settings_tmp"' 0
+watchdog_pid=''
+child_pid=''
 
-scripts_runner_emit_settings > "$live_tmp" || exit 1
+scripts_runner_cleanup() {
+    if [ -n "${watchdog_pid:-}" ]; then
+        kill "$watchdog_pid" 2>/dev/null || :
+        wait "$watchdog_pid" 2>/dev/null || :
+    fi
+    if [ -n "${child_pid:-}" ]; then
+        kill "$child_pid" 2>/dev/null || :
+        pkill -TERM -P "$child_pid" 2>/dev/null || :
+    fi
+    [ -z "${catalog_tmp:-}" ] || rm -f "$catalog_tmp"
+    [ -z "${live_tmp:-}" ] || rm -f "$live_tmp"
+    [ -z "${out_tmp:-}" ] || rm -f "$out_tmp"
+    [ -z "${timed_out_flag:-}" ] || rm -f "$timed_out_flag"
+    [ -z "${settings_tmp:-}" ] || rm -f "$settings_tmp"
+}
+trap 'scripts_runner_cleanup' 0
+trap 'exit 1' INT TERM
+
+catalog_tmp=$(mktemp /tmp/mzd-scripts-runner-catalog.XXXXXX) || exit 1
+live_tmp=$(mktemp /tmp/mzd-scripts-runner-live.XXXXXX) || exit 1
+out_tmp=$(mktemp /tmp/mzd-scripts-runner-out.XXXXXX) || exit 1
+
+scripts_runner_catalog > "$catalog_tmp" || exit 1
+scripts_runner_emit_from_catalog < "$catalog_tmp" > "$live_tmp" || exit 1
 
 if [ -z "${MZD_SETTINGS_FILE:-}" ]; then
     settings_tmp=$(mktemp /tmp/mzd-scripts-runner-settings.XXXXXX) || exit 1
@@ -177,7 +219,15 @@ if [ "$SELECTED" = none ]; then
     exit 1
 fi
 
-SCRIPT_NAME=$(scripts_runner_resolve "$SELECTED") || {
+TIMEOUT_SECS=$(mzd_setting timeout) || exit 1
+case "$TIMEOUT_SECS" in
+    ''|*[!0-9]*)
+        printf 'Invalid timeout setting: %s\n' "$TIMEOUT_SECS" >&2
+        exit 1
+        ;;
+esac
+
+SCRIPT_NAME=$(scripts_runner_resolve_from_catalog "$SELECTED" < "$catalog_tmp") || {
     printf 'Selected script is no longer available.\n' >&2
     exit 1
 }
@@ -189,11 +239,45 @@ SCRIPT_PATH="$SCRIPTS_DIR/$SCRIPT_NAME"
 
 scripts_runner_progress "Running $SCRIPT_NAME"
 
+timed_out_flag="$out_tmp.timeout"
+rm -f "$timed_out_flag"
 (
     cd "$SCRIPTS_DIR" || exit 1
-    /bin/sh "$SCRIPT_PATH"
-) > "$out_tmp" 2>&1
+    unset MZD_SETTINGS_FILE MZD_SETTINGS_LIVE MZD_PROGRESS_FILE INSTALLER_STATE INSTALLER_LOG
+    exec /bin/sh "$SCRIPT_PATH"
+) </dev/null > "$out_tmp" 2>&1 &
+child_pid=$!
+
+if [ "$TIMEOUT_SECS" -gt 0 ]; then
+    (
+        sleep_pid=''
+        trap '[ -z "$sleep_pid" ] || kill "$sleep_pid" 2>/dev/null || :; exit 0' TERM INT
+        sleep "$TIMEOUT_SECS" &
+        sleep_pid=$!
+        wait "$sleep_pid" 2>/dev/null || exit 0
+        if kill -0 "$child_pid" 2>/dev/null; then
+            : > "$timed_out_flag"
+            kill -TERM "$child_pid" 2>/dev/null || :
+            pkill -TERM -P "$child_pid" 2>/dev/null || :
+            sleep 2 &
+            sleep_pid=$!
+            wait "$sleep_pid" 2>/dev/null || exit 0
+            kill -KILL "$child_pid" 2>/dev/null || :
+            pkill -KILL -P "$child_pid" 2>/dev/null || :
+        fi
+    ) </dev/null >/dev/null 2>&1 &
+    watchdog_pid=$!
+fi
+
+wait "$child_pid"
 script_code=$?
+child_pid=''
+
+if [ -n "$watchdog_pid" ]; then
+    kill "$watchdog_pid" 2>/dev/null || :
+    wait "$watchdog_pid" 2>/dev/null || :
+    watchdog_pid=''
+fi
 
 last_line=$(LC_ALL=C awk '
     {
@@ -208,13 +292,18 @@ last_line=$(LC_ALL=C awk '
 ' "$out_tmp")
 
 printf 'Script: %s\n' "$SCRIPT_NAME"
-printf 'Exit code: %s\n' "$script_code"
+if [ -f "$timed_out_flag" ]; then
+    printf 'Timed out after %ss\n' "$TIMEOUT_SECS"
+    printf 'Script timed out after %s seconds.\n' "$TIMEOUT_SECS" >&2
+else
+    printf 'Exit code: %s\n' "$script_code"
+fi
 if [ -n "$last_line" ]; then
     printf 'Last output: %s\n' "$last_line"
 fi
 
 # Exit code 2 would be treated as a critical failure and lock the launcher.
-if [ "$script_code" -eq 0 ]; then
+if [ ! -f "$timed_out_flag" ] && [ "$script_code" -eq 0 ]; then
     exit 0
 fi
 exit 1

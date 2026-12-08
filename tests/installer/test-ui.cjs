@@ -414,7 +414,7 @@ function boot(
       if (a[1] === "scripts-runner") {
         return ok(
           savedSettings.scriptsRunnerInfo ||
-            "settings_saved=false\nsettings=script\nsetting.script.type=choice\nsetting.script.label=Script\nsetting.script.default=s1\nsetting.script.options=s1 s2 s3\nsetting.script.labels=01-check.sh|backup.sh|wifi.sh\nsetting.script.help=Place .sh files in the scripts/ folder on your USB drive.\nvalue.script=s1\n"
+            "settings_saved=false\nsettings=script timeout\nsetting.script.type=choice\nsetting.script.label=Script\nsetting.script.default=s_1111111111111111\nsetting.script.options=s_1111111111111111 s_2222222222222222 s_3333333333333333\nsetting.script.labels=01-check.sh|backup.sh|wifi.sh\nsetting.script.help=Place .sh files in the scripts/ folder on your USB drive.\nsetting.timeout.type=choice\nsetting.timeout.label=Timeout\nsetting.timeout.default=60\nsetting.timeout.options=30 60 300 0\nsetting.timeout.labels=30 seconds|1 minute|5 minutes|No limit\nsetting.timeout.help=Stops a script if it runs longer than this limit.\nvalue.script=s_1111111111111111\nvalue.timeout=60\n"
         );
       }
       if (a[1] !== "settings-example")
@@ -2277,7 +2277,8 @@ test("CHOICE_PICKER_UI", async (t) => {
       assert.deepEqual(Array.from(x.calls.find((a) => a[0] === "start-run")), [
         "start-run",
         "scripts-runner",
-        "script=s2"
+        "script=s_2222222222222222",
+        "timeout=60"
       ]);
     }
   );
