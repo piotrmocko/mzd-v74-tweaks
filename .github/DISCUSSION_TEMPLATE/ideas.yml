@@ -27,6 +27,7 @@ body:
         - HUD Hidden Street Name Menu (hud-street-name)
         - Instrument Cluster and HUD Language (cluster-language)
         - Log Collector (logs-collector)
+        - LVDS Handshake Fix (lvds-handshake-fix)
         - Minesweeper (minesweeper)
         - MZD Tweaks (mzd-tweaks)
         - Remove Safety Warnings (remove-safety-warnings)
