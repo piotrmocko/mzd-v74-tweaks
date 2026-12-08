@@ -1,4 +1,4 @@
-/* Stand-ins for the Mazda files in tests/tweaks/lvds-boot-fix/shim/run.sh.
+/* Stand-ins for the Mazda files in tests/tweaks/lvds-handshake-fix/shim/run.sh.
  * CLIENT: libjcilvds_client.so; SERVICE: svcjciblmsystem.so; default: launcher. */
 #define _GNU_SOURCE
 #include <dlfcn.h>
