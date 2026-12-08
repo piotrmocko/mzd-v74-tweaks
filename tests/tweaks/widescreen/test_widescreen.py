@@ -81,6 +81,7 @@ assert (
 ) in css_text
 for cls in (
     'body.widescreen .StatusBarCtrlRemoteUIBtn_En',
+    'body.widescreen .WinkStyle5Image1',
     'body.widescreen .List2Ctrl .ListItem .image1',
     'body.widescreen .List2CtrlTitle .image1',
     'body.widescreen .carplayList2Ctrl .ListItem .image1',
@@ -99,6 +100,12 @@ for cls in (
     'body.widescreen .ClockSettings2CtrlMinutesOnesDigitFrame',
 ):
     assert cls in css_text, f'missing {cls}'
+scale63_match = re.search(r'([^{}]+)\{\s*-o-transform:\s*scaleX\(0\.63\);', css_no_comments)
+assert scale63_match, 'missing scaleX(0.63) rule'
+scale63_selectors = [s.strip() for s in scale63_match.group(1).split(',')]
+assert 'body.widescreen .WinkStyle5Image1' in scale63_selectors, (
+    'missing scaleX(0.63) selector: body.widescreen .WinkStyle5Image1'
+)
 assert 'text-align: center !important;' in css_text
 
 unscale_match = re.search(
