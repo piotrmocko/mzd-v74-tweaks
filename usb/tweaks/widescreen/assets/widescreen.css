@@ -170,7 +170,7 @@ body.widescreen.mzd-coins-60:not(.mzd-layout-flat) .MainMenuCtrl .mzd-coin-highl
 
 /*
  * Small standalone UI icons (0.63 horizontal compensation):
- * bottom buttons (UMP), header/status bar, SBN notifications, dialpad, keyboard.
+ * bottom buttons (UMP), header/status bar, SBN and Wink notifications, dialpad, keyboard.
  */
 body.widescreen .Ump3CtrlButtonIcon,
 body.widescreen .StatusBarCtrlHomeBtn,
@@ -184,6 +184,7 @@ body.widescreen .SbnCtrl_Style04_Image1,
 body.widescreen .SbnCtrl_Style05_Image1,
 body.widescreen .SbnCtrl_Style07_Image1,
 body.widescreen .SbnCtrlInlineGraphic,
+body.widescreen .WinkStyle5Image1,
 body.widescreen .InCall2ContactImageFrame,
 body.widescreen .Messaging2CtrlSenderIcon,
 body.widescreen .Messaging2CtrlAttachmentIcon,
