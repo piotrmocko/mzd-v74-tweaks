@@ -86,8 +86,17 @@ case "${1:-}" in
     [ "$#" = 2 ] && valid_id "$2" || fail 'Expected a tweak ID.'
     mzd_installer_packages || exit 1
     mzd_package_check "$MZD_PACKAGE_STORE/$2" || exit 1
-    mzd_manifest_load "$MZD_PACKAGE_STORE/$2/package/tweaks/$2/manifest.conf" || exit 1
-    if [ -n "$CONFIGS" ];then printf 'present\n';else printf 'none\n';fi ;;
+    manifest="$MZD_PACKAGE_STORE/$2/package/tweaks/$2/manifest.conf"
+    mzd_manifest_load "$manifest" || exit 1
+    if [ -n "$CONFIGS" ]; then
+      records=$(awk -v base="${MZD_PACKAGE_MOUNT:-/tmp/mnt/data_persist}" -f "$MZD_PACKAGE_STORE/$2/package/lib/configs.awk" "$manifest") || exit 1
+      printf 'present\n'
+      tab=$(printf '\t')
+      printf '%s\n' "$records" | while IFS="$tab" read -r _key kind target _source; do
+        [ -n "$target" ] || continue
+        if [ "$kind" = dir ]; then printf '%s/\n' "$target"; else printf '%s\n' "$target"; fi
+      done
+    else printf 'none\n'; fi ;;
   package-info)
     [ "$#" = 2 ] && valid_id "$2" || fail 'Expected a tweak ID.'
     mzd_installer_packages || exit 1

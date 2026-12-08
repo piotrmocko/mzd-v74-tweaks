@@ -339,7 +339,12 @@ function boot(
           .join("\n") + "\n"
       );
     if (a[0] === "config-info")
-      return ok(usb.configPresent ? "present\n" : "none\n");
+      return ok(
+        usb.configPresent
+          ? "present\n" +
+              (usb.configPaths ? usb.configPaths.join("\n") + "\n" : "")
+          : "none\n"
+      );
     if (a[0] === "event" && a[1] === "focus-poll") {
       const requested = usb.refocusRequested;
       usb.refocusRequested = false;
@@ -742,9 +747,16 @@ function updateOffer(usbVersion, installedVersion) {
   return r;
 }
 
-function installedWithConfig() {
+function installedWithConfig(configPaths) {
   const r = boot();
   r.usb.configPresent = true;
+  if (configPaths !== undefined) {
+    r.usb.configPaths = configPaths;
+  } else {
+    r.usb.configPaths = [
+      "/tmp/mnt/data_persist/mzd-tweaks/data/patch-example/settings.conf"
+    ];
+  }
   r.states["patch-example"] = "installed";
   r.click("refresh");
   r.pump();
@@ -3216,7 +3228,31 @@ test("REPLUG_FOCUS_UI", async (t) => {
 test("MUTABLE_CONFIG_UI", async (t) => {
   await t.test("Keep runs the uninstall with --preserve-config", () => {
     x = installedWithConfig();
-    assert.equal(x.nodes["dialog-title"].textContent, "Keep configuration?");
+    assert.equal(
+      x.nodes["dialog-title"].textContent,
+      "Patch Example - Keep configuration?"
+    );
+    assert.equal(x.nodes["dialog-heading"].className, "detail-heading");
+    assert.equal(x.nodes["dialog-state"].textContent, "");
+    assert.equal(x.nodes["dialog-body"].className, "keep-config");
+    assert.equal(x.nodes["dialog-body"].scrollTop, 0);
+    assert(
+      x.nodes["dialog-description"].textContent.includes(
+        "Keep this tweak's configuration and user data for a later installation?"
+      )
+    );
+    assert(
+      x.nodes["dialog-description"].textContent.includes(
+        "Configuration location:"
+      )
+    );
+    assert(
+      x.nodes["dialog-description"].textContent.includes(
+        "/tmp/mnt/data_persist/mzd-tweaks/data/patch-example/settings.conf"
+      )
+    );
+    assert.equal(x.nodes["dialog-meta"].className, "");
+    assert.equal(x.nodes["dialog-meta"].children.length, 0);
     assert(!x.calls.some((a) => a[0] === "action" && a[2] === "uninstall"));
     x.click("action");
     assert.equal(x.nodes["dialog-title"].textContent, "Patch Example");
@@ -3228,6 +3264,38 @@ test("MUTABLE_CONFIG_UI", async (t) => {
           a[0] === "action" &&
           a[2] === "uninstall" &&
           a[3] === "--preserve-config"
+      )
+    );
+  });
+
+  await t.test("Multiple config paths use plural label", () => {
+    x = installedWithConfig([
+      "/tmp/mnt/data_persist/mzd-tweaks/data/patch-example/prefs.conf",
+      "/tmp/mnt/data_persist/mzd-tweaks/data/patch-example/state/"
+    ]);
+    assert(
+      x.nodes["dialog-description"].textContent.includes(
+        "Configuration locations:"
+      )
+    );
+    assert(
+      x.nodes["dialog-description"].textContent.includes(
+        "/tmp/mnt/data_persist/mzd-tweaks/data/patch-example/prefs.conf"
+      )
+    );
+    assert(
+      x.nodes["dialog-description"].textContent.includes(
+        "/tmp/mnt/data_persist/mzd-tweaks/data/patch-example/state/"
+      )
+    );
+  });
+
+  await t.test("Rejects malformed config path response", () => {
+    x = installedWithConfig(["relative/bad.conf"]);
+    assert.equal(x.nodes["dialog-title"].textContent, "Cannot uninstall");
+    assert(
+      x.nodes["dialog-output"].textContent.includes(
+        "Invalid configuration response"
       )
     );
   });

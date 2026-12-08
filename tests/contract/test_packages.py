@@ -405,7 +405,7 @@ esac
     make('beta',extra='create\t'+bp(target)+'\n');action('beta','install',1)
     action('alpha','uninstall')
     # Declared requirements are checked against installed receipts, not USB versions.
-    make('alpha');action('alpha','install');make('beta',requires='alpha');action('beta','install')
+    make('alpha');action('alpha','install');assert call(['config-info','alpha']).stdout=='none\n';make('beta',requires='alpha');action('beta','install')
     action('alpha','uninstall',1);action('beta','uninstall');action('alpha','uninstall')
     make('beta',requires='alpha');action('beta','install',1)
     # The global operation lock also coordinates with Restore.
@@ -415,6 +415,7 @@ esac
     p=folder/'manifest.conf';write(p,p.read_text()+'config.prefs.path='+bp(config)+'/\nconfig.prefs.source=assets/defaults\n')
     write(folder/'assets/defaults/settings.conf','value=default\n')
     action('alpha','install');assert config_file.read_text()=='value=default\n'
+    assert call(['config-info','alpha']).stdout=='present\n'+bp(config)+'/\n'
     write(config_file,'value=edited\n');write(config/'runtime-created.conf','runtime=yes\n')
     action('alpha','status',output='installed\n')
     write(p,p.read_text().replace('version=1.0.0','version=2.0.0'))
