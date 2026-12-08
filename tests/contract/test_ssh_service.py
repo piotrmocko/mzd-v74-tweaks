@@ -179,9 +179,12 @@ esac
     assert 'PubkeyAuthentication no' in (temp / 'last-config').read_text()
     def auth(key, password, wifi='false'):
         write(service / 'settings.conf', 'ssh_key='+key+'\nssh_password='+password+'\nwifi_on_start='+wifi+'\n')
+    auth('ignore', 'enabled', 'maybe')
+    run('check', 1, 'Invalid SSH settings'); run('check-auth', 1, 'Invalid SSH settings')
+    write(service / 'settings.conf', 'ssh_key=ignore\nssh_password=enabled\nwifi_on_start=false\nwifi_on_start=true\n')
+    run('check', 1, 'Invalid SSH settings'); run('check-auth', 1, 'Invalid SSH settings')
     write(service / 'settings.conf', 'ssh_key=ignore\nssh_password=enabled\n')
-    run('check', 1, 'Invalid SSH settings')
-    auth('ignore', 'enabled', 'maybe'); run('check', 1, 'Invalid SSH settings')
+    run('check', 0, 'prerequisites checked'); run('check-auth', 0, 'authentication settings checked')
     auth('ignore', 'disabled'); run('check', 1, 'only be disabled with an installed public key')
     auth('install', 'disabled'); run('check', 1, 'Provide a public key')
     write(service / 'public.key', '-----BEGIN PRIVATE KEY-----\n')
@@ -192,37 +195,43 @@ esac
     write(temp / 'reject-key', 'unsupported'); run('check', 1, 'invalid or its type is unsupported')
     auth('ignore', 'enabled'); run('check', 0, 'prerequisites checked')
     (temp / 'reject-key').unlink()
-    # Verify default wifi_on_start=false never invokes dbus-send during boot.
-    off_startup = temp / 'ssh-start-off.log'
-    with off_startup.open('wb') as stream:
-        off_bg = subprocess.Popen([args.bash, str(service / 'service.sh'), 'boot', str(usb)], stdout=stream, stderr=subprocess.STDOUT)
-    try:
-        for _ in range(20):
-            result = subprocess.run([args.bash, str(service / 'service.sh'), 'status'], capture_output=True, timeout=10)
-            if result.returncode == 0: break
-            time.sleep(.5)
-        else: raise AssertionError('Mock SSH (wifi_on_start=false) did not become ready')
-        time.sleep(1.5)
-        assert not wifi_calls.exists(), 'Wi-Fi must not be enabled when wifi_on_start=false'
-        off_logs = [p.read_text() for p in (usb / 'reports/ssh').glob('runtime-*/run.log')]
-        assert any('Wi-Fi startup enablement is disabled by settings.' in text for text in off_logs), off_logs
-        off_stop = subprocess.Popen([args.bash, str(service / 'service.sh'), 'stop'], stdout=subprocess.PIPE, stderr=subprocess.PIPE)
-        for _ in range(40):
-            off_bg.poll()
-            if off_stop.poll() is not None: break
-            time.sleep(.25)
-        out_off, err_off = off_stop.communicate(timeout=10)
-        assert off_stop.returncode == 0, out_off + err_off
-        off_bg.wait(timeout=10)
-        assert account.read_text() == original and not ram.exists()
-        assert not chain.exists() and not jump.exists()
-    finally:
-        if off_bg.poll() is None:
-            subprocess.run([args.bash, str(service / 'service.sh'), 'stop'], capture_output=True, timeout=20)
+    def verify_boot_wifi_disabled(label, settings_text):
+        write(service / 'settings.conf', settings_text)
+        off_startup = temp / f'ssh-start-{label}.log'
+        with off_startup.open('wb') as stream:
+            off_bg = subprocess.Popen([args.bash, str(service / 'service.sh'), 'boot', str(usb)], stdout=stream, stderr=subprocess.STDOUT)
+        try:
+            for _ in range(20):
+                result = subprocess.run([args.bash, str(service / 'service.sh'), 'status'], capture_output=True, timeout=10)
+                if result.returncode == 0: break
+                time.sleep(.5)
+            else: raise AssertionError(f'Mock SSH ({label}) did not become ready')
+            for _ in range(50):
+                off_logs = [p.read_text() for p in (usb / 'reports/ssh').glob('runtime-*/run.log')]
+                if any('Wi-Fi startup enablement is disabled by settings.' in text for text in off_logs): break
+                time.sleep(.1)
+            else: raise AssertionError(f'Missing disabled Wi-Fi log line ({label}): {off_logs}')
+            assert not wifi_calls.exists(), f'Wi-Fi must not be enabled ({label})'
+            off_stop = subprocess.Popen([args.bash, str(service / 'service.sh'), 'stop'], stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+            for _ in range(40):
+                off_bg.poll()
+                if off_stop.poll() is not None: break
+                time.sleep(.25)
+            out_off, err_off = off_stop.communicate(timeout=10)
+            assert off_stop.returncode == 0, out_off + err_off
             off_bg.wait(timeout=10)
-    starts.unlink(missing_ok=True)
-    (temp / 'firewall-entered').unlink(missing_ok=True)
-    for log_dir in (usb / 'reports/ssh').glob('runtime-*'): shutil.rmtree(log_dir)
+            assert account.read_text() == original and not ram.exists()
+            assert not chain.exists() and not jump.exists()
+        finally:
+            if off_bg.poll() is None:
+                subprocess.run([args.bash, str(service / 'service.sh'), 'stop'], capture_output=True, timeout=20)
+                off_bg.wait(timeout=10)
+            starts.unlink(missing_ok=True)
+            (temp / 'firewall-entered').unlink(missing_ok=True)
+            for log_dir in (usb / 'reports/ssh').glob('runtime-*'): shutil.rmtree(log_dir)
+    # Verify both explicit wifi_on_start=false and stale 2-key settings.conf skip dbus-send.
+    verify_boot_wifi_disabled('off', 'ssh_key=ignore\nssh_password=enabled\nwifi_on_start=false\n')
+    verify_boot_wifi_disabled('legacy-2key', 'ssh_key=ignore\nssh_password=enabled\n')
     auth('install', 'enabled', 'true'); run('check', 0, 'prerequisites checked')
     auth('install', 'disabled', 'true'); run('check', 0, 'prerequisites checked')
     assert not ram.exists() and account.read_text() == original
