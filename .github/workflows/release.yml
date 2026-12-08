@@ -135,13 +135,17 @@ jobs:
           mkdir -p dist
 
           mentions() {
-            sed 's/^/@/' | paste -sd, - | sed 's/,/, /g'
+            awk 'NF { out = (out != "" ? out ", " : "") "@" $1 } END { if (out != "") print out }'
+          }
+
+          profile_links() {
+            awk 'NF { item = "[" $1 "](https://github.com/" $1 ")"; out = (out != "" ? out ", " : "") item } END { if (out != "") print out }'
           }
 
           sh build/contributors.sh "$GITHUB_REPOSITORY" "$SHA" "$PREVIOUS_TAG" |
             mentions > dist/release-contributors.txt
           sh build/contributors.sh "$GITHUB_REPOSITORY" "$SHA" |
-            mentions > dist/project-contributors.txt
+            profile_links > dist/project-contributors.txt
 
           if ! grep -Fxq '### Upstream & Original Project Contributors' README.md; then
             echo "::error::README.md is missing the upstream contributor section."
@@ -155,7 +159,7 @@ jobs:
             grep -Eo 'https://github\.com/[A-Za-z0-9-]+' |
             sed -E 's#https://github\.com/##' |
             sort -fu |
-            mentions > dist/upstream-contributors.txt
+            profile_links > dist/upstream-contributors.txt
 
       - name: Compose release description and ZIP
         env:
@@ -184,7 +188,7 @@ jobs:
             title=$1
             file=$2
             printf '## %s\n\n' "$title"
-            if [ -s "$file" ]; then
+            if [ -n "$(tr -d '[:space:]' < "$file")" ]; then
               cat "$file"
             else
               printf '_No GitHub users found._\n'
