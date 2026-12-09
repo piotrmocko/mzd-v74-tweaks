@@ -1,91 +1,145 @@
-name: Release
+name: Prepare release
 
-# Publish a ready-to-copy USB package from the contents of usb/.
-# Push a version tag, or manually publish an existing version tag.
+# Prepares a release for review; it publishes nothing. Push a version tag, or run
+# it manually from an existing version tag ("Use workflow from" > Tags, or
+# `gh workflow run release.yml --ref X.Y.Z`). The workflow, the checks and the
+# build scripts then all come from the tagged commit. The workflow:
+#  - validates the tag (build/release-tag.sh), including that usb/VERSION matches it;
+#  - runs the "Validate tweaks" checks on the tagged commit;
+#  - collects the commit subjects since the previous release and the contributors;
+#  - has Copilot refine the commit subjects into release notes;
+#  - opens a pull request to main that adds the notes as releases/<tag>.md.
+# Merging that pull request publishes the release (publish-release.yml). Closing
+# it cancels the release and deletes its branch, so the release can be prepared
+# again.
+#
+# Needs: Settings > Actions > General > "Allow GitHub Actions to create and approve
+# pull requests", and, when the release has new commits, the COPILOT_GITHUB_TOKEN
+# Actions secret (a token with Copilot access).
 on:
   push:
     tags:
       - '[0-9]+.[0-9]+.[0-9]+'
       - '[0-9]+.[0-9]+.[0-9]+-*'
   workflow_dispatch:
-    inputs:
-      tag:
-        description: Existing tag to release (X.Y.Z or X.Y.Z-suffix)
-        required: true
-        type: string
 
-permissions:
-  contents: write
+permissions: {}
 
 concurrency:
-  group: release-${{ github.event.inputs.tag || github.ref_name }}
+  group: release-${{ github.ref_name }}
   cancel-in-progress: false
 
 jobs:
-  release:
+  validate:
+    # Only repository scripts, git and gh run here, with no write token. The
+    # results reach the other jobs as job outputs and the release-inputs
+    # artifact, whose digest (a job output) the propose job checks: the notes
+    # job runs the third-party Copilot CLI.
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      pull-requests: read
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      TAG: ${{ github.ref_name }}
+    outputs:
+      tag: ${{ github.ref_name }}
+      sha: ${{ steps.tag.outputs.sha }}
+      prerelease: ${{ steps.tag.outputs.prerelease }}
+      previous_tag: ${{ steps.changes.outputs.previous_tag }}
+      has_commits: ${{ steps.changes.outputs.has_commits }}
+      inputs_digest: ${{ steps.digest.outputs.value }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           fetch-depth: 0
+          persist-credentials: false
 
       - name: Validate the tag
         id: tag
-        env:
-          GH_TOKEN: ${{ github.token }}
-          TAG: ${{ github.event.inputs.tag || github.ref_name }}
         run: |
           set -euo pipefail
-          if ! printf '%s\n' "$TAG" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$'; then
-            echo "::error::Tag '$TAG' is not X.Y.Z or X.Y.Z-suffix."
+          if [ "$GITHUB_REF_TYPE" != "tag" ]; then
+            echo "::error::Run this workflow from a version tag: choose the tag under \"Use workflow from\", or run: gh workflow run release.yml --ref X.Y.Z"
             exit 1
           fi
-          if ! git rev-parse --verify --quiet "refs/tags/$TAG" >/dev/null; then
-            echo "::error::Tag '$TAG' does not exist."
-            exit 1
-          fi
-          sha=$(git rev-parse "refs/tags/$TAG^{commit}")
-          if ! git merge-base --is-ancestor "$sha" origin/main; then
-            echo "::error::Tag '$TAG' ($sha) is not on main."
-            exit 1
-          fi
-          if gh release view "$TAG" >/dev/null 2>&1; then
-            echo "::error::Release '$TAG' already exists."
-            exit 1
-          fi
-          git checkout --detach "$sha"
-          prerelease=false
-          case "$TAG" in *-*) prerelease=true ;; esac
-          {
-            echo "name=$TAG"
-            echo "sha=$sha"
-            echo "prerelease=$prerelease"
-          } >> "$GITHUB_OUTPUT"
+          facts=$(sh build/release-tag.sh "$TAG")
+          printf '%s\n' "$facts" >> "$GITHUB_OUTPUT"
 
-      - name: Prepare conventional commit subjects
+          # Merged notes first: a failed publish run can leave their branch too.
+          listed=$(git ls-tree --name-only origin/main -- "releases/$TAG.md")
+          if [ -n "$listed" ]; then
+            echo "::error::releases/$TAG.md is already on main, so its release pull request was merged. Publish it with: gh workflow run publish-release.yml --ref main -f tag=$TAG"
+            exit 1
+          fi
+          branch="release/$TAG"
+          refs=$(gh api "repos/$GITHUB_REPOSITORY/git/matching-refs/heads/$branch" --jq '.[].ref')
+          if printf '%s\n' "$refs" | grep -Fx "refs/heads/$branch" >/dev/null; then
+            pr=$(gh pr list --head "$branch" --state open --json url --jq '.[0].url // empty')
+            if [ -n "$pr" ]; then
+              echo "::error::The release pull request for $TAG is already open: $pr. Merge it to publish the release, or close it to prepare the release again."
+            else
+              echo "::error::Branch '$branch' exists without an open pull request. Delete it to prepare the release again: gh api --method DELETE repos/$GITHUB_REPOSITORY/git/refs/heads/$branch"
+            fi
+            exit 1
+          fi
+
+      - name: Check the release ZIP layout
+        env:
+          SHA: ${{ steps.tag.outputs.sha }}
+        run: |
+          set -euo pipefail
+          git checkout --quiet --detach "$SHA"
+          sh build/release-zip.sh "dist/mzd-v74-tweaks-$TAG.zip"
+          rm -f "dist/mzd-v74-tweaks-$TAG.zip"
+
+      - name: Collect the commit subjects since the previous release
         id: changes
         env:
           SHA: ${{ steps.tag.outputs.sha }}
-          TAG: ${{ steps.tag.outputs.name }}
           PRERELEASE: ${{ steps.tag.outputs.prerelease }}
         run: |
           set -euo pipefail
           mkdir -p dist
 
-          tag_pattern='^[0-9]+\.[0-9]+\.[0-9]+$'
+          # The previous release is the highest lower tag in the tag's history:
+          # a stable tag for a stable release, a tag of any kind for a prerelease.
+          # versionsort.suffix=- sorts X.Y.Z-rc before X.Y.Z. The tag itself is
+          # in the list (it points at SHA), so the tag before it is the previous
+          # release. awk reads to the end, so grep never writes to a closed pipe.
+          stable='^[0-9]+\.[0-9]+\.[0-9]+$'
+          any='^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$'
+          tag_pattern=$stable
           if [ "$PRERELEASE" = "true" ]; then
-            tag_pattern='^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$'
+            tag_pattern=$any
           fi
-          previous_tag=$(git -c versionsort.suffix=- tag --merged "$SHA" --sort=version:refname |
-            grep -E "$tag_pattern" |
-            grep -Fvx -- "$TAG" |
-            tail -n 1 || true)
+          merged=$(git -c versionsort.suffix=- tag --merged "$SHA" --sort=version:refname)
+          # Each `grep || [ $? -eq 1 ]` accepts only grep's no-match status.
+          previous_tag=$(printf '%s\n' "$merged" |
+            { grep -E "$tag_pattern" || [ $? -eq 1 ]; } |
+            awk -v tag="$TAG" 'found { next } $0 == tag { found = 1; next } { previous = $0 } END { print previous }')
+
           range="$SHA"
           if [ -n "$previous_tag" ]; then
             range="$previous_tag..$SHA"
+          else
+            all=$(git tag --list)
+            others=$(printf '%s\n' "$all" |
+              { grep -E "$any" || [ $? -eq 1 ]; } |
+              { grep -Fvx -- "$TAG" || [ $? -eq 1 ]; })
+            if [ -n "$others" ]; then
+              kind="stable release"
+              if [ "$PRERELEASE" = "true" ]; then
+                kind=release
+              fi
+              echo "::warning::No earlier $kind tag is in the history of $TAG; the release notes and release contributors cover the whole history. Shorten them in the release pull request."
+            fi
           fi
-          git log --no-merges --format='- %s' "$range" > dist/commit-subjects.md
+          # Commits that change only releases/ (release-notes pull requests) are
+          # left out of the change list.
+          git log --no-merges --format='- %s' "$range" -- . ':(exclude)releases' > dist/commit-subjects.md
           has_commits=false
           if [ -s dist/commit-subjects.md ]; then
             has_commits=true
@@ -95,44 +149,13 @@ jobs:
             printf 'has_commits=%s\n' "$has_commits"
           } >> "$GITHUB_OUTPUT"
 
-      - name: Check Copilot authentication
-        if: steps.changes.outputs.has_commits == 'true'
-        env:
-          COPILOT_GITHUB_TOKEN: ${{ secrets.COPILOT_GITHUB_TOKEN }}
-        run: |
-          if [ -z "$COPILOT_GITHUB_TOKEN" ]; then
-            echo "::error::Configure the COPILOT_GITHUB_TOKEN Actions secret to generate AI-refined release notes."
-            exit 1
-          fi
-
-      - uses: actions/setup-node@v4
-        if: steps.changes.outputs.has_commits == 'true'
-        with:
-          node-version: '22'
-
-      - name: Install GitHub Copilot CLI
-        if: steps.changes.outputs.has_commits == 'true'
-        run: npm install --global @github/copilot
-
-      - name: Refine conventional-commit notes with Copilot
-        id: copilot
-        if: steps.changes.outputs.has_commits == 'true'
-        uses: actions/ai-inference@v1
-        with:
-          prompt-file: ./.github/prompts/release-notes.prompt.yml
-          file_input: |
-            commits: dist/commit-subjects.md
-        env:
-          COPILOT_GITHUB_TOKEN: ${{ secrets.COPILOT_GITHUB_TOKEN }}
-
       - name: Collect contributor groups
         env:
-          GH_TOKEN: ${{ github.token }}
           SHA: ${{ steps.tag.outputs.sha }}
           PREVIOUS_TAG: ${{ steps.changes.outputs.previous_tag }}
+          HAS_COMMITS: ${{ steps.changes.outputs.has_commits }}
         run: |
           set -euo pipefail
-          mkdir -p dist
 
           mentions() {
             awk 'NF { out = (out != "" ? out ", " : "") "@" $1 } END { if (out != "") print out }'
@@ -142,6 +165,8 @@ jobs:
             awk 'NF { item = "[" $1 "](https://github.com/" $1 ")"; out = (out != "" ? out ", " : "") item } END { if (out != "") print out }'
           }
 
+          # Without a previous release tag in the history, the release
+          # contributors are everyone in the history.
           sh build/contributors.sh "$GITHUB_REPOSITORY" "$SHA" "$PREVIOUS_TAG" |
             mentions > dist/release-contributors.txt
           sh build/contributors.sh "$GITHUB_REPOSITORY" "$SHA" |
@@ -156,28 +181,198 @@ jobs:
             in_upstream && /^##/ { exit }
             in_upstream { print }
           ' README.md |
-            grep -Eo 'https://github\.com/[A-Za-z0-9-]+' |
+            { grep -Eo 'https://github\.com/[A-Za-z0-9-]+' || [ $? -eq 1 ]; } |
             sed -E 's#https://github\.com/##' |
             sort -fu |
             profile_links > dist/upstream-contributors.txt
 
-      - name: Compose release description and ZIP
-        env:
-          AI_RESPONSE_FILE: ${{ steps.copilot.outputs.response-file }}
-          HAS_COMMITS: ${{ steps.changes.outputs.has_commits }}
-          PREVIOUS_TAG: ${{ steps.changes.outputs.previous_tag }}
-          TAG: ${{ steps.tag.outputs.name }}
-          PRERELEASE: ${{ steps.tag.outputs.prerelease }}
-          GH_TOKEN: ${{ github.token }}
+          if [ "$HAS_COMMITS" = "true" ] && [ ! -s dist/release-contributors.txt ]; then
+            echo "::warning::No GitHub users found for the release contributors."
+          fi
+          if [ ! -s dist/project-contributors.txt ]; then
+            echo "::error::No GitHub users found for the project contributors."
+            exit 1
+          fi
+          if [ ! -s dist/upstream-contributors.txt ]; then
+            echo "::warning::No GitHub profile links found in the upstream contributor section of README.md."
+          fi
+
+      - name: Fingerprint the release inputs
+        id: digest
         run: |
           set -euo pipefail
-          mkdir -p dist
+          sums=$(cd dist && sha256sum commit-subjects.md release-contributors.txt project-contributors.txt upstream-contributors.txt)
+          value=$(printf '%s\n' "$sums" | sha256sum | cut -d ' ' -f 1)
+          printf 'value=%s\n' "$value" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: release-inputs
+          path: |
+            dist/commit-subjects.md
+            dist/release-contributors.txt
+            dist/project-contributors.txt
+            dist/upstream-contributors.txt
+          if-no-files-found: error
+          retention-days: 7
+
+  checks:
+    needs: validate
+    permissions:
+      contents: read
+    uses: ./.github/workflows/validate-tweaks.yml
+    with:
+      ref: ${{ needs.validate.outputs.sha }}
+
+  notes:
+    needs: validate
+    if: needs.validate.outputs.has_commits == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    # Runs the third-party Copilot CLI: read-only token, no saved credentials,
+    # and its answer is checked in the propose job, not here.
+    permissions:
+      contents: read
+    steps:
+      # Only the prompts: the Copilot CLI would also read repository agent
+      # instructions (AGENTS.md and the like) from the working tree.
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          ref: ${{ needs.validate.outputs.sha }}
+          persist-credentials: false
+          sparse-checkout: /.github/prompts/
+          sparse-checkout-cone-mode: false
+
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: release-inputs
+          path: dist
+
+      - name: Check Copilot authentication
+        env:
+          COPILOT_GITHUB_TOKEN: ${{ secrets.COPILOT_GITHUB_TOKEN }}
+        run: |
+          if [ -z "$COPILOT_GITHUB_TOKEN" ]; then
+            echo "::error::Configure the COPILOT_GITHUB_TOKEN Actions secret to generate AI-refined release notes."
+            exit 1
+          fi
+
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: '22'
+
+      # actions/ai-inference shells out to the Copilot CLI and does not install it.
+      - name: Install GitHub Copilot CLI
+        run: npm install --global --ignore-scripts @github/copilot@1.0.123
+
+      - name: Refine conventional-commit notes with Copilot
+        id: copilot
+        uses: actions/ai-inference@2c43c91ae16266ca159d311430343c67a5ffa222 # v3
+        with:
+          prompt-file: ./.github/prompts/release-notes.prompt.yml
+          file_input: |
+            commits: dist/commit-subjects.md
+        env:
+          COPILOT_GITHUB_TOKEN: ${{ secrets.COPILOT_GITHUB_TOKEN }}
+
+      - name: Keep the Copilot answer
+        env:
+          AI_RESPONSE_FILE: ${{ steps.copilot.outputs.response-file }}
+        run: |
+          set -euo pipefail
+          if [ -z "$AI_RESPONSE_FILE" ] || [ ! -f "$AI_RESPONSE_FILE" ]; then
+            echo "::error::Copilot returned no response file."
+            exit 1
+          fi
+          cp "$AI_RESPONSE_FILE" dist/ai-response.md
+
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: ai-response
+          path: dist/ai-response.md
+          if-no-files-found: error
+          retention-days: 7
+
+  propose:
+    needs: [validate, checks, notes]
+    # The notes job is skipped when there are no new commits.
+    if: >-
+      !cancelled() &&
+      needs.validate.result == 'success' &&
+      needs.checks.result == 'success' &&
+      (needs.notes.result == 'success' || needs.notes.result == 'skipped')
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+      pull-requests: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      TAG: ${{ needs.validate.outputs.tag }}
+      SHA: ${{ needs.validate.outputs.sha }}
+      BRANCH: release/${{ needs.validate.outputs.tag }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          ref: main
+
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: release-inputs
+          path: dist
+
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        if: needs.validate.outputs.has_commits == 'true'
+        with:
+          name: ai-response
+          path: dist
+
+      - name: Compose release notes
+        env:
+          HAS_COMMITS: ${{ needs.validate.outputs.has_commits }}
+          PREVIOUS_TAG: ${{ needs.validate.outputs.previous_tag }}
+          INPUTS_DIGEST: ${{ needs.validate.outputs.inputs_digest }}
+        run: |
+          set -euo pipefail
+          sums=$(cd dist && sha256sum commit-subjects.md release-contributors.txt project-contributors.txt upstream-contributors.txt)
+          digest=$(printf '%s\n' "$sums" | sha256sum | cut -d ' ' -f 1)
+          if [ "$digest" != "$INPUTS_DIGEST" ]; then
+            echo "::error::The release-inputs artifact changed after the validate job made it."
+            exit 1
+          fi
+
           if [ "$HAS_COMMITS" = "true" ]; then
-            if [ ! -s "$AI_RESPONSE_FILE" ]; then
-              echo "::error::Copilot returned empty release notes."
+            # The commit subjects are untrusted input to the model: check the
+            # shape of its answer before it reaches the release pull request.
+            fail() {
+              echo "::error::Copilot release notes rejected: $1"
               exit 1
+            }
+            ai=dist/ai-response.md
+            [ -s "$ai" ] || fail "empty response."
+            # Twice the commit subjects plus room for headings, at most 100000
+            # bytes (GitHub limits a release description to 125000 characters).
+            limit=$(( $(wc -c < dist/commit-subjects.md) * 2 + 10000 ))
+            if [ "$limit" -gt 100000 ]; then
+              limit=100000
             fi
-            awk '1' "$AI_RESPONSE_FILE" > dist/ai-release-notes.md
+            [ "$(wc -c < "$ai")" -le "$limit" ] || fail "longer than $limit bytes."
+            if grep -Eq '^[[:space:]]*(```|~~~)' "$ai"; then
+              fail "contains a code fence."
+            fi
+            # ATX headings (up to 3 leading spaces), setext underlines (a line
+            # of = or -, which also rejects --- rules) and HTML headings.
+            if grep -Eq '^ {0,3}#{1,2}([[:space:]]|$)|^ {0,3}(=+|-+)[[:space:]]*$' "$ai" ||
+              grep -Eiq '<h[12]([[:space:]>]|$)' "$ai"; then
+              fail "contains a level-1 or level-2 heading."
+            fi
+            if ! grep -Eq '^[[:space:]]*([-*]|[0-9]+\.)[[:space:]]' "$ai"; then
+              fail "contains no list items."
+            fi
+            # Wrap @handles in the Copilot text in code spans, so that only the
+            # Release contributors group mentions users.
+            sed -E 's/(^|[^`[:alnum:]_.+-])@([[:alnum:]-]+)/\1`@\2`/g' "$ai" > dist/ai-release-notes.md
           elif [ -n "$PREVIOUS_TAG" ]; then
             printf '_No new commits since %s._\n' "$PREVIOUS_TAG" > dist/ai-release-notes.md
           else
@@ -185,44 +380,73 @@ jobs:
           fi
 
           group() {
-            title=$1
-            file=$2
-            printf '## %s\n\n' "$title"
-            if [ -n "$(tr -d '[:space:]' < "$file")" ]; then
-              cat "$file"
+            printf '## %s\n\n' "$1"
+            if [ -s "$2" ]; then
+              cat "$2"
             else
               printf '_No GitHub users found._\n'
             fi
             printf '\n'
           }
 
-          notes=dist/release-notes.md
+          # The first line ties the notes to the tagged commit. The publish
+          # workflow requires it unchanged and does not publish it.
           {
+            printf '<!-- release: %s %s -->\n' "$TAG" "$SHA"
             printf '## Changes\n\n'
             cat dist/ai-release-notes.md
             printf '\n'
             group 'Release contributors' dist/release-contributors.txt
             group 'Project contributors' dist/project-contributors.txt
             group 'Upstream contributors' dist/upstream-contributors.txt
-          } > "$notes"
+          } > dist/release-notes.md
 
-          archive="dist/mzd-v74-tweaks-${TAG}.zip"
-          (cd usb && zip -qr "$GITHUB_WORKSPACE/$archive" . -x '.gitattributes' '*/.gitattributes')
-          if unzip -Z1 "$archive" | grep -qE '^(\./)?usb(/|$)'; then
-            echo "::error::Release ZIP contains a wrapping usb/ directory."
+      - name: Open the release pull request
+        env:
+          PRERELEASE: ${{ needs.validate.outputs.prerelease }}
+        run: |
+          set -euo pipefail
+          notes="releases/$TAG.md"
+          if [ -e "$notes" ]; then
+            echo "::error::$notes was added to main while this run was in progress. If its release pull request was merged, publish it with: gh workflow run publish-release.yml --ref main -f tag=$TAG"
             exit 1
           fi
-          if ! unzip -Z1 "$archive" | grep -Eq '^(\./)?autorun\.sh$'; then
-            echo "::error::Release ZIP does not contain usb/autorun.sh at its root."
-            exit 1
-          fi
+          # The validate job's read-only token cannot see draft releases; this
+          # one can. The script comes from main.
+          sh build/release-absent.sh "$TAG"
 
-          release_flags=()
+          git switch --quiet -c "$BRANCH"
+          mkdir -p releases
+          cp dist/release-notes.md "$notes"
+          git add -- "$notes"
+          git -c user.name='github-actions[bot]' \
+            -c user.email='41898282+github-actions[bot]@users.noreply.github.com' \
+            commit --quiet -m "docs: Release notes for $TAG"
+          git push --quiet origin "$BRANCH"
+
+          kind=release
           if [ "$PRERELEASE" = "true" ]; then
-            release_flags+=(--prerelease)
+            kind=prerelease
           fi
-          gh release create "$TAG" "$archive" \
-            --title "$TAG" \
-            --notes-file "$notes" \
-            --verify-tag \
-            "${release_flags[@]}"
+          {
+            printf 'Publishes the %s **%s** from %s, which passed the "Validate tweaks" checks.\n\n' "$kind" "$TAG" "$SHA"
+            printf 'Review and edit `%s` in this pull request; it becomes the GitHub release description. Keep its first line unchanged: a hidden marker that ties the notes to %s. Publishing fails without it, and it is not part of the published notes.\n\n' "$notes" "$SHA"
+            printf -- '- **Merge** to publish the release with the ZIP of `usb/` at %s.\n' "$SHA"
+            printf -- '- **Close** without merging to cancel the release; the branch is deleted, and the release can be prepared again with `gh workflow run release.yml --ref %s`.\n' "$TAG"
+          } > dist/pr-body.md
+          gh pr create --base main --head "$BRANCH" --title "release: $TAG" --body-file dist/pr-body.md
+
+      # A pushed branch without a pull request would block every new attempt.
+      - name: Delete the release branch of the failed run
+        if: failure() || cancelled()
+        run: |
+          set -euo pipefail
+          refs=$(gh api "repos/$GITHUB_REPOSITORY/git/matching-refs/heads/$BRANCH" --jq '.[].ref')
+          if ! printf '%s\n' "$refs" | grep -Fx "refs/heads/$BRANCH" >/dev/null; then
+            exit 0
+          fi
+          open=$(gh pr list --head "$BRANCH" --state open --json number --jq length)
+          if [ "$open" = "0" ]; then
+            gh api --method DELETE "repos/$GITHUB_REPOSITORY/git/refs/heads/$BRANCH" >/dev/null
+            echo "Deleted branch '$BRANCH', which had no pull request."
+          fi
