@@ -55,3 +55,38 @@ checks in repository branch protection if merges must be blocked.
 The installer release version is maintained in `usb/VERSION` as `major.minor.patch`.
 It is independent of tweak versions and appears in the footer, launcher logs and
 action reports. Update this file when preparing an installer release; no build is needed.
+
+## Releases
+
+1. On `main`, set `usb/VERSION` to `X.Y.Z` and tag that commit `<tag>`: `X.Y.Z`,
+   or `X.Y.Z-suffix` for a prerelease (only the `X.Y.Z` part is compared with
+   `usb/VERSION`). The tagged commit must already contain `release.yml` and the
+   build scripts, and `main` must contain `publish-release.yml` and the build
+   scripts.
+2. Pushing the tag runs the Prepare release workflow (`release.yml`). It validates
+   the tag, runs the `Validate tweaks` checks on that commit, drafts Copilot-refined
+   release notes with contributor groups and opens a pull request that adds them as
+   `releases/<tag>.md`. Nothing is published yet.
+3. Review and edit that file in the pull request. Keep its first line, a hidden
+   `<!-- release: <tag> <commit> -->` marker that ties the notes to the tagged
+   commit; publishing fails without it, and it is not part of the published notes.
+4. Merge the pull request to publish the GitHub release with the ZIP of `usb/`
+   (`publish-release.yml`), or close it to cancel the release.
+
+To prepare a release again (after closing its pull request, which deletes the
+branch, or after a failed Prepare release run), run Prepare release from the tag:
+choose the tag under "Use workflow from", or run
+`gh workflow run release.yml --ref <tag>`. Pushing a tag that GitHub already has
+at the same commit starts nothing. If publishing fails after the merge, fix the
+cause (notes through a pull request to `main`) and run
+`gh workflow run publish-release.yml --ref main -f tag=<tag>`. Do not move a tag
+after its notes were prepared: publishing would refuse the new, unchecked commit.
+The workflow errors say what blocks a new attempt and how to clear it.
+
+The workflows need "Allow GitHub Actions to create and approve pull requests" and,
+when a release has new commits, the `COPILOT_GITHUB_TOKEN` Actions secret (a token
+with Copilot access). No workflow checks the release pull request (Actions opens
+it, and `Validate tweaks` targets `development` only), so required checks on
+`main` would block it; Prepare release already checked the tagged commit.
+`releases/1.0.0.md` and `releases/1.0.1.md` are copies of releases published
+before this process, in their original format.

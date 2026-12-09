@@ -13,7 +13,8 @@
 | `tests/` | Executable isolated, behavior and transport tests |
 | `src/mazda/patches/<name>/` | C sources of shims shipped as `usb/tweaks/*/assets/<name>.so` |
 | `src/mazda/m3-toolchain` | CMU cross-compiler submodule pinned for reproducible shim builds |
-| `build/` | Developer build scripts (`build/build.sh` rebuilds the shims) |
+| `build/` | Developer build scripts (`build/build.sh` rebuilds the shims) and release helpers |
+| `releases/` | Release notes, one `<tag>.md` per release, added by release pull requests |
 | `tools/` | Validation, local styling preview and Wiki publishing tools |
 | `wiki/` | User documentation published to the GitHub Wiki |
 | `docs/` | Website sources |
