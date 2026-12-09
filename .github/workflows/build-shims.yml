@@ -82,6 +82,7 @@ jobs:
         if: github.event_name != 'pull_request'
         uses: peter-evans/create-pull-request@v7
         with:
+          base: development
           add-paths: usb/tweaks/*/assets/*.so
           branch: auto/update-shims
           delete-branch: true
