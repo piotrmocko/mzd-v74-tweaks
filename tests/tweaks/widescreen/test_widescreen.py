@@ -257,7 +257,7 @@ with tempfile.TemporaryDirectory(prefix='cmu-widescreen-') as directory:
         '/jci/fonts/CHN': bp(font_dir),
         '/jci/fonts': bp(font_base_dir),
         '/jci/resources': bp(resources_dir),
-        '/tmp/mzd-widescreen-resources.lock': bp(b / 'resources.lock'),
+        '/tmp/mzd-jci-resources-tweak.lock': bp(b / 'resources.lock'),
         '/tmp/mnt/data_persist': bp(persist),
         '/proc/mounts': bp(mounts),
         '/jci/version.ini': bp(version),

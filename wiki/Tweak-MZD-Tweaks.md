@@ -7,7 +7,7 @@ Adds interface customization options directly inside **Applications > MZD Tweaks
 ## ✨ Features
 
 ### 🎨 Theme
-- **Theme**: Change the red accent color across menus, glows, sliders, buttons, and media controls (**Stock Red (default)**, **Cobalt Blue**, **Emerald Green**, **Amber Orange**, **Neon Violet**, **Hot Pink**, **Titanium Silver**, **Sunset Gold**, **Electric Cyan**). Custom themes cover about **95% of UI elements**, leaving out the **backup camera and 360° view settings**, the **FM radio frequency dial**, and the **intro animation**.
+- **Theme**: Change the red accent color across menus, glows, sliders, buttons, and media controls (**Stock Red (default)**, **Cobalt Blue**, **Emerald Green**, **Amber Orange**, **Neon Violet**, **Hot Pink**, **Titanium Silver**, **Sunset Gold**, **Electric Cyan**). Custom themes cover about **95% of UI elements**, leaving out the **backup camera and 360° view settings**, the **FM radio frequency dial**, and the **intro animation** (on factory 7-inch and 8-inch screens, pair with [Boot Animation](Tweak-Boot-Animation) to replace the stock red-coins transition with a neutral fading Mazda logo).
 
 ### 🏠 Main Menu
 - **Main menu flat layout**: Switch between the stock curved ellipse arc and a flat bottom dock layout.

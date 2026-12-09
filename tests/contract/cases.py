@@ -28,4 +28,5 @@ CASES = {
     'ssh': 'shared-patch',
     'widescreen': 'widescreen',
     'lvds-handshake-fix': 'component-bundle',
+    'boot-animation': 'boot-animation',
 }

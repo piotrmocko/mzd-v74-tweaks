@@ -52,7 +52,7 @@ GUI_CSS_DIR=/jci/gui/common/css
 FONT_BASE_DIR=/jci/fonts
 FONT_CHN_DIR="$FONT_BASE_DIR/CHN"
 RESOURCES_DIR=/jci/resources
-RESOURCES_LOCK=/tmp/mzd-widescreen-resources.lock
+RESOURCES_LOCK=/tmp/mzd-jci-resources-tweak.lock
 ANIM_TABLE="$HERE/assets/animations.tsv"
 
 widescreen_pairs() {
@@ -167,8 +167,17 @@ widescreen_anim_state() (
     fi
 )
 
+widescreen_resources_lock_available() (
+    [ ! -e "$RESOURCES_LOCK" ] && [ ! -L "$RESOURCES_LOCK" ] && exit 0
+    [ "${MZD_PACKAGE_STATE:-}" = restoring ] &&
+        [ -d "$RESOURCES_LOCK" ] && [ ! -L "$RESOURCES_LOCK" ] &&
+        [ -n "${MZD_REPORT:-}" ] &&
+        [ "${MZD_SYSTEM:-}" = "$MZD_REPORT/system" ] &&
+        mzd_line_is "$RESOURCES_LOCK" "$MZD_SYSTEM/locks"
+)
+
 widescreen_status() (
-    [ ! -e "$RESOURCES_LOCK" ] && [ ! -L "$RESOURCES_LOCK" ] || {
+    widescreen_resources_lock_available || {
         printf 'Widescreen animation resources are busy; retry later.\n' >&2
         exit 1
     }

@@ -19,6 +19,7 @@ body:
       options:
         - Android Auto Mod (android-auto)
         - Backup JCI (backup-jci)
+        - Boot Animation (boot-animation)
         - CarPlay Display (carplay-display)
         - CarPlay HUD Mod (carplay-hud)
         - CarPlay Wireless (carplay-wireless)

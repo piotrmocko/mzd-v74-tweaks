@@ -27,6 +27,7 @@ Compensates for horizontal stretching of the Mazda Connect interface on aftermar
 ## ✅ Compatibility
 
 - Designed for aftermarket **10.25-inch** and **12.3-inch** widescreen displays (not needed on factory 7-inch or 8-inch 16:9 screens). See [Replacing the 7" and 8" factory display with 10.25" high-resolution 1920x720 aftermarket display | Mazda 6 Forums](https://www.mazda6club.com/threads/replacing-the-7-and-8-factory-display-with-10-25-high-resolution-1920x720-aftermarket-display.453289/).
+- Widescreen already installs its own widescreen-scaled boot and transition animations and conflicts with [Boot Animation](Tweak-Boot-Animation) (which is intended for factory 7-inch and 8-inch screens).
 - For Android Auto or Apple CarPlay scaling on widescreen displays, also configure [Android Auto Mod](Tweak-Android-Auto) (`resolution_par`) or [CarPlay Display](Tweak-CarPlay-Display).
 - If your aftermarket display experiences 2-minute boot animation hangs (`TranLogoEnd` stuck on screen) or 15-second `ACC OFF` delays, also install [LVDS Handshake Fix](Tweak-LVDS-Handshake-Fix).
 
