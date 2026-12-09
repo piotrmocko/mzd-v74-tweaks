@@ -5,7 +5,7 @@
 **Make your Mazda Connect screen truly yours.**
 **MZD Tweaks** is a free, ready-to-run USB installer that lets Mazda drivers customize colors and menus, unlock touchscreen while driving, bring Android Auto & Apple CarPlay navigation to the Head-Up Display (HUD), and much more — right from the car screen, with no coding or command line needed.
 
-> 📖 **[Read the Full User Guide in the Wiki](wiki/Home.md)** · 🧩 **[Browse All 26 Tweaks](wiki/Tweaks.md)** · 💬 **[Ask a Question in Discussions](https://github.com/piotrmocko/mzd-v74-tweaks/discussions)**
+> 📖 **[Read the Full User Guide in the Wiki](https://github.com/piotrmocko/mzd-v74-tweaks/wiki)** · 🧩 **[Browse All 26 Tweaks](https://github.com/piotrmocko/mzd-v74-tweaks/wiki/Tweaks)** · 💬 **[Ask a Question in Discussions](https://github.com/piotrmocko/mzd-v74-tweaks/discussions)**
 
 ![MZD Tweaks UI Installer and In-Car Settings Showcase](wiki/images/installer/mzd-tweaks-showcase.png)
 
@@ -17,7 +17,7 @@ Works on **all Mazda vehicles equipped with MZD Connect Generation 1** (the info
 
 - **Older firmware & MZD-AIO:** Older `74.00.xxx` builds (such as `74.00.200`, `74.00.230`, `74.00.310`, `74.00.311`) are **not** compatible, and **MZD-AIO** tweaks must be reverted first (best done by re-flashing `74.00.324`).
 - Not sure if your car is compatible or need to update from an older firmware?
-  **[Check Compatibility & How to Update Firmware to 74.00.324](wiki/Compatibility-and-Firmware-Update.md)**
+  **[Check Compatibility & How to Update Firmware to 74.00.324](https://github.com/piotrmocko/mzd-v74-tweaks/wiki/Compatibility-and-Firmware-Update)**
 
 ---
 
@@ -28,7 +28,7 @@ Works on **all Mazda vehicles equipped with MZD Connect Generation 1** (the info
 - 🎮 **Driving Convenience & Fun:** Skip startup and camera safety warnings, view **DriveDash** instrument gauges, or play **Tetris**, **Snake**, and **Minesweeper** while parked.
 - 💾 **Safe Backup, Recovery & Tools:** Create a full `/jci` backup on USB before making changes, restore stock files anytime, collect logs, or run custom `.sh` scripts from USB with **Scripts Runner**.
 
-🧩 **[See all 26 tweaks with screenshots in the Wiki](wiki/Tweaks.md)**
+🧩 **[See all 26 tweaks with screenshots in the Wiki](https://github.com/piotrmocko/mzd-v74-tweaks/wiki/Tweaks)**
 
 ---
 
@@ -41,7 +41,7 @@ Works on **all Mazda vehicles equipped with MZD Connect Generation 1** (the info
 3. 🚗 **Plug Into Your Car:** Park safely, put the car in **ACC** mode (Start button once without pressing brake/clutch), wait for Mazda Connect to finish loading until Main Menu icons (coins) are displayed and the rotary knob is working, then plug in the USB drive and tap **OK** when **MZD Tweaks** appears.
 4. 💾 **Before Using It for the First Time:** Go to the **Tools** tab and run **Backup JCI** (takes 20–30 minutes) to save a verified copy of your car's `/jci` system files onto your USB drive. Then install the tweaks you want and restart when prompted.
 
-🚀 **[Step-by-Step Getting Started Guide](wiki/Getting-started.md)** · 💿 **[Using the Installer](wiki/Using-the-installer.md)** · 💾 **[Backup and Restore](wiki/Backup-and-restore.md)**
+🚀 **[Step-by-Step Getting Started Guide](https://github.com/piotrmocko/mzd-v74-tweaks/wiki/Getting-started)** · 💿 **[Using the Installer](https://github.com/piotrmocko/mzd-v74-tweaks/wiki/Using-the-installer)** · 💾 **[Backup and Restore](https://github.com/piotrmocko/mzd-v74-tweaks/wiki/Backup-and-restore)**
 
 ---
 
@@ -49,9 +49,9 @@ Works on **all Mazda vehicles equipped with MZD Connect Generation 1** (the info
 
 - 💬 **Questions, compatibility checks, USB help, or ideas?** Post in **[GitHub Discussions](https://github.com/piotrmocko/mzd-v74-tweaks/discussions)**.
 - 🐛 **Found a reproducible bug?** Open an **[Issue](https://github.com/piotrmocko/mzd-v74-tweaks/issues)** using our guided templates — they walk you through what to include so the tweak author can test and fix it.
-- 🎬 **Video guides & Mazda mods:** Check out **[Piotr Moćko - YouTube](https://www.youtube.com/@pmocko)** and the **[Mazda Mods & Guides](wiki/Mazda-Mods-and-Guides.md)** wiki page.
+- 🎬 **Video guides & Mazda mods:** Check out **[Piotr Moćko - YouTube](https://www.youtube.com/@pmocko)** and the **[Mazda Mods & Guides](https://github.com/piotrmocko/mzd-v74-tweaks/wiki/Mazda-Mods-and-Guides)** wiki page.
 
-📖 **[Issues vs. Discussions Guide](wiki/Reporting-Issues-and-Discussions.md)**
+📖 **[Issues vs. Discussions Guide](https://github.com/piotrmocko/mzd-v74-tweaks/wiki/Reporting-Issues-and-Discussions)**
 
 ---
 
