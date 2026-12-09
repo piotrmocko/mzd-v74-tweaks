@@ -98,8 +98,10 @@ A conflict check runs the other worker's status with `MZD_STATUS_CONFLICT_PROBE=
 It then reports only whether its own payload is present and skips its own
 prerequisites, dependencies and conflicts, so two tweaks may declare each other.
 Workers sharing a target count another tweak's content there as absent in this
-mode; their normal status and locked recheck still refuse it. From a saved
-package, a conflict without a saved installation is absent.
+mode; their normal status and locked recheck still refuse it. A worker running
+from a saved or staged package (`$MZD_PACKAGE_STORE/<entry>/package`) treats a
+conflict without a saved installation as absent. Elsewhere, an unknown conflict
+ID remains unresolved.
 
 ## Modifying actions
 
