@@ -2,7 +2,8 @@ param([switch]$NoOpen, [switch]$Settings, [switch]$SettingsWarning, [switch]$Res
 $ErrorActionPreference = 'Stop'
 if ($SettingsWarning) { $Settings = $true }
 if ($Settings -and ($Restore -or $RestoreDenied)) { throw 'Choose either -Settings or -Restore.' }
-if (($BrokenUninstall -or $KeepConfig) -and ($Settings -or $Restore -or $RestoreDenied -or ($BrokenUninstall -and $KeepConfig))) { throw 'Choose one preview scenario.' }
+if ($BrokenUninstall -and $KeepConfig) { throw 'Choose one preview scenario.' }
+if (($BrokenUninstall -or $KeepConfig) -and ($Settings -or $Restore -or $RestoreDenied)) { throw 'Choose one preview scenario.' }
 $repo = Split-Path $PSScriptRoot -Parent
 $ui = Join-Path $repo 'usb/ui'
 $manifests = @{}

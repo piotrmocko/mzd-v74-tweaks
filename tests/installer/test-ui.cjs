@@ -747,9 +747,18 @@ function updateOffer(usbVersion, installedVersion) {
   return r;
 }
 
-function installedWithConfig(configPaths) {
+function installedWithConfig(configPaths, manifestConfig) {
   const r = boot();
   r.usb.configPresent = true;
+  if (manifestConfig) {
+    r.usb.manifests["patch-example"] =
+      fs
+        .readFileSync(
+          path.join(ROOT, "../development/examples/patch/manifest.conf"),
+          "utf8"
+        )
+        .replace(/\n*$/, "\n") + manifestConfig;
+  }
   if (configPaths !== undefined) {
     r.usb.configPaths = configPaths;
   } else {
@@ -3286,6 +3295,22 @@ test("MUTABLE_CONFIG_UI", async (t) => {
     assert(
       x.nodes["dialog-description"].textContent.includes(
         "/tmp/mnt/data_persist/mzd-tweaks/data/patch-example/state/"
+      )
+    );
+  });
+
+  await t.test("Empty path list falls back to manifest config paths", () => {
+    x = installedWithConfig(
+      [],
+      "config.prefs.path=/tmp/mnt/data_persist/mzd-tweaks/data/patch-example/prefs.conf\n"
+    );
+    assert.equal(
+      x.nodes["dialog-title"].textContent,
+      "Patch Example - Keep configuration?"
+    );
+    assert(
+      x.nodes["dialog-description"].textContent.includes(
+        "/tmp/mnt/data_persist/mzd-tweaks/data/patch-example/prefs.conf"
       )
     );
   });

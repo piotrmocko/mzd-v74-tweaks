@@ -86,6 +86,7 @@
             }).join("\n")+(keys.length?"\n":""));
         }
         if(args[0]==="update-info")return ok("",1,"No update in the offline preview.");
+        // Offline mock: lists raw manifest paths; the device resolves them against persistent storage.
         if(args[0]==="config-info") {
             var cLines=(manifests[id]||"").split("\n"), cPaths=[];
             for(var ci=0;ci<cLines.length;ci++) {
