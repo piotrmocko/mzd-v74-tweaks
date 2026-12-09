@@ -28,5 +28,5 @@ if [ -d wiki/images ]; then
 fi
 git -C "$scratch/wiki" add --all
 if git -C "$scratch/wiki" diff --cached --quiet; then exit 0; fi
-git -C "$scratch/wiki" -c user.name='Wiki sync' -c user.email='wiki-sync@users.noreply.github.com' commit -m "Sync Wiki from development"
+git -C "$scratch/wiki" -c user.name='Wiki sync' -c user.email='wiki-sync@users.noreply.github.com' commit -m "Sync Wiki from main"
 git -C "$scratch/wiki" push origin HEAD
