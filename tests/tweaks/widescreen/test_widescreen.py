@@ -189,6 +189,9 @@ with tempfile.TemporaryDirectory(prefix='cmu-widescreen-') as directory:
     worker = usb / 'tweaks/widescreen'
     shutil.copytree(SOURCE, worker)
     shutil.copytree(ROOT / 'usb/tweaks/restore-originals', usb / 'tweaks/restore-originals')
+    # The declared conflict probes the real Boot Animation worker on the same USB.
+    peer = usb / 'tweaks/boot-animation'
+    shutil.copytree(ROOT / 'usb/tweaks/boot-animation', peer)
 
     gui_css_dir = internal / 'jci/gui/common/css'
     font_base_dir = internal / 'jci/fonts'
@@ -209,6 +212,20 @@ with tempfile.TemporaryDirectory(prefix='cmu-widescreen-') as directory:
         worker / 'assets/animations.tsv',
         ''.join(f'{name}\t{md5(stock_anims[name])}\tanimations/{name}\n' for name in expected_oem_hashes),
     )
+    peer_names = ['TranLogo.ivf', 'TranLogoEnd.ivf']
+    write(
+        peer / 'assets/animations.tsv',
+        ''.join(f'{name}\t{md5(stock_anims[name])}\tanimations/{name}\n' for name in peer_names),
+    )
+    peer_manifest = (peer / 'manifest.conf').read_text(encoding='utf-8')
+    for old, new in [
+        ('/jci/resources/TranLogo.ivf', bp(resources_dir / 'TranLogo.ivf')),
+        ('f65c203f3ca52d8fcc03ad14aa040051', md5(stock_anims['TranLogo.ivf'])),
+    ]:
+        assert old in peer_manifest, old
+        peer_manifest = peer_manifest.replace(old, new)
+    write(peer / 'manifest.conf', peer_manifest)
+    write(peer / 'managed-paths.tsv', (peer / 'managed-paths.tsv').read_text(encoding='utf-8').replace('/jci/resources', bp(resources_dir)))
 
     # Reconstruct stock index.html matching gui-index.patch hunks
     lines = []
@@ -320,6 +337,14 @@ with tempfile.TemporaryDirectory(prefix='cmu-widescreen-') as directory:
         assert (resources_dir / name).read_bytes() == seen_anims[name]
         assert (resources_dir / f'{name}.org').read_bytes() == stock_anims[name]
     assert ((resources_dir / 'Mazda.png').stat().st_mode & 0o777) == 0o640
+
+    # 2b. The symmetric conflict keeps a fresh install installed, and reports Boot Animation as blocked.
+    peer_status = subprocess.run(
+        [SHELL, bp(peer / 'run.sh'), 'status'], capture_output=True, text=True, env=dict(os.environ, MZD_WORKER_DIRECT='1'),
+    )
+    assert peer_status.returncode == 0 and peer_status.stdout == 'unavailable\n', peer_status
+    assert 'Conflicting or unresolved tweak: widescreen.' in peer_status.stderr, peer_status.stderr
+    assert call('status', direct=True).stdout.strip() == 'installed'
 
     # 3. Uninstall restores index.html + animations and removes CSS + fonts + .org
     call('uninstall')

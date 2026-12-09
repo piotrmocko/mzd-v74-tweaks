@@ -142,6 +142,27 @@ with tempfile.TemporaryDirectory(prefix='cmu-widescreen-') as temporary:
     folder = usb / 'tweaks' / ID
     shutil.copytree(ROOT / 'usb/tweaks' / ID, folder)
 
+    # Stub for the declared conflict: reports peer_state and logs the probe flag.
+    peer_state = base / 'peer-state'
+    peer_probe_log = base / 'peer-probe.log'
+    peer = usb / 'tweaks/boot-animation'
+    peer.mkdir(parents=True)
+    write(
+        peer / 'manifest.conf',
+        (ROOT / 'usb/tweaks/boot-animation/manifest.conf').read_text(encoding='utf-8').replace('reset_entrypoint=reset.sh', 'reset_entrypoint='),
+    )
+    write(
+        peer / 'run.sh',
+        '#!/bin/sh\n[ "$1" = status ] || exit 1\n'
+        'printf "probe=%s\\n" "${MZD_STATUS_CONFLICT_PROBE:-}" >> ' + shlex.quote(bp(peer_probe_log)) + '\n'
+        'cat ' + shlex.quote(bp(peer_state)) + '\n',
+    )
+    write(peer_state, 'uninstalled\n')
+    peer_payload = {
+        name: (ROOT / 'usb/tweaks/boot-animation/assets/animations' / name).read_bytes()
+        for name in ['TranLogo.ivf', 'TranLogoEnd.ivf']
+    }
+
     patch_text = (folder / 'assets/gui-index.patch').read_text(encoding='utf-8')
     stock_index = fixture(patch_text, installed=False)
     mod_index = fixture(patch_text, installed=True)
@@ -192,15 +213,26 @@ with tempfile.TemporaryDirectory(prefix='cmu-widescreen-') as temporary:
         ''.join(f'{name}\t{md5(stock_anims[name])}\tanimations/{name}\n' for name in anim_names),
     )
 
-    for script_name in ['run.sh', 'reset.sh']:
+    res_lock = base / 'locks/resources.lock'
+    for script_name, pairs in [
+        ('run.sh', [
+            ('GUI_CSS_DIR=/jci/gui/common/css', 'GUI_CSS_DIR=' + shlex.quote(bp(css_dir))),
+            ('FONT_BASE_DIR=/jci/fonts', 'FONT_BASE_DIR=' + shlex.quote(bp(font_base_dir))),
+            ('RESOURCES_DIR=/jci/resources', 'RESOURCES_DIR=' + shlex.quote(bp(resources_dir))),
+            ('RESOURCES_LOCK=/tmp/mzd-jci-resources-tweak.lock', 'RESOURCES_LOCK=' + shlex.quote(bp(res_lock))),
+        ]),
+        ('reset.sh', [
+            ('GUI_CSS_DIR=/jci/gui/common/css', 'GUI_CSS_DIR=' + shlex.quote(bp(css_dir))),
+            ('FONT_BASE_DIR=/jci/fonts', 'FONT_BASE_DIR=' + shlex.quote(bp(font_base_dir))),
+            ('RESOURCES_DIR=/jci/resources', 'RESOURCES_DIR=' + shlex.quote(bp(resources_dir))),
+        ]),
+    ]:
         script = folder / script_name
-        text = (
-            script.read_text(encoding='utf-8')
-            .replace('GUI_CSS_DIR=/jci/gui/common/css', 'GUI_CSS_DIR=' + shlex.quote(bp(css_dir)))
-            .replace('FONT_BASE_DIR=/jci/fonts', 'FONT_BASE_DIR=' + shlex.quote(bp(font_base_dir)))
-            .replace('RESOURCES_DIR=/jci/resources', 'RESOURCES_DIR=' + shlex.quote(bp(resources_dir)))
-            .replace('RESOURCES_LOCK=/tmp/mzd-jci-resources-tweak.lock', 'RESOURCES_LOCK=' + shlex.quote(bp(base / 'locks/resources.lock')))
-        )
+        text = script.read_text(encoding='utf-8')
+        for old, new in pairs:
+            # A silent no-op would point the test at real /jci or /tmp paths.
+            assert old in text, (script_name, old)
+            text = text.replace(old, new)
         write(script, text)
 
     def call(args, code=0):
@@ -211,9 +243,18 @@ with tempfile.TemporaryDirectory(prefix='cmu-widescreen-') as temporary:
         checks += 1
         return r
 
-    def deep(state):
+    def direct(args, code=0, extra_env=None):
         global checks
-        cfg = dict(env, MZD_WORKER_DIRECT='1')
+        cfg = dict(env, MZD_WORKER_DIRECT='1', **(extra_env or {}))
+        command = 'exec /bin/sh ' + ' '.join(shlex.quote(a) for a in [bp(folder / 'run.sh'), *args])
+        r = subprocess.run([SHELL, '-c', command], env=cfg, capture_output=True, text=True, timeout=90)
+        assert r.returncode == code, (args, r.returncode, r.stdout, r.stderr)
+        checks += 1
+        return r
+
+    def deep(state, extra_env=None):
+        global checks
+        cfg = dict(env, MZD_WORKER_DIRECT='1', **(extra_env or {}))
         before = {p.relative_to(usb).as_posix(): md5(p.read_bytes()) for p in usb.rglob('*') if p.is_file()}
         r = subprocess.run(
             [SHELL, '-c', 'exec /bin/sh ' + shlex.quote(bp(folder / 'run.sh')) + ' status'],
@@ -281,6 +322,66 @@ with tempfile.TemporaryDirectory(prefix='cmu-widescreen-') as temporary:
     assert anim_targets['LoopLogo.ivf'].read_bytes() == b'foreign loop logo'
     anim_targets['LoopLogo.ivf'].write_bytes(stock_anims['LoopLogo.ivf'])
 
+    # 2a. The shared resources lock blocks status and install; Restore may own it only with its exact context.
+    res_lock.mkdir()
+    r = direct(['status'], 1)
+    assert r.stdout == '' and 'resources are busy' in r.stderr
+    direct(['install'], 1)
+    assert index_file.read_text(encoding='utf-8') == stock_index
+    restore_report = base / 'restore-report'
+    (restore_report / 'system').mkdir(parents=True)
+    write(restore_report / 'system/locks', bp(res_lock) + '\n')
+    restoring = {'MZD_PACKAGE_STATE': 'restoring', 'MZD_REPORT': bp(restore_report), 'MZD_SYSTEM': bp(restore_report / 'system')}
+    deep('uninstalled', restoring)
+    for bad in [
+        dict(restoring, MZD_PACKAGE_STATE='installed'),
+        dict(restoring, MZD_SYSTEM=bp(base / 'other-system')),
+        dict(restoring, MZD_REPORT=''),
+    ]:
+        r = direct(['status'], 1, bad)
+        assert 'resources are busy' in r.stderr, bad
+    write(restore_report / 'system/locks', bp(base / 'locks/other.lock') + '\n')
+    r = direct(['status'], 1, restoring)
+    assert 'resources are busy' in r.stderr
+    res_lock.rmdir()
+    (base / 'lock-target').mkdir()
+    res_lock.symlink_to(base / 'lock-target')
+    write(restore_report / 'system/locks', bp(res_lock) + '\n')
+    r = direct(['status'], 1, restoring)
+    assert 'resources are busy' in r.stderr
+    res_lock.unlink()
+
+    # 2b. Declared conflict: any present boot-animation blocks widescreen at runtime, even without a saved package.
+    peer_probe_log.unlink(missing_ok=True)
+    for peer_result in ['installed', 'broken', 'unavailable']:
+        write(peer_state, peer_result + '\n')
+        r = deep('unavailable')
+        assert 'Conflicting or unresolved tweak: boot-animation.' in r.stderr, r.stderr
+        r = direct(['install'], 1)
+        assert 'Conflicting or unresolved tweak: boot-animation.' in r.stderr, r.stderr
+        assert index_file.read_text(encoding='utf-8') == stock_index
+        assert not css_target.exists()
+    write(peer_state, 'uninstalled\n')
+    deep('uninstalled')
+    # The peer is asked only about its own payload, so symmetric conflicts do not recurse.
+    assert set(peer_probe_log.read_text(encoding='utf-8').split()) == {'probe=1'}
+
+    # 2c. A conflict probe of widescreen ignores another tweak's payload in the shared transition files only.
+    probe = {'MZD_STATUS_CONFLICT_PROBE': '1'}
+    for name in ['TranLogo.ivf', 'TranLogoEnd.ivf']:
+        anim_backups[name].write_bytes(stock_anims[name])
+        anim_targets[name].write_bytes(peer_payload[name])
+    deep('uninstalled', probe)
+    r = deep('unavailable')
+    assert 'Unknown or altered resource' in r.stderr
+    anim_targets['LoopLogo.ivf'].write_bytes(b'foreign loop logo')
+    deep('unavailable', probe)
+    anim_targets['LoopLogo.ivf'].write_bytes(stock_anims['LoopLogo.ivf'])
+    for name in ['TranLogo.ivf', 'TranLogoEnd.ivf']:
+        anim_targets[name].write_bytes(stock_anims[name])
+        anim_backups[name].unlink()
+    deep('uninstalled')
+
     # 3. Install succeeds, creates .org backups (preserving pre-existing valid .org), replaces animations, and is idempotent.
     anim_backups['ExitLogo.ivf'].write_bytes(stock_anims['ExitLogo.ivf'])
     os.chmod(anim_targets['Mazda.png'], 0o640)
@@ -299,6 +400,13 @@ with tempfile.TemporaryDirectory(prefix='cmu-widescreen-') as temporary:
     assert (anim_targets['Mazda.png'].stat().st_mode & 0o777) == 0o640
 
     call(['action', ID, 'install'])
+    deep('installed')
+
+    # 3b. A conflicting tweak appearing next to an installed widescreen reports broken.
+    write(peer_state, 'installed\n')
+    r = deep('broken')
+    assert 'Conflicting or unresolved tweak: boot-animation.' in r.stderr
+    write(peer_state, 'uninstalled\n')
     deep('installed')
 
     # 4. Partial removal of a payload file or animation backup reports broken and blocks uninstall.
@@ -322,7 +430,31 @@ with tempfile.TemporaryDirectory(prefix='cmu-widescreen-') as temporary:
     reset_dir.mkdir()
     sys_dir = base / 'sys_dir'
     sys_dir.mkdir()
-    run_reset('prepare', 0, {'ACTION': 'run', 'MZD_RESET_DIR': bp(reset_dir), 'MZD_SYSTEM': bp(sys_dir)})
+    reset_env = {'ACTION': 'run', 'MZD_RESET_DIR': bp(reset_dir), 'MZD_SYSTEM': bp(sys_dir)}
+
+    # 5a. Any current animation content is accepted while a verified OEM backup exists.
+    for name in ['TranLogo.ivf', 'TranLogoEnd.ivf']:
+        anim_targets[name].write_bytes(peer_payload[name])
+    run_reset('check', 0)
+    run_reset('prepare', 0, reset_env)
+    r = run_reset('finish', 1, reset_env)
+    assert 'Unknown or unrestored widescreen animation resource' in r.stderr
+    assert css_target.read_bytes() == css_asset.read_bytes(), 'A refused finish must not delete payload files'
+    for name in anim_names:
+        anim_targets[name].write_bytes(b'foreign animation')
+    run_reset('check', 0)
+    anim_backups['TranLogo.ivf'].unlink()
+    r = run_reset('check', 1)
+    assert 'no verified OEM backup' in r.stderr
+    anim_backups['TranLogo.ivf'].write_bytes(b'foreign backup')
+    r = run_reset('check', 1)
+    assert 'Invalid widescreen resource OEM backup' in r.stderr
+    anim_backups['TranLogo.ivf'].write_bytes(stock_anims['TranLogo.ivf'])
+    for name in anim_names:
+        anim_targets[name].write_bytes(anim_assets[name].read_bytes())
+    for missing in ['ACTION', 'MZD_RESET_DIR', 'MZD_SYSTEM']:
+        r = run_reset('prepare', 1, dict(reset_env, **{missing: ''}))
+    run_reset('prepare', 0, reset_env)
     assert (reset_dir / 'animations.tsv').read_text(encoding='utf-8') == (folder / 'assets/animations.tsv').read_text(encoding='utf-8')
     r = run_reset('finish', 1, {'ACTION': 'run', 'MZD_RESET_DIR': bp(reset_dir), 'MZD_SYSTEM': bp(sys_dir)})
     assert 'Unknown or unrestored widescreen animation resource' in r.stderr

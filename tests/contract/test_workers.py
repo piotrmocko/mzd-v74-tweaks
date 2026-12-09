@@ -67,11 +67,11 @@ for id_, runner in CASES.items():
         test_file = f'test_{id_.replace("-", "_")}.py'
         subprocess.run([sys.executable, str(Path(__file__).with_name(test_file))], check=True)
         continue
-    if runner == 'widescreen':
-        subprocess.run([sys.executable, str(Path(__file__).with_name('test_widescreen.py'))], check=True)
-        continue
-    if runner == 'boot-animation':
-        subprocess.run([sys.executable, str(Path(__file__).with_name('test_boot_animation.py'))], check=True)
+    if runner in ['widescreen', 'boot-animation']:
+        # Contract run plus the tweak's own behavior and coexistence test.
+        module = 'test_' + id_.replace('-', '_') + '.py'
+        subprocess.run([sys.executable, str(Path(__file__).with_name(module))], check=True)
+        subprocess.run([sys.executable, str(Path(__file__).resolve().parents[1] / 'tweaks' / id_ / module)], check=True)
         continue
     if runner in ['export-command', 'restore-command', 'terminal-command']: continue
     assert runner == 'shared-patch', 'Add a dedicated runner for this implementation.'

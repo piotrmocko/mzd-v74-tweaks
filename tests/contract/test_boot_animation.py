@@ -106,11 +106,16 @@ with tempfile.TemporaryDirectory(prefix='cmu-boot-animation-') as temporary:
         'fi\n'
         'exit 0\n',
     )
+    fail_mv_pattern = base / 'fail-mv-pattern'
     write(
         bins / 'mv',
         '#!/bin/sh\n'
         'if [ -e ' + shlex.quote(bp(fail_originals_mv)) + ' ]; then\n'
         '  case "$*" in *mzd-uninstall-boot-animation*) exit 1 ;; esac\n'
+        'fi\n'
+        'if [ -s ' + shlex.quote(bp(fail_mv_pattern)) + ' ]; then\n'
+        '  pattern=$(cat ' + shlex.quote(bp(fail_mv_pattern)) + ')\n'
+        '  case "$*" in *"$pattern"*) exit 1 ;; esac\n'
         'fi\n'
         'exec ' + real_mv + ' "$@"\n',
     )
@@ -118,6 +123,27 @@ with tempfile.TemporaryDirectory(prefix='cmu-boot-animation-') as temporary:
 
     folder = usb / 'tweaks' / ID
     shutil.copytree(ROOT / 'usb/tweaks' / ID, folder)
+
+    # Stub for the declared conflict: reports peer_state and logs the probe flag.
+    peer_state = base / 'peer-state'
+    peer_probe_log = base / 'peer-probe.log'
+    peer = usb / 'tweaks/widescreen'
+    peer.mkdir(parents=True)
+    write(
+        peer / 'manifest.conf',
+        (ROOT / 'usb/tweaks/widescreen/manifest.conf').read_text(encoding='utf-8').replace('reset_entrypoint=reset.sh', 'reset_entrypoint='),
+    )
+    write(
+        peer / 'run.sh',
+        '#!/bin/sh\n[ "$1" = status ] || exit 1\n'
+        'printf "probe=%s\\n" "${MZD_STATUS_CONFLICT_PROBE:-}" >> ' + shlex.quote(bp(peer_probe_log)) + '\n'
+        'cat ' + shlex.quote(bp(peer_state)) + '\n',
+    )
+    write(peer_state, 'uninstalled\n')
+    peer_payload = {
+        name: (ROOT / 'usb/tweaks/widescreen/assets/animations' / name).read_bytes()
+        for name in ['TranLogo.ivf', 'TranLogoEnd.ivf']
+    }
 
     anim_names = ['TranLogo.ivf', 'TranLogoEnd.ivf']
     stock_anims = {
@@ -147,13 +173,19 @@ with tempfile.TemporaryDirectory(prefix='cmu-boot-animation-') as temporary:
         ''.join(f'{name}\t{md5(stock_anims[name])}\tanimations/{name}\n' for name in anim_names),
     )
 
-    for script_name in ['run.sh', 'reset.sh']:
+    for script_name, pairs in [
+        ('run.sh', [
+            ('RESOURCES_DIR=/jci/resources', 'RESOURCES_DIR=' + shlex.quote(bp(resources_dir))),
+            ('/jci/version.ini', bp(version)),
+        ]),
+        ('reset.sh', [('RESOURCES_DIR=/jci/resources', 'RESOURCES_DIR=' + shlex.quote(bp(resources_dir)))]),
+    ]:
         script = folder / script_name
-        text = (
-            script.read_text(encoding='utf-8')
-            .replace('RESOURCES_DIR=/jci/resources', 'RESOURCES_DIR=' + shlex.quote(bp(resources_dir)))
-            .replace('/jci/version.ini', bp(version))
-        )
+        text = script.read_text(encoding='utf-8')
+        for old, new in pairs:
+            # A silent no-op would point the test at real /jci paths.
+            assert old in text, (script_name, old)
+            text = text.replace(old, new)
         write(script, text)
 
     def call(args, code=0):
@@ -164,19 +196,19 @@ with tempfile.TemporaryDirectory(prefix='cmu-boot-animation-') as temporary:
         checks += 1
         return r
 
-    def direct(args, code=0):
+    def direct(args, code=0, extra_env=None):
         global checks
-        cfg = dict(env, MZD_WORKER_DIRECT='1')
+        cfg = dict(env, MZD_WORKER_DIRECT='1', **(extra_env or {}))
         command = 'exec /bin/sh ' + ' '.join(shlex.quote(a) for a in [bp(folder / 'run.sh'), *args])
         r = subprocess.run([SHELL, '-c', command], env=cfg, capture_output=True, text=True, timeout=90)
         assert r.returncode == code, (args, r.returncode, r.stdout, r.stderr)
         checks += 1
         return r
 
-    def deep(state):
+    def deep(state, extra_env=None):
         global checks
         before = {p.relative_to(usb).as_posix(): md5(p.read_bytes()) for p in usb.rglob('*') if p.is_file()}
-        r = direct(['status'], code=0)
+        r = direct(['status'], code=0, extra_env=extra_env)
         assert r.stdout == state + '\n', (r.returncode, r.stdout, r.stderr)
         assert before == {p.relative_to(usb).as_posix(): md5(p.read_bytes()) for p in usb.rglob('*') if p.is_file()}, 'Status wrote to USB'
         checks += 1
@@ -236,6 +268,46 @@ with tempfile.TemporaryDirectory(prefix='cmu-boot-animation-') as temporary:
     assert anim_targets['TranLogo.ivf'].read_bytes() == b'foreign transition animation'
     anim_targets['TranLogo.ivf'].write_bytes(stock_anims['TranLogo.ivf'])
 
+    # 1b. Declared conflict: any present widescreen blocks boot-animation at runtime, even without a saved package.
+    peer_probe_log.unlink(missing_ok=True)
+    for peer_result in ['installed', 'broken', 'unavailable']:
+        write(peer_state, peer_result + '\n')
+        r = deep('unavailable')
+        assert 'Conflicting or unresolved tweak: widescreen.' in r.stderr, r.stderr
+        r = direct(['install'], 1)
+        assert 'Conflicting or unresolved tweak: widescreen.' in r.stderr, r.stderr
+        for name in anim_names:
+            assert anim_targets[name].read_bytes() == stock_anims[name]
+            assert not anim_backups[name].exists()
+    write(peer_state, 'uninstalled\n')
+    deep('uninstalled')
+    # The peer is asked only about its own payload, so symmetric conflicts do not recurse.
+    assert set(peer_probe_log.read_text(encoding='utf-8').split()) == {'probe=1'}
+
+    # 1c. A conflict probe of boot-animation reports only whether its own payload is present.
+    probe = {'MZD_STATUS_CONFLICT_PROBE': '1'}
+    for name in anim_names:
+        anim_backups[name].write_bytes(stock_anims[name])
+        anim_targets[name].write_bytes(peer_payload[name])
+    deep('uninstalled', probe)
+    r = deep('unavailable')
+    assert 'Unknown or altered resource' in r.stderr
+    anim_backups['TranLogo.ivf'].write_bytes(b'foreign backup')
+    deep('unavailable', probe)
+    for name in anim_names:
+        anim_targets[name].write_bytes(stock_anims[name])
+        anim_backups[name].unlink()
+    deep('uninstalled')
+
+    # 1d. Wrong firmware refuses install and uninstall without changes.
+    write(version, 'JCI_SW_VER="MAZ_CMU-150_70.00.100"\n')
+    for action in ['install', 'uninstall']:
+        r = direct([action], 1)
+        assert 'Requires firmware 74.00.324' in r.stderr, r.stderr
+    for name in anim_names:
+        assert anim_targets[name].read_bytes() == stock_anims[name]
+    write(version, 'JCI_SW_VER="MAZ_CMU-150_74.00.324"\n')
+
     # 2. Conflict refusal when widescreen is registered as installed.
     conflict_entry = persist / 'mzd-tweaks/installed/widescreen'
     conflict_entry.mkdir(parents=True)
@@ -257,6 +329,15 @@ with tempfile.TemporaryDirectory(prefix='cmu-boot-animation-') as temporary:
 
     call(['action', ID, 'install'])
     deep('installed')
+    r = direct(['install'])
+    assert 'already installed; nothing changed' in r.stdout and 'Restart' not in r.stdout, r.stdout
+
+    # 3b. A conflicting tweak appearing next to an installed boot-animation reports broken.
+    write(peer_state, 'installed\n')
+    r = deep('broken')
+    assert 'Conflicting or unresolved tweak: widescreen.' in r.stderr
+    write(peer_state, 'uninstalled\n')
+    deep('installed')
 
     # 4. Partial state or missing backup reports broken and blocks uninstall.
     anim_targets['TranLogoEnd.ivf'].write_bytes(stock_anims['TranLogoEnd.ivf'])
@@ -273,13 +354,73 @@ with tempfile.TemporaryDirectory(prefix='cmu-boot-animation-') as temporary:
     anim_backups['TranLogo.ivf'].write_bytes(stock_anims['TranLogo.ivf'])
     deep('installed')
 
+    anim_backups['TranLogoEnd.ivf'].write_bytes(b'foreign backup')
+    r = deep('broken')
+    assert 'Invalid boot animation OEM backup' in r.stderr
+    anim_backups['TranLogoEnd.ivf'].unlink()
+    anim_backups['TranLogoEnd.ivf'].symlink_to(anim_targets['TranLogoEnd.ivf'])
+    r = deep('broken')
+    assert 'Invalid boot animation OEM backup' in r.stderr
+    anim_backups['TranLogoEnd.ivf'].unlink()
+    anim_backups['TranLogoEnd.ivf'].write_bytes(stock_anims['TranLogoEnd.ivf'])
+    anim_targets['TranLogoEnd.ivf'].write_bytes(b'foreign transition end')
+    r = deep('broken')
+    assert 'Unknown or altered resource' in r.stderr
+    anim_targets['TranLogoEnd.ivf'].write_bytes(anim_assets['TranLogoEnd.ivf'].read_bytes())
+    deep('installed')
+
     # 5. Reset hook check & prepare verify animations, finish requires restored resources.
     run_reset('check', 0)
     reset_dir = base / 'reset_dir'
     reset_dir.mkdir()
     sys_dir = base / 'sys_dir'
     sys_dir.mkdir()
-    run_reset('prepare', 0, {'ACTION': 'run', 'MZD_RESET_DIR': bp(reset_dir), 'MZD_SYSTEM': bp(sys_dir)})
+    reset_env = {'ACTION': 'run', 'MZD_RESET_DIR': bp(reset_dir), 'MZD_SYSTEM': bp(sys_dir)}
+
+    # 5a. Reset hook refusals: arguments, environment, OEM backup and table validation.
+    for args in [[], ['bogus']]:
+        r = subprocess.run([SHELL, bp(folder / 'reset.sh'), *args], env=env, capture_output=True, text=True, timeout=60)
+        assert r.returncode == 1 and r.stderr.strip(), (args, r.stderr)
+    for missing, reason in [('ACTION', 'ACTION=run'), ('MZD_RESET_DIR', 'MZD_RESET_DIR'), ('MZD_SYSTEM', 'MZD_SYSTEM')]:
+        r = run_reset('prepare', 1, dict(reset_env, **{missing: ''}))
+        assert reason in r.stderr, r.stderr
+    # Current content is irrelevant while a verified OEM backup exists: Restore originals
+    # archives it and restores the backup. No peer payload hashes are hard-coded.
+    for name in anim_names:
+        anim_targets[name].write_bytes(peer_payload[name])
+    run_reset('check', 0)
+    anim_targets['TranLogo.ivf'].write_bytes(b'foreign transition animation')
+    run_reset('check', 0)
+    r = run_reset('finish', 1, reset_env)
+    assert 'Unknown or unrestored boot animation resource' in r.stderr
+    for name in anim_names:
+        anim_targets[name].write_bytes(anim_assets[name].read_bytes())
+    anim_backups['TranLogo.ivf'].write_bytes(b'foreign backup')
+    r = run_reset('check', 1)
+    assert 'does not match the OEM hash' in r.stderr
+    anim_backups['TranLogo.ivf'].unlink()
+    r = run_reset('check', 1)
+    assert 'no verified OEM backup' in r.stderr
+    anim_backups['TranLogo.ivf'].write_bytes(stock_anims['TranLogo.ivf'])
+    anim_targets['TranLogoEnd.ivf'].unlink()
+    r = run_reset('check', 1)
+    assert 'Missing or unsupported boot animation resource' in r.stderr
+    anim_targets['TranLogoEnd.ivf'].write_bytes(anim_assets['TranLogoEnd.ivf'].read_bytes())
+    table = folder / 'assets/animations.tsv'
+    table_text = table.read_text(encoding='utf-8')
+    for broken_table in [
+        table_text.splitlines(keepends=True)[0],
+        table_text.replace('\tanimations/', '\tother/', 1),
+        table_text + table_text.splitlines(keepends=True)[0],
+    ]:
+        write(table, broken_table)
+        r = run_reset('check', 1)
+        assert 'table is missing or invalid' in r.stderr
+        r = direct(['status'], 1)
+        assert r.stdout == '' and 'Boot animation table' in r.stderr, r.stderr
+    write(table, table_text)
+    run_reset('check', 0)
+    run_reset('prepare', 0, reset_env)
     assert (reset_dir / 'animations.tsv').read_text(encoding='utf-8') == (folder / 'assets/animations.tsv').read_text(encoding='utf-8')
     r = run_reset('finish', 1, {'ACTION': 'run', 'MZD_RESET_DIR': bp(reset_dir), 'MZD_SYSTEM': bp(sys_dir)})
     assert 'Unknown or unrestored boot animation resource' in r.stderr
@@ -352,5 +493,57 @@ with tempfile.TemporaryDirectory(prefix='cmu-boot-animation-') as temporary:
     for name in anim_names:
         assert anim_targets[name].read_bytes() == stock_anims[name]
         assert not anim_backups[name].exists()
+
+    # 8. Worker rollback on failed writes: entry state returns, owned temporaries and new .org backups go away.
+    def no_temps():
+        assert not list(internal.rglob('*.mzd-restore-*')), list(internal.rglob('*.mzd-restore-*'))
+
+    # 8a. Install fails replacing the second file: the first is rolled back and both new backups are removed.
+    write(fail_mv_pattern, 'TranLogoEnd.ivf.mzd-restore-')
+    r = direct(['install'], 1)
+    assert 'Cannot write boot animation file' in r.stderr and 'TranLogoEnd.ivf' in r.stderr, r.stderr
+    for name in anim_names:
+        assert anim_targets[name].read_bytes() == stock_anims[name]
+        assert not anim_backups[name].exists(), name
+    no_temps()
+    fail_mv_pattern.unlink()
+    deep('uninstalled')
+
+    # 8b. The same failure keeps an OEM backup that existed before the run.
+    anim_backups['TranLogoEnd.ivf'].write_bytes(stock_anims['TranLogoEnd.ivf'])
+    write(fail_mv_pattern, 'TranLogoEnd.ivf.mzd-restore-')
+    direct(['install'], 1)
+    assert anim_backups['TranLogoEnd.ivf'].read_bytes() == stock_anims['TranLogoEnd.ivf']
+    assert not anim_backups['TranLogo.ivf'].exists()
+    no_temps()
+    fail_mv_pattern.unlink()
+    anim_backups['TranLogoEnd.ivf'].unlink()
+
+    # 8c. Install fails creating the second backup: the first new backup is removed, targets stay stock.
+    write(fail_mv_pattern, 'TranLogoEnd.ivf.org.mzd-restore-')
+    direct(['install'], 1)
+    for name in anim_names:
+        assert anim_targets[name].read_bytes() == stock_anims[name]
+        assert not anim_backups[name].exists(), name
+    no_temps()
+    fail_mv_pattern.unlink()
+    deep('uninstalled')
+
+    # 8d. Uninstall fails restoring the second file: the first returns to the installed payload.
+    direct(['install'])
+    deep('installed')
+    write(fail_mv_pattern, 'TranLogoEnd.ivf.mzd-restore-')
+    r = direct(['uninstall'], 1)
+    assert 'Cannot write boot animation file' in r.stderr, r.stderr
+    for name in anim_names:
+        assert anim_targets[name].read_bytes() == anim_assets[name].read_bytes()
+        assert anim_backups[name].read_bytes() == stock_anims[name]
+    no_temps()
+    fail_mv_pattern.unlink()
+    deep('installed')
+    direct(['uninstall'])
+    deep('uninstalled')
+    r = direct(['uninstall'])
+    assert 'already uninstalled; nothing changed' in r.stdout, r.stdout
 
 print('Boot Animation checks:', checks)
