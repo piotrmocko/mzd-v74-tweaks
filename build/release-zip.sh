@@ -1,7 +1,8 @@
 #!/bin/sh
 # Builds the release ZIP from the checked-out usb/ tree: the contents of usb/ at
 # the ZIP root, ready to copy to a USB stick. The .gitattributes files are left
-# out; they only control Git line endings and are not part of the package.
+# out; they only hold Git attributes (line endings, binary handling) and are not
+# part of the package.
 #
 #   sh build/release-zip.sh <output.zip>
 #

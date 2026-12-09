@@ -44,7 +44,7 @@ if [ -n "$base" ]; then
   # grep -c prints 0 and exits 1 when nothing matches; only that status is accepted.
   fetched=$(grep -cx '#commit' "$tmp/fields") || [ $? -eq 1 ]
   if [ "$fetched" != "$total" ]; then
-    echo "::error::GitHub returned $fetched of $total commits for $base...$head; its compare API returned an incomplete list. Run the workflow again." >&2
+    echo "::error::GitHub's compare API returned $fetched of $total commits for $base...$head. Run the workflow again." >&2
     exit 1
   fi
 else

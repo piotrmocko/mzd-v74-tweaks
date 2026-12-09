@@ -15,10 +15,10 @@ on:
         default: ''
 permissions:
   contents: read
-# A call with a ref gets a group of its own (the caller's run) and is never
-# cancelled: two tags on one commit must not cancel each other's checks.
+# A call from release.yml gets a group keyed on the caller's run and is never
+# cancelled, so a manual run from the same tag cannot cancel the release checks.
 concurrency:
-  group: validate-${{ inputs.ref && format('call-{0}-{1}', github.run_id, inputs.ref) || github.ref }}
+  group: validate-${{ inputs.ref && format('call-{0}', github.run_id) || github.ref }}
   cancel-in-progress: ${{ !inputs.ref }}
 jobs:
   contract:

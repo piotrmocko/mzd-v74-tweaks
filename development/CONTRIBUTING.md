@@ -58,11 +58,12 @@ action reports. Update this file when preparing an installer release; no build i
 
 ## Releases
 
-1. On `main`, set `usb/VERSION` to `X.Y.Z` and tag that commit `<tag>`: `X.Y.Z`,
-   or `X.Y.Z-suffix` for a prerelease (only the `X.Y.Z` part is compared with
-   `usb/VERSION`). The tagged commit must already contain `release.yml` and the
-   build scripts, and `main` must contain `publish-release.yml` and the build
-   scripts.
+1. Bump `usb/VERSION` to `X.Y.Z` through `development`, merge it into `main` and
+   tag the resulting `main` commit `<tag>`: `X.Y.Z`, or `X.Y.Z-suffix` for a
+   prerelease (only the `X.Y.Z` part is compared with `usb/VERSION`). Commits
+   from before this process cannot be released: the tagged commit supplies
+   `release.yml`, the checks, the prompt and the build scripts, and `main`
+   supplies `publish-release.yml` and the scripts that run with a write token.
 2. Pushing the tag runs the Prepare release workflow (`release.yml`). It validates
    the tag, runs the `Validate tweaks` checks on that commit, drafts Copilot-refined
    release notes with contributor groups and opens a pull request that adds them as
@@ -85,8 +86,13 @@ The workflow errors say what blocks a new attempt and how to clear it.
 
 The workflows need "Allow GitHub Actions to create and approve pull requests" and,
 when a release has new commits, the `COPILOT_GITHUB_TOKEN` Actions secret (a token
-with Copilot access). No workflow checks the release pull request (Actions opens
-it, and `Validate tweaks` targets `development` only), so required checks on
-`main` would block it; Prepare release already checked the tagged commit.
+with Copilot access). No workflow checks the release pull request (pull requests
+opened by Actions start no workflows, and `Validate tweaks` runs on pull requests
+to `development` only), so required checks on `main` would block it; Prepare
+release already checked the tagged commit.
+
+Prepare release and Publish release run only in `piotrmocko/mzd-v74-tweaks`; in
+forks their jobs are skipped, so a fork never prepares or publishes a release or
+receives the Copilot token. The other workflows also run in forks.
 `releases/1.0.0.md` and `releases/1.0.1.md` are copies of releases published
 before this process, in their original format.
