@@ -6,6 +6,21 @@
 - Make sure you copied the **contents** of the release ZIP (or `usb/` folder) directly to the **root** of the USB drive — not inside another subfolder. Both `jci-autoupdate` and the long `.up` file must be in the root folder.
 - Try the other USB port in your car, and unplug any other USB drives or phones first.
 
+## 🌑 Screen Goes Dark (Backlight Turned Off)
+If the Mazda Connect screen suddenly goes completely black during setup or while using the Diagnostic **Test Screen** (even though the system is still running):
+- **Why this happens:** On the Diagnostic **Test Screen** script menu (*"Choose a script you would like to run."*), tapping **DISPLAY TOGGLE** turns off the display backlight. Normal brightness controls in Mazda **Settings** cannot turn it back on. *(Current **MZD Tweaks** releases no longer have access to the MZD built-in scripts menu — this only affected the older launcher up to [Release 1.0.1](https://github.com/piotrmocko/mzd-v74-tweaks/releases/tag/1.0.1) and other MP3-based tweak installers.)*
+- **How to check:** Shine a bright flashlight across the screen at an angle — if the backlight is off, you will faintly see the unlit image underneath:
+
+![Shining a flashlight on the dark Mazda Connect screen reveals the unlit display](images/troubleshooting/screen-dark-flashlight.jpg)
+
+- **How to fix:**
+  1. Keep shining a flashlight at the screen so you can see the UI.
+  2. On the **Test Screen** script menu, tap **DISPLAY TOGGLE** again to turn the backlight back on:
+
+![Test Screen script menu highlighting DISPLAY TOGGLE](images/troubleshooting/test-screen-display-toggle.png)
+
+  3. **Last resort:** If you are no longer on the script menu and cannot return to it, use the flashlight to navigate to Mazda **Settings > System > Restore Factory Settings** to reset the unit to factory defaults.
+
 ## 🚫 A Tweak Says "Not installed" but Installation Is Refused
 The overview checks saved installation records. If an older test package or legacy MZD-AIO tweak modified the same file without a record, the installer blocks overwriting it for safety.
 - Read the exact reason shown in the installer.
