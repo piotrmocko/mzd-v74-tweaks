@@ -73,7 +73,7 @@ Now reboot the CMU and reproduce normal and/or stuck boots (reconnect over SSH a
 ssh cmu 'sh /data/mzd-boot-diag/diagnose-boot-hang.sh status'
 ```
 
-2. Archive `/data/mzd-boot-diag` on the CMU:
+2. Archive `/data/mzd-boot-diag` on the CMU (when no output path is given, `pack` saves `mzd-boot-diag.tar.gz` to the mounted USB drive the script was run from, or `/tmp/mzd-boot-diag.tar.gz` otherwise):
 
 ```sh
 ssh cmu 'sh /data/mzd-boot-diag/diagnose-boot-hang.sh pack /tmp/mzd-boot-diag.tar.gz'

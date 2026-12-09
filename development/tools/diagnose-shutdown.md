@@ -80,7 +80,7 @@ ssh cmu 'rm -f /tmp/diagnose-shutdown.sh'
 ssh cmu 'sh /data/mzd-shutdown-diag/diagnose-shutdown.sh status'
 ```
 
-2. Archive `/data/mzd-shutdown-diag` on the CMU:
+2. Archive `/data/mzd-shutdown-diag` on the CMU (when no output path is given, `pack` saves `mzd-shutdown-diag.tar.gz` to the mounted USB drive the script was run from, or `/tmp/mzd-shutdown-diag.tar.gz` otherwise):
 
 ```sh
 ssh cmu 'sh /data/mzd-shutdown-diag/diagnose-shutdown.sh pack /tmp/mzd-shutdown-diag.tar.gz'
@@ -131,3 +131,4 @@ ssh cmu 'rm -f /tmp/diagnose-shutdown.sh /tmp/mzd-shutdown-diag.tar.gz'
 | `SHUTDOWN_DIAG_PROC` | `/proc` | Synthetic procfs directory for `mounts`, `uptime`, and `<pid>/cmdline` |
 | `SHUTDOWN_DIAG_WAIT` | `120` | Default wait timeout in seconds for `ACC_Sense` transition |
 | `SHUTDOWN_DIAG_DURATION` | `60` | Default capture duration in seconds after trigger |
+| `SHUTDOWN_DIAG_SKIP_REMOUNT` | `0` | Set to `1` to skip USB `ro`->`rw`->`ro` remount during `pack` |

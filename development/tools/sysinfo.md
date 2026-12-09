@@ -19,31 +19,32 @@ Use `sysinfo.sh` when you need a single snapshot of a physical CMU for:
 
 ## Prerequisites
 
-- Shell access to the CMU (for example via SSH or serial console) with permission to remount `/tmp/mnt/sdb1` and read `/proc`, `/sys`, `/jci`, and D-Bus sockets.
-- A USB drive mounted at `/tmp/mnt/sdb1` (the default `USB_MOUNT`).
-  - If your stick is mounted elsewhere (check with `mount`), set `USB_MOUNT`, for example `USB_MOUNT=/tmp/mnt/sda1 sh sysinfo.sh`.
+- Shell access to the CMU (for example via SSH or serial console) or **Tools -> Scripts Runner** in the installer, with permission to remount the USB drive (if run from a read-only USB stick) and read `/proc`, `/sys`, `/jci`, and D-Bus sockets.
+- Output location:
+  - When run from a mounted USB drive (such as `/tmp/mnt/sda1/scripts/sysinfo.sh`, `/tmp/mnt/sdb1/scripts/sysinfo.sh`, or any `/tmp/mnt/sd<x>1`), `sysinfo.sh` saves output to `<that-usb-mount>/sysinfo/`.
+  - Otherwise (for example when run from `/tmp/sysinfo.sh`), it saves output to `/tmp/sysinfo/`.
+  - To target a specific mount point explicitly, set `USB_MOUNT`, for example `USB_MOUNT=/tmp/mnt/sdb1 sh sysinfo.sh`.
 
 ## Usage
 
-1. Copy `development/tools/sysinfo.sh` to the USB drive (for example to `/scripts/sysinfo.sh` on the stick).
-2. Insert the USB drive and confirm its mount point (default `/tmp/mnt/sdb1`).
-3. Run the script on the CMU:
+1. Copy `development/tools/sysinfo.sh` to the USB drive (for example to `/scripts/sysinfo.sh` on the stick) or `/tmp/sysinfo.sh`.
+2. Insert the USB drive and run `sysinfo.sh` via **Tools -> Scripts Runner**, or over SSH / serial console:
 
    ```sh
-   sh /tmp/mnt/sdb1/scripts/sysinfo.sh
+   sh /tmp/mnt/sda1/scripts/sysinfo.sh
    ```
 
-4. Wait for completion. When finished, the script prints:
+3. Wait for completion. When finished, the script prints:
 
    ```text
-   Saved to /tmp/mnt/sdb1/sysinfo
+   Saved to <output-base>/sysinfo
    ```
 
-   The script then syncs and restores the stick's original mount mode. If it prints `Finished with errors` or a `WARNING` instead, the output may be incomplete or the stick may still be writable; do not remove it yet.
+   The script then syncs and restores the stick's original mount mode if it remounted a USB stick. If it prints `Finished with errors` or a `WARNING` instead, the output may be incomplete or the stick may still be writable; do not remove it yet.
 
 ## Output files
 
-All output is written to `/tmp/mnt/sdb1/sysinfo/`:
+All output is written to `<output-base>/sysinfo/` (for example `/tmp/mnt/sda1/sysinfo/`, `/tmp/mnt/sdb1/sysinfo/`, or `/tmp/sysinfo/`):
 
 | File | Contents |
 | --- | --- |

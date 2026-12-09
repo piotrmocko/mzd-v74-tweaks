@@ -1,22 +1,88 @@
 #!/bin/sh
 # Standalone CMU hardware and health collector.
-# Read-only on the CMU. Writes to $USB_MOUNT/sysinfo/ (default /tmp/mnt/sdb1) and
-# remounts the stick read-write only if it is mounted read-only, restoring that
-# state on exit. Needs root and BusyBox 1.19 applets (timeout -t). No set -e:
-# a collector must continue past failing probes and report each reason inline.
+# Read-only on the CMU. Writes to $USB_MOUNT/sysinfo/ when $USB_MOUNT is set,
+# otherwise to the mounted sd[a-z][0-9]* USB drive containing this script, or
+# /tmp/sysinfo/ when not run from a mounted USB drive. Remounts a USB stick
+# read-write only if it is mounted read-only, restoring that state on exit.
+# Needs root and BusyBox 1.19 applets (timeout -t). No set -e: a collector
+# must continue past failing probes and report each reason inline.
 set -u
 
-USB_MOUNT=${USB_MOUNT:-/tmp/mnt/sdb1}
-OUT="$USB_MOUNT/sysinfo"
-REPORT="$OUT/sysinfo.txt"
-SMDB_DUMP="$OUT/smdb-dump.txt"
-DMESG_LOG="$OUT/dmesg-full.log"
+PROC_MOUNTS=${PROC_MOUNTS:-/proc/mounts}
 SMDB_BIN=/jci/smdb/smdb-read
 SMDB_LD_PATH=/jci/lib:/usr/lib:/lib
 DTC_RE='dtc|(^|[^0-9a-z])[bcpu][0-3][0-9a-f]{3}([^0-9a-z]|$)'
 SMDB_HIGHLIGHT_RE='=== SMDB:|volt|batt|soc|odo|dist|dstnc|tot|mile|dtc|fault|istop|i_stop|eloop|oil|fuel|temp|eng|speed|rpm|gear'
 
 REMOUNTED=0
+
+is_usb_mount_candidate() {
+    case "$2" in
+        rootfs|tmpfs|ramfs|proc|sysfs|devtmpfs|devpts|cgroup|debugfs|securityfs)
+            return 1 ;;
+    esac
+    case "$1" in
+        /tmp/mnt/sd[a-z][0-9]*|/mnt/sd[a-z][0-9]*|*/sd[a-z][0-9]*)
+            return 0 ;;
+    esac
+    return 1
+}
+
+detect_script_usb_mount() {
+    [ -r "$PROC_MOUNTS" ] || return 0
+    self=$(readlink -f "$0" 2>/dev/null || printf '%s\n' "$0")
+    case "$self" in
+        /*) ;;
+        *)
+            if [ -n "${PWD:-}" ] && [ -e "$PWD/${self#./}" ]; then
+                self="$PWD/${self#./}"
+            fi
+            ;;
+    esac
+    [ -f "$self" ] || return 0
+    mp=$(dirname "$self")
+    while [ "$mp" != / ] && [ "$mp" != . ]; do
+        fs=$(awk -v mp="$mp" '$2 == mp { print $3; exit }' "$PROC_MOUNTS")
+        if [ -n "$fs" ]; then
+            if is_usb_mount_candidate "$mp" "$fs"; then
+                printf '%s\n' "$mp"
+                return 0
+            fi
+            break
+        fi
+        mp=$(dirname "$mp")
+    done
+}
+
+mount_opts=''
+if [ -n "${USB_MOUNT:-}" ]; then
+    while [ "${USB_MOUNT%/}" != "$USB_MOUNT" ] && [ "$USB_MOUNT" != / ]; do
+        USB_MOUNT=${USB_MOUNT%/}
+    done
+    if [ ! -r "$PROC_MOUNTS" ]; then
+        printf '%s is unreadable.\n' "$PROC_MOUNTS" >&2
+        exit 1
+    fi
+    mount_opts=$(awk -v mp="$USB_MOUNT" '$2 == mp { print $4; exit }' "$PROC_MOUNTS")
+    if [ -z "$mount_opts" ]; then
+        printf '%s is not mounted.\n' "$USB_MOUNT" >&2
+        exit 1
+    fi
+    OUT_BASE=$USB_MOUNT
+else
+    USB_MOUNT=$(detect_script_usb_mount)
+    if [ -n "$USB_MOUNT" ]; then
+        mount_opts=$(awk -v mp="$USB_MOUNT" '$2 == mp { print $4; exit }' "$PROC_MOUNTS")
+        OUT_BASE=$USB_MOUNT
+    else
+        OUT_BASE=/tmp
+    fi
+fi
+
+OUT="$OUT_BASE/sysinfo"
+REPORT="$OUT/sysinfo.txt"
+SMDB_DUMP="$OUT/smdb-dump.txt"
+DMESG_LOG="$OUT/dmesg-full.log"
 
 restore_ro() {
     [ "$REMOUNTED" = 1 ] || return 0
@@ -31,20 +97,17 @@ restore_ro() {
 
 trap 'restore_ro; exit 130' INT TERM HUP
 
-mount_opts=$(awk -v mp="$USB_MOUNT" '$2 == mp { print $4; exit }' /proc/mounts 2>&1)
-if [ -z "$mount_opts" ]; then
-    printf '%s is not mounted (or /proc/mounts is unreadable).\n' "$USB_MOUNT" >&2
-    exit 1
+if [ -n "$USB_MOUNT" ]; then
+    case ",$mount_opts," in
+        *,ro,*)
+            mount -o rw,remount "$USB_MOUNT" || {
+                printf 'Failed to remount %s read-write.\n' "$USB_MOUNT" >&2
+                exit 1
+            }
+            REMOUNTED=1
+            ;;
+    esac
 fi
-case ",$mount_opts," in
-    *,ro,*)
-        mount -o rw,remount "$USB_MOUNT" || {
-            printf 'Failed to remount %s read-write.\n' "$USB_MOUNT" >&2
-            exit 1
-        }
-        REMOUNTED=1
-        ;;
-esac
 
 mkdir -p "$OUT" || {
     printf 'Failed to create output directory %s.\n' "$OUT" >&2

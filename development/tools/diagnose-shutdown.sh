@@ -15,6 +15,7 @@ SHUTDOWN_DIAG_ROOT=${SHUTDOWN_DIAG_ROOT%/}
 SHUTDOWN_DIAG_PROC=${SHUTDOWN_DIAG_PROC:-/proc}
 SHUTDOWN_DIAG_WAIT=${SHUTDOWN_DIAG_WAIT:-120}
 SHUTDOWN_DIAG_DURATION=${SHUTDOWN_DIAG_DURATION:-60}
+SHUTDOWN_DIAG_SKIP_REMOUNT=${SHUTDOWN_DIAG_SKIP_REMOUNT:-0}
 
 MAX_RUNS=5
 
@@ -44,6 +45,7 @@ ECO_APP=$(rpath /jci/gui/apps/ecoenergy/js/ecoenergyApp.js)
 FUEL_SHIM_DIR=$(rpath /tmp/mnt/data_persist/mzd-tweaks/shims/fuel-consumption-ending)
 JCI_LOG_SH=$(rpath /jci/scripts/jci-log.sh)
 TMP_DIR=$(rpath /tmp)
+USB_MNT_BASE=$(rpath /tmp/mnt)
 
 usage() {
     cat <<'EOF'
@@ -55,7 +57,7 @@ Subcommands:
                           (defaults: wait 120s, capture duration 60s)
   status                  Show collector status, ACC_Sense value, and captured runs
   stop                    Stop an armed or active background collector
-  pack [FILE.tar.gz]      Archive /data/mzd-shutdown-diag (default: /tmp/mzd-shutdown-diag.tar.gz)
+  pack [FILE.tar.gz]      Archive /data/mzd-shutdown-diag (default: script USB mount, else /tmp)
   clean                   Stop any collector and remove /data/mzd-shutdown-diag
 EOF
 }
@@ -627,8 +629,58 @@ do_stop() {
     return 0
 }
 
+is_usb_mount_candidate() {
+    case "$2" in
+        rootfs|tmpfs|ramfs|proc|sysfs|devtmpfs|devpts|cgroup|debugfs|securityfs)
+            return 1 ;;
+    esac
+    case "$1" in
+        "$USB_MNT_BASE"/sd[a-z][0-9]*|/tmp/mnt/sd[a-z][0-9]*|/mnt/sd[a-z][0-9]*|*/sd[a-z][0-9]*)
+            return 0 ;;
+    esac
+    return 1
+}
+
+detect_script_usb_mount() {
+    mounts_file="$SHUTDOWN_DIAG_PROC/mounts"
+    [ -r "$mounts_file" ] || return 0
+    self=$SELF
+    case "$self" in
+        /*) ;;
+        *)
+            if [ -n "${PWD:-}" ] && [ -e "$PWD/${self#./}" ]; then
+                self="$PWD/${self#./}"
+            fi
+            ;;
+    esac
+    [ -f "$self" ] || return 0
+    mp=$(dirname "$self")
+    while [ "$mp" != / ] && [ "$mp" != . ]; do
+        fs=$(awk -v mp="$mp" '$2 == mp { print $3; exit }' "$mounts_file" 2>/dev/null)
+        if [ -n "$fs" ]; then
+            if is_usb_mount_candidate "$mp" "$fs"; then
+                printf '%s\n' "$mp"
+                return 0
+            fi
+            break
+        fi
+        mp=$(dirname "$mp")
+    done
+}
+
 do_pack() {
-    out_file=${1:-$TMP_DIR/mzd-shutdown-diag.tar.gz}
+    usb_mp=''
+    usb_remounted=0
+    if [ -n "${1:-}" ]; then
+        out_file=$1
+    else
+        usb_mp=$(detect_script_usb_mount)
+        if [ -n "$usb_mp" ]; then
+            out_file="$usb_mp/mzd-shutdown-diag.tar.gz"
+        else
+            out_file="$TMP_DIR/mzd-shutdown-diag.tar.gz"
+        fi
+    fi
     [ -d "$DATA_DIR" ] || {
         printf 'error: %s does not exist.\n' "$DATA_DIR" >&2
         return 1
@@ -641,15 +693,36 @@ do_pack() {
         printf 'error: no captured run directories in %s.\n' "$DATA_DIR" >&2
         return 1
     }
-    mkdir -p "$(dirname "$out_file")" || return 1
-    tar -czf "$out_file" -C "$(dirname "$DATA_DIR")" "$(basename "$DATA_DIR")" || {
+    if [ -n "$usb_mp" ] && [ "$SHUTDOWN_DIAG_SKIP_REMOUNT" != 1 ]; then
+        usb_opts=$(awk -v mp="$usb_mp" '$2 == mp { print $4; exit }' "$SHUTDOWN_DIAG_PROC/mounts" 2>/dev/null)
+        case ",$usb_opts," in
+            *,ro,*)
+                mount -o rw,remount "$usb_mp" || {
+                    printf 'error: failed to remount %s read-write.\n' "$usb_mp" >&2
+                    return 1
+                }
+                usb_remounted=1
+                ;;
+        esac
+    fi
+    pack_rc=0
+    mkdir -p "$(dirname "$out_file")" || pack_rc=1
+    if [ "$pack_rc" = 0 ] && ! tar -czf "$out_file" -C "$(dirname "$DATA_DIR")" "$(basename "$DATA_DIR")"; then
         printf 'error: tar failed creating %s\n' "$out_file" >&2
-        return 1
-    }
-    [ -s "$out_file" ] || {
+        pack_rc=1
+    fi
+    if [ "$pack_rc" = 0 ] && [ ! -s "$out_file" ]; then
         printf 'error: archive is empty: %s\n' "$out_file" >&2
-        return 1
-    }
+        pack_rc=1
+    fi
+    if [ "$usb_remounted" = 1 ]; then
+        sync 2>/dev/null || :
+        if ! mount -o ro,remount "$usb_mp"; then
+            printf 'warning: failed to remount %s read-only; do not remove the USB stick yet.\n' "$usb_mp" >&2
+            pack_rc=1
+        fi
+    fi
+    [ "$pack_rc" = 0 ] || return 1
     sz=$(wc -c < "$out_file" 2>/dev/null | awk '{print $1}')
     printf 'Created %s (%s bytes)\n' "$out_file" "${sz:-0}"
     return 0

@@ -58,7 +58,7 @@ Subcommands:
   uninstall [--keep-logs] Restore /jci/scripts/stage_1.sh and remove /data/mzd-boot-diag
   status                  Show hook status, backup MD5, and captured boot directories
   collect                 Run boot-time sampling window (called automatically by stage_1.sh)
-  pack [FILE.tar.gz]      Archive /data/mzd-boot-diag (default: /tmp/mzd-boot-diag.tar.gz)
+  pack [FILE.tar.gz]      Archive /data/mzd-boot-diag (default: script USB mount, else /tmp)
 EOF
 }
 
@@ -318,8 +318,58 @@ do_uninstall() {
     return 0
 }
 
+is_usb_mount_candidate() {
+    case "$2" in
+        rootfs|tmpfs|ramfs|proc|sysfs|devtmpfs|devpts|cgroup|debugfs|securityfs)
+            return 1 ;;
+    esac
+    case "$1" in
+        "$USB_MNT_BASE"/sd[a-z][0-9]*|/tmp/mnt/sd[a-z][0-9]*|/mnt/sd[a-z][0-9]*|*/sd[a-z][0-9]*)
+            return 0 ;;
+    esac
+    return 1
+}
+
+detect_script_usb_mount() {
+    mounts_file="$BOOT_DIAG_PROC/mounts"
+    [ -r "$mounts_file" ] || return 0
+    self=$SELF
+    case "$self" in
+        /*) ;;
+        *)
+            if [ -n "${PWD:-}" ] && [ -e "$PWD/${self#./}" ]; then
+                self="$PWD/${self#./}"
+            fi
+            ;;
+    esac
+    [ -f "$self" ] || return 0
+    mp=$(dirname "$self")
+    while [ "$mp" != / ] && [ "$mp" != . ]; do
+        fs=$(awk -v mp="$mp" '$2 == mp { print $3; exit }' "$mounts_file" 2>/dev/null)
+        if [ -n "$fs" ]; then
+            if is_usb_mount_candidate "$mp" "$fs"; then
+                printf '%s\n' "$mp"
+                return 0
+            fi
+            break
+        fi
+        mp=$(dirname "$mp")
+    done
+}
+
 do_pack() {
-    out_file=${1:-$TMP_DIR/mzd-boot-diag.tar.gz}
+    usb_mp=''
+    usb_remounted=0
+    if [ -n "${1:-}" ]; then
+        out_file=$1
+    else
+        usb_mp=$(detect_script_usb_mount)
+        if [ -n "$usb_mp" ]; then
+            out_file="$usb_mp/mzd-boot-diag.tar.gz"
+        else
+            out_file="$TMP_DIR/mzd-boot-diag.tar.gz"
+        fi
+    fi
     [ -d "$DATA_DIR" ] || {
         printf 'error: %s does not exist.\n' "$DATA_DIR" >&2
         return 1
@@ -332,11 +382,36 @@ do_pack() {
         printf 'error: no captured boot directories in %s.\n' "$DATA_DIR" >&2
         return 1
     }
-    mkdir -p "$(dirname "$out_file")" || return 1
-    tar -czf "$out_file" -C "$(dirname "$DATA_DIR")" "$(basename "$DATA_DIR")" || {
+    if [ -n "$usb_mp" ] && [ "$BOOT_DIAG_SKIP_REMOUNT" != 1 ]; then
+        usb_opts=$(awk -v mp="$usb_mp" '$2 == mp { print $4; exit }' "$BOOT_DIAG_PROC/mounts" 2>/dev/null)
+        case ",$usb_opts," in
+            *,ro,*)
+                mount -o rw,remount "$usb_mp" || {
+                    printf 'error: failed to remount %s read-write.\n' "$usb_mp" >&2
+                    return 1
+                }
+                usb_remounted=1
+                ;;
+        esac
+    fi
+    pack_rc=0
+    mkdir -p "$(dirname "$out_file")" || pack_rc=1
+    if [ "$pack_rc" = 0 ] && ! tar -czf "$out_file" -C "$(dirname "$DATA_DIR")" "$(basename "$DATA_DIR")"; then
         printf 'error: tar failed creating %s\n' "$out_file" >&2
-        return 1
-    }
+        pack_rc=1
+    fi
+    if [ "$pack_rc" = 0 ] && [ ! -s "$out_file" ]; then
+        printf 'error: archive is empty: %s\n' "$out_file" >&2
+        pack_rc=1
+    fi
+    if [ "$usb_remounted" = 1 ]; then
+        sync 2>/dev/null || :
+        if ! mount -o ro,remount "$usb_mp"; then
+            printf 'warning: failed to remount %s read-only; do not remove the USB stick yet.\n' "$usb_mp" >&2
+            pack_rc=1
+        fi
+    fi
+    [ "$pack_rc" = 0 ] || return 1
     sz=$(wc -c < "$out_file" 2>/dev/null | awk '{print $1}')
     printf 'Created %s (%s bytes)\n' "$out_file" "${sz:-0}"
     return 0
@@ -612,7 +687,8 @@ run_checkpoints() {
 }
 
 export_to_usb_if_marked() {
-    for u in "$USB_MNT_BASE"/sda1 "$USB_MNT_BASE"/sdb1 "$USB_MNT_BASE"/sdc1 "$USB_MNT_BASE"/sdd1; do
+    for u in "$USB_MNT_BASE"/sd[a-z][0-9]*; do
+        [ -d "$u" ] || continue
         [ -f "$u/mzd-boot-diag-export.txt" ] || continue
         mkdir -p "$u/mzd-boot-diag" 2>/dev/null || continue
         cp -r "$RUN_DIR" "$u/mzd-boot-diag/" 2>/dev/null || continue
