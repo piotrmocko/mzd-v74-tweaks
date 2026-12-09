@@ -67,11 +67,13 @@ while IFS="$tab" read -r name hash asset; do
         mzd_asset_readable "$target.org" && [ "$(mzd_hash "$target.org")" = "$hash" ] || exit 1
     fi
     if [ "$(mzd_hash "$target")" != "$hash" ]; then
-        [ "$phase" != finish ] && cmp -s "$target" "$HERE/assets/$asset" &&
-            mzd_asset_readable "$target.org" && [ "$(mzd_hash "$target.org")" = "$hash" ] || {
+        shared=0
+        case "$name" in TranLogo.ivf|TranLogoEnd.ivf) shared=1 ;; esac
+        if [ "$phase" = finish ] || ! mzd_asset_readable "$target.org" || [ "$(mzd_hash "$target.org")" != "$hash" ] ||
+            { [ "$shared" = 0 ] && ! cmp -s "$target" "$HERE/assets/$asset"; }; then
             printf 'Unknown or unrestored widescreen animation resource: %s\n' "$target" >&2
             exit 1
-        }
+        fi
     fi
 done < "$ANIM_TABLE"
 

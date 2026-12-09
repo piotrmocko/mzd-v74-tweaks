@@ -8,6 +8,7 @@ Customize the look, menus, HUD options, and driving convenience of Mazda Connect
 
 | Tweak | What it does |
 | --- | --- |
+| 🎬 [Boot Animation](Tweak-Boot-Animation) | Replaces the stock red-coins boot transition with a neutral fading Mazda logo that matches any custom theme and layout. |
 | 🏎️ [DriveDash](Tweak-DriveDash) | Configurable instrument display under **Applications** with 6 themes and automatic units. |
 | ⛽ [Fuel Consumption Ending Screen](Tweak-Fuel-Consumption-Ending) | Shows the Fuel Consumption screen with filled graphs at ignition off (even on i-stop cars). |
 | ⛽ [Fuel Consumption Values](Tweak-Fuel-Consumption-Values) | Displays numeric fuel values on every bar of both Fuel Consumption graphs. |

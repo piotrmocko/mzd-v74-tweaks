@@ -199,7 +199,7 @@ with tempfile.TemporaryDirectory(prefix='cmu-widescreen-') as temporary:
             .replace('GUI_CSS_DIR=/jci/gui/common/css', 'GUI_CSS_DIR=' + shlex.quote(bp(css_dir)))
             .replace('FONT_BASE_DIR=/jci/fonts', 'FONT_BASE_DIR=' + shlex.quote(bp(font_base_dir)))
             .replace('RESOURCES_DIR=/jci/resources', 'RESOURCES_DIR=' + shlex.quote(bp(resources_dir)))
-            .replace('RESOURCES_LOCK=/tmp/mzd-widescreen-resources.lock', 'RESOURCES_LOCK=' + shlex.quote(bp(base / 'locks/resources.lock')))
+            .replace('RESOURCES_LOCK=/tmp/mzd-jci-resources-tweak.lock', 'RESOURCES_LOCK=' + shlex.quote(bp(base / 'locks/resources.lock')))
         )
         write(script, text)
 

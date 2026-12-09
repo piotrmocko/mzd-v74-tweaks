@@ -7,6 +7,7 @@
 ### 🧩 Tweaks
 - 📋 [All Tweaks Overview](Tweaks)
 - 🎨 **Interface**
+  - 🎬 [Boot Animation](Tweak-Boot-Animation)
   - 🏎️ [DriveDash](Tweak-DriveDash)
   - ⛽ [Fuel Consumption Ending Screen](Tweak-Fuel-Consumption-Ending)
   - ⛽ [Fuel Consumption Values](Tweak-Fuel-Consumption-Values)
