@@ -8,8 +8,8 @@
 # The tag must be X.Y.Z or X.Y.Z-suffix, exist, be on origin/main, match
 # usb/VERSION of the tagged commit (for X.Y.Z-suffix, its X.Y.Z part) and have
 # no GitHub release yet (build/release-absent.sh; drafts count only with a token
-# that can push). Errors are GitHub Actions annotations on stderr and say how to
-# recover. Needs `git` with the full history of origin/main and the tags
+# that can push). Errors are GitHub Actions annotations on stderr; where a fix
+# exists they name it. Needs `git` with the full history of origin/main and the tags
 # fetched, and `gh` (GH_TOKEN; GH_REPO or a GitHub remote).
 set -eu
 
