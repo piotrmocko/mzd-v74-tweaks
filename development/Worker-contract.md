@@ -94,6 +94,13 @@ must be installed. Conflicts must report uninstalled; every unresolved or blocke
 blocks the operation. Cycles are rejected. Recheck immediately before modifying
 anything. The manifest never substitutes for runtime checks.
 
+A conflict check runs the other worker's status with `MZD_STATUS_CONFLICT_PROBE=1`.
+It then reports only whether its own payload is present and skips its own
+prerequisites, dependencies and conflicts, so two tweaks may declare each other.
+Workers sharing a target count another tweak's content there as absent in this
+mode; their normal status and locked recheck still refuse it. From a saved
+package, a conflict without a saved installation is absent.
+
 ## Modifying actions
 
 0: verified success; 1: ordinary failure/refusal with known safe state;

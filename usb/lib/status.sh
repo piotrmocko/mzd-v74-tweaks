@@ -26,7 +26,16 @@ mzd_status_partial() (
 
 # Dependency lists come from the validated manifest.
 # A bounded dependency trail also protects direct CLI calls from recursion.
+# A conflict probe asks only whether the other tweak's own payload is present:
+# the probed worker skips its prerequisites, dependencies and conflicts, so
+# symmetric conflict declarations do not recurse into a false cycle.
 mzd_status_dependency() (
+    if [ "${2:-}" = conflict ]; then
+        MZD_STATUS_CONFLICT_PROBE=1; export MZD_STATUS_CONFLICT_PROBE
+    else
+        unset MZD_STATUS_CONFLICT_PROBE
+    fi
+    store_checked=0
     if [ -f "$ROOT/lib/packages.sh" ]; then
         . "$ROOT/lib/packages.sh" || exit 1
         if [ -e "$MZD_PACKAGE_STORE/$1" ] || [ -L "$MZD_PACKAGE_STORE/$1" ]; then
@@ -34,10 +43,18 @@ mzd_status_dependency() (
             mzd_package_check "$MZD_PACKAGE_STORE/$1" || exit 1
             mzd_package_worker "$MZD_PACKAGE_STORE/$1" status; exit $?
         fi
+        store_checked=1
+    fi
+    if [ "${2:-}" = conflict ] && [ "$store_checked" = 1 ] &&
+        [ ! -e "$ROOT/tweaks/$1/run.sh" ] && [ ! -L "$ROOT/tweaks/$1/run.sh" ]; then
+        # A saved worker snapshot contains only its own tweak. Every persistent
+        # installation is a saved package, so an unsaved conflict is absent.
+        printf 'uninstalled\n'; exit 0
     fi
     sh "$ROOT/tweaks/$1/run.sh" status 2>/dev/null
 )
 mzd_status_dependencies() (
+    [ "${MZD_STATUS_CONFLICT_PROBE:-}" != 1 ] || exit 0
     trail=${MZD_DEPENDENCY_TRAIL:-:}
     case "$trail" in *":$ID:"*) printf 'Dependency cycle involving %s.\n' "$ID" >&2; exit 1 ;; esac
     [ "${#trail}" -lt 512 ] || { printf 'Dependency chain is too long.\n' >&2; exit 1; }
@@ -52,7 +69,7 @@ mzd_status_dependencies() (
     done
     for conflict in $CONFLICTS; do
         case "$conflict" in ''|*[!a-z0-9-]*) printf 'Invalid conflict ID.\n' >&2; exit 1 ;; esac
-        result=$(mzd_status_dependency "$conflict") || result=error
+        result=$(mzd_status_dependency "$conflict" conflict) || result=error
         case "$result" in
             uninstalled) ;;
             *) printf 'Conflicting or unresolved tweak: %s.\n' "$conflict" >&2; exit 1 ;;

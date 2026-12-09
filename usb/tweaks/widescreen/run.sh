@@ -52,8 +52,16 @@ GUI_CSS_DIR=/jci/gui/common/css
 FONT_BASE_DIR=/jci/fonts
 FONT_CHN_DIR="$FONT_BASE_DIR/CHN"
 RESOURCES_DIR=/jci/resources
+# Same path as lock_group=jci-resources (lib/manifest.sh), which Boot Animation
+# uses for the shared /jci/resources transition animations.
 RESOURCES_LOCK=/tmp/mzd-jci-resources-tweak.lock
 ANIM_TABLE="$HERE/assets/animations.tsv"
+
+# Boot Animation replaces these two resources as well (conflicts=boot-animation).
+widescreen_shared_anim() {
+    case "$1" in TranLogo.ivf|TranLogoEnd.ivf) return 0 ;; esac
+    return 1
+}
 
 widescreen_pairs() {
     printf '%s\t%s\n' "$GUI_CSS_DIR/widescreen.css" "$HERE/assets/widescreen.css"
@@ -150,6 +158,10 @@ widescreen_anim_state() (
                 printf 'Widescreen resource has no verified original backup: %s\n' "$target" >&2
                 unknown=1
             fi
+        elif [ "${MZD_STATUS_CONFLICT_PROBE:-}" = 1 ] && widescreen_shared_anim "$name"; then
+            # A conflict probe (lib/status.sh) asks only whether Widescreen's own
+            # payload is present; another tweak may own a shared resource.
+            original=$((original + 1))
         else
             printf 'Unknown or altered resource at widescreen path; nothing overwritten: %s\n' "$target" >&2
             unknown=1

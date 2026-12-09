@@ -18,7 +18,7 @@ With **Boot Animation**, the neutral fading Mazda logo blends cleanly with **eve
 ## ✅ Compatibility
 
 - Designed for factory **7-inch** and **8-inch** displays running firmware **74.00.324**.
-- **Conflicts with [Widescreen](Tweak-Widescreen)**: **Widescreen** already replaces all boot, transition, and exit animations with widescreen-scaled versions for aftermarket 10.25-inch and 12.3-inch displays, so do not install **Boot Animation** alongside **Widescreen**.
+- **Conflicts with [Widescreen](Tweak-Widescreen)**: **Widescreen** already replaces the startup, loop, transition, and exit animations and the Mazda logo with widescreen-scaled versions for aftermarket 10.25-inch and 12.3-inch displays. The installer blocks installing one while the other is installed; uninstall one before installing the other.
 
 ## 💿 Installation and Removal
 

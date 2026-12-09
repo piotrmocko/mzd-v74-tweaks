@@ -11,7 +11,7 @@ Replaces the stock Mazda Connect startup transition (`TranLogo.ivf` and `TranLog
 ## Notes
 
 - Designed for factory **7-inch** and **8-inch** displays on firmware `74.00.324`.
-- Conflicts with **Widescreen** (which already installs its own widescreen-scaled boot and transition animations for aftermarket 10.25-inch and 12.3-inch displays).
+- Conflicts with **Widescreen** (which already installs its own widescreen-scaled boot and transition animations for aftermarket 10.25-inch and 12.3-inch displays). Uninstall one before installing the other.
 
 ## Installer logs
 

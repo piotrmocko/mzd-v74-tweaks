@@ -12,6 +12,7 @@ Compensates for horizontal stretching of the Mazda Connect interface on aftermar
 
 - Designed for aftermarket **10.25-inch** and **12.3-inch** widescreen displays (not needed on factory 7-inch or 8-inch 16:9 screens).
 - For Android Auto or Apple CarPlay scaling on widescreen displays, also configure **Android Auto Mod** (`resolution_par`) or **CarPlay Display**.
+- Conflicts with **Boot Animation**, which replaces the same transition animations for factory screens. Uninstall one before installing the other.
 
 ## Installer logs
 
