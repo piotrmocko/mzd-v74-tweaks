@@ -35,7 +35,6 @@ mzd_status_dependency() (
     else
         unset MZD_STATUS_CONFLICT_PROBE
     fi
-    store_checked=0
     if [ -f "$ROOT/lib/packages.sh" ]; then
         . "$ROOT/lib/packages.sh" || exit 1
         if [ -e "$MZD_PACKAGE_STORE/$1" ] || [ -L "$MZD_PACKAGE_STORE/$1" ]; then
@@ -43,13 +42,15 @@ mzd_status_dependency() (
             mzd_package_check "$MZD_PACKAGE_STORE/$1" || exit 1
             mzd_package_worker "$MZD_PACKAGE_STORE/$1" status; exit $?
         fi
-        store_checked=1
-    fi
-    if [ "${2:-}" = conflict ] && [ "$store_checked" = 1 ] &&
-        [ ! -e "$ROOT/tweaks/$1/run.sh" ] && [ ! -L "$ROOT/tweaks/$1/run.sh" ]; then
-        # A saved worker snapshot contains only its own tweak. Every persistent
-        # installation is a saved package, so an unsaved conflict is absent.
-        printf 'uninstalled\n'; exit 0
+        # A saved or staged worker snapshot contains only its own tweak. Every
+        # persistent installation is a saved package, so an unsaved conflict is absent.
+        case "$ROOT" in
+            "$MZD_PACKAGE_STORE"/*/package)
+                if [ "${2:-}" = conflict ] && [ ! -e "$ROOT/tweaks/$1" ] && [ ! -L "$ROOT/tweaks/$1" ]; then
+                    printf 'uninstalled\n'; exit 0
+                fi
+                ;;
+        esac
     fi
     sh "$ROOT/tweaks/$1/run.sh" status 2>/dev/null
 )
