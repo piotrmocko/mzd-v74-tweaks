@@ -11,6 +11,12 @@ Shows the **fuel used**, **distance** and **average since the engine start** on 
 - **Languages and units**: 41 languages; L/100 km, km/L, mpg (US) and mpg (UK) follow the Mazda settings.
 - **Native integration**: no stock Mazda file is patched. Without counter signals the screen shows the stock values and no litres.
 
+| Stock | Tweak |
+| --- | --- |
+| ![Stock Fuel Consumption screen](images/fuel-consumption/fuel-bar-values-stock.png) | ![Redesigned Fuel Consumption screen](images/fuel-consumption/fuel-trip-tweak.png) |
+
+*Tweak picture: emulator with sample data and a substitute font.*
+
 ## In-car settings
 
 Open **Applications > Fuel Screen Settings**:
@@ -24,7 +30,7 @@ Settings are saved to `/tmp/mnt/data_persist/mzd-tweaks/data/fuel-consumption-tr
 
 - The calibration (0.2 ml per fuel step, 5020 steps per km) was measured on a 2019 Mazda 6 2.5 petrol. Other engines may need another factor.
 - The trip is kept in memory only: a restart of the CMU while driving starts it again.
-- Works with or without [Fuel Consumption Values](Tweak-Fuel-Consumption-Values). [Fuel Consumption Ending Screen](Tweak-Fuel-Consumption-Ending) is needed to see it at ignition off on cars with i-stop.
+- [Fuel Consumption Values](Tweak-Fuel-Consumption-Values) is not needed: this screen covers it and has its own value on every bar. Both can stay installed. [Fuel Consumption Ending Screen](Tweak-Fuel-Consumption-Ending) is needed to see it at ignition off on cars with i-stop.
 - Hybrid cars keep their stock screen.
 
 ## Installer logs

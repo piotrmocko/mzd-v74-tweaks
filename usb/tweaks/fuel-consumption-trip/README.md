@@ -22,7 +22,7 @@ Settings are saved to `/tmp/mnt/data_persist/mzd-tweaks/data/fuel-consumption-tr
 
 - The calibration (0.2 ml per fuel step, 5020 steps per km) was measured on a 2019 Mazda 6 2.5 petrol. Other engines may need another factor.
 - The trip is kept in memory only: a restart of the CMU while driving starts it again.
-- Works with or without **Fuel Consumption Values**. **Fuel Consumption Ending Screen** is needed to see it at ignition off on cars with i-stop.
+- **Fuel Consumption Values** is not needed: this screen covers it and has its own value on every bar. Both can stay installed. **Fuel Consumption Ending Screen** is needed to see it at ignition off on cars with i-stop.
 - Hybrid cars keep their stock screen.
 
 ## Installer logs

@@ -23,7 +23,7 @@ Works on **all Mazda vehicles equipped with MZD Connect Generation 1** (the info
 
 ## ✨ What You Can Customize
 
-- 🎨 **Interface & Look:** Change the red accent color to 9 custom themes (Blue, Green, Purple, Orange, Pink, Gold, Cyan, Silver), switch to a flat dock home screen, replace the red-coins boot transition with a neutral fading Mazda logo that matches any theme, resize or reorder icons, add the date to the status bar, set custom wallpapers & slideshows, show numeric values on Fuel Consumption graphs, and fix widescreen stretching on 10.25"/12.3" displays.
+- 🎨 **Interface & Look:** Change the red accent color to 9 custom themes (Blue, Green, Purple, Orange, Pink, Gold, Cyan, Silver), switch to a flat dock home screen, replace the red-coins boot transition with a neutral fading Mazda logo that matches any theme, resize or reorder icons, add the date to the status bar, set custom wallpapers & slideshows, show numeric values on Fuel Consumption graphs or the fuel used on the current trip, and fix widescreen stretching on 10.25"/12.3" displays.
 - 📱 **Android Auto & Apple CarPlay:** Unlock touchscreen while driving, show turn-by-turn arrows, lanes, street names, and SD-card speed limits on the HUD, enable Wireless Android Auto or Wireless CarPlay (on compatible CMU150), and fix cut-off navigation voice prompts.
 - 🎮 **Driving Convenience & Fun:** Skip startup and camera safety warnings, view **DriveDash** instrument gauges, or play **Tetris**, **Snake**, and **Minesweeper** while parked.
 - 💾 **Safe Backup, Recovery & Tools:** Create a full `/jci` backup on USB before making changes, restore stock files anytime, collect logs, or run custom `.sh` scripts from USB with **Scripts Runner**.
