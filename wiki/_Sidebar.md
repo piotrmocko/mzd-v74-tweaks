@@ -10,6 +10,7 @@
   - 🎬 [Boot Animation](Tweak-Boot-Animation)
   - 🏎️ [DriveDash](Tweak-DriveDash)
   - ⛽ [Fuel Consumption Ending Screen](Tweak-Fuel-Consumption-Ending)
+  - ⛽ [Fuel Consumption Trip](Tweak-Fuel-Consumption-Trip)
   - ⛽ [Fuel Consumption Values](Tweak-Fuel-Consumption-Values)
   - 🛣️ [HUD Hidden Street Name Menu](Tweak-HUD-Street-Name)
   - 🎨 [MZD Tweaks](Tweak-MZD-Tweaks)

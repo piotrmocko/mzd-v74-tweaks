@@ -24,6 +24,7 @@ body:
         - CarPlay Wireless (carplay-wireless)
         - DriveDash (drivedash)
         - Fuel Consumption Ending Screen (fuel-consumption-ending)
+        - Fuel Consumption Trip (fuel-consumption-trip)
         - Fuel Consumption Values (fuel-consumption-values)
         - HUD Hidden Street Name Menu (hud-street-name)
         - Instrument Cluster and HUD Language (cluster-language)

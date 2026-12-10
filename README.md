@@ -5,7 +5,7 @@
 **Make your Mazda Connect screen truly yours.**
 **MZD Tweaks** is a free, ready-to-run USB installer that lets Mazda drivers customize colors and menus, unlock touchscreen while driving, bring Android Auto & Apple CarPlay navigation to the Head-Up Display (HUD), and much more — right from the car screen, with no coding or command line needed.
 
-> 📖 **[Read the Full User Guide in the Wiki](https://github.com/piotrmocko/mzd-v74-tweaks/wiki)** · 🧩 **[Browse All 26 Tweaks](https://github.com/piotrmocko/mzd-v74-tweaks/wiki/Tweaks)** · 💬 **[Ask a Question in Discussions](https://github.com/piotrmocko/mzd-v74-tweaks/discussions)**
+> 📖 **[Read the Full User Guide in the Wiki](https://github.com/piotrmocko/mzd-v74-tweaks/wiki)** · 🧩 **[Browse All 27 Tweaks](https://github.com/piotrmocko/mzd-v74-tweaks/wiki/Tweaks)** · 💬 **[Ask a Question in Discussions](https://github.com/piotrmocko/mzd-v74-tweaks/discussions)**
 
 ![MZD Tweaks UI Installer and In-Car Settings Showcase](wiki/images/installer/mzd-tweaks-showcase.png)
 
@@ -28,7 +28,7 @@ Works on **all Mazda vehicles equipped with MZD Connect Generation 1** (the info
 - 🎮 **Driving Convenience & Fun:** Skip startup and camera safety warnings, view **DriveDash** instrument gauges, or play **Tetris**, **Snake**, and **Minesweeper** while parked.
 - 💾 **Safe Backup, Recovery & Tools:** Create a full `/jci` backup on USB before making changes, restore stock files anytime, collect logs, or run custom `.sh` scripts from USB with **Scripts Runner**.
 
-🧩 **[See all 26 tweaks with screenshots in the Wiki](https://github.com/piotrmocko/mzd-v74-tweaks/wiki/Tweaks)**
+🧩 **[See all 27 tweaks with screenshots in the Wiki](https://github.com/piotrmocko/mzd-v74-tweaks/wiki/Tweaks)**
 
 ---
 

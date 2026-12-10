@@ -1,6 +1,6 @@
 """Real saved GUI workers: automatic shared support, reuse, rollback and cleanup."""
 from pathlib import Path
-import os,shutil,subprocess,tempfile,shlex,json,sys,hashlib
+import os,shutil,subprocess,tempfile,shlex,json,sys,hashlib,re
 ROOT=Path(__file__).resolve().parents[2]
 SHELL='C:/Program Files/Git/bin/bash.exe' if os.name=='nt' else '/bin/sh'
 def bp(p):
@@ -36,6 +36,7 @@ with tempfile.TemporaryDirectory(prefix='cmu-gui-') as folder:
   write(p,s)
  shutil.copytree(ROOT/'usb/tweaks/tetris',usb/'tweaks/tetris')
  shutil.copytree(ROOT/'usb/tweaks/drivedash',usb/'tweaks/drivedash')
+ shutil.copytree(ROOT/'usb/tweaks/fuel-consumption-trip',usb/'tweaks/fuel-consumption-trip')
  for game_id in ['snake','minesweeper']:shutil.copytree(ROOT/'usb/tweaks'/game_id,usb/'tweaks'/game_id)
  shutil.copytree(ROOT/'usb/tweaks/wallpaper-manager',usb/'tweaks/wallpaper-manager')
  shutil.copytree(ROOT/'development/examples/gui-hello-world',usb/'tweaks/gui-hello-world')
@@ -51,7 +52,7 @@ with tempfile.TemporaryDirectory(prefix='cmu-gui-') as folder:
    write(dest/'assets/resident.js','window.MzdGuiResidents.register("'+id_+'",function () {});\n')
    write(dest/'assets/service.lua','return function() return {request=function()return {}end}end\n')
   write(b/'startup','#!/bin/sh\n# unrelated SSH hook\necho original\n')
- if '--drivedash-only' in sys.argv or '--tetris-only' in sys.argv or '--tetris-config-only' in sys.argv or '--helper-compat-only' in sys.argv or traffic_profile:
+ if '--fuel-trip-only' in sys.argv or '--drivedash-only' in sys.argv or '--tetris-only' in sys.argv or '--tetris-config-only' in sys.argv or '--helper-compat-only' in sys.argv or traffic_profile:
   write(b/'startup','#!/bin/sh\necho original\n')
  p=usb/'tweaks/restore-originals/manifest.conf';write(p,p.read_text().replace('target=/jci','target='+bp(data)))
  write(version,'JCI_SW_VER="MAZ_CMU-150_74.00.324"\n');write(mounts,'mock '+bp(usb)+' vfat rw 0 0\n/dev/mmcblk0p1 '+bp(data)+' relfs rw 0 0\nmock '+bp(persist)+' relfs rw 0 0\nmock '+bp(b)+' relfs rw 0 0\n')
@@ -83,7 +84,7 @@ if [ "$destination" = '''+shlex.quote(bp(base/'mzd-gui-runtime'))+''' ] && [ -f 
 exec '''+copy_command+''' "$@"
 ''')
  write(bins/'rm','#!/bin/sh\nfor arg do destination=$arg; done\nif [ "$destination" = '+shlex.quote(bp(base/'mzd-gui-runtime'))+' ] && [ -f '+shlex.quote(bp(b/'fail-remove'))+' ]; then '+remove_command+' -f '+shlex.quote(bp(b/'fail-remove'))+'; exit 1; fi\nexec '+remove_command+' "$@"\n')
- if traffic_profile or any(flag in sys.argv for flag in ['--drivedash-only','--services-only','--wallpaper-only','--tetris-only','--tetris-config-only','--ssh-coexist-only','--helper-compat-only']):
+ if traffic_profile or any(flag in sys.argv for flag in ['--fuel-trip-only','--drivedash-only','--services-only','--wallpaper-only','--tetris-only','--tetris-config-only','--ssh-coexist-only','--helper-compat-only']):
   # CMU BusyBox does not decode the literal backslash-t passed through -F.
   # Reject that nonportable form even when the host awk would accept it.
   write(bins/'awk','#!/bin/sh\nif [ \"$1\" = -F ] && [ \"$2\" = '+shlex.quote(r'\t')+' ]; then printf \"Unsupported CMU awk field separator.\\n\" >&2; exit 1; fi\nexec '+awk_command+' \"$@\"\n')
@@ -346,6 +347,23 @@ awk -v p="$3" -v mode="$2" '{$4=($2==p?(mode=="rw,remount"?"rw":"ro"):$4);print}
   call('tetris','install');assert score.read_text()=='highscore=1234\n'
   call('tetris','uninstall');assert not score.exists();absent()
   print('TETRIS_CONFIG_LIFECYCLE_PASSED:',checks,'real actions; template, edited highscore, Update, keep/reinstall and full removal.')
+  raise SystemExit(0)
+ if '--fuel-trip-only' in sys.argv:
+  id_='fuel-consumption-trip';startup=b/'startup';original=startup.read_bytes()
+  settings=persist/'mzd-tweaks/data/fuel-consumption-trip/settings.conf'
+  deep(id_,'uninstalled');call(id_,'install');deep(id_,'installed')
+  assert settings.read_text()=='bar_animation=true\ndata_side=left\n' and id_ in (base/'mzd-gui-services.tsv').read_text()
+  edited='bar_animation=false\ndata_side=right\n';write(settings,edited);deep(id_,'installed')
+  manifest=usb/'tweaks'/id_/'manifest.conf';write(manifest,re.sub(r'(?m)^version=.*$','version=99.0.0',manifest.read_text()))
+  call(id_,'update');assert settings.read_text()==edited
+  call('drivedash','install');call(id_,'uninstall',extra=['--preserve-config']);assert settings.read_text()==edited and hook.exists()
+  assert id_ not in (base/'mzd-gui-services.tsv').read_text()
+  call('drivedash','uninstall');absent();assert startup.read_bytes()==original
+  call(id_,'install');assert settings.read_text()==edited
+  # Saved removal must remain self-contained when the USB assets are gone.
+  shutil.rmtree(usb/'tweaks'/id_/'assets')
+  call(id_,'uninstall');absent();assert not settings.exists() and startup.read_bytes()==original
+  print('FUEL_TRIP_PACKAGE_PASSED:',checks,'real actions; default and edited settings, Update, mixed consumers, preserve/reinstall and saved removal.')
   raise SystemExit(0)
  if '--drivedash-only' in sys.argv:
   startup=b/'startup';original=startup.read_bytes()
