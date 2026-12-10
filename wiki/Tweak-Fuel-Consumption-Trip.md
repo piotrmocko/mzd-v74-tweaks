@@ -1,6 +1,6 @@
 # ⛽ Fuel Consumption Trip
 
-*Part of [All Tweaks](Tweaks) (Interface)* · Version **0.1.0** · Firmware **74.00.324**
+*Part of [All Tweaks](Tweaks) (Interface)* · Version **0.1.1** · Firmware **74.00.324**
 
 Shows the **fuel used**, **distance** and **average since the engine start** on a redesigned Fuel Consumption screen, also when it is the ending screen.
 

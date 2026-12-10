@@ -308,7 +308,8 @@
         // The US buys fuel in gallons; the UK drives in mpg but buys litres.
         var fuel = (mpg && us && litres !== null) ? litres / 3.785412 : litres;
         var dist = (mpg && km !== null) ? km / 1.609344 : km;
-        var col = el(this.body, 'left:' + this.cx + 'px;top:5px;width:' + CW + 'px;height:350px;');
+        // The menu button is above the column; the ending screen has no button.
+        var col = el(this.body, 'left:' + this.cx + 'px;top:' + (this.ending ? 5 : 63) + 'px;width:' + CW + 'px;height:350px;');
         var labels = [];
         function row(y, h, size, text, group) {
             var r = el(col, 'left:0px;top:' + y + 'px;width:' + CW + 'px;height:' + h + 'px;line-height:' + h + 'px;text-align:center;font-size:' + size + 'px;');
@@ -324,9 +325,9 @@
 
     Screen.prototype.menu = function (w) {
         var c = this.ctrl;
-        var b = el(this.root, 'left:' + (this.cx + 24) + 'px;top:368px;width:127px;height:47px;border:1px solid #6c6f73;border-bottom:0;border-radius:5px 5px 0 0;' +
+        var b = el(this.root, 'left:' + (this.cx + 24) + 'px;top:0px;width:127px;height:45px;border:1px solid #6c6f73;border-top:0;border-radius:0 0 5px 5px;' +
             'background:#26282b;background:-o-linear-gradient(top,#34363a,#17181a);background:linear-gradient(to bottom,#34363a,#17181a);' +
-            'text-align:center;line-height:47px;cursor:pointer;');
+            'text-align:center;line-height:45px;cursor:pointer;');
         b.className = 'FuelScreenMenu';
         var cv = document.createElement('canvas');
         cv.width = 18; cv.height = 11;
