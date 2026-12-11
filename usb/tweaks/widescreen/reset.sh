@@ -9,7 +9,7 @@ case "$1" in check|prepare|finish) phase=$1 ;; *) exit 1 ;; esac
 SELF=$(readlink -f "$0") || exit 1
 HERE=$(dirname "$SELF")
 ROOT=$(CDPATH= cd "$HERE/../.." && pwd) || exit 1
-for lib in report system manifest shim; do . "$ROOT/lib/$lib.sh" || exit 1; done
+for lib in report system manifest shim restore; do . "$ROOT/lib/$lib.sh" || exit 1; done
 mzd_manifest_load "$HERE/manifest.conf" || exit 1
 mzd_require_tools awk md5sum cp cmp rm cut || exit 1
 mzd_validate_firmware "$FIRMWARE" || exit 1
@@ -61,7 +61,10 @@ while IFS="$tab" read -r name hash asset; do
     target="$RESOURCES_DIR/$name"
     mzd_shim_parent_ok "$target" && mzd_asset_readable "$target" ||
         widescreen_reset_fail "Missing or unsupported widescreen animation resource: $target"
-    if [ -e "$target.org" ] || [ -L "$target.org" ]; then
+    has_oem=0
+    if mzd_restore_has_oem_backup "$target" "$hash"; then
+        has_oem=1
+    elif [ -e "$target.org" ] || [ -L "$target.org" ]; then
         mzd_asset_readable "$target.org" && [ "$(mzd_hash "$target.org")" = "$hash" ] ||
             widescreen_reset_fail "Invalid widescreen resource OEM backup: $target.org"
     fi
@@ -69,7 +72,7 @@ while IFS="$tab" read -r name hash asset; do
     [ "${#current}" = 32 ] || widescreen_reset_fail "Cannot hash widescreen animation resource: $target"
     [ "$current" != "$hash" ] || continue
     [ "$phase" != finish ] || widescreen_reset_fail "Unknown or unrestored widescreen animation resource: $target"
-    mzd_asset_readable "$target.org" ||
+    [ "$has_oem" = 1 ] ||
         widescreen_reset_fail "Widescreen animation resource has no verified OEM backup: $target"
 done < "$ANIM_TABLE"
 
