@@ -1,18 +1,158 @@
 #!/bin/sh
-# Explicit reset of internal .org snapshots. Workers retain ownership of extras.
+# Explicit reset of internal file backups and LD_PRELOAD shim directories. Workers retain ownership of extras.
+MZD_RESTORE_RESOURCES_DIR=/jci/resources
+MZD_RESTORE_CAMERA_DIR=/jci/nativegui/images
+MZD_RESTORE_BAK_TARGETS='/jci/scripts/get_board_type.sh /usr/bin/autostart /jci/sm/sm.conf /jci/sm/sm_WCP.conf'
+MZD_RESTORE_FUELEND_TARGETS='/jci/gui/apps/ecoenergy/controls/FuelConsumption/js/FuelConsumptionCtrl.js /jci/gui/apps/ecoenergy/js/ecoenergyApp.js /jci/sm/sm.conf /jci/sm/sm_WCP.conf'
+MZD_RESTORE_PRECPHUD_TARGETS='/jci/sm/sm.conf /jci/sm/sm_WCP.conf /etc/devmgr_config_master.xml'
+
+mzd_restore_canonical_path() (
+    path=$1
+    [ -n "$path" ] || exit 1
+    case "$path" in /*) ;; *) printf '%s\n' "$path"; exit 0 ;; esac
+    cur=$path; tail=''
+    while [ "$cur" != / ] && [ ! -d "$cur" ]; do
+        base=${cur##*/}
+        tail="${base}${tail:+/$tail}"
+        cur=${cur%/*}; [ -n "$cur" ] || cur=/
+    done
+    if [ -d "$cur" ] && canon=$(readlink -f "$cur" 2>/dev/null) && [ -n "$canon" ]; then
+        if [ -n "$tail" ]; then
+            case "$canon" in
+                /) printf '/%s\n' "$tail" ;;
+                *) printf '%s/%s\n' "${canon%/}" "$tail" ;;
+            esac
+        else
+            printf '%s\n' "$canon"
+        fi
+    else
+        printf '%s\n' "$path"
+    fi
+)
+mzd_restore_target_in_list() (
+    target=$1; list=$2
+    canon=$(mzd_restore_canonical_path "$target") || exit 1
+    for item in $list; do
+        [ "$target" != "$item" ] || exit 0
+        item_canon=$(mzd_restore_canonical_path "$item") || continue
+        [ "$canon" != "$item_canon" ] || exit 0
+    done
+    exit 1
+)
+mzd_restore_target_for() (
+    backup=$1
+    case "$backup" in /*) ;; *) exit 1 ;; esac
+    case "$backup" in *"$(printf '\t')"*|*'
+'*) exit 1 ;; esac
+    target=''
+    case "$backup" in
+        *.org) target=${backup%.org} ;;
+        *.orig) target=${backup%.orig} ;;
+        *.bak)
+            target=${backup%.bak}
+            mzd_restore_target_in_list "$target" "$MZD_RESTORE_BAK_TARGETS" || exit 1
+            ;;
+        *.fuelend-orig)
+            target=${backup%.fuelend-orig}
+            mzd_restore_target_in_list "$target" "$MZD_RESTORE_FUELEND_TARGETS" || exit 1
+            ;;
+        *.bak_precphud)
+            target=${backup%.bak_precphud}
+            mzd_restore_target_in_list "$target" "$MZD_RESTORE_PRECPHUD_TARGETS" || exit 1
+            ;;
+        *) exit 1 ;;
+    esac
+    case "$target" in
+        ''|*/) exit 1 ;;
+        *.org|*.orig|*.bak|*.fuelend-orig|*.bak_precphud) exit 1 ;;
+    esac
+    printf '%s\n' "$target"
+)
+mzd_restore_suffix_rank() {
+    case "$1" in
+        *.org) printf '1\n' ;;
+        *.orig) printf '2\n' ;;
+        *.bak) printf '3\n' ;;
+        *.fuelend-orig) printf '4\n' ;;
+        *.bak_precphud) printf '5\n' ;;
+        *) return 1 ;;
+    esac
+}
+mzd_restore_has_oem_backup() (
+    target=$1; expected=$2
+    for suffix in .org .orig .bak .fuelend-orig .bak_precphud; do
+        candidate="${target}${suffix}"
+        case "$suffix" in
+            .bak) mzd_restore_target_in_list "$target" "$MZD_RESTORE_BAK_TARGETS" || continue ;;
+            .fuelend-orig) mzd_restore_target_in_list "$target" "$MZD_RESTORE_FUELEND_TARGETS" || continue ;;
+            .bak_precphud) mzd_restore_target_in_list "$target" "$MZD_RESTORE_PRECPHUD_TARGETS" || continue ;;
+        esac
+        if mzd_asset_readable "$candidate" && [ "$(mzd_hash "$candidate")" = "$expected" ]; then
+            exit 0
+        fi
+    done
+    exit 1
+)
 mzd_restore_catalog() (
+    tab=$(printf '\t')
     while IFS= read -r manifest; do
         mzd_manifest_load "$manifest" || exit 1
         [ "$FIRMWARE" = "$RESTORE_FIRMWARE" ] || continue
+        tweak_dir=${manifest%/*}
         if [ -n "${COMPONENTS:-}" ]; then
             mzd_components catalog || exit 1
-        elif [ "$TYPE" != command ] && [ "$TYPE" != gui-extension ]; then
-            printf '%s\t%s\t%s\n' "$APP" "$ORIGINAL" "$LOCK"
+        elif [ "$TYPE" != gui-extension ]; then
+            if [ -n "${APP:-}" ] && [ -n "${ORIGINAL:-}" ]; then
+                printf '%s\t%s\t%s\n' "$APP" "$ORIGINAL" "$LOCK"
+            fi
             if [ -n "${SHIM_PATH:-}" ]; then
                 for pair in $SHIM_EXTRA_TARGETS; do printf '%s\t%s\t%s\n' "${pair%:*}" "${pair##*:}" "$LOCK"; done
             fi
         fi
+        if [ -f "$tweak_dir/assets/animations.tsv" ] && [ ! -L "$tweak_dir/assets/animations.tsv" ]; then
+            awk -F "$tab" -v dir="$MZD_RESTORE_RESOURCES_DIR" -v lock="$LOCK" '
+                /^#/ || /^$/ { next }
+                NF>=2 && $2 ~ /^[0-9a-f]+$/ && length($2)==32 { printf "%s/%s\t%s\t%s\n", dir, $1, $2, lock }
+            ' "$tweak_dir/assets/animations.tsv" || exit 1
+        fi
+        if [ -f "$tweak_dir/assets/camera-images.tsv" ] && [ ! -L "$tweak_dir/assets/camera-images.tsv" ]; then
+            awk -F "$tab" -v dir="$MZD_RESTORE_CAMERA_DIR" -v lock="$LOCK" '
+                /^#/ || /^$/ { next }
+                NF>=2 && $2 ~ /^[0-9a-f]+$/ && length($2)==32 { printf "%s/%s\t%s\t%s\n", dir, $1, $2, lock }
+            ' "$tweak_dir/assets/camera-images.tsv" || exit 1
+        fi
     done < "$MZD_REPORT/manifests"
+    extra_catalog="$ROOT/tweaks/restore-originals/assets/oem-catalog.tsv"
+    if [ -f "$extra_catalog" ] && [ ! -L "$extra_catalog" ]; then
+        awk -F "$tab" -v fw="$RESTORE_FIRMWARE" '
+            /^#/ || /^$/ { next }
+            NF>=3 && $1==fw && $2 ~ /^\// && $3 ~ /^[0-9a-f]+$/ && length($3)==32 { printf "%s\t%s\t\n", $2, $3 }
+        ' "$extra_catalog" || exit 1
+    fi
+)
+mzd_restore_catalog_canonical() (
+    tab=$(printf '\t')
+    last_parent=''; last_canon=''
+    while IFS="$tab" read -r target md5 lock; do
+        [ -n "$target" ] || continue
+        parent=${target%/*}; [ -n "$parent" ] || parent=/
+        if [ "$parent" = "$last_parent" ]; then
+            canon_parent=$last_canon
+        else
+            if [ -d "$parent" ] && canon_parent=$(readlink -f "$parent" 2>/dev/null) && [ -n "$canon_parent" ]; then
+                :
+            else
+                canon_parent=$parent
+            fi
+            last_parent=$parent; last_canon=$canon_parent
+        fi
+        base=${target##*/}
+        case "$canon_parent" in
+            /) canon="/$base" ;;
+            *) canon="${canon_parent%/}/$base" ;;
+        esac
+        printf '%s\t%s\t%s\n' "$canon" "$md5" "$lock"
+    done < "$MZD_REPORT/catalog"
 )
 # Hooks use their own saved schema/configuration, never new USB defaults.
 mzd_restore_run_hook() (
@@ -98,6 +238,42 @@ mzd_restore_gui_block_removed() (
     [ "$(( $(wc -c < "$folder/before.data") - $(wc -c < "$folder/without-gui.data") ))" = "$block_bytes" ] &&
         cmp -s "$target" "$folder/without-gui.data"
 )
+mzd_restore_extract_preloads() (
+    [ -f "$1" ] && [ ! -L "$1" ] || exit 0
+    awk -f "$ROOT/lib/restore-preload.awk" "$1"
+)
+mzd_restore_shim_dir_safe() (
+    dir=$1
+    case "$dir" in /*) ;; *) exit 1 ;; esac
+    case "$dir" in
+        *"$(printf '\t')"*|*'
+'*|*/../*|*/..|..) exit 1 ;;
+    esac
+    [ -d "$dir" ] && [ ! -L "$dir" ] || exit 1
+    # Never delete a mount point.
+    awk -v d="$dir" '$3!="rootfs" && $2==d {found=1} END {exit !found}' /proc/mounts && exit 1
+    # Must live on one of the scanned internal Linux mounts.
+    mp=$(mzd_restore_mount_for "$dir") || exit 1
+    mzd_line_is "$mp" "$MZD_REPORT/scan-mounts" || exit 1
+    # Never delete the package store, any ancestor of it, or anything inside it.
+    pkg_store=${MZD_PACKAGE_STORE:-/tmp/mnt/data_persist/mzd-tweaks/installed}
+    case "$pkg_store/" in "$dir/"*) exit 1 ;; esac
+    case "$dir/" in "$pkg_store/"*) exit 1 ;; esac
+    # Never delete root, stock CMU system directories, or mzd-tweaks shared directories.
+    case "$dir" in
+        /|/bin|/sbin|/lib|/lib/*|/usr|/usr/*|/etc|/etc/*|\
+        */jci|*/jci/lib|*/jci/lib/*|*/jci/sm|*/jci/mmui|*/jci/mmui/*|*/jci/settings|*/jci/settings/*|\
+        */jci/gui|*/jci/gui/*|*/jci/scripts|*/jci/opera|*/jci/opera/*|*/jci/resources|\
+        */jci/nativegui|*/jci/nativegui/*|*/jci/bds|*/jci/carplay|*/jci/system|\
+        */jci/fonts|*/jci/fonts/*|*/jci/tools|*/jci/bin|\
+        /var|/var/*|/tmp|/tmp/mnt|/mnt|/dev|/proc|/sys|\
+        */dev|*/dev/*|*/log|*/storage|*/storage/*|*/integration|*/integration/*|\
+        */mzd-tweaks|*/mzd-tweaks/shims|*/mzd-tweaks/installed|*/mzd-tweaks/installed/*|\
+        */mzd-tweaks/gui-provider|*/mzd-tweaks/gui-data|*/mzd-tweaks/config-owners)
+            exit 1 ;;
+    esac
+    exit 0
+)
 mzd_restore_cleanup() (
     result=0
     if [ -f "$MZD_REPORT/temp.path" ]; then
@@ -126,7 +302,7 @@ mzd_restore_cleanup() (
                 result=1
             fi
         done < "$MZD_REPORT/rollback-order"
-        printf 'Restore did not commit; file changes were rolled back where verifiable. Managed services may remain stopped. Original .org backups were retained.\n' >&4
+        printf 'Restore did not commit; file changes were rolled back where verifiable. Managed services may remain stopped. Original backups were retained.\n' >&4
     fi
     if [ -f "$MZD_REPORT/temp.path" ]; then
         temp=$(cat "$MZD_REPORT/temp.path")
@@ -140,12 +316,63 @@ mzd_restore_cleanup() (
     [ "$result" = 0 ] || printf 'Restore rollback or cleanup failed. Do NOT reboot. Check the USB report.\n' >&4
     exit "$result"
 )
+mzd_restore_discover_scoped() {
+    suffix=$1; list=$2
+    for target in $list; do
+        candidate="${target}${suffix}"
+        [ -e "$candidate" ] || [ -L "$candidate" ] || continue
+        mp=$(mzd_restore_mount_for "$candidate" 2>/dev/null) || continue
+        mzd_line_is "$mp" "$MZD_REPORT/scan-mounts" || continue
+        case "$candidate" in
+            *"
+"*|*"	"*) printf '__INVALID_BACKUP_PATH__\n' >> "$MZD_REPORT/discovered" ;;
+            *) printf '%s\n' "$candidate" >> "$MZD_REPORT/discovered" ;;
+        esac
+    done
+}
+mzd_restore_stage_group() {
+    g_canon=$1; g_list=$2
+    g_tab=$(printf '\t')
+    g_known=$(awk -F "$g_tab" -v path="$g_canon" '$1==path {print $2; exit}' "$MZD_REPORT/catalog.canon")
+    g_sel_target=''; g_sel_backup=''; g_first_target=''; g_first_backup=''
+    while IFS="$g_tab" read -r g_rank g_target g_backup; do
+        [ -n "$g_first_backup" ] || { g_first_target=$g_target; g_first_backup=$g_backup; }
+        if [ -n "$g_known" ]; then
+            if [ "$(mzd_hash "$g_backup")" = "$g_known" ]; then
+                g_sel_target=$g_target; g_sel_backup=$g_backup
+                break
+            fi
+        elif [ "$g_backup" != "$g_first_backup" ]; then
+            cmp -s "$g_first_backup" "$g_backup" || mzd_fail "Multiple differing uncatalogued backups exist for $g_target; cannot determine original."
+        fi
+    done < "$g_list"
+    if [ -n "$g_known" ]; then
+        [ -n "$g_sel_backup" ] || mzd_fail "Backup does not match the known OEM original: $g_first_backup"
+    else
+        g_sel_target=$g_first_target; g_sel_backup=$g_first_backup
+        printf 'Uncatalogued backup; OEM provenance cannot be verified: %s\n' "$g_sel_backup"
+    fi
+    group_index=$((group_index+1))
+    printf '%s\t%s\t%s\n' "$group_index" "$g_sel_target" "$g_sel_backup" >> "$MZD_REPORT/selected.tsv" || exit 1
+    cut -f3 "$g_list" > "$MZD_REPORT/target-backups/$group_index.list" || exit 1
+    g_size_target=$g_sel_target; [ -e "$g_sel_target" ] || g_size_target=$g_sel_backup
+    g_size=$(du -sk "$g_size_target" | awk 'NR==1 {printf "%.0f",$1}')
+    case "$g_size" in ''|*[!0-9]*) mzd_fail 'Cannot estimate restore archive size.' ;; esac
+    required=$((required+g_size))
+    while IFS= read -r g_bfile; do
+        g_bsize=$(du -sk "$g_bfile" | awk 'NR==1 {printf "%.0f",$1}')
+        case "$g_bsize" in ''|*[!0-9]*) mzd_fail 'Cannot estimate restore archive size.' ;; esac
+        required=$((required+g_bsize))
+    done < "$MZD_REPORT/target-backups/$group_index.list"
+}
 mzd_restore_run() {
     RESTORE_FIRMWARE=$FIRMWARE
+    tab=$(printf '\t')
     . "$ROOT/lib/packages.sh" || exit 1
     mzd_system_lock "$MZD_PACKAGE_LOCK" || exit 1
     mzd_package_manifests > "$MZD_REPORT/manifests" || mzd_fail 'Saved package catalog cannot be verified.'
     mzd_restore_catalog > "$MZD_REPORT/catalog" || mzd_fail 'Cannot read the target catalog.'
+    mzd_restore_catalog_canonical > "$MZD_REPORT/catalog.canon" || mzd_fail 'Cannot canonicalize the target catalog.'
     mzd_restore_hooks > "$MZD_REPORT/hooks" || mzd_fail 'Cannot read reset hooks.'
     # Acquire every known target lock, including shared targets, before scanning.
     cut -f3 "$MZD_REPORT/catalog" | sort -u > "$MZD_REPORT/target-locks" || exit 1
@@ -156,14 +383,15 @@ mzd_restore_run() {
     while IFS= read -r hook; do
         mzd_restore_run_hook "$hook" check || mzd_fail 'A managed tweak cannot be safely reset; see the report.'
     done < "$MZD_REPORT/hooks"
-    mzd_export_progress 0 0 'Finding internal .org backups'
+    mzd_export_progress 0 0 'Finding internal backups'
     # USB/navigation FAT filesystems and RAM/pseudo mounts are never scanned.
     awk '$3!="rootfs" && ($2=="/" || ($1 ~ /^\/dev\/(mmcblk|mtdblock|ubi|root)/ && $3 !~ /^(vfat|msdos|exfat)$/)) && !seen[$2]++ {print $2}' /proc/mounts > "$MZD_REPORT/scan-mounts" || exit 1
     [ -s "$MZD_REPORT/scan-mounts" ] || mzd_fail 'No internal filesystem mounts were identified.'
     : > "$MZD_REPORT/discovered"
     while IFS= read -r path; do
         # Reject record delimiters before converting paths to newline records.
-        find "$path" -xdev -path "$MZD_PACKAGE_STORE" -prune -o -name '*.org' -exec /bin/sh -c '
+        find "$path" -xdev -path "$MZD_PACKAGE_STORE" -prune -o \
+            \( -name '*.org' -o -name '*.orig' \) -exec /bin/sh -c '
             case "$1" in
                 *"
 "*|*"	"*) printf "__INVALID_BACKUP_PATH__\n" ;;
@@ -171,12 +399,14 @@ mzd_restore_run() {
             esac
         ' sh '{}' \; >> "$MZD_REPORT/discovered" || mzd_fail 'Could not inspect an internal filesystem.'
     done < "$MZD_REPORT/scan-mounts"
+    mzd_restore_discover_scoped '.bak' "$MZD_RESTORE_BAK_TARGETS"
+    mzd_restore_discover_scoped '.fuelend-orig' "$MZD_RESTORE_FUELEND_TARGETS"
+    mzd_restore_discover_scoped '.bak_precphud' "$MZD_RESTORE_PRECPHUD_TARGETS"
     sort -u "$MZD_REPORT/discovered" > "$MZD_REPORT/backups" || exit 1
     # Full preflight before any internal file changes. Stage data on USB only.
-    required=16384
+    : > "$MZD_REPORT/candidates.raw"
     while IFS= read -r backup; do
-        case "$backup" in /*.org) ;; *) mzd_fail 'Unsupported backup path; newline/tab paths cannot be restored.' ;; esac
-        target=${backup%.org}
+        target=$(mzd_restore_target_for "$backup") || mzd_fail 'Unsupported backup path; newline/tab paths cannot be restored.'
         mzd_asset_readable "$backup" || mzd_fail "Backup is not a readable regular file: $backup"
         [ ! -L "$target" ] || mzd_fail "Target is a symbolic link: $target"
         if [ -e "$target" ]; then
@@ -184,26 +414,71 @@ mzd_restore_run() {
         fi
         mzd_system_path "$backup" || exit 1
         case "$backup" in *"$(printf '\t')"*) mzd_fail 'Tabs in backup paths are unsupported.' ;; esac
-        known=$(awk -F "$(printf '\t')" -v path="$target" '$1==path {print $2; exit}' "$MZD_REPORT/catalog")
-        if [ -n "$known" ]; then
-            [ "$(mzd_hash "$backup")" = "$known" ] || mzd_fail "The .org backup does not match the known OEM original: $backup"
-        else
-            printf 'Uncatalogued backup; OEM provenance cannot be verified: %s\n' "$backup"
-        fi
-        size_target=$target; [ -e "$target" ] || size_target=$backup
-        size=$(du -sk "$backup" "$size_target" | awk '{sum+=$1} END {printf "%.0f",sum}')
-        case "$size" in ''|*[!0-9]*) mzd_fail 'Cannot estimate restore archive size.' ;; esac
-        required=$((required+size))
+        canon=$(mzd_restore_canonical_path "$target") || exit 1
+        rank=$(mzd_restore_suffix_rank "$backup") || exit 1
+        printf '%s\t%s\t%s\t%s\n' "$canon" "$rank" "$target" "$backup" >> "$MZD_REPORT/candidates.raw" || exit 1
     done < "$MZD_REPORT/backups"
+    LC_ALL=C sort "$MZD_REPORT/candidates.raw" > "$MZD_REPORT/candidates.sorted" || exit 1
+    mkdir "$MZD_REPORT/target-backups" || exit 1
+    : > "$MZD_REPORT/selected.tsv"
+    required=16384
+    group_index=0; current_canon=''
+    : > "$MZD_REPORT/group.tmp"
+    while IFS="$tab" read -r canon rank target backup; do
+        if [ -n "$current_canon" ] && [ "$canon" != "$current_canon" ]; then
+            mzd_restore_stage_group "$current_canon" "$MZD_REPORT/group.tmp"
+            : > "$MZD_REPORT/group.tmp"
+        fi
+        current_canon=$canon
+        printf '%s\t%s\t%s\n' "$rank" "$target" "$backup" >> "$MZD_REPORT/group.tmp" || exit 1
+    done < "$MZD_REPORT/candidates.sorted"
+    if [ -n "$current_canon" ]; then
+        mzd_restore_stage_group "$current_canon" "$MZD_REPORT/group.tmp"
+    fi
+    rm -f "$MZD_REPORT/group.tmp"
+    # Extract LD_PRELOAD entries from sm(_WCP).conf before restoring them.
+    : > "$MZD_REPORT/shim-dirs.raw"
+    : > "$MZD_REPORT/sm-dirs.raw"
+    while IFS="$tab" read -r index target backup; do
+        base=${target##*/}
+        [ "$base" = sm.conf ] || [ "$base" = sm_WCP.conf ] || continue
+        printf '%s\n' "${target%/*}" >> "$MZD_REPORT/sm-dirs.raw" || exit 1
+        [ -f "$target" ] && [ ! -L "$target" ] || continue
+        mzd_restore_extract_preloads "$target" > "$MZD_REPORT/preloads.cur" || mzd_fail "Cannot parse LD_PRELOAD entries in $target"
+        mzd_restore_extract_preloads "$backup" > "$MZD_REPORT/preloads.oem" || mzd_fail "Cannot parse LD_PRELOAD entries in $backup"
+        while IFS= read -r lib_path; do
+            [ -n "$lib_path" ] || continue
+            ! mzd_line_is "$lib_path" "$MZD_REPORT/preloads.oem" || continue
+            case "$lib_path" in /*) ;; *) continue ;; esac
+            case "$lib_path" in *"$(printf '\t')"*|*'
+'*|*/../*|*/..|..) continue ;; esac
+            raw_dir=${lib_path%/*}; [ -n "$raw_dir" ] || raw_dir=/
+            [ -d "$raw_dir" ] || continue
+            shim_dir=$(readlink -f "$raw_dir" 2>/dev/null) || continue
+            if mzd_restore_shim_dir_safe "$shim_dir"; then
+                printf '%s\n' "$shim_dir" >> "$MZD_REPORT/shim-dirs.raw" || exit 1
+            else
+                printf 'Skipping protected directory for LD_PRELOAD shim: %s\n' "$shim_dir"
+            fi
+        done < "$MZD_REPORT/preloads.cur"
+    done < "$MZD_REPORT/selected.tsv"
+    sort -u "$MZD_REPORT/shim-dirs.raw" > "$MZD_REPORT/shim-dirs" || exit 1
+    sort -u "$MZD_REPORT/sm-dirs.raw" > "$MZD_REPORT/sm-dirs" || exit 1
+    while IFS= read -r shim_dir; do
+        [ -n "$shim_dir" ] || continue
+        ssize=$(du -sk "$shim_dir" | awk 'NR==1 {printf "%.0f",$1}')
+        case "$ssize" in ''|*[!0-9]*) mzd_fail 'Cannot estimate shim directory archive size.' ;; esac
+        required=$((required+ssize))
+    done < "$MZD_REPORT/shim-dirs"
     available=$(df -Pk "$MZD_USB" | awk 'NR==2{print $4}')
     case "$available" in ''|*[!0-9]*) mzd_fail 'Cannot read USB free space.' ;; esac
-    [ "$available" -ge "$required" ] || mzd_fail 'Not enough USB space to archive current files and original backups.'
-    mkdir "$MZD_REPORT/files" "$MZD_REPORT/reset-hooks" || exit 1
-    index=0
-    while IFS= read -r backup; do
-        index=$((index+1)); target=${backup%.org}; folder="$MZD_REPORT/files/$index"
+    [ "$available" -ge "$required" ] || mzd_fail 'Not enough USB space to archive current files, shim directories and original backups.'
+    mkdir "$MZD_REPORT/files" "$MZD_REPORT/reset-hooks" "$MZD_REPORT/shims" || exit 1
+    while IFS="$tab" read -r index target backup; do
+        folder="$MZD_REPORT/files/$index"
         mkdir "$folder" || exit 1
         printf '%s\n' "$target" > "$folder/target.path" || exit 1
+        printf '%s\n' "$backup" > "$folder/backup.path" || exit 1
         original_hash=$(mzd_hash "$backup")
         printf '%s\n' "$original_hash" > "$folder/original.hash" || exit 1
         cp "$backup" "$folder/original.data" && cmp -s "$backup" "$folder/original.data" &&
@@ -216,11 +491,34 @@ mzd_restore_run() {
         else
             : > "$folder/before.absent" || exit 1
         fi
-        known=$(awk -F "$(printf '\t')" -v path="$target" '$1==path {print $2; exit}' "$MZD_REPORT/catalog")
+        canon=$(mzd_restore_canonical_path "$target") || exit 1
+        known=$(awk -F "$tab" -v path="$canon" '$1==path {print $2; exit}' "$MZD_REPORT/catalog.canon")
         [ -z "$known" ] || [ "$(mzd_hash "$folder/original.data")" = "$known" ] || mzd_fail 'OEM backup changed while staging the USB archive.'
+        extra_idx=0
+        while IFS= read -r bfile; do
+            [ "$bfile" != "$backup" ] || continue
+            extra_idx=$((extra_idx+1))
+            printf '%s\n' "$bfile" > "$folder/extra-$extra_idx.path" || exit 1
+            cp "$bfile" "$folder/extra-$extra_idx.data" && cmp -s "$bfile" "$folder/extra-$extra_idx.data" || mzd_fail 'Extra backup archive verification failed.'
+        done < "$MZD_REPORT/target-backups/$index.list"
         printf '%s\t%s\n' "$index" "$target" >> "$MZD_REPORT/plan.tsv" || exit 1
-    done < "$MZD_REPORT/backups"
-    total=$index
+    done < "$MZD_REPORT/selected.tsv"
+    total=$group_index
+    shim_index=0
+    while IFS= read -r shim_dir; do
+        [ -n "$shim_dir" ] || continue
+        shim_index=$((shim_index+1))
+        sfolder="$MZD_REPORT/shims/$shim_index"
+        mkdir "$sfolder" || exit 1
+        printf '%s\n' "$shim_dir" > "$sfolder/dir.path" || exit 1
+        if [ -n "$(find "$shim_dir" \( -type l -o -name '*:*' \) -print 2>/dev/null)" ]; then
+            tar -cf "$sfolder/archive.tar" -C "${shim_dir%/*}" "${shim_dir##*/}" &&
+                [ -s "$sfolder/archive.tar" ] || mzd_fail 'Shim directory archive verification failed; no internal file was restored.'
+        else
+            cp -R "$shim_dir" "$sfolder/data" &&
+                diff -qr "$shim_dir" "$sfolder/data" >/dev/null || mzd_fail 'Shim directory archive verification failed; no internal file was restored.'
+        fi
+    done < "$MZD_REPORT/shim-dirs"
     sync
     # Export session context for reset hooks using the same mount cleanup ledger.
     export MZD_REPORT MZD_SYSTEM MZD_USB ACTION
@@ -234,9 +532,8 @@ mzd_restore_run() {
         [ "$hook_code" != 2 ] || mzd_fatal 'Managed-service cleanup is incomplete. Do NOT reboot; backups were retained.'
         [ "$hook_code" = 0 ] || mzd_fail 'Managed-service preparation failed. Backups were retained.'
     done < "$MZD_REPORT/hooks"
-    index=0
-    while IFS= read -r backup; do
-        index=$((index+1)); target=${backup%.org}; folder="$MZD_REPORT/files/$index"
+    while IFS="$tab" read -r index target backup; do
+        folder="$MZD_REPORT/files/$index"
         [ "$(mzd_hash "$folder/original.data")" = "$(cat "$folder/original.hash")" ] || mzd_fail 'USB original archive changed before restore.'
         cmp -s "$backup" "$folder/original.data" &&
             { mzd_restore_before_matches "$folder" "$target" || mzd_restore_gui_block_removed "$folder" "$target"; } || mzd_fail 'A target or backup changed after preflight; restore aborted.'
@@ -246,32 +543,93 @@ mzd_restore_run() {
         printf '%s\n' "$index" >> "$MZD_REPORT/changed" || exit 1
         mzd_export_progress "$((index-1))" "$total" "Restoring $target"
         mzd_restore_write "$target" "$folder/original.data" "$backup" || mzd_fail 'Restore write failed; rolling back file changes.'
-    done < "$MZD_REPORT/backups"
-    # Every target must be verified before cleanup or deletion of any .org.
-    index=0
-    while IFS= read -r backup; do
-        index=$((index+1))
-        cmp -s "${backup%.org}" "$MZD_REPORT/files/$index/original.data" || mzd_fail 'Final restore verification failed.'
-    done < "$MZD_REPORT/backups"
+    done < "$MZD_REPORT/selected.tsv"
+    # Every target must be verified before cleanup or deletion of any shim/backup.
+    while IFS="$tab" read -r index target backup; do
+        cmp -s "$target" "$MZD_REPORT/files/$index/original.data" || mzd_fail 'Final restore verification failed.'
+    done < "$MZD_REPORT/selected.tsv"
     RESTORE_COMMITTED=1
     while IFS= read -r hook; do
         hook_id=$(basename "$(dirname "$hook")")
         MZD_RESET_DIR="$MZD_REPORT/reset-hooks/$hook_id"; export MZD_RESET_DIR
         mzd_restore_run_hook "$hook" finish; hook_code=$?
         [ "$hook_code" != 2 ] || mzd_fatal 'Files restored, but service cleanup is incomplete. Do NOT reboot; backups were retained.'
-        [ "$hook_code" = 0 ] || mzd_fail 'Files restored, but managed-tweak cleanup failed. Remaining .org backups were retained; rerun Restore originals.'
+        [ "$hook_code" = 0 ] || mzd_fail 'Files restored, but managed-tweak cleanup failed. Remaining backups were retained; rerun Restore originals.'
     done < "$MZD_REPORT/hooks"
-    mzd_package_forget_restored || mzd_fatal 'Saved installation cleanup failed. Do NOT reboot; .org backups retained.'
-    mzd_export_progress 0 0 'Removing verified .org backups'
-    index=0
-    while IFS= read -r backup; do
-        index=$((index+1))
-        cmp -s "${backup%.org}" "$MZD_REPORT/files/$index/original.data" || mzd_fatal 'Restored target changed before backup removal. Do NOT reboot.'
-        cmp -s "$backup" "$MZD_REPORT/files/$index/original.data" || mzd_fatal 'Backup changed before removal. Do NOT reboot; check the USB archive.'
-        rm -f "$backup" && [ ! -e "$backup" ] && [ ! -L "$backup" ] || mzd_fail 'Files restored, but some .org backups could not be removed; rerun Restore originals.'
-    done < "$MZD_REPORT/backups"
+    mzd_package_forget_restored || mzd_fatal 'Saved installation cleanup failed. Do NOT reboot; backups retained.'
+    # Delete verified LD_PRELOAD shim directories after sm(_WCP).conf files are restored.
+    : > "$MZD_REPORT/still-referenced-shim-dirs"
+    while IFS= read -r sm_dir; do
+        [ -n "$sm_dir" ] || continue
+        for sm_name in sm.conf sm_WCP.conf; do
+            sm_file="$sm_dir/$sm_name"
+            [ -f "$sm_file" ] && [ ! -L "$sm_file" ] || continue
+            mzd_restore_extract_preloads "$sm_file" | while IFS= read -r lib_path; do
+                [ -n "$lib_path" ] || continue
+                raw_dir=${lib_path%/*}; [ -n "$raw_dir" ] || raw_dir=/
+                [ -d "$raw_dir" ] || continue
+                readlink -f "$raw_dir" 2>/dev/null || :
+            done >> "$MZD_REPORT/still-referenced-shim-dirs"
+        done
+    done < "$MZD_REPORT/sm-dirs"
+    : > "$MZD_REPORT/deleted-shim-dirs"
+    while IFS= read -r shim_dir; do
+        [ -n "$shim_dir" ] || continue
+        if [ ! -e "$shim_dir" ] && [ ! -L "$shim_dir" ]; then
+            printf '%s\n' "$shim_dir" >> "$MZD_REPORT/deleted-shim-dirs" || exit 1
+            continue
+        fi
+        if mzd_line_is "$shim_dir" "$MZD_REPORT/still-referenced-shim-dirs"; then
+            printf 'Retaining shim directory still referenced by an unrestored SM config: %s\n' "$shim_dir"
+            continue
+        fi
+        mzd_restore_shim_dir_safe "$shim_dir" || mzd_fail "Refusing unsafe shim directory deletion: $shim_dir"
+        mount_point=$(mzd_restore_mount_for "$shim_dir") || mzd_fail 'Cannot identify shim directory mount.'
+        mzd_system_remount_rw "$mount_point" || exit 1
+        rm -rf "$shim_dir" && [ ! -e "$shim_dir" ] && [ ! -L "$shim_dir" ] || mzd_fail "Files restored, but shim directory could not be removed: $shim_dir; rerun Restore originals."
+        printf '%s\n' "$shim_dir" >> "$MZD_REPORT/deleted-shim-dirs" || exit 1
+    done < "$MZD_REPORT/shim-dirs"
+    # Prune config-owners records whose paths resided wholly inside deleted shim directories.
+    if [ -s "$MZD_REPORT/deleted-shim-dirs" ] && [ -d "${MZD_PACKAGE_MOUNT:-/tmp/mnt/data_persist}/mzd-tweaks/config-owners" ]; then
+        for owner_file in "${MZD_PACKAGE_MOUNT:-/tmp/mnt/data_persist}/mzd-tweaks/config-owners"/*.tsv; do
+            [ -f "$owner_file" ] && [ ! -L "$owner_file" ] || continue
+            all_deleted=1; has_row=0
+            while IFS="$tab" read -r ckey ckind ctarget csource; do
+                [ -n "$ctarget" ] || continue
+                has_row=1
+                ccanon=$(mzd_restore_canonical_path "$ctarget") || { all_deleted=0; break; }
+                matched=0
+                while IFS= read -r ddir; do
+                    [ -n "$ddir" ] || continue
+                    case "$ccanon/" in "$ddir/"*) matched=1; break ;; esac
+                done < "$MZD_REPORT/deleted-shim-dirs"
+                [ "$matched" = 1 ] || { all_deleted=0; break; }
+            done < "$owner_file"
+            if [ "$has_row" = 1 ] && [ "$all_deleted" = 1 ]; then
+                cp "$owner_file" "$MZD_REPORT/shims/config-owner-${owner_file##*/}" || exit 1
+                mount_point=$(mzd_restore_mount_for "$owner_file") || mzd_fail 'Cannot identify config-owners mount.'
+                mzd_system_remount_rw "$mount_point" || exit 1
+                rm -f "$owner_file" || mzd_fail "Could not remove orphaned config-owner record: $owner_file"
+            fi
+        done
+    fi
+    sync
+    mzd_export_progress 0 0 'Removing verified backups'
+    while IFS="$tab" read -r index target backup; do
+        folder="$MZD_REPORT/files/$index"
+        cmp -s "$target" "$folder/original.data" || mzd_fatal 'Restored target changed before backup removal. Do NOT reboot.'
+        cmp -s "$backup" "$folder/original.data" || mzd_fatal 'Backup changed before removal. Do NOT reboot; check the USB archive.'
+        rm -f "$backup" && [ ! -e "$backup" ] && [ ! -L "$backup" ] || mzd_fail 'Files restored, but some backups could not be removed; rerun Restore originals.'
+        extra_idx=0
+        while IFS= read -r bfile; do
+            [ "$bfile" != "$backup" ] || continue
+            extra_idx=$((extra_idx+1))
+            cmp -s "$bfile" "$folder/extra-$extra_idx.data" || mzd_fatal 'Extra backup changed before removal. Do NOT reboot; check the USB archive.'
+            rm -f "$bfile" && [ ! -e "$bfile" ] && [ ! -L "$bfile" ] || mzd_fail 'Files restored, but some backups could not be removed; rerun Restore originals.'
+        done < "$MZD_REPORT/target-backups/$index.list"
+    done < "$MZD_REPORT/selected.tsv"
     mzd_export_progress "$total" "$total" 'Restore complete'
-    MZD_SUCCESS="Restore completed: $total file(s). Internal .org backups removed after verification.
-Current files, .org snapshots and managed payloads are archived at: $MZD_REPORT
+    MZD_SUCCESS="Restore completed: $total file(s). Internal backups and verified shim directories removed after verification.
+Current files, backup snapshots, shim directories and managed payloads are archived at: $MZD_REPORT
 All patches on restored files were reset. Restart the CMU manually after closing the installer."
 }

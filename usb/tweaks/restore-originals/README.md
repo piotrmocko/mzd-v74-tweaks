@@ -1,11 +1,11 @@
 # Restore originals
 
-Restores internal `.org` file backups and resets registered tweaks back to stock. Before restoring, it archives the current files and backups onto your USB drive.
+Restores internal file backups (`.org`, `.orig`, and scoped `.bak`, `.fuelend-orig`, and `.bak_precphud` files), removes `LD_PRELOAD` shim directories referenced by restored `sm.conf` / `sm_WCP.conf` files, and resets registered tweaks back to stock. Before restoring, it archives the current files, backups, and shim directories onto your USB drive.
 
 ## Features
 
-- **Archives before restoring**: Saves current files and `.org` backups to `reports/restore-originals/` on your USB drive first.
-- **Cleans up registered tweaks**: Removes `.org` backups only after restoration and cleanup are verified.
+- **Archives before restoring**: Saves current files, backups, and `LD_PRELOAD` shim directories to `reports/restore-originals/` on your USB drive first.
+- **Cleans up shims and registered tweaks**: Reads `LD_PRELOAD` entries before restoring `sm.conf` / `sm_WCP.conf`, deletes verified shim directories after restoration, and removes backup files only after restoration and cleanup are verified.
 
 > **Warning**: **All patches on affected files are removed**, including changes from other installers. To remove only one specific tweak, use that tweak's **Uninstall** button instead. This is not a factory reset and does not erase personal settings or firmware.
 
