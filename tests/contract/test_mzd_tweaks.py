@@ -28,6 +28,7 @@ checks = 0
 m = read_manifest(ROOT / 'usb/tweaks/mzd-tweaks/manifest.conf')
 assert m['id'] == 'mzd-tweaks'
 assert m['type'] == 'gui-extension'
+assert m['preflight'] == 'true'
 assert m['reboot_required'] is True
 assert 'lock_group' not in m
 assert 'components' not in m
@@ -56,6 +57,19 @@ with tempfile.TemporaryDirectory(prefix='cmu-mzd-tweaks-') as temporary:
 
     startup = internal / 'scripts/stage_wifi.sh'
     write(startup, '#!/bin/sh\necho original\n')
+
+    main_menu = internal / 'jci/gui/apps/system/controls/MainMenu/js/MainMenuCtrl.js'
+    list_menu = internal / 'jci/gui/common/controls/List2/js/List2Ctrl.js'
+    status_bar = internal / 'jci/gui/common/controls/StatusBar/js/StatusBarCtrl.js'
+    main_menu_stock = '// oem MainMenuCtrl.js\n'
+    list_menu_stock = '// oem List2Ctrl.js\n'
+    status_bar_stock = '// oem StatusBarCtrl.js\n'
+    write(main_menu, main_menu_stock)
+    write(list_menu, list_menu_stock)
+    write(status_bar, status_bar_stock)
+    main_menu_md5 = hashlib.md5(main_menu_stock.encode('utf-8')).hexdigest()
+    list_menu_md5 = hashlib.md5(list_menu_stock.encode('utf-8')).hexdigest()
+    status_bar_md5 = hashlib.md5(status_bar_stock.encode('utf-8')).hexdigest()
 
     store = persist / 'mzd-tweaks/installed'
     shutil.copytree(ROOT / 'usb/lib', usb / 'lib')
@@ -103,6 +117,19 @@ with tempfile.TemporaryDirectory(prefix='cmu-mzd-tweaks-') as temporary:
     manifest_text = manifest_text.replace('/tmp/mnt/data_persist', bp(persist))
     write(folder / 'manifest.conf', manifest_text)
 
+    # Adapt OEM stock file paths and MD5s in run.sh for synthetic sandbox
+    raw_run = (folder / 'run.sh').read_text()
+    assert '40ccb293b8c6f80960f0b953dd2e173e' in raw_run
+    assert 'e111883b9dcbeb6bb154521826fcacac' in raw_run
+    assert 'e72cec4e0be72866de5437ab3f7c9cd4' in raw_run
+    run_text = raw_run.replace('/jci/gui/apps/system/controls/MainMenu/js/MainMenuCtrl.js', bp(main_menu))
+    run_text = run_text.replace('40ccb293b8c6f80960f0b953dd2e173e', main_menu_md5)
+    run_text = run_text.replace('/jci/gui/common/controls/List2/js/List2Ctrl.js', bp(list_menu))
+    run_text = run_text.replace('e111883b9dcbeb6bb154521826fcacac', list_menu_md5)
+    run_text = run_text.replace('/jci/gui/common/controls/StatusBar/js/StatusBarCtrl.js', bp(status_bar))
+    run_text = run_text.replace('e72cec4e0be72866de5437ab3f7c9cd4', status_bar_md5)
+    write(folder / 'run.sh', run_text)
+
     def call(args, code=0):
         global checks
         command = 'exec /bin/sh ' + ' '.join(shlex.quote(a) for a in [bp(usb / 'installer.sh'), *args])
@@ -119,9 +146,47 @@ with tempfile.TemporaryDirectory(prefix='cmu-mzd-tweaks-') as temporary:
         checks += 1
         return r
 
-    # Initial status check: uninstalled
+    # Initial preflight and status check with stock OEM files: uninstalled
+    r = call(['preflight-info', 'mzd-tweaks'])
+    assert r.stdout == '', r.stdout
     deep(folder / 'run.sh', 'uninstalled')
     call(['manifest', 'mzd-tweaks'])
+
+    # Modified OEM files block preflight, report status as unavailable, and block install.
+    write(main_menu, '// modified main menu\n')
+    write(list_menu, '// modified list menu\n')
+    write(status_bar, '// modified status bar\n')
+    r = call(['preflight-info', 'mzd-tweaks'], code=1)
+    assert r.stdout == 'block\tModified files: Main Menu, List Menu, Status Bar. Restore stock OEM files before installing.\n', r.stdout
+    r = deep(folder / 'run.sh', 'unavailable')
+    assert 'Modified files: Main Menu, List Menu, Status Bar.' in r.stderr, r.stderr
+    r = call(['action', 'mzd-tweaks', 'install'], code=1)
+    assert 'Modified files: Main Menu, List Menu, Status Bar.' in r.stderr, r.stderr
+    assert not (store / 'mzd-tweaks').exists()
+    r = subprocess.run([SHELL, '-c', 'exec /bin/sh ' + shlex.quote(bp(folder / 'run.sh')) + ' install'], env=dict(env, MZD_WORKER_DIRECT='1'), capture_output=True, text=True, timeout=90)
+    assert r.returncode == 1 and 'Modified files: Main Menu, List Menu, Status Bar.' in r.stderr, (r.returncode, r.stdout, r.stderr)
+    assert not (store / 'mzd-tweaks').exists()
+    checks += 1
+
+    # Subset (2 modified files), single modified file, and missing file messages.
+    write(list_menu, list_menu_stock)
+    r = call(['preflight-info', 'mzd-tweaks'], code=1)
+    assert r.stdout == 'block\tModified files: Main Menu, Status Bar. Restore stock OEM files before installing.\n', r.stdout
+    write(main_menu, main_menu_stock)
+    write(status_bar, status_bar_stock)
+    write(list_menu, '// modified list menu\n')
+    r = call(['preflight-info', 'mzd-tweaks'], code=1)
+    assert r.stdout == 'block\tModified files: List Menu. Restore stock OEM files before installing.\n', r.stdout
+    write(list_menu, list_menu_stock)
+    status_bar.unlink()
+    r = call(['preflight-info', 'mzd-tweaks'], code=1)
+    assert r.stdout == 'block\tModified files: Status Bar. Restore stock OEM files before installing.\n', r.stdout
+
+    # Restore stock OEM files before installing.
+    write(status_bar, status_bar_stock)
+    r = call(['preflight-info', 'mzd-tweaks'])
+    assert r.stdout == '', r.stdout
+    deep(folder / 'run.sh', 'uninstalled')
 
     # Install action (as gui-extension)
     call(['action', 'mzd-tweaks', 'install'])
@@ -164,9 +229,13 @@ with tempfile.TemporaryDirectory(prefix='cmu-mzd-tweaks-') as temporary:
 
     # Changed settings survive an uninstall that keeps the configuration.
     call(['action', 'mzd-tweaks', 'install'])
+    # Modified stock file must not mask installed state or block uninstall.
+    write(main_menu, '// modified after install\n')
+    deep(folder / 'run.sh', 'installed')
     custom_js = 'window.mzdTweaks = {\n    "main_menu_loop": true,\n    "list_loop": true,\n    "list_beep": false,\n    "short_delay": true\n};\n'
     (data_dir / 'settings.js').write_text(custom_js)
     call(['action', 'mzd-tweaks', 'uninstall', '--preserve-config'])
+    write(main_menu, main_menu_stock)
     call(['action', 'mzd-tweaks', 'install'])
     assert (data_dir / 'settings.js').read_text() == custom_js, 'install keeps saved settings.js'
     call(['action', 'mzd-tweaks', 'uninstall'])
