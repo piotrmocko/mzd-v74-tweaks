@@ -11,7 +11,7 @@ esac
 SELF=$(readlink -f "$0") || exit 1
 HERE=$(dirname "$SELF")
 ROOT=$(CDPATH= cd "$HERE/../.." && pwd) || exit 1
-for lib in report system manifest shim; do
+for lib in report system manifest shim restore; do
     . "$ROOT/lib/$lib.sh" || { printf 'Cannot load library: %s\n' "$lib" >&2; exit 1; }
 done
 mzd_manifest_load "$HERE/manifest.conf" || exit 1
@@ -44,7 +44,10 @@ while IFS="$tab" read -r name hash asset; do
     target="$RESOURCES_DIR/$name"
     mzd_shim_parent_ok "$target" && mzd_asset_readable "$target" ||
         boot_anim_reset_fail "Missing or unsupported boot animation resource: $target"
-    if [ -e "$target.org" ] || [ -L "$target.org" ]; then
+    has_oem=0
+    if mzd_restore_has_oem_backup "$target" "$hash"; then
+        has_oem=1
+    elif [ -e "$target.org" ] || [ -L "$target.org" ]; then
         mzd_asset_readable "$target.org" || boot_anim_reset_fail "Unreadable boot animation OEM backup: $target.org"
         [ "$(mzd_hash "$target.org")" = "$hash" ] || boot_anim_reset_fail "Boot animation OEM backup does not match the OEM hash: $target.org"
     fi
@@ -52,7 +55,7 @@ while IFS="$tab" read -r name hash asset; do
     [ "${#current}" = 32 ] || boot_anim_reset_fail "Cannot hash boot animation resource: $target"
     [ "$current" != "$hash" ] || continue
     [ "$phase" != finish ] || boot_anim_reset_fail "Unknown or unrestored boot animation resource: $target"
-    mzd_asset_readable "$target.org" ||
+    [ "$has_oem" = 1 ] ||
         boot_anim_reset_fail "Boot animation resource has no verified OEM backup: $target"
 done < "$ANIM_TABLE"
 
