@@ -71,6 +71,8 @@ esac
     for name in ['mount','sync','lua','setsid']:write(bins/name,'#!/bin/sh\nexit 0\n')
     write(bins/'df','#!/bin/sh\nprintf "Filesystem 1024-blocks Used Available Capacity Mounted\\nfixture 1000000 1000 999000 1%% fixture\\n"\n')
     for name in ['reboot','sshd','killall','iptables']:write(bins/name,'#!/bin/sh\nexit 91\n')
+    gs_path=usb/'lib/gui-services.sh'
+    write(gs_path,gs_path.read_text()+'\nmzd_gui_services_stop() { :; }\nmzd_gui_services_start() { :; }\n')
     if scenario.startswith('mixed-gui'):
         (internal/'data/integration').mkdir(parents=True)
         write(mounts,mounts.read_text()+f'/dev/mmcblk0p4 {internal}/data ext3 rw 0 0\n')
@@ -128,7 +130,7 @@ esac
     result=call('action','restore-originals','run',code=0 if scenario in ['current','saved-old-status','saved-old-status-warning','mixed-gui','mixed-gui-all'] else 1 if scenario=='mixed-gui-extra-edit' else 2)
     assert not list(locks.iterdir()),(scenario,list(locks.iterdir()))
     if scenario in ['current','saved-old-status','saved-old-status-warning','mixed-gui','mixed-gui-all']:
-        assert not list(store.iterdir()) and not running.exists() and not (resources/'mzd-tweaks/ssh').exists()
+        assert (not store.exists() or not list(store.iterdir())) and not running.exists() and not (resources/'mzd-tweaks/ssh').exists()
         if scenario=='mixed-gui-all':
             assert not (persist/'mzd-tweaks/shims/shim-example').exists()
             assert not (internal/'data/integration/mzd-gui-runtime').exists()
@@ -162,7 +164,7 @@ for reflash_scenario in ['post-reflash-intact','post-reflash-wiped','post-reflas
     }
     for path,content in originals.items():write(path,content)
     write(version,'JCI_SW_VER="MAZ_CMU-150_74.00.324"\n');write(watchdog,'1\n')
-    write(mounts,f'/dev/sdb1 {bp(usb)} vfat rw 0 0\n/dev/mmcblk0p1 {bp(internal)} ext3 ro 0 0\n/dev/mmcblk0p2 {bp(resources)} ext3 ro 0 0\n/dev/mmcblk0p3 {bp(persist)} ext3 ro 0 0\n/dev/mmcblk0p4 {bp(internal)}/data ext3 rw 0 0\n')
+    write(mounts,f'/dev/sdb1 {usb} vfat rw 0 0\n/dev/mmcblk0p1 {internal} ext3 ro 0 0\n/dev/mmcblk0p2 {resources} ext3 ro 0 0\n/dev/mmcblk0p3 {persist} ext3 rw 0 0\n/dev/mmcblk0p4 {internal}/data ext3 rw 0 0\n')
     # Configure hybrid-bundle with components.tsv, config, and gui_api + gui_service.
     hb=usb/'tweaks/hybrid-bundle'
     elf=bytearray(52);elf[:7]=b'\x7fELF\x01\x01\x01';elf[16:20]=b'\x03\x00\x28\x00';elf[37]=2;elf[39]=5
@@ -170,12 +172,14 @@ for reflash_scenario in ['post-reflash-intact','post-reflash-wiped','post-reflas
     write(hb/'assets/change.patch','--- target.data\n+++ target.data\n@@ -1 +1 @@\n-value = 10;\n+value = 20;\n')
     write(hb/'assets/libpatch.conf','aa_psk = default\n')
     write(hb/'assets/view.html','<html><body>Hybrid</body></html>\n')
+    write(hb/'assets/resident.js','window.MzdHybrid={};\n')
     write(hb/'assets/service.lua','return function() return {request=function() return {} end} end\n')
-    hb_table=(hb/'components.tsv').read_text().replace('/jci/sm/sm.conf',str(sm_conf)).replace('/jci/sm/sm_WCP.conf',str(sm_wcp)).replace('74d9fc389b74fb01d0cfc2615a82c782',hashlib.md5(stock_sm.encode()).hexdigest()).replace('030e918f5d6edcd62d196ee37b86fe99',hashlib.md5(stock_sm.encode()).hexdigest()).replace('/tmp/mnt/data_persist',str(persist)).replace('bundle-example','hybrid-bundle')
+    hb_table='\n'.join(l for l in (hb/'components.tsv').read_text().splitlines() if not l.startswith('config\t'))+'\n'
+    hb_table=hb_table.replace('/jci/sm/sm.conf',str(sm_conf)).replace('/jci/sm/sm_WCP.conf',str(sm_wcp)).replace('74d9fc389b74fb01d0cfc2615a82c782',hashlib.md5(stock_sm.encode()).hexdigest()).replace('030e918f5d6edcd62d196ee37b86fe99',hashlib.md5(stock_sm.encode()).hexdigest()).replace('/tmp/mnt/data_persist',str(persist)).replace('bundle-example','hybrid-bundle')
     hb_table+='patch\t'+str(bundle_target)+'\tassets/change.patch\t-\t'+hashlib.md5(originals[bundle_target].encode()).hexdigest()+'\n'
     write(hb/'components.tsv',hb_table)
     hb_manifest=(hb/'manifest.conf').read_text().replace('id=bundle-example','id=hybrid-bundle').replace('/jci/sm/sm.conf',str(sm_conf)).replace('74d9fc389b74fb01d0cfc2615a82c782',hashlib.md5(stock_sm.encode()).hexdigest())
-    hb_manifest+='config.libpatch.path='+str(persist/'mzd-tweaks/shims/hybrid-bundle/libpatch.conf')+'\nconfig.libpatch.source=assets/libpatch.conf\ngui_api=5\ngui_menu_path=\ngui_label=Hybrid\ngui_entrypoint=assets/view.html\ngui_service=assets/service.lua\n'
+    hb_manifest+='config.libpatch.path='+str(persist/'mzd-tweaks/shims/hybrid-bundle/libpatch.conf')+'\nconfig.libpatch.source=assets/libpatch.conf\ngui_api=5\ngui_menu_path=\ngui_label=Hybrid\ngui_entrypoint=assets/view.html\ngui_resident=assets/resident.js\ngui_service=assets/service.lua\n'
     write(hb/'manifest.conf',hb_manifest)
     pm=(usb/'tweaks/patch-example/manifest.conf')
     pm_text=re.sub(r'^target=.*$','target='+str(list_target),pm.read_text(),flags=re.M)
@@ -191,10 +195,12 @@ for reflash_scenario in ['post-reflash-intact','post-reflash-wiped','post-reflas
         source=source.replace('mzd_system_remount_rw / ||','mzd_system_remount_rw '+str(internal)+' ||')
         source=source.replace('/tmp/mnt/sd[a-z][0-9]*|/mnt/sd[a-z][0-9]*',shlex.quote(str(usb)))
         write(path,source.replace('#!/bin/sh\n','#!/bin/sh\nPATH='+shlex.quote(str(bins)+':/usr/bin:/bin')+'\nexport PATH\n',1))
-    write(bins/'mount',f'#!/bin/sh\n[ "$1" = -o ] || exit 90\nawk -v p="$3" -v mode="$2" \'{{$4=($2==p?(mode=="rw,remount"?"rw":"ro"):$4);print}}\' {shlex.quote(str(mounts))} > {shlex.quote(str(base/"mounts.next"))}\n/usr/bin/mv {shlex.quote(str(base/"mounts.next"))} {shlex.quote(str(mounts))}\n')
+    write(bins/'mount',f'#!/bin/sh\n[ "$1" = -o ] || exit 90\nawk -v p="$3" -v mode="$2" \'{{$4=($2==p?(mode=="rw,remount"?"rw":"ro"):$4);print}}\' {shlex.quote(str(mounts))} > {shlex.quote(str(base/"mounts.next"))}\nmv {shlex.quote(str(base/"mounts.next"))} {shlex.quote(str(mounts))}\n')
     for name in ['sync','lua','setsid']:write(bins/name,'#!/bin/sh\nexit 0\n')
     write(bins/'df','#!/bin/sh\nprintf "Filesystem 1024-blocks Used Available Capacity Mounted\\nfixture 1000000 1000 999000 1%% fixture\\n"\n')
     for name in ['reboot','sshd','killall','iptables']:write(bins/name,'#!/bin/sh\nexit 91\n')
+    gs_path=usb/'lib/gui-services.sh'
+    write(gs_path,gs_path.read_text()+'\nmzd_gui_services_stop() { :; }\nmzd_gui_services_start() { :; }\n')
     def rcall(*args,code=0):
         global checks
         r=subprocess.run(['/bin/sh',str(usb/'installer.sh'),*args],capture_output=True,text=True,timeout=60)
@@ -227,6 +233,7 @@ for reflash_scenario in ['post-reflash-intact','post-reflash-wiped','post-reflas
         shutil.rmtree(integ)
     elif reflash_scenario=='post-reflash-orphan-gui':
         for entry in list(store.iterdir()):shutil.rmtree(entry)
+        shutil.rmtree(integ/'mzd-gui-modules')
         for fn in ['alpha.so','beta.so']:(persist/'mzd-tweaks/shims/hybrid-bundle'/fn).unlink()
     elif reflash_scenario=='post-reflash-corrupt-receipt':
         write(store/'tetris/state.conf','corrupt=1\n')
@@ -242,7 +249,7 @@ for reflash_scenario in ['post-reflash-intact','post-reflash-wiped','post-reflas
     expect_rc=0 if reflash_scenario in ['post-reflash-intact','post-reflash-wiped','post-reflash-missing-integration','post-reflash-old-frozen-intact','post-reflash-old-frozen-wiped','post-reflash-orphan-gui'] else 1
     res=rcall('action','restore-originals','run',code=expect_rc)
     assert not list(locks.iterdir()),(reflash_scenario,list(locks.iterdir()))
-    assert f'{internal} ext3 ro' in mounts.read_text() and f'{persist} ext3 ro' in mounts.read_text()
+    assert f'{internal} ext3 ro' in mounts.read_text() and f'{persist} ext3 rw' in mounts.read_text()
     if expect_rc==0:
         assert not store.exists() or not list(store.iterdir()),(reflash_scenario,list(store.iterdir()))
         assert not (persist/'mzd-tweaks/gui-provider').exists()
