@@ -1,38 +1,54 @@
 # Restore originals
 
-System command for firmware 74.00.324. This is an explicit reset of file backups
-and registered managed payloads, not a factory reset or a migration engine.
+System command for firmware 74.00.324. This is an explicit reset of file backups,
+`LD_PRELOAD` shim directories referenced by restored service-manager configs, and
+registered managed payloads, not a factory reset or a migration engine.
 The launcher requires a second confirmation before Run. Direct shell invocation
 `sh run.sh run` is the explicit request; `status` is read-only and reports readiness.
 
-## Scope and ordering
+## Scope, precedence, and ordering
 
 1. Acquire the restore lock and all registered target locks. Check reset hooks.
-2. Find `.org` files on root and internally mounted Linux block filesystems.
-   Do not scan USB, navigation FAT filesystems, RAM or pseudo filesystems.
-3. Reject links/non-files. For known targets, require the OEM hash declared in
-   the matching firmware's manifest. Unknown old backups are restored as saved:
-   their OEM provenance cannot be authenticated. A mismatched known hash blocks
-   the entire operation before changes. There is no automatic firmware conversion.
-4. Check USB space, then archive current contents and `.org` contents under
-   `reports/restore-originals/run-<timestamp>-<unique>/files/<index>/`.
-   `plan.tsv` and `target.path` map each index to its original path. A missing
-   target gets `before.absent` instead of `before.data`.
-5. Run each registered reset hook's prepare phase to archive and stop managed
+2. Load the OEM catalog from tweak manifests (`manifest.conf`, `components.tsv`,
+   `assets/animations.tsv`, `assets/camera-images.tsv`) and
+   `usb/tweaks/restore-originals/assets/oem-catalog.tsv` (for verified 74.00.324
+   stock targets not owned by a dedicated tweak, excluding region-specific NNG files).
+3. Discover backups on root and internally mounted Linux block filesystems (never USB,
+   navigation FAT filesystems, RAM or pseudo filesystems):
+   - `.org` and `.orig`: scanned on internal mounts; uncatalogued targets are restored
+     as saved with a warning.
+   - `.bak`: catalog-only and scoped to CarPlay Wireless upstream targets
+     (`/jci/scripts/get_board_type.sh`, `/usr/bin/autostart`, `/jci/sm/sm.conf`,
+     `/jci/sm/sm_WCP.conf`).
+   - `.fuelend-orig`: catalog-only and scoped to `/jci/gui/apps/ecoenergy/controls/FuelConsumption/js/FuelConsumptionCtrl.js`,
+     `/jci/gui/apps/ecoenergy/js/ecoenergyApp.js`, `/jci/sm/sm.conf`, `/jci/sm/sm_WCP.conf`.
+   - `.bak_precphud`: catalog-only and scoped to `/jci/sm/sm.conf`, `/jci/sm/sm_WCP.conf`,
+     and `/etc/devmgr_config_master.xml` (lowest priority).
+   Priority when multiple backups exist for the same canonical target is:
+   `.org` > `.orig` > `.bak` > `.fuelend-orig` > `.bak_precphud`.
+   For catalogued targets, the highest-priority backup matching the OEM hash is chosen.
+4. Reject links/non-files, mismatched OEM backups, or differing uncatalogued backups
+   before making any internal changes.
+5. Before restoring `sm.conf` / `sm_WCP.conf`, extract active (non-comment) `LD_PRELOAD`
+   entries via `usb/lib/restore-preload.awk` and resolve canonical parent directories
+   subject to safety guardrails (internal mount, non-mount-point, non-protected OS/CMU/
+   `mzd-tweaks` shared directories).
+6. Check USB space, then archive current contents, primary and sibling backups under
+   `reports/restore-originals/run-<timestamp>-<unique>/files/<index>/`, and safe shim
+   directories under `reports/restore-originals/run-<timestamp>-<unique>/shims/<n>/`.
+7. Run each registered reset hook's prepare phase to archive and stop managed
    services. No arbitrary uninstaller or on-device unknown code is executed.
-6. Restore whole files by verified same-directory rename, preserving current
+8. Restore whole files by verified same-directory rename, preserving current
    metadata (or backup metadata when the target was missing). Verify the entire
    batch. Until this point, failures roll file changes back where verifiable.
-7. Run reset hooks' finish phase. Only after successful restoration and managed
-   cleanup, delete internal `.org` files whose contents still match the archive.
-   Recheck each restored target immediately before deleting its backup.
-8. Restore watchdog/mount state, present the report, and refresh every tweak's
-   status after OK. Restart the CMU manually after closing the launcher.
-
-All patches on restored files are removed, including patches made by other
-installers. The normal per-tweak uninstall still removes only its own diff.
-Future installs create a fresh `.org` only from a known original; existing backups
-are never overwritten. Archive data stays on USB after internal `.org` deletion.
+9. Run reset hooks' finish phase and forget restored package receipts.
+10. Re-check all `sm.conf` / `sm_WCP.conf` files in restored SM directories; for each
+    safe shim directory no longer referenced by any SM config, delete the directory
+    (and prune orphaned `config-owners/*.tsv` records whose paths resided wholly inside it).
+11. Only after successful restoration, hook cleanup, and shim cleanup, delete internal
+    primary and sibling backup files whose contents still match the archive.
+12. Restore watchdog/mount state, present the report, and refresh every tweak's
+    status after OK. Restart the CMU manually after closing the launcher.
 
 ## Persistent extras and failures
 
@@ -47,16 +63,14 @@ changing the installer. See the reset-hook contract in `development/Worker-contr
 and the individual tweak's README for its specific cleanup behavior.
 
 A filesystem rollback does not automatically restart stopped services. If a reset
-fails, read the report; `.org` backups remain until the deletion phase. If cleanup
+fails, read the report; backups remain until the deletion phase. If cleanup
 or deletion fails after file restoration has committed, restored files remain in
 place and remaining backups allow another run. If rollback/system cleanup cannot
 be verified, exit 2 blocks further launcher actions and says not to reboot.
 
 Additional files created by unregistered third-party/old installers cannot be
-inferred from `.org` names. They require a reviewed reset hook; they are not
-silently deleted. Likewise this does not reset firmware, personal settings or
-changes without a backup. Unknown/missing metadata and uncatchable power loss
-cannot be repaired automatically; keep power and USB connected.
+inferred from backup names alone unless referenced via `LD_PRELOAD` in restored
+`sm.conf` / `sm_WCP.conf` files; other extras require a reviewed reset hook.
 
 ## Evidence
 
