@@ -154,6 +154,17 @@ mzd_restore_catalog_canonical() (
         printf '%s\t%s\t%s\n' "$canon" "$md5" "$lock"
     done < "$MZD_REPORT/catalog"
 )
+mzd_restore_hook_is_standard_gui() (
+    hook=$1
+    mzd_manifest_load "${hook%/*}/manifest.conf" || exit 1
+    if [ "$TYPE" = gui-extension ] && grep -q 'mzd_gui_reset' "$hook"; then
+        printf 'gui\n'; exit 0
+    fi
+    if [ -n "${COMPONENTS:-}" ] && [ -n "${GUI_API:-}" ] && grep -q 'mzd_bundle_reset_main' "$hook"; then
+        printf 'bundle\n'; exit 0
+    fi
+    exit 1
+)
 # Hooks use their own saved schema/configuration, never new USB defaults.
 mzd_restore_run_hook() (
     hook=$1; action=$2
@@ -164,7 +175,88 @@ mzd_restore_run_hook() (
         mzd_settings_check "${hook%/*}/manifest.conf" "$config" || exit 1
         MZD_SETTINGS_FILE=$config; export MZD_SETTINGS_FILE
     fi
+    case "$action" in
+        prepare|finish) MZD_PACKAGE_STATE=restoring; export MZD_PACKAGE_STATE ;;
+    esac
     sh "$hook" "$action"
+    hook_rc=$?
+    if [ "$hook_rc" = 1 ]; then
+        pkg_store=${MZD_PACKAGE_STORE:-/tmp/mnt/data_persist/mzd-tweaks/installed}
+        case "$hook" in
+            "$pkg_store"/*/package/tweaks/*/reset.sh)
+                if kind=$(mzd_restore_hook_is_standard_gui "$hook" 2>/dev/null); then
+                    printf 'Retrying saved %s reset hook (%s) with current verified reset helper: %s\n' "$kind" "$action" "$hook"
+                    MZD_PACKAGE_STATE=restoring; export MZD_PACKAGE_STATE
+                    (
+                        HERE=${hook%/*}
+                        if [ "$kind" = gui ]; then
+                            . "$ROOT/lib/gui-extension.sh" || exit 1
+                            mzd_gui_reset "$action"
+                        else
+                            . "$ROOT/lib/bundle.sh" || exit 1
+                            mzd_bundle_reset_main "$action"
+                        fi
+                    )
+                    hook_rc=$?
+                fi
+                ;;
+        esac
+    fi
+    if [ "$hook_rc" != 0 ]; then
+        printf 'Reset hook failed (%s, exit %s): %s\n' "$action" "$hook_rc" "$hook" >&2
+    fi
+    exit "$hook_rc"
+)
+mzd_restore_cleanup_orphan_gui() (
+    pkg_store=${MZD_PACKAGE_STORE:-/tmp/mnt/data_persist/mzd-tweaks/installed}
+    if [ -d "$pkg_store" ]; then
+        for entry in "$pkg_store"/*; do
+            [ -d "$entry" ] || continue
+            mzd_manifest_load "$entry/package/tweaks/${entry##*/}/manifest.conf" || exit 1
+            if [ "$TYPE" = gui-extension ] || [ -n "${GUI_API:-}" ]; then exit 0; fi
+        done
+    fi
+    . "$ROOT/lib/gui-extension.sh" && . "$ROOT/lib/gui-services.sh" || exit 1
+    [ -e "$MZD_GUI_PROVIDER" ] || [ -L "$MZD_GUI_PROVIDER" ] || exit 0
+    mzd_gui_locations remove && mzd_gui_support remove && mzd_gui_services_preflight remove || exit 1
+    if [ -d "$MZD_GUI_MODULES" ]; then
+        for path in "$MZD_GUI_MODULES"/* "$MZD_GUI_MODULES"/.[!.]* "$MZD_GUI_MODULES"/..?*; do
+            [ -e "$path" ] || [ -L "$path" ] || continue
+            mzd_gui_error 'Unregistered GUI directory; nothing deleted.'
+        done
+    fi
+    mzd_system_lock /tmp/mzd-gui-extension.lock || exit 1
+    if [ -s "$MZD_GUI_SERVICES" ] || [ -e "$MZD_GUI_STARTUP" ]; then
+        mzd_system_lock /tmp/mzd-stage_wifi-tweak.lock || exit 1
+    fi
+    data_parent=$MZD_GUI_DATA
+    while [ ! -e "$data_parent" ] && [ ! -L "$data_parent" ]; do data_parent=$(dirname "$data_parent"); done
+    data_mp=$(mzd_restore_mount_for "$data_parent") || exit 1
+    mzd_system_remount_rw "$data_mp" || exit 1
+    provider_mp=$(mzd_restore_mount_for "$MZD_GUI_PROVIDER") || exit 1
+    mzd_system_remount_rw "$provider_mp" || exit 1
+    GUI_TX="$MZD_REPORT/reset-hooks/orphan-gui-support"
+    mkdir -p "$GUI_TX/before" || exit 1
+    : > "$GUI_TX/changed"
+    [ ! -d "$MZD_GUI_MODULES" ] || : > "$GUI_TX/had-modules-root"
+    for key in provider runtime hook registry services startup; do
+        path=$(mzd_gui_target "$key") || exit 1
+        if [ -e "$path" ]; then
+            cp -a "$path" "$GUI_TX/before/$key" || exit 1
+            if [ -d "$path" ]; then diff -r "$path" "$GUI_TX/before/$key" >/dev/null || exit 1
+            else cmp -s "$path" "$GUI_TX/before/$key" || exit 1; fi
+        fi
+    done
+    trap 'rc=$?; trap - 0; if [ "$rc" != 0 ]; then mzd_gui_rollback "$GUI_TX" || rc=2; fi; exit "$rc"' 0
+    mzd_gui_services_stop || exit 1
+    mzd_gui_startup_write 0 || exit 1
+    owned_root=0
+    if [ -f "$MZD_GUI_PROVIDER/format" ] && mzd_line_is modules-root-owned "$MZD_GUI_PROVIDER/format"; then owned_root=1; fi
+    for key in hook registry services runtime provider; do mzd_gui_remove "$key" || exit 1; done
+    if [ "$owned_root" = 1 ] && [ -d "$MZD_GUI_MODULES" ]; then rmdir "$MZD_GUI_MODULES" || exit 1; fi
+    pkg_mount=${MZD_PACKAGE_MOUNT:-/tmp/mnt/data_persist}
+    rmdir "$pkg_mount/mzd-tweaks" 2>/dev/null || :
+    sync
 )
 mzd_restore_hooks() (
     while IFS= read -r manifest; do
@@ -557,6 +649,9 @@ mzd_restore_run() {
         [ "$hook_code" = 0 ] || mzd_fail 'Files restored, but managed-tweak cleanup failed. Remaining backups were retained; rerun Restore originals.'
     done < "$MZD_REPORT/hooks"
     mzd_package_forget_restored || mzd_fatal 'Saved installation cleanup failed. Do NOT reboot; backups retained.'
+    mzd_restore_cleanup_orphan_gui; orphan_code=$?
+    [ "$orphan_code" != 2 ] || mzd_fatal 'Files restored, but orphaned GUI support cleanup is incomplete. Do NOT reboot; backups were retained.'
+    [ "$orphan_code" = 0 ] || mzd_fail 'Files restored, but orphaned GUI support cleanup failed. Remaining backups were retained; rerun Restore originals.'
     # Delete verified LD_PRELOAD shim directories after sm(_WCP).conf files are restored.
     : > "$MZD_REPORT/still-referenced-shim-dirs"
     while IFS= read -r sm_dir; do
@@ -628,8 +723,15 @@ mzd_restore_run() {
             rm -f "$bfile" && [ ! -e "$bfile" ] && [ ! -L "$bfile" ] || mzd_fail 'Files restored, but some backups could not be removed; rerun Restore originals.'
         done < "$MZD_REPORT/target-backups/$index.list"
     done < "$MZD_REPORT/selected.tsv"
+    forgotten=0
+    if [ -f "$MZD_REPORT/forgotten-count" ]; then
+        forgotten=$(cat "$MZD_REPORT/forgotten-count")
+        case "$forgotten" in ''|*[!0-9]*) forgotten=0 ;; esac
+    fi
     mzd_export_progress "$total" "$total" 'Restore complete'
-    MZD_SUCCESS="Restore completed: $total file(s). Internal backups and verified shim directories removed after verification.
+    pkg_note=''
+    [ "$forgotten" = 0 ] || pkg_note=" $forgotten managed package(s) reset."
+    MZD_SUCCESS="Restore completed: $total file(s).$pkg_note Internal backups and verified shim directories removed after verification.
 Current files, backup snapshots, shim directories and managed payloads are archived at: $MZD_REPORT
 All patches on restored files were reset. Restart the CMU manually after closing the installer."
 }

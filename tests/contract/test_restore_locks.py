@@ -140,4 +140,142 @@ esac
         assert list(store.iterdir()) and all(Path(str(path)+'.org').exists() for path in originals)
         if scenario=='mixed-gui-extra-edit':assert 'A target or backup changed after preflight' in result.stderr
         else:assert 'Do NOT reboot' in result.stderr
-print('RESTORE_OWN_LOCKS_PASSED:',checks,'real actions; SSH/List2, current and saved-old status, mixed game/wallpaper/shim cleanup, retained locks and rejection of incomplete cleanup.')
+
+for reflash_scenario in ['post-reflash-intact','post-reflash-wiped','post-reflash-missing-integration','post-reflash-old-frozen-intact','post-reflash-old-frozen-wiped','post-reflash-orphan-gui','post-reflash-corrupt-receipt','post-reflash-partial-hook','post-reflash-foreign-hook','post-reflash-modified-module','post-reflash-modified-shim']:
+  with tempfile.TemporaryDirectory(prefix='mzd-reflash-restore-') as temporary:
+    base=Path(temporary);usb=base/'usb';internal=base/'internal';persist=internal/'persist';resources=internal/'resources';bins=base/'bin';locks=base/'locks'
+    for folder in [internal,persist,resources,bins,locks,internal/'data/integration']:folder.mkdir(parents=True,exist_ok=True)
+    shutil.copytree(ROOT/'usb/lib',usb/'lib')
+    for id_ in ['restore-originals','tetris','wallpaper-manager']:shutil.copytree(ROOT/'usb/tweaks'/id_,usb/'tweaks'/id_)
+    shutil.copytree(ROOT/'development/examples/patch',usb/'tweaks/patch-example')
+    shutil.copytree(ROOT/'development/examples/bundle',usb/'tweaks/hybrid-bundle')
+    write(usb/'installer.sh',(ROOT/'usb/installer.sh').read_text())
+    startup=internal/'stage_wifi.sh';list_target=internal/'List2Ctrl.js';sm_conf=internal/'sm.conf';sm_wcp=internal/'sm_WCP.conf';bundle_target=internal/'bundle-target.js'
+    version=base/'version';mounts=base/'mounts';watchdog=base/'watchdog'
+    stock_sm='<services>\n    <service name="jciMMUI" path="/jci/mmui/example.so">\n        <dependency value="other"/>\n    </service>\n</services>\n'
+    originals={
+        startup:'#!/bin/sh\n\n',
+        list_target:patch_original((usb/'tweaks/patch-example/assets/change.patch').read_text()),
+        sm_conf:stock_sm,
+        sm_wcp:stock_sm,
+        bundle_target:'value = 10;\n',
+    }
+    for path,content in originals.items():write(path,content)
+    write(version,'JCI_SW_VER="MAZ_CMU-150_74.00.324"\n');write(watchdog,'1\n')
+    write(mounts,f'/dev/sdb1 {bp(usb)} vfat rw 0 0\n/dev/mmcblk0p1 {bp(internal)} ext3 ro 0 0\n/dev/mmcblk0p2 {bp(resources)} ext3 ro 0 0\n/dev/mmcblk0p3 {bp(persist)} ext3 ro 0 0\n/dev/mmcblk0p4 {bp(internal)}/data ext3 rw 0 0\n')
+    # Configure hybrid-bundle with components.tsv, config, and gui_api + gui_service.
+    hb=usb/'tweaks/hybrid-bundle'
+    elf=bytearray(52);elf[:7]=b'\x7fELF\x01\x01\x01';elf[16:20]=b'\x03\x00\x28\x00';elf[37]=2;elf[39]=5
+    for name in ['alpha','beta']:(hb/'assets'/(name+'.so')).write_bytes(bytes(elf)+name.encode())
+    write(hb/'assets/change.patch','--- target.data\n+++ target.data\n@@ -1 +1 @@\n-value = 10;\n+value = 20;\n')
+    write(hb/'assets/libpatch.conf','aa_psk = default\n')
+    write(hb/'assets/view.html','<html><body>Hybrid</body></html>\n')
+    write(hb/'assets/service.lua','return function() return {request=function() return {} end} end\n')
+    hb_table=(hb/'components.tsv').read_text().replace('/jci/sm/sm.conf',str(sm_conf)).replace('/jci/sm/sm_WCP.conf',str(sm_wcp)).replace('74d9fc389b74fb01d0cfc2615a82c782',hashlib.md5(stock_sm.encode()).hexdigest()).replace('030e918f5d6edcd62d196ee37b86fe99',hashlib.md5(stock_sm.encode()).hexdigest()).replace('/tmp/mnt/data_persist',str(persist)).replace('bundle-example','hybrid-bundle')
+    hb_table+='patch\t'+str(bundle_target)+'\tassets/change.patch\t-\t'+hashlib.md5(originals[bundle_target].encode()).hexdigest()+'\n'
+    write(hb/'components.tsv',hb_table)
+    hb_manifest=(hb/'manifest.conf').read_text().replace('id=bundle-example','id=hybrid-bundle').replace('/jci/sm/sm.conf',str(sm_conf)).replace('74d9fc389b74fb01d0cfc2615a82c782',hashlib.md5(stock_sm.encode()).hexdigest())
+    hb_manifest+='config.libpatch.path='+str(persist/'mzd-tweaks/shims/hybrid-bundle/libpatch.conf')+'\nconfig.libpatch.source=assets/libpatch.conf\ngui_api=5\ngui_menu_path=\ngui_label=Hybrid\ngui_entrypoint=assets/view.html\ngui_service=assets/service.lua\n'
+    write(hb/'manifest.conf',hb_manifest)
+    pm=(usb/'tweaks/patch-example/manifest.conf')
+    pm_text=re.sub(r'^target=.*$','target='+str(list_target),pm.read_text(),flags=re.M)
+    pm_text=re.sub(r'^oem_backup_md5=.*$','oem_backup_md5='+hashlib.md5(originals[list_target].encode()).hexdigest(),pm_text,flags=re.M)
+    write(pm,pm_text)
+    write(usb/'tweaks/restore-originals/manifest.conf',(usb/'tweaks/restore-originals/manifest.conf').read_text().replace('target=/jci','target='+str(internal)))
+    for mpath in usb.rglob('manifest.conf'):write(mpath,mpath.read_text().replace('/tmp/mnt/data_persist',str(persist)))
+    replacements={'MZD_SHIM_ROOT=/':'MZD_SHIM_ROOT='+str(internal),'/jci/version.ini':str(version),'/jci/scripts/stage_wifi.sh':str(startup),'/tmp/mnt/resources':str(resources),'/tmp/mnt/data_persist':str(persist),'/tmp/mnt/data':str(internal/'data'),'MZD_GUI_STARTUP_MOUNT=/':'MZD_GUI_STARTUP_MOUNT='+str(internal),'/tmp/mzd-stage_wifi-tweak.lock':str(locks/'stage_wifi'),'/tmp/mzd-gui-extension.lock':str(locks/'gui'),'/proc/mounts':str(mounts),'/sys/class/gpio/Watchdog\\ Disable/value':str(watchdog),'/tmp/mzd-restore-originals.lock':str(locks/'restore'),'/tmp/mzd-packages.lock':str(locks/'packages'),"EXPORT_SOURCE='/jci'":"EXPORT_SOURCE="+shlex.quote(str(internal))}
+    for path in usb.rglob('*.sh'):
+        source=path.read_text()
+        for old,new in replacements.items():source=source.replace(old,new)
+        source=source.replace('LOCK="/tmp/mzd-$LOCK_GROUP-tweak.lock"','LOCK="'+str(locks)+'/$LOCK_GROUP"')
+        source=source.replace('mzd_system_remount_rw / ||','mzd_system_remount_rw '+str(internal)+' ||')
+        source=source.replace('/tmp/mnt/sd[a-z][0-9]*|/mnt/sd[a-z][0-9]*',shlex.quote(str(usb)))
+        write(path,source.replace('#!/bin/sh\n','#!/bin/sh\nPATH='+shlex.quote(str(bins)+':/usr/bin:/bin')+'\nexport PATH\n',1))
+    write(bins/'mount',f'#!/bin/sh\n[ "$1" = -o ] || exit 90\nawk -v p="$3" -v mode="$2" \'{{$4=($2==p?(mode=="rw,remount"?"rw":"ro"):$4);print}}\' {shlex.quote(str(mounts))} > {shlex.quote(str(base/"mounts.next"))}\n/usr/bin/mv {shlex.quote(str(base/"mounts.next"))} {shlex.quote(str(mounts))}\n')
+    for name in ['sync','lua','setsid']:write(bins/name,'#!/bin/sh\nexit 0\n')
+    write(bins/'df','#!/bin/sh\nprintf "Filesystem 1024-blocks Used Available Capacity Mounted\\nfixture 1000000 1000 999000 1%% fixture\\n"\n')
+    for name in ['reboot','sshd','killall','iptables']:write(bins/name,'#!/bin/sh\nexit 91\n')
+    def rcall(*args,code=0):
+        global checks
+        r=subprocess.run(['/bin/sh',str(usb/'installer.sh'),*args],capture_output=True,text=True,timeout=60)
+        assert r.returncode==code,(reflash_scenario,args,r.returncode,r.stdout,r.stderr,[p.read_text() for p in (usb/'reports').rglob('run.log')])
+        checks+=1;return r
+    rcall('action','tetris','install');rcall('action','wallpaper-manager','install');rcall('action','hybrid-bundle','install');rcall('action','patch-example','install')
+    store=persist/'mzd-tweaks/installed'
+    retained_wp=persist/'mzd-tweaks/gui-data/wallpaper-manager/user-note.txt';write(retained_wp,'keep-wp\n')
+    retained_hb=persist/'mzd-tweaks/shims/hybrid-bundle/libpatch.conf';write(retained_hb,'aa_psk = custom123\n')
+    # Simulate firmware reflash: restore all system targets to stock OEM and remove all .org backups.
+    for path,content in originals.items():
+        write(path,content)
+        org=Path(str(path)+'.org')
+        if org.exists():org.unlink()
+    if reflash_scenario in ['post-reflash-intact','post-reflash-old-frozen-intact','post-reflash-old-frozen-wiped']:
+        subprocess.run(['/bin/sh','-c','. '+shlex.quote(str(usb/'lib/manifest.sh'))+'; . '+shlex.quote(str(usb/'lib/packages.sh'))+'; mzd_package_set_state '+shlex.quote(str(store/'tetris'))+' failed'],check=True)
+    if reflash_scenario in ['post-reflash-old-frozen-intact','post-reflash-old-frozen-wiped']:
+        for id_ in ['tetris','hybrid-bundle']:
+            ge=store/id_/'package/lib/gui-extension.sh'
+            gs=store/id_/'package/lib/gui-services.sh'
+            write(ge,ge.read_text().replace('mzd_gui_locations "$mode"','mzd_gui_locations').replace('mzd_gui_locations remove','mzd_gui_locations').replace('mzd_gui_support "$mode"','mzd_gui_support remove').replace('mzd_gui_collect "$ID" "$mode"','mzd_gui_collect "$ID"').replace('mzd_gui_locations $remove_mode && mzd_gui_support $remove_mode','mzd_gui_locations && mzd_gui_support'))
+            write(gs,gs.read_text().replace('mzd_gui_services_preflight() (\n    mode=${1:-install}','mzd_gui_services_preflight() (\n    mode=install'))
+            subprocess.run(['/bin/sh','-c','. '+shlex.quote(str(usb/'lib/packages.sh'))+'; mzd_package_inventory '+shlex.quote(str(store/id_))+' > '+shlex.quote(str(store/id_/'package.files'))],check=True)
+    integ=internal/'data/integration'
+    if reflash_scenario in ['post-reflash-wiped']:
+        for child in list(integ.iterdir()):
+            if child.is_dir():shutil.rmtree(child)
+            else:child.unlink()
+    elif reflash_scenario in ['post-reflash-missing-integration','post-reflash-old-frozen-wiped']:
+        shutil.rmtree(integ)
+    elif reflash_scenario=='post-reflash-orphan-gui':
+        for entry in list(store.iterdir()):shutil.rmtree(entry)
+        for fn in ['alpha.so','beta.so']:(persist/'mzd-tweaks/shims/hybrid-bundle'/fn).unlink()
+    elif reflash_scenario=='post-reflash-corrupt-receipt':
+        write(store/'tetris/state.conf','corrupt=1\n')
+    elif reflash_scenario=='post-reflash-partial-hook':
+        write(startup,'#!/bin/sh\n# MZD shared GUI services\n')
+    elif reflash_scenario=='post-reflash-foreign-hook':
+        shutil.rmtree(persist/'mzd-tweaks/gui-provider')
+        write(integ/'developer_mode_GuiConfig.js','// foreign hook\n')
+    elif reflash_scenario=='post-reflash-modified-module':
+        write(integ/'mzd-gui-modules/tetris/assets/view.html','modified view\n')
+    elif reflash_scenario=='post-reflash-modified-shim':
+        write(persist/'mzd-tweaks/shims/hybrid-bundle/alpha.so','modified shim\n')
+    expect_rc=0 if reflash_scenario in ['post-reflash-intact','post-reflash-wiped','post-reflash-missing-integration','post-reflash-old-frozen-intact','post-reflash-old-frozen-wiped','post-reflash-orphan-gui'] else 1
+    res=rcall('action','restore-originals','run',code=expect_rc)
+    assert not list(locks.iterdir()),(reflash_scenario,list(locks.iterdir()))
+    assert f'{internal} ext3 ro' in mounts.read_text() and f'{persist} ext3 ro' in mounts.read_text()
+    if expect_rc==0:
+        assert not store.exists() or not list(store.iterdir()),(reflash_scenario,list(store.iterdir()))
+        assert not (persist/'mzd-tweaks/gui-provider').exists()
+        assert not (persist/'mzd-tweaks/shims/hybrid-bundle/alpha.so').exists()
+        assert retained_wp.read_text()=='keep-wp\n' and retained_hb.read_text()=='aa_psk = custom123\n'
+        assert startup.read_text()==originals[startup]
+        if integ.exists():
+            assert not (integ/'mzd-gui-runtime').exists() and not (integ/'mzd-gui-modules').exists()
+            assert not (integ/'mzd-gui-registry.js').exists() and not (integ/'mzd-gui-services.tsv').exists()
+            assert not (integ/'developer_mode_GuiConfig.js').exists()
+        if not integ.exists():integ.mkdir(parents=True)
+        # Reinstall cleanly after post-reflash cleanup.
+        rcall('action','tetris','install');rcall('action','hybrid-bundle','install')
+        assert retained_hb.read_text()=='aa_psk = custom123\n'
+        rcall('action','tetris','uninstall');rcall('action','hybrid-bundle','uninstall')
+        if reflash_scenario in ['post-reflash-intact','post-reflash-missing-integration']:
+            # Also verify individual Uninstall recovers hybrid-bundle + GUI extensions after a reflash.
+            rcall('action','tetris','install');rcall('action','hybrid-bundle','install')
+            for path,content in originals.items():
+                write(path,content)
+                org=Path(str(path)+'.org')
+                if org.exists():org.unlink()
+            if reflash_scenario=='post-reflash-missing-integration':shutil.rmtree(integ)
+            rcall('action','hybrid-bundle','uninstall')
+            assert not (persist/'mzd-tweaks/shims/hybrid-bundle').exists()
+            assert not (store/'hybrid-bundle').exists()
+            rcall('action','tetris','uninstall')
+            assert not store.exists() or not list(store.iterdir())
+            assert not (persist/'mzd-tweaks/gui-provider').exists()
+            if not integ.exists():integ.mkdir(parents=True)
+    else:
+        if reflash_scenario=='post-reflash-corrupt-receipt':assert (store/'tetris/state.conf').read_text()=='corrupt=1\n'
+        if reflash_scenario=='post-reflash-foreign-hook':assert (integ/'developer_mode_GuiConfig.js').read_text()=='// foreign hook\n'
+        if reflash_scenario=='post-reflash-modified-module':assert (integ/'mzd-gui-modules/tetris/assets/view.html').read_text()=='modified view\n'
+        if reflash_scenario=='post-reflash-modified-shim':assert (persist/'mzd-tweaks/shims/hybrid-bundle/alpha.so').read_text()=='modified shim\n'
+print('RESTORE_OWN_LOCKS_PASSED:',checks,'real actions; SSH/List2, current and saved-old status, mixed game/wallpaper/shim cleanup, post-reflash recovery, retained locks and rejection of incomplete cleanup.')

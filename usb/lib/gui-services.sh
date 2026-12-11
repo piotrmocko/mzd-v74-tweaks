@@ -48,22 +48,44 @@ mzd_gui_startup_ok() {
       END {exit !(markers==1 && commands==1 && pairs==1)}' "$MZD_GUI_STARTUP"
 }
 mzd_gui_services_preflight() (
+    mode=${1:-install}
     [ ! -L "$MZD_GUI_SERVICES" ] && [ ! -L "$MZD_GUI_USER_DATA" ] || exit 1
-    [ -z "$GUI_SERVICE" ] || {
-        for command in lua setsid; do command -v "$command" >/dev/null || mzd_gui_error "Missing GUI service prerequisite: $command"; done
-        lua -e 'require("socket"); require("posix"); require("lfs"); require("cjson")' >/dev/null 2>&1 || mzd_gui_error 'Factory GUI service Lua modules are unavailable.'
-        [ -f "$MZD_GUI_STARTUP" ] && [ ! -L "$MZD_GUI_STARTUP" ] && head -n 1 "$MZD_GUI_STARTUP" | grep -q '^#!/bin/sh' || mzd_gui_error 'Unsupported GUI service startup target.'
-    }
-    if [ -s "$MZD_GUI_SERVICES" ]; then mzd_gui_startup_ok || mzd_gui_error 'Shared GUI service startup hook is missing or changed.'; fi
+    if [ "$mode" != remove ]; then
+        [ -z "$GUI_SERVICE" ] || {
+            for command in lua setsid; do command -v "$command" >/dev/null || mzd_gui_error "Missing GUI service prerequisite: $command"; done
+            lua -e 'require("socket"); require("posix"); require("lfs"); require("cjson")' >/dev/null 2>&1 || mzd_gui_error 'Factory GUI service Lua modules are unavailable.'
+            [ -f "$MZD_GUI_STARTUP" ] && [ ! -L "$MZD_GUI_STARTUP" ] && head -n 1 "$MZD_GUI_STARTUP" | grep -q '^#!/bin/sh' || mzd_gui_error 'Unsupported GUI service startup target.'
+        }
+        if [ -s "$MZD_GUI_SERVICES" ]; then mzd_gui_startup_ok || mzd_gui_error 'Shared GUI service startup hook is missing or changed.'; fi
+    else
+        [ ! -L "$MZD_GUI_STARTUP" ] || mzd_gui_error 'Unsupported GUI service startup target.'
+        [ ! -e "$MZD_GUI_STARTUP" ] || [ -f "$MZD_GUI_STARTUP" ] || mzd_gui_error 'Unsupported GUI service startup target.'
+    fi
     if [ -f "$MZD_GUI_STARTUP" ] && ! mzd_gui_startup_ok; then
         ! grep -qF '# MZD shared GUI services' "$MZD_GUI_STARTUP" && ! grep -qF '/mzd-gui-runtime/service/supervisor.sh' "$MZD_GUI_STARTUP" || mzd_gui_error 'Partial shared GUI startup hook; nothing changed.'
     fi
 )
 mzd_gui_services_stop() {
-    [ ! -s "$MZD_GUI_SERVICES" ] || sh "$MZD_GUI_RUNTIME/service/supervisor.sh" stop
+    [ ! -s "$MZD_GUI_SERVICES" ] || {
+        if [ -f "$MZD_GUI_RUNTIME/service/supervisor.sh" ] && [ ! -L "$MZD_GUI_RUNTIME/service/supervisor.sh" ]; then
+            sh "$MZD_GUI_RUNTIME/service/supervisor.sh" stop
+            return $?
+        fi
+        gui_ram=/tmp/mzd-gui-service
+        if [ -f "$gui_ram/pid" ] && [ ! -L "$gui_ram/pid" ]; then
+            gui_pid=$(cat "$gui_ram/pid")
+            case "$gui_pid" in ''|*[!0-9]*) mzd_gui_error 'Invalid GUI service PID file; nothing removed.' ;; esac
+            if [ "$gui_pid" -gt 1 ] && kill -0 "$gui_pid" 2>/dev/null && [ -r "/proc/$gui_pid/cmdline" ] &&
+                tr '\000' '\n' < "/proc/$gui_pid/cmdline" | awk '$0 ~ /\/server\.lua$/ {found=1} END {exit !found}'; then
+                mzd_gui_error 'GUI service is running without its supervisor; nothing removed.'
+            fi
+        fi
+    }
 }
 mzd_gui_services_start() {
     [ -s "$MZD_GUI_SERVICES" ] || return 0
+    [ -f "$MZD_GUI_RUNTIME/service/supervisor.sh" ] && [ ! -L "$MZD_GUI_RUNTIME/service/supervisor.sh" ] || return 0
+    [ "${MZD_PACKAGE_STATE:-}" != restoring ] || return 0
     # A session independent of the installer. Standard streams cannot hold it open.
     setsid sh "$MZD_GUI_RUNTIME/service/supervisor.sh" boot </dev/null >/dev/null 2>&1 &
 }
@@ -85,17 +107,22 @@ mzd_gui_startup_write() {
     cp "$GUI_TX/startup.new" "$MZD_GUI_STARTUP" && cmp -s "$GUI_TX/startup.new" "$MZD_GUI_STARTUP"
 }
 mzd_gui_services_write() {
+    operation=${1:-install}
     # Registry records are literal and validated before these paths are used.
     awk 'BEGIN {FS="\t"} NF>=6 && $6!="-" {print $1 "\t" $6}' "$GUI_TX/sorted" > "$GUI_TX/services.tsv" || return 1
-    if [ -s "$GUI_TX/services.tsv" ] || [ -e "$MZD_GUI_SERVICES" ]; then
+    if [ -d "$MZD_GUI_DATA" ] && { [ -s "$GUI_TX/services.tsv" ] || [ -e "$MZD_GUI_SERVICES" ]; }; then
         mzd_gui_mark services || return 1
         cp "$GUI_TX/services.tsv" "$MZD_GUI_SERVICES" && cmp -s "$GUI_TX/services.tsv" "$MZD_GUI_SERVICES" || return 1
     fi
-    if [ -e "$MZD_GUI_SERVICES" ]; then
+    if [ -e "$MZD_GUI_PROVIDER" ] && { [ -e "$MZD_GUI_SERVICES" ] || [ -e "$MZD_GUI_PROVIDER/services.tsv" ]; }; then
         mzd_gui_mark provider || return 1
         cp "$GUI_TX/services.tsv" "$MZD_GUI_PROVIDER/services.tsv" && cmp -s "$GUI_TX/services.tsv" "$MZD_GUI_PROVIDER/services.tsv" || return 1
     fi
-    if [ -s "$GUI_TX/services.tsv" ]; then mzd_gui_startup_write 1; else mzd_gui_startup_write 0; fi
+    if [ -s "$GUI_TX/services.tsv" ]; then
+        if [ "$operation" = install ]; then mzd_gui_startup_write 1; fi
+    else
+        mzd_gui_startup_write 0
+    fi
 }
 mzd_gui_data_prepare() (
     [ -n "$GUI_SERVICE" ] || exit 0

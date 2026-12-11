@@ -4,8 +4,9 @@ Restores internal file backups (`.org`, `.orig`, and scoped `.bak`, `.fuelend-or
 
 ## Features
 
-- **Archives before restoring**: Saves current files, backups, and `LD_PRELOAD` shim directories to `reports/restore-originals/` on your USB drive first.
+- **Archives before restoring**: Saves current files, backups, saved packages and `LD_PRELOAD` shim directories to `reports/restore-originals/` on your USB drive first.
 - **Cleans up shims and registered tweaks**: Reads `LD_PRELOAD` entries before restoring `sm.conf` / `sm_WCP.conf`, deletes verified shim directories after restoration, and removes backup files only after restoration and cleanup are verified.
+- **Recovers after a firmware reflash**: When `/jci` is already back to stock OEM (with no `.org` backups left), **Restore originals** still resets intact saved packages in any state (`installed`, `failed`, `installing`, `uninstalling`, `restoring`, `prepared`) and cleans up verified shared GUI runtime/provider state even if `/tmp/mnt/data/integration/` was wiped or partially removed. Mutable user data (`data/`, `gui-data/`, `config-owners/`, and declared configs) is retained, and corrupt/unverifiable package records remain protected for manual inspection.
 
 > **Warning**: **All patches on affected files are removed**, including changes from other installers. To remove only one specific tweak, use that tweak's **Uninstall** button instead. This is not a factory reset and does not erase personal settings or firmware.
 
