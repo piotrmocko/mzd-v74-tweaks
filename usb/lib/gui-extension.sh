@@ -327,24 +327,45 @@ mzd_gui_mutate() (
 mzd_gui_main() {
     [ "$#" -le 1 ] || { printf 'Expected one action.\n' >&2; exit 1; }
     ACTION=${1:-}
-    case "$ACTION" in ''|-h|--help) printf 'Usage: sh run.sh <install|uninstall|status>\n'; exit 0 ;; install|uninstall|status|validate-install) ;; *) printf 'Unsupported action.\n' >&2; exit 1 ;; esac
+    case "$ACTION" in
+        ''|-h|--help)
+            if command -v mzd_gui_preflight >/dev/null 2>&1; then
+                printf 'Usage: sh run.sh <install|uninstall|status|preflight>\n'
+            else
+                printf 'Usage: sh run.sh <install|uninstall|status>\n'
+            fi
+            exit 0
+            ;;
+        install|uninstall|status|validate-install) ;;
+        preflight) command -v mzd_gui_preflight >/dev/null 2>&1 || { printf 'Unsupported action.\n' >&2; exit 1; } ;;
+        *) printf 'Unsupported action.\n' >&2; exit 1 ;;
+    esac
     SELF=$(readlink -f "$0") || exit 1
     HERE=$(dirname "$SELF"); ROOT=$(CDPATH= cd "$HERE/../.." && pwd) || exit 1
-    if [ "${MZD_WORKER_DIRECT:-}" != 1 ] && [ "$ACTION" != validate-install ]; then exec sh "$ROOT/installer.sh" action "$(basename "$HERE")" "$ACTION"; fi
+    if [ "${MZD_WORKER_DIRECT:-}" != 1 ] && [ "$ACTION" != validate-install ] && [ "$ACTION" != preflight ]; then exec sh "$ROOT/installer.sh" action "$(basename "$HERE")" "$ACTION"; fi
     for library in manifest report system packages gui-services; do . "$ROOT/lib/$library.sh" || exit 1; done
     mzd_manifest_load "$HERE/manifest.conf" || exit 1
     [ "$TYPE" = gui-extension ] || [ -n "${GUI_API:-}" ] || exit 1
+    if [ "$ACTION" = preflight ]; then mzd_gui_preflight; exit $?; fi
     mzd_gui_assets "$HERE" || exit 1
     if [ "$ACTION" = validate-install ]; then
-        mzd_validate_firmware "$FIRMWARE" && mzd_gui_locations && mzd_gui_support && mzd_gui_capabilities && mzd_gui_services_preflight
-        exit $?
+        mzd_validate_firmware "$FIRMWARE" && mzd_gui_locations && mzd_gui_support && mzd_gui_capabilities && mzd_gui_services_preflight || exit $?
+        if command -v mzd_check_prerequisites >/dev/null 2>&1; then mzd_check_prerequisites || exit $?; fi
+        exit 0
     fi
     if [ "$ACTION" = status ]; then
         [ -r /jci/version.ini ] || { printf 'Cannot read firmware version.\n' >&2; exit 1; }
         if ! mzd_validate_firmware "$FIRMWARE"; then printf 'unavailable\n'; exit 0; fi
-        mzd_gui_status; exit $?
+        GUI_STATE=$(mzd_gui_status) || exit $?
+        if [ "$GUI_STATE" = uninstalled ] && [ "${MZD_STATUS_CONFLICT_PROBE:-0}" != 1 ] && command -v mzd_check_prerequisites >/dev/null 2>&1; then
+            if ! mzd_check_prerequisites; then printf 'unavailable\n'; exit 0; fi
+        fi
+        printf '%s\n' "$GUI_STATE"; exit 0
     fi
-    if [ "$ACTION" = install ]; then mzd_validate_firmware "$FIRMWARE" || exit 1; fi
+    if [ "$ACTION" = install ]; then
+        mzd_validate_firmware "$FIRMWARE" || exit 1
+        if command -v mzd_check_prerequisites >/dev/null 2>&1; then mzd_check_prerequisites || exit 1; fi
+    fi
     mzd_begin "$SELF" "$ID" mzd_system_cleanup
     mzd_system_begin
     mzd_system_lock "$LOCK" || exit 1
