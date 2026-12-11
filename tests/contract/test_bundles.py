@@ -206,7 +206,8 @@ with tempfile.TemporaryDirectory(prefix='cmu-bundles-') as temporary:
         org=path.with_name(path.name+'.org')
         if org.exists():org.unlink()
     write(config,stock);write(second,stock);write(target,'value = 10;\n')
-    assert call(['action','bundle-example','status']).stdout=='broken\n'
+    deep=subprocess.run(['/bin/sh',str(store/'bundle-example/package/tweaks/bundle-example/run.sh'),'status'],env=dict(os.environ,MZD_WORKER_DIRECT='1',MZD_SETTINGS_FILE=str(store/'bundle-example/package/settings.conf')),capture_output=True,text=True,timeout=30)
+    assert deep.returncode==0 and deep.stdout=='broken\n',(deep.returncode,deep.stdout,deep.stderr)
     call(['action','bundle-example','uninstall'])
     assert not payload_dir.exists() and not (store/'bundle-example').exists()
     assert config.read_text()==stock and second.read_text()==stock and target.read_text()=='value = 10;\n'

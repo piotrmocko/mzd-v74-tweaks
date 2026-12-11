@@ -638,7 +638,7 @@ mzd_package_removal_order() (
     trap 'rm -f "$graph"' 0
     for entry in "$MZD_PACKAGE_STORE"/*; do
         [ -e "$entry" ] || [ -L "$entry" ] || continue
-        mzd_manifest_id "${entry##*/}" && mzd_package_check "$entry" || exit 1
+        mzd_manifest_id "${entry##*/}" && mzd_package_check "$entry" && mzd_package_state "$entry" >/dev/null || exit 1
         mzd_manifest_load "$entry/package/tweaks/${entry##*/}/manifest.conf" || exit 1
         printf 'N\t%s\n' "$ID" >> "$graph"
         for dependency in $REQUIRES; do printf 'R\t%s\t%s\n' "$ID" "$dependency" >> "$graph"; done
@@ -817,6 +817,7 @@ mzd_package_mark_restoring() (
     fi
     for entry in "$MZD_PACKAGE_STORE"/*; do
         [ -e "$entry" ] || continue
+        mzd_package_check "$entry" && mzd_package_state "$entry" >/dev/null || exit 1
         mzd_manifest_load "$entry/package/tweaks/${entry##*/}/manifest.conf" || exit 1
         [ "$FIRMWARE" = "$RESTORE_FIRMWARE" ] || continue
         mzd_package_set_state "$entry" restoring || exit 1
