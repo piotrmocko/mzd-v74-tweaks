@@ -1,6 +1,6 @@
 # 🛡️ Remove Safety Warnings
 
-*Part of [All Tweaks](Tweaks) (Interface)* · Version **0.1.0** · Firmware **74.00.324**
+*Part of [All Tweaks](Tweaks) (Interface)* · Version **1.0.1** · Firmware **74.00.324**
 
 Automatically dismisses the startup safety disclaimer and hides the reversing-camera warning banner using transparent images, without touching native binaries or camera guidelines.
 
