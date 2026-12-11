@@ -139,13 +139,21 @@ existing global target locks. Do not replace or delete somebody else's lock.
 ## Restore originals
 
 Restore selects reset hooks/manifests from saved packages, even when the USB has
-different code. Consumers are stopped before providers using registered
-requirements and path ownership; cycles refuse reset. Snapshots are excluded
-from `.org` discovery. Receipts become `restoring` before modifications and are
-archived on USB and removed only after target/reset-hook and uninstalled-state
-verification. Unavailable post-reset prerequisites do not prevent forgetting a
-tweak when its target is proven byte-identical to its recorded OEM original.
-Corrupt packages and unknown extras remain protected for manual investigation.
+different code. When an older saved GUI or GUI-bundle reset hook exits `1` because
+`/jci/scripts/stage_wifi.sh` is already stock or `/tmp/mnt/data/integration/` was
+wiped/partially removed after a firmware reflash, Restore falls back to the USB's
+current verified GUI/bundle reset helper using the saved package's own manifest,
+assets, and settings (critical exit `2` is never bypassed). Consumers are stopped
+before providers using registered requirements and path ownership; cycles refuse reset.
+Snapshots are excluded from `.org` discovery. Receipts become `restoring` before
+modifications and are archived on USB and removed only after target/reset-hook and
+uninstalled-state verification. Unavailable post-reset prerequisites (including missing
+`/tmp/mnt/data/integration/` for verified GUI packages) do not prevent forgetting a
+tweak when its targets are proven back at their recorded OEM/absent state. Any
+verified orphaned `gui-provider` support left after all GUI receipts are gone is
+archived and removed as well, and empty framework containers (and stale `.stage-*`
+directories) are pruned. Corrupt packages and unknown extras remain protected for
+manual investigation.
 
 ## First deployment
 

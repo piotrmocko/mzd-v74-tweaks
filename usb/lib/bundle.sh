@@ -286,6 +286,7 @@ mzd_bundle_plan() (
     done
     if [ "$present" = 0 ]; then printf 'uninstalled\n'
     elif [ "$absent" = 0 ]; then printf 'installed\n'
+    elif [ "$requested" = uninstall ]; then printf 'partial\n'
     else printf 'Partial component installation.\n' >&2; exit 1; fi
 )
 mzd_bundle_cleanup() (
@@ -359,9 +360,16 @@ mzd_bundle_apply() {
     mkdir "$MZD_REPORT/plan" || exit 1
     : > "$MZD_REPORT/changed"; : > "$MZD_REPORT/temps"
     state=$(mzd_bundle_plan "$MZD_REPORT/plan" "$ACTION") || mzd_fail 'Component preflight failed; nothing changed.'
-    case "$ACTION:$state" in
-        install:installed|uninstall:uninstalled) BUNDLE_COMMITTED=1; MZD_SUCCESS='Requested state is already present.'; return ;;
-        install:uninstalled|uninstall:installed) ;;
+    gui_pending=0
+    if [ "$ACTION" = uninstall ] && [ -n "${GUI_API:-}" ]; then
+        if [ -e "$MZD_GUI_MODULES/$ID" ] || [ -L "$MZD_GUI_MODULES/$ID" ] ||
+            [ -e "$MZD_GUI_PROVIDER" ] || [ -L "$MZD_GUI_PROVIDER" ]; then
+            gui_pending=1
+        fi
+    fi
+    case "$ACTION:$state:$gui_pending" in
+        install:installed:*|uninstall:uninstalled:0) BUNDLE_COMMITTED=1; MZD_SUCCESS='Requested state is already present.'; return ;;
+        install:uninstalled:*|uninstall:installed:*|uninstall:partial:*|uninstall:uninstalled:1) ;;
         *) mzd_fail 'Components are not in a complete supported state.' ;;
     esac
     if [ "$ACTION" = install ]; then mzd_bundle_preflight || mzd_fail 'Vehicle requirements are not met.'; fi
@@ -376,7 +384,7 @@ mzd_bundle_apply() {
         mzd_system_remount_rw "$mount_point" || exit 1
     done
     if [ -n "${GUI_API:-}" ]; then
-        mzd_system_remount_rw /tmp/mnt/data || exit 1
+        mzd_system_remount_rw /tmp/mnt/data && mzd_system_remount_rw "$MZD_COMPONENT_STORAGE" || exit 1
     fi
     needed=$(du -sk "$MZD_REPORT/plan" | awk '{print $1+1024}')
     available=$(df -Pk "$MZD_COMPONENT_STORAGE" | awk 'NR==2{print $4}')

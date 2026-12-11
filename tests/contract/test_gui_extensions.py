@@ -248,6 +248,20 @@ awk -v p="$3" -v mode="$2" '{$4=($2==p?(mode=="rw,remount"?"rw":"ro"):$4);print}
   assert 'older version' in diagnostics and 'Uninstall' in diagnostics,diagnostics
   assert startup.read_bytes()==original and not (modules/'gui-example').exists() and not (persist/'mzd-tweaks/installed/gui-example').exists()
   call('gui-hello-world','uninstall');absent()
+  # Post-reflash recovery via individual Uninstall: stock startup (intact integration), then wiped integration dir.
+  call('gui-example','install');call('second-example','install')
+  write(startup,original.decode());(b/'startup.org').unlink(missing_ok=True)
+  subprocess.run([SHELL,'-c','. '+shlex.quote(bp(usb/'lib/manifest.sh'))+'; . '+shlex.quote(bp(usb/'lib/packages.sh'))+'; mzd_package_set_state '+shlex.quote(bp(persist/'mzd-tweaks/installed/gui-example'))+' failed'],check=True)
+  call('gui-example','uninstall');assert startup.read_bytes()==original and (modules/'second-example').is_dir()
+  call('second-example','uninstall');absent();assert startup.read_bytes()==original
+  call('gui-example','install');call('second-example','install')
+  shutil.rmtree(runtime);failed_rt=call('tetris','install',1)
+  assert 'Deployed GUI runtime is missing or invalid' in failed_rt.stderr
+  write(startup,original.decode());(b/'startup.org').unlink(missing_ok=True)
+  shutil.rmtree(base)
+  subprocess.run([SHELL,'-c','. '+shlex.quote(bp(usb/'lib/manifest.sh'))+'; . '+shlex.quote(bp(usb/'lib/packages.sh'))+'; mzd_package_set_state '+shlex.quote(bp(persist/'mzd-tweaks/installed/gui-example'))+' failed'],check=True)
+  call('gui-example','uninstall');call('second-example','uninstall');absent();assert startup.read_bytes()==original
+  base.mkdir();call('gui-example','install');call('gui-example','uninstall');absent()
   print('GUI_SERVICES_PACKAGES_PASSED:',checks,'real entrypoint checks; shared startup, both service consumers, last cleanup, owned data removal and old-provider refusal.')
   raise SystemExit(0)
  if traffic_profile:

@@ -36,7 +36,11 @@ mzd_recovery_owners() (
         # Resolve registered aliases as well as the recovery target. Otherwise
         # two different path spellings could refer to the same managed file.
         paths=$(while IFS="$(printf '\t')" read -r kind owned; do
-            canonical=$(readlink -f "$owned") && [ -e "$canonical" ] || exit 1
+            if [ -e "$owned" ] || [ -L "$owned" ]; then
+                canonical=$(readlink -f "$owned") && [ -e "$canonical" ] || exit 1
+            else
+                canonical=$(mzd_restore_canonical_path "$owned") || exit 1
+            fi
             printf '%s\t%s\n' "$kind" "$canonical" || exit 1
         done < "$entry/paths.tsv") || {
             mzd_recovery_error "Registered paths cannot be verified for saved tweak: ${entry##*/}. Use Uninstall or System > Restore originals."; exit 1;
