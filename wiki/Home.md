@@ -9,12 +9,12 @@ Welcome to the **MZD Tweaks** user guide!
 ![MZD Tweaks Showcase](images/installer/mzd-tweaks-showcase.png)
 
 > [!IMPORTANT]
-> **Safety first:** Use the installer only while parked. Keep vehicle power on (ACC) and leave the USB drive plugged in until the installer confirms an action has finished.
+> **Safety & Language:** Use the installer only while parked. Keep vehicle power on (ACC) and leave the USB drive plugged in until you tap **Exit** or **Restart**. The project documentation and **MZD Tweaks USB Installer** are in **English only** (supported in-car interface tweaks follow Mazda Connect's 41 languages).
 
 ## 🧭 Quick Navigation
 
-1. ✅ **Check your car & firmware:** [Compatibility & Firmware Update](Compatibility-and-Firmware-Update) — make sure you have **MZD Connect 1** (the menu with circular icons and red glow) on firmware **74.00.324**.
-2. 🚀 **Prepare your USB drive:** [Getting Started](Getting-started) — download the latest release and copy the files to a FAT32 USB stick.
+1. ✅ **Check your car & firmware:** [Compatibility & Firmware Update](Compatibility-and-Firmware-Update) — make sure you have **MZD Connect 1** (the menu with circular icons and red glow) on firmware **74.00.324** / **74.00.324A**.
+2. 🚀 **Prepare your USB drive:** [Getting Started](Getting-started) — download `mzd-v74-tweaks-X.Y.Z.zip` and copy the files to a FAT32 USB stick.
 3. 💿 **Install tweaks in your car:** [Using the Installer](Using-the-installer) — plug in the USB and pick what you want using the touchscreen or commander knob.
 4. 🧩 **Browse what's included:** [All Tweaks Overview](Tweaks) — explore all 26 tweaks with screenshots and descriptions.
 5. 🔧 **Need help?** [Troubleshooting](Troubleshooting), 📸 [Taking Screenshots](Taking-Screenshots), and 💬 [Issues vs. Discussions](Reporting-Issues-and-Discussions).

@@ -1,12 +1,13 @@
 # 🏎️ DriveDash
 
-*Part of [All Tweaks](Tweaks) (Interface)* · Version **0.1.10** · Firmware **74.00.324**
+*Part of [All Tweaks](Tweaks) (Interface)* · Version **1.0.0** · Firmware **74.00.324**
 
-Adds a configurable instrument display under **Applications > DriveDash** with multiple visual themes, automatic or manual language and unit choices, and no background recording.
+Adds a configurable instrument display under **Applications > DriveDash** with multiple visual themes, automatic or manual language and unit choices, and no background recording. **DriveDash** is the modern, higher-performance native alternative to the legacy **Speedometer** app from **MZD-AIO**.
 
 ## ✨ Features
 
-- **Visual themes**: Choose from **OEM Style**, **Classic**, **Motorsport**, **Sakura**, **Midnight Rose**, or **Venom**.
+- **Modern, performant replacement for MZD-AIO Speedometer**: Runs natively through MZD Tweaks' shared GUI runtime under **Applications** without installing CASDK, `websocketd`, background recording loops, or patching stock Mazda files. Uses demand-driven SMDB/LDS reads (only while open; pauses during phone calls, settings, and exit) and pre-rendered/cached instrument layers for smooth 30 fps needle animation.
+- **Visual themes**: Choose from **OEM Style**, **Classic** (inspired by the classic Speedometer layout), **Motorsport**, **Sakura**, **Midnight Rose**, or **Venom**.
 - **Automatic or manual units and language**: Uses Mazda's language, speed, and temperature settings automatically, or lets you override them manually. Supports all 41 Mazda Connect languages.
 - **Native integration**: No stock Mazda files are patched; DriveDash opens directly from the **Applications** menu.
 

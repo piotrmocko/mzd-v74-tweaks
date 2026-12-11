@@ -1,6 +1,6 @@
 # 📋 Log Collector
 
-*Part of [All Tweaks](Tweaks) (Tools)* · Version **0.9.1** · Firmware **74.00.324**
+*Part of [All Tweaks](Tweaks) (Tools)* · Version **1.0.0** · Firmware **74.00.324**
 
 Copies the car's running logs to your USB drive for troubleshooting, or increases the log rotation size so more diagnostic history is kept.
 

@@ -1,6 +1,6 @@
 # 🖼️ Wallpaper Manager
 
-*Part of [All Tweaks](Tweaks) (Interface)* · Version **0.5.0** · Firmware **74.00.324**
+*Part of [All Tweaks](Tweaks) (Interface)* · Version **1.0.0** · Firmware **74.00.324**
 
 Manage custom backgrounds and automatic slideshows directly from **Applications > Wallpaper Manager** on your Mazda screen. Import your own PNG images from a USB drive — no images are bundled.
 
@@ -8,7 +8,7 @@ Manage custom backgrounds and automatic slideshows directly from **Applications 
 
 - **Gallery & live preview**: Browse imported wallpapers and preview them behind the menu.
 - **Slideshow**: Automatically rotate selected wallpapers every **5, 10, 30, 60, 120, or 300 seconds** (or turn **Off** to keep one static background).
-- **Import from USB**: Import PNG images (up to 50 images / 50 MiB total) from the `wallpapers/` folder on your USB drive so they work without the USB plugged in.
+- **Import from USB**: Import PNG images (`800 x 480`, up to 50 images / 50 MiB total, max. 1 MiB each) from the `wallpapers/` folder on your USB drive so they work without the USB plugged in. On aftermarket 10.25"/12.3" widescreen displays, create your artwork at **`1270 x 480`** and resize it to **`800 x 480`** (see [Preparing Custom Wallpapers for Widescreen Displays](Tweak-Widescreen)).
 - **Display Off background**: Optionally show your active wallpaper when the Mazda screen is turned off.
 - **Restore original**: Switch back to Mazda's stock background anytime with **Use original background**.
 - **Multi-language**: Supports all 41 Mazda Connect languages.

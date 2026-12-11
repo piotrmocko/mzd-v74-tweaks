@@ -1,6 +1,6 @@
 # 🐍 Snake
 
-*Part of [All Tweaks](Tweaks) (Traffic Jam)* · Version **0.1.3** · Firmware **74.00.324**
+*Part of [All Tweaks](Tweaks) (Traffic Jam)* · Version **1.0.0** · Firmware **74.00.324**
 
 Adds classic Snake under **Applications > Traffic Jam > Snake**, playable with the Mazda commander knob while parked.
 
@@ -10,6 +10,7 @@ Adds classic Snake under **Applications > Traffic Jam > Snake**, playable with t
 - **Commander controls**: Tilt up/down/left/right to steer; press or **Back** to pause.
 - **High scores saved**: Records are stored on the car's persistent storage (no USB required while playing).
 - **Phone call safe**: Incoming calls pause the game and timer automatically.
+- **Languages**: Supports **English (`en_US`)** and **German (`de_DE`)** (other CMU languages fall back to English).
 
 ## 📸 Screenshots
 

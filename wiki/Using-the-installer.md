@@ -1,10 +1,10 @@
 # 💿 Using the Installer
 
-When you plug in the prepared USB drive, the **MZD Tweaks** installer opens automatically on your Mazda screen.
+When you plug in the prepared USB drive, the **MZD Tweaks** installer opens automatically on your Mazda screen. The installer UI is in **English only** (supported in-car tweaks use Mazda Connect's 41 languages once installed).
 
 ![MZD Tweaks Welcome Notice](images/installer/installer-welcome.png)
 
-Tap **OK** to load the tweak menu, or **Exit** to return to Mazda Connect without changing anything.
+Tap **OK** to load the tweak menu, or **Exit** to return to Mazda Connect without changing anything. Every tweak automatically verifies `/jci/version.ini` for firmware **`74.00.324`** (matching both `74.00.324` and `74.00.324A`) and marks tweaks **Unavailable** if your firmware does not match.
 
 ## 🗂️ Browsing Tabs & Tweaks
 
@@ -35,7 +35,12 @@ Tweaks are organized into four tabs matching their purpose: 🎨 **Interface**, 
 3. Wait for the action to finish while keeping vehicle power on and the USB drive plugged in.
 4. Always tap **OK** on the result message to return to the list.
 5. **Updating a tweak:** If your USB drive has a newer version than what is installed, tap **Uninstall** first, then **Install** the new version. Settings for tweaks that support configuration are preserved automatically on update.
-6. **Restarting:** When leaving the installer after changes that need a reboot, tap **Restart** (or **Exit** to reboot later by holding **NAV + MUTE**).
+6. **Restarting & Exiting:** When leaving the installer after changes that need a reboot, tap **Restart** (or **Exit** to reboot later by holding **NAV + MUTE**).
+
+> [!WARNING]
+> **Always tap Exit (or Restart) BEFORE unplugging the USB drive!**
+> The **Exit** button runs a cleanup script from the USB drive (`installer.sh`). If you unplug the USB drive while the installer menu is still open, the **Exit** button stops working (`Exit failed; retry Exit`).
+> - **How to recover:** Plug the same USB drive back in, wait a few seconds for it to reconnect, and tap **Exit** — or hold **NAV + MUTE** for ~10 seconds to manually reboot the CMU (only if no install/uninstall/backup action is running).
 
 ## 📱 After Installation: Applications Menu
 

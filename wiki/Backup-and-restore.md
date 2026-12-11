@@ -29,3 +29,4 @@ If you want to remove **all** registered tweaks and restore internal `.org` back
 
 > [!WARNING]
 > **Restore originals** removes all patches on affected files, including changes from other installers. It is not a factory reset and does not erase your personal radio presets, Bluetooth pairings, or firmware version.
+> - Not sure whether to use **Restore originals**, an **upstream uninstaller**, or **re-flash `74.00.324`**? See [Compatibility & Firmware Update](Compatibility-and-Firmware-Update).

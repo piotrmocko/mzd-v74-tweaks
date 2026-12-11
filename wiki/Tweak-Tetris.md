@@ -1,6 +1,6 @@
 # 🧱 Tetris
 
-*Part of [All Tweaks](Tweaks) (Traffic Jam)* · Version **0.5.2** · Firmware **74.00.324**
+*Part of [All Tweaks](Tweaks) (Traffic Jam)* · Version **1.0.0** · Firmware **74.00.324**
 
 Adds classic Tetris under **Applications > Traffic Jam > Tetris**, playable with the Mazda commander knob while parked.
 
@@ -8,7 +8,7 @@ Adds classic Tetris under **Applications > Traffic Jam > Tetris**, playable with
 
 - **Classic gameplay**: Next-piece preview, landing-position guide, scoring, and levels.
 - **Commander controls**: Tilt left/right to move, rotate commander to rotate piece, tilt down for soft drop, press for hard drop, **Back** to pause.
-- **Multi-language**: Follows Mazda Connect's language automatically.
+- **Multi-language**: Follows Mazda Connect's language automatically across all **41 supported languages** (see [Supported Languages](Tweaks)).
 - **Phone call safe**: Incoming calls pause the game automatically.
 
 ## 📸 Screenshots

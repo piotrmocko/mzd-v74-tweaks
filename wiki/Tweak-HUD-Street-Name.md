@@ -1,6 +1,6 @@
 # 🛣️ HUD Hidden Street Name Menu
 
-*Part of [All Tweaks](Tweaks) (Interface)* · Version **0.0.1** · Firmware **74.00.324**
+*Part of [All Tweaks](Tweaks) (Interface)* · Version **1.0.0** · Firmware **74.00.324**
 
 Unlocks the hidden **Street Information** menu under **Settings > Active Driving Display > Display Information** on vehicles with a color windshield Head-Up Display (HUD), allowing you to choose **Always**, **At Maneuver**, or **Off**.
 
