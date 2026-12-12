@@ -17,6 +17,13 @@ def write(p,s):
     p.parent.mkdir(parents=True,exist_ok=True);p.write_text(s,encoding='utf-8',newline='\n');p.chmod(0o755)
 def md5(s):return hashlib.md5(s.encode()).hexdigest()
 checks=0
+# Every OEM catalog row must be well-formed; malformed rows are skipped by the worker.
+catalog_rows=[l.split('\t') for l in (ROOT/'usb/tweaks/restore-originals/assets/oem-catalog.tsv').read_text(encoding='utf-8').splitlines() if l and not l.startswith('#')]
+assert catalog_rows
+for row in catalog_rows:
+  assert len(row)==3 and row[0]=='74.00.324' and row[1].startswith('/') and len(row[2])==32 and all(c in '0123456789abcdef' for c in row[2]),row
+assert len({row[1] for row in catalog_rows})==len(catalog_rows)
+checks+=1
 for scenario in ['success','invalid-path','hook-stop-failure','bad-oem','unknown-extra','changed-payload','missing-payload-file','missing-target','write-failure','rollback-failure','delete-failure','archive-failure','no-backups','unsupported','success-managed']:
   managed=scenario=='success-managed'
   if managed:scenario='success'
