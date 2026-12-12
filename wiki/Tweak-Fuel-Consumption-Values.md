@@ -13,6 +13,10 @@ Displays the numeric fuel consumption value above or inside every bar of both Fu
 | --- | --- |
 | ![Stock fuel bar graph](images/fuel-consumption/fuel-bar-values-stock.png) | ![Tweak fuel bar graph](images/fuel-consumption/fuel-bar-values-tweak.png) |
 
+## 🔗 Related tweak
+
+[Fuel Consumption Trip](Tweak-Fuel-Consumption-Trip) draws its own redesigned screen over this one. Keep only this tweak if you prefer the stock layout with numbers.
+
 ## 💿 Installation and Removal
 
 - **Install**: Select **Fuel Consumption Values** in the MZD Tweaks installer and choose **Install**. Restart the CMU when prompted.

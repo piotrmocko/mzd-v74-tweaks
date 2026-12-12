@@ -59,6 +59,7 @@ jobs:
           python tests/contract/test_gui_extensions.py --ssh-coexist-only
           python tests/contract/test_gui_extensions.py --services-only
           python tests/contract/test_gui_extensions.py --drivedash-only
+          python tests/contract/test_gui_extensions.py --fuel-trip-only
           python tests/contract/test_gui_extensions.py --wallpaper-only
           python tests/contract/test_gui_extensions.py --restore-only
           python tests/contract/test_gui_extensions.py --i18n-compat-only
@@ -123,6 +124,10 @@ jobs:
           lua5.1 tests/tweaks/drivedash/gps.lua
           lua5.1 tests/tweaks/drivedash/preferences.lua
           lua5.1 tests/tweaks/drivedash/service.lua
+      - name: Test fuel-consumption-trip counter and service
+        run: |
+          lua5.1 tests/tweaks/fuel-consumption-trip/counter.lua
+          lua5.1 tests/tweaks/fuel-consumption-trip/service.lua
   busybox:
     # Prepares the CMU-like BusyBox 1.19.2 (ARM, static; tools/busybox/README.md) for the tweak tests:
     # tools/busybox/prepare.sh builds it and runs all checks of the BusyBox itself, but only when the files of
@@ -239,6 +244,7 @@ jobs:
           node tests/tweaks/drivedash/resident.cjs
           node tests/tweaks/drivedash/live.cjs
           node tests/tweaks/drivedash/preferences.cjs
+      - run: node tests/tweaks/fuel-consumption-trip/resident.cjs
       - run: node tests/tweaks/wallpaper-manager/preview.cjs
       - run: node tests/tweaks/wallpaper-manager/preview-service.cjs
       - run: node tests/tweaks/wallpaper-manager/cmu-client.cjs
