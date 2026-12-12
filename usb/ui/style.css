@@ -8,11 +8,11 @@ body {
     overflow: hidden;
     background: #08090b;
     color: #f5f5f5;
-    font: 18px "Saira ExtraCondensed", "Tipperary", Arial, sans-serif
+    font: 18px "Tipperary ExtraCondensed", "Tipperary", Arial, sans-serif
 }
 
 button {
-    font-family: "Saira ExtraCondensed", "Tipperary", Arial, sans-serif;
+    font-family: "Tipperary ExtraCondensed", "Tipperary", Arial, sans-serif;
     color: #f5f5f5;
     cursor: pointer;
     border: 1px solid #54565c;
@@ -687,7 +687,7 @@ button:disabled {
     border: 0;
     border-bottom: 1px solid #34363d;
     background: #202126;
-    font: 17px/23px "Saira ExtraCondensed", "Tipperary", Arial, sans-serif;
+    font: 17px/23px "Tipperary ExtraCondensed", "Tipperary", Arial, sans-serif;
     white-space: pre-wrap;
     word-wrap: break-word
 }

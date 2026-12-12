@@ -40,14 +40,21 @@ $recoveryDemo = if ($Restore -or $RestoreDenied) { 'true' } else { 'false' }
 $widescreenCss = ''
 if ($Widescreen) {
     $fontsDir = Join-Path $repo 'usb/tweaks/widescreen/assets/fonts'
-    $regFont = Join-Path $fontsDir 'SairaExtraCondensed-Regular.ttf'
-    $medFont = Join-Path $fontsDir 'SairaExtraCondensed-Medium.ttf'
-    if (-not (Test-Path -LiteralPath $regFont) -or -not (Test-Path -LiteralPath $medFont)) {
-        throw "Widescreen font assets not found in $fontsDir"
+    $fontSpecs = @(
+        @{ File = 'Tipperary_ExtraCondensed.ttf'; Weight = 'normal'; Style = 'normal' },
+        @{ File = 'Tipperary_ExtraCondensed-Bold.ttf'; Weight = 'bold'; Style = 'normal' },
+        @{ File = 'Tipperary_ExtraCondensed-Italic.ttf'; Weight = 'normal'; Style = 'italic' },
+        @{ File = 'Tipperary_ExtraCondensed-BoldItalic.ttf'; Weight = 'bold'; Style = 'italic' }
+    )
+    $fontFaces = foreach ($spec in $fontSpecs) {
+        $fontPath = Join-Path $fontsDir $spec.File
+        if (-not (Test-Path -LiteralPath $fontPath)) {
+            throw "Widescreen font assets not found in $fontsDir"
+        }
+        $b64 = [Convert]::ToBase64String([System.IO.File]::ReadAllBytes($fontPath))
+        "@font-face{font-family:'Tipperary ExtraCondensed';src:url('data:font/ttf;base64,$b64') format('truetype');font-weight:$($spec.Weight);font-style:$($spec.Style);}"
     }
-    $regB64 = [Convert]::ToBase64String([System.IO.File]::ReadAllBytes($regFont))
-    $medB64 = [Convert]::ToBase64String([System.IO.File]::ReadAllBytes($medFont))
-    $widescreenCss = "<style>@font-face{font-family:'Saira ExtraCondensed';src:url('data:font/ttf;base64,$regB64') format('truetype');font-weight:normal;font-style:normal;}@font-face{font-family:'Saira ExtraCondensed';src:url('data:font/ttf;base64,$medB64') format('truetype');font-weight:bold;font-style:normal;}html{width:1195px}body.widescreen{transform:scaleX(1.492537);transform-origin:0 0}</style>"
+    $widescreenCss = "<style>$($fontFaces -join '')html{width:1195px}body.widescreen{transform:scaleX(1.492537);transform-origin:0 0}</style>"
     $html = $html.Replace('<body>', '<body class="widescreen">')
 }
 $html = $html.Replace('<link rel="stylesheet" href="style.css">', "<style>$css</style>$widescreenCss")
