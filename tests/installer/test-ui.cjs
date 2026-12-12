@@ -3839,7 +3839,7 @@ test("DOCUMENTATION_MODAL_UI", async (t) => {
 
 test("installer stylesheet prefers widescreen font when available", () => {
   const css = fs.readFileSync(path.join(ROOT, "ui/style.css"), "utf8");
-  const matches = css.match(/"Saira ExtraCondensed",\s*"Tipperary",\s*Arial,\s*sans-serif/g) || [];
+  const matches = css.match(/"Tipperary ExtraCondensed",\s*"Tipperary",\s*Arial,\s*sans-serif/g) || [];
   assert.equal(matches.length, 3);
 });
 
