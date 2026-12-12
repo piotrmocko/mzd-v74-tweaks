@@ -9,6 +9,12 @@ Replaces the stock Mazda Connect boot transition (`TranLogo.ivf` and `TranLogoEn
 - **Neutral fading Mazda logo transition**: Instead of animating into the factory red-colored icons arranged on an ellipse arc, the intro Mazda logo continues cleanly and fades out smoothly into your MZD Connect main screen.
 - **Minimal system footprint**: Replaces only `/jci/resources/TranLogo.ivf` and `/jci/resources/TranLogoEnd.ivf` — no CSS, font, `index.html`, or other startup/exit animation files are modified.
 
+## 🎞️ Before & After Comparison
+
+| Stock (Red Coins Ellipse) | Boot Animation Tweak (Neutral Fading Logo) |
+| --- | --- |
+| ![Stock Mazda Connect boot animation with red coins](images/boot-animations/TranLogo-stock.gif) | ![Boot Animation tweak with neutral fading Mazda logo](images/boot-animations/TranLogo-logo-fade-out.gif) |
+
 ## 🎨 Why It Pairs Best with MZD Tweaks
 
 If you customize your infotainment screen with [MZD Tweaks](Tweak-MZD-Tweaks) — for example, changing the accent color to **Cobalt Blue** (or any other theme) to match your car, switching to the **flat dock** main menu layout, or resizing/reordering icons — the stock boot transition still shows the **red coins** in the **factory ellipse layout**, creating a jarring mismatch right before your custom home screen appears.

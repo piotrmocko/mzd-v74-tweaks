@@ -1,6 +1,6 @@
 # 👆 Touchscreen While Driving
 
-*Part of [All Tweaks](Tweaks) (Interface)* · Version **0.1.3** · Firmware **74.00.324**
+*Part of [All Tweaks](Tweaks) (Interface)* · Version **1.0.0** · Firmware **74.00.324**
 
 Unlocks touchscreen input and Mazda menus while the vehicle is moving, while keeping GPS, compass, and navigation working normally.
 

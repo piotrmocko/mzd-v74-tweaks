@@ -1,54 +1,118 @@
 # ✅ Compatibility & Firmware Update
 
-Before installing any tweaks, check two things: **which Mazda Connect system** your car has, and **which firmware version** is installed.
+Before installing any tweaks, check two things: **which Mazda Connect unit** your car has, and **which firmware version** is installed.
+
+> [!NOTE]
+> **Language support:** The MZD Tweaks project documentation and **USB Installer UI** are in **English only**. Once installed, supported in-car interface tweaks (such as **MZD Tweaks**, **DriveDash**, **Wallpaper Manager**, **Android Auto Settings**, and **Tetris**) follow your car's Mazda Connect language across all 41 supported languages (see [Supported Languages](Tweaks)).
 
 ## 1. 🚗 Does My Mazda Have MZD Connect 1?
+
+**Model year, trim, or model badge alone does not determine compatibility.** Transition years overlap across models and regions (for example, 2019+ Mazda 3 BP switched to Gen 2, while 2019–2023+ Mazda 6, Mazda 2, CX-3, and MX-5 in many markets continued shipping with MZD Connect 1). What matters is having the **MZD Connect Generation 1 (CMU150) head unit** and **firmware `74.00.324` / `74.00.324A`**.
 
 **MZD Tweaks** works on **all Mazda vehicles equipped with MZD Connect Generation 1** — the infotainment system whose home screen has **circular icons on a curved arc with a red glow**:
 
 ![MZD Connect 1 Home Screen with circles and red glow](images/mzd-tweaks/mzd-home-stock-red-glow.png)
 
-### ✅ Compatible Vehicles (with MZD Connect 1)
-- **Mazda 2 / Demio** (DJ / DL, 2014+)
-- **Mazda 3 / Axela** (BM / BN, 2013–2018)
-- **Mazda 6 / Atenza** (GJ / GL, 2015+ facelift)
-- **Mazda CX-3** (DK, 2015+)
-- **Mazda CX-5** (KE facelift 2015+, KF 2017+)
+### ✅ Compatible Vehicles (when equipped with MZD Connect 1)
+- **Mazda 2 / Demio** (DJ / DL)
+- **Mazda 3 / Axela** (BM / BN)
+- **Mazda 6 / Atenza** (GJ / GL)
+- **Mazda CX-3** (DK)
+- **Mazda CX-5** (KE facelift, KF)
 - **Mazda CX-8** (KG)
-- **Mazda CX-9** (TC, 2016+)
-- **Mazda MX-5 / Miata** (ND, 2015+)
+- **Mazda CX-9** (TC)
+- **Mazda MX-5 / Miata** (ND)
 
-> [!NOTE]
-> **Not supported:** Newer **Mazda Connect 2** systems (widescreen display with a vertical/card-style menu, found on 2019+ Mazda 3 BP, CX-30, CX-50, CX-60, CX-90, etc.) use completely different hardware and are **not** compatible.
+### ❌ Mazda Connect Gen 2 (7th-Gen Infotainment) — Not Compatible
 
-### 🛣️ Head-Up Display (Active Driving Display) Types
+Unlike Gen 1 MZD Connect—which uses a horizontal row of five colorful icons across the bottom/center—**Mazda Connect Gen 2** (introduced on the 2019+ Mazda3, CX-30, and later CX-5/CX-60 models) features a dark, minimalist UI. On the home screen, you will see a vertical curved/wheel menu on the left (*Information, Entertainment, Communication, Navigation, Settings*) and an analog clock on the right on a wider widescreen display:
+
+![Mazda Connect Gen 2 home screen (not compatible)](images/mzd-connect/mazda-connect-gen-2.jpg)
+
+Mazda Connect Gen 2 uses completely different hardware and software and is **not** compatible with MZD Tweaks.
+
+### 🛣️ Head-Up Display (Active Driving Display) & Aftermarket Android Screens
 If you plan to use HUD navigation tweaks (**Android Auto Mod**, **CarPlay HUD Mod**, or **HUD Hidden Street Name Menu**):
 - 🚘 **Windshield Color HUD (projects onto windshield):** Fully supported (arrows, distances, lane guidance, street names, and speed limits).
 - 🪟 **Flip-up Combiner HUD (clear plastic screen above gauges):** Supports turn arrows and distances; street names are not supported by the combiner hardware.
 - ➖ **No HUD:** All other tweaks (themes, touchscreen while driving, Android Auto wireless/audio fixes, Fuel Consumption, games) still work normally.
+- **Stock MZD Connect only (not Android head units):** **Android Auto Mod** and **CarPlay HUD Mod** work **only with the stock Mazda MZD Connect CMU** (including aftermarket 10.25" / 12.3" replacement screens when viewing the stock MZD system over LVDS). They do **not** work with navigation apps or Android Auto / CarPlay running on an aftermarket Android head unit's Android OS side.
 
 ---
 
-## 2. 📌 Required Firmware Version: `74.00.324`
+## 2. 📌 Required Firmware Version: `74.00.324` / `74.00.324A`
 
-All tweaks in this project require **firmware version `74.00.324`** (any region: EU, NA, 4A, etc.).
+All tweaks in this project require **firmware `74.00.324` (or `74.00.324A`)** (any supported region: `EU`, `NA`, `4A`, etc.).
 
 ### 🔍 How to Check Your Current Firmware Version
 1. On your Mazda screen, open **Settings**.
 2. Go to the **System** tab on the far right.
 3. Select **About** > **Version Information**.
-4. Look at **OS Version**. If it says `74.00.324 ...`, you are ready to go!
+4. Look at **OS Version**:
 
-> [!WARNING]
-> **Not compatible with older `74.00.xxx` releases:**
-> **MZD Tweaks** is built specifically for **`74.00.324`** and is **not** compatible with older v74 releases on the market (such as `74.00.200`, `74.00.230`, `74.00.310`, or `74.00.311`), nor with older `59.xx.xxx` or `70.00.xxx` versions. You must update to **`74.00.324`** first.
+![Checking OS Version in Mazda Connect Version Information](images/mzd-connect/mzd-version.png)
+
+If it shows **`74.00.324 ...`** (or **`74.00.324A ...`**), you are ready to go!
+
+> [!NOTE]
+> **What does the MZD Tweaks installer check automatically?**
+> Every tweak in the **MZD Tweaks** installer automatically reads `/jci/version.ini` on your car and checks for `74.00.324` (which matches both `74.00.324` and `74.00.324A` under the hood). If your firmware does not match, the installer marks every tweak **Unavailable** (`Requires firmware 74.00.324.`) and refuses to modify any files. Checking **About > Version Information** on the car screen beforehand is still important so you know your exact region code (`EU N`, `NA N`, `4A N`) and whether you need to update firmware before preparing a tweaks USB drive.
+
+### 📜 Popular Firmware Versions (Older than v74 & Newer than `.324`)
+
+If your car is on any firmware other than `74.00.324` / `74.00.324A`, you must update to **`74.00.324`** first:
+
+#### Older than v74 (Most Popular Milestones)
+- **v31 / v33 / v51 era** (`31.00.100`, `33.00.500`, `51.00.351`): Early 2014–2015 factory builds. Units this old cannot jump straight to v70/v74 and require an intermediate update (typically to v55/v59 or `70.00.100`) first.
+- **v55 / v56 era** (`55.00.650`, `55.00.753`, `56.00.511`, `56.00.513`): Very common on 2015–2016 vehicles. Popular in the modding community because USB-based tweaks (like MZD-AIO) could be installed directly without serial access.
+- **v59 era** (`59.00.443`, `59.00.449`, `59.00.502`, `59.00.504`, `59.00.545`): The final pre-CarPlay/Android Auto branch.
+  - `59.00.502` is the well-known cutoff where Mazda patched easy USB root access.
+  - `59.00.504` is very commonly seen as the **Fail-Safe** recovery partition version even on cars updated to v70 or v74.
+- **v70 era** (`70.00.021`, `70.00.100`, `70.00.335`, `70.00.352B`, `70.00.367`): Introduced Apple CarPlay and Android Auto support (when paired with the upgraded USB hub).
+  - `70.00.100` is the widely used stepping-stone version (the last v70 build using the older two-file failsafe + reinstall format).
+  - `70.00.335` introduced the single-file `.up` update format and further locked down system access.
+  - `70.00.367` was the final major v70 release before v74.
+- **Earlier v74 builds prior to `.324`** (`74.00.200`, `74.00.230`, `74.00.310`, `74.00.311`): **Not** compatible with MZD Tweaks — update to `74.00.324` first.
+
+#### Newer than `74.00.324`
+- **`74.00.324` / `74.00.324A`** is the **final official standalone update** Mazda released to dealers and owners for Gen 1 MZD Connect.
+- **`74.00.331`** (most often reported as `74.00.331 4A N`) is the only notable newer version seen in the wild. It was **never released as a downloadable `.up` update package**—it only appears pre-installed on late-production or replacement CMUs (mostly in ADR/4A markets like Taiwan and Southeast Asia, often tied to factory wireless CarPlay hardware) and is **not** currently supported by MZD Tweaks.
+
+### 🏷️ Naming Convention Explained (`74.00.324A` vs `74.00.324` vs `EU` vs `N`)
+
+A full Mazda Connect firmware identifier follows the pattern:
+
+**`[Major].[Minor].[Build][Revision]` `[Region]` `[Nav Suffix]`** (for example, `74.00.324A EU N`).
+
+- **`74.00.324A` vs `74.00.324` (The Revision Letter)**
+  - The trailing letter (`A`, `B`, etc.) indicates a minor **build revision/iteration** of the package.
+  - For `.324`, **`74.00.324` and `74.00.324A` are effectively the same final release** and **both work with MZD Tweaks**. The difference you see is mostly a regional display quirk on the car's *About → Version Information* screen: North American (`NA N`) units usually display the letter (`74.00.324A`), while European (`EU N`) and `4A N` units typically omit the patch letter on screen (`74.00.324`), even when flashed from a `74.00.324A` update file.
+- **Region Codes (`EU`, `NA`, `4A`, `JP`, `CH`)**
+  - **`EU`**: Europe and the UK (includes European language packs and DAB/DAB+ digital radio support).
+  - **`NA`**: North America — US, Canada, Mexico, Puerto Rico (includes SiriusXM satellite radio and North American FM tuning steps).
+  - **`4A`** *(often labeled **`ADR`** in filenames/guides)*: Rest of World / Export — Australia, New Zealand, Middle East, South America, South Africa, and Asia excluding Japan/China.
+  - **`JP`**: Japan domestic market (supports Japan's 76–95 MHz FM band).
+  - **`CH` / `HK`**: China / Hong Kong.
+  - *Note:* Always install firmware matching your vehicle's region — flashing a different region's firmware can disable region-specific features like DAB or SiriusXM and misconfigure FM radio bands.
+- **The Trailing Letter (`N` vs `M`)**
+  - Denotes the **navigation (SatNav) software vendor** built into the firmware:
+  - **`N`**: **NNG** (the iGO navigation platform used globally across `EU N`, `NA N`, and `4A N`).
+  - **`M`**: **Micware** (the navigation system used exclusively in Japan on `JP M` units).
 
 ### ⚠️ MZD-AIO (AIO Tweaks) & Other Tweak Projects Compatibility
 
-**MZD Tweaks** is **not** compatible with **MZD-AIO (AIO Tweaks)** or other legacy tweak installers.
-- If you previously installed tweaks using **MZD-AIO** or another project, they **must be reverted first** before using **MZD Tweaks** — **best done by re-flashing firmware `74.00.324`** so your `/jci` system files are completely clean and stock.
+**MZD Tweaks** is **not** compatible with **MZD-AIO (AIO Tweaks)** or standalone legacy tweak installers.
 - > [!CAUTION]
   > **DO NOT INSTALL AIO Tweaks "No More Disclaimer" and "Order of Audio Sources List" mods on `74.00.324` firmware or newer** if you don't want to lose **CarPlay WiFi** and additional improvements to CarPlay and Android Auto. See [MZD-AIO tweak on FW 74+ | Page 16 | Mazda 3 Forum](https://www.mazda3revolution.com/threads/mzd-aio-tweak-on-fw-74.252435/page-16?post_id=2607828#post-2607828).
+
+### 🔀 When to Uninstall with the Upstream Installer vs. When to Re-flash `74.00.324`
+
+| Situation | Recommended Action | Why |
+| --- | --- | --- |
+| You installed a **standalone tweak** (`oem-aa-mod`, `mazda-carplay-hud`, `fuel-consumption.sh` from v1.0.x) and still have its original installer | **Uninstall using the original upstream installer** | Removes that specific mod cleanly and quickly without a ~40-minute firmware flash. Step-by-step guides are on [Android Auto Mod](Tweak-Android-Auto), [CarPlay HUD Mod](Tweak-CarPlay-HUD), and [Fuel Consumption Ending Screen](Tweak-Fuel-Consumption-Ending). |
+| You installed **MZD-AIO (AIO Tweaks)** in the past (especially *No More Disclaimer* or *Order of Audio Sources List*), or no longer know which legacy tweaks were applied | **Re-flash firmware `74.00.324`** | AIO overwrites or removes files needed for **CarPlay Wireless** and leaves untraceable edits across `/jci`; only re-flashing restores a guaranteed stock `/jci` partition. |
+| A tweak reports **Broken installation** or missing/mismatched OEM backups and **Restore originals** cannot restore it | **Re-flash firmware `74.00.324`** | Rebuilds stock `/jci` system files cleanly so MZD Tweaks' checksum checks pass. |
+| You are running firmware older than `74.00.324` (`59.xx`, `70.xx`, `74.00.200`–`.311`) | **Update to `74.00.324` first** | Required before any MZD Tweaks worker can run. |
 
 ---
 
@@ -75,7 +139,7 @@ Download the official `74.00.324` update package matching your region (EU, NA, o
 7. **Open the Update menu:** Hold **Music + Favorites + Volume Mute** for 2–5 seconds, enter **`99`**, tap **ENTER**, and tap **Search**.
 8. **Install the update:**
    - **If your current version is `70.00.335` or newer:** Select **Update Package** -> **Update**. (The Fail-Safe package is no longer needed on 70.00.335+.)
-   - **If your current version is `70.00.110` or older:** Install the **Fail-Safe Package** first, wait for **Install Successful** -> **OK**, press and release the brake/clutch pedal once to reset the 25-minute timer, then repeat step 7 and select **Reinstallation Package** -> **Install**.
+   - **If your current version is `70.00.100` or older:** Install the **Fail-Safe Package** first, wait for **Install Successful** -> **OK**, press and release the brake/clutch pedal once to reset the 25-minute timer, then repeat step 7 and select **Reinstallation Package** -> **Install**. (Very old `v31` / `v33` / `v51` builds must update to an intermediate version such as `v55`/`v59` or `70.00.100` first before jumping to `74.00.324`.)
 9. **Wait ~40 minutes (set a 25-minute timer!):**
    - The screen will show *"Preparing to update"*, then a black/white screen, then a progress bar from `0%` to `100%`.
    - **At ~25 minutes, press and release the brake pedal (automatic) or clutch pedal (manual)** so ACC power does not turn off automatically!

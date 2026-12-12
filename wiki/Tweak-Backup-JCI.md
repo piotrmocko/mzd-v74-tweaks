@@ -1,6 +1,6 @@
 # 💾 Backup JCI
 
-*Part of [All Tweaks](Tweaks) (Tools)* · Version **0.8.3** · Firmware **74.00.324**
+*Part of [All Tweaks](Tweaks) (Tools)* · Version **1.0.0** · Firmware **74.00.324**
 
 Creates and verifies a full backup archive (`jci.zip`) of the `/jci` system folder on your USB drive before you make any modifications.
 
