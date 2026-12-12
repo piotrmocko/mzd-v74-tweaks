@@ -22,10 +22,14 @@ ANIM_TABLE="$HERE/assets/animations.tsv"
 
 widescreen_reset_pairs() {
     printf '%s\t%s\n' "$GUI_CSS_DIR/widescreen.css" "$HERE/assets/widescreen.css"
-    printf '%s\t%s\n' "$FONT_BASE_DIR/SairaExtraCondensed-Regular.ttf" "$HERE/assets/fonts/SairaExtraCondensed-Regular.ttf"
-    printf '%s\t%s\n' "$FONT_BASE_DIR/SairaExtraCondensed-Medium.ttf" "$HERE/assets/fonts/SairaExtraCondensed-Medium.ttf"
-    printf '%s\t%s\n' "$FONT_CHN_DIR/SairaExtraCondensed-Regular.ttf" "$HERE/assets/fonts/SairaExtraCondensed-Regular.ttf"
-    printf '%s\t%s\n' "$FONT_CHN_DIR/SairaExtraCondensed-Medium.ttf" "$HERE/assets/fonts/SairaExtraCondensed-Medium.ttf"
+    printf '%s\t%s\n' "$FONT_BASE_DIR/Tipperary_ExtraCondensed.ttf" "$HERE/assets/fonts/Tipperary_ExtraCondensed.ttf"
+    printf '%s\t%s\n' "$FONT_BASE_DIR/Tipperary_ExtraCondensed-Bold.ttf" "$HERE/assets/fonts/Tipperary_ExtraCondensed-Bold.ttf"
+    printf '%s\t%s\n' "$FONT_BASE_DIR/Tipperary_ExtraCondensed-BoldItalic.ttf" "$HERE/assets/fonts/Tipperary_ExtraCondensed-BoldItalic.ttf"
+    printf '%s\t%s\n' "$FONT_BASE_DIR/Tipperary_ExtraCondensed-Italic.ttf" "$HERE/assets/fonts/Tipperary_ExtraCondensed-Italic.ttf"
+    printf '%s\t%s\n' "$FONT_CHN_DIR/Tipperary_ExtraCondensed.ttf" "$HERE/assets/fonts/Tipperary_ExtraCondensed.ttf"
+    printf '%s\t%s\n' "$FONT_CHN_DIR/Tipperary_ExtraCondensed-Bold.ttf" "$HERE/assets/fonts/Tipperary_ExtraCondensed-Bold.ttf"
+    printf '%s\t%s\n' "$FONT_CHN_DIR/Tipperary_ExtraCondensed-BoldItalic.ttf" "$HERE/assets/fonts/Tipperary_ExtraCondensed-BoldItalic.ttf"
+    printf '%s\t%s\n' "$FONT_CHN_DIR/Tipperary_ExtraCondensed-Italic.ttf" "$HERE/assets/fonts/Tipperary_ExtraCondensed-Italic.ttf"
 }
 
 widescreen_reset_anim_table() {

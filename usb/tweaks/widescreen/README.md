@@ -1,10 +1,10 @@
 # Widescreen
 
-Compensates for horizontal stretching of the Mazda Connect interface on aftermarket **10.25-inch** and **12.3-inch** widescreen displays using a condensed font (*Saira ExtraCondensed*) and icon scaling.
+Compensates for horizontal stretching of the Mazda Connect interface on aftermarket **10.25-inch** and **12.3-inch** widescreen displays using a condensed font (*Tipperary ExtraCondensed*) and icon scaling.
 
 ## Features
 
-- **Crisp, undistorted text**: Installs *Saira ExtraCondensed* fonts into `/jci/fonts/` and `/jci/fonts/CHN/` so text looks natural on wide screens.
+- **Crisp, undistorted text**: Installs *Tipperary ExtraCondensed* fonts into `/jci/fonts/` and `/jci/fonts/CHN/` so text looks natural on wide screens.
 - **Properly proportioned icons**: Applies horizontal scaling (`scaleX(0.67)` on main menu icons and `scaleX(0.63)` on bottom bar, status bar, and notification icons) via `/jci/gui/common/css/widescreen.css`.
 - **Scaled boot and transition animations**: Replaces stock startup, loop, transition, and exit animations and the Mazda logo in `/jci/resources/` with widescreen-scaled versions.
 

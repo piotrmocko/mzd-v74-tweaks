@@ -1,12 +1,12 @@
 # 🖥️ Widescreen
 
-*Part of [All Tweaks](Tweaks) (Interface)* · Version **1.0.0** · Firmware **74.00.324**
+*Part of [All Tweaks](Tweaks) (Interface)* · Version **1.1.0** · Firmware **74.00.324**
 
-Compensates for horizontal stretching of the Mazda Connect interface on aftermarket **10.25-inch** and **12.3-inch** widescreen displays using a condensed font (*Saira ExtraCondensed*) and icon scaling.
+Compensates for horizontal stretching of the Mazda Connect interface on aftermarket **10.25-inch** and **12.3-inch** widescreen displays using a condensed font (*Tipperary ExtraCondensed*) and icon scaling.
 
 ## ✨ Features
 
-- **Crisp, undistorted text**: Installs *Saira ExtraCondensed* fonts into `/jci/fonts/` and `/jci/fonts/CHN/` so text looks natural on wide screens.
+- **Crisp, undistorted text**: Installs *Tipperary ExtraCondensed* fonts into `/jci/fonts/` and `/jci/fonts/CHN/` so text looks natural on wide screens.
 - **Properly proportioned icons**: Applies horizontal scaling (`scaleX(0.67)` on main menu icons and `scaleX(0.63)` on bottom bar, status bar, and notification icons) via `/jci/gui/common/css/widescreen.css`.
 - **UI coverage**: Scales about **95% of all UI elements** on Mazda Connect.
 
@@ -38,7 +38,7 @@ Compensates for horizontal stretching of the Mazda Connect interface on aftermar
 
 ## 📂 Files and Diagnostics
 
-- **Fonts**: `/jci/fonts/` and `/jci/fonts/CHN/` (`SairaExtraCondensed-Regular.ttf`, `SairaExtraCondensed-Medium.ttf`)
+- **Fonts**: `/jci/fonts/` and `/jci/fonts/CHN/` (`Tipperary_ExtraCondensed(-Bold|-BoldItalic|-Italic).ttf`)
 - **Stylesheet**: `/jci/gui/common/css/widescreen.css`
 - **Patched file**: `/jci/gui/index.html`
 - **Action reports**: Saved on the USB drive under `reports/widescreen/<action>-<timestamp>-<unique>/`.

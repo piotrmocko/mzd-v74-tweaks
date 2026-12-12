@@ -317,10 +317,14 @@ if [ "$USE_EMU" -eq 1 ]; then
         fi
     done
     rm -f "$EMU_DIR/jci/gui/common/css/widescreen.css" \
-        "$EMU_DIR/jci/fonts/SairaExtraCondensed-Regular.ttf" \
-        "$EMU_DIR/jci/fonts/SairaExtraCondensed-Medium.ttf" \
-        "$EMU_DIR/jci/fonts/CHN/SairaExtraCondensed-Regular.ttf" \
-        "$EMU_DIR/jci/fonts/CHN/SairaExtraCondensed-Medium.ttf"
+        "$EMU_DIR/jci/fonts/Tipperary_ExtraCondensed.ttf" \
+        "$EMU_DIR/jci/fonts/Tipperary_ExtraCondensed-Bold.ttf" \
+        "$EMU_DIR/jci/fonts/Tipperary_ExtraCondensed-BoldItalic.ttf" \
+        "$EMU_DIR/jci/fonts/Tipperary_ExtraCondensed-Italic.ttf" \
+        "$EMU_DIR/jci/fonts/CHN/Tipperary_ExtraCondensed.ttf" \
+        "$EMU_DIR/jci/fonts/CHN/Tipperary_ExtraCondensed-Bold.ttf" \
+        "$EMU_DIR/jci/fonts/CHN/Tipperary_ExtraCondensed-BoldItalic.ttf" \
+        "$EMU_DIR/jci/fonts/CHN/Tipperary_ExtraCondensed-Italic.ttf"
 
     if [ "$WIDESCREEN" -eq 1 ]; then
         ws_dir="$REPO_DIR/usb/tweaks/widescreen"
@@ -338,8 +342,10 @@ if [ "$USE_EMU" -eq 1 ]; then
         fi
         mkdir -p "$EMU_DIR/jci/gui/common/css" "$EMU_DIR/jci/fonts/CHN"
         cp "$ws_dir/assets/widescreen.css" "$EMU_DIR/jci/gui/common/css/widescreen.css"
-        cp "$ws_dir/assets/fonts/SairaExtraCondensed-Regular.ttf" "$EMU_DIR/jci/fonts/CHN/"
-        cp "$ws_dir/assets/fonts/SairaExtraCondensed-Medium.ttf" "$EMU_DIR/jci/fonts/CHN/"
+        cp "$ws_dir/assets/fonts/Tipperary_ExtraCondensed.ttf" "$EMU_DIR/jci/fonts/CHN/"
+        cp "$ws_dir/assets/fonts/Tipperary_ExtraCondensed-Bold.ttf" "$EMU_DIR/jci/fonts/CHN/"
+        cp "$ws_dir/assets/fonts/Tipperary_ExtraCondensed-BoldItalic.ttf" "$EMU_DIR/jci/fonts/CHN/"
+        cp "$ws_dir/assets/fonts/Tipperary_ExtraCondensed-Italic.ttf" "$EMU_DIR/jci/fonts/CHN/"
         ws_polyfills="$EMU_DIR/client/ui-polyfills.html"
         if [ -f "$ws_polyfills" ]; then
             cp "$ws_polyfills" "$ws_polyfills.orig"
@@ -348,16 +354,28 @@ if [ "$USE_EMU" -eq 1 ]; then
                 BEGIN { q = sprintf("%c", 39) }
                 !inserted && /<\/style>/ {
                     print "    @font-face {"
-                    print "        font-family: " q "Saira ExtraCondensed" q ";"
-                    print "        src: url(" q "../fonts/CHN/SairaExtraCondensed-Regular.ttf" q ") format(" q "truetype" q ");"
+                    print "        font-family: " q "Tipperary ExtraCondensed" q ";"
+                    print "        src: url(" q "../fonts/CHN/Tipperary_ExtraCondensed.ttf" q ") format(" q "truetype" q ");"
                     print "        font-weight: normal;"
                     print "        font-style: normal;"
                     print "    }"
                     print "    @font-face {"
-                    print "        font-family: " q "Saira ExtraCondensed" q ";"
-                    print "        src: url(" q "../fonts/CHN/SairaExtraCondensed-Medium.ttf" q ") format(" q "truetype" q ");"
+                    print "        font-family: " q "Tipperary ExtraCondensed" q ";"
+                    print "        src: url(" q "../fonts/CHN/Tipperary_ExtraCondensed-Bold.ttf" q ") format(" q "truetype" q ");"
                     print "        font-weight: bold;"
                     print "        font-style: normal;"
+                    print "    }"
+                    print "    @font-face {"
+                    print "        font-family: " q "Tipperary ExtraCondensed" q ";"
+                    print "        src: url(" q "../fonts/CHN/Tipperary_ExtraCondensed-Italic.ttf" q ") format(" q "truetype" q ");"
+                    print "        font-weight: normal;"
+                    print "        font-style: italic;"
+                    print "    }"
+                    print "    @font-face {"
+                    print "        font-family: " q "Tipperary ExtraCondensed" q ";"
+                    print "        src: url(" q "../fonts/CHN/Tipperary_ExtraCondensed-BoldItalic.ttf" q ") format(" q "truetype" q ");"
+                    print "        font-weight: bold;"
+                    print "        font-style: italic;"
                     print "    }"
                     print "    body.widescreen {"
                     print "        transform: scaleX(1.492537);"

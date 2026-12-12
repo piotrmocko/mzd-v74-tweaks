@@ -283,13 +283,16 @@ with tempfile.TemporaryDirectory(prefix='cmu-widescreen-') as temporary:
         return r
 
     css_target = css_dir / 'widescreen.css'
-    font_base_reg_target = font_base_dir / 'SairaExtraCondensed-Regular.ttf'
-    font_base_med_target = font_base_dir / 'SairaExtraCondensed-Medium.ttf'
-    font_reg_target = font_dir / 'SairaExtraCondensed-Regular.ttf'
-    font_med_target = font_dir / 'SairaExtraCondensed-Medium.ttf'
+    font_names = [
+        'Tipperary_ExtraCondensed.ttf',
+        'Tipperary_ExtraCondensed-Bold.ttf',
+        'Tipperary_ExtraCondensed-BoldItalic.ttf',
+        'Tipperary_ExtraCondensed-Italic.ttf',
+    ]
+    font_base_targets = {name: font_base_dir / name for name in font_names}
+    font_targets = {name: font_dir / name for name in font_names}
     css_asset = folder / 'assets/widescreen.css'
-    font_reg_asset = folder / 'assets/fonts/SairaExtraCondensed-Regular.ttf'
-    font_med_asset = folder / 'assets/fonts/SairaExtraCondensed-Medium.ttf'
+    font_assets = {name: folder / 'assets/fonts' / name for name in font_names}
     anim_targets = {name: resources_dir / name for name in anim_names}
     anim_backups = {name: resources_dir / f'{name}.org' for name in anim_names}
     anim_assets = {name: folder / 'assets/animations' / name for name in anim_names}
@@ -390,10 +393,9 @@ with tempfile.TemporaryDirectory(prefix='cmu-widescreen-') as temporary:
     deep('installed')
     assert index_file.read_text(encoding='utf-8') == mod_index
     assert css_target.read_bytes() == css_asset.read_bytes()
-    assert font_base_reg_target.read_bytes() == font_reg_asset.read_bytes()
-    assert font_base_med_target.read_bytes() == font_med_asset.read_bytes()
-    assert font_reg_target.read_bytes() == font_reg_asset.read_bytes()
-    assert font_med_target.read_bytes() == font_med_asset.read_bytes()
+    for name in font_names:
+        assert font_base_targets[name].read_bytes() == font_assets[name].read_bytes()
+        assert font_targets[name].read_bytes() == font_assets[name].read_bytes()
     for name in anim_names:
         assert anim_targets[name].read_bytes() == anim_assets[name].read_bytes()
         assert anim_backups[name].read_bytes() == stock_anims[name]
@@ -410,11 +412,13 @@ with tempfile.TemporaryDirectory(prefix='cmu-widescreen-') as temporary:
     deep('installed')
 
     # 4. Partial removal of a payload file or animation backup reports broken and blocks uninstall.
-    font_med_target.unlink()
+    font_targets['Tipperary_ExtraCondensed-Bold.ttf'].unlink()
     r = deep('broken')
     assert r.stderr.strip()
     call(['action', ID, 'uninstall'], 1)
-    font_med_target.write_bytes(font_med_asset.read_bytes())
+    font_targets['Tipperary_ExtraCondensed-Bold.ttf'].write_bytes(
+        font_assets['Tipperary_ExtraCondensed-Bold.ttf'].read_bytes()
+    )
     deep('installed')
 
     anim_backups['newLoopLogo.ivf'].unlink()
@@ -461,19 +465,15 @@ with tempfile.TemporaryDirectory(prefix='cmu-widescreen-') as temporary:
     for name in anim_names:
         anim_targets[name].write_bytes(stock_anims[name])
     run_reset('finish', 0, {'ACTION': 'run', 'MZD_RESET_DIR': bp(reset_dir), 'MZD_SYSTEM': bp(sys_dir)})
-    assert (
-        not css_target.exists()
-        and not font_base_reg_target.exists()
-        and not font_base_med_target.exists()
-        and not font_reg_target.exists()
-        and not font_med_target.exists()
-    )
+    assert not css_target.exists()
+    for name in font_names:
+        assert not font_base_targets[name].exists()
+        assert not font_targets[name].exists()
     # Restore payload & animation files + test full uninstall (pre-existing ExitLogo.ivf.org preserved, owned .org removed).
     css_target.write_bytes(css_asset.read_bytes())
-    font_base_reg_target.write_bytes(font_reg_asset.read_bytes())
-    font_base_med_target.write_bytes(font_med_asset.read_bytes())
-    font_reg_target.write_bytes(font_reg_asset.read_bytes())
-    font_med_target.write_bytes(font_med_asset.read_bytes())
+    for name in font_names:
+        font_base_targets[name].write_bytes(font_assets[name].read_bytes())
+        font_targets[name].write_bytes(font_assets[name].read_bytes())
     for name in anim_names:
         anim_targets[name].write_bytes(anim_assets[name].read_bytes())
     deep('installed')
@@ -489,13 +489,10 @@ with tempfile.TemporaryDirectory(prefix='cmu-widescreen-') as temporary:
         else:
             assert not anim_backups[name].exists()
     anim_backups['ExitLogo.ivf'].unlink()
-    assert (
-        not css_target.exists()
-        and not font_base_reg_target.exists()
-        and not font_base_med_target.exists()
-        and not font_reg_target.exists()
-        and not font_med_target.exists()
-    )
+    assert not css_target.exists()
+    for name in font_names:
+        assert not font_base_targets[name].exists()
+        assert not font_targets[name].exists()
 
     call(['action', ID, 'uninstall'])
     deep('uninstalled')
@@ -511,13 +508,10 @@ with tempfile.TemporaryDirectory(prefix='cmu-widescreen-') as temporary:
     deep('uninstalled')
     assert index_file.read_text(encoding='utf-8') == stock_index
     assert not index_backup.exists()
-    assert (
-        not css_target.exists()
-        and not font_base_reg_target.exists()
-        and not font_base_med_target.exists()
-        and not font_reg_target.exists()
-        and not font_med_target.exists()
-    )
+    assert not css_target.exists()
+    for name in font_names:
+        assert not font_base_targets[name].exists()
+        assert not font_targets[name].exists()
     new_reports = [p for p in (usb / 'reports' / ID).iterdir() if p.name not in existing_reports]
     uninstall_logs = [p / 'run.log' for p in new_reports if p.name.startswith('uninstall-') and not p.name.startswith('uninstall-cleanup-')]
     cleanup_logs = [p / 'run.log' for p in new_reports if p.name.startswith('uninstall-cleanup-')]
