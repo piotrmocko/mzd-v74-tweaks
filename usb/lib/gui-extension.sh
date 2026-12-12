@@ -37,14 +37,39 @@ mzd_gui_paths() (
     find "$1/assets" -print | LC_ALL=C sort | while IFS= read -r path; do printf 'create\t%s/%s/%s\n' "$MZD_GUI_MODULES" "$ID" "${path#"$1/"}"; done
 )
 mzd_gui_locations() (
-    [ -d "$MZD_GUI_DATA" ] && [ ! -L "$MZD_GUI_DATA" ] || mzd_gui_error 'GUI integration directory is missing or a link.'
-    [ "$(readlink -f "$MZD_GUI_DATA")" = "$MZD_GUI_DATA" ] || mzd_gui_error 'GUI data path is not canonical.'
+    mode=${1:-install}
+    if [ -e "$MZD_GUI_DATA" ] || [ -L "$MZD_GUI_DATA" ]; then
+        [ -d "$MZD_GUI_DATA" ] && [ ! -L "$MZD_GUI_DATA" ] || mzd_gui_error 'GUI integration directory is missing or a link.'
+        [ "$(readlink -f "$MZD_GUI_DATA")" = "$MZD_GUI_DATA" ] || mzd_gui_error 'GUI data path is not canonical.'
+    elif [ "$mode" = remove ]; then
+        parent=$(dirname "$MZD_GUI_DATA")
+        while [ ! -e "$parent" ] && [ ! -L "$parent" ]; do parent=$(dirname "$parent"); done
+        [ "$(readlink -f "$parent")" = "$parent" ] || mzd_gui_error 'GUI data path is not canonical.'
+    else
+        mzd_gui_error 'GUI integration directory is missing or a link.'
+    fi
     parent=$(dirname "$MZD_GUI_PROVIDER")
     while [ ! -e "$parent" ] && [ ! -L "$parent" ]; do parent=$(dirname "$parent"); done
     [ "$(readlink -f "$parent")" = "$parent" ] || mzd_gui_error 'GUI provider parent is not canonical.'
     if [ -e "$MZD_GUI_MODULES" ]; then [ -d "$MZD_GUI_MODULES" ] || mzd_gui_error 'GUI modules path is not a directory.'; fi
     [ ! -L "$MZD_GUI_MODULES" ] && [ ! -L "$MZD_GUI_RUNTIME" ] && [ ! -L "$MZD_GUI_PROVIDER" ] &&
         [ ! -L "$MZD_GUI_HOOK" ] && [ ! -L "$MZD_GUI_REGISTRY" ] || mzd_gui_error 'A GUI resource is a symbolic link.'
+)
+# Existing files must match source; missing files are tolerated for partial-tree cleanup.
+mzd_gui_tree_owned() (
+    source=$1; target=$2
+    [ ! -L "$target" ] || mzd_gui_error 'Deployed GUI support is a symbolic link.'
+    [ -e "$target" ] || exit 0
+    mzd_package_tree_ok "$target" || mzd_gui_error 'Deployed GUI support is missing or changed.'
+    find "$target" -print | while IFS= read -r path; do
+        [ "$path" != "$target" ] || continue
+        rel=${path#"$target/"}
+        if [ -d "$path" ]; then
+            [ -d "$source/$rel" ] && [ ! -L "$source/$rel" ] || mzd_gui_error 'Deployed GUI support is missing or changed.'
+        else
+            [ -f "$source/$rel" ] && [ ! -L "$source/$rel" ] && cmp -s "$source/$rel" "$path" || mzd_gui_error 'Deployed GUI support is missing or changed.'
+        fi
+    done
 )
 # Existing files must match this package; missing files may be removed safely.
 mzd_gui_module_owned() (
@@ -73,14 +98,13 @@ mzd_gui_module_complete() (
         diff -r "$source/assets" "$target/assets" >/dev/null
 )
 mzd_gui_support() (
-    allow_missing_hook=0
-    [ "${1:-}" != remove ] || allow_missing_hook=1
+    remove_mode=0
+    [ "${1:-}" != remove ] || remove_mode=1
     if [ ! -e "$MZD_GUI_PROVIDER" ]; then
         [ ! -e "$MZD_GUI_HOOK" ] && [ ! -e "$MZD_GUI_RUNTIME" ] && [ ! -e "$MZD_GUI_REGISTRY" ] && [ ! -e "$MZD_GUI_SERVICES" ] || mzd_gui_error 'Foreign GUI hook/runtime exists; nothing overwritten.'
         exit $?
     fi
-    mzd_package_tree_ok "$MZD_GUI_PROVIDER" || exit 1
-    mzd_package_tree_ok "$MZD_GUI_RUNTIME" || exit 1
+    mzd_package_tree_ok "$MZD_GUI_PROVIDER" || mzd_gui_error 'GUI provider receipt is invalid.'
     for path in "$MZD_GUI_PROVIDER"/* "$MZD_GUI_PROVIDER"/.[!.]* "$MZD_GUI_PROVIDER"/..?*; do
         [ -e "$path" ] || continue
         case "${path##*/}" in package|provider.files|format|registry.js|services.tsv) ;; *) mzd_gui_error 'Unknown provider receipt file.'; exit 1 ;; esac
@@ -90,14 +114,30 @@ mzd_gui_support() (
     scratch=$(mktemp /tmp/mzd-gui-inventory.XXXXXX) || exit 1
     trap 'rm -f "$scratch"' 0
     mzd_package_inventory "$MZD_GUI_PROVIDER" > "$scratch" && cmp -s "$scratch" "$MZD_GUI_PROVIDER/provider.files" || mzd_gui_error 'GUI provider snapshot is changed.'
-    if [ -e "$MZD_GUI_SERVICES" ] || [ -e "$MZD_GUI_PROVIDER/services.tsv" ]; then
-        [ ! -L "$MZD_GUI_SERVICES" ] && [ ! -L "$MZD_GUI_PROVIDER/services.tsv" ] && cmp -s "$MZD_GUI_SERVICES" "$MZD_GUI_PROVIDER/services.tsv" || mzd_gui_error 'Shared service registry is missing or changed.'
-    fi
-    diff -r "$MZD_GUI_PROVIDER/package/lib/gui-runtime" "$MZD_GUI_RUNTIME" >/dev/null &&
-        cmp -s "$MZD_GUI_REGISTRY" "$MZD_GUI_PROVIDER/registry.js" || mzd_gui_error 'Deployed GUI support is missing or changed.'
-    if ! cmp -s "$MZD_GUI_HOOK" "$MZD_GUI_PROVIDER/package/lib/gui-runtime/boot.js"; then
-        [ "$allow_missing_hook" = 1 ] && [ ! -e "$MZD_GUI_HOOK" ] && [ ! -L "$MZD_GUI_HOOK" ] ||
+    if [ "$remove_mode" = 0 ]; then
+        mzd_package_tree_ok "$MZD_GUI_RUNTIME" || mzd_gui_error 'Deployed GUI runtime is missing or invalid; run Restore originals or uninstall broken GUI tweaks first.'
+        if [ -e "$MZD_GUI_SERVICES" ] || [ -e "$MZD_GUI_PROVIDER/services.tsv" ]; then
+            [ ! -L "$MZD_GUI_SERVICES" ] && [ ! -L "$MZD_GUI_PROVIDER/services.tsv" ] && cmp -s "$MZD_GUI_SERVICES" "$MZD_GUI_PROVIDER/services.tsv" || mzd_gui_error 'Shared service registry is missing or changed.'
+        fi
+        diff -r "$MZD_GUI_PROVIDER/package/lib/gui-runtime" "$MZD_GUI_RUNTIME" >/dev/null &&
+            cmp -s "$MZD_GUI_REGISTRY" "$MZD_GUI_PROVIDER/registry.js" || mzd_gui_error 'Deployed GUI support is missing or changed.'
+        if ! cmp -s "$MZD_GUI_HOOK" "$MZD_GUI_PROVIDER/package/lib/gui-runtime/boot.js"; then
             mzd_gui_error 'Deployed GUI support is missing or changed.'
+        fi
+    else
+        if [ -e "$MZD_GUI_RUNTIME" ] || [ -L "$MZD_GUI_RUNTIME" ]; then
+            mzd_gui_tree_owned "$MZD_GUI_PROVIDER/package/lib/gui-runtime" "$MZD_GUI_RUNTIME" || exit 1
+        fi
+        if [ -e "$MZD_GUI_SERVICES" ] || [ -L "$MZD_GUI_SERVICES" ]; then
+            [ ! -L "$MZD_GUI_SERVICES" ] && [ -f "$MZD_GUI_PROVIDER/services.tsv" ] && [ ! -L "$MZD_GUI_PROVIDER/services.tsv" ] &&
+                cmp -s "$MZD_GUI_SERVICES" "$MZD_GUI_PROVIDER/services.tsv" || mzd_gui_error 'Shared service registry is missing or changed.'
+        fi
+        if [ -e "$MZD_GUI_REGISTRY" ] || [ -L "$MZD_GUI_REGISTRY" ]; then
+            [ ! -L "$MZD_GUI_REGISTRY" ] && cmp -s "$MZD_GUI_REGISTRY" "$MZD_GUI_PROVIDER/registry.js" || mzd_gui_error 'Deployed GUI support is missing or changed.'
+        fi
+        if [ -e "$MZD_GUI_HOOK" ] || [ -L "$MZD_GUI_HOOK" ]; then
+            [ ! -L "$MZD_GUI_HOOK" ] && cmp -s "$MZD_GUI_HOOK" "$MZD_GUI_PROVIDER/package/lib/gui-runtime/boot.js" || mzd_gui_error 'Deployed GUI support is missing or changed.'
+        fi
     fi
 )
 # Caller has loaded this exact manifest; verification helpers use subshells.
@@ -110,7 +150,7 @@ mzd_gui_record_loaded() (
 )
 # Caller/candidate is excluded; all other consumers come from verified receipts.
 mzd_gui_collect() (
-    exclude=$1; consumers=' '
+    exclude=$1; mode=${2:-install}; consumers=' '
     for entry in "$MZD_PACKAGE_STORE"/*; do
         [ -d "$entry" ] || continue
         [ "${entry##*/}" != "$exclude" ] || continue
@@ -118,20 +158,36 @@ mzd_gui_collect() (
         [ "$TYPE" = gui-extension ] || [ -n "${GUI_API:-}" ] || continue
         mzd_package_check "$entry" || exit 1
         state=$(mzd_package_state "$entry") || exit 1
-        consumers="$consumers${entry##*/} "
         path="$MZD_GUI_MODULES/${entry##*/}"
-        if [ "$state" = restoring ] && [ ! -e "$path" ]; then continue; fi
-        [ "$state" = installed ] || [ "$state" = restoring ] || { mzd_gui_error 'Resolve incomplete GUI consumers before changing shared support.'; exit 1; }
-        mzd_gui_module_complete "$entry/package/tweaks/${entry##*/}" "$path" || exit 1
+        if [ "$mode" = remove ]; then
+            case "$state" in
+                installed|restoring|failed|installing|uninstalling|prepared) ;;
+                *) mzd_gui_error 'Resolve incomplete GUI consumers before changing shared support.'; exit 1 ;;
+            esac
+            if [ ! -e "$path" ] && [ ! -L "$path" ]; then continue; fi
+            consumers="$consumers${entry##*/} "
+            if [ "$state" = installed ] && [ "${MZD_PACKAGE_STATE:-}" != restoring ]; then
+                mzd_gui_module_complete "$entry/package/tweaks/${entry##*/}" "$path" || exit 1
+            else
+                mzd_gui_module_owned "$entry/package/tweaks/${entry##*/}" "$path" || exit 1
+            fi
+        else
+            consumers="$consumers${entry##*/} "
+            if [ "$state" = restoring ] && [ ! -e "$path" ]; then continue; fi
+            [ "$state" = installed ] || [ "$state" = restoring ] || { mzd_gui_error 'Resolve incomplete GUI consumers before changing shared support.'; exit 1; }
+            mzd_gui_module_complete "$entry/package/tweaks/${entry##*/}" "$path" || exit 1
+        fi
         mzd_gui_record_loaded || exit 1
     done
-    for path in "$MZD_GUI_MODULES"/* "$MZD_GUI_MODULES"/.[!.]* "$MZD_GUI_MODULES"/..?*; do
-        [ -e "$path" ] || [ -L "$path" ] || continue
-        [ "${path##*/}" != "$exclude" ] || continue
-        mzd_manifest_id "${path##*/}" && [ -d "$MZD_PACKAGE_STORE/${path##*/}" ] || { mzd_gui_error 'Unregistered GUI directory; nothing deleted.'; exit 1; }
-        # Only consumers already checked above may own deployed directories.
-        case "$consumers" in *" ${path##*/} "*) ;; *) exit 1 ;; esac
-    done
+    if [ -d "$MZD_GUI_MODULES" ]; then
+        for path in "$MZD_GUI_MODULES"/* "$MZD_GUI_MODULES"/.[!.]* "$MZD_GUI_MODULES"/..?*; do
+            [ -e "$path" ] || [ -L "$path" ] || continue
+            [ "${path##*/}" != "$exclude" ] || continue
+            mzd_manifest_id "${path##*/}" && [ -d "$MZD_PACKAGE_STORE/${path##*/}" ] || { mzd_gui_error 'Unregistered GUI directory; nothing deleted.'; exit 1; }
+            # Only consumers already checked above may own deployed directories.
+            case "$consumers" in *" ${path##*/} "*) ;; *) exit 1 ;; esac
+        done
+    fi
 )
 mzd_gui_status() (
     if [ -e "$LOCK" ] || [ -L "$LOCK" ]; then
@@ -141,8 +197,10 @@ mzd_gui_status() (
             printf 'GUI resources are busy; retry status after the other operation.\n' >&2; exit 1;
         }
     fi
+    remove_mode=''
+    case "${MZD_PACKAGE_STATE:-}" in uninstalling|restoring) remove_mode=remove ;; esac
     module_complete=0
-    mzd_gui_locations && mzd_gui_support && {
+    mzd_gui_locations $remove_mode && mzd_gui_support $remove_mode && {
         if mzd_gui_module_complete "$HERE" "$MZD_GUI_MODULES/$ID"; then
             module_complete=1
         else
@@ -263,11 +321,12 @@ mzd_gui_transaction_finish() {
 }
 mzd_gui_mutate() (
     operation=$1
-    mzd_gui_locations || exit 1
-    if [ "$operation" = uninstall ]; then mzd_gui_support remove || exit 1
-    else mzd_gui_support || exit 1; fi
+    mode=install
+    [ "$operation" != uninstall ] || mode=remove
+    mzd_gui_locations "$mode" || exit 1
+    mzd_gui_support "$mode" || exit 1
     mzd_gui_module_owned "$HERE" "$MZD_GUI_MODULES/$ID" || exit 1
-    mzd_gui_services_preflight || exit 1
+    mzd_gui_services_preflight "$mode" || exit 1
     [ "$operation" != install ] || mzd_gui_capabilities || exit 1
     if [ -n "$GUI_SERVICE" ] || [ -s "$MZD_GUI_SERVICES" ]; then mzd_system_lock /tmp/mzd-stage_wifi-tweak.lock || exit 1; fi
     GUI_TX=$(mktemp -d "${2:-$MZD_REPORT}/gui-transaction.XXXXXX") || exit 1
@@ -276,7 +335,7 @@ mzd_gui_mutate() (
     : > "$GUI_TX/changed"
     [ ! -d "$MZD_GUI_MODULES" ] || : > "$GUI_TX/had-modules-root"
     mzd_gui_backup || exit 1
-    mzd_gui_collect "$ID" > "$GUI_TX/records" || exit 1
+    mzd_gui_collect "$ID" "$mode" > "$GUI_TX/records" || exit 1
     if [ "$operation" = install ]; then
         [ ! -e "$MZD_GUI_MODULES/$ID" ] || { mzd_gui_error 'Existing module must be removed by its saved worker.'; exit 1; }
         mzd_gui_record_loaded >> "$GUI_TX/records" || exit 1
@@ -287,6 +346,7 @@ mzd_gui_mutate() (
     trap 'exit 2' INT TERM
     mzd_gui_services_stop || exit 1
     if [ "$operation" = uninstall ] && [ -s "$GUI_TX/records" ] &&
+        [ "${MZD_PACKAGE_STATE:-}" != restoring ] && [ -d "$MZD_GUI_RUNTIME" ] &&
         [ ! -e "$MZD_GUI_HOOK" ] && [ ! -L "$MZD_GUI_HOOK" ]; then
         mzd_gui_put hook "$MZD_GUI_PROVIDER/package/lib/gui-runtime/boot.js" || exit 1
     fi
@@ -306,20 +366,23 @@ mzd_gui_mutate() (
             mzd_package_inventory "$GUI_TX/provider" > "$GUI_TX/provider/provider.files" || exit 1
             mzd_gui_put provider "$GUI_TX/provider" && mzd_gui_put runtime "$GUI_TX/provider/package/lib/gui-runtime" || exit 1
             mzd_gui_write_registry || exit 1
-            mzd_gui_services_write || exit 1
+            mzd_gui_services_write install || exit 1
             # Optional boot hook is always last on the first consumer install.
             mzd_gui_put hook "$GUI_TX/provider/package/lib/gui-runtime/boot.js" || exit 1
-        else mzd_gui_write_registry && mzd_gui_services_write || exit 1; fi
+        else mzd_gui_write_registry && mzd_gui_services_write install || exit 1; fi
     else
-        if [ -e "$MZD_GUI_PROVIDER" ]; then mzd_gui_write_registry || exit 1; fi
-        mzd_gui_services_write || exit 1
-        mzd_gui_remove module || exit 1
         if [ ! -s "$GUI_TX/records" ] && [ "${MZD_GUI_REPLACEMENT:-0}" != 1 ]; then
             owned_root=0
             if [ -f "$MZD_GUI_PROVIDER/format" ] && mzd_line_is modules-root-owned "$MZD_GUI_PROVIDER/format"; then owned_root=1; fi
+            mzd_gui_startup_write 0 || exit 1
+            mzd_gui_remove module || exit 1
             # No consumer remains; remove only the verified support we own.
             for key in hook registry services runtime provider; do mzd_gui_remove "$key" || exit 1; done
-            [ "$owned_root" != 1 ] || rmdir "$MZD_GUI_MODULES" || exit 1
+            if [ "$owned_root" = 1 ] && [ -d "$MZD_GUI_MODULES" ]; then rmdir "$MZD_GUI_MODULES" || exit 1; fi
+        else
+            if [ -e "$MZD_GUI_PROVIDER" ] && [ -d "$MZD_GUI_DATA" ]; then mzd_gui_write_registry || exit 1; fi
+            mzd_gui_services_write uninstall || exit 1
+            mzd_gui_remove module || exit 1
         fi
     fi
     sync
@@ -327,24 +390,45 @@ mzd_gui_mutate() (
 mzd_gui_main() {
     [ "$#" -le 1 ] || { printf 'Expected one action.\n' >&2; exit 1; }
     ACTION=${1:-}
-    case "$ACTION" in ''|-h|--help) printf 'Usage: sh run.sh <install|uninstall|status>\n'; exit 0 ;; install|uninstall|status|validate-install) ;; *) printf 'Unsupported action.\n' >&2; exit 1 ;; esac
+    case "$ACTION" in
+        ''|-h|--help)
+            if command -v mzd_gui_preflight >/dev/null 2>&1; then
+                printf 'Usage: sh run.sh <install|uninstall|status|preflight>\n'
+            else
+                printf 'Usage: sh run.sh <install|uninstall|status>\n'
+            fi
+            exit 0
+            ;;
+        install|uninstall|status|validate-install) ;;
+        preflight) command -v mzd_gui_preflight >/dev/null 2>&1 || { printf 'Unsupported action.\n' >&2; exit 1; } ;;
+        *) printf 'Unsupported action.\n' >&2; exit 1 ;;
+    esac
     SELF=$(readlink -f "$0") || exit 1
     HERE=$(dirname "$SELF"); ROOT=$(CDPATH= cd "$HERE/../.." && pwd) || exit 1
-    if [ "${MZD_WORKER_DIRECT:-}" != 1 ] && [ "$ACTION" != validate-install ]; then exec sh "$ROOT/installer.sh" action "$(basename "$HERE")" "$ACTION"; fi
+    if [ "${MZD_WORKER_DIRECT:-}" != 1 ] && [ "$ACTION" != validate-install ] && [ "$ACTION" != preflight ]; then exec sh "$ROOT/installer.sh" action "$(basename "$HERE")" "$ACTION"; fi
     for library in manifest report system packages gui-services; do . "$ROOT/lib/$library.sh" || exit 1; done
     mzd_manifest_load "$HERE/manifest.conf" || exit 1
     [ "$TYPE" = gui-extension ] || [ -n "${GUI_API:-}" ] || exit 1
+    if [ "$ACTION" = preflight ]; then mzd_gui_preflight; exit $?; fi
     mzd_gui_assets "$HERE" || exit 1
     if [ "$ACTION" = validate-install ]; then
-        mzd_validate_firmware "$FIRMWARE" && mzd_gui_locations && mzd_gui_support && mzd_gui_capabilities && mzd_gui_services_preflight
-        exit $?
+        mzd_validate_firmware "$FIRMWARE" && mzd_gui_locations && mzd_gui_support && mzd_gui_capabilities && mzd_gui_services_preflight || exit $?
+        if command -v mzd_check_prerequisites >/dev/null 2>&1; then mzd_check_prerequisites || exit $?; fi
+        exit 0
     fi
     if [ "$ACTION" = status ]; then
         [ -r /jci/version.ini ] || { printf 'Cannot read firmware version.\n' >&2; exit 1; }
         if ! mzd_validate_firmware "$FIRMWARE"; then printf 'unavailable\n'; exit 0; fi
-        mzd_gui_status; exit $?
+        GUI_STATE=$(mzd_gui_status) || exit $?
+        if [ "$GUI_STATE" = uninstalled ] && [ "${MZD_STATUS_CONFLICT_PROBE:-0}" != 1 ] && command -v mzd_check_prerequisites >/dev/null 2>&1; then
+            if ! mzd_check_prerequisites; then printf 'unavailable\n'; exit 0; fi
+        fi
+        printf '%s\n' "$GUI_STATE"; exit 0
     fi
-    if [ "$ACTION" = install ]; then mzd_validate_firmware "$FIRMWARE" || exit 1; fi
+    if [ "$ACTION" = install ]; then
+        mzd_validate_firmware "$FIRMWARE" || exit 1
+        if command -v mzd_check_prerequisites >/dev/null 2>&1; then mzd_check_prerequisites || exit 1; fi
+    fi
     mzd_begin "$SELF" "$ID" mzd_system_cleanup
     mzd_system_begin
     mzd_system_lock "$LOCK" || exit 1
@@ -362,7 +446,7 @@ mzd_gui_reset() {
     # an installation: do not initialize its service or rewrite shared support.
     if [ ! -e "$MZD_GUI_MODULES/$ID" ] && [ ! -L "$MZD_GUI_MODULES/$ID" ] &&
         [ ! -e "$MZD_PACKAGE_STORE/$ID" ] && [ ! -L "$MZD_PACKAGE_STORE/$ID" ]; then exit 0; fi
-    mzd_gui_locations && mzd_gui_support remove && mzd_gui_module_owned "$HERE" "$MZD_GUI_MODULES/$ID" || exit 1
+    mzd_gui_locations remove && mzd_gui_support remove && mzd_gui_module_owned "$HERE" "$MZD_GUI_MODULES/$ID" || exit 1
     [ "$1" != check ] || exit 0
     [ "${ACTION:-}" = run ] && [ -d "${MZD_SYSTEM:-}" ] && [ -d "${MZD_RESET_DIR:-}" ] || exit 1
     if [ "$1" = prepare ]; then

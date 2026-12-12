@@ -171,4 +171,255 @@ esac
       assert (service/'enabled').exists() and runtime.exists()
     if scenario!='unsupported':
       modes=mounts.read_text();assert f'{bp(internal)} ext3 ro' in modes and f'{bp(resources)} ext3 ro' in modes,modes
-print('RESTORE_COMMAND_PASSED:',checks,'isolated entrypoint scenarios; archives, .org deletion, rollback, internal mount filtering, SSH hooks and failures.')
+
+for extra_scenario in ['upstream-shims-and-backups','priority-and-scopes','differing-uncatalogued','unrestored-sibling-sm','protected-shim-dir','catalog-and-managed-shim','bad-oem-catalog']:
+  with tempfile.TemporaryDirectory(prefix='cmu-restore-ext-') as directory:
+    base=Path(directory);usb=base/'usb';internal=base/'internal';persist=base/'persist';bins=base/'bin';locks=base/'locks'
+    for p in [internal,persist,bins,locks]:p.mkdir()
+    shutil.copytree(ROOT/'usb/lib',usb/'lib')
+    for id_ in ['restore-originals','android-auto','carplay-hud','carplay-wireless','fuel-consumption-ending','fuel-consumption-values','hud-street-name','remove-safety-warnings','logs-collector']:
+      shutil.copytree(ROOT/'usb/tweaks'/id_,usb/'tweaks'/id_)
+    # Keep only restore-originals and synthetic patch/command manifests needed; disable unrelated hooks on this isolated root.
+    for id_ in ['android-auto','carplay-hud','carplay-wireless','fuel-consumption-ending','remove-safety-warnings']:
+      hook=usb/'tweaks'/id_/'reset.sh'
+      if hook.exists():write(hook,'#!/bin/sh\nexit 0\n')
+    worker=usb/'tweaks/restore-originals/run.sh'
+    version=base/'version';mounts=base/'mounts';gpio=base/'watchdog'
+    write(version,'JCI_SW_VER="MAZ_CMU-150_74.00.324"\n');write(gpio,'0\n')
+    write(mounts,f'/dev/sdb1 {bp(usb)} vfat rw 0 0\n/dev/mmcblk0p1 {bp(internal)} ext3 ro 0 0\n/dev/mmcblk0p3 {bp(persist)} ext3 ro 0 0\n')
+
+    # Real-like symlink aliases: /data_persist -> persist, /data -> persist/data_real
+    data_persist_link=base/'data_persist'
+    data_persist_link.symlink_to(persist)
+    data_persist_str=bp(base)+'/data_persist'
+    data_real=persist/'data_real';data_real.mkdir()
+    data_link=base/'data';data_link.symlink_to(data_real)
+    syslog_link_str=bp(base)+'/data/log/syslog-ng.conf'
+
+    sm_dir=internal/'jci/sm';sm_dir.mkdir(parents=True)
+    sm_conf=sm_dir/'sm.conf';sm_wcp=sm_dir/'sm_WCP.conf'
+    etc_dir=internal/'etc';etc_dir.mkdir(parents=True)
+    devmgr=etc_dir/'devmgr_config_master.xml'
+    aap_std=etc_dir/'aap_system_attributes.xml'
+    aap_ucp=etc_dir/'aap_system_attributes_UCP.xml'
+    fuel_ctrl=internal/'jci/gui/apps/ecoenergy/controls/FuelConsumption/js/FuelConsumptionCtrl.js'
+    eco_app=internal/'jci/gui/apps/ecoenergy/js/ecoenergyApp.js'
+    veh_app=internal/'jci/gui/apps/vehsettings/js/vehsettingsApp.js'
+    sys_app=internal/'jci/gui/apps/system/js/systemApp.js'
+    gbt=internal/'jci/scripts/get_board_type.sh'
+    autostart=internal/'usr/bin/autostart'
+    opera_ini=internal/'jci/opera/opera_home/opera.ini'
+    syslog_conf=data_real/'log/syslog-ng.conf'
+
+    stock={
+      sm_conf:'<services>\n<service name="jciAAPA" path="/jci/aapa/aapa.so">\n</service>\n<service name="jcinavi" path="/jci/navi/navi.so">\n</service>\n<service name="aap_service" path="/jci/aapa/aap_service">\n</service>\n<service name="jciCARPLAY" path="/jci/carplay/carplay.so">\n</service>\n<service name="jciMMUI" path="/jci/mmui/mmui.so">\n</service>\n</services>\n',
+      sm_wcp:'<services>\n<service name="jciAAPA" path="/jci/aapa/aapa.so">\n</service>\n<service name="jciCARPLAY" path="/jci/carplay/carplay.so">\n</service>\n<service name="jciMMUI" path="/jci/mmui/mmui.so">\n</service>\n</services>\n',
+      devmgr:'<devmgr>OEM</devmgr>\n',
+      aap_std:'<aap>OEM_STD</aap>\n',
+      aap_ucp:'<aap>OEM_UCP</aap>\n',
+      fuel_ctrl:'// OEM FuelConsumptionCtrl\n',
+      eco_app:'// OEM ecoenergyApp\n',
+      veh_app:'// OEM vehsettingsApp\n',
+      sys_app:'// OEM systemApp\n',
+      gbt:'#!/bin/sh\n# OEM board type\n',
+      autostart:'#!/bin/sh\n# OEM autostart\n',
+      opera_ini:'[User Prefs]\nUser JavaScript=0\n',
+      syslog_conf:'# OEM syslog-ng\n',
+    }
+    oem_md5_map={
+      '74d9fc389b74fb01d0cfc2615a82c782':md5(stock[sm_conf]),
+      '030e918f5d6edcd62d196ee37b86fe99':md5(stock[sm_wcp]),
+      'ee189da9e09388adb7cec4f49563cdbb':md5(stock[devmgr]),
+      '58e287b8fb677d41307178f3b425d09a':md5(stock[aap_std]),
+      '357c4fe93baf5a948cf3a70157a4607e':md5(stock[aap_ucp]),
+      '9b0443778acc8ab1ac89ea6561f1b153':md5(stock[fuel_ctrl]),
+      '32f3607cbbbb0532f28bb726882e990b':md5(stock[eco_app]),
+      'c7efc0822bd22e2566b6cfb06dbabf0a':md5(stock[veh_app]),
+      '383d7e688256e09b825ced9e3eb69ee9':md5(stock[sys_app]),
+      '89e4842bc3911d360d1b89ff3001e5ec':md5(stock[gbt]),
+      '90dd7122d11f6f2a279c306193a13810':md5(stock[autostart]),
+      '0b231a90ab646755155b5e49b8a57934':md5(stock[opera_ini]),
+      '62b15df0e73fd732774e9c5968041899':md5(stock[syslog_conf]),
+    }
+    path_replacements={
+      '/jci/version.ini':bp(version),
+      '/proc/mounts':bp(mounts),
+      '/sys/class/gpio/Watchdog\\ Disable/value':shlex.quote(bp(gpio)),
+      '/tmp/mnt/sd[a-z][0-9]*|/mnt/sd[a-z][0-9]*':shlex.quote(bp(usb)),
+      'LOCK="/tmp/mzd-$LOCK_GROUP-tweak.lock"':'LOCK="'+bp(locks)+'/$LOCK_GROUP.lock"',
+      '/tmp/mzd-restore-originals.lock':bp(locks/'restore.lock'),
+      '/tmp/mzd-packages.lock':bp(locks/'packages.lock'),
+      '/tmp/mnt/data_persist':bp(persist),
+      'MZD_SHIM_ROOT=/':'MZD_SHIM_ROOT='+bp(internal),
+      "EXPORT_SOURCE='/jci'":"EXPORT_SOURCE="+shlex.quote(bp(internal)),
+      '/jci/sm/sm.conf':bp(sm_conf),
+      '/jci/sm/sm_WCP.conf':bp(sm_wcp),
+      '/etc/devmgr_config_master.xml':bp(devmgr),
+      '/etc/aap_system_attributes.xml':bp(aap_std),
+      '/etc/aap_system_attributes_UCP.xml':bp(aap_ucp),
+      '/jci/gui/apps/ecoenergy/controls/FuelConsumption/js/FuelConsumptionCtrl.js':bp(fuel_ctrl),
+      '/jci/gui/apps/ecoenergy/js/ecoenergyApp.js':bp(eco_app),
+      '/jci/gui/apps/vehsettings/js/vehsettingsApp.js':bp(veh_app),
+      '/jci/gui/apps/system/js/systemApp.js':bp(sys_app),
+      '/jci/scripts/get_board_type.sh':bp(gbt),
+      '/usr/bin/autostart':bp(autostart),
+      '/jci/opera/opera_home/opera.ini':bp(opera_ini),
+      '/data/log/syslog-ng.conf':syslog_link_str,
+    }
+    for fpath in list(usb.rglob('*.sh'))+list(usb.rglob('*.conf'))+list(usb.rglob('*.tsv')):
+      text=fpath.read_text()
+      for old,new in path_replacements.items():text=text.replace(old,new)
+      for old_md5,new_md5 in oem_md5_map.items():text=text.replace(old_md5,new_md5)
+      write(fpath,text)
+    manifest=usb/'tweaks/restore-originals/manifest.conf'
+    write(manifest,manifest.read_text().replace('target=/jci','target='+bp(internal)))
+    source=worker.read_text().replace('#!/bin/sh\n','#!/bin/sh\nPATH='+shlex.quote(bp(bins)+':/usr/bin:/bin')+'\nexport PATH\n',1)
+    write(worker,source)
+    write(bins/'df','#!/bin/sh\nprintf "Filesystem 1024-blocks Used Available Capacity Mounted\nmock 99999999 1 99999998 1%% usb\n"\n')
+    write(bins/'sync','#!/bin/sh\nexit 0\n')
+    write(bins/'mount',f'''#!/bin/sh
+[ "$1" = -o ] || exit 90
+awk -v p="$3" -v mode="$2" '{{$4=($2==p?(mode=="rw,remount"?"rw":"ro"):$4);print}}' {shlex.quote(bp(mounts))} > {shlex.quote(bp(base/'mounts.next'))}
+/usr/bin/mv {shlex.quote(bp(base/'mounts.next'))} {shlex.quote(bp(mounts))}
+''')
+
+    aa_dir=persist/'oem-aa-mod';cp_dir=persist/'cphud';fuel_dir=persist/'fuel-ending';commented_dir=persist/'commented-dir'
+    if extra_scenario=='upstream-shims-and-backups':
+      for fn in ['libpatch-blmjciaapa.so','libpatch-svcjcinavi.so','libpatch-aap_service.so','libpatch.conf','aaw_listend','aaw_handler','start-aa-ap.sh']:
+        write(aa_dir/fn,'aa payload '+fn+'\n')
+      write(cp_dir/'libpatch-blmjcicarplay.so','cphud shim\n')
+      write(fuel_dir/'fuel_ending_mmui.so','fuel shim\n')
+      write(commented_dir/'fake.so','must stay\n')
+      sm_mod=(
+        '<services>\n'
+        f'<!-- <environ_var env_name="LD_PRELOAD" env_value="{data_persist_str}/commented-dir/fake.so"/> -->\n'
+        '<service name="jciAAPA" path="/jci/aapa/aapa.so">\n'
+        f'<environ_var env_name="LD_PRELOAD" env_value="{data_persist_str}/oem-aa-mod/libpatch-blmjciaapa.so"/>\n'
+        '</service>\n'
+        '<service name="jcinavi" path="/jci/navi/navi.so">\n'
+        f'<environ_var env_name="LD_PRELOAD" env_value="{data_persist_str}/oem-aa-mod/libpatch-svcjcinavi.so"/>\n'
+        '</service>\n'
+        '<service name="aap_service" path="/jci/aapa/aap_service">\n'
+        f'<environ_var env_name="LD_PRELOAD" env_value="{data_persist_str}/oem-aa-mod/libpatch-aap_service.so:{data_persist_str}/oem-aa-mod/libpatch-svcjcinavi.so"/>\n'
+        '</service>\n'
+        '<service name="jciCARPLAY" path="/jci/carplay/carplay.so">\n'
+        f'<environ_var env_name="LD_PRELOAD" env_value="{data_persist_str}/cphud/libpatch-blmjcicarplay.so"/>\n'
+        '</service>\n'
+        '<service name="jciMMUI" path="/jci/mmui/mmui.so">\n'
+        f'<environ_var env_name="LD_PRELOAD" env_value="{data_persist_str}/fuel-ending/fuel_ending_mmui.so"/>\n'
+        '</service>\n'
+        '</services>\n'
+      )
+      sm_wcp_mod=(
+        '<services>\n'
+        '<service name="jciAAPA" path="/jci/aapa/aapa.so">\n'
+        f'<environ_var env_name="LD_PRELOAD" env_value="{data_persist_str}/oem-aa-mod/libpatch-blmjciaapa.so"/>\n'
+        '</service>\n'
+        '<service name="jciCARPLAY" path="/jci/carplay/carplay.so">\n'
+        f'<environ_var env_name="LD_PRELOAD" env_value="{data_persist_str}/cphud/libpatch-blmjcicarplay.so"/>\n'
+        '</service>\n'
+        '<service name="jciMMUI" path="/jci/mmui/mmui.so">\n'
+        f'<environ_var env_name="LD_PRELOAD" env_value="{data_persist_str}/fuel-ending/fuel_ending_mmui.so"/>\n'
+        '</service>\n'
+        '</services>\n'
+      )
+      write(sm_conf,sm_mod);write(sm_wcp,sm_wcp_mod)
+      write(Path(str(sm_conf)+'.bak_precphud'),stock[sm_conf]);write(Path(str(sm_wcp)+'.bak_precphud'),stock[sm_wcp])
+      write(devmgr,'<devmgr>CPHUD</devmgr>\n');write(Path(str(devmgr)+'.bak_precphud'),stock[devmgr])
+      write(aap_std,'<aap>AA_STD</aap>\n');write(Path(str(aap_std)+'.orig'),stock[aap_std])
+      write(aap_ucp,'<aap>AA_UCP</aap>\n');write(Path(str(aap_ucp)+'.orig'),stock[aap_ucp])
+      write(eco_app,'// MOD fuel-ending\n');write(Path(str(eco_app)+'.fuelend-orig'),stock[eco_app])
+      write(fuel_ctrl,'// MOD fuel-values\n');write(Path(str(fuel_ctrl)+'.fuelend-orig'),stock[fuel_ctrl])
+    elif extra_scenario=='priority-and-scopes':
+      write(sm_conf,'modified sm.conf\n')
+      write(Path(str(sm_conf)+'.org'),'stale non-oem org\n')
+      write(Path(str(sm_conf)+'.orig'),stock[sm_conf])
+      write(Path(str(sm_conf)+'.bak'),'stale non-oem bak\n')
+      write(Path(str(sm_conf)+'.fuelend-orig'),'stale non-oem fuelend\n')
+      write(Path(str(sm_conf)+'.bak_precphud'),'stale non-oem precphud\n')
+      write(sm_wcp,'modified sm_WCP.conf\n')
+      write(Path(str(sm_wcp)+'.fuelend-orig'),stock[sm_wcp])
+      write(Path(str(sm_wcp)+'.bak_precphud'),stock[sm_wcp])
+      write(devmgr,'modified devmgr\n')
+      write(Path(str(devmgr)+'.org'),'stale non-oem org\n')
+      write(Path(str(devmgr)+'.bak_precphud'),stock[devmgr])
+      write(gbt,'modified gbt\n');write(Path(str(gbt)+'.bak'),stock[gbt])
+      write(autostart,'modified autostart\n');write(Path(str(autostart)+'.bak'),stock[autostart])
+      write(internal/'random.db','live db\n');write(internal/'random.db.bak','backup db\n')
+      write(internal/'unrelated.js','live js\n');write(internal/'unrelated.js.fuelend-orig','backup js\n')
+      write(internal/'unrelated.xml','live xml\n');write(internal/'unrelated.xml.bak_precphud','backup xml\n')
+    elif extra_scenario=='differing-uncatalogued':
+      u=internal/'uncat.txt'
+      write(u,'changed\n');write(Path(str(u)+'.org'),'v1\n');write(Path(str(u)+'.orig'),'v2\n')
+    elif extra_scenario=='unrestored-sibling-sm':
+      write(aa_dir/'libpatch-aap_service.so','aa shim\n')
+      sm_text=f'<services>\n<service name="aap_service" path="/jci/aapa/aap_service">\n<environ_var env_name="LD_PRELOAD" env_value="{data_persist_str}/oem-aa-mod/libpatch-aap_service.so"/>\n</service>\n</services>\n'
+      write(sm_conf,sm_text);write(Path(str(sm_conf)+'.org'),stock[sm_conf])
+      write(sm_wcp,sm_text) # No backup for sm_WCP.conf!
+    elif extra_scenario=='protected-shim-dir':
+      jci_lib=internal/'jci/lib';write(jci_lib/'rogue.so','rogue\n')
+      write(persist/'rogue.so','root rogue\n')
+      sm_text=f'<services>\n<service name="jciAAPA" path="/jci/aapa/aapa.so">\n<environ_var env_name="LD_PRELOAD" env_value="{bp(jci_lib)}/rogue.so:{bp(persist)}/rogue.so"/>\n</service>\n</services>\n'
+      write(sm_conf,sm_text);write(Path(str(sm_conf)+'.org'),stock[sm_conf])
+    elif extra_scenario=='catalog-and-managed-shim':
+      managed_shim=persist/'mzd-tweaks/shims/android-auto'
+      write(managed_shim/'libpatch.conf','aa_psk = test\n')
+      write(persist/'mzd-tweaks/config-owners/android-auto.tsv',f'libpatch\tfile\t{data_persist_str}/mzd-tweaks/shims/android-auto/libpatch.conf\tassets/libpatch.conf\n')
+      write(sm_conf,f'<services>\n<service name="jciAAPA" path="/jci/aapa/aapa.so">\n<environ_var env_name="LD_PRELOAD" env_value="{bp(managed_shim)}/libpatch-blmjciaapa.so"/>\n</service>\n</services>\n')
+      write(Path(str(sm_conf)+'.org'),stock[sm_conf])
+      write(opera_ini,'[User Prefs]\nUser JavaScript=1\n');write(Path(str(opera_ini)+'.org'),stock[opera_ini])
+      write(veh_app,'// MOD veh\n');write(Path(str(veh_app)+'.orig'),stock[veh_app])
+      write(sys_app,'// MOD sys\n');write(Path(str(sys_app)+'.orig'),stock[sys_app])
+      write(syslog_conf,'# MOD syslog 5120\n');write(Path(str(syslog_conf)+'.org'),stock[syslog_conf])
+    elif extra_scenario=='bad-oem-catalog':
+      write(opera_ini,'[User Prefs]\nUser JavaScript=1\n');write(Path(str(opera_ini)+'.org'),'not stock opera.ini\n')
+
+    result=subprocess.run([SHELL,bp(worker),'run'],capture_output=True,text=True,timeout=25)
+    expected=1 if extra_scenario in ['differing-uncatalogued','bad-oem-catalog'] else 0
+    assert result.returncode==expected,(extra_scenario,result.returncode,result.stdout,result.stderr,[p.read_text(errors='replace') for p in usb.glob('reports/**/run.log')])
+    checks+=1
+    if extra_scenario=='upstream-shims-and-backups':
+      for target in [sm_conf,sm_wcp,devmgr,aap_std,aap_ucp,eco_app,fuel_ctrl]:
+        assert target.read_text()==stock[target],(target,target.read_text())
+      for bpath in [Path(str(sm_conf)+'.bak_precphud'),Path(str(sm_wcp)+'.bak_precphud'),Path(str(devmgr)+'.bak_precphud'),Path(str(aap_std)+'.orig'),Path(str(aap_ucp)+'.orig'),Path(str(eco_app)+'.fuelend-orig'),Path(str(fuel_ctrl)+'.fuelend-orig')]:
+        assert not bpath.exists(),bpath
+      assert not aa_dir.exists() and not cp_dir.exists() and not fuel_dir.exists()
+      assert (commented_dir/'fake.so').exists()
+      shim_archives=list(usb.glob('reports/restore-originals/run-*/shims/*/dir.path'))
+      archived_dirs={p.read_text().strip() for p in shim_archives}
+      assert archived_dirs=={bp(aa_dir),bp(cp_dir),bp(fuel_dir)},archived_dirs
+    elif extra_scenario=='priority-and-scopes':
+      for target in [sm_conf,sm_wcp,devmgr,gbt,autostart]:
+        assert target.read_text()==stock[target],target
+      for bpath in [Path(str(sm_conf)+'.org'),Path(str(sm_conf)+'.orig'),Path(str(sm_conf)+'.bak'),Path(str(sm_conf)+'.fuelend-orig'),Path(str(sm_conf)+'.bak_precphud'),Path(str(sm_wcp)+'.fuelend-orig'),Path(str(sm_wcp)+'.bak_precphud'),Path(str(devmgr)+'.org'),Path(str(devmgr)+'.bak_precphud'),Path(str(gbt)+'.bak'),Path(str(autostart)+'.bak')]:
+        assert not bpath.exists(),bpath
+      # Verify .fuelend-orig was selected over lowest-priority .bak_precphud for sm_WCP.conf
+      wcp_folder=next(p.parent for p in usb.glob('reports/restore-originals/run-*/files/*/target.path') if p.read_text().strip()==bp(sm_wcp))
+      assert (wcp_folder/'backup.path').read_text().strip().endswith('.fuelend-orig')
+      assert (wcp_folder/'extra-1.path').read_text().strip().endswith('.bak_precphud')
+      # Out-of-scope backups must remain completely untouched
+      assert (internal/'random.db.bak').read_text()=='backup db\n'
+      assert (internal/'unrelated.js.fuelend-orig').read_text()=='backup js\n'
+      assert (internal/'unrelated.xml.bak_precphud').read_text()=='backup xml\n'
+    elif extra_scenario=='differing-uncatalogued':
+      assert (internal/'uncat.txt').read_text()=='changed\n'
+      assert (internal/'uncat.txt.org').exists() and (internal/'uncat.txt.orig').exists()
+    elif extra_scenario=='unrestored-sibling-sm':
+      assert sm_conf.read_text()==stock[sm_conf]
+      assert not Path(str(sm_conf)+'.org').exists()
+      assert (aa_dir/'libpatch-aap_service.so').exists()
+    elif extra_scenario=='protected-shim-dir':
+      assert sm_conf.read_text()==stock[sm_conf]
+      assert (internal/'jci/lib/rogue.so').exists()
+      assert (persist/'rogue.so').exists()
+    elif extra_scenario=='catalog-and-managed-shim':
+      for target in [sm_conf,opera_ini,veh_app,sys_app,syslog_conf]:
+        assert target.read_text()==stock[target],target
+      assert not (persist/'mzd-tweaks/shims/android-auto').exists()
+      assert not (persist/'mzd-tweaks/config-owners/android-auto.tsv').exists()
+      assert list(usb.glob('reports/restore-originals/run-*/shims/config-owner-android-auto.tsv'))
+    elif extra_scenario=='bad-oem-catalog':
+      assert opera_ini.read_text()=='[User Prefs]\nUser JavaScript=1\n'
+      assert Path(str(opera_ini)+'.org').exists()
+
+print('RESTORE_COMMAND_PASSED:',checks,'isolated entrypoint scenarios; archives, multi-suffix restore, shim cleanup, rollback, internal mount filtering, SSH hooks and failures.')

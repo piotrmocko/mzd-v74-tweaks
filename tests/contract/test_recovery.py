@@ -149,9 +149,9 @@ awk -v p="$3" -v mode="$2" '{$4=($2==p?(mode=="rw,remount"?"rw":"ro"):$4);print}
         restore(token=token);assert target.read_text()==original and not backup.exists();clean()
         print('PASS patch-independent recovery:',scenario,flush=True)
     # Valid saved receipts using this file, a parent container, or this ID block recovery.
-    for owner_mode in ['same-file','parent-container','own-id','corrupt-record','unrelated','alias-target']:
+    for owner_mode in ['same-file','parent-container','own-id','corrupt-record','unrelated','unrelated-missing-path','alias-target','same-file-missing-alias']:
         prepare()
-        if owner_mode=='alias-target':
+        if owner_mode in ['alias-target','same-file-missing-alias']:
             alias=base/'internal-alias'
             try:alias.symlink_to(internal,target_is_directory=True)
             except OSError:
@@ -162,14 +162,21 @@ awk -v p="$3" -v mode="$2" '{$4=($2==p?(mode=="rw,remount"?"rw":"ro"):$4);print}
             owned=usb/'tweaks'/owner
             write(owned/'manifest.conf',template.replace('id=fixture','id='+owner))
             if owner_mode=='unrelated':write(owned/'manifest.conf',(owned/'manifest.conf').read_text().replace(bp(target),bp(other)))
+            if owner_mode=='unrelated-missing-path':
+                write(owned/'manifest.conf',(owned/'manifest.conf').read_text().replace(bp(target),bp(other)))
+                write(owned/'managed-paths.tsv','patch\t'+bp(other)+'\ncreate\t'+bp(base/'wiped-dir/file')+'\n')
             if owner_mode=='alias-target':write(owned/'manifest.conf',(owned/'manifest.conf').read_text().replace(bp(target),bp(base)+'/internal-alias/target.js'))
+            if owner_mode=='same-file-missing-alias':
+                write(owned/'manifest.conf',(owned/'manifest.conf').read_text().replace(bp(target),bp(other)))
+                write(owned/'managed-paths.tsv','patch\t'+bp(other)+'\ncreate\t'+bp(base)+'/internal-alias/target.js/sub\n')
             write(owned/'run.sh','#!/bin/sh\nexit 91\n')
-            (owned/'managed-paths.tsv').unlink(missing_ok=True)
+            if owner_mode not in ['unrelated-missing-path','same-file-missing-alias']:
+                (owned/'managed-paths.tsv').unlink(missing_ok=True)
             if owner_mode=='parent-container':write(owned/'managed-paths.tsv','create\t'+bp(internal)+'\n')
             driver=base/'register.sh';stage=store/('.stage-'+owner)
             write(driver,'#!/bin/sh\nPATH='+shlex.quote(bp(bins)+':/usr/bin:/bin')+'\nexport PATH\n. '+shlex.quote(bp(usb/'lib/manifest.sh'))+'\n. '+shlex.quote(bp(usb/'lib/packages.sh'))+'\nmkdir -p '+shlex.quote(bp(store))+'\nmzd_package_stage '+shlex.quote(bp(usb))+' '+shlex.quote(bp(stage))+' '+owner+' || exit 1\nmv '+shlex.quote(bp(stage))+' '+shlex.quote(bp(store/owner))+'\n')
             r=subprocess.run([SHELL,bp(driver)],capture_output=True,text=True,timeout=45);assert r.returncode==0,(r.stdout,r.stderr)
-        if owner_mode=='unrelated':
+        if owner_mode in ['unrelated','unrelated-missing-path']:
             saved={p:p.read_bytes() for p in store.rglob('*') if p.is_file()}
             unchanged_check();restore();assert target.read_text()==original and not backup.exists()
             assert saved=={p:p.read_bytes() for p in store.rglob('*') if p.is_file()}

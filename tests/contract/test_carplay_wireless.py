@@ -262,7 +262,7 @@ with tempfile.TemporaryDirectory(prefix='cmu-carplay-wireless-') as temporary:
     extra_log = Path('/tmp/wcp_board.log')
     write(extra_log, 'test\n')
     saved_autostart = autostart.read_text()
-    write(autostart, stock_autostart)  # Unexpected modification to target triggers uninstall failure
+    write(autostart, '# unexpected modification\n')  # Unexpected modification to target triggers uninstall failure
 
     r_uninst_fail = call(['action', 'carplay-wireless', 'uninstall'], expected_code=1)
     assert extra_force.exists()

@@ -1,6 +1,6 @@
 # 🎬 Boot Animation
 
-*Part of [All Tweaks](Tweaks) (Interface)* · Version **1.0.0** · Firmware **74.00.324**
+*Part of [All Tweaks](Tweaks) (Interface)* · Version **1.0.1** · Firmware **74.00.324**
 
 Replaces the stock Mazda Connect boot transition (`TranLogo.ivf` and `TranLogoEnd.ivf`) — which transitions from the Mazda logo into the red-coins ellipse main menu — with a continued, neutral Mazda logo animation that fades out smoothly into the main screen.
 

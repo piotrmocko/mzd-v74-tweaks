@@ -1,0 +1,37 @@
+# Verified OEM fingerprints for files not owned by a dedicated tweak manifest.
+# firmware	target	oem-md5
+74.00.324	/jci/gui/apps/diag/controls/Test/css/TestCtrl.css	7221f234d8655fc2bda58515593d5713
+74.00.324	/jci/gui/apps/diag/controls/Test/js/TestCtrl.js	4fc646676d43592c3385e04cb28994a1
+74.00.324	/jci/gui/apps/diag/js/diagApp.js	e95dc29033cce8ff25ad0de06c1d979b
+74.00.324	/jci/gui/apps/ecoenergy/controls/FuelConsumption/css/FuelConsumptionCtrl.css	1177b66a27d11b73e484442d01b50e17
+74.00.324	/jci/gui/apps/ecoenergy/controls/FuelConsumption/images/FuelConsBG.png	9d0e3bbb26899591a0ccbd1a43b601f3
+74.00.324	/jci/gui/apps/phone/js/phoneApp.js	250a887f2f8d7e034360b018100da432
+74.00.324	/jci/gui/apps/syssettings/js/syssettingsApp.js	49e9d40b1a389ee47533006a59e6df31
+74.00.324	/jci/gui/apps/system/controls/MainMenu/css/MainMenuCtrl.css	84071812f5641ca8c51ae366bd6da674
+74.00.324	/jci/gui/apps/system/controls/MainMenu/js/MainMenuCtrl.js	40ccb293b8c6f80960f0b953dd2e173e
+74.00.324	/jci/gui/apps/system/controls/OffScreen/images/OffScreenBackground.png	6fad0411dda37665436af0d32af2940b
+74.00.324	/jci/gui/apps/usbaudio/js/usbaudioApp.js	3667e531b385245a8a8ba7eb05358c8c
+74.00.324	/jci/gui/common/controls/InCall2/images/NowPlayingImageFrame.png	b5549c8ee86abd6be055a9ab8aa3e3a6
+74.00.324	/jci/gui/common/controls/List2/css/List2Ctrl.css	54141e6009884cdd32b87343db41f4
+74.00.324	/jci/gui/common/controls/List2/js/List2Ctrl.js	e111883b9dcbeb6bb154521826fcacac
+74.00.324	/jci/gui/common/controls/NowPlaying4/css/NowPlaying4Ctrl.css	9f95f9d693a8b371307dad08e865b8f4
+74.00.324	/jci/gui/common/controls/NowPlaying4/images/NowPlayingImageFrame.png	27ef89567d1d4e9213efd0f992b32db6
+74.00.324	/jci/gui/common/controls/NowPlaying4/js/NowPlaying4Ctrl.js	71bcf7788ae9dc98c8ef734fabba3169
+74.00.324	/jci/gui/common/controls/Sbn/css/SbnCtrl.css	236ac1bf0515a32ea63d639703a96511
+74.00.324	/jci/gui/common/controls/StatusBar/css/StatusBarCtrl.css	32e7ff1b6e0f32e469e31dc461fad76a
+74.00.324	/jci/gui/common/controls/StatusBar/images/StatusBarBg.png	a7898ddc34e2f7002a48214bbef69c8c
+74.00.324	/jci/gui/common/controls/StatusBar/js/StatusBarCtrl.js	e72cec4e0be72866de5437ab3f7c9cd4
+74.00.324	/jci/gui/common/controls/Ump3/css/Ump3Ctrl.css	7b1fa3ff501fd96998e448f54c7cd39f
+74.00.324	/jci/gui/common/controls/Ump3/images/UMP_Bg.png	6411c0e3e561075ddf0cf779c537348f
+74.00.324	/jci/gui/common/controls/Ump3/images/UMP_Bg_Arch.png	169ef69860f313b033e3b2432d5a5403
+74.00.324	/jci/gui/common/controls/Ump3/images/UMP_Btn_Separator.png	66b79d0962a63b97781aa501ece0c9d9
+74.00.324	/jci/gui/common/css/common.css	65e757717209c62fa4f34ff2534cad30
+74.00.324	/jci/gui/common/images/background.png	e834943dc65dd691ed4f24d70df53bc9
+74.00.324	/jci/gui/common/images/icons/IcnSbRoaming.png	82adb966626303863b41671568bc064b
+74.00.324	/jci/gui/common/images/no_artwork_icon.png	d29ea8602256fa154177f72c26404694
+74.00.324	/jci/gui/common/js/Multicontroller.js	15982857f30782c7e5013fe95fa92df7
+74.00.324	/jci/gui/framework/js/Utility.js	22f2cf3e42827d15c6c52fd7bddf51f6
+74.00.324	/jci/opera/opera_dir/userjs/fps.js	64cfc668d82efc324fb27de8130208b8
+74.00.324	/jci/opera/opera_home/opera.ini	0b231a90ab646755155b5e49b8a57934
+74.00.324	/jci/scripts/jci-fw.sh	d667c2ab61b32516cae9d108d75a8791
+74.00.324	/jci/settings/configurations/blm_msg-system.xml	d88942fc0b395443b9d359e355d9c4fa
