@@ -1,6 +1,6 @@
 # 🤖 Android Auto Mod
 
-*Part of [All Tweaks](Tweaks) (System)* · Version **2.0.0** (bundles OEM AA Mod **0.10.0**) · Firmware **74.00.324**
+*Part of [All Tweaks](Tweaks) (System)* · Version **2.0.0** (bundles OEM AA Wireless Mod **2.0.0**) · Firmware **74.00.324**
 
 Unlocks touchscreen input while driving in Android Auto, forwards turn-by-turn navigation, lane guidance, and street names to the Active Driving Display (HUD), keeps factory SD-card speed limits visible, enables Android Auto Wireless, and fixes cut-off navigation voice prompts.
 
@@ -85,7 +85,12 @@ You can also place a replacement `user/android-auto/libpatch.conf` on your USB d
 
 ## ✅ Compatibility
 
-- Requires **MZD Connect 1** on firmware **74.00.324** with an official or aftermarket Apple CarPlay / Android Auto USB hub installed (see [Compatibility & Firmware Update](Compatibility-and-Firmware-Update) for supported models).
+- Requires **MZD Connect 1** on firmware **74.00.324** (or **74.00.324A**) (see [Compatibility & Firmware Update](Compatibility-and-Firmware-Update) for supported models).
+- **Will my car gain Android Auto (AA) or Android Auto Wireless (AAW)?**
+  - **Yes — both cars with and without OEM Android Auto should gain AA and AAW functionality:**
+    - **If your car does NOT have OEM Android Auto** (legacy pre-CarPlay/AA USB hub): firmware `74.00.324` already includes Mazda's native Android Auto stack, so installing **Android Auto Mod** should enable **Android Auto (AA)** and **Android Auto Wireless (AAW)** (via the CMU's built-in 2.4 GHz Wi-Fi or an external 5 GHz USB Wi-Fi adapter), alongside touchscreen while driving, HUD navigation, and audio/media fixes — without requiring an upgraded CarPlay/AA USB hub.
+    - **If your car already has wired OEM Android Auto** (upgraded CarPlay/AA USB hub installed): installing **Android Auto Mod** keeps wired AA and **adds native Android Auto Wireless (AAW)**, touchscreen while driving, HUD navigation, and audio/media fixes.
+- **Stock MZD Connect only (not Android head units):** Works only with **stock MZD Connect** (including aftermarket 10.25" / 12.3" replacement screens when viewing the stock MZD system over LVDS). It does **not** work with navigation apps or Android Auto running natively inside an aftermarket Android head unit's Android OS side.
 - **Windshield Color HUD (`WHUD_color`)**: Fully supported (turn arrows, distances, lane guidance, street names, and SD speed limits).
 - **Combiner HUD (`CHUD_color` / `CHUD_mono`)**: Supports turn arrows and distances; street names are not supported on combiner hardware. In addition, the early monochrome/blue combiner HUD (`CHUD_mono`) does not support displaying SD-card speed limits alongside AA navigation.
 - **No HUD**: Touchscreen, wireless, and audio fixes all work normally.
@@ -119,6 +124,20 @@ You can also place a replacement `user/android-auto/libpatch.conf` on your USB d
 
 - **Install**: Select **System > Android Auto Mod** in the MZD Tweaks installer and choose **Install**. Restart the CMU when prompted.
 - **Uninstall**: Select **Uninstall** in the installer and restart the CMU.
+
+### 🧹 Uninstalling a Previous Standalone `oem-aa-mod` Installation
+If MZD Tweaks blocks installation because another Android Auto Mod shim (`libpatch-blmjciaapa.so`, `libpatch-svcjcinavi.so`, or `libpatch-aap_service.so`) is already loaded from an older standalone installer:
+
+- **Option A — If installed via MZD Tweaks v1.0.x (`android-auto.sh`) or Bijan-A's USB installer:**
+  1. Download the v1.0.1 USB package directly: [`mzd-v74-tweaks-1.0.1.zip`](https://github.com/piotrmocko/mzd-v74-tweaks/releases/download/1.0.1/mzd-v74-tweaks-1.0.1.zip) (or use the original `Bijan-A/oem-aa-mod-installer` package you originally used).
+  2. Extract its contents directly to the root of a **FAT32** USB drive.
+  3. Put the car in **ACC** mode, wait for Mazda Connect to finish booting, and plug in the USB drive.
+  4. In the v1.0.x launcher, choose **Next** until **`android-auto.sh`** appears and tap **Open** (or wait for the `oem-aa-mod` dialog if using Bijan-A's installer).
+  5. Select **Uninstall**, wait for confirmation, and choose **Reboot now** (or hold **NAV + MUTE** for ~10 seconds).
+- **Option B — If installed via upstream `oem-aa-mod` over SSH (`install.sh`):**
+  1. Connect to your CMU over SSH (`ssh jci@192.168.53.1` or your car's Wi-Fi IP).
+  2. Run `sh uninstall.sh` from your original `oem-aa-mod` package folder (which removes the `sm.conf` / `sm_WCP.conf` shim lines, restores `/etc/aap_system_attributes*.xml.orig`, and deletes `/data_persist/oem-aa-mod/`), then run `reboot`.
+- **Fallback:** If you no longer have the original installer, check **Tools > Restore originals** (if verified `.org` backups exist) or re-flash firmware **`74.00.324`** (see [Compatibility & Firmware Update](Compatibility-and-Firmware-Update)).
 
 ## 📂 Files and Diagnostics
 

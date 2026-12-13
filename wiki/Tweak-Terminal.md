@@ -1,6 +1,6 @@
 # 💻 Terminal
 
-*Part of [All Tweaks](Tweaks) (Tools)* · Version **0.1.0** · Firmware **74.00.324**
+*Part of [All Tweaks](Tweaks) (Tools)* · Version **1.0.0** · Firmware **74.00.324**
 
 Opens an interactive root command-line terminal directly on the Mazda screen using a USB keyboard.
 

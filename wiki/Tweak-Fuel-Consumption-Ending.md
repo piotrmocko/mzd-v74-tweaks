@@ -29,6 +29,20 @@ Shows the Fuel Consumption summary screen (with filled graphs) when you turn the
 - **Install**: Select **Fuel Consumption Ending Screen** in the MZD Tweaks installer and choose **Install**. Restart the CMU when prompted.
 - **Uninstall**: Select **Uninstall** in the installer and restart the CMU. Unrelated changes to `ecoenergyApp.js` are preserved where possible. (Note: [Restore Originals](Tweak-Restore-Originals) resets all patches on affected files.)
 
+### 🧹 Uninstalling the Older `fuel-consumption.sh` Package (v1.0.x)
+If MZD Tweaks blocks installation because `fuel_ending_mmui.so` or `fogyend_mmui.so` is already installed from the older standalone `fuel-consumption.sh` script:
+
+1. Download the v1.0.1 release ZIP directly: [`mzd-v74-tweaks-1.0.1.zip`](https://github.com/piotrmocko/mzd-v74-tweaks/releases/download/1.0.1/mzd-v74-tweaks-1.0.1.zip).
+2. Extract its contents directly onto the root of a **FAT32** USB drive.
+3. Put the car in **ACC** mode, wait for Mazda Connect to boot, and plug in the USB drive.
+4. In the v1.0.1 launcher, choose **Next** until **`fuel-consumption.sh`** is shown, then tap **Open**.
+5. When prompted for each tweak in `fuel-consumption.sh`:
+   - Choose **Uninstall** for **Fuel ending screen**.
+   - Choose **Uninstall** for **Fuel ending data**.
+   - Choose **Skip** (or **Uninstall**) for **Bar values**.
+6. Wait for the completion message, choose **Reboot now** (or hold **NAV + MUTE** for ~10 seconds), and then install **Fuel Consumption Ending Screen** from **MZD Tweaks v2.0.0+**.
+- **Fallback:** If the old backups are missing or damaged, try **Tools > Restore originals** or re-flash firmware **`74.00.324`** (see [Compatibility & Firmware Update](Compatibility-and-Firmware-Update)).
+
 ## 📂 Files and Diagnostics
 
 - **Patched file**: `/jci/gui/apps/ecoenergy/js/ecoenergyApp.js`

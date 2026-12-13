@@ -2,13 +2,15 @@ MZD TWEAKS - USB INSTALLER GUIDE
 ==================================
 
 Project: MZD Tweaks - personalize your drive.
-Target firmware: MZD Connect 1, version 74.00.324 only.
+Target firmware: MZD Connect 1, version 74.00.324 / 74.00.324A only.
+Installer language: English only (in-car interface tweaks support up to 41 MZD languages).
 
 1. PREPARE YOUR USB DRIVE
 -------------------------
 - Use a FAT32-formatted USB drive (up to 32 GB recommended).
-- Copy the contents of the release ZIP (or the contents of the usb/ folder)
-  directly onto the main (root) folder of the USB drive.
+- Download mzd-v74-tweaks-X.Y.Z.zip from Releases (NOT GitHub's "Source code (zip)")
+  and extract its contents directly onto the main (root) folder of the USB drive
+  (or copy the contents of the usb/ folder).
 - Do NOT put the files inside another subfolder.
 - Make sure these files are at the root of the USB drive:
   * jci-autoupdate
@@ -25,6 +27,10 @@ Target firmware: MZD Connect 1, version 74.00.324 only.
 - Select OK to open the installer menu, or Exit to return to Mazda Connect
   without changing anything.
 - Keep the USB drive plugged in and vehicle power on until any action finishes.
+- IMPORTANT: Always select Exit (or Restart) in the installer BEFORE unplugging
+  the USB drive. If you unplug the USB drive while the installer is still open,
+  the Exit button stops working (plug the USB drive back in and tap Exit, or
+  hold NAV + MUTE for ~10 seconds to reboot if nothing is running).
 
 3. USING THE MENU
 -----------------
