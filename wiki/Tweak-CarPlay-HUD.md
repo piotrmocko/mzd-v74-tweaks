@@ -1,8 +1,8 @@
 # 🛣️ CarPlay HUD Mod
 
-*Part of [All Tweaks](Tweaks) (System)* · Version **0.9.0** (bundles upstream **2.0.0**) · Firmware **74.00.324**
+*Part of [All Tweaks](Tweaks) (System)* · Version **1.0.0** (bundles upstream **2.0.0**) · Firmware **74.00.324**
 
-Displays turn-by-turn navigation directions, maneuver arrows, and street names from Apple CarPlay (Apple Maps, Google Maps, Waze) on your Mazda Active Driving Display (HUD).
+Displays turn-by-turn navigation directions, maneuver arrows, and street names from Apple CarPlay (Apple Maps, Google Maps) on your Mazda Active Driving Display (HUD). *(Waze does not currently send turn-by-turn maneuver data over CarPlay; see Common Issues & Solutions below.)*
 
 ## ✨ Features
 
@@ -12,14 +12,44 @@ Displays turn-by-turn navigation directions, maneuver arrows, and street names f
 
 ## ✅ Compatibility
 
+- **Stock MZD Connect only (not Android head units):** Works only with **stock MZD Connect** (`jciCARPLAY`) running native wired or wireless Apple CarPlay (including aftermarket 10.25" / 12.3" replacement screens when viewing the stock MZD system over LVDS). It does **not** work with navigation apps or CarPlay emulators/apps running inside an aftermarket Android head unit's Android OS side.
 - **Windshield Color HUD (`WHUD_color`)**: Fully supported (arrows, distances, and street names).
 - **Combiner HUD (`CHUD_mono`, `CHUD_color`)**: Displays basic navigation info; street names are not supported on combiner displays.
 - **Vehicles without HUD (`none`) or unknown HUD**: Not supported (blocked automatically before installation).
+
+## 🔧 Common Issues & Solutions
+
+- **Disappearing or missing street names on HUD**:
+  - Some CMU languages (such as Hungarian, where the car reports `Display Characters = 21`) lack full HUD street-line font support, so street names are not drawn even though CarPlay sends them — use [Instrument Cluster and HUD Language](Tweak-Cluster-Language) (for example, set to English UK) to fix HUD street names while keeping the CMU menus in your language.
+  - On imported vehicles where the street-info setting is hidden in the HUD menu, install [HUD Hidden Street Name Menu](Tweak-HUD-Street-Name) (color windshield HUD).
+- **Waze navigation does not appear on the HUD**:
+  - Waze opens the CarPlay turn-by-turn session but does not send maneuver/guidance data over CarPlay, so there is nothing for the HUD module to display (tracked upstream in [KidMixer/mazda-carplay-hud#10](https://github.com/KidMixer/mazda-carplay-hud/issues/10); see also [Discussion #79](https://github.com/piotrmocko/mzd-v74-tweaks/discussions/79)). This requires a change on Waze's side.
+  - **Tip:** Close Waze in the background when navigating with Google Maps — leaving Waze open can cause the HUD to freeze on the last Google Maps maneuver after that route ends.
+- **Intermittent (~0.5 s) Google Maps HUD dropouts with Navigation SD card / Traffic Sign Recognition (TSR)**:
+  - With the factory Navigation SD card inserted, the stock navigation continues running in the background and sends its own empty HUD frame (no arrow) whenever the road name changes, briefly blanking the CarPlay arrow for about half a second until the module re-sends it. An upstream fix has been submitted in [KidMixer/mazda-carplay-hud#11](https://github.com/KidMixer/mazda-carplay-hud/pull/11).
+  - **Note on Traffic Sign Recognition (TSR):** Removing the Navigation SD card (with the engine off) stops the background navigation frames, **but on equipped cars stock Traffic Sign Recognition / speed limit signs on the HUD also stop working while the Navigation SD card is removed** (because factory navigation is not running). Reinsert the SD card if you want to keep stock TSR/speed signs active.
 
 ## 💿 Installation and Removal
 
 - **Install**: Select **CarPlay HUD Mod** in the MZD Tweaks installer and choose **Install**. Restart the CMU when prompted.
 - **Uninstall**: Select **Uninstall** in the installer and restart the CMU to restore original service and device manager configs.
+
+### 🧹 Uninstalling a Previous Standalone `mazda-carplay-hud` Installation
+If MZD Tweaks blocks installation because `libpatch-blmjcicarplay.so` is already referenced from an earlier standalone `KidMixer/mazda-carplay-hud` installation:
+
+- **Option A — USB Stick (`tweaks.sh`):**
+  1. Copy the original `mazda-carplay-hud` `install/` files (`tweaks.sh`, `dataRetrieval_config.txt`, `jci-autoupdate`, and your `cmu_dataretrieval.up`) onto the root of a **FAT32** USB drive.
+  2. Put the car in **ACC** mode, wait for Mazda Connect to boot, and plug in the USB drive.
+  3. When the on-screen dialog appears, select **Uninstall** and wait for the CMU to restore backups and reboot automatically.
+- **Option B — SSH (`uninstall.sh`):**
+  1. Connect to your CMU over SSH (`ssh jci@<car-ip>`).
+  2. Copy or navigate to the original `mazda-carplay-hud` `install/` folder and run:
+     ```sh
+     sh uninstall.sh
+     reboot
+     ```
+     This restores `/data_persist/sm.conf.bak_precphud`, `sm_WCP.conf.bak_precphud`, and `devmgr_config_master.xml.bak_precphud` and removes `/data_persist/cp-hud-mod`.
+- **Fallback:** If you no longer have the original files or backups, re-flash firmware **`74.00.324`** (see [Compatibility & Firmware Update](Compatibility-and-Firmware-Update)).
 
 ## 📂 Files and Diagnostics
 

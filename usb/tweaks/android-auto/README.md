@@ -11,8 +11,10 @@ Unlocks touchscreen input while driving in Android Auto, forwards turn-by-turn n
 - **Media control & audio fixes**: Pauses/resumes music on mute, blocks unwanted auto-play, and keeps the ALSA audio channel ready so voice prompts are not clipped.
 - **Display scaling**: Supports factory 7"/8" and aftermarket 10.25"/12.3" screens.
 
-## HUD requirements
+## Compatibility
 
+- **Firmware & USB hub**: Requires **MZD Connect 1** on firmware **74.00.324** (or **74.00.324A**). Both cars with wired OEM Android Auto and cars **without** OEM Android Auto (legacy pre-CarPlay/AA USB hub) should gain **Android Auto (AA)** and **Android Auto Wireless (AAW)** functionality.
+- **Stock MZD Connect only**: Works only with stock MZD Connect (including aftermarket screens viewing the stock MZD system over LVDS), not with navigation or Android Auto running on an aftermarket Android head unit's Android OS side.
 - **Windshield Color HUD**: Fully supported (turn arrows, distances, lane guidance, street names, and SD speed limits).
 - **Combiner HUD**: Supports turn arrows and distances; street names are not supported on combiner displays, and monochrome combiner HUDs do not support SD-card speed limits.
 - **No HUD**: Can be used without a HUD — touchscreen, wireless, and audio fixes all work normally.

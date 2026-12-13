@@ -6,7 +6,7 @@ Manage custom backgrounds and automatic slideshows directly from **Applications 
 
 - **Gallery & live preview**: Browse imported wallpapers and preview them behind the menu.
 - **Slideshow**: Automatically rotate selected wallpapers every **5, 10, 30, 60, 120, or 300 seconds** (or turn **Off** to keep one static background).
-- **Import from USB**: Import `.png` images (up to 50 images / 50 MiB total) from `wallpapers/` on your USB drive so they work without the USB plugged in.
+- **Import from USB**: Import `.png` images (`800 x 480`, up to 50 images / 50 MiB total, max. 1 MiB each) from `wallpapers/` on your USB drive so they work without the USB plugged in. For aftermarket 10.25"/12.3" widescreen displays, create your picture at **`1270 x 480`** and resize it to **`800 x 480`** without keeping aspect ratio (see **Widescreen** README).
 - **Display Off background**: Optionally show your active wallpaper when the Mazda screen is turned off.
 - **Restore original**: Switch back to Mazda's stock background anytime with **Use original background**.
 - **Multi-language**: Supports all 41 Mazda Connect languages.

@@ -66,6 +66,10 @@ Adds interface customization options directly inside **Applications > MZD Tweaks
 | --- | --- |
 | ![Other Settings](images/mzd-tweaks/mzd-tweaks-others.png) | |
 
+## ✅ Languages
+
+**Multi-language:** Automatically follows your car's Mazda Connect language across all **41 supported languages** (see [Supported Languages](Tweaks)).
+
 ## ⚙️ Settings
 
 After installing and rebooting once, open **Applications > MZD Tweaks** on your Mazda screen. All changes take effect immediately and are saved automatically. There is no USB configuration file; all settings are managed in the car.

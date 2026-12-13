@@ -1,6 +1,6 @@
 # 🖥️ CarPlay Display
 
-*Part of [All Tweaks](Tweaks) (System)* · Version **0.1.0** · Firmware **74.00.324**
+*Part of [All Tweaks](Tweaks) (System)* · Version **1.0.0** · Firmware **74.00.324**
 
 Scales Apple CarPlay to match your car's physical screen size so maps, navigation, and icons are not stretched or squished.
 
