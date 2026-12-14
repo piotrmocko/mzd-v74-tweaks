@@ -1,4 +1,4 @@
-# kind	target	source	service	options
+# kind	target	source	service	oem-md5
 loader	/jci/sm/sm_WCP.conf	-	-	030e918f5d6edcd62d196ee37b86fe99
 loader_attr	args=wcp	-	jcinavi	remove_val
 loader_attr	GPS=UBLOX	-	jciLDS	remove_attr

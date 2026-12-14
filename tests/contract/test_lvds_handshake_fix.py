@@ -110,8 +110,10 @@ with tempfile.TemporaryDirectory(prefix='cmu-lvds-handshake-fix-') as temporary:
     payload_dir = persist / 'mzd-tweaks/shims' / ID
     system_mod = internal / 'svcjciblmsystem.so'
     client_mod = internal / 'libjcilvds_client.so'
+    lvds_svc = internal / 'lvds_service'
     write(system_mod, 'synthetic system service\n')
     write(client_mod, 'synthetic lvds client\n')
+    write(lvds_svc, 'synthetic lvds service\n')
 
     m = (folder / 'manifest.conf').read_text()
     for old, new in {
@@ -132,6 +134,8 @@ with tempfile.TemporaryDirectory(prefix='cmu-lvds-handshake-fix-') as temporary:
         '99e69bc2ce43e73be2f6001d9eec6a83': md5(system_mod.read_bytes()),
         '/jci/lib/libjcilvds_client.so': bp(client_mod),
         '3e8fbfa2870ce3f54ff26cb2934ba0b6': md5(client_mod.read_bytes()),
+        '/jci/lvds/lvds_service': bp(lvds_svc),
+        '1d3e74362d4a97814a9f0fb316ff583f': md5(lvds_svc.read_bytes()),
     }.items():
         assert old in table, old
         table = table.replace(old, new)
@@ -196,6 +200,13 @@ with tempfile.TemporaryDirectory(prefix='cmu-lvds-handshake-fix-') as temporary:
     assert config.read_text() == stock and second.read_text() == stock_wcp and not payload_dir.exists()
     client_mod.write_bytes(orig_client)
 
+    orig_lvds = lvds_svc.read_bytes()
+    lvds_svc.write_bytes(b'unsupported lvds service')
+    r = call(['action', ID, 'install'], 1)
+    assert 'Unsupported native module' in r.stderr
+    assert config.read_text() == stock and second.read_text() == stock_wcp and not payload_dir.exists()
+    lvds_svc.write_bytes(orig_lvds)
+
     # Fresh install writes shim and updates only system_mazda_my14 in both loaders.
     call(['action', ID, 'install'])
     library = payload_dir / 'lvds_handshake_fix.so'
@@ -234,6 +245,7 @@ with tempfile.TemporaryDirectory(prefix='cmu-lvds-handshake-fix-') as temporary:
     (folder / 'assets/lvds_handshake_fix.so').write_bytes(b'new invalid USB version')
     system_mod.write_bytes(b'changed after install')
     client_mod.write_bytes(b'changed after install')
+    lvds_svc.write_bytes(b'changed after install')
     call(['action', ID, 'uninstall'])
     assert config.read_text() == stock and second.read_text() == stock_wcp
     assert call(['action', ID, 'status']).stdout == 'uninstalled\n'
@@ -244,6 +256,7 @@ with tempfile.TemporaryDirectory(prefix='cmu-lvds-handshake-fix-') as temporary:
     (folder / 'assets/lvds_handshake_fix.so').write_bytes(elf)
     write(system_mod, 'synthetic system service\n')
     write(client_mod, 'synthetic lvds client\n')
+    write(lvds_svc, 'synthetic lvds service\n')
     call(['action', ID, 'install'])
     reset_archive = base / 'reset-archive'
     reset_system = base / 'reset-system'

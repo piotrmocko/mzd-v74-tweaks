@@ -57,6 +57,8 @@ with tempfile.TemporaryDirectory(prefix='cmu-carplay-hud-') as temporary:
     write(bins/'df','#!/bin/sh\nprintf "Filesystem 1024-blocks Used Available Capacity Mounted\\nfixture 1000000 1 900000 1%% internal\\n"\n')
     write(bins/'mount','#!/bin/sh\nexit 0\n')
     write(config,stock);write(second,stock);write(devmgr,devmgr_stock)
+    carplay_mod=internal/'blmjcicarplay.so'
+    write(carplay_mod,'synthetic carplay module\n')
     env=dict(os.environ,PATH=bp(bins)+':/usr/bin:/bin')
 
     folder=usb/'tweaks/carplay-hud'
@@ -74,6 +76,8 @@ with tempfile.TemporaryDirectory(prefix='cmu-carplay-hud-') as temporary:
         '/etc/devmgr_config_master.xml':bp(devmgr),
         'ee189da9e09388adb7cec4f49563cdbb':md5(devmgr_stock.encode()),
         '81eaa784acdfd8ece5b0022b58692b7a':md5(devmgr_na_stock.encode()),
+        '/jci/carplay/blmjcicarplay.so':bp(carplay_mod),
+        '0a4e3a67de3d6499a4d537c66bf30ff9':md5(carplay_mod.read_bytes()),
     }.items():
         table=table.replace(old,new)
     write(folder/'components.tsv',table)
@@ -111,6 +115,14 @@ with tempfile.TemporaryDirectory(prefix='cmu-carplay-hud-') as temporary:
     write(config,foreign);r=call(['preflight-info','carplay-hud'],1);assert 'already referenced' in r.stdout
     call(['action','carplay-hud','install'],1);assert config.read_text()==foreign and not payload_dir.exists()
     write(config,stock)
+
+    # Unsupported checked native module refuses safely without changes
+    orig_carplay=carplay_mod.read_bytes()
+    carplay_mod.write_bytes(b'unsupported carplay module')
+    r=call(['action','carplay-hud','install'],1)
+    assert 'Unsupported native module' in r.stderr
+    assert config.read_text()==stock and second.read_text()==stock and devmgr.read_text()==devmgr_stock and not payload_dir.exists()
+    carplay_mod.write_bytes(orig_carplay)
 
     # Clean install
     call(['action','carplay-hud','install'])
