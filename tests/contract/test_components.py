@@ -71,6 +71,34 @@ with tempfile.TemporaryDirectory(prefix='cmu-component-schema-') as temporary:
     check(original + ''.join(f'loader_attr\tVAR_{i}=val_{i}\t-\tjciMMUI\tset\n' for i in range(17)), False)
     check(original.replace('assets/alpha.so\tjciMMUI\t-', 'assets/alpha.so\tjciMMUI\tno_reset'), False)
     check(original.replace('\n','\r\n'),True)
+    # Multi-hash OEM fingerprint lists for loader, patch, and check
+    h1='11111111111111111111111111111111'
+    h2='22222222222222222222222222222222'
+    h16=','.join(f'{i:032x}' for i in range(1, 17))
+    h17=','.join(f'{i:032x}' for i in range(1, 18))
+    check(original + f'patch\t/etc/regional.xml\tassets/alpha.patch\t-\t{h1},{h2}\n', True)
+    check(original + f'patch\t/etc/regional.xml\tassets/alpha.patch\t-\t{h16}\n', True)
+    check(original + f'patch\t/etc/regional.xml\tassets/alpha.patch\t-\t{h17}\n', False)
+    check(original + f'check\t/usr/lib/regional.so\t-\t-\t{h1},{h2}\n', True)
+    check(original + f'check\t/usr/lib/regional.so\t-\t-\t{h16}\n', True)
+    check(original + f'check\t/usr/lib/regional.so\t-\t-\t{h17}\n', False)
+    check(original.replace('030e918f5d6edcd62d196ee37b86fe99', f'030e918f5d6edcd62d196ee37b86fe99,{h2}'), True)
+    # Primary target must still match manifest oem_backup_md5 exactly
+    check(original.replace('74d9fc389b74fb01d0cfc2615a82c782', f'74d9fc389b74fb01d0cfc2615a82c782,{h2}'), False)
+    for bad_list in [f',{h1}', f'{h1},', f'{h1},,{h2}', f'{h1},{h1}', f'{h1},bad', f'{h1},{"A"*32}']:
+        check(original + f'patch\t/etc/regional.xml\tassets/alpha.patch\t-\t{bad_list}\n', False)
+        check(original + f'check\t/usr/lib/regional.so\t-\t-\t{bad_list}\n', False)
+    check(original.replace('assets/alpha.so\tjciMMUI\t-', f'assets/alpha.so\tjciMMUI\t{h1},{h2}'), False)
+    # Verify mode=catalog expands multi-hash rows into one catalog entry per fingerprint
+    (folder/'components.tsv').write_text(original + f'patch\t/etc/regional.xml\tassets/alpha.patch\t-\t{h1},{h2}\n', encoding='utf-8', newline='')
+    cat_args=['awk','-v','id=bundle-example','-v','storage=/tmp/mnt/data_persist','-v','primary=/jci/sm/sm.conf','-v','original=74d9fc389b74fb01d0cfc2615a82c782','-v','lock=sm-config','-v','mode=catalog','-f',bp(ROOT/'usb/lib/components.awk'),bp(folder/'components.tsv')]
+    cat_r=subprocess.run([SHELL,'-c',' '.join(shlex.quote(a) for a in cat_args)],capture_output=True,text=True,timeout=15)
+    assert cat_r.returncode==0, (cat_r.stdout, cat_r.stderr)
+    cat_lines=cat_r.stdout.splitlines()
+    assert f'/etc/regional.xml\t{h1}\tsm-config' in cat_lines, cat_lines
+    assert f'/etc/regional.xml\t{h2}\tsm-config' in cat_lines, cat_lines
+    checks+=1
+    (folder/'components.tsv').write_text(original, encoding='utf-8', newline='')
     mapping=folder/'assets/libpatch.map'
     mapping.write_text('hud_display_language\tnot_a_setting\n',encoding='utf-8')
     try:read(manifest)

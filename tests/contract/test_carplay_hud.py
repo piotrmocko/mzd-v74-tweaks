@@ -32,6 +32,9 @@ with tempfile.TemporaryDirectory(prefix='cmu-carplay-hud-') as temporary:
     config=internal/'sm.conf';second=internal/'sm_WCP.conf'
     stock='<services>\n    <service name="jciMMUI" path="/jci/mmui/example.so">\n        <dependency value="other"/>\n    </service>\n    <service name="jciCARPLAY" path="/jci/carplay/example.so" reset_board="yes">\n        <dependency value="other"/>\n    </service>\n</services>\n'
     devmgr_stock=(ROOT/'src/mazda/cmu/etc/devmgr_config_master.xml').read_text()
+    devmgr_na_stock=(ROOT/'src/mazda/cmu/etc/devmgr_config_master-NA.xml').read_text()
+    assert md5((ROOT/'src/mazda/cmu/etc/devmgr_config_master.xml').read_bytes()) == 'ee189da9e09388adb7cec4f49563cdbb'
+    assert md5((ROOT/'src/mazda/cmu/etc/devmgr_config_master-NA.xml').read_bytes()) == '81eaa784acdfd8ece5b0022b58692b7a'
     devmgr=internal/'devmgr_config_master.xml'
     shutil.copytree(ROOT/'usb/lib',usb/'lib')
     write(usb/'installer.sh',(ROOT/'usb/installer.sh').read_text().replace('#!/bin/sh\n','#!/bin/sh\nPATH='+shlex.quote(bp(bins)+':/usr/bin:/bin')+'\nexport PATH\n',1))
@@ -70,6 +73,7 @@ with tempfile.TemporaryDirectory(prefix='cmu-carplay-hud-') as temporary:
         '/tmp/mnt/data_persist':bp(persist),
         '/etc/devmgr_config_master.xml':bp(devmgr),
         'ee189da9e09388adb7cec4f49563cdbb':md5(devmgr_stock.encode()),
+        '81eaa784acdfd8ece5b0022b58692b7a':md5(devmgr_na_stock.encode()),
     }.items():
         table=table.replace(old,new)
     write(folder/'components.tsv',table)
@@ -140,6 +144,30 @@ with tempfile.TemporaryDirectory(prefix='cmu-carplay-hud-') as temporary:
     assert devmgr.read_text()==devmgr_stock
     assert not payload_dir.exists()
     assert not lock.exists() and gpio.read_text()=='0\n'
+
+    # Second regional variant (74.00.324 NA) install/status/uninstall lifecycle
+    write(devmgr, devmgr_na_stock)
+    deep(folder/'run.sh','uninstalled')
+    call(['action','carplay-hud','install'])
+    assert '<config><name>NaviSupported</name><value>TRUE</value></config>' in devmgr.read_text()
+    assert '<config><name>EAPProtocols</name><value>com.pandora.link.v1</value></config>' in devmgr.read_text()
+    assert Path(str(devmgr)+'.org').read_text()==devmgr_na_stock
+    saved=store/'carplay-hud/package'
+    deep(saved/'tweaks/carplay-hud/run.sh','installed')
+    call(['action','carplay-hud','uninstall'])
+    assert config.read_text()==stock and second.read_text()==stock
+    assert devmgr.read_text()==devmgr_na_stock
+    assert not Path(str(devmgr)+'.org').exists()
+    assert not payload_dir.exists()
+
+    # Unknown regional variant is refused safely without changes
+    unknown_devmgr=devmgr_na_stock + '<!-- unknown region -->\n'
+    write(devmgr, unknown_devmgr)
+    r=deep(folder/'run.sh','unavailable')
+    assert 'no verified OEM backup' in r.stderr
+    call(['action','carplay-hud','install'],1)
+    assert devmgr.read_text()==unknown_devmgr and not payload_dir.exists()
+    write(devmgr, devmgr_stock)
 
     # Direct multi-tweak sharing and exact reversibility test
     runner=base/'transform-runner.sh'
