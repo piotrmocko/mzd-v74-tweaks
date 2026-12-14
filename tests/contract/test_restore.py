@@ -24,7 +24,7 @@ for row in catalog_rows:
   assert len(row)==3 and row[0]=='74.00.324' and row[1].startswith('/') and len(row[2])==32 and all(c in '0123456789abcdef' for c in row[2]),row
 assert len({row[1] for row in catalog_rows})==len(catalog_rows)
 checks+=1
-for scenario in ['success','invalid-path','hook-stop-failure','bad-oem','unknown-extra','changed-payload','missing-payload-file','missing-target','write-failure','rollback-failure','delete-failure','archive-failure','no-backups','unsupported','success-managed']:
+for scenario in ['success','invalid-path','hook-stop-failure','bad-oem','unknown-extra','altered-ssh-config','changed-payload','missing-payload-file','missing-target','write-failure','rollback-failure','delete-failure','archive-failure','no-backups','unsupported','success-managed']:
   managed=scenario=='success-managed'
   if managed:scenario='success'
   with tempfile.TemporaryDirectory(prefix='cmu-restore-') as directory:
@@ -38,7 +38,12 @@ for scenario in ['success','invalid-path','hook-stop-failure','bad-oem','unknown
     write(mounts,f'/dev/sdb1 {bp(usb)} vfat rw 0 0\n/dev/mmcblk0p1 {bp(internal)} ext3 ro 0 0\n/dev/mmcblk0p2 {bp(resources)} ext3 ro 0 0\n/dev/mmcblk1p1 {bp(nav)} vfat rw 0 0\n')
     first=internal/'first.js';second=internal/'stage.sh';unknown=internal/'other file.js'
     values={first:('OEM first\n','changed first\n'),second:('#!/bin/sh\n# OEM boot\n','#!/bin/sh\n# MZD v74 SSH\n'),unknown:('saved old tweak original\n','modified third-party tweak\n')}
-    for path,(original,changed) in values.items():write(path,changed);write(Path(str(path)+'.org'),original)
+    for path,(original,changed) in values.items():
+      write(path,changed);write(Path(str(path)+'.org'),original)
+      os.utime(Path(str(path)+'.org'),(1700000000,1700000000))
+    if scenario=='success':
+      Path(str(second)+'.org').chmod(0o775)
+      second.chmod(0o644)
     write(nav/'nav.js.org','do not touch navigation\n');write(nav/'nav.js','navigation stays modified\n')
     # Register known OEM targets; the third backup is deliberately uncatalogued.
     fixture_manifest=(ROOT/'development/examples/patch/manifest.conf').read_text()
@@ -108,7 +113,8 @@ esac
     if scenario=='missing-target':first.unlink()
     if scenario=='bad-oem':write(Path(str(first)+'.org'),'not OEM\n')
     if scenario=='unknown-extra':write(service/'foreign.txt','leave me alone\n')
-    if scenario=='changed-payload':write(service/'sshd_config','foreign config\n')
+    if scenario=='altered-ssh-config':write(service/'sshd_config','foreign config\n')
+    if scenario=='changed-payload':write(service/'service.sh','#!/bin/sh\necho altered supervisor\n')
     if scenario=='missing-payload-file':(service/'password.hash').unlink()
     if scenario=='no-backups':
       for path in values:Path(str(path)+'.org').unlink()
@@ -141,7 +147,7 @@ esac
     assert status.stdout==('unavailable\n' if scenario=='unsupported' else 'uninstalled\n')
     assert {p:p.read_bytes() for p in base.rglob('*') if p.is_file()}==initial,'Status wrote files'
     result=run('run')
-    expected=0 if scenario in ['success','missing-payload-file','missing-target','no-backups'] else 2 if scenario in ['rollback-failure','hook-stop-failure'] else 1
+    expected=0 if scenario in ['success','unknown-extra','altered-ssh-config','missing-payload-file','missing-target','no-backups'] else 2 if scenario in ['rollback-failure','hook-stop-failure'] else 1
     assert result.returncode==expected,(scenario,result.returncode,result.stdout,result.stderr,[(str(p),p.read_text(errors='replace')) for p in usb.glob('reports/**/run.log')])
     checks+=1
     assert (nav/'nav.js').read_text()=='navigation stays modified\n'
@@ -151,13 +157,23 @@ esac
     assert gpio.read_text()=='0\n'
     assert not list(locks.iterdir()),(scenario,list(locks.iterdir()))
     assert 'forbidden' not in (events.read_text() if events.exists() else '')
-    if scenario in ['success','missing-payload-file','missing-target','delete-failure']:
-      for path,(original,_) in values.items():assert path.read_text()==original,(scenario,path)
+    if scenario in ['success','unknown-extra','altered-ssh-config','missing-payload-file','missing-target','delete-failure']:
+      for path,(original,_) in values.items():
+        assert path.read_text()==original,(scenario,path)
+        assert int(path.stat().st_mtime)==1700000000,(scenario,path,path.stat().st_mtime)
+      if scenario=='success':
+        assert (second.stat().st_mode & 0o777)==0o775,oct(second.stat().st_mode)
       assert not service.exists() and not runtime.exists()
       assert not (usb/'mzd-ssh-log-marker.txt').exists()
       if scenario!='delete-failure':assert all(not Path(str(p)+'.org').exists() for p in values)
       archives=list(usb.glob('reports/restore-originals/run-*/files'))
       assert len(archives)==1
+      if scenario=='unknown-extra':
+        archived_stray=list(usb.glob('reports/restore-originals/run-*/reset-hooks/ssh/payload/foreign.txt'))
+        assert len(archived_stray)==1 and archived_stray[0].read_text()=='leave me alone\n'
+      if scenario=='altered-ssh-config':
+        archived_cfg=list(usb.glob('reports/restore-originals/run-*/reset-hooks/ssh/payload/sshd_config'))
+        assert len(archived_cfg)==1 and archived_cfg[0].read_text()=='foreign config\n'
       if managed:
         assert not entry.exists()
         assert not list(archives[0].parent.glob('files/*/target.path'))==[]
@@ -174,12 +190,12 @@ esac
     if scenario in ['write-failure','rollback-failure']:
       assert all(Path(str(p)+'.org').exists() for p in values)
     if scenario in ['rollback-failure','hook-stop-failure']:assert 'Do NOT reboot' in result.stderr
-    if scenario in ['bad-oem','unknown-extra','changed-payload','archive-failure','unsupported','invalid-path']:
+    if scenario in ['bad-oem','changed-payload','archive-failure','unsupported','invalid-path']:
       assert (service/'enabled').exists() and runtime.exists()
     if scenario!='unsupported':
       modes=mounts.read_text();assert f'{bp(internal)} ext3 ro' in modes and f'{bp(resources)} ext3 ro' in modes,modes
 
-for extra_scenario in ['upstream-shims-and-backups','priority-and-scopes','differing-uncatalogued','unrestored-sibling-sm','protected-shim-dir','catalog-and-managed-shim','bad-oem-catalog','multi-hash-secondary-oem','multi-hash-bad-oem']:
+for extra_scenario in ['upstream-shims-and-backups','priority-and-scopes','differing-uncatalogued','unrestored-sibling-sm','protected-shim-dir','catalog-and-managed-shim','bad-oem-catalog','multi-hash-secondary-oem','multi-hash-bad-oem','loop-data-mount']:
   with tempfile.TemporaryDirectory(prefix='cmu-restore-ext-') as directory:
     base=Path(directory);usb=base/'usb';internal=base/'internal';persist=base/'persist';bins=base/'bin';locks=base/'locks'
     for p in [internal,persist,bins,locks]:p.mkdir()
@@ -388,6 +404,13 @@ awk -v p="$3" -v mode="$2" '{{$4=($2==p?(mode=="rw,remount"?"rw":"ro"):$4);print
     elif extra_scenario=='multi-hash-bad-oem':
       write(devmgr,'<devmgr>CPHUD_NA</devmgr>\n')
       write(Path(str(devmgr)+'.org'),'unknown regional backup\n')
+    elif extra_scenario=='loop-data-mount':
+      data_mount_dir=base/'mnt_data';data_mount_dir.mkdir()
+      write(usb/'lib/restore.sh',(usb/'lib/restore.sh').read_text().replace('/tmp/mnt/data"',bp(data_mount_dir)+'"'))
+      write(mounts,f'/dev/sdb1 {bp(usb)} vfat rw 0 0\n/dev/mmcblk0p1 {bp(internal)} ext3 ro 0 0\n/dev/mmcblk0p3 {bp(persist)} ext3 ro 0 0\n/dev/loop0 {bp(data_mount_dir)} ext3 ro 0 0\n')
+      data_link.unlink();data_link.symlink_to(data_mount_dir)
+      syslog_loop=data_mount_dir/'log/syslog-ng.conf'
+      write(syslog_loop,'# MOD loop syslog 5120\n');write(Path(str(syslog_loop)+'.org'),stock[syslog_conf])
 
     result=subprocess.run([SHELL,bp(worker),'run'],capture_output=True,text=True,timeout=25)
     expected=1 if extra_scenario in ['differing-uncatalogued','bad-oem-catalog','multi-hash-bad-oem'] else 0
@@ -432,6 +455,7 @@ awk -v p="$3" -v mode="$2" '{{$4=($2==p?(mode=="rw,remount"?"rw":"ro"):$4);print
         assert target.read_text()==stock[target],target
       assert not (persist/'mzd-tweaks/shims/android-auto').exists()
       assert not (persist/'mzd-tweaks/config-owners/android-auto.tsv').exists()
+      assert not (persist/'mzd-tweaks').exists()
       assert list(usb.glob('reports/restore-originals/run-*/shims/config-owner-android-auto.tsv'))
     elif extra_scenario=='bad-oem-catalog':
       assert opera_ini.read_text()=='[User Prefs]\nUser JavaScript=1\n'
@@ -443,5 +467,8 @@ awk -v p="$3" -v mode="$2" '{{$4=($2==p?(mode=="rw,remount"?"rw":"ro"):$4);print
     elif extra_scenario=='multi-hash-bad-oem':
       assert devmgr.read_text()=='<devmgr>CPHUD_NA</devmgr>\n'
       assert Path(str(devmgr)+'.org').exists()
+    elif extra_scenario=='loop-data-mount':
+      assert (data_mount_dir/'log/syslog-ng.conf').read_text()==stock[syslog_conf]
+      assert not (data_mount_dir/'log/syslog-ng.conf.org').exists()
 
 print('RESTORE_COMMAND_PASSED:',checks,'isolated entrypoint scenarios; archives, multi-suffix restore, shim cleanup, rollback, internal mount filtering, SSH hooks and failures.')

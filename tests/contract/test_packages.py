@@ -550,5 +550,11 @@ esac
     assert_restored()
     cleanup_reports=list((usb/'reports/cleanup-a').glob('uninstall-cleanup-*'))
     assert cleanup_reports and all((r/'originals.tsv').exists() for r in cleanup_reports)
+    # A refused install must not leave an empty package store directory behind (V-7).
+    if store.exists():store.rmdir()
+    write(version,'JCI_SW_VER="MAZ_CMU-150_70.00.100"\n')
+    action('cleanup-a','install',1)
+    assert not store.exists(),'Refused install created an empty package store directory'
+    write(version,'JCI_SW_VER="MAZ_CMU-150_74.00.324"\n')
     print('ORIGINAL_CLEANUP_PASSED: shared owners in both removal orders, exact timestamps/mode/UID/GID, backup deletion failure/retry and Update.')
 print('PERSISTENT_PACKAGES_PASSED:',checks,'real adapter checks; snapshots, fast status, versions, failures, space, ownership, requirements and no legacy adoption.')
