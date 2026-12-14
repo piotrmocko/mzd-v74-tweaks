@@ -2,9 +2,11 @@ name: Enforce PR branch policy
 
 # Allows pull requests targeting development. Pull requests from development
 # or prepared release/* branches may target main when the required author
-# rules are met. Native PR stack continuation branches are also allowed.
-# All unrelated target/head combinations are rejected.
-# Does not check out untrusted PR code.
+# rules are met. Stacked pull requests from one feature branch onto another
+# feature branch are allowed when the base branch has an open PR chain
+# targeting development (feature branches are branches other than main,
+# development, and release/*). All unrelated target/head combinations are
+# rejected. Does not check out untrusted PR code.
 
 on:
   pull_request:
@@ -41,6 +43,13 @@ jobs:
             exit 0
           }
 
+          is_feature_branch() {
+            case "$1" in
+              ""|main|development|release/*) return 1 ;;
+              *) return 0 ;;
+            esac
+          }
+
           if [ "$BASE_REF" = "development" ]; then
             exit 0
           fi
@@ -62,9 +71,56 @@ jobs:
             close_with_message "Pull requests to \`main\` are only allowed from \`development\` or a prepared release (\`release/*\`). Contributors should open pull requests against \`development\`."
           fi
 
-          stack_json=$(gh api "repos/$GITHUB_REPOSITORY/stacks?pull_request=$PR_NUMBER")
-          if printf '%s' "$stack_json" | jq -e --argjson pr "$PR_NUMBER" 'any(.[]; .pull_requests | any(.[]; .number == $pr))' >/dev/null; then
-            exit 0
+          if ! is_feature_branch "$BASE_REF"; then
+            close_with_message "Pull requests can only target \`development\`, \`main\` (through the approved maintainer or release policy), or a feature branch stacked on \`development\`."
           fi
 
-          close_with_message "Pull requests can only target \`development\`, or \`main\` through an approved branch policy. Native stack continuation branches are also allowed. Please reopen this pull request against \`development\` or preserve its stack chain."
+          if ! is_feature_branch "$HEAD_REF"; then
+            close_with_message "Stacked pull requests onto a feature branch must come from another feature branch (not \`main\`, \`development\`, or \`release/*\`)."
+          fi
+
+          repo_owner="${GITHUB_REPOSITORY%%/*}"
+          queue=("$BASE_REF")
+          visited=("$BASE_REF")
+
+          is_visited() {
+            local needle="$1"
+            local item
+            for item in "${visited[@]}"; do
+              if [ "$item" = "$needle" ]; then
+                return 0
+              fi
+            done
+            return 1
+          }
+
+          idx=0
+          max_steps=20
+          while [ "$idx" -lt "${#queue[@]}" ] && [ "$idx" -lt "$max_steps" ]; do
+            current_ref="${queue[$idx]}"
+            idx=$((idx + 1))
+
+            pulls_json=$(gh api --method GET "repos/$GITHUB_REPOSITORY/pulls" \
+              -f state=open \
+              -f "head=${repo_owner}:${current_ref}" \
+              -f per_page=100)
+
+            base_refs=$(printf '%s\n' "$pulls_json" | jq -r \
+              --argjson pr "$PR_NUMBER" \
+              --arg repo "$GITHUB_REPOSITORY" \
+              --arg head_ref "$current_ref" \
+              '.[] | select(.number != $pr and (.head.repo.full_name // "") == $repo and .head.ref == $head_ref) | .base.ref')
+
+            while IFS= read -r next_base; do
+              [ -n "$next_base" ] || continue
+              if [ "$next_base" = "development" ]; then
+                exit 0
+              fi
+              if is_feature_branch "$next_base" && ! is_visited "$next_base"; then
+                visited+=("$next_base")
+                queue+=("$next_base")
+              fi
+            done <<< "$base_refs"
+          done
+
+          close_with_message "Pull requests can only target \`development\`, \`main\` (through the approved maintainer or release policy), or a feature branch that has an open pull request chain targeting \`development\`. Open or retarget the base branch's pull request against \`development\` first, or reopen this pull request against \`development\`."
