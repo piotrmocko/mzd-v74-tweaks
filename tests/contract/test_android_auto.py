@@ -102,6 +102,7 @@ with tempfile.TemporaryDirectory(prefix='cmu-aa-') as temporary:
     aapa_mod = internal / 'blmjciaapa.so'
     navi_mod = internal / 'svcjcinavi.so'
     aap_svc = internal / 'aap_service'
+    adr_navi = b'synthetic adr333 navi module\n'
     write(aapa_mod, 'synthetic aapa module\n')
     write(navi_mod, 'synthetic navi module\n')
     write(aap_svc, 'synthetic aap service\n')
@@ -223,6 +224,7 @@ esac
         '486628ae7b5be7c80527968a0b85ae38': md5(aapa_mod.read_bytes()),
         '/jci/navi/svcjcinavi.so': bp(navi_mod),
         '100adcd8b110d4d79afe2dc5e3e769b1': md5(navi_mod.read_bytes()),
+        'e6a6c0e9b82372cfaac0cab164468352': md5(adr_navi),
         '/usr/bin/aap_service': bp(aap_svc),
         '964e9af092d8ef2d0eddcd881b26c0e2': md5(aap_svc.read_bytes()),
     }
@@ -1141,6 +1143,17 @@ exec {real_mv} "$@"
     assert (log_dir / 'aaw-boot.log').is_symlink() and (log_dir / 'other.log').read_text() == 'keep-other\n'
     (log_dir / 'aaw-boot.log').unlink()
     checks += 1
+
+    # Multi-firmware 74.00.333 support with ADR 333 svcjcinavi.so check hash
+    write(version, 'JCI_SW_VER="MAZ_CMU-150_74.00.333"\n')
+    orig_navi = navi_mod.read_bytes()
+    navi_mod.write_bytes(adr_navi)
+    call(['action', 'android-auto', 'install'])
+    assert 'android-auto\tinstalled\t\n' in call(['statuses', 'android-auto']).stdout
+    call(['action', 'android-auto', 'uninstall'])
+    assert bds.read_text() == orig_bds and config.read_text() == stock and not payload_dir.exists()
+    navi_mod.write_bytes(orig_navi)
+    write(version, 'JCI_SW_VER="MAZ_CMU-150_74.00.324"\n')
 
     # Verify Lua config serializer line matching, staging directory and error cleanup
     lua = shutil.which('lua5.1') or shutil.which('lua')
