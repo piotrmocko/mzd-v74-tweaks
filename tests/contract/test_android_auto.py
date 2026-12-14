@@ -866,6 +866,10 @@ exec {real_mv} "$@"
 
     # Reinstall to test reset hook lifecycle
     call(['action', 'android-auto', 'install'])
+    log_dir = persist / 'log'
+    write(log_dir / 'aaw-boot.log', 'boot-1\n')
+    write(log_dir / 'aaw-boot-12345678.dmesg', 'dmesg-1\n')
+    write(log_dir / 'other.log', 'keep-other\n')
     saved_tweak = saved / 'tweaks/android-auto'
     archive = base / 'reset-archive'
     if archive.exists():
@@ -876,19 +880,16 @@ exec {real_mv} "$@"
         system.mkdir()
     write(system / 'mounts', '')
     write(system / 'locks', '')
-    reset_script = base / 'reset-hook.sh'
-    write(reset_script, f'''ROOT={shlex.quote(bp(saved))}
-HERE={shlex.quote(bp(saved_tweak))}
-MZD_SETTINGS_FILE={shlex.quote(bp(saved / 'settings.conf'))}
-ACTION=run
-MZD_RESET_DIR={shlex.quote(bp(archive))}
-MZD_SYSTEM={shlex.quote(bp(system))}
-. "$ROOT/lib/bundle.sh"
-mzd_bundle_reset_main "$1"
-''')
+    reset_env = dict(
+        env,
+        MZD_SETTINGS_FILE=bp(saved / 'settings.conf'),
+        ACTION='run',
+        MZD_RESET_DIR=bp(archive),
+        MZD_SYSTEM=bp(system),
+    )
     def run_reset(phase, expected=0):
         global checks
-        r = subprocess.run([SHELL, bp(reset_script), phase], env=env, capture_output=True, text=True, timeout=20)
+        r = subprocess.run([SHELL, bp(saved_tweak / 'reset.sh'), phase], env=reset_env, capture_output=True, text=True, timeout=20)
         assert r.returncode == expected, (phase, r.returncode, r.stdout, r.stderr)
         checks += 1
         return r
@@ -910,6 +911,8 @@ mzd_bundle_reset_main "$1"
     run_reset('prepare')
     # 3 shims + aaw_listend, aaw_handler, start-aa-ap.sh
     assert len(list(archive.glob('payload-*'))) == 6
+    assert (archive / 'aaw-boot.log').read_text() == 'boot-1\n'
+    assert (archive / 'aaw-boot-12345678.dmesg').read_text() == 'dmesg-1\n'
     # During prepare phase, GUI module is uninstalled and archived
     assert not gui_module.exists()
     assert not (data / 'integration/developer_mode_GuiConfig.js').exists()
@@ -925,6 +928,9 @@ mzd_bundle_reset_main "$1"
     assert not (payload_dir / 'libpatch-blmjciaapa.so').exists()
     assert (payload_dir / 'libpatch.conf').exists()
     assert not gui_module.exists()
+    assert not (log_dir / 'aaw-boot.log').exists()
+    assert not (log_dir / 'aaw-boot-12345678.dmesg').exists()
+    assert (log_dir / 'other.log').read_text() == 'keep-other\n'
     shutil.rmtree(store / 'android-auto')
     (payload_dir / 'libpatch.conf').unlink()
     payload_dir.rmdir()
@@ -991,6 +997,27 @@ mzd_bundle_reset_main "$1"
     call(['action', 'android-auto', 'uninstall'])
     env['TEST_HUD'] = 'whud'
     assert not payload_dir.exists() and bds.read_text() == orig_bds
+
+    # Uninstall cleans aaw-boot diagnostics while preserving unrelated logs, and
+    # reverse-probes BdsConfiguration.xml when libpatch.conf wireless was edited by hand.
+    call(['action', 'android-auto', 'install'])
+    write(log_dir / 'aaw-boot.log', 'boot-2\n')
+    write(log_dir / 'aaw-boot-abcdef01.dmesg', 'dmesg-2\n')
+    write(payload_dir / 'libpatch.conf', (payload_dir / 'libpatch.conf').read_text() + '\nwireless = true\n')
+    call(['action', 'android-auto', 'uninstall'])
+    assert bds.read_text() == orig_bds and not payload_dir.exists()
+    assert not (log_dir / 'aaw-boot.log').exists() and not (log_dir / 'aaw-boot-abcdef01.dmesg').exists()
+    assert (log_dir / 'other.log').read_text() == 'keep-other\n'
+
+    call(['action', 'android-auto', 'install'])
+    saved = store / 'android-auto/package'
+    r = subprocess.run([SHELL, bp(saved / 'tweaks/android-auto/apply-settings.sh'), 'wireless=true', 'aa_iface=wlan0', 'aa_channel=6'], env=env, capture_output=True, text=True, timeout=90)
+    assert r.returncode == 0, (r.stdout, r.stderr)
+    assert '<serialPort id="15" name="Android Auto Wireless"' in bds.read_text()
+    write(payload_dir / 'libpatch.conf', (payload_dir / 'libpatch.conf').read_text().replace('wireless = true', 'wireless = false'))
+    call(['action', 'android-auto', 'uninstall'])
+    assert bds.read_text() == orig_bds and not payload_dir.exists()
+    checks += 2
 
     # Verify Lua config serializer line matching, staging directory and error cleanup
     lua = shutil.which('lua5.1') or shutil.which('lua')

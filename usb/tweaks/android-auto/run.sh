@@ -7,6 +7,7 @@ ROOT=$(CDPATH= cd "$HERE/../.." && pwd) || exit 1
 . "$ROOT/lib/bundle.sh" || exit 1
 . "$ROOT/lib/vehicle.sh" || exit 1
 . "$HERE/settings-patch.sh" || exit 1
+. "$HERE/diagnostics.sh" || exit 1
 
 aa_touch_read() (
     TOUCH_NVRAM=/sys/class/nvram/nv-config
@@ -119,3 +120,8 @@ if [ "${1:-}" = install ]; then
 fi
 
 mzd_bundle_main "$@"
+code=$?
+if [ "$code" = 0 ] && [ "${1:-}" = uninstall ] && [ "${MZD_PRESERVE_CONFIG:-0}" != 1 ]; then
+    aa_diagnostics_remove || code=1
+fi
+exit "$code"

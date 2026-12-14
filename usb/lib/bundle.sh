@@ -215,7 +215,7 @@ mzd_bundle_plan() (
                 if [ "$kind" = patch ]; then
                     patch_source="$asset_file"
                     if command -v mzd_bundle_patch >/dev/null 2>&1; then
-                        mzd_bundle_patch "$patch_source" "$folder/prepared.patch" || exit 1
+                        mzd_bundle_patch "$patch_source" "$folder/prepared.patch" "$requested" "$folder/before.data" || exit 1
                         patch_source="$folder/prepared.patch"
                     fi
                     mzd_asset_readable "$patch_source" || exit 1
