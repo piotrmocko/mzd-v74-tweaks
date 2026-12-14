@@ -151,6 +151,8 @@ function boot(
     "dialog-title",
     "dialog-welcome",
     "dialog-body",
+    "dialog-position",
+    "dialog-thumb",
     "dialog-state",
     "dialog-description",
     "dialog-settings",
@@ -193,6 +195,10 @@ function boot(
   nodes["detail-loading"].appendChild(nodes["detail-loading-text"]);
   nodes["detail-loading"].className = "hidden";
   nodes.dialog.appendChild(nodes["dialog-body"]);
+  nodes.dialog.appendChild(nodes["dialog-position"]);
+  nodes["dialog-position"].className = "dialog-position hidden";
+  nodes["dialog-position"].appendChild(nodes["dialog-thumb"]);
+  nodes["dialog-thumb"].className = "list-segment active";
   nodes["dialog-body"].appendChild(nodes["dialog-welcome"]);
   for (const id of [
     "dialog-state",
@@ -2780,7 +2786,8 @@ test("DETAIL_SECTIONS", async (t) => {
       assert(chunks.length > 1);
       for (const chunk of chunks) {
         assert(chunk.textContent.length <= 361);
-        assert.equal(chunk.tagName, "button");
+        assert.equal(chunk.tagName, "div");
+        assert.equal(chunk.tabIndex, 0);
       }
     }
   );
@@ -3840,7 +3847,7 @@ test("DOCUMENTATION_MODAL_UI", async (t) => {
 test("installer stylesheet prefers widescreen font when available", () => {
   const css = fs.readFileSync(path.join(ROOT, "ui/style.css"), "utf8");
   const matches = css.match(/"Tipperary ExtraCondensed",\s*"Tipperary",\s*Arial,\s*sans-serif/g) || [];
-  assert.equal(matches.length, 3);
+  assert.equal(matches.length, 1);
 });
 
 test("dialog heading styling is consistent across modal modes", () => {
@@ -3850,7 +3857,7 @@ test("dialog heading styling is consistent across modal modes", () => {
   assert(headingMatch, "expected #dialog-heading rule");
   assert(headingMatch[1].includes("top: 16px"));
   assert(headingMatch[1].includes("font-size: 26px"));
-  assert(headingMatch[1].includes("line-height: 25px"));
+  assert(headingMatch[1].includes("line-height: 30px"));
   assert(headingMatch[1].includes("white-space: normal"));
   assert(headingMatch[1].includes("max-height: 50px"));
   const bodyMatch = css.match(/#dialog-body\s*\{([^}]+)\}/);
@@ -3870,4 +3877,33 @@ test("dialog heading styling is consistent across modal modes", () => {
   x.pump();
   assert.equal(x.nodes["dialog-heading"].className, "");
   assert.equal(x.nodes["dialog-state"].textContent, "Install completed");
+});
+
+test("tweak details screen displays scrollbar identical to readme modal when overflowing", () => {
+  const x = boot();
+  const track = x.nodes["dialog-position"];
+  const thumb = x.nodes["dialog-thumb"];
+  const body = x.nodes["dialog-body"];
+
+  x.nodes.tabs.children
+    .find((n) => n.textContent.indexOf("Interface") === 0)
+    .onclick();
+  x.click("tweak-patch-example");
+  body.clientHeight = 200;
+  body.scrollHeight = 200;
+  x.pump();
+  assert.equal(track.className, "dialog-position hidden");
+
+  body.scrollHeight = 500;
+  body.onscroll();
+  assert.equal(track.className, "dialog-position");
+  assert.equal(thumb.style.top, "0.00%");
+  assert.equal(thumb.style.height, "40.00%");
+
+  body.onmousewheel({ wheelDelta: -120 });
+  assert.equal(body.scrollTop, 70);
+  assert.notEqual(thumb.style.top, "0.00%");
+
+  x.click("back");
+  assert.equal(track.className, "dialog-position hidden");
 });
