@@ -1,14 +1,13 @@
 name: Enforce PR branch policy
 
-# Rejects pull requests targeting branches other than development, except
-# maintainer pull requests from development -> main and prepared release PRs
-# (release/* opened by github-actions[bot]) -> main.
+# Allows pull requests targeting development. Pull requests from development
+# or prepared release/* branches may target main when the required author
+# rules are met. All other target/head combinations are rejected.
 # Does not check out untrusted PR code.
+
 on:
   pull_request_target:
     types: [opened, reopened, edited]
-    branches-ignore:
-      - development
 
 permissions: {}
 
@@ -41,21 +40,25 @@ jobs:
             exit 0
           }
 
-          if [ "$BASE_REF" != "main" ]; then
-            close_with_message "Pull requests can only target \`development\`. Please reopen this pull request against \`development\`."
+          if [ "$BASE_REF" = "development" ]; then
+            exit 0
           fi
 
-          if [ "$HEAD_REPO" = "$GITHUB_REPOSITORY" ] && [ "$HEAD_REF" = "development" ]; then
-            case "$AUTHOR_ASSOC" in
-              OWNER|MEMBER|COLLABORATOR) exit 0 ;;
-            esac
-            close_with_message "Only repository maintainers may open a pull request from \`development\` to \`main\`. Contributors should target \`development\`."
+          if [ "$BASE_REF" = "main" ]; then
+            if [ "$HEAD_REPO" = "$GITHUB_REPOSITORY" ] && [ "$HEAD_REF" = "development" ]; then
+              case "$AUTHOR_ASSOC" in
+                OWNER|MEMBER|COLLABORATOR) exit 0 ;;
+              esac
+              close_with_message "Only repository maintainers may open a pull request from \`development\` to \`main\`. Contributors should target \`development\`."
+            fi
+
+            if [ "$HEAD_REPO" = "$GITHUB_REPOSITORY" ] && [ "$PR_USER" = "github-actions[bot]" ]; then
+              case "$HEAD_REF" in
+                release/*) exit 0 ;;
+              esac
+            fi
+
+            close_with_message "Pull requests to \`main\` are only allowed from \`development\` or a prepared release (\`release/*\`). Contributors should open pull requests against \`development\`."
           fi
 
-          if [ "$HEAD_REPO" = "$GITHUB_REPOSITORY" ] && [ "$PR_USER" = "github-actions[bot]" ]; then
-            case "$HEAD_REF" in
-              release/*) exit 0 ;;
-            esac
-          fi
-
-          close_with_message "Pull requests to \`main\` are only allowed from \`development\` or a prepared release (\`release/*\`). Contributors should open pull requests against \`development\`."
+          close_with_message "Pull requests can only target \`development\`. Please reopen this pull request against \`development\`."
