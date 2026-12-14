@@ -2,7 +2,8 @@ name: Enforce PR branch policy
 
 # Allows pull requests targeting development. Pull requests from development
 # or prepared release/* branches may target main when the required author
-# rules are met. All other target/head combinations are rejected.
+# rules are met. Native PR stack continuation branches are also allowed.
+# All unrelated target/head combinations are rejected.
 # Does not check out untrusted PR code.
 
 on:
@@ -61,4 +62,9 @@ jobs:
             close_with_message "Pull requests to \`main\` are only allowed from \`development\` or a prepared release (\`release/*\`). Contributors should open pull requests against \`development\`."
           fi
 
-          close_with_message "Pull requests can only target \`development\`. Please reopen this pull request against \`development\`."
+          stack_json=$(gh api "repos/$GITHUB_REPOSITORY/stacks?pull_request=$PR_NUMBER")
+          if printf '%s' "$stack_json" | jq -e --argjson pr "$PR_NUMBER" 'any(.[]; .pull_requests | any(.[]; .number == $pr))' >/dev/null; then
+            exit 0
+          fi
+
+          close_with_message "Pull requests can only target \`development\`, or \`main\` through an approved branch policy. Native stack continuation branches are also allowed. Please reopen this pull request against \`development\` or preserve its stack chain."
