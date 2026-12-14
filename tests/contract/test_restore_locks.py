@@ -246,7 +246,7 @@ for reflash_scenario in ['post-reflash-intact','post-reflash-wiped','post-reflas
         write(integ/'mzd-gui-modules/tetris/assets/view.html','modified view\n')
     elif reflash_scenario=='post-reflash-modified-shim':
         write(persist/'mzd-tweaks/shims/hybrid-bundle/alpha.so','modified shim\n')
-    expect_rc=0 if reflash_scenario in ['post-reflash-intact','post-reflash-wiped','post-reflash-missing-integration','post-reflash-old-frozen-intact','post-reflash-old-frozen-wiped','post-reflash-orphan-gui'] else 1
+    expect_rc=0 if reflash_scenario in ['post-reflash-intact','post-reflash-wiped','post-reflash-missing-integration','post-reflash-old-frozen-intact','post-reflash-old-frozen-wiped','post-reflash-orphan-gui','post-reflash-modified-module','post-reflash-modified-shim'] else 1
     res=rcall('action','restore-originals','run',code=expect_rc)
     assert not list(locks.iterdir()),(reflash_scenario,list(locks.iterdir()))
     assert f'{internal} ext3 ro' in mounts.read_text() and f'{persist} ext3 rw' in mounts.read_text()
@@ -261,6 +261,12 @@ for reflash_scenario in ['post-reflash-intact','post-reflash-wiped','post-reflas
             assert not (integ/'mzd-gui-registry.js').exists() and not (integ/'mzd-gui-services.tsv').exists()
             assert not (integ/'developer_mode_GuiConfig.js').exists()
         if not integ.exists():integ.mkdir(parents=True)
+        if reflash_scenario=='post-reflash-modified-module':
+            archived=[p.read_text() for p in (usb/'reports/restore-originals').rglob('*') if p.is_file() and p.name=='view.html']
+            assert 'modified view\n' in archived,archived
+        if reflash_scenario=='post-reflash-modified-shim':
+            archived=[p.read_text() for p in (usb/'reports/restore-originals').rglob('payload-*') if p.is_file() and p.read_text()=='modified shim\n']
+            assert len(archived)==1,archived
         # Reinstall cleanly after post-reflash cleanup.
         rcall('action','tetris','install');rcall('action','hybrid-bundle','install')
         assert retained_hb.read_text()=='aa_psk = custom123\n'
@@ -283,6 +289,4 @@ for reflash_scenario in ['post-reflash-intact','post-reflash-wiped','post-reflas
     else:
         if reflash_scenario=='post-reflash-corrupt-receipt':assert (store/'tetris/state.conf').read_text()=='corrupt=1\n'
         if reflash_scenario=='post-reflash-foreign-hook':assert (integ/'developer_mode_GuiConfig.js').read_text()=='// foreign hook\n'
-        if reflash_scenario=='post-reflash-modified-module':assert (integ/'mzd-gui-modules/tetris/assets/view.html').read_text()=='modified view\n'
-        if reflash_scenario=='post-reflash-modified-shim':assert (persist/'mzd-tweaks/shims/hybrid-bundle/alpha.so').read_text()=='modified shim\n'
 print('RESTORE_OWN_LOCKS_PASSED:',checks,'real actions; SSH/List2, current and saved-old status, mixed game/wallpaper/shim cleanup, post-reflash recovery, retained locks and rejection of incomplete cleanup.')

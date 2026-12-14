@@ -176,7 +176,7 @@ mzd_restore_run_hook() (
         MZD_SETTINGS_FILE=$config; export MZD_SETTINGS_FILE
     fi
     case "$action" in
-        prepare|finish) MZD_PACKAGE_STATE=restoring; export MZD_PACKAGE_STATE ;;
+        check|prepare|finish) MZD_PACKAGE_STATE=restoring; export MZD_PACKAGE_STATE ;;
     esac
     sh "$hook" "$action"
     hook_rc=$?
@@ -275,15 +275,25 @@ mzd_restore_mount_for() {
         } END {if(best=="")exit 1; print best}
     ' /proc/mounts
 }
-# Publish whole files by same-directory rename, retaining current target metadata.
+# Publish whole files by same-directory rename, retaining current or OEM metadata.
 mzd_restore_write() (
-    target=$1; data=$2; temp="$1.mzd-restore-$$"
+    target=$1; data=$2; backup_meta=${3:-}; preserve_mode=${4:-}; temp="$1.mzd-restore-$$"
     [ ! -e "$temp" ] && [ ! -L "$temp" ] || exit 1
     printf '%s\n' "$temp" > "$MZD_REPORT/temp.path" || exit 1
     metadata=$target
-    [ -e "$metadata" ] || metadata=${3:-}
+    if [ "$preserve_mode" = preserve-mtime ] && [ -n "$backup_meta" ] && [ -f "$backup_meta" ] && [ ! -L "$backup_meta" ]; then
+        case "$backup_meta" in
+            *.org) metadata=$backup_meta ;;
+            *) [ -e "$metadata" ] || metadata=$backup_meta ;;
+        esac
+    else
+        [ -e "$metadata" ] || metadata=$backup_meta
+    fi
     [ -n "$metadata" ] && [ -f "$metadata" ] && [ ! -L "$metadata" ] || exit 1
     cp -a "$metadata" "$temp" && cat "$data" > "$temp" && cmp -s "$temp" "$data" || exit 1
+    if [ "$preserve_mode" = preserve-mtime ] && [ -n "$backup_meta" ] && [ -f "$backup_meta" ] && [ ! -L "$backup_meta" ]; then
+        touch -r "$backup_meta" "$temp" || exit 1
+    fi
     sync
     mv -f "$temp" "$target" && sync && cmp -s "$target" "$data" || exit 1
     rm -f "$MZD_REPORT/temp.path"
@@ -477,7 +487,7 @@ mzd_restore_run() {
     done < "$MZD_REPORT/hooks"
     mzd_export_progress 0 0 'Finding internal backups'
     # USB/navigation FAT filesystems and RAM/pseudo mounts are never scanned.
-    awk '$3!="rootfs" && ($2=="/" || ($1 ~ /^\/dev\/(mmcblk|mtdblock|ubi|root)/ && $3 !~ /^(vfat|msdos|exfat)$/)) && !seen[$2]++ {print $2}' /proc/mounts > "$MZD_REPORT/scan-mounts" || exit 1
+    awk '$3!="rootfs" && ($2=="/" || ($1 ~ /^\/dev\/(mmcblk|mtdblock|ubi|root)/ && $3 !~ /^(vfat|msdos|exfat)$/) || (($2=="/jci" || $2=="/tmp/mnt/data" || $2=="/mnt/data" || $2=="/tmp/mnt/data_persist" || $2=="/mnt/data_persist" || $2=="/tmp/mnt/resources" || $2=="/mnt/resources") && $3 ~ /^(relfs|ext2|ext3|ext4|ubifs|jffs2)$/)) && !seen[$2]++ {print $2}' /proc/mounts > "$MZD_REPORT/scan-mounts" || exit 1
     [ -s "$MZD_REPORT/scan-mounts" ] || mzd_fail 'No internal filesystem mounts were identified.'
     : > "$MZD_REPORT/discovered"
     while IFS= read -r path; do
@@ -634,7 +644,7 @@ mzd_restore_run() {
         mzd_system_remount_rw "$mount_point" || exit 1
         printf '%s\n' "$index" >> "$MZD_REPORT/changed" || exit 1
         mzd_export_progress "$((index-1))" "$total" "Restoring $target"
-        mzd_restore_write "$target" "$folder/original.data" "$backup" || mzd_fail 'Restore write failed; rolling back file changes.'
+        mzd_restore_write "$target" "$folder/original.data" "$backup" preserve-mtime || mzd_fail 'Restore write failed; rolling back file changes.'
     done < "$MZD_REPORT/selected.tsv"
     # Every target must be verified before cleanup or deletion of any shim/backup.
     while IFS="$tab" read -r index target backup; do
@@ -706,6 +716,17 @@ mzd_restore_run() {
                 mzd_system_remount_rw "$mount_point" || exit 1
                 rm -f "$owner_file" || mzd_fail "Could not remove orphaned config-owner record: $owner_file"
             fi
+        done
+    fi
+    pkg_mount=${MZD_PACKAGE_MOUNT:-/tmp/mnt/data_persist}
+    if [ -d "$pkg_mount/mzd-tweaks" ] && [ ! -L "$pkg_mount/mzd-tweaks" ]; then
+        if pkg_mp=$(mzd_restore_mount_for "$pkg_mount/mzd-tweaks" 2>/dev/null); then
+            mzd_system_remount_rw "$pkg_mp" 2>/dev/null || :
+        fi
+        for container in installed config-owners data gui-data shims ''; do
+            directory="$pkg_mount/mzd-tweaks${container:+/$container}"
+            [ -d "$directory" ] && [ ! -L "$directory" ] || continue
+            rmdir "$directory" 2>/dev/null || :
         done
     fi
     sync

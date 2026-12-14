@@ -89,10 +89,12 @@ awk -v p="$3" -v mode="$2" '{$4=($2==p?(mode=="rw,remount"?"rw":"ro"):$4);print}
         assert ' ro ' in mounts.read_text().splitlines()[1], 'Internal mount mode not restored.'
         assert 'mount ro,remount '+bp(usb) not in (events.read_text() if events.exists() else '')
     prepare()
+    os.utime(backup,(1700000000,1700000000))
     offered=unchanged_check().stdout.split('\t')
     assert offered[0]=='available' and re.fullmatch('[0-9a-f]{32}',offered[1]) and offered[2]==bp(target)+'\n'
     BASE_TOKEN=offered[1]
     restore();assert target.read_text()==original and not backup.exists();clean()
+    assert int(target.stat().st_mtime)==1700000000,target.stat().st_mtime
     archives=list(usb.glob('reports/restore-file-fixture/restore-original-*/files/1'))
     assert len(archives)==1 and (archives[0]/'before.data').read_text()==foreign and (archives[0]/'original.data').read_text()==original
     prepare();write(mounts,mounts.read_text().replace('/dev/ffx01p1','/dev/mmcblk0p1'))
