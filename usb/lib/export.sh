@@ -19,11 +19,15 @@ mzd_export_mount() {
     esac
 }
 mzd_export_check() {
-    [ -r /jci/version.ini ] || { printf 'Cannot read firmware version.\n' >&2; return 1; }
+    . "$ROOT/lib/report.sh" || return 1
     EXPORT_FIRMWARE=${FIRMWARE:-74.00.324}
-    awk -v expected="JCI_SW_VER=\"MAZ_CMU-150_$EXPORT_FIRMWARE\"" '$0==expected {found=1} END {exit !found}' /jci/version.ini || {
-        printf 'Requires firmware %s.\n' "$EXPORT_FIRMWARE" >&2; return 2;
-    }
+    rc=0
+    mzd_check_firmware "$EXPORT_FIRMWARE" || rc=$?
+    case "$rc" in
+        0) ;;
+        1) printf 'Cannot read firmware version.\n' >&2; return 1 ;;
+        *) printf 'Requires firmware %s.\n' "$EXPORT_FIRMWARE" >&2; return 2 ;;
+    esac
     mzd_export_mount || return 2
     [ -n "${EXPORT_SOURCE:-}" ] && [ -d "$EXPORT_SOURCE" ] && [ -r "$EXPORT_SOURCE" ] || {
         printf 'Source directory is unavailable: %s\n' "${EXPORT_SOURCE:-}" >&2; return 2;

@@ -12,6 +12,7 @@ HERE=$(dirname "$SELF")
 case "${1:-}" in
     status|run)
         . "$HERE/../../lib/manifest.sh" || exit 1
+        . "$HERE/../../lib/report.sh" || exit 1
         mzd_manifest_load "$HERE/manifest.conf" || exit 1 ;;
 esac
 
@@ -25,16 +26,20 @@ line_is() { awk -v expected="$1" '$0 == expected {found=1} END {exit !found}' "$
 # Prints "uninstalled" (ready) or "unavailable" with the reason on stderr. Returns 1 only if the inspection itself fails.
 # Read only: it looks at what terminal.sh needs, so that a CMU that cannot run it is reported before Run.
 terminal_status() {
-    if [ ! -r /jci/version.ini ]; then
-        printf 'Cannot read firmware version.\n' >&2
-        return 1
-    fi
-
-    if ! line_is "JCI_SW_VER=\"MAZ_CMU-150_$FIRMWARE\"" /jci/version.ini; then
-        printf 'unavailable\n'
-        printf 'Requires firmware %s.\n' "$FIRMWARE" >&2
-        return 0
-    fi
+    rc=0
+    mzd_check_firmware "$FIRMWARE" || rc=$?
+    case "$rc" in
+        0) ;;
+        1)
+            printf 'Cannot read firmware version.\n' >&2
+            return 1
+            ;;
+        *)
+            printf 'unavailable\n'
+            printf 'Requires firmware %s.\n' "$FIRMWARE" >&2
+            return 0
+            ;;
+    esac
 
     for tweak_file in "$HERE/assets/terminal.sh" "$HERE/assets/mzd-kbd-bridge.lua" "$HERE/assets/posixcompat.lua"; do
         if [ ! -f "$tweak_file" ] || [ -L "$tweak_file" ]; then

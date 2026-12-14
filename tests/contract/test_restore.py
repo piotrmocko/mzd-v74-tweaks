@@ -21,8 +21,8 @@ checks=0
 catalog_rows=[l.split('\t') for l in (ROOT/'usb/tweaks/restore-originals/assets/oem-catalog.tsv').read_text(encoding='utf-8').splitlines() if l and not l.startswith('#')]
 assert catalog_rows
 for row in catalog_rows:
-  assert len(row)==3 and row[0]=='74.00.324' and row[1].startswith('/') and len(row[2])==32 and all(c in '0123456789abcdef' for c in row[2]),row
-assert len({row[1] for row in catalog_rows})==len(catalog_rows)
+  assert len(row)==3 and row[0] in ('74.00.324','74.00.333') and row[1].startswith('/') and len(row[2])==32 and all(c in '0123456789abcdef' for c in row[2]),row
+assert len({(row[0],row[1]) for row in catalog_rows})==len(catalog_rows)
 checks+=1
 for scenario in ['success','invalid-path','hook-stop-failure','bad-oem','unknown-extra','altered-ssh-config','changed-payload','missing-payload-file','missing-target','write-failure','rollback-failure','delete-failure','archive-failure','no-backups','unsupported','success-managed']:
   managed=scenario=='success-managed'
@@ -195,7 +195,7 @@ esac
     if scenario!='unsupported':
       modes=mounts.read_text();assert f'{bp(internal)} ext3 ro' in modes and f'{bp(resources)} ext3 ro' in modes,modes
 
-for extra_scenario in ['upstream-shims-and-backups','priority-and-scopes','differing-uncatalogued','unrestored-sibling-sm','protected-shim-dir','catalog-and-managed-shim','bad-oem-catalog','multi-hash-secondary-oem','multi-hash-bad-oem','loop-data-mount']:
+for extra_scenario in ['upstream-shims-and-backups','priority-and-scopes','differing-uncatalogued','unrestored-sibling-sm','protected-shim-dir','catalog-and-managed-shim','bad-oem-catalog','multi-hash-secondary-oem','multi-hash-bad-oem','loop-data-mount','adr333-active-firmware']:
   with tempfile.TemporaryDirectory(prefix='cmu-restore-ext-') as directory:
     base=Path(directory);usb=base/'usb';internal=base/'internal';persist=base/'persist';bins=base/'bin';locks=base/'locks'
     for p in [internal,persist,bins,locks]:p.mkdir()
@@ -411,6 +411,11 @@ awk -v p="$3" -v mode="$2" '{{$4=($2==p?(mode=="rw,remount"?"rw":"ro"):$4);print
       data_link.unlink();data_link.symlink_to(data_mount_dir)
       syslog_loop=data_mount_dir/'log/syslog-ng.conf'
       write(syslog_loop,'# MOD loop syslog 5120\n');write(Path(str(syslog_loop)+'.org'),stock[syslog_conf])
+    elif extra_scenario=='adr333-active-firmware':
+      write(version,'JCI_SW_VER="MAZ_CMU-150_74.00.333"\n')
+      write(opera_ini,'[User Prefs]\nUser JavaScript=1\n');write(Path(str(opera_ini)+'.org'),stock[opera_ini])
+      write(sys_app,'// MOD sys\n');write(Path(str(sys_app)+'.orig'),stock[sys_app])
+      write(veh_app,'// MOD veh\n');write(Path(str(veh_app)+'.org'),'// ADR 333 OEM veh\n')
 
     result=subprocess.run([SHELL,bp(worker),'run'],capture_output=True,text=True,timeout=25)
     expected=1 if extra_scenario in ['differing-uncatalogued','bad-oem-catalog','multi-hash-bad-oem'] else 0
@@ -470,5 +475,14 @@ awk -v p="$3" -v mode="$2" '{{$4=($2==p?(mode=="rw,remount"?"rw":"ro"):$4);print
     elif extra_scenario=='loop-data-mount':
       assert (data_mount_dir/'log/syslog-ng.conf').read_text()==stock[syslog_conf]
       assert not (data_mount_dir/'log/syslog-ng.conf.org').exists()
+    elif extra_scenario=='adr333-active-firmware':
+      assert opera_ini.read_text()==stock[opera_ini] and not Path(str(opera_ini)+'.org').exists()
+      assert sys_app.read_text()==stock[sys_app] and not Path(str(sys_app)+'.orig').exists()
+      # hud-street-name is still 74.00.324-only in Phase 3, so its .org is treated as uncatalogued on 74.00.333.
+      assert veh_app.read_text()=='// ADR 333 OEM veh\n' and not Path(str(veh_app)+'.org').exists()
+      run_log=next(usb.glob('reports/restore-originals/run-*/run.log')).read_text()
+      assert f'Uncatalogued backup; OEM provenance cannot be verified: {bp(veh_app)}.org' in run_log
+      assert f'Uncatalogued backup; OEM provenance cannot be verified: {bp(opera_ini)}.org' not in run_log
+      assert f'Uncatalogued backup; OEM provenance cannot be verified: {bp(sys_app)}.orig' not in run_log
 
 print('RESTORE_COMMAND_PASSED:',checks,'isolated entrypoint scenarios; archives, multi-suffix restore, shim cleanup, rollback, internal mount filtering, SSH hooks and failures.')

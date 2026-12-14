@@ -4,6 +4,10 @@ mzd_manifest_error() { printf 'Manifest: %s\n' "$*" >&2; return 1; }
 mzd_manifest_id() {
     case "$1" in ''|*[!a-z0-9-]*|-*|*-|*--*) return 1 ;; esac
 }
+mzd_firmware_contains() {
+    case "$2" in ''|*' '*) return 1 ;; esac
+    case " $1 " in *" $2 "*) return 0 ;; *) return 1 ;; esac
+}
 mzd_manifest_load() {
     mzd_manifest_file=$1
     [ -f "$mzd_manifest_file" ] && [ ! -L "$mzd_manifest_file" ] || {
@@ -36,9 +40,18 @@ mzd_manifest_load() {
       }
       END {
           if(controls)fail("Control characters are not allowed.")
-          if(("version" in field && field["version"]!~/^[0-9]+\.[0-9]+\.[0-9]+$/) ||
-             ("firmware" in field && field["firmware"]!~/^[0-9]+\.[0-9]+\.[0-9]+$/))
-              fail("Version and firmware must have three numeric components.")
+          if("version" in field && field["version"]!~/^[0-9]+\.[0-9]+\.[0-9]+$/)
+              fail("Version must have three numeric components.")
+          if("firmware" in field) {
+              if(field["firmware"]!~/^[0-9]+\.[0-9]+\.[0-9]+( [0-9]+\.[0-9]+\.[0-9]+)*$/)
+                  fail("Firmware must be one or more space-separated three-component versions.")
+              fw_count=split(field["firmware"],fw_list," ")
+              if(fw_count<1 || fw_count>16)
+                  fail("Too many firmware versions.")
+              for(fw_i=1;fw_i<=fw_count;fw_i++)
+                  if(fw_seen[fw_list[fw_i]]++)
+                      fail("Duplicate firmware version.")
+          }
           if(field["requires"]!~/^[a-z0-9 -]*$/ || field["conflicts"]!~/^[a-z0-9 -]*$/)
               fail("Invalid dependency list.")
           if(field["shim_asset"] field["shim_path"] field["shim_service"] field["shim_extra_targets"] field["shim_checks"]!="") {

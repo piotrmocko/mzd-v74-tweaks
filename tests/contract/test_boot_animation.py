@@ -176,7 +176,6 @@ with tempfile.TemporaryDirectory(prefix='cmu-boot-animation-') as temporary:
     for script_name, pairs in [
         ('run.sh', [
             ('RESOURCES_DIR=/jci/resources', 'RESOURCES_DIR=' + shlex.quote(bp(resources_dir))),
-            ('/jci/version.ini', bp(version)),
         ]),
         ('reset.sh', [('RESOURCES_DIR=/jci/resources', 'RESOURCES_DIR=' + shlex.quote(bp(resources_dir)))]),
     ]:

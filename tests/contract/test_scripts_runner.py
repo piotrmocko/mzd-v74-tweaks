@@ -90,6 +90,8 @@ class FakeUsb:
             .replace("/jci/version.ini", shell_path(self.version)),
             0o755,
         )
+        rpt = self.usb / "lib/report.sh"
+        write(rpt, rpt.read_text(encoding="utf-8").replace("/jci/version.ini", shell_path(self.version)), 0o755)
 
         self.scripts_dir = self.usb / "scripts"
         self.env = dict(os.environ, INSTALLER_STATE=shell_path(self.session))

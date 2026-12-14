@@ -50,6 +50,8 @@ with tempfile.TemporaryDirectory(prefix='cmu-export-') as directory:
     text = lib.read_text().replace('/jci/version.ini', bp(version)).replace('/proc/mounts', bp(mounts))
     text = text.replace('/tmp/mnt/sd[a-z][0-9]*|/mnt/sd[a-z][0-9]*', shlex.quote(bp(usb)))
     write(lib, text)
+    report_lib = usb/'lib/report.sh'
+    write(report_lib, report_lib.read_text().replace('/jci/version.ini', bp(version)))
     for id_ in ['backup-jci', 'logs-collector']:
         folder = usb/'tweaks'/id_; shutil.copytree(ROOT/'usb/tweaks'/id_, folder)
         manifest = folder/'manifest.conf'

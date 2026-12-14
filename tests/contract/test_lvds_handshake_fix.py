@@ -111,6 +111,7 @@ with tempfile.TemporaryDirectory(prefix='cmu-lvds-handshake-fix-') as temporary:
     system_mod = internal / 'svcjciblmsystem.so'
     client_mod = internal / 'libjcilvds_client.so'
     lvds_svc = internal / 'lvds_service'
+    adr_lvds = b'synthetic adr333 lvds service\n'
     write(system_mod, 'synthetic system service\n')
     write(client_mod, 'synthetic lvds client\n')
     write(lvds_svc, 'synthetic lvds service\n')
@@ -136,6 +137,7 @@ with tempfile.TemporaryDirectory(prefix='cmu-lvds-handshake-fix-') as temporary:
         '3e8fbfa2870ce3f54ff26cb2934ba0b6': md5(client_mod.read_bytes()),
         '/jci/lvds/lvds_service': bp(lvds_svc),
         '1d3e74362d4a97814a9f0fb316ff583f': md5(lvds_svc.read_bytes()),
+        'bf233ca0ea50f00aef6d730a2277cd67': md5(adr_lvds),
     }.items():
         assert old in table, old
         table = table.replace(old, new)
@@ -256,6 +258,14 @@ with tempfile.TemporaryDirectory(prefix='cmu-lvds-handshake-fix-') as temporary:
     (folder / 'assets/lvds_handshake_fix.so').write_bytes(elf)
     write(system_mod, 'synthetic system service\n')
     write(client_mod, 'synthetic lvds client\n')
+    # Multi-firmware 74.00.333 support with ADR 333 lvds_service check hash
+    write(version, 'JCI_SW_VER="MAZ_CMU-150_74.00.333"\n')
+    lvds_svc.write_bytes(adr_lvds)
+    call(['action', ID, 'install'])
+    assert call(['action', ID, 'status']).stdout == 'installed\n'
+    call(['action', ID, 'uninstall'])
+    assert config.read_text() == stock and second.read_text() == stock_wcp and not payload_dir.exists()
+    write(version, 'JCI_SW_VER="MAZ_CMU-150_74.00.324"\n')
     write(lvds_svc, 'synthetic lvds service\n')
     call(['action', ID, 'install'])
     reset_archive = base / 'reset-archive'
