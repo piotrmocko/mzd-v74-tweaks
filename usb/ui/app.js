@@ -34,7 +34,7 @@
     function finishDetailLoad(state) {
         if(detailLoad!==state || state.building || state.pending)return;
         clearDetailLoad();
-        if(dialogMode==="details" && state.view===detailView)el("back").focus();
+        if(dialogMode==="details" && state.view===detailView){el("back").focus();updateDialogScrollbar();}
     }
     function beginDetailLoad(view) {
         clearDetailLoad();
@@ -54,6 +54,7 @@
         if(current!==area)return;
         if(top<area.scrollTop)area.scrollTop=top;
         else if(top+node.offsetHeight>area.scrollTop+area.clientHeight)area.scrollTop=top+node.offsetHeight-area.clientHeight;
+        updateDialogScrollbar();
     }
     function section(node, heading) {
         node.className+=" dialog-section";
@@ -124,7 +125,7 @@
             }
             return;
         }
-        var area=el(id),remaining=String(value||""),part,cut,line,button,balance,first=true;
+        var area=el(id),remaining=String(value||""),part,cut,line,sectionNode,balance,first=true;
         clear(area);
         // Small focusable sections keep every line reachable without touch scrolling.
         while(remaining){
@@ -146,8 +147,8 @@
             }
             part=remaining.substring(0,cut);remaining=remaining.substring(cut);
             if(!trim(part))continue;
-            button=document.createElement("button");button.textContent=part;
-            section(button,first?headings[id]:"CONTINUED");first=false;area.appendChild(button);
+            sectionNode=document.createElement("div");sectionNode.tabIndex=0;sectionNode.textContent=part;
+            section(sectionNode,first?headings[id]:"CONTINUED");first=false;area.appendChild(sectionNode);
         }
     }
     function show(id, visible) { el(id).className = visible ? el(id).className.replace(/\bhidden\b/g, "") : el(id).className.replace(/\bhidden\b/g, "") + " hidden"; }
@@ -168,6 +169,7 @@
         el("dialog").className=mode==="disclaimer"?"welcome-dialog":"";
         actions.className=mode==="details"?"detail-actions":"";
         var welcome=el("dialog-welcome");if(welcome)show("dialog-welcome",mode==="disclaimer");
+        if(mode!=="details" && el("dialog-position"))el("dialog-position").className="dialog-position hidden";
         if (mode!=="details") {el("dialog-meta").tabIndex=-1;show("doc-action",false);show("restore-action",false);show("uninstall-action",false);show("update-action",false);clear(el("dialog-settings"));clear(el("dialog-contributors"));}
         actions.style.display=previousDisplay||"";
     }
@@ -681,16 +683,40 @@
             container.appendChild(node);
         }
     }
-    function updateDocScrollbar(state) {
-        if(!state || !state.track || !state.thumb)return;
-        var body=state.body, total=body.scrollHeight||0, visible=body.clientHeight||0;
-        if(!total || !visible || total<=visible){state.track.className="doc-modal-position hidden";return;}
-        state.track.className="doc-modal-position";
+    function updateScrollbar(body, track, thumb, baseClass) {
+        if(!body || !track || !thumb)return;
+        var total=body.scrollHeight||0, visible=body.clientHeight||0;
+        if(!total || !visible || total<=visible){track.className=baseClass+" hidden";return;}
+        track.className=baseClass;
         var thumbPct=Math.max(12,Math.min(100,(visible/total)*100));
         var maxScroll=total-visible;
         var topPct=maxScroll>0?(body.scrollTop/maxScroll)*(100-thumbPct):0;
-        state.thumb.style.top=topPct.toFixed(2)+"%";
-        state.thumb.style.height=thumbPct.toFixed(2)+"%";
+        thumb.style.top=topPct.toFixed(2)+"%";
+        thumb.style.height=thumbPct.toFixed(2)+"%";
+    }
+    function updateDocScrollbar(state) {
+        if(!state)return;
+        updateScrollbar(state.body,state.track,state.thumb,"doc-modal-position");
+    }
+    function updateDialogScrollbar() {
+        var track=el("dialog-position");
+        if(!track)return;
+        if(dialogMode!=="details"){track.className="dialog-position hidden";return;}
+        updateScrollbar(el("dialog-body"),track,el("dialog-thumb"),"dialog-position");
+    }
+    function bindScrollbar(body, onUpdate, guardFn) {
+        if(!body)return;
+        body.onscroll=function(){onUpdate();};
+        body.onmousewheel=function(e){
+            if(guardFn && !guardFn())return;
+            e=e||window.event;
+            var delta=e.wheelDelta?-e.wheelDelta:(e.detail?e.detail*40:0);
+            if(delta){
+                body.scrollTop=Math.max(0,body.scrollTop+(delta>0?70:-70));
+                onUpdate();
+                if(e.preventDefault)e.preventDefault();e.returnValue=false;
+            }
+        };
     }
     function closeDocModal(restore) {
         var old=docModal;
@@ -714,16 +740,7 @@
         track.id="doc-modal-position";track.className="doc-modal-position hidden";
         thumb.id="doc-modal-thumb";thumb.className="list-segment active";
         track.appendChild(thumb);
-        body.onscroll=function(){updateDocScrollbar(state);};
-        body.onmousewheel=function(e){
-            e=e||window.event;
-            var delta=e.wheelDelta?-e.wheelDelta:(e.detail?e.detail*40:0);
-            if(delta){
-                body.scrollTop=Math.max(0,body.scrollTop+(delta>0?70:-70));
-                updateDocScrollbar(state);
-                if(e.preventDefault)e.preventDefault();e.returnValue=false;
-            }
-        };
+        bindScrollbar(body,function(){updateDocScrollbar(state);});
         root.appendChild(header);root.appendChild(body);root.appendChild(track);
         docModal=state;
         el("dialog").appendChild(root);
@@ -1154,7 +1171,7 @@
         if(item.manifest.contributors)addMeta("Contributors",item.manifest.contributors);
         if (item.manifest.reboot_required !== undefined) addMeta("Restart required",item.manifest.reboot_required ? "Yes (after exit)" : "No");
         show("back",true); show("action",true); show("result-ok",false); show("overlay",true);
-        el("dialog-body").scrollTop = 0;
+        el("dialog-body").scrollTop = 0; updateDialogScrollbar();
         var action = item.state === "installed" ? "uninstall" : item.state === "uninstalled" ? (supported(item,"run") ? "run" : "install") : item.state === "command" ? "run" : "status";
         text("action", action === "status" ? "Retry status" : action.charAt(0).toUpperCase() + action.substring(1));
         el("action").disabled = scanning || locked || item.invalid || !supported(item,action);
@@ -1694,5 +1711,6 @@
             discover();
         });
     },false);
+    bindScrollbar(el("dialog-body"),updateDialogScrollbar,function(){return dialogMode==="details";});
     controls(); frame.src=config.origin+"/#"+config.token;
 }());

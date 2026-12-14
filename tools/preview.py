@@ -209,38 +209,57 @@ def main():
     version_file = repo / "usb" / "VERSION"
     version = version_file.read_text(encoding="utf-8").strip() if version_file.is_file() else "1.0.0"
 
-    widescreen_css = ""
-    if args.widescreen:
-        fonts_dir = repo / "usb" / "tweaks" / "widescreen" / "assets" / "fonts"
-        font_specs = (
-            ("Tipperary_ExtraCondensed.ttf", "normal", "normal"),
-            ("Tipperary_ExtraCondensed-Bold.ttf", "bold", "normal"),
-            ("Tipperary_ExtraCondensed-Italic.ttf", "normal", "italic"),
-            ("Tipperary_ExtraCondensed-BoldItalic.ttf", "bold", "italic"),
-        )
-        font_faces = []
-        for filename, weight, style in font_specs:
-            font_path = fonts_dir / filename
-            if not font_path.is_file():
-                sys.exit(f"Error: Widescreen font assets not found in {fonts_dir}")
+    font_faces = []
+    emu_fonts_dir = repo / "mzd-emu" / "jci" / "fonts"
+    for filename, weight, style in (
+        ("Tipperary.ttf", "normal", "normal"),
+        ("TipperaryBold.ttf", "bold", "normal"),
+        ("TipperaryItalic.ttf", "normal", "italic"),
+        ("TipperaryBoldItalic.ttf", "bold", "italic"),
+    ):
+        font_path = emu_fonts_dir / filename
+        if font_path.is_file():
             b64 = base64.b64encode(font_path.read_bytes()).decode("ascii")
             font_faces.append(
                 "@font-face{"
-                "font-family:'Tipperary ExtraCondensed';"
+                "font-family:'Tipperary';"
                 f"src:url('data:font/ttf;base64,{b64}') format('truetype');"
                 f"font-weight:{weight};font-style:{style};"
                 "}"
             )
+
+    fonts_dir = repo / "usb" / "tweaks" / "widescreen" / "assets" / "fonts"
+    font_specs = (
+        ("Tipperary_ExtraCondensed.ttf", "normal", "normal"),
+        ("Tipperary_ExtraCondensed-Bold.ttf", "bold", "normal"),
+        ("Tipperary_ExtraCondensed-Italic.ttf", "normal", "italic"),
+        ("Tipperary_ExtraCondensed-BoldItalic.ttf", "bold", "italic"),
+    )
+    for filename, weight, style in font_specs:
+        font_path = fonts_dir / filename
+        if not font_path.is_file():
+            if args.widescreen:
+                sys.exit(f"Error: Widescreen font assets not found in {fonts_dir}")
+            continue
+        b64 = base64.b64encode(font_path.read_bytes()).decode("ascii")
+        font_faces.append(
+            "@font-face{"
+            "font-family:'Tipperary ExtraCondensed';"
+            f"src:url('data:font/ttf;base64,{b64}') format('truetype');"
+            f"font-weight:{weight};font-style:{style};"
+            "}"
+        )
+
+    widescreen_css = ""
+    if args.widescreen:
         widescreen_css = (
-            "<style>"
-            + "".join(font_faces)
-            + "html{width:1195px}"
+            "html{width:1195px}"
             "body.widescreen{transform:scaleX(1.492537);transform-origin:0 0}"
-            "</style>"
         )
         html = html.replace("<body>", '<body class="widescreen">', 1)
 
-    html = html.replace('<link rel="stylesheet" href="style.css">', f"<style>{css}</style>{widescreen_css}")
+    extra_css = f"<style>{''.join(font_faces)}{widescreen_css}</style>" if (font_faces or widescreen_css) else ""
+    html = html.replace('<link rel="stylesheet" href="style.css">', f"<style>{css}</style>{extra_css}")
     html = html.replace("@INSTALLER_VERSION@", version)
     html = html.replace("@ORIGIN@", "preview").replace("@TOKEN@", "preview")
 
