@@ -55,6 +55,7 @@ const DEFAULTS = {
   main_menu_coins_layout: 'ellipse',
   main_menu_coins_size: 100,
   main_menu_coins_glow: true,
+  main_menu_com_aa_cp: false,
   list_loop: false,
   list_beep: true,
   short_delay: false,
@@ -354,7 +355,7 @@ function lastResponse(source) {
   assert.equal(page.ctx.requests.length, 1, 'it joins the read that is running');
   assert.equal(lastResponse(page.source), undefined, 'the inline defaults are never shown as saved values');
 
-  const expectedSettings = { main_menu_loop: true, main_menu_coins_layout: 'ellipse', main_menu_coins_size: 100, main_menu_coins_glow: true, list_loop: true, list_beep: false, short_delay: true, statusbar_date: 'off', nav_notification: true, aa_cp_notification: true, bluetooth_notification: true, theme: 'red', audio_order_custom: false };
+  const expectedSettings = { main_menu_loop: true, main_menu_coins_layout: 'ellipse', main_menu_coins_size: 100, main_menu_coins_glow: true, main_menu_com_aa_cp: false, list_loop: true, list_beep: false, short_delay: true, statusbar_date: 'off', nav_notification: true, aa_cp_notification: true, bluetooth_notification: true, theme: 'red', audio_order_custom: false };
   complete(page.ctx, 'get', null, { settings: expectedSettings });
   assert.equal(page.win.mzdTweaks.main_menu_loop, true, 'the saved settings reach the globals');
   assert.equal(page.win.mzdTweaks.list_loop, true);
@@ -373,7 +374,7 @@ function lastResponse(source) {
 {
   const page = residentPage({ list_loop: true, theme: 'blue' });
   assert.equal(lastResponse(page.source), undefined, 'boot values are not shown before the service confirmed them');
-  assert.deepEqual(plain(page.win.mzdTweaks), { main_menu_loop: false, main_menu_coins_layout: 'ellipse', main_menu_coins_size: 100, main_menu_coins_glow: true, list_loop: true, list_beep: true, short_delay: false, statusbar_date: 'off', nav_notification: true, aa_cp_notification: true, bluetooth_notification: true, theme: 'blue', main_menu_order_custom: false, main_menu_order: DEFAULT_MAIN_MENU_ORDER, usb_reconnect_notification: true, audio_order_custom: false, fuel_ending_delay: 7, audio_order: DEFAULT_AUDIO_ORDER },
+  assert.deepEqual(plain(page.win.mzdTweaks), { main_menu_loop: false, main_menu_coins_layout: 'ellipse', main_menu_coins_size: 100, main_menu_coins_glow: true, main_menu_com_aa_cp: false, list_loop: true, list_beep: true, short_delay: false, statusbar_date: 'off', nav_notification: true, aa_cp_notification: true, bluetooth_notification: true, theme: 'blue', main_menu_order_custom: false, main_menu_order: DEFAULT_MAIN_MENU_ORDER, usb_reconnect_notification: true, audio_order_custom: false, fuel_ending_delay: 7, audio_order: DEFAULT_AUDIO_ORDER },
     'existing globals are kept; a settings.js without the fuel ending time gets 7 s');
 }
 
@@ -1507,9 +1508,9 @@ function viewPage(options) {
 {
   const page = viewPage();
   page.respond({ statusbar_date: 'off' });
-  let row = page.menu().rows[12];
+  let row = page.menu().rows[13];
   assert.deepEqual([row.label, row.detail, row.caret], ['Date in status bar', 'Off', true], 'the date row shows Off and opens a page');
-  page.select(12);
+  page.select(13);
   let sub = page.menu();
   assert.equal(sub.title, 'Date in status bar');
   // The view uses the framework time (18 November 2026 in this fixture), like the status bar.
@@ -1519,41 +1520,41 @@ function viewPage(options) {
   assert.deepEqual(page.sets(), [{ key: 'statusbar_date', value: 'month_text' }], 'choosing an example saves its mode');
   assert.notEqual(page.menu().title, 'Date in status bar', 'choosing returns to the main page');
   page.respond({ statusbar_date: 'month_text' });
-  assert.equal(page.menu().rows[12].detail, 'Nov 18', 'the row shows the chosen format');
+  assert.equal(page.menu().rows[13].detail, 'Nov 18', 'the row shows the chosen format');
   page.respond({ statusbar_date: true });
-  assert.equal(page.menu().rows[12].detail, 'Wed 18', 'true from an older settings.js shows as weekday');
-  page.select(12);
+  assert.equal(page.menu().rows[13].detail, 'Wed 18', 'true from an older settings.js shows as weekday');
+  page.select(13);
   assert.deepEqual(page.menu().rows.map(r => r.checked), [false, true, false, false], 'weekday is checked for true');
   page.select(1);
   assert.equal(page.sets().length, 1, 'choosing the current mode saves nothing');
   page.respond({ statusbar_date: 'stacked' });
-  assert.equal(page.menu().rows[12].detail, 'Off', 'an unknown value shows Off');
+  assert.equal(page.menu().rows[13].detail, 'Off', 'an unknown value shows Off');
 }
 
 {
   const page = viewPage();
   page.respond({ nav_notification: true });
-  assert.equal(page.menu().rows[13].label, 'Current street notification');
-  assert.equal(page.menu().rows[13].checked, true, 'the current street notification is on by default');
-  page.select(13);
+  assert.equal(page.menu().rows[14].label, 'Current street notification');
+  assert.equal(page.menu().rows[14].checked, true, 'the current street notification is on by default');
+  page.select(14);
   assert.deepEqual(page.sets(), [{ key: 'nav_notification', value: false }], 'switching current street notification off saves false');
 }
 
 {
   const page = viewPage();
   page.respond({ aa_cp_notification: true });
-  assert.equal(page.menu().rows[14].label, 'AA/CP connection notification');
-  assert.equal(page.menu().rows[14].checked, true, 'the AA/CP connection notification is on by default');
-  page.select(14);
+  assert.equal(page.menu().rows[15].label, 'AA/CP connection notification');
+  assert.equal(page.menu().rows[15].checked, true, 'the AA/CP connection notification is on by default');
+  page.select(15);
   assert.deepEqual(page.sets(), [{ key: 'aa_cp_notification', value: false }], 'switching AA/CP connection notification off saves false');
 }
 
 {
   const page = viewPage();
   page.respond({ bluetooth_notification: true });
-  assert.equal(page.menu().rows[15].label, 'Bluetooth connection notification');
-  assert.equal(page.menu().rows[15].checked, true, 'the bluetooth notification is on by default');
-  page.select(15);
+  assert.equal(page.menu().rows[16].label, 'Bluetooth connection notification');
+  assert.equal(page.menu().rows[16].checked, true, 'the bluetooth notification is on by default');
+  page.select(16);
   assert.deepEqual(page.sets(), [{ key: 'bluetooth_notification', value: false }], 'switching bluetooth notification off saves false');
 }
 
@@ -1563,9 +1564,9 @@ function viewPage(options) {
   page.respond({ main_menu_loop: true, main_menu_coins_glow: true, list_loop: false, short_delay: false, main_menu_order_custom: false, audio_order_custom: false });
   const menu = page.menu();
   assert.equal(menu.title, 'MZD Tweaks');
-  assert.deepEqual(menu.rows.map(r => r.id), ['theme_menu', 'section_main_menu', 'main_menu_loop', 'main_menu_coins_layout', 'main_menu_coins_glow', 'main_menu_coins_size_menu', 'main_menu_order_menu', 'section_list_menu', 'list_loop', 'list_beep', 'short_delay', 'section_status_bar', 'statusbar_date_menu', 'nav_notification', 'aa_cp_notification', 'bluetooth_notification', 'usb_reconnect_notification', 'section_others', 'audio_order_menu']);
-  assert.deepEqual(menu.rows.map(r => r.label), ['Theme', 'Main menu', 'Main menu loop', 'Main menu flat layout', 'Main menu icons glow', 'Main menu icons size', 'Main Menu icons order', 'List menu', 'List menu loop', 'List menu beep', 'List menu shorter delay', 'Status bar', 'Date in status bar', 'Current street notification', 'AA/CP connection notification', 'Bluetooth connection notification', 'USB reconnect notification', 'Others', 'Entertainment menu order']);
-  for (const idx of [1, 7, 11, 17]) {
+  assert.deepEqual(menu.rows.map(r => r.id), ['theme_menu', 'section_main_menu', 'main_menu_loop', 'main_menu_coins_layout', 'main_menu_coins_glow', 'main_menu_coins_size_menu', 'main_menu_order_menu', 'main_menu_com_aa_cp', 'section_list_menu', 'list_loop', 'list_beep', 'short_delay', 'section_status_bar', 'statusbar_date_menu', 'nav_notification', 'aa_cp_notification', 'bluetooth_notification', 'usb_reconnect_notification', 'section_others', 'audio_order_menu']);
+  assert.deepEqual(menu.rows.map(r => r.label), ['Theme', 'Main menu', 'Main menu loop', 'Main menu flat layout', 'Main menu icons glow', 'Main menu icons size', 'Main Menu icons order', 'Communication opens AA/CP phone', 'List menu', 'List menu loop', 'List menu beep', 'List menu shorter delay', 'Status bar', 'Date in status bar', 'Current street notification', 'AA/CP connection notification', 'Bluetooth connection notification', 'USB reconnect notification', 'Others', 'Entertainment menu order']);
+  for (const idx of [1, 8, 12, 18]) {
     assert.equal(menu.rows[idx].disabled, true, `section header at ${idx} is disabled`);
     assert.equal(menu.rows[idx].itemStyle, 'style01', `section header at ${idx} uses style01`);
     assert.equal(menu.rows[idx].background, 'lightGrey', `section header at ${idx} uses built-in bgLightGrey`);
@@ -1581,13 +1582,22 @@ function viewPage(options) {
   assert.equal(menu.rows[5].caret, true);
   assert.equal(menu.rows[6].detail, 'Default', 'main menu order detail shows Default when off');
   assert.equal(menu.rows[6].caret, true);
-  assert.equal(menu.rows[18].detail, 'Default', 'detail shows Default when custom order is off');
-  assert.equal(menu.rows[18].caret, true);
-  assert.equal(menu.rows[16].checked, true, 'the USB reconnect notification is on (shown) by default');
-  page.select(16);
+  assert.equal(menu.rows[7].checked, false, 'Communication opens AA/CP phone is off by default');
+  page.select(7);
+  assert.deepEqual(page.sets().pop(), { key: 'main_menu_com_aa_cp', value: true }, 'checking Communication opens AA/CP phone saves true');
+  page.respond({ main_menu_com_aa_cp: true });
+  assert.equal(page.menu().rows[7].checked, true);
+  page.select(7);
+  assert.deepEqual(page.sets().pop(), { key: 'main_menu_com_aa_cp', value: false }, 'unchecking Communication opens AA/CP phone saves false');
+  page.respond({ main_menu_com_aa_cp: false });
+  assert.equal(page.menu().rows[7].checked, false);
+  assert.equal(menu.rows[19].detail, 'Default', 'detail shows Default when custom order is off');
+  assert.equal(menu.rows[19].caret, true);
+  assert.equal(menu.rows[17].checked, true, 'the USB reconnect notification is on (shown) by default');
+  page.select(17);
   assert.deepEqual(page.sets().pop(), { key: 'usb_reconnect_notification', value: false }, 'unchecking the USB reconnect row saves false');
   page.respond({ usb_reconnect_notification: false });
-  assert.equal(page.menu().rows[16].checked, false);
+  assert.equal(page.menu().rows[17].checked, false);
 
   // Toggle flat layout
   page.select(3);
@@ -1617,11 +1627,11 @@ function viewPage(options) {
   page.respond({ main_menu_coins_size: 80 });
   assert.equal(page.menu().rows[5].detail, 'Small');
 
-  page.select(9);
+  page.select(10);
   assert.deepEqual(page.sets().pop(), { key: 'list_beep', value: false });
   page.respond({ main_menu_loop: true, main_menu_coins_glow: true, list_loop: false, list_beep: false, short_delay: false });
-  assert.equal(page.menu().rows[9].checked, false);
-  page.select(9);
+  assert.equal(page.menu().rows[10].checked, false);
+  page.select(10);
   assert.deepEqual(page.sets().pop(), { key: 'list_beep', value: true });
   page.select(4);
   assert.deepEqual(page.sets().pop(), { key: 'main_menu_coins_glow', value: false });
@@ -1706,7 +1716,7 @@ function viewPage(options) {
   assert.equal(page.menu().rows[0].detail, 'Blue');
 
   // Open the Entertainment menu order subpage
-  page.select(18);
+  page.select(19);
   const subMenu = page.menu();
   assert.equal(subMenu.title, 'Entertainment menu order');
   assert.equal(subMenu.rows[0].key, 'audio_order_custom');
@@ -1824,7 +1834,7 @@ function viewPage(options) {
   // Re-enter audio order page, order is unchanged now. Leaving via Back should NOT trigger save again
   const setsCount = page.sets().length;
   const notesCount = page.notes.length;
-  page.select(18);
+  page.select(19);
   assert.equal(page.menu().page, 'audio_order');
   page.input('back', 'release');
   assert.equal(page.menu().page, 'home');
@@ -1832,7 +1842,7 @@ function viewPage(options) {
   assert.equal(page.notes.length, notesCount, 'no notification emitted when order was unchanged');
 
   // Re-enter audio order page, reorder, and leave via Home
-  page.select(18);
+  page.select(19);
   assert.equal(page.menu().page, 'audio_order');
   page.select(2);
   page.input('rotateRight', 'step');
@@ -1893,6 +1903,7 @@ function viewPage(options) {
     assert(dict.custom && dict.custom.length > 0, 'custom present in ' + lang);
     assert(dict.audio_order_title && dict.audio_order_title.length > 0, 'audio_order_title present in ' + lang);
     assert(dict.main_menu_order_title && dict.main_menu_order_title.length > 0, 'main_menu_order_title present in ' + lang);
+    assert(dict.main_menu_com_aa_cp && dict.main_menu_com_aa_cp.length > 0, 'main_menu_com_aa_cp present in ' + lang);
     assert(dict.main_menu_coins_glow && dict.main_menu_coins_glow.length > 0, 'main_menu_coins_glow present in ' + lang);
     assert(dict.main_menu_flat_layout && dict.main_menu_flat_layout.length > 0, 'main_menu_flat_layout present in ' + lang);
     assert(dict.main_menu_coins_size && dict.main_menu_coins_size.length > 0, 'main_menu_coins_size present in ' + lang);
@@ -3203,4 +3214,203 @@ function viewPage(options) {
   assert.equal(sent.length, 1, 'nothing is sent from the home screen or when the setting is off');
 }
 
-console.log('MZD_TWEAKS_SETTINGS_PASSED: boot globals, runtime status-bar formats and AA/CarPlay fallback, date modes and sub-page, month names and orders, weekday translations without Intl, no unconfirmed state, failed save restored, USB reconnect message suppressed only when its notification is off and only for USB sources (also when already open), audio order subpage with deferred save, resort confirmation.');
+{
+  // Home screen Communication coin opens AA/CP phone/contacts when enabled and AA/CP is connected.
+  function makeSystemHarness(options) {
+    options = options || {};
+    const sent = [];
+    const timers = [];
+    let nextTimerId = 1;
+    function MockSystemApp() {
+      this.uiaId = 'system';
+      this._masterApplicationDataList = {
+        items: [
+          { appData: { appName: 'carplay' }, disabled: true },
+          { appData: { appName: 'androidauto' }, disabled: true }
+        ]
+      };
+      this._masterEntertainmentDataList = {
+        items: [
+          { appData: { appName: 'carplay', audioSourceId: 'CarPlayWifi', mmuiEvent: 'SelectCarPlayWifi' }, disabled: false }
+        ]
+      };
+      this.appInit();
+    }
+    MockSystemApp.prototype.appInit = function () {
+      this._contextTable = {
+        HomeScreen: {
+          controlProperties: {
+            MainMenuCtrl: {
+              selectCallback: this._selectCallbackHomeScreen.bind(this)
+            }
+          }
+        }
+      };
+    };
+    MockSystemApp.prototype._buildEntertainmentDataList = function () { return { items: [] }; };
+    MockSystemApp.prototype._setRemoteUIButton = function (appName, enabled) {
+      framework.common.setRemoteUiButton(this.uiaId, enabled, {
+        appName: appName,
+        appData: appName === 'carplay' ? 'SelectCarPlay' : 'SelectAndroidAuto'
+      });
+    };
+    MockSystemApp.prototype._selectCallbackHomeScreen = function (ctrl, appData, params) {
+      const map = {
+        app: 'SelectApplications',
+        com: 'SelectCommunication',
+        ent: 'SelectEntertainment',
+        nav: 'SelectNavigation',
+        set: 'SelectSettings'
+      };
+      if (map[params.icon]) {
+        framework.sendEventToMmui(this.uiaId, map[params.icon]);
+      }
+    };
+
+    const framework = {
+      common: {
+        _remoteUiBtns: {},
+        setRemoteUiButton(uiaId, enabled, config) {
+          this._remoteUiBtns[uiaId] = enabled ? config : null;
+        }
+      },
+      sendEventToMmui(uiaId, eventId, params) {
+        sent.push({ uiaId: uiaId, eventId: eventId, params: params });
+      },
+      instantiateControl() {},
+      getAppInstance(id) {
+        return id === 'system' ? sysInstance : null;
+      }
+    };
+
+    let sysInstance = options.earlyInstance ? new MockSystemApp() : null;
+    const liveMainMenuCtrl = options.earlyCtrl ? {
+      properties: { selectCallback: sysInstance._contextTable.HomeScreen.controlProperties.MainMenuCtrl.selectCallback }
+    } : null;
+    if (liveMainMenuCtrl) {
+      sysInstance._currentContextTemplate = { mainMenuControl: liveMainMenuCtrl };
+    }
+
+    const win = {
+      systemApp: MockSystemApp,
+      Common: { prototype: { startTimedSbn() {}, showStateSbn() {} } },
+      framework: framework,
+      MainMenuCtrl: function () {},
+      setTimeout(fn, delay) {
+        const id = nextTimerId++;
+        timers.push({ id: id, fn: fn, delay: delay });
+        return id;
+      },
+      clearTimeout() {},
+      setInterval: () => 1,
+      clearInterval() {},
+      addEventListener() {},
+      mzdTweaks: Object.assign({}, DEFAULTS, options.boot || {})
+    };
+    const head = { appendChild() {} };
+    vm.runInNewContext(settingsHostSource, { window: win });
+    win.MzdGuiResidents = { register() {}, log() {} };
+    vm.runInNewContext(residentSource, {
+      window: win,
+      document: { head: head, documentElement: head, createElement: () => ({}), body: { className: '' } }
+    });
+    if (!sysInstance) {
+      sysInstance = new MockSystemApp();
+    }
+    return {
+      win: win,
+      sys: sysInstance,
+      liveCtrl: liveMainMenuCtrl,
+      sent: sent,
+      timers: timers,
+      flushTimers() {
+        while (timers.length) {
+          timers.shift().fn();
+        }
+      },
+      selectIcon(icon) {
+        const cb = liveMainMenuCtrl
+          ? liveMainMenuCtrl.properties.selectCallback
+          : sysInstance._contextTable.HomeScreen.controlProperties.MainMenuCtrl.selectCallback;
+        cb(null, null, { icon: icon });
+      }
+    };
+  }
+
+  // 1. Default off: stock SelectCommunication even when AA/CP is connected.
+  {
+    const h = makeSystemHarness();
+    h.sys._setRemoteUIButton('androidauto', true);
+    h.selectIcon('com');
+    assert.deepEqual(h.sent, [{ uiaId: 'system', eventId: 'SelectCommunication', params: undefined }],
+      'default off keeps stock SelectCommunication when Android Auto is connected');
+  }
+
+  // 2. Enabled + no AA/CP connected (even with CarPlayWifi entertainment row enabled): stock SelectCommunication.
+  {
+    const h = makeSystemHarness({ boot: { main_menu_com_aa_cp: true } });
+    h.selectIcon('com');
+    assert.deepEqual(h.sent, [{ uiaId: 'system', eventId: 'SelectCommunication', params: undefined }],
+      'CarPlayWifi list visibility alone does not trigger CarPlay Phone when disconnected');
+  }
+
+  // 3. Enabled + Android Auto connected via _setRemoteUIButton: sends Global.IntentPickUp.
+  {
+    const h = makeSystemHarness({ boot: { main_menu_com_aa_cp: true } });
+    h.sys._setRemoteUIButton('androidauto', true);
+    h.selectIcon('com');
+    assert.deepEqual(h.sent, [{ uiaId: 'common', eventId: 'Global.IntentPickUp', params: undefined }],
+      'Communication coin triggers Global.IntentPickUp when Android Auto is connected');
+
+    // Other icons stay unaffected.
+    h.selectIcon('app');
+    h.selectIcon('ent');
+    assert.deepEqual(h.sent.slice(1), [
+      { uiaId: 'system', eventId: 'SelectApplications', params: undefined },
+      { uiaId: 'system', eventId: 'SelectEntertainment', params: undefined }
+    ]);
+
+    // Disconnecting restores stock SelectCommunication.
+    h.sys._setRemoteUIButton('androidauto', false);
+    h.selectIcon('com');
+    assert.deepEqual(h.sent.slice(3), [{ uiaId: 'system', eventId: 'SelectCommunication', params: undefined }]);
+  }
+
+  // 4. Enabled + Apple CarPlay connected: sends PressReleasePickUpButton True then False, guarding rapid taps.
+  {
+    const h = makeSystemHarness({ boot: { main_menu_com_aa_cp: true } });
+    h.sys._setRemoteUIButton('carplay', true);
+    h.selectIcon('com');
+    assert.deepEqual(plain(h.sent), [{ uiaId: 'system', eventId: 'PressReleasePickUpButton', params: { payload: { isPressed: 'True' } } }],
+      'CarPlay sends PressReleasePickUpButton pressed=True');
+    assert.equal(h.timers.length, 1);
+
+    // Rapid second tap while release is pending does not send a duplicate press.
+    h.selectIcon('com');
+    assert.equal(h.sent.length, 1);
+
+    h.flushTimers();
+    assert.deepEqual(plain(h.sent), [
+      { uiaId: 'system', eventId: 'PressReleasePickUpButton', params: { payload: { isPressed: 'True' } } },
+      { uiaId: 'system', eventId: 'PressReleasePickUpButton', params: { payload: { isPressed: 'False' } } }
+    ], 'CarPlay release PressReleasePickUpButton isPressed=False fires after delay');
+
+    // Disconnecting returns to stock SelectCommunication (even if _masterApplicationDataList still looks enabled).
+    h.sys._masterApplicationDataList.items[0].disabled = false;
+    h.sys._setRemoteUIButton('carplay', false);
+    h.selectIcon('com');
+    assert.deepEqual(plain(h.sent[2]), { uiaId: 'system', eventId: 'SelectCommunication' });
+  }
+
+  // 5. Late-bound boot order: systemApp and live MainMenuCtrl created before resident.js loads;
+  //    early connection tracked via _masterApplicationDataList fallback when _remoteUiBtns.system is absent.
+  {
+    const h = makeSystemHarness({ earlyInstance: true, earlyCtrl: true, boot: { main_menu_com_aa_cp: true } });
+    h.sys._masterApplicationDataList.items[1].disabled = false;
+    h.selectIcon('com');
+    assert.deepEqual(h.sent, [{ uiaId: 'common', eventId: 'Global.IntentPickUp', params: undefined }],
+      'late-bound live MainMenuCtrl and systemApp trigger AA phone via _masterApplicationDataList fallback');
+  }
+}
+
+console.log('MZD_TWEAKS_SETTINGS_PASSED: boot globals, runtime status-bar formats and AA/CarPlay fallback, date modes and sub-page, month names and orders, weekday translations without Intl, no unconfirmed state, failed save restored, USB reconnect message suppressed only when its notification is off and only for USB sources (also when already open), Home Communication coin opens AA/CP phone/contacts when enabled and connected, audio order subpage with deferred save, resort confirmation.');

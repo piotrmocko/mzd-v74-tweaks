@@ -1,6 +1,7 @@
 window.mzdTweaks = {
     "main_menu_loop": false,
     "main_menu_coins_glow": true,
+    "main_menu_com_aa_cp": false,
     "list_loop": false,
     "list_beep": true,
     "short_delay": false,
