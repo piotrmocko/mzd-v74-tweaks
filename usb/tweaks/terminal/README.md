@@ -9,7 +9,7 @@ Opens an interactive root command-line terminal directly on the Mazda screen usi
 - Requires a **USB keyboard** connected to the Mazda USB hub.
 - Leave the USB drive plugged in until you exit back to the installer.
 - Press **HOME** on the multicontroller or type `exit` to return to the installer.
-- Terminal itself installs and changes nothing on the USB drive or in the car's flash memory.
+- Terminal itself installs and changes nothing on the USB drive or in the car's flash memory; temporary RAM state (`/tmp/root/weston.ini`) and the `usbhid` kernel module loaded by `/jci/scripts/run-terminal.sh` remain active until the CMU reboots.
 
 ## Credits and license
 

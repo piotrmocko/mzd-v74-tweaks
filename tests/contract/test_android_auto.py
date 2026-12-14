@@ -99,6 +99,12 @@ with tempfile.TemporaryDirectory(prefix='cmu-aa-') as temporary:
     bds = internal / 'BdsConfiguration.xml'
     orig_bds = fixture((ROOT / 'usb/tweaks/android-auto/assets/BdsConfiguration.patch').read_text())
     write(bds, orig_bds)
+    aapa_mod = internal / 'blmjciaapa.so'
+    navi_mod = internal / 'svcjcinavi.so'
+    aap_svc = internal / 'aap_service'
+    write(aapa_mod, 'synthetic aapa module\n')
+    write(navi_mod, 'synthetic navi module\n')
+    write(aap_svc, 'synthetic aap service\n')
 
     shutil.copytree(ROOT / 'usb/lib', usb / 'lib')
     write(usb / 'installer.sh', (ROOT / 'usb/installer.sh').read_text().replace('#!/bin/sh\n', '#!/bin/sh\nPATH=' + shlex.quote(bp(bins) + ':/usr/bin:/bin') + '\nexport PATH\n', 1))
@@ -184,7 +190,13 @@ esac
         '/etc/aap_system_attributes_UCP.xml': bp(xml_ucp),
         '357c4fe93baf5a948cf3a70157a4607e': md5(xml_ucp.read_bytes()),
         '/jci/bds/BdsConfiguration.xml': bp(bds),
-        '71bfe3f3c22e5857ceb4226d01f8800d': md5(bds.read_bytes())
+        '71bfe3f3c22e5857ceb4226d01f8800d': md5(bds.read_bytes()),
+        '/jci/aapa/blmjciaapa.so': bp(aapa_mod),
+        '486628ae7b5be7c80527968a0b85ae38': md5(aapa_mod.read_bytes()),
+        '/jci/navi/svcjcinavi.so': bp(navi_mod),
+        '100adcd8b110d4d79afe2dc5e3e769b1': md5(navi_mod.read_bytes()),
+        '/usr/bin/aap_service': bp(aap_svc),
+        '964e9af092d8ef2d0eddcd881b26c0e2': md5(aap_svc.read_bytes()),
     }
     for old, new in replacements.items():
         table = table.replace(old, new)
@@ -221,6 +233,17 @@ esac
     r = deep(folder / 'run.sh', settings_file, 'unavailable')
     assert 'Missing target' in r.stderr
     write(config, stock)
+
+    # Unsupported checked native modules refuse safely without changes
+    for mod, label in [(aapa_mod, 'aapa'), (navi_mod, 'navi'), (aap_svc, 'aap_service')]:
+        orig_mod = mod.read_bytes()
+        mod.write_bytes(f'unsupported {label}'.encode())
+        r = call(['action', 'android-auto', 'install'], 1)
+        assert 'Unsupported native module' in r.stderr, (label, r.stderr)
+        assert config.read_text() == stock and second.read_text() == stock
+        assert xml_std.read_text() == orig_std and xml_ucp.read_text() == orig_ucp and bds.read_text() == orig_bds
+        assert not payload_dir.exists()
+        mod.write_bytes(orig_mod)
 
     # Manifest and preflight checks
     call(['manifest', 'android-auto'])
