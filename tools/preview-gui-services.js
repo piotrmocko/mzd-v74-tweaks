@@ -270,6 +270,7 @@
             main_menu_coins_layout: 'ellipse',
             main_menu_coins_size: 100,
             main_menu_coins_glow: true,
+            main_menu_com_aa_cp: false,
             list_loop: false,
             list_beep: true,
             short_delay: false,

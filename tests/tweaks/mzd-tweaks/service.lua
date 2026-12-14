@@ -110,6 +110,7 @@ local DEFAULTS = {
     main_menu_coins_layout = 'ellipse',
     main_menu_coins_size = 100,
     main_menu_coins_glow = true,
+    main_menu_com_aa_cp = false,
     list_loop = false,
     list_beep = true,
     short_delay = false,
@@ -136,9 +137,10 @@ for i, k in ipairs(AUDIO_KEYS) do
 end
 DEFAULTS.audio_order = DEFAULT_AUDIO_ORDER
 
-local function js(a, b, c, d, custom, audio_table, statusbar_date, theme, main_menu_coins_glow, coins_size, coins_layout, bluetooth_notification, main_menu_custom, main_menu_table, fuel_delay, nav_notification, aa_cp_notification, usb_notification)
+local function js(a, b, c, d, custom, audio_table, statusbar_date, theme, main_menu_coins_glow, coins_size, coins_layout, bluetooth_notification, main_menu_custom, main_menu_table, fuel_delay, nav_notification, aa_cp_notification, usb_notification, main_menu_com_aa_cp)
     usb_notification = usb_notification or 'true'
     main_menu_coins_glow = main_menu_coins_glow or 'true'
+    main_menu_com_aa_cp = main_menu_com_aa_cp or 'false'
     custom = custom or 'false'
     main_menu_custom = main_menu_custom or 'false'
     theme = theme or 'red'
@@ -151,6 +153,7 @@ local function js(a, b, c, d, custom, audio_table, statusbar_date, theme, main_m
         'window.mzdTweaks = {',
         '    "main_menu_loop": ' .. a .. ',',
         '    "main_menu_coins_glow": ' .. main_menu_coins_glow .. ',',
+        '    "main_menu_com_aa_cp": ' .. main_menu_com_aa_cp .. ',',
         '    "list_loop": ' .. b .. ',',
         '    "list_beep": ' .. c .. ',',
         '    "short_delay": ' .. d .. ',',
@@ -198,12 +201,13 @@ do
     for i, k in ipairs(AUDIO_KEYS) do
         custom_audio[k] = #AUDIO_KEYS - i
     end
-    local custom_js = js('true', 'false', 'false', 'true', 'true', custom_audio, nil, nil, 'false', nil, nil, nil, nil, nil, nil, nil, nil, 'false')
+    local custom_js = js('true', 'false', 'false', 'true', 'true', custom_audio, nil, nil, 'false', nil, nil, nil, nil, nil, nil, nil, nil, 'false', 'true')
     local expected = {
         main_menu_loop = true,
         main_menu_coins_layout = 'ellipse',
         main_menu_coins_size = 100,
         main_menu_coins_glow = false,
+        main_menu_com_aa_cp = true,
         list_loop = false,
         list_beep = false,
         short_delay = true,
@@ -616,4 +620,19 @@ do
     assert(not ok and tostring(err):match('Invalid setting value'), 'non-boolean usb_reconnect_notification refused')
 end
 
-print('MZD_TWEAKS_SERVICE_PASSED: old settings.js without usb_reconnect_notification, fuel ending time read/saved within 5-30 s and offered only with Fuel Consumption Ending Screen 1.1.0+, status bar date modes and old true/false, defaults, parsing, audio order, js written, refusals change nothing, failed temp write and failed publish keep the saved settings.')
+-- A settings.js saved before main_menu_com_aa_cp existed keeps its values; the new key is off.
+do
+    local old_js = js('true', 'true', 'false', 'true'):gsub('    "main_menu_com_aa_cp": false,\n', '')
+    assert(not old_js:find('main_menu_com_aa_cp'), 'old format has no main_menu_com_aa_cp line')
+    local fs = fake_files(old_js)
+    local settings = service(fs).request('get').settings
+    assert(settings.main_menu_com_aa_cp == false, 'missing main_menu_com_aa_cp reads as false')
+    assert(settings.main_menu_loop == true and settings.list_loop == true and settings.short_delay == true, 'old values kept')
+    local res = service(fs).request('set', { key = 'main_menu_com_aa_cp', value = true })
+    assert(res.settings.main_menu_com_aa_cp == true and res.settings.main_menu_loop == true, 'set keeps the other values')
+    assert(fs.content == js('true', 'true', 'false', 'true', 'false', nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, 'true'), 'main_menu_com_aa_cp written')
+    local ok, err = pcall(service(fs).request, 'set', { key = 'main_menu_com_aa_cp', value = 1 })
+    assert(not ok and tostring(err):match('Invalid setting value'), 'non-boolean main_menu_com_aa_cp refused')
+end
+
+print('MZD_TWEAKS_SERVICE_PASSED: old settings.js without main_menu_com_aa_cp and usb_reconnect_notification, fuel ending time read/saved within 5-30 s and offered only with Fuel Consumption Ending Screen 1.1.0+, status bar date modes and old true/false, defaults, parsing, audio order, js written, refusals change nothing, failed temp write and failed publish keep the saved settings.')

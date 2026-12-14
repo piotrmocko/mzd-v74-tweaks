@@ -4,6 +4,7 @@
 local BOOL_DEFAULTS = {
     main_menu_loop = false,
     main_menu_coins_glow = true,
+    main_menu_com_aa_cp = false,
     list_loop = false,
     list_beep = true,
     short_delay = false,
@@ -18,6 +19,7 @@ local BOOL_DEFAULTS = {
 local BOOL_KEYS = {
     'main_menu_loop',
     'main_menu_coins_glow',
+    'main_menu_com_aa_cp',
     'list_loop',
     'list_beep',
     'short_delay',

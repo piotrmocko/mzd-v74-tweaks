@@ -87,6 +87,7 @@
         main_menu_coins_layout: 'ellipse',
         main_menu_coins_size: 100,
         main_menu_coins_glow: true,
+        main_menu_com_aa_cp: false,
         list_loop: false,
         list_beep: true,
         short_delay: false,
@@ -858,6 +859,7 @@
         // arranged by the createStructure hook, so repeated calls must not touch the menu.
         if (firstInstall) {
             applyMainMenuOrder(findLiveMainMenuCtrl());
+            hookHomeScreenCom();
         }
     }
 
@@ -1297,6 +1299,195 @@
         });
     }
 
+    // 3. Home screen Communication coin opens AA/CP phone/contacts when connected
+    var carplayPickUpTimer = null;
+
+    function projectionFromRemoteBtn(btn) {
+        if (!btn) { return null; }
+        if (btn.appName === 'carplay' || btn.appData === 'SelectCarPlay') {
+            return 'carplay';
+        }
+        if (btn.appName === 'androidauto' || btn.appData === 'SelectAndroidAuto') {
+            return 'androidauto';
+        }
+        return null;
+    }
+
+    function getActiveProjection(sysApp) {
+        var fw = global.framework;
+        var remoteBtns = fw && fw.common && fw.common._remoteUiBtns;
+        var remoteBtn, items, i, item;
+
+        if (remoteBtns && Object.prototype.hasOwnProperty.call(remoteBtns, 'system')) {
+            remoteBtn = remoteBtns.system;
+            if (remoteBtn) {
+                return projectionFromRemoteBtn(remoteBtn);
+            }
+            if (remoteBtn === null) {
+                return null;
+            }
+        }
+
+        if (sysApp) {
+            if (sysApp._mzdTweaksActiveRemoteUi === 'carplay' || sysApp._mzdTweaksActiveRemoteUi === 'androidauto') {
+                return sysApp._mzdTweaksActiveRemoteUi;
+            }
+            if (sysApp._mzdTweaksActiveRemoteUi === null) {
+                return null;
+            }
+            if (sysApp._masterApplicationDataList && sysApp._masterApplicationDataList.items) {
+                items = sysApp._masterApplicationDataList.items;
+                for (i = 0; i < items.length; i++) {
+                    item = items[i];
+                    if (item && item.disabled === false && item.appData &&
+                        (item.appData.appName === 'carplay' || item.appData.appName === 'androidauto')) {
+                        return item.appData.appName;
+                    }
+                }
+            }
+        }
+        return null;
+    }
+
+    function triggerAaCpPhone(sysApp, projection) {
+        var fw = global.framework;
+        var uiaId, setT;
+        if (!fw || typeof fw.sendEventToMmui !== 'function') {
+            return false;
+        }
+        if (projection === 'androidauto') {
+            fw.sendEventToMmui('common', 'Global.IntentPickUp');
+            return true;
+        }
+        if (projection === 'carplay') {
+            if (carplayPickUpTimer !== null) {
+                return true;
+            }
+            uiaId = (sysApp && sysApp.uiaId) ? sysApp.uiaId : 'system';
+            setT = global.setTimeout || (typeof setTimeout !== 'undefined' ? setTimeout : null);
+            // UIA_COMMON_StrToBool in libjciuiasystem.so requires capitalized "True"/"False" strings.
+            fw.sendEventToMmui(uiaId, 'PressReleasePickUpButton', { payload: { isPressed: 'True' } });
+            if (setT) {
+                carplayPickUpTimer = setT(function () {
+                    carplayPickUpTimer = null;
+                    try {
+                        if (global.framework && typeof global.framework.sendEventToMmui === 'function') {
+                            global.framework.sendEventToMmui(uiaId, 'PressReleasePickUpButton', { payload: { isPressed: 'False' } });
+                        }
+                    } catch (ignoreRelease) {}
+                }, 50);
+            } else {
+                fw.sendEventToMmui(uiaId, 'PressReleasePickUpButton', { payload: { isPressed: 'False' } });
+            }
+            return true;
+        }
+        return false;
+    }
+
+    function handleHomeScreenComSelect(sysApp, params) {
+        var projection;
+        if (!global.mzdTweaks || global.mzdTweaks.main_menu_com_aa_cp !== true) {
+            return false;
+        }
+        if (!params || params.icon !== 'com') {
+            return false;
+        }
+        projection = getActiveProjection(sysApp);
+        if (!projection) {
+            return false;
+        }
+        return triggerAaCpPhone(sysApp, projection);
+    }
+
+    function wrapHomeScreenSelectCallback(sysApp, origCb) {
+        var wrapped = function (mainMenuCtrlObj, appData, params) {
+            var handled = false;
+            try {
+                handled = handleHomeScreenComSelect(sysApp || this, params);
+            } catch (error) {
+                if (global.MzdGuiResidents && global.MzdGuiResidents.log) {
+                    global.MzdGuiResidents.log('mzd-tweaks', 'Home Communication AA/CP handler failed: ' + (error && error.message ? error.message : error));
+                }
+            }
+            if (handled) {
+                return;
+            }
+            return origCb.apply(this, arguments);
+        };
+        wrapped._mzdTweaksComWrapped = true;
+        return wrapped;
+    }
+
+    function hookHomeScreenCom() {
+        var proto = global.systemApp && global.systemApp.prototype;
+        var origSetRemote, origSelectHome, origAppInit, sysApp, homeProps, liveCtrl;
+
+        if (proto && !proto._mzdTweaksComHooked) {
+            proto._mzdTweaksComHooked = true;
+
+            origSetRemote = proto._setRemoteUIButton;
+            if (typeof origSetRemote === 'function') {
+                proto._setRemoteUIButton = function (appName, enabled) {
+                    if (enabled && (appName === 'carplay' || appName === 'androidauto')) {
+                        this._mzdTweaksActiveRemoteUi = appName;
+                    } else if (!enabled && (!this._mzdTweaksActiveRemoteUi || this._mzdTweaksActiveRemoteUi === appName)) {
+                        this._mzdTweaksActiveRemoteUi = null;
+                    }
+                    return origSetRemote.apply(this, arguments);
+                };
+            }
+
+            origSelectHome = proto._selectCallbackHomeScreen;
+            if (typeof origSelectHome === 'function') {
+                proto._selectCallbackHomeScreen = function (mainMenuCtrlObj, appData, params) {
+                    var handled = false;
+                    try {
+                        handled = handleHomeScreenComSelect(this, params);
+                    } catch (error) {
+                        if (global.MzdGuiResidents && global.MzdGuiResidents.log) {
+                            global.MzdGuiResidents.log('mzd-tweaks', 'Home Communication AA/CP handler failed: ' + (error && error.message ? error.message : error));
+                        }
+                    }
+                    if (handled) {
+                        return;
+                    }
+                    return origSelectHome.apply(this, arguments);
+                };
+            }
+
+            origAppInit = proto.appInit;
+            if (typeof origAppInit === 'function') {
+                proto.appInit = function () {
+                    var res = origAppInit.apply(this, arguments);
+                    this._mzdTweaksHomeSelectBound = true;
+                    return res;
+                };
+            }
+        }
+
+        sysApp = global.framework && typeof global.framework.getAppInstance === 'function' ? global.framework.getAppInstance('system') : null;
+        if (sysApp && !sysApp._mzdTweaksHomeSelectBound) {
+            homeProps = sysApp._contextTable &&
+                sysApp._contextTable.HomeScreen &&
+                sysApp._contextTable.HomeScreen.controlProperties &&
+                sysApp._contextTable.HomeScreen.controlProperties.MainMenuCtrl;
+            if (homeProps && typeof homeProps.selectCallback === 'function') {
+                if (!homeProps.selectCallback._mzdTweaksComWrapped) {
+                    homeProps.selectCallback = wrapHomeScreenSelectCallback(sysApp, homeProps.selectCallback);
+                }
+                sysApp._mzdTweaksHomeSelectBound = true;
+            }
+        }
+
+        liveCtrl = findLiveMainMenuCtrl();
+        if (liveCtrl && !liveCtrl._mzdTweaksHomeSelectBound && liveCtrl.properties &&
+            typeof liveCtrl.properties.selectCallback === 'function' &&
+            !liveCtrl.properties.selectCallback._mzdTweaksComWrapped) {
+            liveCtrl.properties.selectCallback = wrapHomeScreenSelectCallback(sysApp, liveCtrl.properties.selectCallback);
+            liveCtrl._mzdTweaksHomeSelectBound = true;
+        }
+    }
+
     function hookSystemApp() {
         if (!global.systemApp || !global.systemApp.prototype || global.systemApp.prototype._mzdTweaksHooked) {
             return;
@@ -1619,6 +1810,7 @@
         hookMainMenu();
         hookList2();
         hookSystemApp();
+        hookHomeScreenCom();
         hookStatusbar();
         hookCommon();
         hookUsbReconnect();
@@ -1651,6 +1843,7 @@
                 hookMainMenu();
                 hookList2();
                 hookSystemApp();
+                hookHomeScreenCom();
                 hookStatusbar();
                 hookCommon();
                 hookUsbReconnect();
