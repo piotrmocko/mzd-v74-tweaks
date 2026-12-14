@@ -24,6 +24,7 @@ CASES = {
     'backup-jci': 'export-command',
     'logs-collector': 'export-command',
     'restore-originals': 'restore-command',
+    'aio-restore': 'aio-restore-command',
     'scripts-runner': 'scripts-runner-command',
     'terminal': 'terminal-command',
     'ssh': 'shared-patch',

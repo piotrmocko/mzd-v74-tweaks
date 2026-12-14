@@ -116,6 +116,9 @@ A full Mazda Connect firmware identifier follows the pattern:
 
 #### 🧹 How to Run MZD-AIO (AIO Tweaks) Full Restore
 
+- **On `74.00.324` directly from MZD Tweaks:** If your CMU is already on `74.00.324` with leftover MZD-AIO files or apps, you can run **Tools > AIO Restore** directly inside the MZD Tweaks installer (see [AIO Restore](Tweak-AIO-Restore)), followed by **Tools > Restore originals** and/or a `74.00.324` re-flash if stock system files need full restoration.
+- **Using the MZD-AIO desktop app (for older firmware before updating to `74.00.324`):**
+
 1. **Open the MZD-AIO desktop app** on your computer.
 2. **Select Full Restore:** Open the **Full Restore** (Full System Restore) option from the left-side menu or the dropdown menu next to **Start Compilation**.
    - *Note:* Do **not** rely on Mazda's built-in **Settings → System → Factory Reset** — that only clears user data (Bluetooth pairings, presets, favorites) and does not remove AIO tweaks or files.

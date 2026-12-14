@@ -1,6 +1,6 @@
 # 🧩 All Tweaks
 
-All 26 tweaks below are grouped into the exact same four tabs shown in the **MZD Tweaks** installer. Click any tweak to read its full guide, screenshots, settings, and compatibility notes without leaving the Wiki.
+All 27 tweaks below are grouped into the exact same four tabs shown in the **MZD Tweaks** installer. Click any tweak to read its full guide, screenshots, settings, and compatibility notes without leaving the Wiki.
 
 ## 🎨 Interface
 
@@ -39,6 +39,7 @@ Backup, recovery, diagnostics, and advanced access tools.
 
 | Tweak | What it does |
 | --- | --- |
+| 🧹 [AIO Restore](Tweak-AIO-Restore) | Runs MZD-AIO Full System Restore to revert legacy AIO `.org` backups and remove AIO apps, CASDK, scripts, and binaries. |
 | 💾 [Backup JCI](Tweak-Backup-JCI) | Creates and verifies a full `jci.zip` backup of `/jci` on your USB drive (20–30 min). |
 | 📋 [Log Collector](Tweak-Logs-Collector) | Copies running logs to USB or increases log rotation size for troubleshooting. |
 | ♻️ [Restore Originals](Tweak-Restore-Originals) | Restores backups, cleans up `LD_PRELOAD` shims, and resets registered tweaks back to stock. |
