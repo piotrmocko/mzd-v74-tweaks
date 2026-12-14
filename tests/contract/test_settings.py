@@ -50,7 +50,7 @@ with tempfile.TemporaryDirectory(prefix='cmu-settings-') as temporary:
     write(bins/'sync', '#!/bin/sh\nexit 0\n')
     write(bins/'mount', '#!/bin/sh\nexit 0\n')
     report=usb/'lib/report.sh'
-    write(report,report.read_text().replace('/proc/mounts',bp(mounts)))
+    write(report,report.read_text().replace('/proc/mounts',bp(mounts)).replace('/jci/version.ini',bp(version)))
     write(bins/'df', '#!/bin/sh\nprintf "Filesystem 1024-blocks Used Available Capacity Mounted\\nfixture 1000000 1 900000 1%% persist\\n"\n')
     env = dict(os.environ, PATH=bp(bins)+':/usr/bin:/bin', INSTALLER_STATE=bp(session))
 

@@ -143,11 +143,16 @@ boot_anim_status() (
     mzd_status_lock_available || mzd_fail 'Target is busy; retry status after the other operation.'
     mzd_require_assets "$SELF" "$HERE/manifest.conf" || exit 1
     mzd_require_tools awk md5sum cp cmp cut || exit 1
-    [ -r /jci/version.ini ] || mzd_fail 'Cannot read the firmware version.'
-    if ! mzd_line_is "JCI_SW_VER=\"MAZ_CMU-150_$FIRMWARE\"" /jci/version.ini; then
-        mzd_status_emit unavailable "Requires firmware $FIRMWARE."
-        exit 0
-    fi
+    rc=0
+    mzd_check_firmware "$FIRMWARE" || rc=$?
+    case "$rc" in
+        0) ;;
+        1) mzd_fail 'Cannot read the firmware version.' ;;
+        *)
+            mzd_status_emit unavailable "Requires firmware $FIRMWARE."
+            exit 0
+            ;;
+    esac
     state=$(boot_anim_state) || exit 1
     reason=
     # Dependency and conflict rules match mzd_read_status in lib/status.sh. An

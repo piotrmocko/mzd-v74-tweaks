@@ -97,7 +97,7 @@ mzd_restore_catalog() (
     tab=$(printf '\t')
     while IFS= read -r manifest; do
         mzd_manifest_load "$manifest" || exit 1
-        [ "$FIRMWARE" = "$RESTORE_FIRMWARE" ] || continue
+        mzd_firmware_contains "$FIRMWARE" "$RESTORE_FIRMWARE" || continue
         tweak_dir=${manifest%/*}
         if [ -n "${COMPONENTS:-}" ]; then
             mzd_components catalog || exit 1
@@ -261,7 +261,7 @@ mzd_restore_cleanup_orphan_gui() (
 mzd_restore_hooks() (
     while IFS= read -r manifest; do
         mzd_manifest_load "$manifest" || exit 1
-        [ "$FIRMWARE" = "$RESTORE_FIRMWARE" ] || continue
+        mzd_firmware_contains "$FIRMWARE" "$RESTORE_FIRMWARE" || continue
         [ -n "$RESET_ENTRYPOINT" ] || continue
         hook="${manifest%/*}/$RESET_ENTRYPOINT"
         [ -f "$hook" ] && [ ! -L "$hook" ] || exit 1
@@ -468,7 +468,8 @@ mzd_restore_stage_group() {
     done < "$MZD_REPORT/target-backups/$group_index.list"
 }
 mzd_restore_run() {
-    RESTORE_FIRMWARE=$FIRMWARE
+    RESTORE_FIRMWARE=$(mzd_detect_firmware) || mzd_fail 'Cannot detect the active firmware version.'
+    mzd_firmware_contains "$FIRMWARE" "$RESTORE_FIRMWARE" || mzd_fail "This tweak requires firmware $FIRMWARE."
     tab=$(printf '\t')
     . "$ROOT/lib/packages.sh" || exit 1
     mzd_system_lock "$MZD_PACKAGE_LOCK" || exit 1

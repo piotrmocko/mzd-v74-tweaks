@@ -502,12 +502,13 @@ mzd_package_action() (
         mzd_manifest_load "$source/tweaks/$id/manifest.conf" || exit 1
         [ "$ID" = "$id" ] || { mzd_package_error 'Manifest ID differs from its folder.'; exit 1; }
         requested=$VERSION; requested_type=$TYPE
-        awk -v expected="JCI_SW_VER=\"MAZ_CMU-150_$FIRMWARE\"" '$0==expected {found=1} END {exit !found}' /jci/version.ini || {
+        . "$source/lib/report.sh" || exit 1
+        mzd_check_firmware "$FIRMWARE" || {
             mzd_package_error 'USB package does not support the current firmware; existing installation unchanged.'; exit 1;
         }
         if [ -n "${SHIM_ASSET:-}" ]; then
             # Reject an incompatible replacement before removing an old version.
-            . "$source/lib/report.sh" && . "$source/lib/shim.sh" || exit 1
+            . "$source/lib/shim.sh" || exit 1
             mzd_asset_readable "$source/tweaks/$id/$SHIM_ASSET" && mzd_shim_elf "$source/tweaks/$id/$SHIM_ASSET" || { mzd_package_error 'Unsupported or missing shim asset.'; exit 1; }
             mzd_shim_compat || exit 1
         fi
@@ -712,7 +713,7 @@ mzd_package_gui_uninstalled() (
         for other in "$MZD_PACKAGE_STORE"/*; do
             [ -d "$other" ] && [ "$other" != "$entry" ] || continue
             mzd_manifest_load "$other/package/tweaks/${other##*/}/manifest.conf" || exit 1
-            [ "$FIRMWARE" != "$RESTORE_FIRMWARE" ] || continue
+            ! mzd_firmware_contains "$FIRMWARE" "$RESTORE_FIRMWARE" || continue
             [ "$TYPE" = gui-extension ] || [ -n "${GUI_API:-}" ] || continue
             other_fw_gui=1; break
         done
@@ -724,7 +725,7 @@ mzd_package_gui_uninstalled() (
         for other in "$MZD_PACKAGE_STORE"/*; do
             [ -d "$other" ] && [ "$other" != "$entry" ] || continue
             mzd_manifest_load "$other/package/tweaks/${other##*/}/manifest.conf" || exit 1
-            [ "$FIRMWARE" != "$RESTORE_FIRMWARE" ] || continue
+            ! mzd_firmware_contains "$FIRMWARE" "$RESTORE_FIRMWARE" || continue
             [ -n "${GUI_SERVICE:-}" ] || continue
             other_fw_svc=1; break
         done
@@ -757,7 +758,7 @@ mzd_package_forget_restored() (
         mzd_package_check "$entry" || exit 1
         mzd_manifest_load "$entry/package/tweaks/${entry##*/}/manifest.conf" || exit 1
         # Do not forget unsupported/unrestored installations or unknown changes.
-        if [ "$FIRMWARE" != "$RESTORE_FIRMWARE" ]; then continue; fi
+        if ! mzd_firmware_contains "$FIRMWARE" "$RESTORE_FIRMWARE"; then continue; fi
         result=$(mzd_package_worker "$entry" status 2> "$scratch/reason"); code=$?
         if [ "$code" = 1 ] && [ -z "$result" ] &&
             awk '$0=="ERROR: Target is busy; retry status after the other operation." {found=1} END {exit !found}' "$scratch/reason" &&
@@ -791,7 +792,7 @@ mzd_package_forget_restored() (
     for entry in "$MZD_PACKAGE_STORE"/*; do
         [ -e "$entry" ] || continue
         mzd_manifest_load "$entry/package/tweaks/${entry##*/}/manifest.conf" || exit 1
-        [ "$FIRMWARE" = "$RESTORE_FIRMWARE" ] || continue
+        mzd_firmware_contains "$FIRMWARE" "$RESTORE_FIRMWARE" || continue
         if [ -f "$entry/package/originals/records.tsv" ]; then
             while IFS="$tab" read -r number target hash metadata owned; do
                 [ "$hash" != - ] || continue
@@ -878,7 +879,7 @@ mzd_package_mark_restoring() (
         [ -e "$entry" ] || continue
         mzd_package_check "$entry" && mzd_package_state "$entry" >/dev/null || exit 1
         mzd_manifest_load "$entry/package/tweaks/${entry##*/}/manifest.conf" || exit 1
-        [ "$FIRMWARE" = "$RESTORE_FIRMWARE" ] || continue
+        mzd_firmware_contains "$FIRMWARE" "$RESTORE_FIRMWARE" || continue
         mzd_package_set_state "$entry" restoring || exit 1
     done
 )

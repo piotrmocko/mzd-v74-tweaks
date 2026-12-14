@@ -4,4 +4,4 @@ loader	/jci/sm/sm_WCP.conf	-	-	030e918f5d6edcd62d196ee37b86fe99
 shim	/tmp/mnt/data_persist/mzd-tweaks/shims/lvds-handshake-fix/lvds_handshake_fix.so	assets/lvds_handshake_fix.so	system_mazda_my14	-
 check	/jci/system/svcjciblmsystem.so	-	-	99e69bc2ce43e73be2f6001d9eec6a83
 check	/jci/lib/libjcilvds_client.so	-	-	3e8fbfa2870ce3f54ff26cb2934ba0b6
-check	/jci/lvds/lvds_service	-	-	1d3e74362d4a97814a9f0fb316ff583f
+check	/jci/lvds/lvds_service	-	-	1d3e74362d4a97814a9f0fb316ff583f,bf233ca0ea50f00aef6d730a2277cd67

@@ -112,6 +112,8 @@ class FakeCmu:
         # the tweak reads the firmware from the test's own file
         self.worker = self.tweak / "run.sh"
         write(self.worker, self.worker.read_text().replace("/jci/version.ini", shell_path(self.version)), 0o755)
+        rpt = base / "usb/lib/report.sh"
+        write(rpt, rpt.read_text().replace("/jci/version.ini", shell_path(self.version)), 0o755)
 
         self.environment = dict(
             os.environ,

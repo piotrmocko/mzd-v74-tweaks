@@ -18,21 +18,17 @@ case "${1:-}" in
 esac
 
 . "$ROOT/lib/manifest.sh" || exit 1
+. "$ROOT/lib/report.sh" || exit 1
 mzd_manifest_load "$HERE/manifest.conf" || exit 1
 
-scripts_runner_line_is() {
-    awk -v expected="$1" '$0 == expected {found=1} END {exit !found}' "$2"
-}
-
 scripts_runner_check_firmware() {
-    if [ ! -r /jci/version.ini ]; then
-        printf 'Cannot read firmware version.\n' >&2
-        return 1
-    fi
-    if ! scripts_runner_line_is "JCI_SW_VER=\"MAZ_CMU-150_$FIRMWARE\"" /jci/version.ini; then
-        return 2
-    fi
-    return 0
+    rc=0
+    mzd_check_firmware "$FIRMWARE" || rc=$?
+    case "$rc" in
+        0) return 0 ;;
+        1) printf 'Cannot read firmware version.\n' >&2; return 1 ;;
+        *) return 2 ;;
+    esac
 }
 
 scripts_runner_list() {
