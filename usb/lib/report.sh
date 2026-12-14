@@ -5,6 +5,11 @@ mzd_hash() (
   md5sum "$1" | cut -d' ' -f1
 )
 
+mzd_hash_matches() {
+  case "$1" in ''|*,*) return 1 ;; esac
+  case ",$2," in *,"$1",*) return 0 ;; *) return 1 ;; esac
+}
+
 mzd_asset_readable() (
   [ -f "$1" ] && [ ! -L "$1" ] && [ -r "$1" ]
 )

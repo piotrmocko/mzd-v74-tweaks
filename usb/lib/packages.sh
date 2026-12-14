@@ -688,10 +688,13 @@ mzd_package_restored_paths() (
         case "$kind" in
             patch)
                 expected=$(awk -F "$tab" -v target="$path" '
-                    $1==target {if(value!="" && value!=$2)bad=1;value=$2}
-                    END {if(bad || length(value)!=32 || value!~/^[0-9a-f]+$/)exit 1;print value}' "$MZD_REPORT/catalog") || exit 1
+                    $1==target {
+                        if(length($2)!=32 || $2!~/^[0-9a-f]+$/)bad=1
+                        if(out!="")out=out "," $2; else out=$2
+                    }
+                    END {if(bad || out=="")exit 1;print out}' "$MZD_REPORT/catalog") || exit 1
                 [ -f "$path" ] && [ ! -L "$path" ] &&
-                    [ "$(mzd_hash "$path")" = "$expected" ] || exit 1 ;;
+                    mzd_hash_matches "$(mzd_hash "$path")" "$expected" || exit 1 ;;
             create|shim) [ ! -e "$path" ] && [ ! -L "$path" ] || exit 1 ;;
             config-file|config-dir) : ;; # Mutable retained user data is not an installation.
             *) exit 1 ;;
@@ -737,7 +740,7 @@ mzd_package_gui_uninstalled() (
             case "$ckind" in
                 loader|patch)
                     [ -f "$ctarget" ] && [ ! -L "$ctarget" ] &&
-                        [ "$(md5sum "$ctarget" | cut -d' ' -f1)" = "$coriginal" ] || exit 1 ;;
+                        mzd_hash_matches "$(mzd_hash "$ctarget")" "$coriginal" || exit 1 ;;
                 shim|file|config|executable)
                     [ ! -e "$ctarget" ] && [ ! -L "$ctarget" ] || exit 1 ;;
             esac

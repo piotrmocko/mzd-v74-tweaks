@@ -425,12 +425,12 @@ mzd_restore_discover_scoped() {
 mzd_restore_stage_group() {
     g_canon=$1; g_list=$2
     g_tab=$(printf '\t')
-    g_known=$(awk -F "$g_tab" -v path="$g_canon" '$1==path {print $2; exit}' "$MZD_REPORT/catalog.canon")
+    g_known=$(awk -F "$g_tab" -v path="$g_canon" '$1==path {if(out!="")out=out "," $2; else out=$2} END {print out}' "$MZD_REPORT/catalog.canon")
     g_sel_target=''; g_sel_backup=''; g_first_target=''; g_first_backup=''
     while IFS="$g_tab" read -r g_rank g_target g_backup; do
         [ -n "$g_first_backup" ] || { g_first_target=$g_target; g_first_backup=$g_backup; }
         if [ -n "$g_known" ]; then
-            if [ "$(mzd_hash "$g_backup")" = "$g_known" ]; then
+            if mzd_hash_matches "$(mzd_hash "$g_backup")" "$g_known"; then
                 g_sel_target=$g_target; g_sel_backup=$g_backup
                 break
             fi
@@ -584,8 +584,8 @@ mzd_restore_run() {
             : > "$folder/before.absent" || exit 1
         fi
         canon=$(mzd_restore_canonical_path "$target") || exit 1
-        known=$(awk -F "$tab" -v path="$canon" '$1==path {print $2; exit}' "$MZD_REPORT/catalog.canon")
-        [ -z "$known" ] || [ "$(mzd_hash "$folder/original.data")" = "$known" ] || mzd_fail 'OEM backup changed while staging the USB archive.'
+        known=$(awk -F "$tab" -v path="$canon" '$1==path {if(out!="")out=out "," $2; else out=$2} END {print out}' "$MZD_REPORT/catalog.canon")
+        [ -z "$known" ] || mzd_hash_matches "$(mzd_hash "$folder/original.data")" "$known" || mzd_fail 'OEM backup changed while staging the USB archive.'
         extra_idx=0
         while IFS= read -r bfile; do
             [ "$bfile" != "$backup" ] || continue

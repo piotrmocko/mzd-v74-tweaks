@@ -36,15 +36,17 @@ line has five nonempty tab-separated fields. `-` means unused:
 
 | Kind | Target | Source | Service | Options / OEM MD5 |
 | --- | --- | --- | --- | --- |
-| loader | absolute SM config | - | - | original fingerprint |
+| loader | absolute SM config | - | - | original fingerprint(s) |
 | shim | private persistent .so | assets/name.so | service name | - |
 | loader_env | `NAME=VALUE` | - | service name | - |
 | loader_attr | `NAME=VALUE` | - | service name | `set`, `remove_val`, `remove_attr` |
 | config | private persistent config | assets/name.map | - | - |
 | file | private persistent file | assets/name | - | - |
 | executable | private persistent file, mode 0755 | assets/name | - | - |
-| patch | absolute existing target | assets/change.patch | - | original fingerprint |
-| check | absolute native module | - | - | supported fingerprint |
+| patch | absolute existing target | assets/change.patch | - | original fingerprint(s) |
+| check | absolute native module | - | - | supported fingerprint(s) |
+
+`loader`, `patch` and `check` records accept one or more comma-separated 32-character lowercase hex MD5 fingerprints (at most 16, no duplicates), allowing a single component row to cover regional firmware variants. The manifest primary target/fingerprint still uses a single MD5 matching `oem_backup_md5`.
 
 Shims are inserted into their named services in every declared loader file.
 Different shims may use different services, or share a service. Existing preload

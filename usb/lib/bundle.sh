@@ -28,7 +28,7 @@ mzd_bundle_validate_install() (
     while IFS="$tab" read -r kind target source service original; do
         asset_file=$(mzd_tweak_asset "$source") || exit 1
         case "$kind" in
-            check) mzd_asset_readable "$target" && [ "$(mzd_hash "$target")" = "$original" ] || { printf 'Unsupported native module: %s (expected MD5 %s).\n' "$target" "$original" >&2; exit 1; } ;;
+            check) mzd_asset_readable "$target" && mzd_hash_matches "$(mzd_hash "$target")" "$original" || { printf 'Unsupported native module: %s (expected MD5 %s).\n' "$target" "$original" >&2; exit 1; } ;;
             shim) mzd_asset_readable "$asset_file" && mzd_shim_elf "$asset_file" || { printf 'Missing or unsupported ARM library: %s\n' "$source" >&2; exit 1; } ;;
             config) mzd_component_config "$asset_file" "$scratch/config" || exit 1 ;;
             file|executable) mzd_asset_readable "$asset_file" || exit 1 ;;
@@ -174,7 +174,7 @@ mzd_bundle_plan() (
     while IFS="$tab" read -r kind target source service original; do
         if [ "$kind" = check ] || [ "$kind" = loader_env ] || [ "$kind" = loader_attr ]; then
             if [ "$kind" = check ] && [ "$requested" = install ]; then
-                mzd_asset_readable "$target" && [ "$(mzd_hash "$target")" = "$original" ] || {
+                mzd_asset_readable "$target" && mzd_hash_matches "$(mzd_hash "$target")" "$original" || {
                     printf 'Unsupported native module: %s (expected MD5 %s).\n' "$target" "$original" >&2; exit 1;
                 }
             fi
@@ -260,10 +260,10 @@ mzd_bundle_plan() (
                     fi
                 fi
                 if [ -e "$target.org" ] || [ -L "$target.org" ]; then
-                    mzd_asset_readable "$target.org" && [ "$(mzd_hash "$target.org")" = "$original" ] || {
+                    mzd_asset_readable "$target.org" && mzd_hash_matches "$(mzd_hash "$target.org")" "$original" || {
                         printf 'Invalid OEM backup: %s.org (expected MD5 %s).\n' "$target" "$original" >&2; exit 1;
                     }
-                elif [ "$(mzd_hash "$target")" != "$original" ]; then
+                elif ! mzd_hash_matches "$(mzd_hash "$target")" "$original"; then
                     printf 'Modified target has no verified OEM backup: %s\n' "$target" >&2; exit 1
                 fi
                 ;;
@@ -411,10 +411,11 @@ mzd_bundle_apply() {
                 loader|patch)
                     original=$(cat "$folder/original.md5")
                     if [ -e "$target.org" ] || [ -L "$target.org" ]; then
-                        mzd_asset_readable "$target.org" && [ "$(mzd_hash "$target.org")" = "$original" ] || mzd_fail 'OEM backup changed.'
+                        mzd_asset_readable "$target.org" && mzd_hash_matches "$(mzd_hash "$target.org")" "$original" || mzd_fail 'OEM backup changed.'
                     else
-                        [ "$(mzd_hash "$target")" = "$original" ] || mzd_fail 'Cannot back up modified content.'
-                        cp -a "$target" "$target.org" && [ "$(mzd_hash "$target.org")" = "$original" ] || mzd_fail 'OEM backup verification failed.'
+                        before_hash=$(mzd_hash "$target")
+                        mzd_hash_matches "$before_hash" "$original" || mzd_fail 'Cannot back up modified content.'
+                        cp -a "$target" "$target.org" && [ "$(mzd_hash "$target.org")" = "$before_hash" ] || mzd_fail 'OEM backup verification failed.'
                     fi ;;
                 *)
                     if [ "$ACTION" = install ] && [ ! -d "$payload_dir" ]; then
@@ -557,9 +558,9 @@ mzd_bundle_reset_main() (
             loader|patch)
                 mzd_asset_readable "$target" || exit 1
                 if [ "$phase" = finish ]; then
-                    [ "$(mzd_hash "$target")" = "$original" ] || { printf 'Loader/patch target has not been restored: %s\n' "$target" >&2; exit 1; }
-                elif [ "$(mzd_hash "$target")" != "$original" ]; then
-                    mzd_asset_readable "$target.org" && [ "$(mzd_hash "$target.org")" = "$original" ] || { printf 'Reset requires the verified OEM backup: %s\n' "$target" >&2; exit 1; }
+                    mzd_hash_matches "$(mzd_hash "$target")" "$original" || { printf 'Loader/patch target has not been restored: %s\n' "$target" >&2; exit 1; }
+                elif ! mzd_hash_matches "$(mzd_hash "$target")" "$original"; then
+                    mzd_asset_readable "$target.org" && mzd_hash_matches "$(mzd_hash "$target.org")" "$original" || { printf 'Reset requires the verified OEM backup: %s\n' "$target" >&2; exit 1; }
                 fi ;;
             file|config|shim|executable)
                 number=$((number+1))

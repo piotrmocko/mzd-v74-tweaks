@@ -179,7 +179,7 @@ esac
     if scenario!='unsupported':
       modes=mounts.read_text();assert f'{bp(internal)} ext3 ro' in modes and f'{bp(resources)} ext3 ro' in modes,modes
 
-for extra_scenario in ['upstream-shims-and-backups','priority-and-scopes','differing-uncatalogued','unrestored-sibling-sm','protected-shim-dir','catalog-and-managed-shim','bad-oem-catalog']:
+for extra_scenario in ['upstream-shims-and-backups','priority-and-scopes','differing-uncatalogued','unrestored-sibling-sm','protected-shim-dir','catalog-and-managed-shim','bad-oem-catalog','multi-hash-secondary-oem','multi-hash-bad-oem']:
   with tempfile.TemporaryDirectory(prefix='cmu-restore-ext-') as directory:
     base=Path(directory);usb=base/'usb';internal=base/'internal';persist=base/'persist';bins=base/'bin';locks=base/'locks'
     for p in [internal,persist,bins,locks]:p.mkdir()
@@ -237,6 +237,7 @@ for extra_scenario in ['upstream-shims-and-backups','priority-and-scopes','diffe
       '74d9fc389b74fb01d0cfc2615a82c782':md5(stock[sm_conf]),
       '030e918f5d6edcd62d196ee37b86fe99':md5(stock[sm_wcp]),
       'ee189da9e09388adb7cec4f49563cdbb':md5(stock[devmgr]),
+      '81eaa784acdfd8ece5b0022b58692b7a':md5('<devmgr>OEM_NA</devmgr>\n'),
       '58e287b8fb677d41307178f3b425d09a':md5(stock[aap_std]),
       '357c4fe93baf5a948cf3a70157a4607e':md5(stock[aap_ucp]),
       '9b0443778acc8ab1ac89ea6561f1b153':md5(stock[fuel_ctrl]),
@@ -380,9 +381,16 @@ awk -v p="$3" -v mode="$2" '{{$4=($2==p?(mode=="rw,remount"?"rw":"ro"):$4);print
       write(syslog_conf,'# MOD syslog 5120\n');write(Path(str(syslog_conf)+'.org'),stock[syslog_conf])
     elif extra_scenario=='bad-oem-catalog':
       write(opera_ini,'[User Prefs]\nUser JavaScript=1\n');write(Path(str(opera_ini)+'.org'),'not stock opera.ini\n')
+    elif extra_scenario=='multi-hash-secondary-oem':
+      write(devmgr,'<devmgr>CPHUD_NA</devmgr>\n')
+      write(Path(str(devmgr)+'.org'),'stale non-oem org\n')
+      write(Path(str(devmgr)+'.bak_precphud'),'<devmgr>OEM_NA</devmgr>\n')
+    elif extra_scenario=='multi-hash-bad-oem':
+      write(devmgr,'<devmgr>CPHUD_NA</devmgr>\n')
+      write(Path(str(devmgr)+'.org'),'unknown regional backup\n')
 
     result=subprocess.run([SHELL,bp(worker),'run'],capture_output=True,text=True,timeout=25)
-    expected=1 if extra_scenario in ['differing-uncatalogued','bad-oem-catalog'] else 0
+    expected=1 if extra_scenario in ['differing-uncatalogued','bad-oem-catalog','multi-hash-bad-oem'] else 0
     assert result.returncode==expected,(extra_scenario,result.returncode,result.stdout,result.stderr,[p.read_text(errors='replace') for p in usb.glob('reports/**/run.log')])
     checks+=1
     if extra_scenario=='upstream-shims-and-backups':
@@ -428,5 +436,12 @@ awk -v p="$3" -v mode="$2" '{{$4=($2==p?(mode=="rw,remount"?"rw":"ro"):$4);print
     elif extra_scenario=='bad-oem-catalog':
       assert opera_ini.read_text()=='[User Prefs]\nUser JavaScript=1\n'
       assert Path(str(opera_ini)+'.org').exists()
+    elif extra_scenario=='multi-hash-secondary-oem':
+      assert devmgr.read_text()=='<devmgr>OEM_NA</devmgr>\n'
+      assert not Path(str(devmgr)+'.org').exists()
+      assert not Path(str(devmgr)+'.bak_precphud').exists()
+    elif extra_scenario=='multi-hash-bad-oem':
+      assert devmgr.read_text()=='<devmgr>CPHUD_NA</devmgr>\n'
+      assert Path(str(devmgr)+'.org').exists()
 
 print('RESTORE_COMMAND_PASSED:',checks,'isolated entrypoint scenarios; archives, multi-suffix restore, shim cleanup, rollback, internal mount filtering, SSH hooks and failures.')
