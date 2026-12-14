@@ -1,0 +1,12 @@
+Original MZD Speedometer artwork by Trevelopment and contributors.
+Source: https://github.com/Trevelopment/MZD_Speedometer
+Commit: 1ec071a9f1f07e17c078a36dff0481d8ee49140f
+Path: config/jci/gui/apps/_speedometer/templates/SpeedoMeter/images/
+These unmodified bitmap assets are licensed under GPL-3.0; see LICENSE.
+The repository-wide license does not replace this upstream asset license.
+
+Additional color variants copied unmodified from:
+https://github.com/Trevelopment/MZD-AIO
+Commit: 409c724ed860497b2a34f9367cb4a019287846ea
+Path: app/files/tweaks/config/speedometer/jci/gui/apps/_speedometer/templates/SpeedoMeter/color/
+The Crystal font is copied unmodified from MZD_Speedometer/config/jci/fonts/Crysta.ttf.

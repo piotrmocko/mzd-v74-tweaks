@@ -24,3 +24,10 @@ print('DRIVEDASH_PREFERENCES_PASSED: lazy defaults, persistent reload, false val
 content[path]=nil
 value.speedUnit='kmh';value.design='custom-skin';assert(store.request({values=value}).design=='custom-skin')
 value.design='custom_skin';assert(not pcall(store.request,{values=value}),'Skin IDs follow the registry grammar.')
+
+value.design='original-bar';value.originalAnalog='Blue|large|2|speedKph,rpm';value.originalDigital='Pink|normal|0|fuelPercent';value.originalBar='2|rpm|1|0|rpm|fuelPercent,none,none,none,none|speedKph,none,none,none'
+store.request({values=value});local again=store.request({});assert(again.originalAnalog==value.originalAnalog and again.originalBar==value.originalBar)
+value.originalBar='bad\nline';assert(not pcall(store.request,{values=value}))
+value.originalBar=string.rep('x',2049);assert(not pcall(store.request,{values=value}))
+value.originalBar='';assert(store.request({values=value}).originalBar=='');assert(store.request({}).originalBar=='')
+print('DRIVEDASH_ORIGINAL_SETTINGS_PASSED: independent layouts persist, empty reset reloads, invalid lines and oversized values rejected.')

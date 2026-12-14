@@ -9,7 +9,7 @@ const source = name => fs.readFileSync(path.join(root, name), 'utf8');
 const acornKey = Object.keys(process.binding('natives')).find(k => k.endsWith('acorn/dist/acorn'));
 const parser = new Module('drivedash-es5');
 parser._compile(process.binding('natives')[acornKey], 'drivedash-es5.js');
-for (const name of ['i18n.js', 'data.js', 'model.js', 'skins/registry.js', 'skins/oem-style.js', 'skins/classic.js', 'skins/motorsport.js', 'skins/illustrated.js', 'skins/venom.js', 'demo.js', 'live.js', 'preferences.js', 'needle.js', 'view.js', 'resident.js']) {
+for (const name of ['i18n.js', 'data.js', 'model.js', 'skins/registry.js', 'skins/oem-style.js', 'skins/classic.js', 'skins/motorsport.js', 'skins/illustrated.js', 'skins/venom.js', 'skins/original-options.js', 'skins/original-speedometer.js', 'demo.js', 'live.js', 'preferences.js', 'needle.js', 'view.js', 'resident.js']) {
     parser.exports.parse(source(name), {ecmaVersion: 5});
 }
 
@@ -67,7 +67,7 @@ function fixture(native, live, initial, deferred, bitmap=false, locale='de_DE') 
     if (bitmap) window.Image = function () {stats.images.push(this);this.complete=bitmap!=='pending';this.width=800;this.height=416;Object.defineProperty(this,'src',{set(value){stats.imageLoads.push(value);}});};
     const document = {documentElement: {}, getElementById: id => nodes[id], createElement: node};
     const context = vm.createContext({window, document, Date, console});
-    for (const name of ['i18n.js', 'data.js', 'model.js', 'skins/registry.js', 'skins/oem-style.js', 'skins/classic.js', 'skins/motorsport.js', 'skins/illustrated.js', 'skins/venom.js', 'demo.js', 'live.js', 'preferences.js', 'needle.js', 'view.js']) vm.runInContext(source(name), context);
+    for (const name of ['i18n.js', 'data.js', 'model.js', 'skins/registry.js', 'skins/oem-style.js', 'skins/classic.js', 'skins/motorsport.js', 'skins/illustrated.js', 'skins/venom.js', 'skins/original-options.js', 'skins/original-speedometer.js', 'demo.js', 'live.js', 'preferences.js', 'needle.js', 'view.js']) vm.runInContext(source(name), context);
     if (live && !deferred) {
         const load = messages.find(m=>m.operation==='preferences');
         assert.ok(load);
@@ -111,9 +111,9 @@ f.window.DriveDashSkins.register({id:'alternative',labelKey:'Alternative',draw()
 assert.throws(() => f.window.DriveDashSkins.register({id:'alternative',draw() {}}));
 f.nodes.settings.onclick(); assert.equal(f.intervals.size,0);
 f.nodes['menu-rows'].children[0].onclick();
-assert.equal(f.nodes['menu-rows'].children.length,7);
+assert.equal(f.nodes['menu-rows'].children.length,10);
 assert(!f.nodes['menu-rows'].children.some(row=>row.children[0].textContent==='Zur\u00fcck'));
-f.nodes['menu-rows'].children[6].onclick();
+f.nodes['menu-rows'].children[9].onclick();
 assert.equal(alternativeDraws,0); assert.equal(f.intervals.size,0);
 f.input('back','step'); // Design -> settings, still paused.
 assert.equal(f.intervals.size,0);
@@ -383,7 +383,7 @@ const prior=wrongSize.stats.drawn.length;
 wrongSize.window.DriveDashSkins.get('venom').draw(wrongSize.nodes.gauge.getContext('2d'),model.display(full,config,tr),tr);
 assert(!wrongSize.stats.drawn.slice(prior).includes(wrongSize.stats.images[0]),'Wrong-size artwork must use the fallback.');
 wrongSize.dispose();
-console.log('DRIVEDASH_SKINS_PASSED: all six designs, full/empty/extreme data, translation parity and native-size bitmap guards.');
+console.log('DRIVEDASH_SKINS_PASSED: all nine designs, full/empty/extreme data, translation parity and native-size bitmap guards.');
 
 suite.dispose();
 
@@ -438,3 +438,46 @@ assert(!centerSettings.messages.some(m=>m.type==='drivedash-native-render'));
 centerSettings.input('select','press');centerSettings.input('select','release');assert.equal(lastMenu(centerSettings).page,'settings');
 centerSettings.input('back','release');assert.equal(centerSettings.input('back','release'),false);centerSettings.dispose();
 console.log('DRIVEDASH_SETTINGS_INPUT_PASSED: direct center press, no gear focus and no whole-gauge touch target.');
+
+const original=fixture(false,false,{design:'original-speedometer'},false,true);
+const originalSkin=original.window.DriveDashSkins.get('original-speedometer');
+const opts=original.window.DriveDashOriginalOptions;
+assert.equal(originalSkin.id,'original-speedometer');assert.equal(opts.fields.length,26);
+original.input('right','press');original.input('right','release');
+let persisted=JSON.parse(original.saved['mzd-drivedash-design-preview-v1']);
+assert.equal(opts.read('analog',persisted).offset,1);
+original.nodes.settings.onclick();
+const optionRow=original.nodes['menu-rows'].children.find(row=>row.children[0].textContent==='Design / Einstellungen');assert(optionRow);optionRow.onclick();
+original.nodes['menu-rows'].children[0].onclick();original.nodes['menu-rows'].children[2].onclick();
+persisted=JSON.parse(original.saved['mzd-drivedash-design-preview-v1']);assert.equal(opts.read('analog',persisted).color,'Blue');
+original.input('back','release');original.input('back','release');original.input('back','release');
+assert(original.stats.imageLoads.some(name=>name.includes('color/blue/currentSpeed.png')));
+const reloaded=fixture(false,false,persisted,false,true);assert(reloaded.stats.imageLoads.some(name=>name.includes('color/blue/currentSpeed.png')));reloaded.dispose();original.dispose();
+const liveOriginal=fixture(true,true,{version:1,design:'original-bar',language:'de_DE',speedUnit:'kmh',tempUnit:'C',animated:false},false,true);
+liveOriginal.input('rotateRight','step');
+const write=liveOriginal.messages.filter(m=>m.operation==='preferences' && m.values).at(-1);assert(write);
+assert.equal(opts.read('bar',write.values).row,1);liveOriginal.dispose();
+console.log('DRIVEDASH_ORIGINAL_PASSED: native/fallback options, persisted colors and row input, reload, live service write and all three renderers.');
+
+const originalConfig={};
+function option(kind,route,id){return opts.choose(kind,route,id,originalConfig);}
+option('analog','color','Purple');option('digital','color','Blue');option('bar','theme',4);
+assert.equal(opts.read('analog',originalConfig).color,'Purple');assert.equal(opts.read('digital',originalConfig).color,'Blue');assert.equal(opts.read('bar',originalConfig).theme,4);
+option('bar','count',5);option('bar','row',4);option('bar','bar','rpm');
+option('bar','field.bottom.4.0','engineLoadPercent');
+let barOptions=opts.read('bar',originalConfig);assert.equal(barOptions.rows.length,5);assert.equal(barOptions.rows[4][0],'engineLoadPercent');assert.equal(barOptions.bar,'rpm');
+option('bar','field.main','rpm');barOptions=opts.read('bar',originalConfig);assert.equal(barOptions.main,'rpm');assert.equal(barOptions.right[3],'speedKph');
+option('bar','count',1);assert.equal(opts.read('bar',originalConfig).row,0);
+const first=opts.read('analog',originalConfig).fields[0];option('analog','table.0','none');assert(!opts.read('analog',originalConfig).fields.includes(first));
+option('analog','table.add',first);assert.equal(opts.read('analog',originalConfig).fields.at(-1),first);
+const order=opts.read('analog',originalConfig).fields;option('analog','table.0',order[1]);assert.equal(opts.read('analog',originalConfig).fields[1],order[0]);
+const keepDigital=originalConfig.originalDigital;option('analog','','reset');assert.equal(opts.read('analog',originalConfig).color,'Red');assert.equal(originalConfig.originalDigital,keepDigital);
+const safe=opts.read('bar',{originalBar:'99|garbage|999|999|bad|bad|bad'});assert.equal(safe.theme,0);assert.equal(safe.rows.length,4);assert.equal(safe.main,'speedKph');
+for(const locale of Object.keys(dictionaries)) {
+ const translate=key=>dictionaries[locale][key]||key;
+ for(const kind of ['analog','digital','bar']) {
+  const root=opts.menu(kind,'',originalConfig,translate);
+  assert(root.rows.every(row=>!String(row.label).startsWith('original.')));
+ }
+}
+console.log('DRIVEDASH_ORIGINAL_LAYOUT_PASSED: independent themes, all slot groups, swap/hide/add, row bounds, reset isolation, malformed settings and translated menus.');

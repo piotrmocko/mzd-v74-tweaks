@@ -10,3 +10,6 @@ button{font:18px DriveDashMazda,Arial,sans-serif;color:#eee;background:#151719;b
 #menu-rows{margin:8px 32px;max-height:270px;overflow-y:auto} .menu-row{height:54px;line-height:54px;padding:0 16px;border-bottom:1px solid #444;font-size:21px;cursor:pointer}
 .menu-row.selected{background:#84170e}.menu-detail{float:right;color:#ddd;font-size:18px}
 #menu-back{position:absolute;left:32px;bottom:14px}
+
+@font-face{font-family:DriveDashOriginalCrystal;src:url('skins/original-speedometer/Crysta.ttf')}
+.original-font{position:absolute;left:-1000px;font-family:DriveDashOriginalCrystal;font-size:20px}
