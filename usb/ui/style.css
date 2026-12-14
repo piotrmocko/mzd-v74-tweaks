@@ -8,7 +8,7 @@ body {
     overflow: hidden;
     background: #08090b;
     color: #f5f5f5;
-    font: 19px "Tipperary", Arial, sans-serif
+    font: 19px "Tipperary", Arial, sans-serif;
 }
 
 button {
@@ -17,35 +17,39 @@ button {
     cursor: pointer;
     border: 1px solid #54565c;
     background: #25262a;
-    font-size: 26px
+    font-size: 26px;
 }
 
 button:focus {
     outline: 3px solid #fff;
-    outline-offset: -4px
+    outline-offset: -4px;
 }
 
 button:active {
-    background: #9f1630
+    background: #9f1630;
 }
 
 button:disabled {
     color: #797b81;
     border-color: #3c3e44;
-    cursor: default
+    cursor: default;
 }
 
 .hidden {
-    display: none !important
+    display: none !important;
 }
 
-#app {
+#app,
+#overlay {
     position: absolute;
     left: 0;
     top: 0;
     width: 800px;
     height: 480px;
-    background: #101114
+}
+
+#app {
+    background: #101114;
 }
 
 #header {
@@ -55,7 +59,7 @@ button:disabled {
     width: 800px;
     height: 67px;
     background: #17181c;
-    border-bottom: 3px solid #b21b32
+    border-bottom: 3px solid #b21b32;
 }
 
 #wordmark {
@@ -63,11 +67,12 @@ button:disabled {
     left: 26px;
     top: 9px;
     font-size: 29px;
-    letter-spacing: 2px
+    letter-spacing: 2px;
 }
 
-#wordmark span {
-    color: #e7e7e9
+#wordmark span,
+#welcome-wordmark span {
+    color: #e7e7e9;
 }
 
 #subtitle {
@@ -76,370 +81,7 @@ button:disabled {
     top: 44px;
     font-size: 11px;
     letter-spacing: 3px;
-    color: #a1a1a9
-}
-
-.small {
-    position: absolute;
-    top: 12px;
-    height: 43px;
-    font-size: 22px
-}
-
-#refresh {
-    right: 122px;
-    width: 104px
-}
-
-#exit {
-    right: 24px;
-    width: 83px
-}
-
-#tabs {
-    position: absolute;
-    left: 20px;
-    right: 20px;
-    top: 81px;
-    height: 47px;
-    overflow-x: auto;
-    overflow-y: hidden;
-    white-space: nowrap
-}
-
-.tab {
-    height: 42px;
-    min-width: 120px;
-    margin-right: 6px;
-    padding: 0 19px;
-    border: 0;
-    border-bottom: 3px solid #42444a;
-    background: #1b1c21;
-    font-size: 22px
-}
-
-.tab.selected {
-    border-bottom: 3px solid #ec2848;
-    background: #431723;
-    color: #fff
-}
-
-#content {
-    position: absolute;
-    left: 20px;
-    right: 14px;
-    top: 128px;
-    bottom: 47px;
-    overflow: auto
-}
-
-/* Compact, single-column CMU-style rows; five entries fit below the tabs. */
-#cards {
-    padding: 3px 3px 8px
-}
-
-.tweak {
-    position: relative;
-    display: block;
-    box-sizing: border-box;
-    width: 100%;
-    height: 48px;
-    margin: 0 0 4px;
-    padding: 0;
-    text-align: left;
-    border: 0;
-    border-bottom: 1px solid #41434a;
-    border-left: 3px solid #8b1d31;
-    background: #202126
-}
-
-.tweak:focus {
-    background: #481923;
-    border-left-color: #ec2848
-}
-
-.tweak .dot {
-    position: absolute;
-    left: 16px;
-    top: 16px
-}
-
-.tweak-name {
-    position: absolute;
-    left: 43px;
-    right: 215px;
-    top: 11px;
-    font-size: 22px;
-    line-height: 25px;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis
-}
-
-.tweak-status {
-    position: absolute;
-    right: 17px;
-    top: 15px;
-    width: 185px;
-    text-align: right;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    font-size: 18px;
-    line-height: 19px;
-    color: #b8b9c0
-}
-
-.dot {
-    display: inline-block;
-    width: 13px;
-    height: 13px;
-    border-radius: 8px;
-    background: #777b84;
-    border: 1px solid #9b9da4;
-    vertical-align: middle
-}
-
-.dot.installed {
-    background: #56bc6c;
-    border-color: #86da98
-}
-
-.dot.uninstalled {
-    background: #777b84;
-    border-color: #a5a7ae
-}
-
-.dot.error {
-    background: #e33b52;
-    border-color: #ff8090
-}
-
-.dot.checking {
-    background: #24262c;
-    border-color: #9b9da4
-}
-
-#empty {
-    padding: 30px 10px;
-    color: #b8bac2;
-    font-size: 22px
-}
-
-#footer {
-    position: absolute;
-    left: 0;
-    right: 0;
-    bottom: 0;
-    height: 39px;
-    border-top: 1px solid #393b42;
-    background: #131418;
-    font-size: 16px
-}
-
-#footer-status {
-    position: absolute;
-    left: 24px;
-    right: 330px;
-    top: 8px;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis
-}
-
-#overlay {
-    position: absolute;
-    left: 0;
-    top: 0;
-    width: 800px;
-    height: 480px;
-    background: rgba(0, 0, 0, .82);
-    z-index: 100
-}
-
-#dialog {
-    position: absolute;
-    left: 38px;
-    top: 27px;
-    width: 720px;
-    height: 424px;
-    background: #1b1c21;
-    border: 1px solid #6c6e75;
-    border-top: 4px solid #c7213d
-}
-
-#detail-loading {
-    position: absolute;
-    left: 0;
-    top: 0;
-    width: 100%;
-    height: 100%;
-    z-index: 20;
-    background: rgba(35, 36, 40, .88);
-    text-align: center;
-    cursor: wait
-}
-
-#detail-loading-text {
-    display: inline-block;
-    margin-top: 185px;
-    min-width: 310px;
-    text-align: left;
-    font-size: 22px;
-    color: #fff
-}
-
-#dialog-heading {
-    position: absolute;
-    left: 24px;
-    right: 20px;
-    top: 16px;
-    font-size: 26px;
-    line-height: 30px;
-    white-space: normal;
-    max-height: 50px;
-    overflow: hidden
-}
-
-#dialog-heading .dot {
-    margin-right: 12px
-}
-
-#dialog-body {
-    position: absolute;
-    left: 25px;
-    right: 22px;
-    top: 74px;
-    bottom: 82px;
-    overflow: auto;
-    padding-right: 8px
-}
-
-#dialog-state {
-    color: #d4d5dc;
-    white-space: pre-line;
-    margin-bottom: 8px
-}
-
-#dialog-description {
-    white-space: pre-wrap;
-    margin-bottom: 12px
-}
-
-.meta-row {
-    display: inline-block;
-    vertical-align: top;
-    box-sizing: border-box;
-    width: 50%;
-    padding-right: 10px;
-    font-size: 18px;
-    line-height: 24px;
-    margin-bottom: 2px;
-    word-wrap: break-word
-}
-
-.meta-row:last-child {
-    width: 100%
-}
-
-.meta-key {
-    color: #999da9;
-    margin-right: 8px
-}
-
-#dialog-output {
-    margin: 8px 0 0;
-    font: 17px/23px monospace;
-    white-space: pre-wrap;
-    word-wrap: break-word;
-    color: #e5e6eb
-}
-
-#dialog-actions {
-    position: absolute;
-    left: 24px;
-    right: 24px;
-    bottom: 18px;
-    height: 47px;
-    border-top: 1px solid #393b44;
-    padding-top: 12px;
-    background: #1b1c21
-}
-
-#dialog-actions button {
-    width: 200px;
-    height: 46px;
-    font-size: 26px
-}
-
-#dialog-actions.detail-actions #back {
-    width: 142px
-}
-
-#dialog-actions #doc-action {
-    float: left;
-    width: 46px;
-    margin-left: 12px;
-    padding: 0;
-    text-align: center
-}
-
-.doc-icon {
-    display: inline-block;
-    width: 24px;
-    height: 24px;
-    line-height: 24px;
-    border: 2px solid #f5f5f5;
-    border-radius: 14px;
-    font-size: 18px;
-    font-weight: bold;
-    font-style: normal;
-    text-align: center;
-    vertical-align: middle
-}
-
-#back {
-    float: left
-}
-
-#action,
-#result-ok {
-    float: right
-}
-
-#restore-action,
-#uninstall-action,
-#update-action {
-    float: left;
-    margin-left: 36px
-}
-
-.primary {
-    background: #a01830;
-    border-color: #ee3e5b
-}
-
-.primary:disabled {
-    background: #3e222b
-}
-
-#transport {
-    position: absolute;
-    left: 0;
-    top: 0;
-    width: 1px;
-    height: 1px;
-    border: 0;
-    visibility: hidden
-}
-
-/* Blocked and damaged states remain selectable so their reasons can be read. */
-.dot.unavailable {
-    background: #c09038;
-}
-
-.dot.broken {
-    background: #d63535;
+    color: #a1a1a9;
 }
 
 #system-info {
@@ -452,42 +94,435 @@ button:disabled {
     text-align: center;
     font-size: 12px;
     line-height: 16px;
-    color: #bcbec5
+    color: #bcbec5;
 }
 
 #system-info span {
     display: inline-block;
     margin: 3px 6px;
-    white-space: nowrap
+    white-space: nowrap;
 }
 
-#dialog-state.startup-warning {
-    font-size: 26px;
-    line-height: 32px;
-    font-weight: bold;
+.small {
+    position: absolute;
+    top: 12px;
+    height: 43px;
+    font-size: 22px;
+}
+
+#refresh {
+    right: 122px;
+    width: 104px;
+}
+
+#exit {
+    right: 24px;
+    width: 83px;
+}
+
+#tabs {
+    position: absolute;
+    left: 20px;
+    right: 20px;
+    top: 81px;
+    height: 47px;
+    overflow-x: auto;
+    overflow-y: hidden;
+    white-space: nowrap;
+}
+
+.tab {
+    height: 42px;
+    min-width: 120px;
+    margin-right: 6px;
+    padding: 0 19px;
+    border: 0;
+    border-bottom: 3px solid #42444a;
+    background: #1b1c21;
+    font-size: 22px;
+}
+
+.tab.selected {
+    border-bottom-color: #ec2848;
+    background: #431723;
     color: #fff;
-    margin-bottom: 18px
+}
+
+#content {
+    position: absolute;
+    left: 20px;
+    right: 43px;
+    top: 128px;
+    bottom: 47px;
+    overflow: hidden;
+}
+
+/* Compact, single-column CMU-style rows; five entries fit below the tabs. */
+#cards {
+    padding: 3px 3px 8px;
+}
+
+.tweak,
+.choice-option {
+    display: block;
+    box-sizing: border-box;
+    width: 100%;
+    text-align: left;
+    border: 0;
+}
+
+.tweak-name,
+.tweak-status,
+#footer-status,
+.choice-picker h2,
+.choice-option,
+.doc-modal-title {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.tweak {
+    position: relative;
+    height: 48px;
+    margin: 0 0 4px;
+    padding: 0;
+    border-bottom: 1px solid #41434a;
+    border-left: 3px solid #8b1d31;
+    background: #202126;
+}
+
+.tweak:focus {
+    background: #481923;
+    border-left-color: #ec2848;
+}
+
+.tweak .dot {
+    position: absolute;
+    left: 16px;
+    top: 16px;
+}
+
+.tweak-name {
+    position: absolute;
+    left: 43px;
+    right: 215px;
+    top: 11px;
+    font-size: 22px;
+    line-height: 25px;
+}
+
+.tweak-status {
+    position: absolute;
+    right: 17px;
+    top: 15px;
+    width: 185px;
+    text-align: right;
+    font-size: 18px;
+    line-height: 19px;
+    color: #b8b9c0;
+}
+
+.dot {
+    display: inline-block;
+    width: 13px;
+    height: 13px;
+    border-radius: 8px;
+    background: #777b84;
+    border: 1px solid #9b9da4;
+    vertical-align: middle;
+}
+
+.dot.installed {
+    background: #56bc6c;
+    border-color: #86da98;
+}
+
+.dot.uninstalled {
+    border-color: #a5a7ae;
+}
+
+.dot.error {
+    background: #e33b52;
+    border-color: #ff8090;
+}
+
+.dot.checking {
+    background: #24262c;
+}
+
+/* Blocked and damaged states remain selectable so their reasons can be read. */
+.dot.unavailable {
+    background: #c09038;
+}
+
+.dot.broken {
+    background: #d63535;
+}
+
+#empty {
+    padding: 30px 10px;
+    color: #b8bac2;
+    font-size: 22px;
+}
+
+/* One segment per entry in the current category; only the selected entry is red. */
+#list-position,
+.doc-modal-position,
+.dialog-position {
+    position: absolute;
+    width: 4px;
+    pointer-events: none;
+}
+
+#list-position {
+    right: 23px;
+    top: 131px;
+    bottom: 54px;
+}
+
+.list-segment {
+    position: absolute;
+    left: 0;
+    width: 4px;
+    background: #41434a;
+}
+
+.list-segment.active {
+    background: #d02b45;
+}
+
+#footer {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: 39px;
+    border-top: 1px solid #393b42;
+    background: #131418;
+    font-size: 16px;
+}
+
+#footer-status {
+    position: absolute;
+    left: 24px;
+    right: 330px;
+    top: 8px;
+}
+
+#installer-version {
+    position: absolute;
+    right: 24px;
+    top: 8px;
+    color: #9699a2;
+    white-space: pre;
+}
+
+#overlay {
+    background: rgba(0, 0, 0, .82);
+    z-index: 100;
+}
+
+#dialog {
+    position: absolute;
+    left: 38px;
+    top: 27px;
+    width: 720px;
+    height: 424px;
+    background: #1b1c21;
+    border: 1px solid #6c6e75;
+    border-top: 4px solid #c7213d;
+}
+
+#detail-loading {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 100%;
+    height: 100%;
+    z-index: 20;
+    background: rgba(35, 36, 40, .88);
+    text-align: center;
+    cursor: wait;
+}
+
+#detail-loading-text {
+    display: inline-block;
+    margin-top: 185px;
+    min-width: 310px;
+    text-align: left;
+    font-size: 22px;
+    color: #fff;
+}
+
+#dialog-heading {
+    position: absolute;
+    left: 24px;
+    right: 20px;
+    top: 16px;
+    font-size: 26px;
+    line-height: 30px;
+    white-space: normal;
+    max-height: 50px;
+    overflow: hidden;
+}
+
+#dialog-heading .dot {
+    margin-right: 12px;
+}
+
+#dialog-body {
+    position: absolute;
+    left: 25px;
+    right: 22px;
+    top: 74px;
+    bottom: 82px;
+    overflow: auto;
+    padding-right: 8px;
+}
+
+#dialog-state {
+    color: #d4d5dc;
+    white-space: pre-line;
+    margin-bottom: 8px;
+}
+
+#dialog-description {
+    white-space: pre-wrap;
+    margin-bottom: 12px;
+}
+
+.meta-row {
+    display: inline-block;
+    vertical-align: top;
+    box-sizing: border-box;
+    width: 50%;
+    padding: 0 10px 3px 0;
+    font-size: 18px;
+    line-height: 24px;
+    white-space: normal;
+    word-wrap: break-word;
+}
+
+.meta-row:last-child {
+    width: 100%;
+}
+
+.meta-key {
+    color: #999da9;
+    margin-right: 8px;
+}
+
+#dialog-output,
+#dialog-state.operation-status,
+.section-list .dialog-section,
+.dialog-description-text,
+.dialog-message,
+.doc-pre {
+    white-space: pre-wrap;
+    word-wrap: break-word;
+}
+
+#dialog-output {
+    margin: 8px 0 0;
+    font: 17px/23px monospace;
+    color: #e5e6eb;
+}
+
+#dialog-actions {
+    position: absolute;
+    left: 24px;
+    right: 24px;
+    bottom: 18px;
+    height: 47px;
+    border-top: 1px solid #393b44;
+    padding-top: 12px;
+    background: #1b1c21;
+}
+
+#dialog-actions button {
+    width: 200px;
+    height: 46px;
+}
+
+#dialog-actions.detail-actions #back {
+    width: 142px;
+}
+
+#dialog-actions #doc-action {
+    width: 46px;
+    margin-left: 12px;
+    padding: 0;
+    text-align: center;
+}
+
+.doc-icon {
+    display: inline-block;
+    width: 24px;
+    height: 24px;
+    line-height: 24px;
+    border: 2px solid #f5f5f5;
+    border-radius: 14px;
+    font-size: 18px;
+    font-weight: bold;
+    vertical-align: middle;
+}
+
+#back,
+#doc-action,
+#restore-action,
+#uninstall-action,
+#update-action {
+    float: left;
+}
+
+#action,
+#result-ok {
+    float: right;
+}
+
+#restore-action,
+#uninstall-action,
+#update-action {
+    margin-left: 36px;
+}
+
+.primary {
+    background: #a01830;
+    border-color: #ee3e5b;
+}
+
+.primary:disabled {
+    background: #3e222b;
+}
+
+#transport {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 1px;
+    height: 1px;
+    border: 0;
+    visibility: hidden;
 }
 
 #dialog.welcome-dialog #dialog-heading {
-    display: none
+    display: none;
 }
 
 #dialog.welcome-dialog #dialog-body {
     top: 24px;
     bottom: 80px;
     text-align: center;
-    overflow: auto
 }
 
 #dialog-welcome {
     display: none;
-    text-align: center;
-    margin: 10px auto 14px
+    margin: 10px auto 14px;
 }
 
 #dialog.welcome-dialog #dialog-welcome {
-    display: block
+    display: block;
 }
 
 #welcome-wordmark {
@@ -495,11 +530,6 @@ button:disabled {
     line-height: 50px;
     letter-spacing: 3px;
     font-weight: bold;
-    color: #f5f5f5
-}
-
-#welcome-wordmark span {
-    color: #e7e7e9
 }
 
 #welcome-subtitle {
@@ -507,125 +537,122 @@ button:disabled {
     line-height: 22px;
     letter-spacing: 5px;
     color: #a1a1a9;
-    margin-top: 6px
+    margin-top: 6px;
 }
 
 #welcome-line {
     width: 380px;
     height: 3px;
     background: #b21b32;
-    margin: 14px auto 0
+    margin: 14px auto 0;
+}
+
+#dialog.welcome-dialog #dialog-state.startup-warning,
+.bottom-info #dialog-state,
+#dialog-state.operation-status {
+    font-weight: bold;
+    color: #fff;
 }
 
 #dialog.welcome-dialog #dialog-state.startup-warning {
     font-size: 20px;
     line-height: 26px;
-    font-weight: bold;
-    color: #fff;
     margin: 18px 0 10px;
-    text-align: center
 }
 
 #dialog.welcome-dialog #dialog-description {
-    text-align: center;
     font-size: 16px;
     line-height: 23px;
     color: #b8bac2;
-    margin: 0 32px 10px
+    margin: 0 32px 10px;
+}
+
+/* CSS table layout also works in CMU Presto; long content can still scroll. */
+.bottom-info #dialog-layout {
+    display: table;
+    table-layout: fixed;
+    width: 100%;
+    height: 100%;
+}
+
+.bottom-info #dialog-status-row,
+.bottom-info #dialog-info-row {
+    display: table-row;
+}
+
+.bottom-info #dialog-status-row {
+    height: 1px;
+}
+
+.bottom-info #dialog-state,
+.bottom-info #dialog-info {
+    display: table-cell;
+}
+
+.bottom-info #dialog-state {
+    vertical-align: top;
+    padding-bottom: 20px;
+    font-size: 24px;
+    line-height: 30px;
 }
 
 /* One prominent action state; details remain below it. */
 #dialog-state.operation-status {
     font-size: 28px;
     line-height: 36px;
-    font-weight: bold;
-    color: #fff;
-    white-space: pre-wrap;
-    word-wrap: break-word;
-    margin-bottom: 22px
+    margin-bottom: 22px;
 }
 
-/* CSS table layout also works in CMU Presto; long content can still scroll. */
-#dialog-body.bottom-info #dialog-layout {
-    display: table;
-    table-layout: fixed;
-    width: 100%;
-    height: 100%
-}
-
-#dialog-body.bottom-info #dialog-status-row {
-    display: table-row;
-    height: 1px
-}
-
-#dialog-body.bottom-info #dialog-state {
-    display: table-cell;
-    vertical-align: top;
-    padding-bottom: 20px;
-    font-size: 24px;
-    line-height: 30px;
-    font-weight: bold;
-    color: #fff
-}
-
-#dialog-body.bottom-info #dialog-state.operation-status {
-    font-size: 28px;
-    line-height: 36px
-}
-
-#dialog-body.bottom-info #dialog-info-row {
-    display: table-row
-}
-
-#dialog-body.bottom-info #dialog-info {
-    display: table-cell;
+.bottom-info #dialog-info {
     vertical-align: bottom;
-    padding-bottom: 4px
+    padding-bottom: 4px;
 }
 
-#dialog-body.bottom-info #dialog-output:empty {
-    display: none
+.bottom-info #dialog-output:empty,
+#dialog-settings:empty,
+#dialog-contributors:empty,
+.section-list #dialog-state:empty,
+.keep-config #dialog-state:empty {
+    display: none;
 }
 
 /* Generic manifest settings; compatible with Opera 12 without flex/grid. */
-#dialog-settings:empty {
-    display: none
-}
-
 #dialog-settings {
     margin: 8px 0;
-    padding-top: 0
+}
+
+.settings-heading,
+.section-list .dialog-section:before {
+    letter-spacing: 1px;
+    color: #b8bac2;
 }
 
 .settings-heading {
-    letter-spacing: 1px;
-    color: #b8bac2;
-    margin-bottom: 7px;
-    margin-left: 8px
+    margin: 0 0 7px 8px;
 }
 
 .setting-row {
     position: relative;
     min-height: 50px;
-    margin-bottom: 10px;
-    padding-right: 240px
+    margin-bottom: 4px;
+    padding: 5px 232px 5px 8px;
 }
 
 .setting-label {
-    padding-top: 8px
+    padding-top: 8px;
 }
 
 .setting-help {
-    color: #b8bac2
+    color: #b8bac2;
 }
 
 .setting-controls {
     position: absolute;
-    right: 0;
-    top: 3px;
+    right: 6px;
+    top: 5px;
     min-width: 220px;
     text-align: right;
-    white-space: nowrap
+    white-space: nowrap;
 }
 
 .setting-controls button {
@@ -641,261 +668,78 @@ button:disabled {
     text-align: center;
 }
 
-.setting-toggle {
-    min-width: 90px !important
+.setting-controls .setting-toggle {
+    min-width: 90px;
 }
 
 .setting-toggle.on {
     border-color: #df2d4b;
-    background: #6b1a2c
-}
-
-#installer-version {
-    position: absolute;
-    right: 24px;
-    top: 8px;
-    color: #9699a2;
-    font-size: 16px;
-    white-space: pre
+    background: #6b1a2c;
 }
 
 /* Focusable detail sections use the same navigation model as the tweak list. */
 #dialog-body.section-list {
     overflow: hidden;
-    padding-right: 0
+    padding-right: 0;
+}
+
+.section-list .dialog-section,
+.setting-row {
+    border-bottom: 1px solid #34363d;
+    background: #202126;
 }
 
 .section-list .dialog-section {
-    display: block;
-    box-sizing: border-box;
-    width: 100%;
     margin: 0 0 8px;
     padding: 6px 8px;
-    text-align: left;
-    border: 0;
-    border-bottom: 1px solid #34363d;
-    background: #202126;
     line-height: 25px;
-    white-space: pre-wrap;
-    word-wrap: break-word;
-    cursor: default
+    cursor: default;
 }
 
 .section-list .dialog-section:before {
     content: attr(data-heading);
     display: block;
-    line-height: 25px;
-    letter-spacing: 1px;
-    color: #b8bac2;
-    margin-bottom: 8px
+    margin-bottom: 8px;
 }
 
-.section-list .dialog-section:focus {
+.section-list .dialog-section:focus,
+.setting-row:focus {
     outline: 1px solid #50535b;
     outline-offset: -1px;
-    background: #202126
 }
 
 .section-list #dialog-state,
-.section-list #dialog-description {
-    margin: 0
-}
-
-.section-list #dialog-output {
-    margin: 0
-}
-
-.section-list .setting-row {
-    border: 0;
-    border-bottom: 1px solid #34363d;
-    background: #202126;
-    padding: 5px 232px 5px 8px;
-    margin-bottom: 4px
-}
-
-.section-list .setting-controls {
-    right: 6px;
-    top: 5px
-}
-
-.section-list .setting-row:focus {
-    outline: 1px solid #50535b;
-    outline-offset: -1px;
-    background: #202126
-}
-
-/* One segment per entry in the current category; only the selected entry is red. */
-#content {
-    right: 43px;
-    overflow: hidden
-}
-
-#list-position {
-    position: absolute;
-    right: 23px;
-    top: 131px;
-    bottom: 54px;
-    width: 4px;
-    pointer-events: none
-}
-
-.list-segment {
-    position: absolute;
-    left: 0;
-    width: 4px;
-    background: #41434a
-}
-
-.list-segment.active {
-    background: #d02b45
-}
-
-#dialog-contributors:empty {
-    display: none
-}
-
-/* Keep attribution and technical metadata together in one navigation stop. */
-.section-list #dialog-meta .meta-row {
-    width: 50%;
+.section-list #dialog-description,
+.section-list #dialog-output,
+.keep-config #dialog-description {
     margin: 0;
-    padding: 0 10px 3px 0;
-    white-space: normal
-}
-
-.section-list #dialog-meta .meta-row:last-child {
-    width: 100%
-}
-
-.section-list #dialog-state:empty {
-    display: none
-}
-
-#dialog-body.keep-config #dialog-state:empty {
-    display: none
-}
-
-#dialog-body.keep-config #dialog-description {
-    margin: 0
-}
-
-.keep-config-paths {
-    margin-top: 16px
-}
-
-.keep-config-label {
-    color: #999da9;
-    font-size: 15px;
-    line-height: 20px;
-    margin-bottom: 2px
-}
-
-.keep-config-path {
-    color: #e5e6eb;
-    font-size: 15px;
-    line-height: 21px;
-    word-wrap: break-word
-}
-
-/* Bounded choice picker: five visible rows, with controller focus kept in view. */
-.choice-picker {
-    position: absolute;
-    left: 0;
-    top: 0;
-    right: 0;
-    bottom: 0;
-    z-index: 20;
-    background: #1b1c21;
-    padding: 16px 24px;
-    box-sizing: border-box
-}
-
-.choice-picker h2 {
-    font-size: 24px;
-    line-height: 30px;
-    margin: 0 0 12px;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis
-}
-
-.choice-list {
-    height: 260px;
-    overflow-y: auto;
-    overflow-x: hidden;
-    border: 1px solid #62646c;
-    margin-bottom: 14px
-}
-
-.choice-option {
-    display: block;
-    box-sizing: border-box;
-    width: 100%;
-    height: 52px;
-    text-align: left;
-    padding: 8px 16px;
-    border: 0;
-    border-bottom: 1px solid #44464f;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    font-size: 21px
-}
-
-.choice-option.selected {
-    font-weight: bold;
-    border-left: 5px solid #d02b45
-}
-
-.choice-option:focus {
-    background: #7b1626;
-    outline: 2px solid #ef4965;
-    outline-offset: -2px
-}
-
-#choice-cancel {
-    height: 46px;
-    min-width: 150px;
-    font-size: 20px
 }
 
 /* One description field; only genuinely long content needs internal scrolling. */
 .section-list #dialog-description .dialog-section {
     max-height: 190px;
     overflow: auto;
-    cursor: default
 }
 
-.dialog-description-text {
-    white-space: pre-wrap;
-    word-wrap: break-word
+.keep-config-paths {
+    margin-top: 16px;
+    font-size: 15px;
 }
 
-.dialog-message {
-    display: block;
-    box-sizing: border-box;
-    margin-top: 10px;
-    padding: 3px 0 3px 10px;
-    border-left: 6px solid #777b84;
-    white-space: pre-wrap;
-    word-wrap: break-word
+.keep-config-label {
+    color: #999da9;
+    line-height: 20px;
+    margin-bottom: 2px;
 }
 
-.dialog-message:first-child {
-    margin-top: 0
+.keep-config-path {
+    color: #e5e6eb;
+    line-height: 21px;
+    word-wrap: break-word;
 }
 
-.dialog-message-info {
-    border-left-color: #5dade2
-}
-
-.dialog-message-warning {
-    border-left-color: #d4a738
-}
-
-.dialog-message-block {
-    border-left-color: #e33b52
-}
-
+/* Bounded choice picker: five visible rows, with controller focus kept in view. */
+.choice-picker,
 .doc-modal {
     position: absolute;
     left: 0;
@@ -904,7 +748,71 @@ button:disabled {
     bottom: 0;
     z-index: 20;
     background: #1b1c21;
-    box-sizing: border-box
+    box-sizing: border-box;
+}
+
+.choice-picker {
+    padding: 16px 24px;
+}
+
+.choice-picker h2 {
+    font-size: 24px;
+    line-height: 30px;
+    margin: 0 0 12px;
+}
+
+.choice-list {
+    height: 260px;
+    overflow-y: auto;
+    overflow-x: hidden;
+    border: 1px solid #62646c;
+    margin-bottom: 14px;
+}
+
+.choice-option {
+    height: 52px;
+    padding: 8px 16px;
+    border-bottom: 1px solid #44464f;
+    font-size: 21px;
+}
+
+.choice-option.selected {
+    font-weight: bold;
+    border-left: 5px solid #d02b45;
+}
+
+.choice-option:focus {
+    background: #7b1626;
+    outline: 2px solid #ef4965;
+    outline-offset: -2px;
+}
+
+#choice-cancel {
+    height: 46px;
+    min-width: 150px;
+    font-size: 20px;
+}
+
+.dialog-message {
+    margin-top: 10px;
+    padding: 3px 0 3px 10px;
+    border-left: 6px solid #777b84;
+}
+
+.dialog-message:first-child {
+    margin-top: 0;
+}
+
+.dialog-message-info {
+    border-left-color: #5dade2;
+}
+
+.dialog-message-warning {
+    border-left-color: #d4a738;
+}
+
+.dialog-message-block {
+    border-left-color: #e33b52;
 }
 
 .doc-modal-header {
@@ -916,16 +824,12 @@ button:disabled {
     padding: 12px 124px 0 24px;
     border-bottom: 1px solid #44464f;
     background: #17181c;
-    box-sizing: border-box
+    box-sizing: border-box;
 }
 
 .doc-modal-title {
     font-size: 26px;
     line-height: 30px;
-    color: #f5f5f5;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis
 }
 
 .doc-modal-close {
@@ -936,7 +840,7 @@ button:disabled {
     min-width: 88px;
     padding: 0 14px;
     font-size: 19px;
-    line-height: 34px
+    line-height: 34px;
 }
 
 .doc-modal-body {
@@ -952,119 +856,125 @@ button:disabled {
     line-height: 30px;
     color: #ececef;
     word-wrap: break-word;
-    cursor: default
+    cursor: default;
 }
 
 .doc-modal-position,
 .dialog-position {
-    position: absolute;
     right: 12px;
-    width: 4px;
     background: #41434a;
-    pointer-events: none
 }
 
 .doc-modal-position {
     top: 68px;
-    bottom: 16px
+    bottom: 16px;
 }
 
 .dialog-position {
     top: 74px;
-    bottom: 82px
+    bottom: 82px;
+}
+
+.doc-h1,
+.doc-h2,
+.doc-h3,
+.doc-h4,
+.doc-table th {
+    font-weight: bold;
+}
+
+.doc-h1,
+.doc-h2,
+.doc-table th {
+    color: #fff;
 }
 
 .doc-h1 {
     font-size: 23px;
     line-height: 28px;
-    font-weight: bold;
-    color: #fff;
     margin: 14px 0 8px;
     padding-bottom: 4px;
-    border-bottom: 1px solid #3c3e45
+    border-bottom: 1px solid #3c3e45;
 }
 
 .doc-h2 {
     font-size: 21px;
     line-height: 26px;
-    font-weight: bold;
-    color: #fff;
     margin: 14px 0 6px;
     padding-bottom: 3px;
-    border-bottom: 1px solid #34363d
+    border-bottom: 1px solid #34363d;
 }
 
 .doc-h1:first-child,
 .doc-h2:first-child {
-    margin-top: 0
+    margin-top: 0;
 }
 
 .doc-h3 {
     font-size: 19px;
     line-height: 24px;
-    font-weight: bold;
     color: #f3f3f4;
-    margin: 12px 0 4px
+    margin: 12px 0 4px;
 }
 
 .doc-h4 {
     font-size: 18px;
     line-height: 23px;
-    font-weight: bold;
     color: #d6d8df;
-    margin: 10px 0 4px
+    margin: 10px 0 4px;
 }
 
-.doc-p {
-    margin: 0 0 10px
+.doc-p,
+.doc-list,
+.doc-quote,
+.doc-pre,
+.doc-table {
+    margin: 0 0 10px;
+}
+
+.doc-pre,
+.doc-code {
+    font-family: monospace;
 }
 
 .doc-list {
-    margin: 0 0 10px;
-    padding-left: 22px
+    padding-left: 22px;
 }
 
 .doc-list li {
-    margin: 0 0 5px
+    margin: 0 0 5px;
 }
 
 .doc-li-sub {
-    margin-left: 18px
+    margin-left: 18px;
 }
 
 .doc-quote {
-    margin: 0 0 10px;
     padding: 6px 12px;
     border-left: 4px solid #d4a738;
     background: #23242a;
-    color: #e2e3e8
+    color: #e2e3e8;
 }
 
 .doc-pre {
-    margin: 0 0 10px;
     padding: 8px 10px;
     background: #131418;
     border: 1px solid #34363d;
-    font-family: monospace;
     font-size: 15px;
     line-height: 20px;
-    white-space: pre-wrap;
-    word-wrap: break-word
 }
 
 .doc-code {
     padding: 0 4px;
     background: #282a31;
-    font-family: monospace;
-    font-size: 16px
+    font-size: 16px;
 }
 
 .doc-table {
     width: 100%;
     border-collapse: collapse;
-    margin: 0 0 10px;
     font-size: 16px;
-    line-height: 21px
+    line-height: 21px;
 }
 
 .doc-table th,
@@ -1072,23 +982,20 @@ button:disabled {
     border: 1px solid #44464f;
     padding: 5px 8px;
     text-align: left;
-    vertical-align: top
+    vertical-align: top;
 }
 
 .doc-table th {
     background: #262830;
-    color: #fff;
-    font-weight: bold
 }
 
 .doc-hr {
     height: 1px;
     background: #3c3e45;
-    margin: 12px 0
+    margin: 12px 0;
 }
 
 .doc-link,
 .doc-underline {
     text-decoration: underline;
-    cursor: default
 }
