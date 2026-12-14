@@ -35,8 +35,37 @@ aa_wireless_enabled() (
     ' "$conf"
 )
 
+aa_bds_patch() (
+    patch_source=$1; patch_target=$2; wireless=$3
+    awk -v wireless="$wireless" '
+        /^\+[ \t]*<serialPort id="15" / && wireless != "true" { dropped++; next }
+        { line[++n] = $0 }
+        END {
+            for (i = 1; i <= n; i++) {
+                if (dropped && line[i] ~ /^@@ /) {
+                    # One hunk: shrink its new-side length by the dropped line.
+                    if (!match(line[i], /\+[0-9]+,[0-9]+/)) exit 1
+                    spec = substr(line[i], RSTART + 1, RLENGTH - 1)
+                    split(spec, part, ",")
+                    line[i] = substr(line[i], 1, RSTART) part[1] "," (part[2] - dropped) substr(line[i], RSTART + RLENGTH)
+                }
+                print line[i]
+            }
+            if (wireless != "true" && dropped != 1) exit 1
+        }
+    ' "$patch_source" > "$patch_target"
+)
+
+aa_bds_probe_reverse() (
+    before=$1; patch_file=$2
+    probe=$(mktemp -d /tmp/mzd-aa-bds-probe.XXXXXX) || exit 1
+    trap 'rm -rf "$probe"' 0
+    cp "$before" "$probe/before.data" || exit 1
+    mzd_patch_probe "$probe" uninstall "$patch_file" && [ ! -e "$probe/probe-error" ]
+)
+
 mzd_bundle_patch() {
-    patch_source=$1; patch_target=$2
+    patch_source=$1; patch_target=$2; patch_action=${3:-}; patch_before=${4:-}
     case "$patch_source" in
         */BdsConfiguration.patch)
             # The Android Auto Wireless RFCOMM record exists only while wireless
@@ -45,23 +74,18 @@ mzd_bundle_patch() {
             # external dongle can win the phone, yet the patch state stays
             # provable for status, Update and Uninstall.
             wireless=$(aa_wireless_enabled) || return 1
-            awk -v wireless="$wireless" '
-                /^\+[ \t]*<serialPort id="15" / && wireless != "true" { dropped++; next }
-                { line[++n] = $0 }
-                END {
-                    for (i = 1; i <= n; i++) {
-                        if (dropped && line[i] ~ /^@@ /) {
-                            # One hunk: shrink its new-side length by the dropped line.
-                            if (!match(line[i], /\+[0-9]+,[0-9]+/)) exit 1
-                            spec = substr(line[i], RSTART + 1, RLENGTH - 1)
-                            split(spec, part, ",")
-                            line[i] = substr(line[i], 1, RSTART) part[1] "," (part[2] - dropped) substr(line[i], RSTART + RLENGTH)
-                        }
-                        print line[i]
-                    }
-                    if (wireless != "true" && dropped != 1) exit 1
-                }
-            ' "$patch_source" > "$patch_target" || return 1
+            aa_bds_patch "$patch_source" "$patch_target" "$wireless" || return 1
+            if [ "$patch_action" = uninstall ] && [ -z "${MZD_AA_LIBPATCH:-}" ] &&
+               [ -n "$patch_before" ] && [ -f "$patch_before" ] &&
+               ! aa_bds_probe_reverse "$patch_before" "$patch_target"; then
+                if [ "$wireless" = true ]; then alt=false; else alt=true; fi
+                alt_patch=$(mktemp /tmp/mzd-aa-bds-alt.XXXXXX) || return 1
+                if aa_bds_patch "$patch_source" "$alt_patch" "$alt" &&
+                   aa_bds_probe_reverse "$patch_before" "$alt_patch"; then
+                    cp "$alt_patch" "$patch_target" || { rm -f "$alt_patch"; return 1; }
+                fi
+                rm -f "$alt_patch"
+            fi
             return 0
             ;;
     esac
