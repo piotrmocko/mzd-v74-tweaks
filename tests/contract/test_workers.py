@@ -328,6 +328,7 @@ esac
             assert bp(report) in r.stdout + r.stderr, "Displayed report path does not match output directory."
             assert not (usb / "reports/diffpatch").exists()
             assert not lock.exists() and gpio.read_text().strip() == '0'
+            assert not list(base.glob('*.mzd-restore-*'))
             if code == 2: assert 'Do NOT reboot' in r.stderr, (id_, r.stderr)
             elif code: assert 'completed.' not in r.stdout
             if code != 2: assert 'root / relfs ro ' in mounts.read_text()
@@ -354,6 +355,19 @@ esac
         mutate('install', 2)
         (base / 'fail-cleanup').unlink(); write(mounts, mount_text)
         mutate('uninstall')
+        if id_ == 'fuel-consumption-values':
+            # Atomic publish failure during mv leaves the previous target and mode intact without *.mzd-restore-* leftovers.
+            real_mv = (shlex.quote(bp(shutil.which('busybox'))) + ' mv') if os.environ.get('CMU_TEST_BUSYBOX') else shlex.quote(bp(shutil.which('mv') or '/bin/mv'))
+            mv_flag = base / 'fail-mv-count'
+            mv_flag.write_text('0\n', encoding='utf-8', newline='\n')
+            target.chmod(0o640)
+            orig_bytes = target.read_bytes()
+            write(bins / 'mv', '#!/bin/sh\nfor a do case "$a" in *.mzd-restore-*) if [ -f ' + shlex.quote(bp(mv_flag)) + ' ]; then n=$(cat ' + shlex.quote(bp(mv_flag)) + '); if [ "${n:-0}" -lt 2 ]; then printf "%s\\n" "$(( ${n:-0} + 1 ))" > ' + shlex.quote(bp(mv_flag)) + '; exit 1; fi; rm -f ' + shlex.quote(bp(mv_flag)) + '; fi ;; esac; done\nexec ' + real_mv + ' "$@"\n')
+            mutate('install', 1)
+            assert target.read_bytes() == orig_bytes and (target.stat().st_mode & 0o777) == 0o640
+            assert not list(base.glob('*.mzd-restore-*')) and not mv_flag.exists()
+            (bins / 'mv').unlink()
+            target.chmod(0o755)
         if id_ == 'ssh':
             write(base / 'fail-start', 'yes')
             mutate('install', 1)
