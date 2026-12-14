@@ -278,7 +278,13 @@ mzd_bundle_plan() (
     payload_dir="${PAYLOAD_DIR:-$MZD_COMPONENT_STORAGE/mzd-tweaks/shims/$ID}"
     for existing in "$payload_dir"/* "$payload_dir"/.[!.]* "$payload_dir"/..?*; do
         [ -e "$existing" ] || [ -L "$existing" ] || continue
-        case "$existing" in *.tmp) continue ;; esac
+        case "${existing##*/}" in
+            *.tmp) [ -f "$existing" ] && [ ! -L "$existing" ] && continue ;;
+            *.mzd-restore-*)
+                suffix=${existing##*.mzd-restore-}
+                case "$suffix" in ''|*[!0-9]*) ;; *) [ -f "$existing" ] && [ ! -L "$existing" ] && continue ;; esac
+                ;;
+        esac
         awk -F "$(printf '\t')" -v p="$existing" '$2==p && $1~/^(file|config|shim|executable)$/{found=1} END{exit !found}' "$plan/components" || {
             . "$ROOT/lib/config-data.sh" || exit 1
             mzd_config_contains "$HERE" "$existing" || { printf 'Unknown file in the owned payload directory: %s\n' "$existing" >&2;exit 1; }
@@ -443,6 +449,11 @@ mzd_bundle_apply() {
         mzd_gui_mutate install || mzd_fail 'GUI module installation failed; rolling back.'
     fi
     if [ "$ACTION" = uninstall ] && [ -d "$payload_dir" ]; then
+        for leftover in "$payload_dir"/*.mzd-restore-* "$payload_dir"/.*.mzd-restore-*; do
+            [ -f "$leftover" ] && [ ! -L "$leftover" ] || continue
+            suffix=${leftover##*.mzd-restore-}
+            case "$suffix" in ''|*[!0-9]*) ;; *) rm -f "$leftover" || mzd_fail 'Failed to remove leftover temporary file.' ;; esac
+        done
         if [ -z "${CONFIGS:-}" ];then rmdir "$payload_dir" || mzd_fail 'Payload directory is not empty.'
         else rmdir "$payload_dir" 2>/dev/null || :;fi
     fi
@@ -543,13 +554,45 @@ mzd_bundle_reset_main() (
     trap 'rm -rf "$scratch"' 0
     mzd_components records > "$scratch/components" || exit 1
     mzd_settings_check "$HERE/manifest.conf" "$MZD_SETTINGS_FILE" || exit 1
-    tab=$(printf '\t'); number=0
+    tab=$(printf '\t'); number=0; stray_idx=0
     payload_dir="${PAYLOAD_DIR:-$MZD_COMPONENT_STORAGE/mzd-tweaks/shims/$ID}"
     mzd_shim_parent_ok "$payload_dir" || exit 1
     for existing in "$payload_dir"/* "$payload_dir"/.[!.]* "$payload_dir"/..?*; do
         [ -e "$existing" ] || [ -L "$existing" ] || continue
-        case "$existing" in *.tmp) continue ;; esac
-        awk -F "$(printf '\t')" -v p="$existing" '$2==p && $1~/^(file|config|shim|executable)$/{found=1} END{exit !found}' "$scratch/components" || { . "$ROOT/lib/config-data.sh" && mzd_config_contains "$HERE" "$existing" || { printf 'Unknown owned-directory file: %s\n' "$existing" >&2;exit 1; }; }
+        case "${existing##*/}" in
+            *.tmp) [ -f "$existing" ] && [ ! -L "$existing" ] && continue ;;
+            *.mzd-restore-*)
+                suffix=${existing##*.mzd-restore-}
+                case "$suffix" in
+                    ''|*[!0-9]*) ;;
+                    *)
+                        if [ -f "$existing" ] && [ ! -L "$existing" ]; then
+                            printf '%s\n' "$existing" >> "$scratch/payloads" || exit 1
+                            continue
+                        fi
+                        ;;
+                esac
+                ;;
+        esac
+        if awk -F "$(printf '\t')" -v p="$existing" '$2==p && $1~/^(file|config|shim|executable)$/{found=1} END{exit !found}' "$scratch/components"; then
+            continue
+        fi
+        . "$ROOT/lib/config-data.sh" || exit 1
+        if mzd_config_contains "$HERE" "$existing"; then
+            continue
+        fi
+        if [ "${MZD_PACKAGE_STATE:-}" = restoring ] && [ -f "$existing" ] && [ ! -L "$existing" ]; then
+            printf 'Bundle: Warning: archiving and removing stray file during Restore: %s\n' "$existing" >&2
+            stray_idx=$((stray_idx + 1))
+            if [ "$phase" = prepare ]; then
+                [ "${ACTION:-}" = run ] && [ -d "${MZD_RESET_DIR:-}" ] || exit 1
+                cp -a "$existing" "$MZD_RESET_DIR/stray-$stray_idx" && cmp -s "$existing" "$MZD_RESET_DIR/stray-$stray_idx" || exit 1
+            fi
+            printf '%s\n' "$existing" >> "$scratch/payloads" || exit 1
+        else
+            printf 'Unknown owned-directory file: %s\n' "$existing" >&2
+            exit 1
+        fi
     done
     while IFS="$tab" read -r kind target source service original; do
         case "$kind" in check|loader_env|loader_attr) continue ;; esac
@@ -568,7 +611,13 @@ mzd_bundle_reset_main() (
                     mzd_asset_readable "$target" || exit 1
                     if [ "$kind" = config ]; then mzd_component_config "$HERE/$source" "$scratch/expected" || exit 1
                     else cp "$HERE/$source" "$scratch/expected" || exit 1; fi
-                    cmp -s "$target" "$scratch/expected" || { printf 'Unknown payload; reset refused: %s\n' "$target" >&2; exit 1; }
+                    if ! cmp -s "$target" "$scratch/expected"; then
+                        if [ "${MZD_PACKAGE_STATE:-}" = restoring ]; then
+                            printf 'Bundle: Warning: archiving and removing altered payload during Restore: %s\n' "$target" >&2
+                        else
+                            printf 'Unknown payload; reset refused: %s\n' "$target" >&2; exit 1
+                        fi
+                    fi
                     if [ "$phase" = prepare ]; then
                         [ "${ACTION:-}" = run ] && [ -d "${MZD_RESET_DIR:-}" ] || exit 1
                         cp -a "$target" "$MZD_RESET_DIR/payload-$number" && cmp -s "$target" "$MZD_RESET_DIR/payload-$number" || exit 1

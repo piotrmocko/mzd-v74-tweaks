@@ -85,7 +85,8 @@ touch_pair() {
 }
 touch_remove() {
     touch_baseline || return 1
-    rm "$TOUCH_STATE/original.txt" && rmdir "$TOUCH_STATE"
+    rm "$TOUCH_STATE/original.txt" && rmdir "$TOUCH_STATE" || return 1
+    rmdir "$(dirname "$TOUCH_STATE")" 2>/dev/null || :
 }
 touch_cleanup() {
     result=0
