@@ -7,7 +7,7 @@ name: Enforce PR branch policy
 # Does not check out untrusted PR code.
 
 on:
-  pull_request_target:
+  pull_request:
     types: [opened, reopened, edited]
 
 permissions: {}
