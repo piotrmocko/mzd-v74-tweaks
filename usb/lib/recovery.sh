@@ -144,7 +144,7 @@ mzd_recovery_run() (
     mzd_system_watchdog_disable || exit 1
     mzd_system_remount_rw "$RECOVERY_MOUNT" || exit 1
     printf '1\n' > "$MZD_REPORT/changed" || exit 1
-    mzd_restore_write "$APP" "$folder/original.data" || mzd_fail 'Restore write failed; rolling back.'
+    mzd_restore_write "$APP" "$folder/original.data" "$APP.org" preserve-mtime || mzd_fail 'Restore write failed; rolling back.'
     [ "$(mzd_hash "$APP")" = "$ORIGINAL" ] || mzd_fail 'Restored file verification failed; rolling back.'
     RESTORE_COMMITTED=1
     cmp -s "$APP" "$folder/original.data" || mzd_fatal 'Restored file changed before backup removal. Do NOT reboot.'
@@ -174,7 +174,7 @@ mzd_recovery_main() (
     confirmed=$3
     case "$confirmed" in ''|*[!0-9a-f]*) exit 1 ;; esac
     [ "${#confirmed}" = 32 ] || exit 1
-    mzd_require_tools cp cmp mktemp df du mv mount sync date || exit 1
+    mzd_require_tools cp cmp mktemp df du mv mount sync date touch || exit 1
     mzd_export_mount || exit 1
     # Leave the USB writable; the report lifecycle flushes its writes.
     trap 'exit 2' INT TERM

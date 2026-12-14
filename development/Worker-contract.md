@@ -167,8 +167,12 @@ Workers that create persistent extras declare `reset_entrypoint=reset.sh` with:
   inside hooks. Failure retains remaining `.org` backups and reports the phase.
 
 Hooks are trusted repository code, never arbitrary files discovered on the CMU.
-Missing files may be repairable; unknown/changed payloads must not be blindly
-removed. A new service/files worker must provide an entrypoint hook and isolated
+Missing files may be repairable; during normal uninstall, unknown/changed payloads
+must not be blindly removed. During `System > Restore originals` (`MZD_PACKAGE_STATE=restoring`),
+stray or altered non-symlink regular files inside an owned tweak folder may be archived
+verbatim to USB (`MZD_RESET_DIR`) with a warning and removed so one stray file cannot block
+recovery of the whole CMU; symlinks and altered executable supervisor scripts remain refused.
+A new service/files worker must provide an entrypoint hook and isolated
 behavior tests. Old installer extras need an explicit reviewed hook; a generic
 `.org` reset cannot discover their ownership. No automatic reboot.
 

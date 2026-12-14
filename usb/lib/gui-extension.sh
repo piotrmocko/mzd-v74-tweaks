@@ -72,6 +72,8 @@ mzd_gui_tree_owned() (
     done
 )
 # Existing files must match this package; missing files may be removed safely.
+# During Restore originals, stray or altered non-symlink regular entries are
+# archived by the caller and warned on rather than blocking whole-CMU recovery.
 mzd_gui_module_owned() (
     source=$1; target=$2
     [ ! -L "$target" ] || mzd_gui_error 'GUI module is a symbolic link.'
@@ -80,9 +82,34 @@ mzd_gui_module_owned() (
     find "$target" -print | while IFS= read -r path; do
         [ "$path" != "$target" ] || continue
         rel=${path#"$target/"}
-        case "$rel" in manifest.conf|assets|assets/*) ;; *) mzd_gui_error 'Unknown module file; nothing removed.'; exit 1 ;; esac
-        if [ -d "$path" ]; then [ -d "$source/$rel" ] || exit 1
-        else [ -f "$source/$rel" ] && cmp -s "$source/$rel" "$path" || { mzd_gui_error 'Changed module file; nothing removed.'; exit 1; }; fi
+        case "$rel" in
+            manifest.conf|assets|assets/*)
+                if [ -d "$path" ]; then
+                    [ -d "$source/$rel" ] && continue
+                    if [ "${MZD_PACKAGE_STATE:-}" = restoring ]; then
+                        printf 'GUI: Warning: archiving and removing stray module directory during Restore: %s\n' "$path" >&2
+                        continue
+                    fi
+                    exit 1
+                elif [ -f "$source/$rel" ] && cmp -s "$source/$rel" "$path"; then
+                    continue
+                elif [ "${MZD_PACKAGE_STATE:-}" = restoring ] && [ -f "$path" ] && [ ! -L "$path" ]; then
+                    printf 'GUI: Warning: archiving and removing altered module file during Restore: %s\n' "$path" >&2
+                    continue
+                else
+                    mzd_gui_error 'Changed module file; nothing removed.'
+                    exit 1
+                fi
+                ;;
+            *)
+                if [ "${MZD_PACKAGE_STATE:-}" = restoring ] && { [ -f "$path" ] || [ -d "$path" ]; } && [ ! -L "$path" ]; then
+                    printf 'GUI: Warning: archiving and removing stray module entry during Restore: %s\n' "$path" >&2
+                    continue
+                fi
+                mzd_gui_error 'Unknown module file; nothing removed.'
+                exit 1
+                ;;
+        esac
     done
 )
 # A complete module needs one content comparison, not per-file cmp plus diff.
@@ -283,6 +310,21 @@ mzd_gui_undo() {
         mzd_line_is "$key" "$GUI_TX/changed" || continue
         path=$(mzd_gui_target "$key") || { result=1; continue; }
         [ ! -L "$path" ] || { result=1; continue; }
+        if [ "$key" = startup ] && [ -f "$path" ] && [ -f "$GUI_TX/before/$key" ]; then
+            startup_tmp="$path.mzd-gui-$$"
+            rm -f "$startup_tmp" 2>/dev/null || :
+            if cp -a "$path" "$startup_tmp" &&
+                cat "$GUI_TX/before/$key" > "$startup_tmp" &&
+                cmp -s "$GUI_TX/before/$key" "$startup_tmp" &&
+                sync &&
+                mv -f "$startup_tmp" "$path" &&
+                cmp -s "$GUI_TX/before/$key" "$path"; then
+                continue
+            fi
+            rm -f "$startup_tmp" 2>/dev/null || :
+            result=1
+            continue
+        fi
         rm -rf "$path" || result=1
         if [ -e "$GUI_TX/before/$key" ]; then
             mkdir -p "$(dirname "$path")" && cp -a "$GUI_TX/before/$key" "$path" || result=1

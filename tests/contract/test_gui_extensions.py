@@ -221,9 +221,10 @@ awk -v p="$3" -v mode="$2" '{$4=($2==p?(mode=="rw,remount"?"rw":"ro"):$4);print}
 ''')
   def data_readonly():
    assert any(row.split()[1:4]==[bp(data),'relfs','ro'] for row in mounts.read_text().splitlines())
-  startup=b/'startup';original=startup.read_bytes()
+  startup=b/'startup';original=startup.read_bytes();startup.chmod(0o775)
   call('gui-hello-world','install')
   call('gui-example','install');deep('gui-example','installed')
+  assert (startup.stat().st_mode & 0o777)==0o775,oct(startup.stat().st_mode)
   assert b'resident:' in registry.read_bytes() and 'gui-example' in (base/'mzd-gui-services.tsv').read_text()
   assert startup.read_text().count('# MZD shared GUI services')==1
   user_data=persist/'mzd-tweaks/gui-data/gui-example'
@@ -235,6 +236,7 @@ awk -v p="$3" -v mode="$2" '{$4=($2==p?(mode=="rw,remount"?"rw":"ro"):$4);print}
   assert hook.read_bytes()==hook_before and modules.is_dir() and (modules/'second-example').is_dir()
   data_readonly()
   call('second-example','uninstall');assert hook.exists() and startup.read_bytes()==original and not (base/'mzd-gui-services.tsv').read_text()
+  assert (startup.stat().st_mode & 0o777)==0o775,oct(startup.stat().st_mode)
   call('gui-hello-world','uninstall');absent();assert not (base/'mzd-gui-services.tsv').exists()
   assert not modules.exists();data_readonly()
   # Old immutable providers and saved uninstallers must be removed explicitly.
@@ -438,9 +440,16 @@ awk -v p="$3" -v mode="$2" '{$4=($2==p?(mode=="rw,remount"?"rw":"ro"):$4);print}
   write(bins/'lua','#!/bin/sh\nprintf \"unexpected Lua during Restore\\n\" >&2\nexit 90\n')
   retained=persist/'mzd-tweaks/gui-data/wallpaper-manager'
   write(retained/'owner','MZD_GUI_DATA_V1\nwallpaper-manager\n');write(retained/'keep','user content\n')
-  call('gui-example','install');call('second-example','install');call('restore-originals','run');absent()
+  call('gui-example','install');call('second-example','install')
+  write(modules/'gui-example/stray.txt','stray module file\n')
+  call('gui-example','uninstall',1)
+  assert (modules/'gui-example/stray.txt').exists()
+  call('restore-originals','run');absent()
   assert not list((persist/'mzd-tweaks/installed').glob('*')),'Restore retained GUI receipts'
   assert len(list(usb.glob('reports/restore-originals/run-*/reset-hooks/*/gui-transaction.*/before/module/manifest.conf')))==2,'Reset hook archives missing'
+  archived_strays=list(usb.glob('reports/restore-originals/run-*/reset-hooks/*/gui-transaction.*/before/module/stray.txt'))
+  assert len(archived_strays)==1 and archived_strays[0].read_text()=='stray module file\n'
+  assert not (persist/'mzd-tweaks/gui-data/gui-example').exists(),'Marker-only gui-data dir remained after Restore'
   assert (retained/'keep').read_text()=='user content\n'
   assert not (b/'startup').exists(),'uninstalled service consumer changed startup'
   print('GUI_RESTORE_PASSED:',checks,'real actions; two saved consumers, shared cleanup and receipt removal.')
