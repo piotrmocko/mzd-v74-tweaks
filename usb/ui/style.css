@@ -209,7 +209,7 @@ button:disabled {
     right: 215px;
     top: 11px;
     font-size: 22px;
-    line-height: 25px;
+    line-height: 28px;
 }
 
 .tweak-status {
@@ -219,7 +219,7 @@ button:disabled {
     width: 185px;
     text-align: right;
     font-size: 18px;
-    line-height: 19px;
+    line-height: 23px;
     color: #b8b9c0;
 }
 
@@ -361,7 +361,7 @@ button:disabled {
     right: 20px;
     top: 16px;
     font-size: 26px;
-    line-height: 30px;
+    line-height: 31px;
     white-space: normal;
     max-height: 50px;
     overflow: hidden;
@@ -829,7 +829,7 @@ button:disabled {
 
 .doc-modal-title {
     font-size: 26px;
-    line-height: 30px;
+    line-height: 31px;
 }
 
 .doc-modal-close {
