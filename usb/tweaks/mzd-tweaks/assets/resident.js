@@ -88,6 +88,7 @@
         main_menu_coins_size: 100,
         main_menu_coins_glow: true,
         main_menu_com_aa_cp: false,
+        main_menu_nav_aa_cp: false,
         list_loop: false,
         list_beep: true,
         short_delay: false,
@@ -859,7 +860,7 @@
         // arranged by the createStructure hook, so repeated calls must not touch the menu.
         if (firstInstall) {
             applyMainMenuOrder(findLiveMainMenuCtrl());
-            hookHomeScreenCom();
+            hookHomeScreenAaCp();
         }
     }
 
@@ -1299,7 +1300,7 @@
         });
     }
 
-    // 3. Home screen Communication coin opens AA/CP phone/contacts when connected
+    // 3. Home screen Communication/Navigation coins open AA/CP phone or maps when connected
     var carplayPickUpTimer = null;
 
     function projectionFromRemoteBtn(btn) {
@@ -1384,29 +1385,56 @@
         return false;
     }
 
-    function handleHomeScreenComSelect(sysApp, params) {
+    function triggerAaCpNav(projection) {
+        var fw = global.framework;
+        if (!fw || typeof fw.sendEventToMmui !== 'function') {
+            return false;
+        }
+        if (projection === 'androidauto') {
+            fw.sendEventToMmui('common', 'Global.IntentAndroidAutoNavi');
+            return true;
+        }
+        if (projection === 'carplay') {
+            fw.sendEventToMmui('common', 'Global.IntentCarPlayNavi');
+            return true;
+        }
+        return false;
+    }
+
+    function handleHomeScreenSelect(sysApp, params) {
+        var icon = params && params.icon;
         var projection;
-        if (!global.mzdTweaks || global.mzdTweaks.main_menu_com_aa_cp !== true) {
-            return false;
+        if (icon === 'com') {
+            if (!global.mzdTweaks || global.mzdTweaks.main_menu_com_aa_cp !== true) {
+                return false;
+            }
+            projection = getActiveProjection(sysApp);
+            if (!projection) {
+                return false;
+            }
+            return triggerAaCpPhone(sysApp, projection);
         }
-        if (!params || params.icon !== 'com') {
-            return false;
+        if (icon === 'nav') {
+            if (!global.mzdTweaks || global.mzdTweaks.main_menu_nav_aa_cp !== true) {
+                return false;
+            }
+            projection = getActiveProjection(sysApp);
+            if (!projection) {
+                return false;
+            }
+            return triggerAaCpNav(projection);
         }
-        projection = getActiveProjection(sysApp);
-        if (!projection) {
-            return false;
-        }
-        return triggerAaCpPhone(sysApp, projection);
+        return false;
     }
 
     function wrapHomeScreenSelectCallback(sysApp, origCb) {
         var wrapped = function (mainMenuCtrlObj, appData, params) {
             var handled = false;
             try {
-                handled = handleHomeScreenComSelect(sysApp || this, params);
+                handled = handleHomeScreenSelect(sysApp || this, params);
             } catch (error) {
                 if (global.MzdGuiResidents && global.MzdGuiResidents.log) {
-                    global.MzdGuiResidents.log('mzd-tweaks', 'Home Communication AA/CP handler failed: ' + (error && error.message ? error.message : error));
+                    global.MzdGuiResidents.log('mzd-tweaks', 'Home screen AA/CP handler failed: ' + (error && error.message ? error.message : error));
                 }
             }
             if (handled) {
@@ -1414,16 +1442,16 @@
             }
             return origCb.apply(this, arguments);
         };
-        wrapped._mzdTweaksComWrapped = true;
+        wrapped._mzdTweaksHomeSelectWrapped = true;
         return wrapped;
     }
 
-    function hookHomeScreenCom() {
+    function hookHomeScreenAaCp() {
         var proto = global.systemApp && global.systemApp.prototype;
         var origSetRemote, origSelectHome, origAppInit, sysApp, homeProps, liveCtrl;
 
-        if (proto && !proto._mzdTweaksComHooked) {
-            proto._mzdTweaksComHooked = true;
+        if (proto && !proto._mzdTweaksHomeAaCpHooked) {
+            proto._mzdTweaksHomeAaCpHooked = true;
 
             origSetRemote = proto._setRemoteUIButton;
             if (typeof origSetRemote === 'function') {
@@ -1442,10 +1470,10 @@
                 proto._selectCallbackHomeScreen = function (mainMenuCtrlObj, appData, params) {
                     var handled = false;
                     try {
-                        handled = handleHomeScreenComSelect(this, params);
+                        handled = handleHomeScreenSelect(this, params);
                     } catch (error) {
                         if (global.MzdGuiResidents && global.MzdGuiResidents.log) {
-                            global.MzdGuiResidents.log('mzd-tweaks', 'Home Communication AA/CP handler failed: ' + (error && error.message ? error.message : error));
+                            global.MzdGuiResidents.log('mzd-tweaks', 'Home screen AA/CP handler failed: ' + (error && error.message ? error.message : error));
                         }
                     }
                     if (handled) {
@@ -1472,7 +1500,7 @@
                 sysApp._contextTable.HomeScreen.controlProperties &&
                 sysApp._contextTable.HomeScreen.controlProperties.MainMenuCtrl;
             if (homeProps && typeof homeProps.selectCallback === 'function') {
-                if (!homeProps.selectCallback._mzdTweaksComWrapped) {
+                if (!homeProps.selectCallback._mzdTweaksHomeSelectWrapped) {
                     homeProps.selectCallback = wrapHomeScreenSelectCallback(sysApp, homeProps.selectCallback);
                 }
                 sysApp._mzdTweaksHomeSelectBound = true;
@@ -1482,7 +1510,7 @@
         liveCtrl = findLiveMainMenuCtrl();
         if (liveCtrl && !liveCtrl._mzdTweaksHomeSelectBound && liveCtrl.properties &&
             typeof liveCtrl.properties.selectCallback === 'function' &&
-            !liveCtrl.properties.selectCallback._mzdTweaksComWrapped) {
+            !liveCtrl.properties.selectCallback._mzdTweaksHomeSelectWrapped) {
             liveCtrl.properties.selectCallback = wrapHomeScreenSelectCallback(sysApp, liveCtrl.properties.selectCallback);
             liveCtrl._mzdTweaksHomeSelectBound = true;
         }
@@ -1810,7 +1838,7 @@
         hookMainMenu();
         hookList2();
         hookSystemApp();
-        hookHomeScreenCom();
+        hookHomeScreenAaCp();
         hookStatusbar();
         hookCommon();
         hookUsbReconnect();
@@ -1843,7 +1871,7 @@
                 hookMainMenu();
                 hookList2();
                 hookSystemApp();
-                hookHomeScreenCom();
+                hookHomeScreenAaCp();
                 hookStatusbar();
                 hookCommon();
                 hookUsbReconnect();
