@@ -20,6 +20,15 @@ mzd_manifest_load() {
       function asset(path, suffix) {
           return path ~ ("^assets/[A-Za-z0-9_./-]+[.]" suffix "$") && path !~ /(^|\/)\.\.?($|\/)/
       }
+      function hash_list(text,    count, parts, i, j) {
+          count=split(text,parts,",")
+          if(count<1 || count>16)return 0
+          for(i=1;i<=count;i++) {
+              if(parts[i]!~/^[0-9a-f]+$/ || length(parts[i])!=32)return 0
+              for(j=1;j<i;j++)if(parts[j]==parts[i])return 0
+          }
+          return 1
+      }
       function shim_records(text, limit, group, primary, count, records, i, pair) {
           count=split(text,records," ")
           if(count>limit)return 0
@@ -52,6 +61,8 @@ mzd_manifest_load() {
                   if(fw_seen[fw_list[fw_i]]++)
                       fail("Duplicate firmware version.")
           }
+          if("oem_backup_md5" in field && field["oem_backup_md5"]!="" && !hash_list(field["oem_backup_md5"]))
+              fail("Invalid OEM backup checksum.")
           if(field["requires"]!~/^[a-z0-9 -]*$/ || field["conflicts"]!~/^[a-z0-9 -]*$/)
               fail("Invalid dependency list.")
           if(field["shim_asset"] field["shim_path"] field["shim_service"] field["shim_extra_targets"] field["shim_checks"]!="") {
@@ -210,8 +221,7 @@ mzd_manifest_load() {
     fi
     if [ "$TYPE" != command ] && [ "$TYPE" != gui-extension ]; then
         case "$APP" in /*) ;; *) mzd_manifest_error 'An absolute target is required.'; return 1 ;; esac
-        case "$ORIGINAL" in ''|*[!0-9a-f]*) mzd_manifest_error 'Invalid OEM backup checksum.'; return 1 ;; esac
-        [ "${#ORIGINAL}" = 32 ] || { mzd_manifest_error 'Expected a 32-character OEM backup checksum.'; return 1; }
+        [ -n "$ORIGINAL" ] || { mzd_manifest_error 'Invalid OEM backup checksum.'; return 1; }
         case "$LOCK_GROUP" in ''|*[!A-Za-z0-9_-]*) mzd_manifest_error 'Invalid lock group.'; return 1 ;; esac
         LOCK="/tmp/mzd-$LOCK_GROUP-tweak.lock"
     fi
