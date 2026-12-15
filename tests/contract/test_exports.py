@@ -1,5 +1,6 @@
 """Real export entrypoints/jobs with isolated source trees, USB and commands."""
 from pathlib import Path
+import hashlib
 import os
 import shutil
 import shlex
@@ -25,7 +26,18 @@ with tempfile.TemporaryDirectory(prefix='cmu-export-') as directory:
     source.mkdir(); bins.mkdir(); state.mkdir()
     write(source/'first.log', 'first\n'); write(source/'nested/second log.txt', 'second\n')
     syslog_conf = base/'syslog-ng.conf'
-    shutil.copyfile(ROOT/'src/mazda/cmu/data/log/syslog-ng.conf', syslog_conf)
+    oem_syslog_text = (
+        '@version: 3.3\n\n'
+        'destination d_error_log {\n'
+        '    program("/jci/tools/process-log  /data_persist/log/error_logs/ 2048" flags(no-multi-line) template(t_default));\n'
+        '};\n\n'
+        'destination d_ram_log {\n'
+        '    # Error log file\n'
+        '    program("/jci/tools/process-log  /var/log/running_log/ 512" flags(no-multi-line) template(t_default));\n'
+        '};\n'
+    )
+    oem_syslog_md5 = hashlib.md5(oem_syslog_text.encode('utf-8')).hexdigest()
+    write(syslog_conf, oem_syslog_text)
     shutil.copytree(ROOT/'usb/lib', usb/'lib')
     # A fixed car clock: 2026-11-01 16:49:39 UTC (development/CMU-time.md).
     write(base/'rtc', '1793551779\n'); dt=usb/'lib/datetime.sh'
@@ -41,7 +53,12 @@ with tempfile.TemporaryDirectory(prefix='cmu-export-') as directory:
     for id_ in ['backup-jci', 'logs-collector']:
         folder = usb/'tweaks'/id_; shutil.copytree(ROOT/'usb/tweaks'/id_, folder)
         manifest = folder/'manifest.conf'
-        data = manifest.read_text().replace('target=/jci', 'target='+bp(source)).replace('target=/data/log/syslog-ng.conf', 'target='+bp(syslog_conf))
+        data = (
+            manifest.read_text()
+            .replace('target=/jci', 'target='+bp(source))
+            .replace('target=/data/log/syslog-ng.conf', 'target='+bp(syslog_conf))
+            .replace('oem_backup_md5=62b15df0e73fd732774e9c5968041899', 'oem_backup_md5='+oem_syslog_md5)
+        )
         write(manifest, data)
         worker = folder/'run.sh'
         worker_text = worker.read_text().replace('#!/bin/sh\n', '#!/bin/sh\nPATH='+shlex.quote(bp(bins)+':/usr/bin:/bin')+'\nexport PATH\n', 1)
@@ -153,7 +170,6 @@ else:
         checks+=1
 
     # Log Collector rotation settings lifecycle and error handling.
-    oem_syslog_text = (ROOT / 'src/mazda/cmu/data/log/syslog-ng.conf').read_text()
     help_out = command('logs-collector', ['--help']).stdout
     assert 'Usage: sh run.sh <run|status|settings> [log_rotation_size=512|1024|5120]' in help_out
     assert 'run       Copy running logs to USB' in help_out

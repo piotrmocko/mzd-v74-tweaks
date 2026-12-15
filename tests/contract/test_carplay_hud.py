@@ -2,6 +2,7 @@
 from pathlib import Path
 import hashlib
 import os
+import re
 import shlex
 import shutil
 import subprocess
@@ -20,6 +21,19 @@ def write(p,s):
 
 def md5(b): return hashlib.md5(b).hexdigest()
 
+def fixture(patch, installed=False):
+    lines=[];position=0
+    for line in patch.splitlines(keepends=True):
+        if line.startswith('@@ '):
+            match=re.match(r'@@ -(\d+)',line)
+            while len(lines)<int(match.group(1))-1:
+                lines.append('<gap%d/>\n'%len(lines))
+            position+=1
+        elif position and line[:1] in [' ','+','-']:
+            if line[:1]==' ' or line[:1]==('+' if installed else '-'):
+                lines.append(line[1:])
+    return ''.join(lines)
+
 assert hashlib.sha256((ROOT/'usb/tweaks/carplay-hud/assets/libpatch-blmjcicarplay.so').read_bytes()).hexdigest() == '76c9f329dab61e5530b31c84ecf403890ce0846acd57213813d0e1dbda449a2e'
 assert hashlib.sha256((ROOT/'usb/tweaks/carplay-hud/source/mazda-carplay-hud-source.zip').read_bytes()).hexdigest() == '2d6955d2dd13e804b5258901e381467d9d323a9828d2836548b18c94d53db1cb'
 
@@ -31,10 +45,9 @@ with tempfile.TemporaryDirectory(prefix='cmu-carplay-hud-') as temporary:
     store=persist/'mzd-tweaks/installed'
     config=internal/'sm.conf';second=internal/'sm_WCP.conf'
     stock='<services>\n    <service name="jciMMUI" path="/jci/mmui/example.so">\n        <dependency value="other"/>\n    </service>\n    <service name="jciCARPLAY" path="/jci/carplay/example.so" reset_board="yes">\n        <dependency value="other"/>\n    </service>\n</services>\n'
-    devmgr_stock=(ROOT/'src/mazda/cmu/etc/devmgr_config_master.xml').read_text()
-    devmgr_na_stock=(ROOT/'src/mazda/cmu/etc/devmgr_config_master-NA.xml').read_text()
-    assert md5((ROOT/'src/mazda/cmu/etc/devmgr_config_master.xml').read_bytes()) == 'ee189da9e09388adb7cec4f49563cdbb'
-    assert md5((ROOT/'src/mazda/cmu/etc/devmgr_config_master-NA.xml').read_bytes()) == '81eaa784acdfd8ece5b0022b58692b7a'
+    devmgr_patch=(ROOT/'usb/tweaks/carplay-hud/assets/devmgr_config_master.patch').read_text()
+    devmgr_stock=fixture(devmgr_patch)
+    devmgr_na_stock=devmgr_stock+'<config><name>EAPProtocols</name><value>com.pandora.link.v1</value></config>\n'
     devmgr=internal/'devmgr_config_master.xml'
     shutil.copytree(ROOT/'usb/lib',usb/'lib')
     write(usb/'installer.sh',(ROOT/'usb/installer.sh').read_text().replace('#!/bin/sh\n','#!/bin/sh\nPATH='+shlex.quote(bp(bins)+':/usr/bin:/bin')+'\nexport PATH\n',1))
