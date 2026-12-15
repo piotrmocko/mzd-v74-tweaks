@@ -348,25 +348,51 @@ esac
         write(base / 'fail-write', 'yes')
         mutate('install', 1); assert target.read_text() == original + '// unrelated sentinel\n'
         write(base / 'fail-rollback', 'yes')
+        # When write fails before replacing the target, rollback is skipped and exit stays 1 without Do NOT reboot.
+        r = mutate('install', 1)
+        assert 'Do NOT reboot' not in r.stderr, r.stderr
+        assert target.read_text() == original + '// unrelated sentinel\n'
+        (base / 'fail-write').unlink()
+        real_mv = (shlex.quote(bp(shutil.which('busybox'))) + ' mv') if os.environ.get('CMU_TEST_BUSYBOX') else shlex.quote(bp(shutil.which('mv') or '/bin/mv'))
+        write(bins / 'mv', '#!/bin/sh\nif [ -f ' + shlex.quote(bp(base / 'corrupt-target')) + ' ]; then\n  for a do case "$a" in *.mzd-restore-*) printf corrupt > ' + shlex.quote(bp(target)) + '; rm -f "$a"; exit 1 ;; esac; done\nfi\nexec ' + real_mv + ' "$@"\n')
+        write(base / 'corrupt-target', 'yes')
         mutate('install', 2)
-        (base / 'fail-write').unlink(); (base / 'fail-rollback').unlink()
+        (base / 'corrupt-target').unlink(); (base / 'fail-rollback').unlink(); (bins / 'mv').unlink()
         write(target, original + '// unrelated sentinel\n')
         write(base / 'fail-cleanup', 'yes')
         mutate('install', 2)
         (base / 'fail-cleanup').unlink(); write(mounts, mount_text)
         mutate('uninstall')
         if id_ == 'fuel-consumption-values':
-            # Atomic publish failure during mv leaves the previous target and mode intact without *.mzd-restore-* leftovers.
-            real_mv = (shlex.quote(bp(shutil.which('busybox'))) + ' mv') if os.environ.get('CMU_TEST_BUSYBOX') else shlex.quote(bp(shutil.which('mv') or '/bin/mv'))
-            mv_flag = base / 'fail-mv-count'
-            mv_flag.write_text('0\n', encoding='utf-8', newline='\n')
+            # Persistent atomic publish failure during mv leaves target, mode, and pre-existing .org intact without *.mzd-restore-* leftovers or Do NOT reboot.
             target.chmod(0o640)
             orig_bytes = target.read_bytes()
-            write(bins / 'mv', '#!/bin/sh\nfor a do case "$a" in *.mzd-restore-*) if [ -f ' + shlex.quote(bp(mv_flag)) + ' ]; then n=$(cat ' + shlex.quote(bp(mv_flag)) + '); if [ "${n:-0}" -lt 2 ]; then printf "%s\\n" "$(( ${n:-0} + 1 ))" > ' + shlex.quote(bp(mv_flag)) + '; exit 1; fi; rm -f ' + shlex.quote(bp(mv_flag)) + '; fi ;; esac; done\nexec ' + real_mv + ' "$@"\n')
-            mutate('install', 1)
+            backup = Path(str(target) + '.org')
+            assert backup.exists()
+            write(bins / 'mv', '#!/bin/sh\nfor a do case "$a" in *.mzd-restore-*) exit 1 ;; esac; done\nexec ' + real_mv + ' "$@"\n')
+            r = mutate('install', 1)
+            assert 'Do NOT reboot' not in r.stderr, r.stderr
             assert target.read_bytes() == orig_bytes and (target.stat().st_mode & 0o777) == 0o640
-            assert not list(base.glob('*.mzd-restore-*')) and not mv_flag.exists()
+            assert backup.exists() and not list(base.glob('*.mzd-restore-*'))
             (bins / 'mv').unlink()
+            # Low free space before creating .org fails cleanly without leaving .org behind or emitting Do NOT reboot.
+            backup.unlink()
+            write(target, original); target.chmod(0o640)
+            one_copy_kb = ((len(original.encode()) + 4095) // 4096) * 4
+            write(bins / 'df', '#!/bin/sh\nprintf "Filesystem 1024-blocks Used Available Capacity Mounted on\\nmock 1000 900 %d /\\n"\n' % one_copy_kb)
+            r = mutate('install', 1)
+            assert 'Do NOT reboot' not in r.stderr, r.stderr
+            assert 'Not enough free space' in r.stderr, r.stderr
+            assert not backup.exists() and target.read_text() == original and (target.stat().st_mode & 0o777) == 0o640
+            (bins / 'df').unlink()
+            # Write failure after .org creation (e.g. ENOSPC race) with fail-rollback active leaves target untouched, removes newly-created .org, and exits 1 without Do NOT reboot.
+            write(bins / 'mv', '#!/bin/sh\nfor a do case "$a" in ' + shlex.quote(bp(target)) + '.mzd-restore-*) exit 1 ;; esac; done\nexec ' + real_mv + ' "$@"\n')
+            write(base / 'fail-rollback', 'yes')
+            r = mutate('install', 1)
+            assert 'Do NOT reboot' not in r.stderr, r.stderr
+            assert not backup.exists() and target.read_text() == original and (target.stat().st_mode & 0o777) == 0o640
+            assert not list(base.glob('*.mzd-restore-*'))
+            (bins / 'mv').unlink(); (base / 'fail-rollback').unlink()
             target.chmod(0o755)
         if id_ == 'ssh':
             write(base / 'fail-start', 'yes')

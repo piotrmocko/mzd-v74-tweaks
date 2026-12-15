@@ -1019,6 +1019,16 @@ exec {real_mv} "$@"
     assert bds.read_text() == orig_bds and not payload_dir.exists()
     checks += 2
 
+    # Diagnostic cleanup failure after successful uninstall emits a warning without failing uninstall.
+    call(['action', 'android-auto', 'install'])
+    (log_dir / 'aaw-boot.log').symlink_to(log_dir / 'other.log')
+    r = call(['action', 'android-auto', 'uninstall'])
+    assert 'Warning:' in r.stderr, r.stderr
+    assert bds.read_text() == orig_bds and not payload_dir.exists() and not (store / 'android-auto').exists()
+    assert (log_dir / 'aaw-boot.log').is_symlink() and (log_dir / 'other.log').read_text() == 'keep-other\n'
+    (log_dir / 'aaw-boot.log').unlink()
+    checks += 1
+
     # Verify Lua config serializer line matching, staging directory and error cleanup
     lua = shutil.which('lua5.1') or shutil.which('lua')
     if lua:
