@@ -122,6 +122,6 @@ fi
 mzd_bundle_main "$@"
 code=$?
 if [ "$code" = 0 ] && [ "${1:-}" = uninstall ] && [ "${MZD_PRESERVE_CONFIG:-0}" != 1 ]; then
-    aa_diagnostics_remove || code=1
+    aa_diagnostics_remove || printf 'Warning: Could not remove all Android Auto diagnostic logs.\n' >&2
 fi
 exit "$code"
