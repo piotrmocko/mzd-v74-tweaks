@@ -2,6 +2,7 @@
 from pathlib import Path
 import hashlib
 import os
+import re
 import shlex
 import shutil
 import subprocess
@@ -20,6 +21,20 @@ def write(p, s):
     p.chmod(0o755)
 
 def md5(b): return hashlib.md5(b).hexdigest()
+
+def fixture(patch, installed=False, shebang=None):
+    lines = [shebang] if shebang else []
+    position = 0
+    for line in patch.splitlines(keepends=True):
+        if line.startswith('@@ '):
+            match = re.match(r'@@ -(\d+)', line)
+            while len(lines) < int(match.group(1)) - 1:
+                lines.append('# gap %d\n' % len(lines))
+            position += 1
+        elif position and line[:1] in [' ', '+', '-']:
+            if line[:1] == ' ' or line[:1] == ('+' if installed else '-'):
+                lines.append(line[1:])
+    return ''.join(lines)
 
 checks = 0
 
@@ -49,12 +64,10 @@ with tempfile.TemporaryDirectory(prefix='cmu-carplay-wireless-') as temporary:
         '</services>\n'
     )
 
-    with open(ROOT / 'src/mazda/cmu/jci/scripts/get_board_type.sh', 'rb') as f:
-        stock_gbt = f.read().decode('utf-8')
+    stock_gbt = fixture((ROOT / 'usb/tweaks/carplay-wireless/assets/get_board_type.patch').read_text(), shebang='#!/bin/sh\n')
     gbt = internal / 'get_board_type.sh'
 
-    with open(ROOT / 'src/mazda/cmu/usr/bin/autostart', 'rb') as f:
-        stock_autostart = f.read().decode('utf-8')
+    stock_autostart = fixture((ROOT / 'usb/tweaks/carplay-wireless/assets/autostart.patch').read_text(), shebang='#!/bin/sh\n')
     autostart = internal / 'autostart'
 
     gpio1056 = internal / 'sys/class/gpio/DI_TP1056/value'

@@ -91,13 +91,13 @@ with tempfile.TemporaryDirectory(prefix='cmu-aa-') as temporary:
 
     xml_std = internal / 'aap_system_attributes.xml'
     xml_ucp = internal / 'aap_system_attributes_UCP.xml'
-    SRC = ROOT / 'src/mazda/cmu'
-    orig_std = (SRC / 'etc/aap_system_attributes.xml').read_text()
-    orig_ucp = (SRC / 'etc/aap_system_attributes_UCP.xml').read_text()
+    aap_patch = (ROOT / 'usb/tweaks/android-auto/assets/aap_system_attributes.patch').read_text()
+    orig_std = fixture(aap_patch)
+    orig_ucp = orig_std.replace('<gap0/>\n', '<gap0-ucp/>\n', 1)
     write(xml_std, orig_std)
     write(xml_ucp, orig_ucp)
     bds = internal / 'BdsConfiguration.xml'
-    orig_bds = (SRC / 'jci/bds/BdsConfiguration.xml').read_text()
+    orig_bds = fixture((ROOT / 'usb/tweaks/android-auto/assets/BdsConfiguration.patch').read_text())
     write(bds, orig_bds)
 
     shutil.copytree(ROOT / 'usb/lib', usb / 'lib')
