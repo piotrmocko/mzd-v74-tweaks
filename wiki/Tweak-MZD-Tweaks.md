@@ -17,6 +17,7 @@ Adds interface customization options directly inside **Applications > MZD Tweaks
 - **Main menu icons order**: Reorder the 5 main menu icons (**Applications**, **Entertainment**, **Communication**, **Navigation**, **Settings**) by pressing and rotating the commander knob.
 - **Communication opens AA/CP phone**: Open the Android Auto or Apple CarPlay phone/contacts screen instead of the factory Communication menu when AA/CP is connected (same as the steering wheel pick-up switch).
 - **Navigation opens AA/CP maps**: Open Android Auto navigation or Apple CarPlay Maps instead of the factory Navigation screen when AA/CP is connected.
+- **Entertainment opens first source**: Open and start playing the first available source in the Entertainment list (respecting custom order) when AA/CP is playing or no audio source is active; open the currently playing source when another source is active.
 
 ### 📋 List Menu
 - **List menu loop**: Wrap around from the bottom of a list to the top (and vice versa) when scrolling.
