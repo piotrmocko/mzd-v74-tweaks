@@ -9,18 +9,18 @@ const source = name => fs.readFileSync(path.join(root, name), 'utf8');
 const acornKey = Object.keys(process.binding('natives')).find(k => k.endsWith('acorn/dist/acorn'));
 const parser = new Module('drivedash-es5');
 parser._compile(process.binding('natives')[acornKey], 'drivedash-es5.js');
-for (const name of ['i18n.js', 'data.js', 'model.js', 'skins/registry.js', 'skins/oem-style.js', 'skins/classic.js', 'skins/motorsport.js', 'skins/illustrated.js', 'skins/venom.js', 'skins/original-options.js', 'skins/original-speedometer.js', 'demo.js', 'live.js', 'preferences.js', 'needle.js', 'view.js', 'resident.js']) {
+for (const name of ['i18n.js', 'data.js', 'model.js', 'skins/registry.js', 'skins/oem-style.js', 'skins/classic.js', 'skins/motorsport.js', 'skins/illustrated.js', 'skins/venom.js', 'skins/original-glyphs.js', 'skins/original-options.js', 'skins/original-speedometer.js', 'demo.js', 'live.js', 'preferences.js', 'needle.js', 'view.js', 'resident.js']) {
     parser.exports.parse(source(name), {ecmaVersion: 5});
 }
 
 function fixture(native, live, initial, deferred, bitmap=false, locale='de_DE') {
     const timeouts = new Map(); let timeoutId = 0;
-    const stats = {bitmapDraws:0,drawn:[],rotations:[],imageLoads:[],images:[],timerDelays:[]};
+    const stats = {bitmapDraws:0,drawn:[],rotations:[],imageLoads:[],images:[],timerDelays:[],drawCalls:[]};
     const events = {}, intervals = new Map(), texts = [], labels = [], messages = [], saved = {};
     if (initial) saved['mzd-drivedash-design-preview-v1']=JSON.stringify(initial);
     const drawing = new Proxy({}, {get(target, key) {
         if (key === 'rotate') return angle => {stats.rotations.push(angle);};
-        if (key === 'drawImage') return image => {stats.bitmapDraws++;stats.drawn.push(image);};
+        if (key === 'drawImage') return (...args) => {stats.bitmapDraws++;stats.drawn.push(args[0]);stats.drawCalls.push(args);};
         if (key === 'fillText') return (value,x,y) => {texts.push(value);labels.push({value,x,y});};
         if (key === 'createRadialGradient' || key === 'createLinearGradient') return () => ({addColorStop() {}});
         return target[key] || (() => {});
@@ -67,7 +67,7 @@ function fixture(native, live, initial, deferred, bitmap=false, locale='de_DE') 
     if (bitmap) window.Image = function () {stats.images.push(this);this.complete=bitmap!=='pending';this.width=800;this.height=416;Object.defineProperty(this,'src',{set(value){stats.imageLoads.push(value);}});};
     const document = {documentElement: {}, getElementById: id => nodes[id], createElement: node};
     const context = vm.createContext({window, document, Date, console});
-    for (const name of ['i18n.js', 'data.js', 'model.js', 'skins/registry.js', 'skins/oem-style.js', 'skins/classic.js', 'skins/motorsport.js', 'skins/illustrated.js', 'skins/venom.js', 'skins/original-options.js', 'skins/original-speedometer.js', 'demo.js', 'live.js', 'preferences.js', 'needle.js', 'view.js']) vm.runInContext(source(name), context);
+    for (const name of ['i18n.js', 'data.js', 'model.js', 'skins/registry.js', 'skins/oem-style.js', 'skins/classic.js', 'skins/motorsport.js', 'skins/illustrated.js', 'skins/venom.js', 'skins/original-glyphs.js', 'skins/original-options.js', 'skins/original-speedometer.js', 'demo.js', 'live.js', 'preferences.js', 'needle.js', 'view.js']) vm.runInContext(source(name), context);
     if (live && !deferred) {
         const load = messages.find(m=>m.operation==='preferences');
         assert.ok(load);
@@ -481,3 +481,24 @@ for(const locale of Object.keys(dictionaries)) {
  }
 }
 console.log('DRIVEDASH_ORIGINAL_LAYOUT_PASSED: independent themes, all slot groups, swap/hide/add, row bounds, reset isolation, malformed settings and translated menus.');
+
+const atlasFixture=fixture(false,false,{design:'original-digital'},false,true);
+assert(atlasFixture.stats.imageLoads.includes('skins/original-speedometer/crystal-digits.png'));
+assert(atlasFixture.stats.drawCalls.some(args=>args.length===9),'Digital values use source rectangles from the atlas.');
+assert(!source('style.css').includes('@font-face'));assert(!source('view.html').includes('original-font'));
+assert(!source('skins/original-speedometer.js').includes('DriveDashOriginalCrystal'));
+assert(!fs.existsSync(path.join(root,'skins/original-speedometer/Crysta.ttf')));
+const glyphs=atlasFixture.window.DriveDashOriginalGlyphs;
+const glyphPng=fs.readFileSync(path.join(root,'skins/original-speedometer/crystal-digits.png'));
+assert.equal(glyphPng.readUInt32BE(16),glyphs.width);assert.equal(glyphPng.readUInt32BE(20),glyphs.height);
+for(const map of [glyphs.glyphs,glyphs.small[35],glyphs.small[22]]) for(const char of '0123456789-.,:/PRND') {
+ const g=map[char];assert(g && g[0]>=0 && g[1]>=0 && g[2]>0 && g[3]>0 && g[6]>0);
+ assert(g[0]+g[2]<=glyphs.width && g[1]+g[3]<=glyphs.height);
+}
+atlasFixture.dispose();
+const pendingAtlas=fixture(false,false,{design:'original-bar'},false,'pending');
+const atlasIndex=pendingAtlas.stats.imageLoads.indexOf('skins/original-speedometer/crystal-digits.png');assert(atlasIndex>=0);
+const pendingImage=pendingAtlas.stats.images[atlasIndex];pendingImage.complete=true;pendingImage.onload();
+assert(pendingAtlas.stats.drawCalls.some(args=>args.length===9),'Atlas load invalidates the active Bar design.');
+pendingImage.width=0;pendingImage.onerror();assert(pendingAtlas.texts.includes('88'),'Missing atlas keeps readings visible through the system-font fallback.');pendingAtlas.dispose();
+console.log('DRIVEDASH_BITMAP_GLYPHS_PASSED: no runtime font, bounded native atlas, direct bitmap rendering, delayed load and failed-image fallback.');

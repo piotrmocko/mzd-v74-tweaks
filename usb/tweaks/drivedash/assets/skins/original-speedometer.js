@@ -1,4 +1,4 @@
-/* Original MZD Speedometer layout, using its unmodified GPL-3.0 artwork.
+/* Original MZD Speedometer layout, using its GPL-3.0 artwork.
  * This renderer uses DriveDash data/lifecycle only; no original polling code runs.
  * Artwork provenance and license: original-speedometer/SOURCE.txt and LICENSE.
  */
@@ -6,10 +6,12 @@
     'use strict';
     var PI = Math.PI, images = {}, cached = null, cachedUnit = null, activeColor = "Red", activeId = "original-speedometer";
     var options = global.DriveDashOriginalOptions;
+    var glyphData = global.DriveDashOriginalGlyphs, tintedDigits = null, digitColor = null;
     function image(name) {
         if (!images[name] && typeof global.Image === 'function') {
             var picture = new global.Image(); images[name] = picture;
             picture.onload = function () { cachedUnit = null; global.DriveDashSkins.invalidate(activeId); };
+            picture.onerror = function () { picture.failed = true; global.DriveDashSkins.invalidate(activeId); };
             picture.src = 'skins/original-speedometer/'+name;
         }
         return images[name] && images[name].complete && images[name].width > 0 ? images[name] : null;
@@ -62,8 +64,21 @@
         return {value:m.formatted[field],unit:m.units[field] || ''};
     }
     function digitalText(ctx,value,x,y,size,color,width) {
-        ctx.font=size+'px DriveDashOriginalCrystal,Arial,sans-serif';ctx.textAlign='center';ctx.textBaseline='alphabetic';ctx.fillStyle=color;
-        ctx.fillText(String(value),x,y,width);
+        var atlas = image('crystal-digits.png'), chars = String(value), i, glyph, advance = 0, nativeSize = size===22 || size===35 ? size : glyphData.size, map = glyphData.small[nativeSize] || glyphData.glyphs, scale = size/nativeSize, squeeze, pen, tint;
+        // Stock Opera disables webfonts. Only bitmap glyphs are used here.
+        for (i=0;i<chars.length;i+=1) { glyph=map[chars.charAt(i)];if(!glyph) { text(ctx,chars,x,y,size,'center',color,width);return; }advance+=glyph[6]; }
+        if (!atlas) { if(images['crystal-digits.png'] && images['crystal-digits.png'].failed) { text(ctx,chars,x,y,size,'center',color,width); }return; }
+        if (!tintedDigits) { tintedDigits=document.createElement('canvas');tintedDigits.width=glyphData.width;tintedDigits.height=glyphData.height; }
+        if (digitColor!==color) {
+            tint=tintedDigits.getContext('2d');tint.clearRect(0,0,glyphData.width,glyphData.height);tint.drawImage(atlas,0,0);
+            tint.globalCompositeOperation='source-in';tint.fillStyle=color;tint.fillRect(0,0,glyphData.width,glyphData.height);tint.globalCompositeOperation='source-over';digitColor=color;
+        }
+        squeeze=advance ? Math.min(1,width/(advance*scale)) : 1;pen=x-advance*scale*squeeze/2;
+        for(i=0;i<chars.length;i+=1) {
+            glyph=map[chars.charAt(i)];
+            ctx.drawImage(tintedDigits,glyph[0],glyph[1],glyph[2],glyph[3],pen+glyph[4]*scale*squeeze,y+glyph[5]*scale,glyph[2]*scale*squeeze,glyph[3]*scale);
+            pen+=glyph[6]*scale*squeeze;
+        }
     }
     function table(ctx,m,t,o) {
         var i,field,r,y,measured,valueWidth,captionWidth,n=o.fields.length,step=o.large?43:32,size=o.large?25:20;

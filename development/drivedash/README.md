@@ -21,7 +21,7 @@ design with an analog speed dial, inner compass, separate RPM fan and a vehicle
 statistics column. All skins use the same data model, units and translations.
 
 The three original-tweak designs are **Original Analog**, **Original Digital**
-and **Original Bar**. They share the original artwork and Crystal font, with
+and **Original Bar**. They share the original artwork and rasterized Crystal glyphs, with
 license/provenance beside the assets. See [the original-tweak analysis](Original-speedometer.md).
 Their Mazda settings menus expose color/theme and per-design layout controls.
 Analog/Digital offer normal/large table text, field selection and ordering.
@@ -295,3 +295,11 @@ The animated HTTP demo also uses large RPM target steps every two seconds
 between skins. These simulated targets do not change live collection or smoothing.
 
 The saved `animated` option affects simulated browser values only; live CMU needle interpolation is always independent of it.
+
+The original digital designs render a static PNG glyph atlas, not a webfont.
+Stock Opera can retain `Enable Webfonts=0`. Only one colored atlas canvas is
+cached, reused for all values, and replaced on a color change. Missing artwork
+falls back to the system font. The generation tool is
+`render-original-glyphs.py`; it takes the upstream font path and requires Pillow
+on the development machine only. PNG artwork is palette/recompression optimized
+with unchanged dimensions and transparency support.
