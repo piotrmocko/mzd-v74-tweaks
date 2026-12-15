@@ -3857,7 +3857,7 @@ test("dialog heading styling is consistent across modal modes", () => {
   assert(headingMatch, "expected #dialog-heading rule");
   assert(headingMatch[1].includes("top: 16px"));
   assert(headingMatch[1].includes("font-size: 26px"));
-  assert(headingMatch[1].includes("line-height: 30px"));
+  assert(headingMatch[1].includes("line-height: 31px"));
   assert(headingMatch[1].includes("white-space: normal"));
   assert(headingMatch[1].includes("max-height: 50px"));
   const bodyMatch = css.match(/#dialog-body\s*\{([^}]+)\}/);
