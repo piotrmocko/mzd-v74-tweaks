@@ -9,6 +9,13 @@ REQUIRED = set(FIELDS) - {'target', 'oem_backup_md5', 'lock_group', 'progress', 
 ID = re.compile(r'^[a-z0-9]+(?:-[a-z0-9]+)*$')
 VERSION = re.compile(r'^[0-9]+\.[0-9]+\.[0-9]+$')
 
+def _valid_hash_list(value):
+    parts = value.split(',')
+    return (1 <= len(parts) <= 16
+            and all(re.fullmatch('[0-9a-f]{32}', part) for part in parts)
+            and len(set(parts)) == len(parts))
+
+
 def parse(text):
     values = {}
     for line in text.split('\n'):
@@ -101,10 +108,12 @@ def parse(text):
             raise ValueError('Invalid GUI extension metadata.')
     elif any(k in values for k in ['gui_resident','gui_service','gui_translations']) or any(values.get(k) for k in ['gui_api','gui_menu_path','gui_label','gui_entrypoint','gui_resident','gui_service','gui_translations']):
         raise ValueError('GUI metadata requires gui-extension type or gui_api.')
+    if values.get('oem_backup_md5') and not _valid_hash_list(values['oem_backup_md5']):
+        raise ValueError('Invalid OEM backup checksum.')
     if values['type'] not in ['command', 'gui-extension']:
         if not values.get('target', '').startswith('/'):
             raise ValueError('An absolute target is required.')
-        if not re.fullmatch('[0-9a-f]{32}', values.get('oem_backup_md5', '')):
+        if not _valid_hash_list(values.get('oem_backup_md5', '')):
             raise ValueError('Invalid OEM backup checksum.')
         if not re.fullmatch('[A-Za-z0-9_-]+', values.get('lock_group', '')):
             raise ValueError('Invalid lock group.')

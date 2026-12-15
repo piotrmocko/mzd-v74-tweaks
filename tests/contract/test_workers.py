@@ -451,6 +451,20 @@ esac
                 r = subprocess.run([SHELL, bp(adapter), 'preflight-info', id_], env=env, capture_output=True, text=True, timeout=15)
                 assert r.returncode == 1 and 'block\tDetected unsupported Combiner HUD (color).' in r.stdout
                 checks += 1
+                # Multi-firmware 74.00.333 + multi-hash oem_backup_md5 support (secondary OEM hash).
+                env['TEST_HUD'] = 'whud'
+                saved_manifest = (worker / 'manifest.conf').read_text(encoding='utf-8')
+                write(version, 'JCI_SW_VER="MAZ_CMU-150_74.00.333"\n')
+                write(worker / 'manifest.conf', re.sub(
+                    r'^oem_backup_md5=.*$',
+                    'oem_backup_md5=' + '0' * 32 + ',' + hashlib.md5(original.encode()).hexdigest(),
+                    saved_manifest,
+                    flags=re.M,
+                ))
+                managed('install'); managed('status', 'installed'); managed('uninstall')
+                assert target.read_text() == original + '// unrelated sentinel\n' and not (persist / 'installed' / id_).exists()
+                write(version, 'JCI_SW_VER="MAZ_CMU-150_74.00.324"\n')
+                write(worker / 'manifest.conf', saved_manifest)
                 for bad_hud in ['combiner', 'unknown']:
                     env['TEST_HUD'] = 'whud'
                     managed('install'); managed('status', 'installed')

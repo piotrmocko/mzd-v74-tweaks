@@ -87,7 +87,7 @@ mzd_restore_has_oem_backup() (
             .fuelend-orig) mzd_restore_target_in_list "$target" "$MZD_RESTORE_FUELEND_TARGETS" || continue ;;
             .bak_precphud) mzd_restore_target_in_list "$target" "$MZD_RESTORE_PRECPHUD_TARGETS" || continue ;;
         esac
-        if mzd_asset_readable "$candidate" && [ "$(mzd_hash "$candidate")" = "$expected" ]; then
+        if mzd_asset_readable "$candidate" && mzd_hash_matches "$(mzd_hash "$candidate")" "$expected"; then
             exit 0
         fi
     done
@@ -103,7 +103,11 @@ mzd_restore_catalog() (
             mzd_components catalog || exit 1
         elif [ "$TYPE" != gui-extension ]; then
             if [ -n "${APP:-}" ] && [ -n "${ORIGINAL:-}" ]; then
-                printf '%s\t%s\t%s\n' "$APP" "$ORIGINAL" "$LOCK"
+                old_ifs=$IFS; IFS=,
+                for orig_hash in $ORIGINAL; do
+                    printf '%s\t%s\t%s\n' "$APP" "$orig_hash" "$LOCK"
+                done
+                IFS=$old_ifs
             fi
             if [ -n "${SHIM_PATH:-}" ]; then
                 for pair in $SHIM_EXTRA_TARGETS; do printf '%s\t%s\t%s\n' "${pair%:*}" "${pair##*:}" "$LOCK"; done

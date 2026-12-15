@@ -195,7 +195,7 @@ esac
     if scenario!='unsupported':
       modes=mounts.read_text();assert f'{bp(internal)} ext3 ro' in modes and f'{bp(resources)} ext3 ro' in modes,modes
 
-for extra_scenario in ['upstream-shims-and-backups','priority-and-scopes','differing-uncatalogued','unrestored-sibling-sm','protected-shim-dir','catalog-and-managed-shim','bad-oem-catalog','multi-hash-secondary-oem','multi-hash-bad-oem','loop-data-mount','adr333-active-firmware']:
+for extra_scenario in ['upstream-shims-and-backups','priority-and-scopes','differing-uncatalogued','unrestored-sibling-sm','protected-shim-dir','catalog-and-managed-shim','bad-oem-catalog','multi-hash-secondary-oem','multi-hash-bad-oem','loop-data-mount','adr333-active-firmware','adr333-bad-veh-oem']:
   with tempfile.TemporaryDirectory(prefix='cmu-restore-ext-') as directory:
     base=Path(directory);usb=base/'usb';internal=base/'internal';persist=base/'persist';bins=base/'bin';locks=base/'locks'
     for p in [internal,persist,bins,locks]:p.mkdir()
@@ -259,6 +259,7 @@ for extra_scenario in ['upstream-shims-and-backups','priority-and-scopes','diffe
       '9b0443778acc8ab1ac89ea6561f1b153':md5(stock[fuel_ctrl]),
       '32f3607cbbbb0532f28bb726882e990b':md5(stock[eco_app]),
       'c7efc0822bd22e2566b6cfb06dbabf0a':md5(stock[veh_app]),
+      '057ed26c9aff007d2e3279ca4d8431e4':md5('// ADR 333 OEM veh\n'),
       '383d7e688256e09b825ced9e3eb69ee9':md5(stock[sys_app]),
       '89e4842bc3911d360d1b89ff3001e5ec':md5(stock[gbt]),
       '90dd7122d11f6f2a279c306193a13810':md5(stock[autostart]),
@@ -416,9 +417,12 @@ awk -v p="$3" -v mode="$2" '{{$4=($2==p?(mode=="rw,remount"?"rw":"ro"):$4);print
       write(opera_ini,'[User Prefs]\nUser JavaScript=1\n');write(Path(str(opera_ini)+'.org'),stock[opera_ini])
       write(sys_app,'// MOD sys\n');write(Path(str(sys_app)+'.orig'),stock[sys_app])
       write(veh_app,'// MOD veh\n');write(Path(str(veh_app)+'.org'),'// ADR 333 OEM veh\n')
+    elif extra_scenario=='adr333-bad-veh-oem':
+      write(version,'JCI_SW_VER="MAZ_CMU-150_74.00.333"\n')
+      write(veh_app,'// MOD veh\n');write(Path(str(veh_app)+'.org'),'// unknown regional veh\n')
 
     result=subprocess.run([SHELL,bp(worker),'run'],capture_output=True,text=True,timeout=25)
-    expected=1 if extra_scenario in ['differing-uncatalogued','bad-oem-catalog','multi-hash-bad-oem'] else 0
+    expected=1 if extra_scenario in ['differing-uncatalogued','bad-oem-catalog','multi-hash-bad-oem','adr333-bad-veh-oem'] else 0
     assert result.returncode==expected,(extra_scenario,result.returncode,result.stdout,result.stderr,[p.read_text(errors='replace') for p in usb.glob('reports/**/run.log')])
     checks+=1
     if extra_scenario=='upstream-shims-and-backups':
@@ -478,11 +482,12 @@ awk -v p="$3" -v mode="$2" '{{$4=($2==p?(mode=="rw,remount"?"rw":"ro"):$4);print
     elif extra_scenario=='adr333-active-firmware':
       assert opera_ini.read_text()==stock[opera_ini] and not Path(str(opera_ini)+'.org').exists()
       assert sys_app.read_text()==stock[sys_app] and not Path(str(sys_app)+'.orig').exists()
-      # hud-street-name is still 74.00.324-only in Phase 3, so its .org is treated as uncatalogued on 74.00.333.
       assert veh_app.read_text()=='// ADR 333 OEM veh\n' and not Path(str(veh_app)+'.org').exists()
       run_log=next(usb.glob('reports/restore-originals/run-*/run.log')).read_text()
-      assert f'Uncatalogued backup; OEM provenance cannot be verified: {bp(veh_app)}.org' in run_log
+      assert f'Uncatalogued backup; OEM provenance cannot be verified: {bp(veh_app)}.org' not in run_log
       assert f'Uncatalogued backup; OEM provenance cannot be verified: {bp(opera_ini)}.org' not in run_log
       assert f'Uncatalogued backup; OEM provenance cannot be verified: {bp(sys_app)}.orig' not in run_log
+    elif extra_scenario=='adr333-bad-veh-oem':
+      assert veh_app.read_text()=='// MOD veh\n' and Path(str(veh_app)+'.org').exists()
 
 print('RESTORE_COMMAND_PASSED:',checks,'isolated entrypoint scenarios; archives, multi-suffix restore, shim cleanup, rollback, internal mount filtering, SSH hooks and failures.')

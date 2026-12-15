@@ -241,4 +241,19 @@ awk -v p="$3" -v mode="$2" '{$4=($2==p?(mode=="rw,remount"?"rw":"ro"):$4);print}
         print('SKIP symlink fixture: host does not permit symlink creation',flush=True)
     else:
         unchanged_check(1);restore(1);assert original_source.read_text()==original and other.read_text()=='do not touch\n'
+    # Multi-hash oem_backup_md5 accepts secondary OEM hashes and rejects unlisted hashes.
+    prepare()
+    second_original='heading\nvalue=adr-stock\nfooter\n'
+    multi_manifest=re.sub('^firmware=.*$','firmware=74.00.324 74.00.333',template,flags=re.M)
+    multi_manifest=re.sub('^oem_backup_md5=.*$','oem_backup_md5='+md5(original)+','+md5(second_original),multi_manifest,flags=re.M)
+    write(fixture/'manifest.conf',multi_manifest)
+    write(version,'JCI_SW_VER="MAZ_CMU-150_74.00.333"\n')
+    write(target,second_original);backup.unlink()
+    assert unchanged_check().stdout=='original\n'
+    write(target,foreign);write(backup,second_original)
+    second_token=unchanged_check().stdout.split('\t')[1]
+    restore(token=second_token)
+    assert target.read_text()==second_original and not backup.exists();clean()
+    write(target,foreign);write(backup,'unexpected third variant\n')
+    unchanged_check(1);restore(1);assert target.read_text()==foreign and backup.exists();clean()
 print('TARGET_RECOVERY_PASSED:',checks,'adapter checks; confirmation, OEM validation, managed ownership, archives, rollback and cleanup.')
