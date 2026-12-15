@@ -89,6 +89,7 @@
         main_menu_coins_glow: true,
         main_menu_com_aa_cp: false,
         main_menu_nav_aa_cp: false,
+        main_menu_ent_first_source: false,
         list_loop: false,
         list_beep: true,
         short_delay: false,
@@ -1300,8 +1301,10 @@
         });
     }
 
-    // 3. Home screen Communication/Navigation coins open AA/CP phone or maps when connected
+    // 3. Home screen Communication/Navigation/Entertainment coin overrides
     var carplayPickUpTimer = null;
+    var NOW_PLAYING_ICON = 'common/images/icons/IcnListEntNowPlaying_En.png';
+    var AA_CP_AUDIO_SOURCES = { CarPlay: true, CarPlayWifi: true, AndroidAuto: true };
 
     function projectionFromRemoteBtn(btn) {
         if (!btn) { return null; }
@@ -1401,6 +1404,60 @@
         return false;
     }
 
+    function getActiveAudioSource(sysApp) {
+        var items = sysApp && sysApp._masterEntertainmentDataList && sysApp._masterEntertainmentDataList.items;
+        var i, item;
+        if (!items) {
+            return null;
+        }
+        for (i = 0; i < items.length; i++) {
+            item = items[i];
+            if (item && item.image1 === NOW_PLAYING_ICON && item.appData && item.appData.audioSourceId) {
+                return item.appData.audioSourceId;
+            }
+        }
+        return null;
+    }
+
+    function findFirstEntertainmentEvent(sysApp) {
+        var dataList, items, i, item;
+        if (!sysApp || typeof sysApp._buildEntertainmentDataList !== 'function') {
+            return null;
+        }
+        dataList = sysApp._buildEntertainmentDataList();
+        items = dataList && dataList.items;
+        if (!items) {
+            return null;
+        }
+        for (i = 0; i < items.length; i++) {
+            item = items[i];
+            if (item && item.disabled === false && item.appData &&
+                typeof item.appData.mmuiEvent === 'string' && item.appData.mmuiEvent) {
+                return item.appData.mmuiEvent;
+            }
+        }
+        return null;
+    }
+
+    function triggerFirstEntertainmentSource(sysApp) {
+        var fw = global.framework;
+        var activeSource, mmuiEvent, uiaId;
+        if (!fw || typeof fw.sendEventToMmui !== 'function') {
+            return false;
+        }
+        activeSource = getActiveAudioSource(sysApp);
+        if (activeSource && !AA_CP_AUDIO_SOURCES[activeSource]) {
+            return false;
+        }
+        mmuiEvent = findFirstEntertainmentEvent(sysApp);
+        if (!mmuiEvent) {
+            return false;
+        }
+        uiaId = (sysApp && sysApp.uiaId) ? sysApp.uiaId : 'system';
+        fw.sendEventToMmui(uiaId, mmuiEvent);
+        return true;
+    }
+
     function handleHomeScreenSelect(sysApp, params) {
         var icon = params && params.icon;
         var projection;
@@ -1423,6 +1480,12 @@
                 return false;
             }
             return triggerAaCpNav(projection);
+        }
+        if (icon === 'ent') {
+            if (!global.mzdTweaks || global.mzdTweaks.main_menu_ent_first_source !== true) {
+                return false;
+            }
+            return triggerFirstEntertainmentSource(sysApp);
         }
         return false;
     }
