@@ -4,7 +4,7 @@ When you plug in the prepared USB drive, the **MZD Tweaks** installer opens auto
 
 ![MZD Tweaks Welcome Notice](images/installer/installer-welcome.png)
 
-Tap **OK** to load the tweak menu, or **Exit** to return to Mazda Connect without changing anything. Every tweak automatically verifies `/jci/version.ini` for firmware **`74.00.324`** (matching both `74.00.324` and `74.00.324A`) and marks tweaks **Unavailable** if your firmware does not match.
+Tap **OK** to load the tweak menu, or **Exit** to return to Mazda Connect without changing anything. Every tweak automatically verifies `/jci/version.ini` for supported firmware (**`74.00.324`** / `74.00.324A` or **`74.00.333`** / `74.00.333A`) and marks tweaks **Unavailable** if your firmware does not match.
 
 ## 🗂️ Browsing Tabs & Tweaks
 

@@ -1,6 +1,6 @@
 # ⛽ Fuel Consumption Ending Screen
 
-*Part of [All Tweaks](Tweaks) (Interface)* · Version **1.1.0** · Firmware **74.00.324**
+*Part of [All Tweaks](Tweaks) (Interface)* · Version **1.1.0** · Firmware **74.00.324 / 74.00.333**
 
 Shows the Fuel Consumption summary screen (with filled graphs) when you turn the ignition off, instead of the stock i-stop effectiveness screen, and keeps it visible for 7 seconds (or up to 30 seconds when paired with [MZD Tweaks](Tweak-MZD-Tweaks)).
 
@@ -16,7 +16,7 @@ Shows the Fuel Consumption summary screen (with filled graphs) when you turn the
 
 ## ✅ Compatibility
 
-- Works on Mazda vehicles running firmware **74.00.324**, with or without i-stop.
+- Works on Mazda vehicles running firmware **74.00.324 / 74.00.333**, with or without i-stop.
 - The ending screen must be enabled in the car's **Fuel Consumption** settings (just like the stock screen).
 - Turning i-stop off with the dashboard button does not affect this tweak.
 
@@ -41,7 +41,7 @@ If MZD Tweaks blocks installation because `fuel_ending_mmui.so` or `fogyend_mmui
    - Choose **Uninstall** for **Fuel ending data**.
    - Choose **Skip** (or **Uninstall**) for **Bar values**.
 6. Wait for the completion message, choose **Reboot now** (or hold **NAV + MUTE** for ~10 seconds), and then install **Fuel Consumption Ending Screen** from **MZD Tweaks v2.0.0+**.
-- **Fallback:** If the old backups are missing or damaged, try **Tools > Restore originals** or re-flash firmware **`74.00.324`** (see [Compatibility & Firmware Update](Compatibility-and-Firmware-Update)).
+- **Fallback:** If the old backups are missing or damaged, try **Tools > Restore originals** or re-flash stock firmware (**`74.00.324`** or **`74.00.333`**; see [Compatibility & Firmware Update](Compatibility-and-Firmware-Update)).
 
 ## 📂 Files and Diagnostics
 

@@ -1,6 +1,6 @@
 # 🛣️ CarPlay HUD Mod
 
-*Part of [All Tweaks](Tweaks) (System)* · Version **1.0.1** (bundles upstream **2.0.0**) · Firmware **74.00.324**
+*Part of [All Tweaks](Tweaks) (System)* · Version **1.0.1** (bundles upstream **2.0.0**) · Firmware **74.00.324 / 74.00.333**
 
 Displays turn-by-turn navigation directions, maneuver arrows, and street names from Apple CarPlay (Apple Maps, Google Maps) on your Mazda Active Driving Display (HUD). *(Waze does not currently send turn-by-turn maneuver data over CarPlay; see Common Issues & Solutions below.)*
 
@@ -49,7 +49,7 @@ If MZD Tweaks blocks installation because `libpatch-blmjcicarplay.so` is already
      reboot
      ```
      This restores `/data_persist/sm.conf.bak_precphud`, `sm_WCP.conf.bak_precphud`, and `devmgr_config_master.xml.bak_precphud` and removes `/data_persist/cp-hud-mod`.
-- **Fallback:** If you no longer have the original files or backups, re-flash firmware **`74.00.324`** (see [Compatibility & Firmware Update](Compatibility-and-Firmware-Update)).
+- **Fallback:** If you no longer have the original files or backups, re-flash stock firmware (**`74.00.324`** or **`74.00.333`**; see [Compatibility & Firmware Update](Compatibility-and-Firmware-Update)).
 
 ## 📂 Files and Diagnostics
 
