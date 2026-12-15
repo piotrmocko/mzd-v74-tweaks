@@ -116,7 +116,7 @@ mzd_read_status() (
     mzd_require_tools awk md5sum cp cmp || exit 1
     awk '/^--- / {old++; if ($0!="--- target.data") bad=1} /^\+\+\+ / {new++; if ($0!="+++ target.data") bad=1} END {exit (bad || old!=1 || new!=1)}' "$PATCH_FILE" || mzd_fail 'Invalid patch target.'
     observed=$(mzd_hash "$APP")
-    if [ "$observed" = "$ORIGINAL" ]; then
+    if mzd_hash_matches "$observed" "$ORIGINAL"; then
         # The complete file is byte-identical to OEM: no patch probe is needed.
         fast_original=1;state=uninstalled
         mkdir "$MZD_REPORT/target" || exit 1

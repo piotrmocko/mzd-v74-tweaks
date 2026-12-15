@@ -66,6 +66,31 @@ with tempfile.TemporaryDirectory(prefix='cmu-manifest-') as temporary:
         ('bad actions', original.replace('actions=install uninstall status', 'actions=reboot'), False),
         ('bad boolean', original.replace('reboot_required=true', 'reboot_required=yes'), False),
         ('bad OEM hash', original.replace('oem_backup_md5=', 'oem_backup_md5=bad'), False),
+        ('multi OEM hash', original.replace(
+            'oem_backup_md5=e111883b9dcbeb6bb154521826fcacac',
+            'oem_backup_md5=e111883b9dcbeb6bb154521826fcacac,057ed26c9aff007d2e3279ca4d8431e4',
+        ), True),
+        ('duplicate OEM hash', original.replace(
+            'oem_backup_md5=e111883b9dcbeb6bb154521826fcacac',
+            'oem_backup_md5=e111883b9dcbeb6bb154521826fcacac,e111883b9dcbeb6bb154521826fcacac',
+        ), False),
+        ('leading comma OEM hash', original.replace('oem_backup_md5=', 'oem_backup_md5=,'), False),
+        ('trailing comma OEM hash', original.replace(
+            'oem_backup_md5=e111883b9dcbeb6bb154521826fcacac',
+            'oem_backup_md5=e111883b9dcbeb6bb154521826fcacac,',
+        ), False),
+        ('double comma OEM hash', original.replace(
+            'oem_backup_md5=e111883b9dcbeb6bb154521826fcacac',
+            'oem_backup_md5=e111883b9dcbeb6bb154521826fcacac,,057ed26c9aff007d2e3279ca4d8431e4',
+        ), False),
+        ('bad second OEM hash', original.replace(
+            'oem_backup_md5=e111883b9dcbeb6bb154521826fcacac',
+            'oem_backup_md5=e111883b9dcbeb6bb154521826fcacac,bad',
+        ), False),
+        ('too many OEM hashes', original.replace(
+            'oem_backup_md5=e111883b9dcbeb6bb154521826fcacac',
+            'oem_backup_md5=' + ','.join(f'{i:032x}' for i in range(17)),
+        ), False),
         ('control character', original + '# tab\t\n', False),
         ('preflight true', original + 'preflight=true\n', True),
         ('preflight false', original + 'preflight=false\n', True),

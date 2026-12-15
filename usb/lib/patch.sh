@@ -68,9 +68,18 @@ mzd_patch_prepare() (
     *) mzd_fail 'Absolute patch paths are required.' ;;
   esac
   case "$original" in
-    ''|*[!0-9a-f]*) mzd_fail 'Invalid OEM checksum.' ;;
+    ''|,*,|,*|*,|*[!0-9a-f,]*|*,,*) mzd_fail 'Invalid OEM checksum.' ;;
   esac
-  [ "${#original}" = 32 ] || mzd_fail 'Invalid OEM checksum.'
+  old_ifs=$IFS; IFS=,
+  seen_hashes=','; count=0
+  for h in $original; do
+    [ "${#h}" = 32 ] || { IFS=$old_ifs; mzd_fail 'Invalid OEM checksum.'; }
+    case "$seen_hashes" in *",$h,"*) IFS=$old_ifs; mzd_fail 'Invalid OEM checksum.' ;; esac
+    seen_hashes="$seen_hashes$h,"
+    count=$((count+1))
+    [ "$count" -le 16 ] || { IFS=$old_ifs; mzd_fail 'Invalid OEM checksum.'; }
+  done
+  IFS=$old_ifs
   # CMU readlink -f requires the path to exist. Resolve the existing parent
   # first, then validate the new leaf before creating the unique context.
   parent=$(readlink -f "$(dirname "$context")") || mzd_fail 'Cannot resolve patch context parent.'
@@ -121,18 +130,18 @@ mzd_patch_validate_backup() (
   backup="$target.org"
   if [ -e "$backup" ] || [ -L "$backup" ]
   then
-    if [ ! -f "$backup" ] || [ -L "$backup" ] || [ "$(mzd_hash "$backup")" != "$original" ]
+    if [ ! -f "$backup" ] || [ -L "$backup" ] || ! mzd_hash_matches "$(mzd_hash "$backup")" "$original"
     then
       mzd_fail 'The .org backup is not the known OEM original.'
     fi
-  elif [ "$before" != "$original" ]
+  elif ! mzd_hash_matches "$before" "$original"
   then
     # A worker may reconstruct a known shared target in this private context.
     # Only the declared OEM bytes qualify; inspection never creates .org.
     command -v mzd_worker_original >/dev/null 2>&1 &&
       mzd_worker_original "$context/before.data" "$context/original.data" &&
       [ -f "$context/original.data" ] && [ ! -L "$context/original.data" ] &&
-      [ "$(mzd_hash "$context/original.data")" = "$original" ] ||
+      mzd_hash_matches "$(mzd_hash "$context/original.data")" "$original" ||
         mzd_fail 'The shared OEM .org backup is missing. Nothing changed.'
   fi
 )
@@ -210,7 +219,7 @@ mzd_patch_apply() (
       rm -f "$backup_tmp" 2>/dev/null || :
       mzd_fail 'Cannot create the original backup.'
     fi
-    if [ "$before" != "$original" ]; then
+    if ! mzd_hash_matches "$before" "$original"; then
       # validate_backup has verified this reconstructed copy. Preserve target mode.
       cat "$context/original.data" > "$backup_tmp" || {
         rm -f "$backup_tmp" 2>/dev/null || :
@@ -218,13 +227,13 @@ mzd_patch_apply() (
       }
     fi
     sync
-    if [ "$(mzd_hash "$backup_tmp")" != "$original" ] || ! mv -f "$backup_tmp" "$backup"
+    if ! mzd_hash_matches "$(mzd_hash "$backup_tmp")" "$original" || ! mv -f "$backup_tmp" "$backup"
     then
       rm -f "$backup_tmp" "$backup" 2>/dev/null || :
       mzd_fail 'Original backup failed.'
     fi
     sync
-    if [ "$(mzd_hash "$backup")" != "$original" ]
+    if ! mzd_hash_matches "$(mzd_hash "$backup")" "$original"
     then
       rm -f "$backup" 2>/dev/null || :
       mzd_fail 'Original backup failed.'

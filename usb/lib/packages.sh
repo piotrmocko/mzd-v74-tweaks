@@ -773,7 +773,7 @@ mzd_package_forget_restored() (
                 # A completely reset tweak need not be installable yet: its
                 # prerequisites may have been reset in this same operation.
                 hash=$(md5sum "$APP") || exit 1
-                [ "${hash%% *}" != "$ORIGINAL" ] || result=uninstalled
+                ! mzd_hash_matches "${hash%% *}" "$ORIGINAL" || result=uninstalled
             fi
         fi
         [ "$code" = 0 ] && [ "$result" = uninstalled ] || {
