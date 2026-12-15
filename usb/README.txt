@@ -2,7 +2,7 @@ MZD TWEAKS - USB INSTALLER GUIDE
 ==================================
 
 Project: MZD Tweaks - personalize your drive.
-Target firmware: MZD Connect 1, version 74.00.324 / 74.00.324A only.
+Target firmware: MZD Connect 1, version 74.00.324 / 74.00.324A or 74.00.333 / 74.00.333A.
 Installer language: English only (in-car interface tweaks support up to 41 MZD languages).
 
 1. PREPARE YOUR USB DRIVE

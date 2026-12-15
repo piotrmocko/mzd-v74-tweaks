@@ -1,17 +1,17 @@
 # ♻️ Restore Originals
 
-*Part of [All Tweaks](Tweaks) (Tools)* · Version **1.1.0** · Firmware **74.00.324**
+*Part of [All Tweaks](Tweaks) (Tools)* · Version **1.1.0** · Firmware **74.00.324 / 74.00.333**
 
 Restores internal file backups (`.org`, `.orig`, and scoped `.bak`, `.fuelend-orig`, and `.bak_precphud` files), removes `LD_PRELOAD` shim directories referenced by restored `sm.conf` / `sm_WCP.conf` files, and resets registered tweaks back to stock. Before restoring, it archives the current files, backups, and shim directories onto your USB drive.
 
 ## ✨ Features
 
 - **Broad backup recovery with priority order**: Restores backups using `.org` > `.orig` > `.bak` > `.fuelend-orig` > `.bak_precphud` precedence when multiple backups exist for the same file:
-  - `.org` and `.orig`: Scanned across internal mounts. Catalogued targets are verified against their 74.00.324 OEM MD5; uncatalogued files are restored as saved with a warning.
+  - `.org` and `.orig`: Scanned across internal mounts. Catalogued targets are verified against their OEM MD5 for the active firmware (`74.00.324` or `74.00.333`); uncatalogued files are restored as saved with a warning.
   - `.bak`: Catalog-verified only, scoped to CarPlay Wireless upstream targets (`/jci/scripts/get_board_type.sh`, `/usr/bin/autostart`, `/jci/sm/sm.conf`, `/jci/sm/sm_WCP.conf`).
   - `.fuelend-orig`: Catalog-verified only, scoped to `/jci/gui/apps/ecoenergy/controls/FuelConsumption/js/FuelConsumptionCtrl.js`, `/jci/gui/apps/ecoenergy/js/ecoenergyApp.js`, `/jci/sm/sm.conf`, and `/jci/sm/sm_WCP.conf`.
   - `.bak_precphud`: Catalog-verified only (lowest priority), scoped to `/jci/sm/sm.conf`, `/jci/sm/sm_WCP.conf`, and `/etc/devmgr_config_master.xml`.
-- **OEM fingerprint catalog**: Validates known stock files against registered tweak manifests, animation/camera tables, and the built-in 35-file 74.00.324 catalog (covering MZD-AIO, Opera, UI, and system targets; region-specific NNG files are excluded).
+- **OEM fingerprint catalog**: Validates known stock files against registered tweak manifests, animation/camera tables, and the built-in 35-file per-firmware catalog (`74.00.324` / `74.00.333`, covering MZD-AIO, Opera, UI, and system targets; region-specific NNG files are excluded).
 - **Shim cleanup**: Reads active `LD_PRELOAD` entries before restoring `sm.conf` / `sm_WCP.conf`, then deletes verified unreferenced shim directories after restoration.
 - **Archives before restoring**: Saves current files, backups, and `LD_PRELOAD` shim directories to `reports/restore-originals/` on your USB drive first.
 - **Cleans up registered tweaks and backups**: Runs reset hooks for registered tweaks and removes internal backup files only after restoration, hook cleanup, and shim cleanup are verified.

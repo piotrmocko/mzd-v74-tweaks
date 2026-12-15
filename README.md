@@ -13,13 +13,13 @@
 
 ## ✅ Compatibility
 
-Works on **all Mazda vehicles equipped with MZD Connect Generation 1** (the infotainment system with **circular icons and red glow**) running **firmware `74.00.324` / `74.00.324A`** (any region, e.g. `EU`, `NA`, `4A`).
+Works on **all Mazda vehicles equipped with MZD Connect Generation 1** (the infotainment system with **circular icons and red glow**) running **firmware `74.00.324` / `74.00.324A`** (any region, e.g. `EU`, `NA`, `4A`) or **`74.00.333` / `74.00.333A`** (`4A` / `ADR`).
 
-- **Model year is not what decides compatibility:** Transition years overlap across Mazda 2, 3, 6, CX-3, CX-5, CX-8, CX-9, and MX-5 — what matters is the **MZD Connect Gen 1 unit** (not the newer **Mazda Connect Gen 2** widescreen UI) and **firmware `74.00.324` / `74.00.324A`**.
-- **Older/newer firmware & MZD-AIO:** Older `59.xx` / `70.xx` / `74.00.xxx` builds (`74.00.200`, `74.00.230`, `74.00.310`, `74.00.311`) are **not** compatible and must be updated to **`74.00.324`** first. **MZD Tweaks is not compatible with MZD-AIO (AIO Tweaks)** — run AIO's Full Restore script to remove leftover files and re-flash `74.00.324` before installing.
+- **Model year is not what decides compatibility:** Transition years overlap across Mazda 2, 3, 6, CX-3, CX-5, CX-8, CX-9, and MX-5 — what matters is the **MZD Connect Gen 1 unit** (not the newer **Mazda Connect Gen 2** widescreen UI) and **firmware `74.00.324` / `74.00.324A` or `74.00.333` / `74.00.333A`**.
+- **Older/newer firmware & MZD-AIO:** Older `59.xx` / `70.xx` / `74.00.xxx` builds (`74.00.200`, `74.00.230`, `74.00.310`, `74.00.311`, `74.00.331`) are **not** compatible and should be updated to **`74.00.324`** first (cars already running `74.00.333` / `74.00.333A` do not need to downgrade). **MZD Tweaks is not compatible with MZD-AIO (AIO Tweaks)** — run AIO's Full Restore script to remove leftover files and re-flash stock `74.00.324` or `74.00.333` before installing.
 - **Language support:** The project documentation and **MZD Tweaks USB Installer** are in **English only**. Supported in-car interface tweaks (such as **MZD Tweaks**, **DriveDash**, **Wallpaper Manager**, **Android Auto Settings**, and **Tetris**) follow your car's Mazda Connect language (41 languages).
 - Not sure if your car is compatible or need to update from an older firmware?
-  **[Check Compatibility & How to Update Firmware to 74.00.324](https://github.com/piotrmocko/mzd-v74-tweaks/wiki/Compatibility-and-Firmware-Update)**
+  **[Check Compatibility & How to Update Firmware](https://github.com/piotrmocko/mzd-v74-tweaks/wiki/Compatibility-and-Firmware-Update)**
 
 ---
 
