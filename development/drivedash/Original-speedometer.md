@@ -127,3 +127,12 @@ bar is fitted into the available 416-pixel content area; the original fixed
 410-pixel top position would clip it below that area. Local checks and emulator
 inspection are separate from outstanding CMU visual/vehicle confirmation.
 Source artwork remains GPL-3.0 with its license/provenance.
+
+### Stock Opera correction
+
+The CMU's factory `opera.ini` has `Enable Webfonts=0`; the PC emulator did not
+model that restriction. The release uses a generated Crystal PNG glyph atlas
+instead of shipping/loading the TTF. Digit forms and advances come from the
+original font; the atlas covers numeric punctuation and transmission letters.
+The original PNGs are optimized without changing their dimensions. No Opera
+configuration changes are introduced.

@@ -215,7 +215,6 @@
         });
     }
     if (sdk) { sdk.onInput(input); sdk.onDispose(dispose); sdk.ready(); }
-    if (document.fonts && document.fonts.ready) { document.fonts.ready.then(function () { renderGauge(); }); }
     fit();
     if (!token && languageMatch) { system.language = languageMatch[1]; applyLanguage(); }
     skins.onInvalidate(function (id) { if (config.design === id) { renderGauge(); } });
