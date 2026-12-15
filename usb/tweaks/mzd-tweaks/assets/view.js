@@ -482,6 +482,7 @@
                     }
                 },
                 { key: 'main_menu_com_aa_cp', type: 'bool', label: tr('main_menu_com_aa_cp', 'Communication opens AA/CP phone') },
+                { key: 'main_menu_nav_aa_cp', type: 'bool', label: tr('main_menu_nav_aa_cp', 'Navigation opens AA/CP maps') },
                 { id: 'section_list_menu', type: 'section', label: tr('section_list_menu', 'List menu') },
                 { key: 'list_loop', type: 'bool', label: tr('list_loop', 'List menu loop') },
                 { key: 'list_beep', type: 'bool', label: tr('list_beep', 'List menu beep'), defaultValue: true },
