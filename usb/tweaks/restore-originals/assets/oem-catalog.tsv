@@ -1,15 +1,27 @@
-# Verified OEM fingerprints for files not owned by a dedicated tweak manifest.
+# Verified OEM fingerprints for Restore originals, per firmware.
+# Covers MZD-AIO, Opera, UI and system targets, and every single-fingerprint target of the
+# tweaks in this release, so backups are authenticated even when only Restore originals is
+# on the USB drive. Targets with several regional OEM fingerprints stay in their own
+# tweak manifests (one fingerprint per firmware and path here).
 # firmware	target	oem-md5
+74.00.324	/data/log/syslog-ng.conf	62b15df0e73fd732774e9c5968041899
+74.00.324	/etc/aap_system_attributes.xml	58e287b8fb677d41307178f3b425d09a
+74.00.324	/etc/aap_system_attributes_UCP.xml	357c4fe93baf5a948cf3a70157a4607e
+74.00.324	/jci/bds/BdsConfiguration.xml	71bfe3f3c22e5857ceb4226d01f8800d
+74.00.324	/jci/carplay/carplay_config_create.xml	b420a8a510aa8e3de24c04430dd07638
 74.00.324	/jci/gui/apps/diag/controls/Test/css/TestCtrl.css	7221f234d8655fc2bda58515593d5713
 74.00.324	/jci/gui/apps/diag/controls/Test/js/TestCtrl.js	4fc646676d43592c3385e04cb28994a1
 74.00.324	/jci/gui/apps/diag/js/diagApp.js	e95dc29033cce8ff25ad0de06c1d979b
 74.00.324	/jci/gui/apps/ecoenergy/controls/FuelConsumption/css/FuelConsumptionCtrl.css	1177b66a27d11b73e484442d01b50e17
 74.00.324	/jci/gui/apps/ecoenergy/controls/FuelConsumption/images/FuelConsBG.png	9d0e3bbb26899591a0ccbd1a43b601f3
+74.00.324	/jci/gui/apps/ecoenergy/controls/FuelConsumption/js/FuelConsumptionCtrl.js	9b0443778acc8ab1ac89ea6561f1b153
+74.00.324	/jci/gui/apps/ecoenergy/js/ecoenergyApp.js	32f3607cbbbb0532f28bb726882e990b
 74.00.324	/jci/gui/apps/phone/js/phoneApp.js	250a887f2f8d7e034360b018100da432
 74.00.324	/jci/gui/apps/syssettings/js/syssettingsApp.js	49e9d40b1a389ee47533006a59e6df31
 74.00.324	/jci/gui/apps/system/controls/MainMenu/css/MainMenuCtrl.css	84071812f5641ca8c51ae366bd6da674
 74.00.324	/jci/gui/apps/system/controls/MainMenu/js/MainMenuCtrl.js	40ccb293b8c6f80960f0b953dd2e173e
 74.00.324	/jci/gui/apps/system/controls/OffScreen/images/OffScreenBackground.png	6fad0411dda37665436af0d32af2940b
+74.00.324	/jci/gui/apps/system/js/systemApp.js	383d7e688256e09b825ced9e3eb69ee9
 74.00.324	/jci/gui/apps/usbaudio/js/usbaudioApp.js	3667e531b385245a8a8ba7eb05358c8c
 74.00.324	/jci/gui/common/controls/InCall2/images/NowPlayingImageFrame.png	b5549c8ee86abd6be055a9ab8aa3e3a6
 74.00.324	/jci/gui/common/controls/List2/css/List2Ctrl.css	54141e6009884cdd32b87343db4341f4
@@ -29,23 +41,39 @@
 74.00.324	/jci/gui/common/images/background.png	e834943dc65dd691ed4f24d70df53bc9
 74.00.324	/jci/gui/common/images/icons/IcnSbRoaming.png	82adb966626303863b41671568bc064b
 74.00.324	/jci/gui/common/images/no_artwork_icon.png	d29ea8602256fa154177f72c26404694
+74.00.324	/jci/gui/common/js/Common.js	60680f8a729b3a8eef1df0080c249e7c
 74.00.324	/jci/gui/common/js/Multicontroller.js	15982857f30782c7e5013fe95fa92df7
 74.00.324	/jci/gui/framework/js/Utility.js	22f2cf3e42827d15c6c52fd7bddf51f6
+74.00.324	/jci/gui/index.html	0ad187b787e242953a9a7612f55bfcfb
 74.00.324	/jci/opera/opera_dir/userjs/fps.js	64cfc668d82efc324fb27de8130208b8
 74.00.324	/jci/opera/opera_home/opera.ini	0b231a90ab646755155b5e49b8a57934
+74.00.324	/jci/resources/TranLogo.ivf	f65c203f3ca52d8fcc03ad14aa040051
+74.00.324	/jci/scripts/get_board_type.sh	89e4842bc3911d360d1b89ff3001e5ec
 74.00.324	/jci/scripts/jci-fw.sh	d667c2ab61b32516cae9d108d75a8791
+74.00.324	/jci/scripts/stage_wifi.sh	d740449dea568696660a62fce0fb35bd
 74.00.324	/jci/scripts/start_normal_mode.sh	93fc2677f1d16255a918f5da2e2da513
 74.00.324	/jci/settings/configurations/blm_msg-system.xml	d88942fc0b395443b9d359e355d9c4fa
+74.00.324	/jci/sm/sm.conf	74d9fc389b74fb01d0cfc2615a82c782
+74.00.324	/jci/sm/sm_WCP.conf	030e918f5d6edcd62d196ee37b86fe99
+74.00.324	/usr/bin/autostart	90dd7122d11f6f2a279c306193a13810
+74.00.333	/data/log/syslog-ng.conf	62b15df0e73fd732774e9c5968041899
+74.00.333	/etc/aap_system_attributes.xml	58e287b8fb677d41307178f3b425d09a
+74.00.333	/etc/aap_system_attributes_UCP.xml	357c4fe93baf5a948cf3a70157a4607e
+74.00.333	/jci/bds/BdsConfiguration.xml	71bfe3f3c22e5857ceb4226d01f8800d
+74.00.333	/jci/carplay/carplay_config_create.xml	b420a8a510aa8e3de24c04430dd07638
 74.00.333	/jci/gui/apps/diag/controls/Test/css/TestCtrl.css	7221f234d8655fc2bda58515593d5713
 74.00.333	/jci/gui/apps/diag/controls/Test/js/TestCtrl.js	4fc646676d43592c3385e04cb28994a1
 74.00.333	/jci/gui/apps/diag/js/diagApp.js	e95dc29033cce8ff25ad0de06c1d979b
 74.00.333	/jci/gui/apps/ecoenergy/controls/FuelConsumption/css/FuelConsumptionCtrl.css	1177b66a27d11b73e484442d01b50e17
 74.00.333	/jci/gui/apps/ecoenergy/controls/FuelConsumption/images/FuelConsBG.png	9d0e3bbb26899591a0ccbd1a43b601f3
+74.00.333	/jci/gui/apps/ecoenergy/controls/FuelConsumption/js/FuelConsumptionCtrl.js	9b0443778acc8ab1ac89ea6561f1b153
+74.00.333	/jci/gui/apps/ecoenergy/js/ecoenergyApp.js	32f3607cbbbb0532f28bb726882e990b
 74.00.333	/jci/gui/apps/phone/js/phoneApp.js	250a887f2f8d7e034360b018100da432
 74.00.333	/jci/gui/apps/syssettings/js/syssettingsApp.js	49e9d40b1a389ee47533006a59e6df31
 74.00.333	/jci/gui/apps/system/controls/MainMenu/css/MainMenuCtrl.css	84071812f5641ca8c51ae366bd6da674
 74.00.333	/jci/gui/apps/system/controls/MainMenu/js/MainMenuCtrl.js	40ccb293b8c6f80960f0b953dd2e173e
 74.00.333	/jci/gui/apps/system/controls/OffScreen/images/OffScreenBackground.png	6fad0411dda37665436af0d32af2940b
+74.00.333	/jci/gui/apps/system/js/systemApp.js	383d7e688256e09b825ced9e3eb69ee9
 74.00.333	/jci/gui/apps/usbaudio/js/usbaudioApp.js	3667e531b385245a8a8ba7eb05358c8c
 74.00.333	/jci/gui/common/controls/InCall2/images/NowPlayingImageFrame.png	b5549c8ee86abd6be055a9ab8aa3e3a6
 74.00.333	/jci/gui/common/controls/List2/css/List2Ctrl.css	54141e6009884cdd32b87343db4341f4
@@ -65,10 +93,18 @@
 74.00.333	/jci/gui/common/images/background.png	e834943dc65dd691ed4f24d70df53bc9
 74.00.333	/jci/gui/common/images/icons/IcnSbRoaming.png	82adb966626303863b41671568bc064b
 74.00.333	/jci/gui/common/images/no_artwork_icon.png	d29ea8602256fa154177f72c26404694
+74.00.333	/jci/gui/common/js/Common.js	60680f8a729b3a8eef1df0080c249e7c
 74.00.333	/jci/gui/common/js/Multicontroller.js	15982857f30782c7e5013fe95fa92df7
 74.00.333	/jci/gui/framework/js/Utility.js	22f2cf3e42827d15c6c52fd7bddf51f6
+74.00.333	/jci/gui/index.html	0ad187b787e242953a9a7612f55bfcfb
 74.00.333	/jci/opera/opera_dir/userjs/fps.js	64cfc668d82efc324fb27de8130208b8
 74.00.333	/jci/opera/opera_home/opera.ini	0b231a90ab646755155b5e49b8a57934
+74.00.333	/jci/resources/TranLogo.ivf	f65c203f3ca52d8fcc03ad14aa040051
+74.00.333	/jci/scripts/get_board_type.sh	89e4842bc3911d360d1b89ff3001e5ec
 74.00.333	/jci/scripts/jci-fw.sh	d667c2ab61b32516cae9d108d75a8791
+74.00.333	/jci/scripts/stage_wifi.sh	d740449dea568696660a62fce0fb35bd
 74.00.333	/jci/scripts/start_normal_mode.sh	93fc2677f1d16255a918f5da2e2da513
 74.00.333	/jci/settings/configurations/blm_msg-system.xml	d88942fc0b395443b9d359e355d9c4fa
+74.00.333	/jci/sm/sm.conf	74d9fc389b74fb01d0cfc2615a82c782
+74.00.333	/jci/sm/sm_WCP.conf	030e918f5d6edcd62d196ee37b86fe99
+74.00.333	/usr/bin/autostart	90dd7122d11f6f2a279c306193a13810

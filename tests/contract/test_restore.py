@@ -195,7 +195,7 @@ esac
     if scenario!='unsupported':
       modes=mounts.read_text();assert f'{bp(internal)} ext3 ro' in modes and f'{bp(resources)} ext3 ro' in modes,modes
 
-for extra_scenario in ['upstream-shims-and-backups','priority-and-scopes','differing-uncatalogued','unrestored-sibling-sm','protected-shim-dir','catalog-and-managed-shim','bad-oem-catalog','multi-hash-secondary-oem','multi-hash-bad-oem','loop-data-mount','adr333-active-firmware','adr333-bad-veh-oem']:
+for extra_scenario in ['upstream-shims-and-backups','priority-and-scopes','differing-uncatalogued','unrestored-sibling-sm','protected-shim-dir','catalog-and-managed-shim','bad-oem-catalog','multi-hash-secondary-oem','multi-hash-bad-oem','loop-data-mount','adr333-active-firmware','adr333-bad-veh-oem','restore-originals-only','restore-originals-only-bad-oem']:
   with tempfile.TemporaryDirectory(prefix='cmu-restore-ext-') as directory:
     base=Path(directory);usb=base/'usb';internal=base/'internal';persist=base/'persist';bins=base/'bin';locks=base/'locks'
     for p in [internal,persist,bins,locks]:p.mkdir()
@@ -309,6 +309,11 @@ awk -v p="$3" -v mode="$2" '{{$4=($2==p?(mode=="rw,remount"?"rw":"ro"):$4);print
 ''')
 
     aa_dir=persist/'oem-aa-mod';cp_dir=persist/'cphud';fuel_dir=persist/'fuel-ending';commented_dir=persist/'commented-dir'
+    # Only Restore originals on the USB: its own catalog must authenticate the targets other tweaks change.
+    catalog_only=[sm_conf,sm_wcp,aap_std,aap_ucp,fuel_ctrl,eco_app,sys_app,gbt,autostart,syslog_conf]
+    if extra_scenario.startswith('restore-originals-only'):
+      for tweak in usb.glob('tweaks/*'):
+        if tweak.name!='restore-originals':shutil.rmtree(tweak)
     if extra_scenario=='upstream-shims-and-backups':
       for fn in ['libpatch-blmjciaapa.so','libpatch-svcjcinavi.so','libpatch-aap_service.so','libpatch.conf','aaw_listend','aaw_handler','start-aa-ap.sh']:
         write(aa_dir/fn,'aa payload '+fn+'\n')
@@ -420,9 +425,15 @@ awk -v p="$3" -v mode="$2" '{{$4=($2==p?(mode=="rw,remount"?"rw":"ro"):$4);print
     elif extra_scenario=='adr333-bad-veh-oem':
       write(version,'JCI_SW_VER="MAZ_CMU-150_74.00.333"\n')
       write(veh_app,'// MOD veh\n');write(Path(str(veh_app)+'.org'),'// unknown regional veh\n')
+    elif extra_scenario=='restore-originals-only':
+      write(version,'JCI_SW_VER="MAZ_CMU-150_74.00.333"\n')
+      for target in catalog_only:write(target,'modified '+target.name+'\n');write(Path(str(target)+'.org'),stock[target])
+    elif extra_scenario=='restore-originals-only-bad-oem':
+      for target in catalog_only:write(target,'modified '+target.name+'\n');write(Path(str(target)+'.org'),stock[target])
+      write(Path(str(sm_conf)+'.org'),'<services>not stock</services>\n')
 
     result=subprocess.run([SHELL,bp(worker),'run'],capture_output=True,text=True,timeout=25)
-    expected=1 if extra_scenario in ['differing-uncatalogued','bad-oem-catalog','multi-hash-bad-oem','adr333-bad-veh-oem'] else 0
+    expected=1 if extra_scenario in ['differing-uncatalogued','bad-oem-catalog','multi-hash-bad-oem','adr333-bad-veh-oem','restore-originals-only-bad-oem'] else 0
     assert result.returncode==expected,(extra_scenario,result.returncode,result.stdout,result.stderr,[p.read_text(errors='replace') for p in usb.glob('reports/**/run.log')])
     checks+=1
     if extra_scenario=='upstream-shims-and-backups':
@@ -489,5 +500,15 @@ awk -v p="$3" -v mode="$2" '{{$4=($2==p?(mode=="rw,remount"?"rw":"ro"):$4);print
       assert f'Uncatalogued backup; OEM provenance cannot be verified: {bp(sys_app)}.orig' not in run_log
     elif extra_scenario=='adr333-bad-veh-oem':
       assert veh_app.read_text()=='// MOD veh\n' and Path(str(veh_app)+'.org').exists()
+    elif extra_scenario=='restore-originals-only':
+      assert sorted(p.name for p in usb.glob('tweaks/*'))==['restore-originals']
+      run_log=next(usb.glob('reports/restore-originals/run-*/run.log')).read_text()
+      for target in catalog_only:
+        assert target.read_text()==stock[target] and not Path(str(target)+'.org').exists(),target
+        assert 'Uncatalogued backup; OEM provenance cannot be verified: '+bp(target) not in run_log,target
+    elif extra_scenario=='restore-originals-only-bad-oem':
+      # Nothing is restored when one catalogued backup is not the OEM file.
+      for target in catalog_only:
+        assert target.read_text()=='modified '+target.name+'\n' and Path(str(target)+'.org').exists(),target
 
 print('RESTORE_COMMAND_PASSED:',checks,'isolated entrypoint scenarios; archives, multi-suffix restore, shim cleanup, rollback, internal mount filtering, SSH hooks and failures.')
