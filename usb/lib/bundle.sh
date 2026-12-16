@@ -45,8 +45,8 @@ mzd_bundle_validate_install() (
     if [ -n "${GUI_API:-}" ]; then
         mzd_gui_assets "$HERE" || exit 1
         mzd_gui_locations || exit 1
-        mzd_gui_support || exit 1
         mzd_gui_capabilities || exit 1
+        mzd_gui_support || exit 1
         mzd_gui_services_preflight || exit 1
     fi
     mzd_bundle_preflight

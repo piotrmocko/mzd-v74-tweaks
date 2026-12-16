@@ -174,13 +174,13 @@ function harness(failStartup = false, unavailable = false, extraModules = []) {
           id: "one",
           menuPath: "",
           label: "One",
-          entrypoint: "/data/integration/mzd-gui-modules/one/assets/view.html"
+          entrypoint: "/data_persist/mzd-tweaks/gui/modules/one/assets/view.html"
         },
         {
           id: "two",
           menuPath: "Games",
           label: "Two",
-          entrypoint: "/data/integration/mzd-gui-modules/two/assets/view.html"
+          entrypoint: "/data_persist/mzd-tweaks/gui/modules/two/assets/view.html"
         }
       ].concat(extraModules)
     },
@@ -504,14 +504,14 @@ test("menu paths", async (t) => {
       menuPath: "Tools/Examples",
       label: "Tool",
       entrypoint:
-        "/data/integration/mzd-gui-modules/tools-view/assets/view.html"
+        "/data_persist/mzd-tweaks/gui/modules/tools-view/assets/view.html"
     },
     {
       id: "other-tool",
       menuPath: "Tools/Examples",
       label: "Other",
       entrypoint:
-        "/data/integration/mzd-gui-modules/other-tool/assets/view.html"
+        "/data_persist/mzd-tweaks/gui/modules/other-tool/assets/view.html"
     }
   ]);
 
@@ -556,7 +556,7 @@ test("a menu path with .. is refused", () => {
       id: "bad-path",
       menuPath: "Tools/../Examples",
       label: "Invalid",
-      entrypoint: "/data/integration/mzd-gui-modules/bad-path/assets/view.html"
+      entrypoint: "/data_persist/mzd-tweaks/gui/modules/bad-path/assets/view.html"
     }
   ]);
   assert.equal(h.app._masterApplicationDataList.items.length, 1);
@@ -715,7 +715,7 @@ test("language handshake of runtime, SDK and dictionary", async (t) => {
   h.win.MzdGuiI18n.start([
     {
       id: "one",
-      translations: "/data/integration/mzd-gui-modules/one/assets/i18n.js"
+      translations: "/data_persist/mzd-tweaks/gui/modules/one/assets/i18n.js"
     }
   ]);
   h.open("one");

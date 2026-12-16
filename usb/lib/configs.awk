@@ -34,7 +34,7 @@ END {
    if(p!=ownData && index(p,ownData "/")!=1 && p!=ownGui && index(p,ownGui "/")!=1)fail("Config directory must be inside its own app data namespace.")
   }
   if(base!="" && index(p,base "/")!=1)fail("Config must be inside persistent storage.")
-  if(p~/\/mzd-tweaks\/(installed|gui-provider|config-owners)($|\/)/ || p~/\/mzd-tweaks$/)fail("Config overlaps installer metadata.")
+  if(p~/\/mzd-tweaks\/(installed|gui-provider|gui|config-owners)($|\/)/ || p~/\/mzd-tweaks$/)fail("Config overlaps installer metadata.")
   if(s!="-" && (s!~/^assets\/[A-Za-z0-9_.\/-]+$/ || s~/\/\.\.?($|\/)/ || s~/\/\// || s~/\/$/))fail("Invalid config source.")
   for(q in paths)if(q==p || index(p,q "/")==1 || index(q,p "/")==1)fail("Overlapping config paths.")
   paths[p]=1

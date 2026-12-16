@@ -344,11 +344,11 @@
         return [t.theme, t.main_menu_coins_glow, t.main_menu_coins_size, t.main_menu_coins_layout].join('|');
     }
     var COIN_BASE_IMAGE_URLS = [
-        '/data/integration/mzd-gui-modules/mzd-tweaks/assets/images/coins/HomeApps_Focus_base.png',
-        '/data/integration/mzd-gui-modules/mzd-tweaks/assets/images/coins/HomeAudio_Focus_base.png',
-        '/data/integration/mzd-gui-modules/mzd-tweaks/assets/images/coins/HomeCom_Focus_base.png',
-        '/data/integration/mzd-gui-modules/mzd-tweaks/assets/images/coins/HomeNav_Focus_base.png',
-        '/data/integration/mzd-gui-modules/mzd-tweaks/assets/images/coins/HomeSet_Focus_base.png'
+        '/data_persist/mzd-tweaks/gui/modules/mzd-tweaks/assets/images/coins/HomeApps_Focus_base.png',
+        '/data_persist/mzd-tweaks/gui/modules/mzd-tweaks/assets/images/coins/HomeAudio_Focus_base.png',
+        '/data_persist/mzd-tweaks/gui/modules/mzd-tweaks/assets/images/coins/HomeCom_Focus_base.png',
+        '/data_persist/mzd-tweaks/gui/modules/mzd-tweaks/assets/images/coins/HomeNav_Focus_base.png',
+        '/data_persist/mzd-tweaks/gui/modules/mzd-tweaks/assets/images/coins/HomeSet_Focus_base.png'
     ];
     var coinBaseImageCache = null;
     var coinBaseImagesReady = false;
@@ -359,7 +359,7 @@
             return;
         }
         var img = new global.Image();
-        img.src = '/data/integration/mzd-gui-modules/mzd-tweaks/assets/images/highlights/Glow_' + themeName + '.png';
+        img.src = '/data_persist/mzd-tweaks/gui/modules/mzd-tweaks/assets/images/highlights/Glow_' + themeName + '.png';
         glowImageCache[themeName] = img;
     }
 
@@ -424,11 +424,11 @@
     }
 
     function ensureBaseStylesheet() {
-        loadStylesheet('mzd-tweaks-base-css', '/data/integration/mzd-gui-modules/mzd-tweaks/assets/css/mzd-tweaks.css');
+        loadStylesheet('mzd-tweaks-base-css', '/data_persist/mzd-tweaks/gui/modules/mzd-tweaks/assets/css/mzd-tweaks.css');
     }
 
     function ensureSettingsViewStylesheet() {
-        loadStylesheet('mzd-tweaks-settings-view-css', '/data/integration/mzd-gui-modules/mzd-tweaks/assets/css/settings-view.css');
+        loadStylesheet('mzd-tweaks-settings-view-css', '/data_persist/mzd-tweaks/gui/modules/mzd-tweaks/assets/css/settings-view.css');
     }
 
     // The class tokens in a stable order, to compare class lists regardless of their order.
@@ -496,9 +496,9 @@
                 cls += ' mzd-coin-images-ready';
             }
 
-            loadStylesheet(commonLinkId, '/data/integration/mzd-gui-modules/mzd-tweaks/assets/css/theme-common.css');
+            loadStylesheet(commonLinkId, '/data_persist/mzd-tweaks/gui/modules/mzd-tweaks/assets/css/theme-common.css');
 
-            var targetHref = '/data/integration/mzd-gui-modules/mzd-tweaks/assets/css/themes/theme-' + themeName + '.css';
+            var targetHref = '/data_persist/mzd-tweaks/gui/modules/mzd-tweaks/assets/css/themes/theme-' + themeName + '.css';
             colorLink = loadStylesheet(colorLinkId, targetHref);
             if (colorLink && colorLink.getAttribute('data-theme') !== themeName) {
                 colorLink.setAttribute('data-theme', themeName);

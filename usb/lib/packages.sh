@@ -315,7 +315,7 @@ mzd_package_remove() {
     if ! rm -rf "$1"; then mzd_package_error 'Uninstall succeeded but package cleanup failed.'; return 2; fi
     if [ "$MZD_PACKAGE_STORE" = "$MZD_PACKAGE_MOUNT/mzd-tweaks/installed" ]; then
         rmdir "$MZD_PACKAGE_STORE" 2>/dev/null || :
-        for container in config-owners data gui-data shims ''; do
+        for container in config-owners data gui-data gui/modules gui shims ''; do
             directory="$MZD_PACKAGE_MOUNT/mzd-tweaks${container:+/$container}"
             [ -d "$directory" ] && [ ! -L "$directory" ] || continue
             rmdir "$directory" 2>/dev/null || :
@@ -718,6 +718,8 @@ mzd_package_gui_uninstalled() (
             other_fw_gui=1; break
         done
         [ "$other_fw_gui" = 1 ] || exit 1
+    elif mzd_gui_recovery_present; then
+        exit 1
     fi
     mzd_manifest_load "$entry/package/tweaks/${entry##*/}/manifest.conf" || exit 1
     if [ -n "${GUI_SERVICE:-}" ] && [ -f "$MZD_GUI_STARTUP" ] && [ ! -L "$MZD_GUI_STARTUP" ]; then
@@ -731,7 +733,7 @@ mzd_package_gui_uninstalled() (
         done
         if [ "$other_fw_svc" = 0 ]; then
             ! grep -qF '# MZD shared GUI services' "$MZD_GUI_STARTUP" &&
-                ! grep -qF '/mzd-gui-runtime/service/supervisor.sh' "$MZD_GUI_STARTUP" || exit 1
+                ! grep -qF '/mzd-tweaks/gui/runtime/service/supervisor.sh' "$MZD_GUI_STARTUP" || exit 1
         fi
     fi
     mzd_manifest_load "$entry/package/tweaks/${entry##*/}/manifest.conf" || exit 1
@@ -860,7 +862,7 @@ mzd_package_forget_restored() (
     done
     if [ "$MZD_PACKAGE_STORE" = "$MZD_PACKAGE_MOUNT/mzd-tweaks/installed" ]; then
         rmdir "$MZD_PACKAGE_STORE" 2>/dev/null || :
-        for container in config-owners data gui-data shims ''; do
+        for container in config-owners data gui-data gui/modules gui shims ''; do
             directory="$MZD_PACKAGE_MOUNT/mzd-tweaks${container:+/$container}"
             [ -d "$directory" ] && [ ! -L "$directory" ] || continue
             rmdir "$directory" 2>/dev/null || :

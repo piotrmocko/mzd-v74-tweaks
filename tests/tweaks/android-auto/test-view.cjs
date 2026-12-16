@@ -569,7 +569,7 @@ assert.equal(intervalsStarted, 1, 'Polling interval started on view open');
 assert.equal(sb, 'Android Auto Settings');
 assert(head.children.some(c => c.tagName === 'link' && c.href === '/jci/gui/common/templates/Dialog3/css/Dialog3Tmplt.css'), 'Dialog3Tmplt.css preloaded for modal z-index parity');
 assert.notEqual(byId['mzd-settings-view-css'], undefined, 'settings-view.css is lazy-loaded when entering view');
-assert.equal(byId['mzd-settings-view-css'].href, '/data/integration/mzd-gui-runtime/settings-view.css');
+assert.equal(byId['mzd-settings-view-css'].href, '/data_persist/mzd-tweaks/gui/runtime/settings-view.css');
 assert(!fs.existsSync(path.join(aaRoot, 'assets/css/style.css')), 'assets/css/style.css inlined into view.html');
 assert(fs.readFileSync(path.join(aaRoot, 'assets/view.html'), 'utf8').includes('<style>'), 'view.html inlines fallback style');
 assert(fs.existsSync(path.join(repo, 'usb/lib/gui-runtime/settings-view.css')), 'shared settings-view.css exists in gui-runtime/');

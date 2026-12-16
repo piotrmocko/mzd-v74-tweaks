@@ -1,11 +1,24 @@
 #!/bin/sh
 # Shared resource coordinator. Called only by managed gui-extension workers.
-MZD_GUI_DATA=/tmp/mnt/data/integration
+# Everything persistent lives on data_persist, which survives a Factory Reset.
+# Only the stock Opera developer hook stays on /data; gui/runtime/recover.sh
+# recreates it on the first boot after a Factory Reset (start_normal_mode.sh).
+MZD_GUI_INTEGRATION=/tmp/mnt/data/integration
+MZD_GUI_DATA=/tmp/mnt/data_persist/mzd-tweaks/gui
 MZD_GUI_PROVIDER=/tmp/mnt/data_persist/mzd-tweaks/gui-provider
-MZD_GUI_MODULES="$MZD_GUI_DATA/mzd-gui-modules"
-MZD_GUI_RUNTIME="$MZD_GUI_DATA/mzd-gui-runtime"
-MZD_GUI_HOOK="$MZD_GUI_DATA/developer_mode_GuiConfig.js"
-MZD_GUI_REGISTRY="$MZD_GUI_DATA/mzd-gui-registry.js"
+MZD_GUI_MODULES="$MZD_GUI_DATA/modules"
+MZD_GUI_RUNTIME="$MZD_GUI_DATA/runtime"
+MZD_GUI_HOOK="$MZD_GUI_INTEGRATION/developer_mode_GuiConfig.js"
+MZD_GUI_REGISTRY="$MZD_GUI_DATA/registry.js"
+# Browser URL of MZD_GUI_DATA (the factory /data_persist link to /tmp/mnt/data_persist).
+MZD_GUI_URL=/data_persist/mzd-tweaks/gui
+# Lowest GUI API level of this storage layout; older saved GUI tweaks must be uninstalled first.
+MZD_GUI_MIN_API=6
+# Factory Reset recovery: one marker/command pair after the first line of the stock
+# boot script, present while the shared GUI provider is installed.
+MZD_GUI_RECOVERY=/jci/scripts/start_normal_mode.sh
+MZD_GUI_RECOVERY_MARKER='# MZD GUI Factory Reset recovery'
+MZD_GUI_RECOVERY_COMMAND='sh /data_persist/mzd-tweaks/gui/runtime/recover.sh >/dev/null 2>&1'
 mzd_gui_error() { printf 'GUI: %s\n' "$*" >&2; exit 1; }
 # GUI API level of a gui-runtime/api.conf: the positive integer after "api=", else failure.
 mzd_gui_api_level() (
@@ -22,6 +35,8 @@ mzd_gui_assets() (
 )
 mzd_gui_paths() (
     mzd_gui_assets "$1" || exit 1
+    # Every consumer shares the recovery hook; the last one restores the OEM script.
+    printf 'patch\t%s\n' "$MZD_GUI_RECOVERY"
     if [ -n "$GUI_SERVICE" ]; then
         printf 'patch\t%s\n' "${MZD_GUI_STARTUP:-/jci/scripts/stage_wifi.sh}"
         module_data="${MZD_GUI_USER_DATA:-/tmp/mnt/data_persist/mzd-tweaks/gui-data}/$ID"
@@ -36,25 +51,81 @@ mzd_gui_paths() (
     printf 'create\t%s/%s\ncreate\t%s/%s/manifest.conf\n' "$MZD_GUI_MODULES" "$ID" "$MZD_GUI_MODULES" "$ID"
     find "$1/assets" -print | LC_ALL=C sort | while IFS= read -r path; do printf 'create\t%s/%s/%s\n' "$MZD_GUI_MODULES" "$ID" "${path#"$1/"}"; done
 )
+mzd_gui_canonical_parent() (
+    parent=$(dirname "$1")
+    while [ ! -e "$parent" ] && [ ! -L "$parent" ]; do parent=$(dirname "$parent"); done
+    [ "$(readlink -f "$parent")" = "$parent" ]
+)
 mzd_gui_locations() (
     mode=${1:-install}
-    if [ -e "$MZD_GUI_DATA" ] || [ -L "$MZD_GUI_DATA" ]; then
-        [ -d "$MZD_GUI_DATA" ] && [ ! -L "$MZD_GUI_DATA" ] || mzd_gui_error 'GUI integration directory is missing or a link.'
-        [ "$(readlink -f "$MZD_GUI_DATA")" = "$MZD_GUI_DATA" ] || mzd_gui_error 'GUI data path is not canonical.'
+    # The stock start_normal_mode.sh creates /data/integration on every boot.
+    if [ -e "$MZD_GUI_INTEGRATION" ] || [ -L "$MZD_GUI_INTEGRATION" ]; then
+        [ -d "$MZD_GUI_INTEGRATION" ] && [ ! -L "$MZD_GUI_INTEGRATION" ] || mzd_gui_error 'GUI integration directory is missing or a link.'
+        [ "$(readlink -f "$MZD_GUI_INTEGRATION")" = "$MZD_GUI_INTEGRATION" ] || mzd_gui_error 'GUI integration path is not canonical.'
     elif [ "$mode" = remove ]; then
-        parent=$(dirname "$MZD_GUI_DATA")
-        while [ ! -e "$parent" ] && [ ! -L "$parent" ]; do parent=$(dirname "$parent"); done
-        [ "$(readlink -f "$parent")" = "$parent" ] || mzd_gui_error 'GUI data path is not canonical.'
+        mzd_gui_canonical_parent "$MZD_GUI_INTEGRATION" || mzd_gui_error 'GUI integration path is not canonical.'
     else
         mzd_gui_error 'GUI integration directory is missing or a link.'
     fi
-    parent=$(dirname "$MZD_GUI_PROVIDER")
-    while [ ! -e "$parent" ] && [ ! -L "$parent" ]; do parent=$(dirname "$parent"); done
-    [ "$(readlink -f "$parent")" = "$parent" ] || mzd_gui_error 'GUI provider parent is not canonical.'
+    if [ -e "$MZD_GUI_DATA" ] || [ -L "$MZD_GUI_DATA" ]; then
+        [ -d "$MZD_GUI_DATA" ] && [ ! -L "$MZD_GUI_DATA" ] && [ "$(readlink -f "$MZD_GUI_DATA")" = "$MZD_GUI_DATA" ] || mzd_gui_error 'GUI data path is not a canonical directory.'
+    else
+        mzd_gui_canonical_parent "$MZD_GUI_DATA" || mzd_gui_error 'GUI data path is not canonical.'
+    fi
+    mzd_gui_canonical_parent "$MZD_GUI_PROVIDER" || mzd_gui_error 'GUI provider parent is not canonical.'
     if [ -e "$MZD_GUI_MODULES" ]; then [ -d "$MZD_GUI_MODULES" ] || mzd_gui_error 'GUI modules path is not a directory.'; fi
     [ ! -L "$MZD_GUI_MODULES" ] && [ ! -L "$MZD_GUI_RUNTIME" ] && [ ! -L "$MZD_GUI_PROVIDER" ] &&
-        [ ! -L "$MZD_GUI_HOOK" ] && [ ! -L "$MZD_GUI_REGISTRY" ] || mzd_gui_error 'A GUI resource is a symbolic link.'
+        [ ! -L "$MZD_GUI_HOOK" ] && [ ! -L "$MZD_GUI_REGISTRY" ] && [ ! -L "$MZD_GUI_RECOVERY" ] || mzd_gui_error 'A GUI resource is a symbolic link.'
 )
+# Factory Reset recovery hook in the stock start_normal_mode.sh (exactly one adjacent pair).
+mzd_gui_recovery_ok() {
+    [ -f "$MZD_GUI_RECOVERY" ] && [ ! -L "$MZD_GUI_RECOVERY" ] || return 1
+    awk -v marker="$MZD_GUI_RECOVERY_MARKER" -v command="$MZD_GUI_RECOVERY_COMMAND" '
+      $0==marker {markers++; adjacent=1; next}
+      $0==command {commands++; if(adjacent)pairs++}
+      {adjacent=0}
+      END {exit !(markers==1 && commands==1 && pairs==1)}' "$MZD_GUI_RECOVERY"
+}
+mzd_gui_recovery_present() {
+    [ -f "$MZD_GUI_RECOVERY" ] || return 1
+    grep -qF "$MZD_GUI_RECOVERY_MARKER" "$MZD_GUI_RECOVERY" || grep -qF '/mzd-tweaks/gui/runtime/recover.sh' "$MZD_GUI_RECOVERY"
+}
+mzd_gui_recovery_target() (
+    [ -f "$MZD_GUI_RECOVERY" ] && [ ! -L "$MZD_GUI_RECOVERY" ] && head -n 1 "$MZD_GUI_RECOVERY" | grep -q '^#!/bin/sh' ||
+        mzd_gui_error 'Unsupported Factory Reset recovery target: /jci/scripts/start_normal_mode.sh.'
+)
+# Replace a stock script by same-directory rename, retaining its metadata.
+mzd_gui_script_replace() {
+    replace_tmp="$1.mzd-gui-$$"
+    rm -f "$replace_tmp" 2>/dev/null || :
+    if cp -a "$1" "$replace_tmp" &&
+        cat "$2" > "$replace_tmp" &&
+        cmp -s "$2" "$replace_tmp" &&
+        sync &&
+        mv -f "$replace_tmp" "$1" &&
+        cmp -s "$2" "$1"; then
+        return 0
+    fi
+    rm -f "$replace_tmp" 2>/dev/null || :
+    return 1
+}
+mzd_gui_recovery_write() {
+    enabled=$1
+    if [ "$enabled" = 1 ]; then
+        mzd_gui_recovery_ok && return 0
+        mzd_gui_recovery_target || return 1
+    else
+        mzd_gui_recovery_ok || return 0
+    fi
+    mzd_system_remount_rw "${MZD_GUI_STARTUP_MOUNT:-/}" || return 1
+    mzd_gui_mark recovery || return 1
+    if [ "$enabled" = 1 ]; then
+        awk -v marker="$MZD_GUI_RECOVERY_MARKER" -v command="$MZD_GUI_RECOVERY_COMMAND" 'NR==1 {print;print marker;print command;next} {print}' "$MZD_GUI_RECOVERY" > "$GUI_TX/recovery.new" || return 1
+    else
+        awk -v marker="$MZD_GUI_RECOVERY_MARKER" '$0==marker {getline;next} {print}' "$MZD_GUI_RECOVERY" > "$GUI_TX/recovery.new" || return 1
+    fi
+    mzd_gui_script_replace "$MZD_GUI_RECOVERY" "$GUI_TX/recovery.new"
+}
 # Existing files must match source; missing files are tolerated for partial-tree cleanup.
 mzd_gui_tree_owned() (
     source=$1; target=$2
@@ -129,7 +200,9 @@ mzd_gui_support() (
     [ "${1:-}" != remove ] || remove_mode=1
     if [ ! -e "$MZD_GUI_PROVIDER" ]; then
         [ ! -e "$MZD_GUI_HOOK" ] && [ ! -e "$MZD_GUI_RUNTIME" ] && [ ! -e "$MZD_GUI_REGISTRY" ] && [ ! -e "$MZD_GUI_SERVICES" ] || mzd_gui_error 'Foreign GUI hook/runtime exists; nothing overwritten.'
-        exit $?
+        ! mzd_gui_recovery_present || mzd_gui_error 'Foreign GUI Factory Reset recovery hook exists; nothing overwritten.'
+        [ "$remove_mode" = 1 ] || mzd_gui_recovery_target || exit 1
+        exit 0
     fi
     mzd_package_tree_ok "$MZD_GUI_PROVIDER" || mzd_gui_error 'GUI provider receipt is invalid.'
     for path in "$MZD_GUI_PROVIDER"/* "$MZD_GUI_PROVIDER"/.[!.]* "$MZD_GUI_PROVIDER"/..?*; do
@@ -151,7 +224,11 @@ mzd_gui_support() (
         if ! cmp -s "$MZD_GUI_HOOK" "$MZD_GUI_PROVIDER/package/lib/gui-runtime/boot.js"; then
             mzd_gui_error 'Deployed GUI support is missing or changed.'
         fi
+        mzd_gui_recovery_ok || mzd_gui_error 'GUI Factory Reset recovery hook in start_normal_mode.sh is missing or changed.'
     else
+        if mzd_gui_recovery_present && ! mzd_gui_recovery_ok; then
+            mzd_gui_error 'Partial GUI Factory Reset recovery hook; nothing changed.'
+        fi
         if [ -e "$MZD_GUI_RUNTIME" ] || [ -L "$MZD_GUI_RUNTIME" ]; then
             mzd_gui_tree_owned "$MZD_GUI_PROVIDER/package/lib/gui-runtime" "$MZD_GUI_RUNTIME" || exit 1
         fi
@@ -170,10 +247,10 @@ mzd_gui_support() (
 # Caller has loaded this exact manifest; verification helpers use subshells.
 mzd_gui_record_loaded() (
     resident=-; service=-; translations=-
-    [ -z "$GUI_RESIDENT" ] || resident="/data/integration/mzd-gui-modules/$ID/$GUI_RESIDENT"
+    [ -z "$GUI_RESIDENT" ] || resident="$MZD_GUI_URL/modules/$ID/$GUI_RESIDENT"
     [ -z "$GUI_SERVICE" ] || service=$GUI_SERVICE
-    [ -z "$GUI_TRANSLATIONS" ] || translations="/data/integration/mzd-gui-modules/$ID/$GUI_TRANSLATIONS"
-    printf '%s\t%s\t%s\t/data/integration/mzd-gui-modules/%s/%s\t%s\t%s\t%s\n' "$ID" "$GUI_MENU_PATH" "$GUI_LABEL" "$ID" "$GUI_ENTRYPOINT" "$resident" "$service" "$translations"
+    [ -z "$GUI_TRANSLATIONS" ] || translations="$MZD_GUI_URL/modules/$ID/$GUI_TRANSLATIONS"
+    printf '%s\t%s\t%s\t%s/modules/%s/%s\t%s\t%s\t%s\n' "$ID" "$GUI_MENU_PATH" "$GUI_LABEL" "$MZD_GUI_URL" "$ID" "$GUI_ENTRYPOINT" "$resident" "$service" "$translations"
 )
 # Caller/candidate is excluded; all other consumers come from verified receipts.
 mzd_gui_collect() (
@@ -264,12 +341,13 @@ mzd_gui_target() {
         hook) printf '%s\n' "$MZD_GUI_HOOK" ;;
         services) printf '%s\n' "$MZD_GUI_SERVICES" ;;
         startup) printf '%s\n' "$MZD_GUI_STARTUP" ;;
+        recovery) printf '%s\n' "$MZD_GUI_RECOVERY" ;;
         registry) printf '%s\n' "$MZD_GUI_REGISTRY" ;;
         *) return 1 ;;
     esac
 }
 mzd_gui_backup() {
-    for key in module provider runtime hook registry services startup; do
+    for key in module provider runtime hook registry services startup recovery; do
         path=$(mzd_gui_target "$key") || return 1
         if [ -e "$path" ]; then
             cp -a "$path" "$GUI_TX/before/$key" || return 1
@@ -306,25 +384,17 @@ mzd_gui_undo() {
     result=0
     # Restore every asset before exposing the previous boot hook again.
     if mzd_line_is hook "$GUI_TX/changed"; then rm -f "$MZD_GUI_HOOK" || result=1; fi
-    for key in module runtime provider registry services startup hook; do
+    for key in module runtime provider registry services startup recovery hook; do
         mzd_line_is "$key" "$GUI_TX/changed" || continue
         path=$(mzd_gui_target "$key") || { result=1; continue; }
         [ ! -L "$path" ] || { result=1; continue; }
-        if [ "$key" = startup ] && [ -f "$path" ] && [ -f "$GUI_TX/before/$key" ]; then
-            startup_tmp="$path.mzd-gui-$$"
-            rm -f "$startup_tmp" 2>/dev/null || :
-            if cp -a "$path" "$startup_tmp" &&
-                cat "$GUI_TX/before/$key" > "$startup_tmp" &&
-                cmp -s "$GUI_TX/before/$key" "$startup_tmp" &&
-                sync &&
-                mv -f "$startup_tmp" "$path" &&
-                cmp -s "$GUI_TX/before/$key" "$path"; then
+        case "$key" in startup|recovery)
+            if [ -f "$path" ] && [ -f "$GUI_TX/before/$key" ]; then
+                mzd_gui_script_replace "$path" "$GUI_TX/before/$key" || result=1
                 continue
             fi
-            rm -f "$startup_tmp" 2>/dev/null || :
-            result=1
-            continue
-        fi
+            ;;
+        esac
         rm -rf "$path" || result=1
         if [ -e "$GUI_TX/before/$key" ]; then
             mkdir -p "$(dirname "$path")" && cp -a "$GUI_TX/before/$key" "$path" || result=1
@@ -341,6 +411,7 @@ mzd_gui_rollback() {
     if ! mzd_gui_undo; then rollback_failed=1; fi
     rm -f "$MZD_GUI_DATA/.mzd-gui-registry-$$"
     if [ ! -f "$GUI_TX/had-modules-root" ]; then rmdir "$MZD_GUI_MODULES" 2>/dev/null || :; fi
+    if [ ! -f "$GUI_TX/had-gui-data" ]; then rmdir "$MZD_GUI_DATA" 2>/dev/null || :; fi
     sync
     if [ "$rollback_failed" = 0 ]; then mzd_gui_services_start || rollback_failed=1; fi
     [ "$rollback_failed" = 0 ] || return 1
@@ -366,16 +437,18 @@ mzd_gui_mutate() (
     mode=install
     [ "$operation" != uninstall ] || mode=remove
     mzd_gui_locations "$mode" || exit 1
+    # Older saved GUI tweaks are named before their changed layout is diagnosed.
+    [ "$operation" != install ] || mzd_gui_capabilities || exit 1
     mzd_gui_support "$mode" || exit 1
     mzd_gui_module_owned "$HERE" "$MZD_GUI_MODULES/$ID" || exit 1
     mzd_gui_services_preflight "$mode" || exit 1
-    [ "$operation" != install ] || mzd_gui_capabilities || exit 1
     if [ -n "$GUI_SERVICE" ] || [ -s "$MZD_GUI_SERVICES" ]; then mzd_system_lock /tmp/mzd-stage_wifi-tweak.lock || exit 1; fi
     GUI_TX=$(mktemp -d "${2:-$MZD_REPORT}/gui-transaction.XXXXXX") || exit 1
     printf '%s\n' "$GUI_TX" > "${2:-$MZD_REPORT}/gui-transaction.path" || exit 1
     mkdir "$GUI_TX/before" || exit 1
     : > "$GUI_TX/changed"
     [ ! -d "$MZD_GUI_MODULES" ] || : > "$GUI_TX/had-modules-root"
+    [ ! -d "$MZD_GUI_DATA" ] || : > "$GUI_TX/had-gui-data"
     mzd_gui_backup || exit 1
     mzd_gui_collect "$ID" "$mode" > "$GUI_TX/records" || exit 1
     if [ "$operation" = install ]; then
@@ -388,7 +461,7 @@ mzd_gui_mutate() (
     trap 'exit 2' INT TERM
     mzd_gui_services_stop || exit 1
     if [ "$operation" = uninstall ] && [ -s "$GUI_TX/records" ] &&
-        [ "${MZD_PACKAGE_STATE:-}" != restoring ] && [ -d "$MZD_GUI_RUNTIME" ] &&
+        [ "${MZD_PACKAGE_STATE:-}" != restoring ] && [ -d "$MZD_GUI_RUNTIME" ] && [ -d "$MZD_GUI_INTEGRATION" ] &&
         [ ! -e "$MZD_GUI_HOOK" ] && [ ! -L "$MZD_GUI_HOOK" ]; then
         mzd_gui_put hook "$MZD_GUI_PROVIDER/package/lib/gui-runtime/boot.js" || exit 1
     fi
@@ -409,6 +482,8 @@ mzd_gui_mutate() (
             mzd_gui_put provider "$GUI_TX/provider" && mzd_gui_put runtime "$GUI_TX/provider/package/lib/gui-runtime" || exit 1
             mzd_gui_write_registry || exit 1
             mzd_gui_services_write install || exit 1
+            # The recovery hook references the runtime published above.
+            mzd_gui_recovery_write 1 || exit 1
             # Optional boot hook is always last on the first consumer install.
             mzd_gui_put hook "$GUI_TX/provider/package/lib/gui-runtime/boot.js" || exit 1
         else mzd_gui_write_registry && mzd_gui_services_write install || exit 1; fi
@@ -417,10 +492,12 @@ mzd_gui_mutate() (
             owned_root=0
             if [ -f "$MZD_GUI_PROVIDER/format" ] && mzd_line_is modules-root-owned "$MZD_GUI_PROVIDER/format"; then owned_root=1; fi
             mzd_gui_startup_write 0 || exit 1
+            mzd_gui_recovery_write 0 || exit 1
             mzd_gui_remove module || exit 1
             # No consumer remains; remove only the verified support we own.
             for key in hook registry services runtime provider; do mzd_gui_remove "$key" || exit 1; done
             if [ "$owned_root" = 1 ] && [ -d "$MZD_GUI_MODULES" ]; then rmdir "$MZD_GUI_MODULES" || exit 1; fi
+            rmdir "$MZD_GUI_DATA" 2>/dev/null || :
         else
             if [ -e "$MZD_GUI_PROVIDER" ] && [ -d "$MZD_GUI_DATA" ]; then mzd_gui_write_registry || exit 1; fi
             mzd_gui_services_write uninstall || exit 1
@@ -454,7 +531,7 @@ mzd_gui_main() {
     if [ "$ACTION" = preflight ]; then mzd_gui_preflight; exit $?; fi
     mzd_gui_assets "$HERE" || exit 1
     if [ "$ACTION" = validate-install ]; then
-        mzd_validate_firmware "$FIRMWARE" && mzd_gui_locations && mzd_gui_support && mzd_gui_capabilities && mzd_gui_services_preflight || exit $?
+        mzd_validate_firmware "$FIRMWARE" && mzd_gui_locations && mzd_gui_capabilities && mzd_gui_support && mzd_gui_services_preflight || exit $?
         if command -v mzd_check_prerequisites >/dev/null 2>&1; then mzd_check_prerequisites || exit $?; fi
         exit 0
     fi

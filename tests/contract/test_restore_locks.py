@@ -32,6 +32,8 @@ for scenario in ['current','saved-old-status','saved-old-status-warning','mixed-
     write(usb/'installer.sh',(ROOT/'usb/installer.sh').read_text())
     startup=internal/'stage_wifi.sh';list_target=internal/'List2Ctrl.js';version=base/'version';mounts=base/'mounts';watchdog=base/'watchdog';running=internal/'ssh-runtime';events=base/'events'
     originals={startup:'#!/bin/sh\n\n',list_target:patch_original((usb/'tweaks/patch-example/assets/change.patch').read_text())}
+    # GUI consumers add their Factory Reset recovery hook here; no .org backup is involved.
+    recovery=internal/'start_normal_mode.sh';recovery_original='#!/bin/sh\n# stock boot\n';write(recovery,recovery_original)
     if scenario=='mixed-gui-all':
         stock='<services>\n    <service name="jciMMUI" path="/jci/mmui/example.so">\n        <dependency value="other"/>\n    </service>\n</services>\n'
         originals.update({internal/'sm.conf':stock,internal/'sm_WCP.conf':stock})
@@ -40,7 +42,7 @@ for scenario in ['current','saved-old-status','saved-old-status-warning','mixed-
     for path,content in originals.items():write(path,content)
     write(version,'JCI_SW_VER="MAZ_CMU-150_74.00.324"\n');write(watchdog,'1\n')
     write(mounts,f'/dev/sdb1 {usb} vfat rw 0 0\n/dev/mmcblk0p1 {internal} ext3 rw 0 0\n/dev/mmcblk0p2 {resources} ext3 rw 0 0\n/dev/mmcblk0p3 {persist} ext3 rw 0 0\n')
-    replacements={'MZD_SHIM_ROOT=/':'MZD_SHIM_ROOT='+str(internal),'/jci/version.ini':str(version),'/jci/scripts/stage_wifi.sh':str(startup),'/tmp/mnt/resources':str(resources),'/tmp/mnt/data_persist':str(persist),'/tmp/mnt/data':str(internal/'data'),'MZD_GUI_STARTUP_MOUNT=/':'MZD_GUI_STARTUP_MOUNT='+str(internal),'/tmp/mzd-ssh':str(running),'/proc/mounts':str(mounts),'/sys/class/gpio/Watchdog\\ Disable/value':str(watchdog),'/tmp/mzd-restore-originals.lock':str(locks/'restore'),'/tmp/mzd-packages.lock':str(locks/'packages'),"EXPORT_SOURCE='/jci'":"EXPORT_SOURCE="+shlex.quote(str(internal))}
+    replacements={'MZD_SHIM_ROOT=/':'MZD_SHIM_ROOT='+str(internal),'/jci/version.ini':str(version),'/jci/scripts/stage_wifi.sh':str(startup),'/jci/scripts/start_normal_mode.sh':str(recovery),'/tmp/mnt/resources':str(resources),'/tmp/mnt/data_persist':str(persist),'/tmp/mnt/data':str(internal/'data'),'MZD_GUI_STARTUP_MOUNT=/':'MZD_GUI_STARTUP_MOUNT='+str(internal),'/tmp/mzd-ssh':str(running),'/proc/mounts':str(mounts),'/sys/class/gpio/Watchdog\\ Disable/value':str(watchdog),'/tmp/mzd-restore-originals.lock':str(locks/'restore'),'/tmp/mzd-packages.lock':str(locks/'packages'),"EXPORT_SOURCE='/jci'":"EXPORT_SOURCE="+shlex.quote(str(internal))}
     for path in usb.rglob('*.sh'):
         source=path.read_text()
         for old,new in replacements.items():source=source.replace(old,new)
@@ -85,7 +87,9 @@ esac
         assert result.returncode==code,(scenario,args,result.returncode,result.stdout,result.stderr,[p.read_text() for p in (usb/'reports').rglob('run.log')])
         checks+=1;return result
     call('action','ssh','install');call('action','patch-example','install')
-    if scenario.startswith('mixed-gui'):call('action','tetris','install')
+    if scenario.startswith('mixed-gui'):
+        call('action','tetris','install')
+        assert recovery.read_text()!=recovery_original and not Path(str(recovery)+'.org').exists()
     if scenario=='mixed-gui-all':
         call('action','wallpaper-manager','install');call('action','shim-example','install')
         assert (persist/'mzd-tweaks/shims/shim-example/shim-example.so').is_file()
@@ -133,9 +137,10 @@ esac
         assert (not store.exists() or not list(store.iterdir())) and not running.exists() and not (resources/'mzd-tweaks/ssh').exists()
         if scenario=='mixed-gui-all':
             assert not (persist/'mzd-tweaks/shims/shim-example').exists()
-            assert not (internal/'data/integration/mzd-gui-runtime').exists()
+            assert not (persist/'mzd-tweaks/gui').exists()
             assert not (internal/'data/integration/developer_mode_GuiConfig.js').exists()
             assert not (persist/'mzd-tweaks/gui-provider').exists()
+        assert recovery.read_text()==recovery_original
         for path,content in originals.items():assert path.read_text()==content and not Path(str(path)+'.org').exists()
         if scenario in ['saved-old-status','saved-old-status-warning']:assert any('Verified restored paths for saved worker' in p.read_text() for p in (usb/'reports').rglob('run.log'))
     else:
@@ -152,7 +157,7 @@ for reflash_scenario in ['post-reflash-intact','post-reflash-wiped','post-reflas
     shutil.copytree(ROOT/'development/examples/patch',usb/'tweaks/patch-example')
     shutil.copytree(ROOT/'development/examples/bundle',usb/'tweaks/hybrid-bundle')
     write(usb/'installer.sh',(ROOT/'usb/installer.sh').read_text())
-    startup=internal/'stage_wifi.sh';list_target=internal/'List2Ctrl.js';sm_conf=internal/'sm.conf';sm_wcp=internal/'sm_WCP.conf';bundle_target=internal/'bundle-target.js'
+    startup=internal/'stage_wifi.sh';list_target=internal/'List2Ctrl.js';sm_conf=internal/'sm.conf';sm_wcp=internal/'sm_WCP.conf';bundle_target=internal/'bundle-target.js';recovery=internal/'start_normal_mode.sh'
     version=base/'version';mounts=base/'mounts';watchdog=base/'watchdog'
     stock_sm='<services>\n    <service name="jciMMUI" path="/jci/mmui/example.so">\n        <dependency value="other"/>\n    </service>\n</services>\n'
     originals={
@@ -161,6 +166,7 @@ for reflash_scenario in ['post-reflash-intact','post-reflash-wiped','post-reflas
         sm_conf:stock_sm,
         sm_wcp:stock_sm,
         bundle_target:'value = 10;\n',
+        recovery:'#!/bin/sh\n# stock boot\n',
     }
     for path,content in originals.items():write(path,content)
     write(version,'JCI_SW_VER="MAZ_CMU-150_74.00.324"\n');write(watchdog,'1\n')
@@ -179,7 +185,7 @@ for reflash_scenario in ['post-reflash-intact','post-reflash-wiped','post-reflas
     hb_table+='patch\t'+str(bundle_target)+'\tassets/change.patch\t-\t'+hashlib.md5(originals[bundle_target].encode()).hexdigest()+'\n'
     write(hb/'components.tsv',hb_table)
     hb_manifest=(hb/'manifest.conf').read_text().replace('id=bundle-example','id=hybrid-bundle').replace('/jci/sm/sm.conf',str(sm_conf)).replace('74d9fc389b74fb01d0cfc2615a82c782',hashlib.md5(stock_sm.encode()).hexdigest())
-    hb_manifest+='config.libpatch.path='+str(persist/'mzd-tweaks/shims/hybrid-bundle/libpatch.conf')+'\nconfig.libpatch.source=assets/libpatch.conf\ngui_api=5\ngui_menu_path=\ngui_label=Hybrid\ngui_entrypoint=assets/view.html\ngui_resident=assets/resident.js\ngui_service=assets/service.lua\n'
+    hb_manifest+='config.libpatch.path='+str(persist/'mzd-tweaks/shims/hybrid-bundle/libpatch.conf')+'\nconfig.libpatch.source=assets/libpatch.conf\ngui_api=6\ngui_menu_path=\ngui_label=Hybrid\ngui_entrypoint=assets/view.html\ngui_resident=assets/resident.js\ngui_service=assets/service.lua\n'
     write(hb/'manifest.conf',hb_manifest)
     pm=(usb/'tweaks/patch-example/manifest.conf')
     pm_text=re.sub(r'^target=.*$','target='+str(list_target),pm.read_text(),flags=re.M)
@@ -187,7 +193,7 @@ for reflash_scenario in ['post-reflash-intact','post-reflash-wiped','post-reflas
     write(pm,pm_text)
     write(usb/'tweaks/restore-originals/manifest.conf',(usb/'tweaks/restore-originals/manifest.conf').read_text().replace('target=/jci','target='+str(internal)))
     for mpath in usb.rglob('manifest.conf'):write(mpath,mpath.read_text().replace('/tmp/mnt/data_persist',str(persist)))
-    replacements={'MZD_SHIM_ROOT=/':'MZD_SHIM_ROOT='+str(internal),'/jci/version.ini':str(version),'/jci/scripts/stage_wifi.sh':str(startup),'/tmp/mnt/resources':str(resources),'/tmp/mnt/data_persist':str(persist),'/tmp/mnt/data':str(internal/'data'),'MZD_GUI_STARTUP_MOUNT=/':'MZD_GUI_STARTUP_MOUNT='+str(internal),'/tmp/mzd-stage_wifi-tweak.lock':str(locks/'stage_wifi'),'/tmp/mzd-gui-extension.lock':str(locks/'gui'),'/proc/mounts':str(mounts),'/sys/class/gpio/Watchdog\\ Disable/value':str(watchdog),'/tmp/mzd-restore-originals.lock':str(locks/'restore'),'/tmp/mzd-packages.lock':str(locks/'packages'),"EXPORT_SOURCE='/jci'":"EXPORT_SOURCE="+shlex.quote(str(internal))}
+    replacements={'MZD_SHIM_ROOT=/':'MZD_SHIM_ROOT='+str(internal),'/jci/version.ini':str(version),'/jci/scripts/stage_wifi.sh':str(startup),'/jci/scripts/start_normal_mode.sh':str(recovery),'/tmp/mnt/resources':str(resources),'/tmp/mnt/data_persist':str(persist),'/tmp/mnt/data':str(internal/'data'),'MZD_GUI_STARTUP_MOUNT=/':'MZD_GUI_STARTUP_MOUNT='+str(internal),'/tmp/mzd-stage_wifi-tweak.lock':str(locks/'stage_wifi'),'/tmp/mzd-gui-extension.lock':str(locks/'gui'),'/proc/mounts':str(mounts),'/sys/class/gpio/Watchdog\\ Disable/value':str(watchdog),'/tmp/mzd-restore-originals.lock':str(locks/'restore'),'/tmp/mzd-packages.lock':str(locks/'packages'),"EXPORT_SOURCE='/jci'":"EXPORT_SOURCE="+shlex.quote(str(internal))}
     for path in usb.rglob('*.sh'):
         source=path.read_text()
         for old,new in replacements.items():source=source.replace(old,new)
@@ -224,7 +230,7 @@ for reflash_scenario in ['post-reflash-intact','post-reflash-wiped','post-reflas
             write(ge,ge.read_text().replace('mzd_gui_locations "$mode"','mzd_gui_locations').replace('mzd_gui_locations remove','mzd_gui_locations').replace('mzd_gui_support "$mode"','mzd_gui_support remove').replace('mzd_gui_collect "$ID" "$mode"','mzd_gui_collect "$ID"').replace('mzd_gui_locations $remove_mode && mzd_gui_support $remove_mode','mzd_gui_locations && mzd_gui_support'))
             write(gs,gs.read_text().replace('mzd_gui_services_preflight() (\n    mode=${1:-install}','mzd_gui_services_preflight() (\n    mode=install'))
             subprocess.run(['/bin/sh','-c','. '+shlex.quote(str(usb/'lib/packages.sh'))+'; mzd_package_inventory '+shlex.quote(str(store/id_))+' > '+shlex.quote(str(store/id_/'package.files'))],check=True)
-    integ=internal/'data/integration'
+    integ=internal/'data/integration';gui=persist/'mzd-tweaks/gui'
     if reflash_scenario in ['post-reflash-wiped']:
         for child in list(integ.iterdir()):
             if child.is_dir():shutil.rmtree(child)
@@ -233,7 +239,7 @@ for reflash_scenario in ['post-reflash-intact','post-reflash-wiped','post-reflas
         shutil.rmtree(integ)
     elif reflash_scenario=='post-reflash-orphan-gui':
         for entry in list(store.iterdir()):shutil.rmtree(entry)
-        shutil.rmtree(integ/'mzd-gui-modules')
+        shutil.rmtree(gui/'modules')
         for fn in ['alpha.so','beta.so']:(persist/'mzd-tweaks/shims/hybrid-bundle'/fn).unlink()
     elif reflash_scenario=='post-reflash-corrupt-receipt':
         write(store/'tetris/state.conf','corrupt=1\n')
@@ -243,7 +249,7 @@ for reflash_scenario in ['post-reflash-intact','post-reflash-wiped','post-reflas
         shutil.rmtree(persist/'mzd-tweaks/gui-provider')
         write(integ/'developer_mode_GuiConfig.js','// foreign hook\n')
     elif reflash_scenario=='post-reflash-modified-module':
-        write(integ/'mzd-gui-modules/tetris/assets/view.html','modified view\n')
+        write(gui/'modules/tetris/assets/view.html','modified view\n')
     elif reflash_scenario=='post-reflash-modified-shim':
         write(persist/'mzd-tweaks/shims/hybrid-bundle/alpha.so','modified shim\n')
     expect_rc=0 if reflash_scenario in ['post-reflash-intact','post-reflash-wiped','post-reflash-missing-integration','post-reflash-old-frozen-intact','post-reflash-old-frozen-wiped','post-reflash-orphan-gui','post-reflash-modified-module','post-reflash-modified-shim'] else 1
@@ -255,10 +261,9 @@ for reflash_scenario in ['post-reflash-intact','post-reflash-wiped','post-reflas
         assert not (persist/'mzd-tweaks/gui-provider').exists()
         assert not (persist/'mzd-tweaks/shims/hybrid-bundle/alpha.so').exists()
         assert retained_wp.read_text()=='keep-wp\n' and retained_hb.read_text()=='aa_psk = custom123\n'
-        assert startup.read_text()==originals[startup]
+        assert startup.read_text()==originals[startup] and recovery.read_text()==originals[recovery]
+        assert not gui.exists(),(reflash_scenario,list(gui.rglob('*')))
         if integ.exists():
-            assert not (integ/'mzd-gui-runtime').exists() and not (integ/'mzd-gui-modules').exists()
-            assert not (integ/'mzd-gui-registry.js').exists() and not (integ/'mzd-gui-services.tsv').exists()
             assert not (integ/'developer_mode_GuiConfig.js').exists()
         if not integ.exists():integ.mkdir(parents=True)
         if reflash_scenario=='post-reflash-modified-module':

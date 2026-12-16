@@ -190,7 +190,7 @@
                 if (!refreshTimer) {
                     refreshTimer = global.setInterval(function () { nativeMenu.check(); }, 500);
                 }
-                loadStylesheet('mzd-settings-view-css', '/data/integration/mzd-gui-runtime/settings-view.css');
+                loadStylesheet('mzd-settings-view-css', '/data_persist/mzd-tweaks/gui/runtime/settings-view.css');
                 hook('onOpen');
             },
             onClose: function () {

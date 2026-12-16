@@ -119,7 +119,7 @@ mzd_worker_patch() {
 mzd_worker_original() (
     source=$1; output=$2
     marker='# MZD shared GUI services'
-    command='sh /data/integration/mzd-gui-runtime/service/supervisor.sh boot >/dev/null 2>&1 &'
+    command='sh /data_persist/mzd-tweaks/gui/runtime/service/supervisor.sh boot >/dev/null 2>&1 &'
     awk -v marker="$marker" -v command="$command" '
       $0==marker {
         markers++

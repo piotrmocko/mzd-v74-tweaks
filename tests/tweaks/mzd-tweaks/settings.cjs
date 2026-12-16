@@ -105,7 +105,7 @@ function residentPage(boot, options) {
   if (options.i18n) {
     // The real shared translation runtime and the real mzd-tweaks dictionaries.
     vm.runInNewContext(i18nRuntimeSource, { window: win, document: document });
-    win.MzdGuiI18n.start([{ id: 'mzd-tweaks', translations: '/data/integration/mzd-gui-modules/mzd-tweaks/assets/i18n.js' }]);
+    win.MzdGuiI18n.start([{ id: 'mzd-tweaks', translations: '/data_persist/mzd-tweaks/gui/modules/mzd-tweaks/assets/i18n.js' }]);
     vm.runInNewContext(tweaksI18nSource, { window: win });
   }
   vm.runInNewContext(residentSource, { window: win, document: document });
@@ -2054,7 +2054,7 @@ function viewPage(options) {
   hostOptions.onConfirmed({ theme: 'green' });
   assert.equal(byId['mzd-tweaks-theme-common-css'] !== undefined, true, 'theme-common.css remains loaded');
   assert.equal(byId['mzd-tweaks-theme-color-css'].getAttribute('data-theme'), 'green', 'data-theme updated to green');
-  assert.equal(byId['mzd-tweaks-theme-color-css'].href, '/data/integration/mzd-gui-modules/mzd-tweaks/assets/css/themes/theme-green.css', 'href updated to theme-green.css');
+  assert.equal(byId['mzd-tweaks-theme-color-css'].href, '/data_persist/mzd-tweaks/gui/modules/mzd-tweaks/assets/css/themes/theme-green.css', 'href updated to theme-green.css');
   assert.equal(mockBody.className.indexOf('mzd-theme-blue'), -1, 'old mzd-theme-blue class removed');
   assert.equal(mockBody.className.indexOf('mzd-theme-green') !== -1, true, 'new mzd-theme-green class added');
 

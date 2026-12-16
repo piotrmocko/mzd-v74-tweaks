@@ -132,6 +132,13 @@ mzd_originals_finish() (
     mzd_system_lock "$LOCK" || exit 1
     if [ -n "${GUI_SERVICE:-}" ]; then mzd_system_lock /tmp/mzd-stage_wifi-tweak.lock || exit 1; fi
     tab=$(printf '\t'); index=0; notes=''
+    # While the shared GUI provider remains (another consumer or a replacement
+    # of this one), it keeps owning the Factory Reset recovery hook.
+    gui_recovery_kept=''
+    if [ "${TYPE:-}" = gui-extension ] || [ -n "${GUI_API:-}" ]; then
+        . "$ROOT/lib/gui-extension.sh" || exit 1
+        if [ -e "$MZD_GUI_PROVIDER" ] || [ -L "$MZD_GUI_PROVIDER" ]; then gui_recovery_kept=$MZD_GUI_RECOVERY; fi
+    fi
     # Durable intent is written before creating a fixed-name temporary file.
     # A retry removes only the file identified by this package's own journal.
     if [ -f "$entry/uninstall-temp" ]; then
@@ -162,6 +169,7 @@ mzd_originals_finish() (
             if awk -F "$tab" -v path="$target" '$1=="patch" && $2==path {found=1} END {exit !found}' "$other/paths.tsv"; then shared=1; break; fi
         done
         [ "$shared" = 0 ] || continue
+        [ "$target" != "$gui_recovery_kept" ] || continue
         if [ "$hash" = - ]; then
             [ ! -e "$target" ] && [ ! -L "$target" ] || mzd_fail 'An originally absent target remains after uninstall.'
             continue

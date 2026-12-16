@@ -29,7 +29,11 @@ GUI_FEATURES = [
     (3, re.compile(r'Global\.IntentHome|\bIntentHome\b|action\s*===?\s*[\'"]home[\'"]|\bhome\s*:\s*true\b|\bapi\.home\b|audio_order|_masterEntertainmentDataList|\bonLeave\b|\brightSpinner\b')),
     (4, re.compile(r'Dialog3(?:Tmplt)?|\bdialog\s*:\s*true\b|[-_]native[-_]dialog\b')),
     (5, re.compile(r'(?<!service\.)request\s*\(\s*[\'"]save[\'"]\s*,\s*\{|type\s*:\s*[\'"](?:section|enumBool|choice)[\'"]|\bloadStylesheet\b|\bwrite_atomic\b')),
+    # Level 6 moved the shared runtime and modules to data_persist (Factory Reset safe).
+    (6, re.compile(r'/data_persist/mzd-tweaks/gui/')),
 ]
+# Asset types that may reference the shared runtime or module URLs.
+GUI_URL_ASSETS = ('*.js', '*.html', '*.css')
 
 manifests = {}
 for folder in sorted((USB / 'tweaks').iterdir()):
@@ -61,6 +65,12 @@ for folder in sorted((USB / 'tweaks').iterdir()):
             for feature_level, pattern in GUI_FEATURES:
                 if pattern.search(text):
                     needed = max(needed, feature_level)
+        for kind in GUI_URL_ASSETS:
+            for asset in (folder / 'assets').rglob(kind):
+                text = asset.read_text(encoding='utf-8')
+                require('/data/integration/mzd-gui-' not in text, 'Legacy shared GUI path (use /data_persist/mzd-tweaks/gui/): ' + str(asset.relative_to(USB)))
+                if GUI_FEATURES[-1][1].search(text):
+                    needed = max(needed, GUI_FEATURES[-1][0])
         require(level >= needed, 'gui_api must be at least ' + str(needed) + ' for the shared GUI features this tweak uses: ' + folder.name)
     for key, val in m.items():
         if key.startswith('config.') and key.endswith('.source') and val != '-':
