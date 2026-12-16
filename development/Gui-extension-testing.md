@@ -88,11 +88,13 @@ location in the following order:
 
 **What the tool does**:
 - Stages the shared GUI runtime (`usb/lib/gui-runtime/`) into
-  `<mzd-emu>/data/integration/mzd-gui-runtime/`.
+  `<mzd-emu>/data_persist/mzd-tweaks/gui/runtime/`, the same layout as the CMU. The
+  emulator's web server must serve `<mzd-emu>/data_persist/` at the `/data_persist/` URL
+  prefix (as it serves `/data/`); otherwise views cannot load the runtime.
 - By default (or with `--all`), stages all 3 GUI extension tweaks (`android-auto`,
   `mzd-tweaks`, and `wallpaper-manager`) into
-  `<mzd-emu>/data/integration/mzd-gui-modules/<id>/`.
-- Generates `<mzd-emu>/data/integration/mzd-gui-registry.js` using `usb/lib/gui-registry.awk`
+  `<mzd-emu>/data_persist/mzd-tweaks/gui/modules/<id>/`.
+- Generates `<mzd-emu>/data_persist/mzd-tweaks/gui/registry.js` using `usb/lib/gui-registry.awk`
   containing entries for all active extensions so they appear simultaneously in Applications.
 - Generates the GUI hook `<mzd-emu>/data/integration/developer_mode_GuiConfig.js`
   from `tools/preview-gui-services.js` and the real `usb/lib/gui-runtime/boot.js`.

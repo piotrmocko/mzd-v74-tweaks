@@ -93,7 +93,7 @@ DriveDash module, preserving its other registry entries and saving the previous
 registry. It never reads or writes a connected CMU or the original firmware dump.
 Start the existing private mzd-emu, open `http://localhost:8080/jci/gui/index.html`,
 then Applications > DriveDash. Standalone preview is served at
-`http://localhost:8080/data/integration/mzd-gui-modules/drivedash/assets/view.html`.
+`http://localhost:8080/data_persist/mzd-tweaks/gui/modules/drivedash/assets/view.html`.
 The standalone preview can use `?lang=de_DE` or `?lang=en_US`.
 
 DriveDash requests the shared `with-status-bar` layout: the original Mazda

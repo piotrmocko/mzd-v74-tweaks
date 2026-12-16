@@ -140,8 +140,9 @@ existing global target locks. Do not replace or delete somebody else's lock.
 
 Restore selects reset hooks/manifests from saved packages, even when the USB has
 different code. When an older saved GUI or GUI-bundle reset hook exits `1` because
-`/jci/scripts/stage_wifi.sh` is already stock or `/tmp/mnt/data/integration/` was
-wiped/partially removed after a firmware reflash, Restore falls back to the USB's
+`/jci/scripts/stage_wifi.sh` or `/jci/scripts/start_normal_mode.sh` is already stock or
+`/tmp/mnt/data/integration/` was wiped/partially removed after a firmware reflash or a
+Factory Reset, Restore falls back to the USB's
 current verified GUI/bundle reset helper using the saved package's own manifest,
 assets, and settings (critical exit `2` is never bypassed). Consumers are stopped
 before providers using registered requirements and path ownership; cycles refuse reset.

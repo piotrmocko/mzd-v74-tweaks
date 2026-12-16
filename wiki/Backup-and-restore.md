@@ -30,3 +30,7 @@ If you want to remove **all** registered tweaks and restore internal `.org` back
 > [!WARNING]
 > **Restore originals** removes all patches on affected files, including changes from other installers if they created a backup. It is not a factory reset and does not erase your personal radio presets, Bluetooth pairings, or firmware version.
 > - Not sure whether to use **Restore originals**, an **upstream uninstaller**, or **re-flash `74.00.324` / `74.00.333`**? See [Compatibility & Firmware Update](Compatibility-and-Firmware-Update).
+
+## 4. 🔄 Mazda Factory Reset
+
+Mazda's **Settings → System → Factory Reset** only clears user data; it does not remove installed tweaks. MZD Tweaks keeps its saved installations and tweak files in `/tmp/mnt/data_persist/mzd-tweaks/`, which a Factory Reset does not erase. Tweaks with an **Applications** menu entry (games, DriveDash, Wallpaper Manager, MZD Tweaks and Android Auto settings) come back by themselves on the first start after a Factory Reset; no reinstall is needed. To remove tweaks, use their **Uninstall** buttons or **Restore originals** as described above.
