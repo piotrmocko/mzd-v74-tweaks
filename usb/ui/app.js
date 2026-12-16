@@ -873,7 +873,7 @@
             for(cp=0;cp<configTargets.length;cp++)if(cpath===configTargets[cp] || cpath.indexOf(configTargets[cp]+"/")===0 || configTargets[cp].indexOf(cpath+"/")===0)throw new Error("Overlapping config paths.");
             var scope=cpath.match(/\/mzd-tweaks\/(data|gui-data|shims)(?:\/([^/]+))?/);
             if(scope && scope[2]!==m.id)throw new Error("Config overlaps another app namespace.");
-            if(/\/mzd-tweaks\/(installed|gui-provider|config-owners)($|\/)|\/mzd-tweaks$/.test(cpath))throw new Error("Config overlaps installer metadata.");
+            if(/\/mzd-tweaks\/(installed|gui-provider|gui|config-owners)($|\/)|\/mzd-tweaks$/.test(cpath))throw new Error("Config overlaps installer metadata.");
             configTargets.push(cpath);
             configPaths.push(ctype==="dir"?cpath+"/":cpath);
         }

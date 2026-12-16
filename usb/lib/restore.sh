@@ -233,17 +233,19 @@ mzd_restore_cleanup_orphan_gui() (
     if [ -s "$MZD_GUI_SERVICES" ] || [ -e "$MZD_GUI_STARTUP" ]; then
         mzd_system_lock /tmp/mzd-stage_wifi-tweak.lock || exit 1
     fi
-    data_parent=$MZD_GUI_DATA
-    while [ ! -e "$data_parent" ] && [ ! -L "$data_parent" ]; do data_parent=$(dirname "$data_parent"); done
-    data_mp=$(mzd_restore_mount_for "$data_parent") || exit 1
-    mzd_system_remount_rw "$data_mp" || exit 1
+    for data_parent in "$MZD_GUI_INTEGRATION" "$MZD_GUI_DATA"; do
+        while [ ! -e "$data_parent" ] && [ ! -L "$data_parent" ]; do data_parent=$(dirname "$data_parent"); done
+        data_mp=$(mzd_restore_mount_for "$data_parent") || exit 1
+        mzd_system_remount_rw "$data_mp" || exit 1
+    done
     provider_mp=$(mzd_restore_mount_for "$MZD_GUI_PROVIDER") || exit 1
     mzd_system_remount_rw "$provider_mp" || exit 1
     GUI_TX="$MZD_REPORT/reset-hooks/orphan-gui-support"
     mkdir -p "$GUI_TX/before" || exit 1
     : > "$GUI_TX/changed"
     [ ! -d "$MZD_GUI_MODULES" ] || : > "$GUI_TX/had-modules-root"
-    for key in provider runtime hook registry services startup; do
+    [ ! -d "$MZD_GUI_DATA" ] || : > "$GUI_TX/had-gui-data"
+    for key in provider runtime hook registry services startup recovery; do
         path=$(mzd_gui_target "$key") || exit 1
         if [ -e "$path" ]; then
             cp -a "$path" "$GUI_TX/before/$key" || exit 1
@@ -254,10 +256,12 @@ mzd_restore_cleanup_orphan_gui() (
     trap 'rc=$?; trap - 0; if [ "$rc" != 0 ]; then mzd_gui_rollback "$GUI_TX" || rc=2; fi; exit "$rc"' 0
     mzd_gui_services_stop || exit 1
     mzd_gui_startup_write 0 || exit 1
+    mzd_gui_recovery_write 0 || exit 1
     owned_root=0
     if [ -f "$MZD_GUI_PROVIDER/format" ] && mzd_line_is modules-root-owned "$MZD_GUI_PROVIDER/format"; then owned_root=1; fi
     for key in hook registry services runtime provider; do mzd_gui_remove "$key" || exit 1; done
     if [ "$owned_root" = 1 ] && [ -d "$MZD_GUI_MODULES" ]; then rmdir "$MZD_GUI_MODULES" || exit 1; fi
+    rmdir "$MZD_GUI_DATA" 2>/dev/null || :
     pkg_mount=${MZD_PACKAGE_MOUNT:-/tmp/mnt/data_persist}
     rmdir "$pkg_mount/mzd-tweaks" 2>/dev/null || :
     sync
@@ -321,26 +325,34 @@ mzd_restore_before_matches() {
         [ "$(mzd_hash "$1/before.data")" = "$(cat "$1/before.hash")" ] && cmp -s "$2" "$1/before.data"
     fi
 }
-# Old saved GUI reset hooks remove their startup block during prepare. Accept
-# only that exact deletion; every other byte and the OEM backup stay verified.
+# Saved GUI reset hooks remove their startup or Factory Reset recovery block during
+# prepare. Accept only that exact deletion; every other byte and the OEM backup stay verified.
 mzd_restore_gui_block_removed() (
     folder=$1; target=$2
-    [ "$target" = /jci/scripts/stage_wifi.sh ] &&
-        [ -f "$target" ] && [ ! -L "$target" ] &&
+    case "$target" in
+        /jci/scripts/stage_wifi.sh)
+            marker='# MZD shared GUI services'
+            command='sh /data_persist/mzd-tweaks/gui/runtime/service/supervisor.sh boot >/dev/null 2>&1 &' ;;
+        /jci/scripts/start_normal_mode.sh)
+            marker='# MZD GUI Factory Reset recovery'
+            command='sh /data_persist/mzd-tweaks/gui/runtime/recover.sh >/dev/null 2>&1' ;;
+        *) exit 1 ;;
+    esac
+    [ -f "$target" ] && [ ! -L "$target" ] &&
         [ -f "$folder/before.data" ] &&
         [ "$(mzd_hash "$folder/before.data")" = "$(cat "$folder/before.hash")" ] || exit 1
-    awk '
-        $0=="# MZD shared GUI services" {
+    awk -v marker="$marker" -v command="$command" '
+        $0==marker {
             markers++
-            if (getline <= 0 || $0!="sh /data/integration/mzd-gui-runtime/service/supervisor.sh boot >/dev/null 2>&1 &") exit 1
+            if (getline <= 0 || $0!=command) exit 1
             pairs++; next
         }
-        $0=="sh /data/integration/mzd-gui-runtime/service/supervisor.sh boot >/dev/null 2>&1 &" {exit 1}
+        $0==command {exit 1}
         {print}
         END {if(markers!=1 || pairs!=1)exit 1}
     ' "$folder/before.data" > "$folder/without-gui.data" || exit 1
     # awk must not silently repair a missing final newline.
-    block_bytes=$(printf '%s\n' '# MZD shared GUI services' 'sh /data/integration/mzd-gui-runtime/service/supervisor.sh boot >/dev/null 2>&1 &' | wc -c)
+    block_bytes=$(printf '%s\n' "$marker" "$command" | wc -c)
     [ "$(( $(wc -c < "$folder/before.data") - $(wc -c < "$folder/without-gui.data") ))" = "$block_bytes" ] &&
         cmp -s "$target" "$folder/without-gui.data"
 )
@@ -375,7 +387,8 @@ mzd_restore_shim_dir_safe() (
         /var|/var/*|/tmp|/tmp/mnt|/mnt|/dev|/proc|/sys|\
         */dev|*/dev/*|*/log|*/storage|*/storage/*|*/integration|*/integration/*|\
         */mzd-tweaks|*/mzd-tweaks/shims|*/mzd-tweaks/installed|*/mzd-tweaks/installed/*|\
-        */mzd-tweaks/gui-provider|*/mzd-tweaks/gui-data|*/mzd-tweaks/config-owners)
+        */mzd-tweaks/gui-provider|*/mzd-tweaks/gui-data|*/mzd-tweaks/config-owners|\
+        */mzd-tweaks/gui|*/mzd-tweaks/gui/*)
             exit 1 ;;
     esac
     exit 0
@@ -728,7 +741,7 @@ mzd_restore_run() {
         if pkg_mp=$(mzd_restore_mount_for "$pkg_mount/mzd-tweaks" 2>/dev/null); then
             mzd_system_remount_rw "$pkg_mp" 2>/dev/null || :
         fi
-        for container in installed config-owners data gui-data shims ''; do
+        for container in installed config-owners data gui-data gui/modules gui shims ''; do
             directory="$pkg_mount/mzd-tweaks${container:+/$container}"
             [ -d "$directory" ] && [ ! -L "$directory" ] || continue
             rmdir "$directory" 2>/dev/null || :

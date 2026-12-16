@@ -138,7 +138,7 @@ function page(customFw) {
 // A GUI module entry with a resident script and a service.
 const entry = (id) => ({
   id,
-  resident: "/data/integration/mzd-gui-modules/" + id + "/assets/resident.js",
+  resident: "/data_persist/mzd-tweaks/gui/modules/" + id + "/assets/resident.js",
   service: "assets/service.lua"
 });
 
@@ -253,9 +253,9 @@ test("residents service request bridge", async (t) => {
   let residentContext;
 
   api.start([
-    { id: "srv-mod", resident: "/data/integration/mzd-gui-modules/srv-mod/assets/resident.js", service: "service.lua" },
-    { id: "fallback-mod", resident: "/data/integration/mzd-gui-modules/fallback-mod/assets/resident.js", service: "service.lua" },
-    { id: "no-srv-mod", resident: "/data/integration/mzd-gui-modules/no-srv-mod/assets/resident.js" }
+    { id: "srv-mod", resident: "/data_persist/mzd-tweaks/gui/modules/srv-mod/assets/resident.js", service: "service.lua" },
+    { id: "fallback-mod", resident: "/data_persist/mzd-tweaks/gui/modules/fallback-mod/assets/resident.js", service: "service.lua" },
+    { id: "no-srv-mod", resident: "/data_persist/mzd-tweaks/gui/modules/no-srv-mod/assets/resident.js" }
   ]);
 
   api.register("srv-mod", (ctx) => {

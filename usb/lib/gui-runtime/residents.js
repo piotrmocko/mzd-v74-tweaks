@@ -785,8 +785,8 @@
         for (i = 0; i < entries.length; i += 1) {
             entry = entries[i];
             if (!entry.resident || records['$' + entry.id]) { continue; }
-            if (typeof entry.resident !== 'string' || !/^\/data\/integration\/mzd-gui-modules\/[a-z0-9-]+\/assets\/[A-Za-z0-9_.\/-]+\.js$/.test(entry.resident) ||
-                entry.resident.indexOf('/data/integration/mzd-gui-modules/' + entry.id + '/assets/') !== 0 || /(^|\/)\.\.?($|\/)/.test(entry.resident)) { log(entry.id, 'Invalid resident path.'); continue; }
+            if (typeof entry.resident !== 'string' || !/^\/data_persist\/mzd-tweaks\/gui\/modules\/[a-z0-9-]+\/assets\/[A-Za-z0-9_.\/-]+\.js$/.test(entry.resident) ||
+                entry.resident.indexOf('/data_persist/mzd-tweaks/gui/modules/' + entry.id + '/assets/') !== 0 || /(^|\/)\.\.?($|\/)/.test(entry.resident)) { log(entry.id, 'Invalid resident path.'); continue; }
             record = {entry: entry, registered: false, stopped: false, cleanup: [], view: null, message: null, closed: null, serviceRequest: null};
             records['$' + entry.id] = record;
             script = document.createElement('script'); record.script = script;

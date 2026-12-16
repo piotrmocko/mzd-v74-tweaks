@@ -89,7 +89,7 @@ function fixture(language = "de_DE") {
 // A GUI module entry with a translations file.
 const entry = {
   id: "test",
-  translations: "/data/integration/mzd-gui-modules/test/assets/i18n.js"
+  translations: "/data_persist/mzd-tweaks/gui/modules/test/assets/i18n.js"
 };
 
 test("translations lifecycle", async (t) => {
@@ -224,7 +224,7 @@ test("refuses a translations path outside the module", () => {
   f.api.start([
     {
       id: "test",
-      translations: "/data/integration/mzd-gui-modules/test/assets/../other.js"
+      translations: "/data_persist/mzd-tweaks/gui/modules/test/assets/../other.js"
     }
   ]);
   assert.equal(f.loads.length, 0);

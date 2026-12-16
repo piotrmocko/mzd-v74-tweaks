@@ -108,8 +108,8 @@ test('tweaks load only the settings half they use', () => {
     const read = name => (fs.existsSync(path.join(assets, name)) ? fs.readFileSync(path.join(assets, name), 'utf8') : '');
     const usesHost = /MzdSettingsHost/.test(read('resident.js')), usesView = /MzdSettingsView/.test(read('view.js'));
     const html = read('view.html');
-    assert.equal(/mzd-gui-runtime\/settings-view\.js/.test(html), usesView, id + ': view.html loads settings-view.js exactly when its view uses it');
-    assert(!/mzd-gui-runtime\/settings(-host)?\.js/.test(html), id + ': a view never loads the host half or the old settings.js');
+    assert.equal(/gui\/runtime\/settings-view\.js/.test(html), usesView, id + ': view.html loads settings-view.js exactly when its view uses it');
+    assert(!/gui\/runtime\/settings(-host)?\.js/.test(html), id + ': a view never loads the host half or the old settings.js');
     if (usesHost) { hosts.push(id); }
     if (usesView) { views.push(id); }
   }
@@ -125,9 +125,9 @@ function bootOrder(modules, options) {
   const matches = (list, src) => (list || []).some(name => src.endsWith(name));
   const head = {
     appendChild(script) {
-      loaded.push(script.src.replace('/data/integration/', ''));
+      loaded.push(script.src.replace('/data_persist/mzd-tweaks/gui/', ''));
       if (matches(options.throwOn, script.src)) { throw new Error('insert failed'); }
-      if (/mzd-gui-registry\.js$/.test(script.src) && !matches(options.fail, script.src)) { win.mzdGuiRegistry = { modules: modules }; }
+      if (/\/registry\.js$/.test(script.src) && !matches(options.fail, script.src)) { win.mzdGuiRegistry = { modules: modules }; }
       if (matches(options.fail, script.src)) {
         assert.equal(script.onerror({ preventDefault() { prevented.push(script.src); } }), true, 'the load error is handled');
       } else {
@@ -142,8 +142,8 @@ function bootOrder(modules, options) {
   return loaded;
 }
 
-const lib = name => 'mzd-gui-runtime/' + name + '.js';
-const REGISTRY = 'mzd-gui-registry.js', RUNTIME = lib('runtime');
+const lib = name => 'runtime/' + name + '.js';
+const REGISTRY = 'registry.js', RUNTIME = lib('runtime');
 
 test('boot loads settings-host.js after the residents and before the services, for every resident', () => {
   const host = lib('settings-host');
@@ -1186,9 +1186,9 @@ test('host auto-loads shared settings-view.css on native menu open and loadStyle
   }, { prefix: 'p' });
   assert.equal(byId['mzd-settings-view-css'], undefined);
   menuOpts.onOpen();
-  assert.equal(byId['mzd-settings-view-css'].href, '/data/integration/mzd-gui-runtime/settings-view.css');
+  assert.equal(byId['mzd-settings-view-css'].href, '/data_persist/mzd-tweaks/gui/runtime/settings-view.css');
   const firstLink = byId['mzd-settings-view-css'];
-  assert.equal(win.MzdSettingsHost.loadStylesheet('mzd-settings-view-css', '/data/integration/mzd-gui-runtime/settings-view.css'), firstLink);
+  assert.equal(win.MzdSettingsHost.loadStylesheet('mzd-settings-view-css', '/data_persist/mzd-tweaks/gui/runtime/settings-view.css'), firstLink);
 });
 
 test('the host supports batch save with pending key, rebootRequired, and reboot notification on leave', () => {

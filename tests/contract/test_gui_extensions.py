@@ -25,7 +25,11 @@ copy_command=real_command('cp');remove_command=real_command('rm');awk_command=re
 checks=0
 traffic_profile=any(flag in sys.argv for flag in ['--traffic-jam-only','--snake-only','--minesweeper-only'])
 with tempfile.TemporaryDirectory(prefix='cmu-gui-') as folder:
- b=Path(folder);usb=b/'usb';data=b/'data';base=data/'integration';persist=b/'persist';provider=persist/'mzd-tweaks/gui-provider';bins=b/'bin';version=b/'version';mounts=b/'mounts';events=b/'events'
+ b=Path(folder);usb=b/'usb';data=b/'data';base=data/'integration';persist=b/'persist';gui=persist/'mzd-tweaks/gui';provider=persist/'mzd-tweaks/gui-provider';bins=b/'bin';version=b/'version';mounts=b/'mounts';events=b/'events'
+ # Sandboxed copy of the stock boot script that receives the Factory Reset recovery hook.
+ recovery=b/'start_normal_mode';recovery_original=b'#!/bin/sh\n\n# stock boot script\nmkdir -p /data/integration/\n'
+ recovery.write_bytes(recovery_original);recovery.chmod(0o755)
+ recovery_block=b'# MZD GUI Factory Reset recovery\nsh /data_persist/mzd-tweaks/gui/runtime/recover.sh >/dev/null 2>&1\n'
  for p in [base,bins,persist]:p.mkdir(parents=True)
  shutil.copytree(ROOT/'usb/lib',usb/'lib')
  write(usb/'installer.sh',(ROOT/'usb/installer.sh').read_text())
@@ -56,7 +60,7 @@ with tempfile.TemporaryDirectory(prefix='cmu-gui-') as folder:
  p=usb/'tweaks/restore-originals/manifest.conf';write(p,p.read_text().replace('target=/jci','target='+bp(data)))
  write(version,'JCI_SW_VER="MAZ_CMU-150_74.00.324"\n');write(mounts,'mock '+bp(usb)+' vfat rw 0 0\n/dev/mmcblk0p1 '+bp(data)+' relfs rw 0 0\nmock '+bp(persist)+' relfs rw 0 0\nmock '+bp(b)+' relfs rw 0 0\n')
  write(b/'watchdog','0\n')
- replacements={'MZD_SHIM_ROOT=/':'MZD_SHIM_ROOT='+bp(b),'MZD_GUI_STARTUP_MOUNT=/':'MZD_GUI_STARTUP_MOUNT='+bp(b),'/jci/scripts/stage_wifi.sh':bp(b/'startup'),'/tmp/mzd-stage_wifi-tweak.lock':bp(b/'startup.lock'),'/tmp/mnt/data_persist':bp(persist),'/tmp/mnt/data':bp(data),'/tmp/mzd-packages.lock':bp(b/'packages.lock'),'/tmp/mzd-gui-extension.lock':bp(b/'gui.lock'),'/tmp/mzd-restore-originals.lock':bp(b/'restore.lock'),'/jci/version.ini':bp(version),'/proc/mounts':bp(mounts),'/sys/class/gpio/Watchdog\\ Disable/value':bp(b/'watchdog'),"EXPORT_SOURCE='/jci'":"EXPORT_SOURCE="+bp(data)}
+ replacements={'MZD_SHIM_ROOT=/':'MZD_SHIM_ROOT='+bp(b),'MZD_GUI_STARTUP_MOUNT=/':'MZD_GUI_STARTUP_MOUNT='+bp(b),'/jci/scripts/stage_wifi.sh':bp(b/'startup'),'/jci/scripts/start_normal_mode.sh':bp(recovery),'/tmp/mzd-stage_wifi-tweak.lock':bp(b/'startup.lock'),'/tmp/mnt/data_persist':bp(persist),'/tmp/mnt/data':bp(data),'/tmp/mzd-packages.lock':bp(b/'packages.lock'),'/tmp/mzd-gui-extension.lock':bp(b/'gui.lock'),'/tmp/mzd-restore-originals.lock':bp(b/'restore.lock'),'/jci/version.ini':bp(version),'/proc/mounts':bp(mounts),'/sys/class/gpio/Watchdog\\ Disable/value':bp(b/'watchdog'),"EXPORT_SOURCE='/jci'":"EXPORT_SOURCE="+bp(data)}
  if '--ssh-coexist-only' in sys.argv:
   replacements['/tmp/mnt/resources']=bp(b/'resources')
   replacements['/sys/class/gpio/Watchdog\\ Disable/value']=bp(b/'watchdog')
@@ -79,10 +83,10 @@ with tempfile.TemporaryDirectory(prefix='cmu-gui-') as folder:
 for arg do destination=$arg; done
 if [ "$destination" = '''+shlex.quote(bp(base/'developer_mode_GuiConfig.js'))+''' ] && [ -f '''+shlex.quote(bp(b/'fail-hook'))+''' ]; then exit 1; fi
 if [ "$destination" = '''+shlex.quote(bp(base/'developer_mode_GuiConfig.js'))+''' ] && [ -f '''+shlex.quote(bp(b/'fail-signal'))+''' ]; then kill -TERM "$PPID"; exit 1; fi
-if [ "$destination" = '''+shlex.quote(bp(base/'mzd-gui-runtime'))+''' ] && [ -f '''+shlex.quote(bp(b/'fail-rollback-runtime'))+''' ]; then exit 1; fi
+if [ "$destination" = '''+shlex.quote(bp(gui/'runtime'))+''' ] && [ -f '''+shlex.quote(bp(b/'fail-rollback-runtime'))+''' ]; then exit 1; fi
 exec '''+copy_command+''' "$@"
 ''')
- write(bins/'rm','#!/bin/sh\nfor arg do destination=$arg; done\nif [ "$destination" = '+shlex.quote(bp(base/'mzd-gui-runtime'))+' ] && [ -f '+shlex.quote(bp(b/'fail-remove'))+' ]; then '+remove_command+' -f '+shlex.quote(bp(b/'fail-remove'))+'; exit 1; fi\nexec '+remove_command+' "$@"\n')
+ write(bins/'rm','#!/bin/sh\nfor arg do destination=$arg; done\nif [ "$destination" = '+shlex.quote(bp(gui/'runtime'))+' ] && [ -f '+shlex.quote(bp(b/'fail-remove'))+' ]; then '+remove_command+' -f '+shlex.quote(bp(b/'fail-remove'))+'; exit 1; fi\nexec '+remove_command+' "$@"\n')
  if traffic_profile or any(flag in sys.argv for flag in ['--drivedash-only','--services-only','--wallpaper-only','--tetris-only','--tetris-config-only','--ssh-coexist-only','--helper-compat-only']):
   # CMU BusyBox does not decode the literal backslash-t passed through -F.
   # Reject that nonportable form even when the host awk would accept it.
@@ -111,33 +115,48 @@ exec '''+copy_command+''' "$@"
   assert before=={x.relative_to(b):x.read_bytes() for x in b.rglob('*') if x.is_file()},'Status mutated state'
   if expected in ['broken','unavailable']:assert r.stderr
   checks+=1
- hook=base/'developer_mode_GuiConfig.js';runtime=base/'mzd-gui-runtime';registry=base/'mzd-gui-registry.js';modules=base/'mzd-gui-modules'
- def absent():assert not hook.exists() and not runtime.exists() and not registry.exists() and not provider.exists() and not modules.exists()
+ hook=base/'developer_mode_GuiConfig.js';runtime=gui/'runtime';registry=gui/'registry.js';modules=gui/'modules';services=gui/'services.tsv'
+ def absent():
+  assert not hook.exists() and not runtime.exists() and not registry.exists() and not provider.exists() and not modules.exists()
+  assert not gui.exists(),'empty shared GUI directory retained'
+  assert recovery.read_bytes()==recovery_original,'Factory Reset recovery hook retained'
+ def recovery_installed():
+  content=recovery.read_bytes()
+  assert content==recovery_original.replace(b'#!/bin/sh\n',b'#!/bin/sh\n'+recovery_block,1),content
+ def deployment():
+  files={}
+  for root in [base,gui]:
+   files.update({p.relative_to(b):p.read_bytes() for p in root.rglob('*') if p.is_file()})
+  files['recovery']=recovery.read_bytes()
+  return files
  if '--helper-compat-only' in sys.argv:
   api=usb/'lib/gui-runtime/api.conf';current=api.read_text()
-  assert current=='api=5\n','api.conf carries only the GUI API level'
+  assert current=='api=6\n','api.conf carries only the GUI API level'
   provider_api=provider/'package/lib/gui-runtime/api.conf'
   def snapshot():return {str(p.relative_to(persist)):p.read_bytes() for p in persist.rglob('*') if p.is_file()}
   def reinventory(folder,inventory):
    subprocess.run([SHELL,'-c','. '+shlex.quote(bp(usb/'lib/packages.sh'))+'; mzd_package_inventory '+shlex.quote(bp(folder))+' > '+shlex.quote(bp(folder/inventory))],check=True)
-  # A provider from before the integer level reports api=1. Plain views (gui_api=1) keep reusing it;
-  # a tweak that needs level 2 is refused before anything is removed or published.
-  write(api,'api=1\n')
-  call('gui-example','install');write(api,current)
-  assert provider_api.read_text()=='api=1\n'
-  call('second-example','install');call('second-example','uninstall')
+  # A provider below level 6 (the older storage layout) blocks every GUI install, also of a tweak
+  # declaring a lower gui_api, and an Update, before anything is removed or published.
+  call('gui-example','install')
+  saved=persist/'mzd-tweaks/installed/gui-example'
+  for folder,inventory in [(provider,'provider.files'),(saved,'package.files')]:
+   write(folder/'package/lib/gui-runtime/api.conf','api=5\n');reinventory(folder,inventory)
+  write(runtime/'api.conf','api=5\n')
   before=snapshot()
-  for id_ in ['gui-hello-world','wallpaper-manager']:
+  for id_ in ['second-example','gui-hello-world','wallpaper-manager']:
    r=call(id_,'install',1)
    out=r.stdout+r.stderr
    assert 'Uninstall: ' in out and 'GUI Extension Example' in out,(r.stdout,r.stderr)
    assert before==snapshot(),'Rejected install changed saved installation'
   p=usb/'tweaks/gui-example/manifest.conf';write(p,p.read_text().replace('version=0.1.0','version=0.1.1'))
-  call('gui-example','update')
+  r=call('gui-example','update',1)
+  assert 'Uninstall: ' in r.stdout+r.stderr,(r.stdout,r.stderr)
+  assert before==snapshot(),'Rejected update changed saved installation'
   call('gui-example','uninstall');absent()
-  # The current provider (api=5) accepts level-2, level-3, level-4, and level-5 consumers and is reused by them.
+  # The current provider (api=6) accepts level-6 consumers and is reused by them.
   call('wallpaper-manager','install');call('gui-hello-world','install')
-  assert provider_api.read_text()=='api=5\n'
+  assert provider_api.read_text()=='api=6\n'
   call('gui-hello-world','uninstall');call('wallpaper-manager','uninstall');absent()
   # A saved consumer copy older than the tweak needs is refused as well, since it runs on uninstall.
   call('wallpaper-manager','install')
@@ -165,7 +184,7 @@ exec '''+copy_command+''' "$@"
   startup=b/'startup';original=startup.read_bytes();backup=Path(str(startup)+'.org')
   expected_hash=hashlib.md5(original).hexdigest()
   assert 'oem_backup_md5='+expected_hash in (usb/'tweaks/ssh/manifest.conf').read_text()
-  gui_block=b'# MZD shared GUI services\nsh /data/integration/mzd-gui-runtime/service/supervisor.sh boot >/dev/null 2>&1 &\n'
+  gui_block=b'# MZD shared GUI services\nsh /data_persist/mzd-tweaks/gui/runtime/service/supervisor.sh boot >/dev/null 2>&1 &\n'
   # Both install orders and both removal orders, with real saved SSH/GUI workers.
   for gui_id in ['tetris','wallpaper-manager']:
    for gui_first in [True,False]:
@@ -187,7 +206,7 @@ exec '''+copy_command+''' "$@"
        assert (gui_block in startup.read_bytes())==(remaining==gui_id)
        assert (b'# MZD v74 SSH\n' in startup.read_bytes())==(remaining=='ssh')
        if remaining=='ssh':
-        for container in ['config-owners','data','gui-data']:
+        for container in ['config-owners','data','gui-data','gui']:
          assert not (persist/'mzd-tweaks'/container).exists(), 'unused data container retained alongside SSH'
      absent();assert startup.read_bytes()==original and not backup.exists()
      assert not (persist/'mzd-tweaks').exists(), 'empty framework containers left after final uninstall'
@@ -225,7 +244,8 @@ awk -v p="$3" -v mode="$2" '{$4=($2==p?(mode=="rw,remount"?"rw":"ro"):$4);print}
   call('gui-hello-world','install')
   call('gui-example','install');deep('gui-example','installed')
   assert (startup.stat().st_mode & 0o777)==0o775,oct(startup.stat().st_mode)
-  assert b'resident:' in registry.read_bytes() and 'gui-example' in (base/'mzd-gui-services.tsv').read_text()
+  assert b'resident:' in registry.read_bytes() and 'gui-example' in services.read_text()
+  recovery_installed()
   assert startup.read_text().count('# MZD shared GUI services')==1
   user_data=persist/'mzd-tweaks/gui-data/gui-example'
   owner_bytes=(user_data/'owner').read_bytes();(user_data/'owner').write_bytes(owner_bytes.rstrip(b'\n'));deep('gui-example','broken');(user_data/'owner').write_bytes(owner_bytes);deep('gui-example','installed')
@@ -235,9 +255,10 @@ awk -v p="$3" -v mode="$2" '{$4=($2==p?(mode=="rw,remount"?"rw":"ro"):$4);print}
   call('gui-example','uninstall');assert hook.exists() and startup.read_bytes()!=original and not user_data.exists()
   assert hook.read_bytes()==hook_before and modules.is_dir() and (modules/'second-example').is_dir()
   data_readonly()
-  call('second-example','uninstall');assert hook.exists() and startup.read_bytes()==original and not (base/'mzd-gui-services.tsv').read_text()
+  call('second-example','uninstall');assert hook.exists() and startup.read_bytes()==original and not services.read_text()
+  recovery_installed()
   assert (startup.stat().st_mode & 0o777)==0o775,oct(startup.stat().st_mode)
-  call('gui-hello-world','uninstall');absent();assert not (base/'mzd-gui-services.tsv').exists()
+  call('gui-hello-world','uninstall');absent();assert not services.exists()
   assert not modules.exists();data_readonly()
   # Old immutable providers and saved uninstallers must be removed explicitly.
   call('gui-hello-world','install')
@@ -252,14 +273,14 @@ awk -v p="$3" -v mode="$2" '{$4=($2==p?(mode=="rw,remount"?"rw":"ro"):$4);print}
   call('gui-hello-world','uninstall');absent()
   # Post-reflash recovery via individual Uninstall: stock startup (intact integration), then wiped integration dir.
   call('gui-example','install');call('second-example','install')
-  write(startup,original.decode());(b/'startup.org').unlink(missing_ok=True)
+  write(startup,original.decode());(b/'startup.org').unlink(missing_ok=True);recovery.write_bytes(recovery_original)
   subprocess.run([SHELL,'-c','. '+shlex.quote(bp(usb/'lib/manifest.sh'))+'; . '+shlex.quote(bp(usb/'lib/packages.sh'))+'; mzd_package_set_state '+shlex.quote(bp(persist/'mzd-tweaks/installed/gui-example'))+' failed'],check=True)
   call('gui-example','uninstall');assert startup.read_bytes()==original and (modules/'second-example').is_dir()
   call('second-example','uninstall');absent();assert startup.read_bytes()==original
   call('gui-example','install');call('second-example','install')
   shutil.rmtree(runtime);failed_rt=call('tetris','install',1)
   assert 'Deployed GUI runtime is missing or invalid' in failed_rt.stderr
-  write(startup,original.decode());(b/'startup.org').unlink(missing_ok=True)
+  write(startup,original.decode());(b/'startup.org').unlink(missing_ok=True);recovery.write_bytes(recovery_original)
   shutil.rmtree(base)
   subprocess.run([SHELL,'-c','. '+shlex.quote(bp(usb/'lib/manifest.sh'))+'; . '+shlex.quote(bp(usb/'lib/packages.sh'))+'; mzd_package_set_state '+shlex.quote(bp(persist/'mzd-tweaks/installed/gui-example'))+' failed'],check=True)
   call('gui-example','uninstall');call('second-example','uninstall');absent();assert startup.read_bytes()==original
@@ -276,7 +297,7 @@ awk -v p="$3" -v mode="$2" '{$4=($2==p?(mode=="rw,remount"?"rw":"ro"):$4);print}
    user_data=persist/'mzd-tweaks/gui-data'/game_id
    owner=(user_data/'owner').read_bytes();write(user_data/'record.conf','best=42\n')
    assert (user_data/'record.conf').read_text()=='best=42\n'
-   p=usb/'tweaks'/game_id/'manifest.conf';write(p,p.read_text().replace('version=1.0.0','version=1.0.1'))
+   p=usb/'tweaks'/game_id/'manifest.conf';write(p,p.read_text().replace('version=1.1.0','version=1.1.1'))
    call(game_id,'update');assert (user_data/'record.conf').read_text()=='best=42\n' and (user_data/'owner').read_bytes()==owner
    call(game_id,'uninstall',extra=['--preserve-config']);assert (user_data/'record.conf').exists() and hook.exists()
    call(game_id,'install');assert (user_data/'record.conf').read_text()=='best=42\n'
@@ -300,7 +321,7 @@ awk -v p="$3" -v mode="$2" '{$4=($2==p?(mode=="rw,remount"?"rw":"ro"):$4);print}
   write(user_data/'test-image.png','synthetic user data\n')
   write(user_data/'gallery/gallery.tsv','saved image and slideshow settings\n')
   saved={p.relative_to(user_data):p.read_bytes() for p in user_data.rglob('*') if p.is_file()}
-  p=usb/'tweaks/wallpaper-manager/manifest.conf';write(p,p.read_text().replace('version=1.0.0','version=1.0.1'))
+  p=usb/'tweaks/wallpaper-manager/manifest.conf';write(p,p.read_text().replace('version=1.1.0','version=1.1.1'))
   call('wallpaper-manager','update')
   assert saved=={p.relative_to(user_data):p.read_bytes() for p in user_data.rglob('*') if p.is_file()}
   call('wallpaper-manager','uninstall',extra=['--preserve-config']);assert hook.exists() and (user_data/'test-image.png').exists()
@@ -356,7 +377,7 @@ awk -v p="$3" -v mode="$2" '{$4=($2==p?(mode=="rw,remount"?"rw":"ro"):$4);print}
   score=persist/'mzd-tweaks/data/tetris/highscore.conf'
   assert score.exists() and score.read_text()==''
   write(score,'highscore=1234\n')
-  p=usb/'tweaks/tetris/manifest.conf';write(p,p.read_text().replace('version=1.0.0','version=1.0.1'))
+  p=usb/'tweaks/tetris/manifest.conf';write(p,p.read_text().replace('version=1.1.0','version=1.1.1'))
   call('tetris','update');assert score.read_text()=='highscore=1234\n'
   call('tetris','uninstall',extra=['--preserve-config']);assert score.exists();absent()
   call('tetris','install');assert score.read_text()=='highscore=1234\n'
@@ -371,7 +392,7 @@ awk -v p="$3" -v mode="$2" '{$4=($2==p?(mode=="rw,remount"?"rw":"ro"):$4);print}
   write(hook,'foreign hook\n');deep('drivedash','unavailable');call('drivedash','install',1);assert hook.read_text()=='foreign hook\n';hook.unlink()
   call('drivedash','install');deep('drivedash','installed')
   assert 'language=auto\n' in settings.read_text()
-  assert 'drivedash' in (base/'mzd-gui-services.tsv').read_text()
+  assert 'drivedash' in services.read_text()
   edited='version=1\ndesign=oem-style\nlanguage=de_DE\nspeedUnit=mph\ntempUnit=F\nanimated=true\n'
   write(settings,edited);deep('drivedash','installed')
   manifest=usb/'tweaks/drivedash/manifest.conf';write(manifest,manifest.read_text().replace('version=1.1.0','version=1.1.1'))
@@ -468,8 +489,26 @@ awk -v p="$3" -v mode="$2" '{$4=($2==p?(mode=="rw,remount"?"rw":"ro"):$4);print}
   raise SystemExit(0)
  deep('gui-example','uninstalled')
  write(hook,'foreign developer hook\n');deep('gui-example','unavailable');call('gui-example','install',1);assert hook.read_text()=='foreign developer hook\n';hook.unlink()
+ # A foreign recovery block or an unsupported boot script is never adopted or changed.
+ recovery.write_bytes(recovery_original+recovery_block);call('gui-example','install',1);assert recovery.read_bytes()==recovery_original+recovery_block
+ recovery.write_bytes(b'not a shell script\n');call('gui-example','install',1);assert recovery.read_bytes()==b'not a shell script\n'
+ recovery.write_bytes(recovery_original);absent()
  # Preflight refusal has no install receipt yet; first install creates all support.
  call('gui-example','install');deep('gui-example','installed');assert hook.exists() and runtime.exists() and provider.exists()
+ recovery_installed()
+ # Factory Reset: /data is wiped, data_persist is intact. The boot hook recreates only the
+ # missing Opera hook from the persisted runtime; the status reports broken until then.
+ hook_before=hook.read_bytes();shutil.rmtree(base);deep('gui-example','broken')
+ def recover():
+  r=subprocess.run([SHELL,bp(runtime/'recover.sh')],env=dict(os.environ,MZD_GUI_RECOVER_INTEGRATION=bp(base)),capture_output=True,text=True,timeout=30)
+  assert r.returncode==0 and not r.stdout and not r.stderr,(r.stdout,r.stderr)
+ recover();assert hook.read_bytes()==hook_before==(runtime/'boot.js').read_bytes();deep('gui-example','installed')
+ recover();assert hook.read_bytes()==hook_before
+ # An existing different hook is never replaced.
+ write(hook,'foreign developer hook\n');recover();assert hook.read_text()=='foreign developer hook\n';deep('gui-example','broken');hook.write_bytes(hook_before)
+ # A changed or missing recovery hook is broken and blocks later consumers.
+ recovery.write_bytes(recovery_original);deep('gui-example','broken');call('second-example','install',1)
+ recovery.write_bytes(recovery_original.replace(b'#!/bin/sh\n',b'#!/bin/sh\n'+recovery_block,1));deep('gui-example','installed')
  core={p.relative_to(runtime):p.read_bytes() for p in runtime.rglob('*') if p.is_file()};hook_before=hook.read_bytes()
  call('second-example','install');deep('second-example','installed');assert core=={p.relative_to(runtime):p.read_bytes() for p in runtime.rglob('*') if p.is_file()};assert hook.read_bytes()==hook_before
  assert 'gui-example' in registry.read_text() and 'second-example' in registry.read_text() and '\\u003c/script>' in registry.read_text()
@@ -478,9 +517,9 @@ awk -v p="$3" -v mode="$2" '{$4=($2==p?(mode=="rw,remount"?"rw":"ro"):$4);print}
  # Partial module status is a successful, read-only broken inspection.
  call('gui-example','install');view=modules/'gui-example/assets/view.html';saved_view=view.read_bytes();view.unlink();deep('gui-example','broken');view.write_bytes(saved_view)
  # A last-consumer deletion failure restores module, hook, registry and runtime.
- before={p.relative_to(base):p.read_bytes() for p in base.rglob('*') if p.is_file()}
+ before=deployment()
  write(b/'fail-remove','1');call('gui-example','uninstall',1)
- assert before=={p.relative_to(base):p.read_bytes() for p in base.rglob('*') if p.is_file()},'Failed removal did not restore deployment'
+ assert before==deployment(),'Failed removal did not restore deployment'
  deep('gui-example','installed');call('gui-example','uninstall');absent()
  # All GUI consumers share one modification lock; a competing action cannot publish.
  write(b/'gui.lock/pid',str(os.getpid())+'\n');call('gui-example','install',1);absent();shutil.rmtree(b/'gui.lock')
