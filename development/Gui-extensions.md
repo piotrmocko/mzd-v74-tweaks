@@ -63,21 +63,46 @@ have no generic filesystem or executable API. Installer settings remain supporte
 
 ## Automatic shared lifecycle
 
-The first GUI consumer creates the optional developer hook, shared runtime and
-registry under `/data/integration`. The provider receipt and immutable support
-snapshot live under `/tmp/mnt/data_persist/mzd-tweaks/gui-provider`, separately
-from individual package receipts. No user-installed provider tweak is required.
+The first GUI consumer creates the shared runtime, module folders, registry and
+services table under `/tmp/mnt/data_persist/mzd-tweaks/gui/` (`runtime/`, `modules/<id>/`,
+`registry.js`, `services.tsv`). Only the Opera developer hook
+`/tmp/mnt/data/integration/developer_mode_GuiConfig.js` lives on `/data`; views load
+runtime files through `/data_persist/mzd-tweaks/gui/...` URLs. The provider receipt and
+immutable support snapshot live under `/tmp/mnt/data_persist/mzd-tweaks/gui-provider`,
+separately from individual package receipts. No user-installed provider tweak is required.
 Subsequent consumers reuse compatible, byte-verified support and update only the
 derived registry. Different compatible USB runtime versions do not replace an
 existing provider implicitly.
 
+### Factory Reset recovery
+
+Mazda's Factory Reset wipes `/data` (and with it the developer hook) but keeps
+`/data_persist`. The first GUI consumer therefore also adds a managed two-line block
+after line 1 of `/jci/scripts/start_normal_mode.sh` (stock MD5
+`93fc2677f1d16255a918f5da2e2da513` on 74.00.324 and 74.00.333):
+
+```sh
+# MZD GUI Factory Reset recovery
+sh /data_persist/mzd-tweaks/gui/runtime/recover.sh >/dev/null 2>&1
+```
+
+`recover.sh` recreates only a missing `developer_mode_GuiConfig.js` from the persisted
+`runtime/boot.js`; it never replaces an existing file and always exits 0. The block is
+written atomically, backed up and rolled back with the other shared keys, and removed
+with the last GUI consumer. Restore originals recognizes and strips exactly this block,
+and the OEM catalog carries the stock fingerprint. The patch is a `paths.tsv` record of
+every GUI consumer, so its OEM baseline is captured like any other target.
+
 ## GUI API level
 
 `lib/gui-runtime/api.conf` holds one line, `api=N`: the GUI API level of the provider, a
-positive integer that only grows. A tweak declares in `gui_api` the lowest level it needs;
-`gui_api=1` works with any provider. Installing or updating a tweak is refused, before any
+positive integer that only grows. A tweak declares in `gui_api` the lowest level it needs.
+Whatever a tweak declares, the provider and every saved consumer must be at least level 6
+(`MZD_GUI_MIN_API`), because older runtimes use the `/data/integration` layout;
+`tools/validate.py` requires `gui_api=6` for any tweak that loads runtime files from
+`/data_persist/mzd-tweaks/gui/`. Installing or updating a tweak is refused, before any
 installed consumer is removed, unless the installed provider **and the saved runtime copy of
-every installed GUI consumer** (it runs on uninstall) are at least that level. The message
+every installed GUI consumer** (it runs on uninstall) are at least the higher of the two levels. The message
 names every installed GUI tweak to uninstall (their uninstallers offer to keep settings) and
 asks to install them again from this USB; it falls back to "Uninstall all GUI tweaks first."
 when no names are found. Nothing is changed. The provider is never replaced by a consumer install or update; removing
@@ -91,6 +116,7 @@ required to be backward compatible across levels.
 | 3 | Shared settings enhancements, Home intent delegation, entertainment audio order support, and the List Loop fix for stepper rows (shared `text1` fallback in `residents.js` plus the matching `mzd-tweaks` resident). |
 | 4 | Dialog template stylesheet preloading (`Dialog3Tmplt.css`) ensuring full-screen modal z-index and layering parity across OEM contexts, shared `settings-view.js` deferred `step` row consolidation, and `row.id`/`menu.page` metadata in `createNativeMenu` `appData`. |
 | 5 | Shared settings host batch `save` action and `loadStylesheet` (`settings-host.js`, `residents.js`) with auto-loaded shared section-header CSS (`settings-view.css`), built-in `section`, `enumBool`, and `choice` row types plus default `IcnUmpInfo_En.png` icon on `hint` rows (`settings-view.js`), and `files.write_atomic` (`service/files.lua`). |
+| 6 | Shared runtime, modules, registry and services table under `/tmp/mnt/data_persist/mzd-tweaks/gui/` (URLs `/data_persist/mzd-tweaks/gui/...`), only the developer hook stays in `/data/integration`; Factory Reset recovery through `runtime/recover.sh` and the managed `start_normal_mode.sh` block. Minimum level for every provider and consumer. |
 
 Rules for maintainers: a level is additive only and never reused for different content. Bump
 `api` in `api.conf` whenever the runtime, registry format or shell library gains something a
@@ -104,7 +130,7 @@ number and unrelated to this level.
 
 ## View API
 
-Include `/data/integration/mzd-gui-runtime/sdk.js`, then use:
+Include `/data_persist/mzd-tweaks/gui/runtime/sdk.js`, then use:
 
 ```js
 MzdGuiModule.onInput(function (action, phase) {
@@ -359,8 +385,8 @@ visible until the driver goes back.
 A view adds the script after the SDK:
 
 ```html
-<script src="/data/integration/mzd-gui-runtime/sdk.js"></script>
-<script src="/data/integration/mzd-gui-runtime/settings-view.js"></script>
+<script src="/data_persist/mzd-tweaks/gui/runtime/sdk.js"></script>
+<script src="/data_persist/mzd-tweaks/gui/runtime/settings-view.js"></script>
 <script src="view.js"></script>
 ```
 
