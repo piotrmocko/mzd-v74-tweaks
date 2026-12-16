@@ -50,7 +50,7 @@ automatically restart SSH. Never invoke finish alone; use the System reset tool.
 The matching worker, assets and shared helpers are saved under
 `/tmp/mnt/data_persist/mzd-tweaks/installed/ssh/` before installation.
 The live SSH listener payload remains under
-`/tmp/mnt/resources/mzd-tweaks/ssh/`. `managed-paths.tsv` describes those
+`/tmp/mnt/data_persist/mzd-tweaks/ssh/`. `managed-paths.tsv` describes those
 live paths for cross-tweak ownership checks; it does not choose the package store.
 
 ## Startup log lifetime

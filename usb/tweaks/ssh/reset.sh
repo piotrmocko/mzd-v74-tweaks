@@ -4,7 +4,7 @@ set -u
 SELF=$(readlink -f "$0") || exit 1
 HERE=$(dirname "$SELF")
 ROOT=$(CDPATH= cd "$HERE/../.." && pwd) || exit 1
-SERVICE=/tmp/mnt/resources/mzd-tweaks/ssh
+SERVICE=/tmp/mnt/data_persist/mzd-tweaks/ssh
 RAM=/tmp/mzd-ssh
 TARGET=/jci/scripts/stage_wifi.sh
 fail() { printf 'SSH reset: %s\n' "$*" >&2; exit 1; }
@@ -84,7 +84,7 @@ case "$1" in
         sync
         . "$ROOT/lib/report.sh" || exit 1
         . "$ROOT/lib/system.sh" || exit 1
-        mzd_system_remount_rw /tmp/mnt/resources || exit 1
+        mzd_system_remount_rw /tmp/mnt/data_persist || exit 1
         rm -f "$SERVICE/enabled" || fail 'Cannot disable SSH.'
         if [ -f "$SERVICE/service.sh" ]; then
             sh "$SERVICE/service.sh" stop || critical 'Service cleanup failed; payload retained.'
