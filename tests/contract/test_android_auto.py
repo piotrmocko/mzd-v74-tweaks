@@ -1225,3 +1225,195 @@ assert(files.read(w_conf):find("wireless = false", 1, true), "Refused change kee
             assert f'<density>{dpi}</density>' in txt
             assert f'<par>{par}</par>' in txt
         call(['action', 'android-auto', 'uninstall'])
+
+    # Test start-aa-ap.sh persistent USBHubScheme = 4 keeper for stock non-retrofit USB hubs
+    import time
+    ap_box = base / 'ap-hub'
+    ap_bins = ap_box / 'bin'
+    ap_sys_usb = ap_box / 'sys_usb'
+    ap_sys_net = ap_box / 'sys_net'
+    ap_proc = ap_box / 'proc'
+    ap_bootlog_dir = ap_box / 'log'
+    for d in [ap_bins, ap_sys_usb / 'usb1', ap_sys_usb / '1-0:1.0', ap_sys_net / 'wlan0', ap_proc / '901', ap_bootlog_dir]:
+        d.mkdir(parents=True)
+    write(ap_sys_net / 'wlan0/address', 'aa:bb:cc:dd:ee:ff\n')
+    write(ap_proc / 'uptime', '20.00 10.00\n')
+    ap_hostapd_conf = ap_box / 'aa-hostapd-wlan1.conf'
+    write(ap_hostapd_conf, 'interface=wlan0\nssid=MazdaAA\n')
+    write(ap_proc / '901/cmdline', 'hostapd\x00-B\x00' + bp(ap_hostapd_conf) + '\x00')
+    if os.environ.get('CMU_TEST_BUSYBOX'):
+        busybox = shutil.which('busybox')
+        for name in ['awk', 'cat', 'cut', 'dirname', 'grep', 'kill', 'ls', 'mkdir',
+                     'printf', 'readlink', 'rm', 'sed', 'sleep', 'tail', 'tr', 'wc']:
+            os.symlink(busybox, ap_bins / name)
+    for stub in ['ifconfig', 'iptables', 'udhcpd', 'dmesg']:
+        write(ap_bins / stub, '#!/bin/sh\nexit 0\n')
+    ap_hostapd_up = ap_box / 'hostapd.up'
+    write(ap_bins / 'hostapd', f'#!/bin/sh\n: > {shlex.quote(bp(ap_hostapd_up))}\nexit 0\n')
+    write(ap_bins / 'pidof', f'''#!/bin/sh
+case "$1" in
+    hostapd) [ -f {shlex.quote(bp(ap_hostapd_up))} ] && printf '901\\n' && exit 0 ;;
+esac
+exit 1
+''')
+    ap_avail = ap_box / 'avail.state'
+    ap_cp_owner = ap_box / 'carplay.owner'
+    ap_signals = ap_box / 'signals.log'
+    write(ap_bins / 'dbus-send', f'''#!/bin/sh
+case "$*" in
+    *com.jci.aapa.GetAvailable*)
+        [ -f {shlex.quote(bp(ap_avail))} ] || exit 1
+        v=$(cat {shlex.quote(bp(ap_avail))})
+        printf 'method return sender=:1.1 -> dest=:1.2 reply_serial=2\\n   byte %s\\n' "$v"
+        exit 0
+        ;;
+    *NameHasOwner*com.jci.carplay*)
+        o=false
+        [ -f {shlex.quote(bp(ap_cp_owner))} ] && o=true
+        printf 'method return sender=org.freedesktop.DBus -> dest=:1.2 reply_serial=2\\n   boolean %s\\n' "$o"
+        exit 0
+        ;;
+    *--type=signal*/com/jci/usbmgr*com.jci.usbmgr.USBHubScheme*int32:4*)
+        printf 'USBHubScheme:4\\n' >> {shlex.quote(bp(ap_signals))}
+        printf '3\\n' > {shlex.quote(bp(ap_avail))}
+        exit 0
+        ;;
+esac
+exit 1
+''')
+    ap_script = ROOT / 'usb/tweaks/android-auto/assets/start-aa-ap.sh'
+    ap_conf = ap_box / 'libpatch.conf'
+    ap_pid = ap_box / 'aa-hub-scheme.pid'
+    ap_log = ap_box / 'aa-hub-scheme.log'
+
+    def ap_env(**extra):
+        base_env = dict(
+            env,
+            PATH=bp(ap_bins) + ':/usr/bin:/bin',
+            AA_CONF_LP=bp(ap_conf),
+            AAW_DIR=bp(ap_box / 'no-tools'),
+            AA_SYS_USB=bp(ap_sys_usb),
+            AA_SYS_NET=bp(ap_sys_net),
+            AA_PROC=bp(ap_proc),
+            AA_HMI_BUS='unix:path=/tmp/test_hmi_sock',
+            AA_SERVICE_BUS='unix:path=/tmp/test_svc_sock',
+            AA_HUB_PID=bp(ap_pid),
+            AA_HUB_LOG=bp(ap_log),
+            AA_HOSTAPD_CONF=bp(ap_hostapd_conf),
+            AA_DHCP_CONF=bp(ap_box / 'aa-udhcpd.conf'),
+            AA_DHCP_LEASES=bp(ap_box / 'aa-udhcpd.leases'),
+            AA_AP_LOCK=bp(ap_box / 'aa-ap-start.lock'),
+            BOOTLOG=bp(ap_bootlog_dir / 'aaw-boot.log'),
+            AA_HUB_POLL_SECS='1',
+            AA_HUB_BOOT_WAIT='5',
+            AA_HUB_SETTLE_SECS='2',
+            AA_HUB_WAKE_SECS='2',
+        )
+        base_env.update(extra)
+        return base_env
+
+    def wait_keeper_done(timeout_s=10.0):
+        deadline = time.time() + timeout_s
+        while time.time() < deadline:
+            if ap_log.exists() and 'max loops' in ap_log.read_text():
+                return
+            time.sleep(0.1)
+        raise AssertionError('Hub scheme keeper did not finish: ' + (ap_log.read_text() if ap_log.exists() else 'no log'))
+
+    # 1. Stock USB hub: door-wake (hub unpowered, Available=0 PEND) -> boot spoof -> Available=3 -> delayed hub power-up resets Available=1 (Desay UNAVAILABLE) -> re-spoof
+    write(ap_conf, 'wireless = true\naa_iface = wlan0\naa_channel = 6\n')
+    write(ap_avail, '0\n')
+    r = subprocess.run([SHELL, '-c', 'exec /bin/sh ' + shlex.quote(bp(ap_script))],
+                       env=ap_env(AA_HUB_MAX_LOOPS='6'), capture_output=True, text=True, timeout=20)
+    assert r.returncode == 0 and 'aa-hub-scheme keeper started' in r.stdout, (r.returncode, r.stdout, r.stderr)
+    # Wait until Phase 1 confirms Available=3 before simulating delayed USB hub power-up
+    deadline = time.time() + 5.0
+    while time.time() < deadline and not (ap_log.exists() and 'confirmed Available=3' in ap_log.read_text()):
+        time.sleep(0.1)
+    assert ap_signals.exists() and ap_signals.read_text().splitlines() == ['USBHubScheme:4'], (ap_log.read_text() if ap_log.exists() else 'no log')
+    # Simulate external stock Desay USB hub powering up at ignition and jciUSBMGR resetting Available back to 1 (UNAVAILABLE), plus CarPlay coming online
+    (ap_sys_usb / '1-1').mkdir()
+    write(ap_avail, '1\n')
+    write(ap_cp_owner, '1\n')
+    wait_keeper_done()
+    sig_lines = ap_signals.read_text().splitlines()
+    assert len(sig_lines) >= 2 and all(s == 'USBHubScheme:4' for s in sig_lines), (sig_lines, ap_log.read_text())
+    log_txt = ap_log.read_text()
+    assert 'boot-' in log_txt and 'external USB hub enumerated' in log_txt and ('hub-reset-avail1' in log_txt or 'carplay-ready' in log_txt), log_txt
+    assert 'repeat-' in log_txt, log_txt
+
+    # 1b. Stock Desay USB hub already powered at boot (Available=1 UNAVAILABLE from start): must spoof immediately
+    for p in [ap_signals, ap_log, ap_pid, ap_hostapd_up]:
+        if p.exists():
+            p.unlink()
+    write(ap_avail, '1\n')
+    r = subprocess.run([SHELL, '-c', 'exec /bin/sh ' + shlex.quote(bp(ap_script))],
+                       env=ap_env(AA_HUB_SETTLE_SECS='1', AA_HUB_MAX_LOOPS='2'), capture_output=True, text=True, timeout=20)
+    assert r.returncode == 0, (r.returncode, r.stdout, r.stderr)
+    wait_keeper_done()
+    assert ap_signals.exists() and ap_signals.read_text().splitlines()[0] == 'USBHubScheme:4', ap_log.read_text()
+    assert 'avail1' in ap_log.read_text() and 'confirmed Available=3' in ap_log.read_text(), ap_log.read_text()
+
+    # 2. Genuine Clarion MY15 retrofit hub (Available=2 or 3 from start): zero USBHubScheme signals emitted
+    for avail_val in ('2', '3'):
+        for p in [ap_signals, ap_log, ap_pid, ap_hostapd_up]:
+            if p.exists():
+                p.unlink()
+        write(ap_avail, avail_val + '\n')
+        r = subprocess.run([SHELL, '-c', 'exec /bin/sh ' + shlex.quote(bp(ap_script))],
+                           env=ap_env(AA_HUB_SETTLE_SECS='1', AA_HUB_MAX_LOOPS='2'), capture_output=True, text=True, timeout=20)
+        assert r.returncode == 0, (r.returncode, r.stdout, r.stderr)
+        wait_keeper_done()
+        assert not ap_signals.exists(), f'Retrofit hub with Available={avail_val} must not emit spoofed USBHubScheme'
+        assert f'already reports Available={avail_val}' in ap_log.read_text()
+
+    # 3. Opt-out via aa_hub_spoof = false in libpatch.conf skips keeper completely
+    for p in [ap_signals, ap_log, ap_pid, ap_hostapd_up]:
+        if p.exists():
+            p.unlink()
+    write(ap_conf, 'wireless = true\naa_iface = wlan0\naa_channel = 6\naa_hub_spoof = false\n')
+    write(ap_avail, '1\n')
+    r = subprocess.run([SHELL, '-c', 'exec /bin/sh ' + shlex.quote(bp(ap_script))],
+                       env=ap_env(AA_HUB_MAX_LOOPS='1'), capture_output=True, text=True, timeout=20)
+    assert r.returncode == 0 and 'aa_hub_spoof is disabled' in r.stdout, (r.returncode, r.stdout, r.stderr)
+    assert not ap_signals.exists() and not ap_log.exists()
+
+    # 4. GetAvailable never answers and no jciAAPA process is recognised: scheme 4 is still announced after the boot wait
+    for p in [ap_signals, ap_log, ap_pid, ap_hostapd_up, ap_avail]:
+        if p.exists():
+            p.unlink()
+    write(ap_conf, 'wireless = true\naa_iface = wlan0\naa_channel = 6\n')
+    r = subprocess.run([SHELL, '-c', 'exec /bin/sh ' + shlex.quote(bp(ap_script))],
+                       env=ap_env(AA_HUB_BOOT_WAIT='2', AA_HUB_SETTLE_SECS='1', AA_HUB_MAX_LOOPS='1'),
+                       capture_output=True, text=True, timeout=20)
+    assert r.returncode == 0 and 'aa-hub-scheme keeper started' in r.stdout, (r.returncode, r.stdout, r.stderr)
+    wait_keeper_done()
+    assert ap_signals.exists() and ap_signals.read_text().splitlines() == ['USBHubScheme:4'], ap_log.read_text()
+    assert 'boot-timeout-' in ap_log.read_text(), ap_log.read_text()
+
+    # 5. Sub-polling USB hub brownout (devnum 2 -> 3 while 1-1 stays present) resets Available to 1 and triggers hub-reset + burst; downstream USB stick (1-1.1) is ignored
+    for p in [ap_signals, ap_log, ap_pid, ap_hostapd_up]:
+        if p.exists():
+            p.unlink()
+    write(ap_sys_usb / '1-1/devnum', '2\n')
+    (ap_proc / '950').mkdir(exist_ok=True)
+    write(ap_proc / '950/cmdline', 'jciAAPA\x00')
+    write(ap_avail, '3\n')
+    r = subprocess.run([SHELL, '-c', 'exec /bin/sh ' + shlex.quote(bp(ap_script))],
+                       env=ap_env(AA_HUB_SETTLE_SECS='0', AA_HUB_POLL_SECS='1', AA_HUB_WAKE_SECS='3',
+                                  AA_HUB_REPEAT='2', AA_HUB_REPEAT_SECS='1', AA_HUB_MAX_LOOPS='6'),
+                       capture_output=True, text=True, timeout=20)
+    assert r.returncode == 0, (r.returncode, r.stdout, r.stderr)
+    deadline = time.time() + 5.0
+    while time.time() < deadline and not (ap_log.exists() and 'already reports Available=3' in ap_log.read_text()):
+        time.sleep(0.05)
+    (ap_sys_usb / '1-1.1').mkdir(exist_ok=True)
+    write(ap_sys_usb / '1-1.1/devnum', '4\n')
+    time.sleep(1.2)
+    assert not ap_signals.exists() and 'external USB hub enumerated' not in ap_log.read_text(), ap_log.read_text()
+    write(ap_sys_usb / '1-1/devnum', '3\n')
+    write(ap_avail, '1\n')
+    wait_keeper_done()
+    log5 = ap_log.read_text()
+    assert 'external USB hub enumerated (1-1:3)' in log5 and 'hub-reset-avail1' in log5 and 'repeat-' in log5, log5
+    assert ap_signals.exists() and 'USBHubScheme:4' in ap_signals.read_text().splitlines(), log5

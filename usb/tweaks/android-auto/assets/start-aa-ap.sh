@@ -29,7 +29,9 @@
 # /proc/<pid>/cmdline, never by name. Every step is idempotent, because
 # aap_service starts the script again whenever it restarts.
 
-HERE=$(dirname "$(readlink -f "$0")")
+SELF_SCRIPT=$(readlink -f "$0" 2>/dev/null)
+[ -n "$SELF_SCRIPT" ] || SELF_SCRIPT=$0
+HERE=$(dirname "$SELF_SCRIPT")
 # libpatch.conf and the helpers: next to this script (MZD Tweaks layout), else
 # the classic /data_persist/oem-aa-mod. AA_CONF_LP / AAW_DIR override both.
 if [ -n "${AAW_DIR:-}" ]; then TOOLS_DIR=$AAW_DIR
@@ -48,10 +50,36 @@ case "$IFACE" in
     *[!A-Za-z0-9_.-]*) log_early="ignoring invalid aa_iface '$IFACE'"; IFACE= ;;
 esac
 [ -n "$IFACE" ] || IFACE=wlan1
+HUB_SPOOF=1
+case "$(awk -F= '
+    { raw = $0; sub(/\r$/, "", raw); sub(/#.*/, "", raw) }
+    index(raw, "=") {
+        k = tolower(substr(raw, 1, index(raw, "=") - 1)); gsub(/[ \t]/, "", k)
+        if (k == "aa_hub_spoof") {
+            v = tolower(substr(raw, index(raw, "=") + 1))
+            sub(/^[ \t]+/, "", v); sub(/[ \t]+$/, "", v); r = v
+        }
+    }
+    END { print r }' "$CONF_LP" 2>/dev/null)" in
+    false|0|no|off) HUB_SPOOF=0 ;;
+esac
+AA_SYS_USB=${AA_SYS_USB:-/sys/bus/usb/devices}
+AA_SYS_NET=${AA_SYS_NET:-/sys/class/net}
+AA_HMI_BUS=${AA_HMI_BUS:-unix:path=/tmp/dbus_hmi_socket}
+AA_SERVICE_BUS=${AA_SERVICE_BUS:-unix:path=/tmp/dbus_service_socket}
+AA_PROC=${AA_PROC:-/proc}
+HUB_SCHEME_PID=${AA_HUB_PID:-/tmp/aa-hub-scheme.pid}
+HUB_SCHEME_LOG=${AA_HUB_LOG:-/tmp/aa-hub-scheme.log}
+AA_HUB_POLL_SECS=${AA_HUB_POLL_SECS:-3}
+AA_HUB_BOOT_WAIT=${AA_HUB_BOOT_WAIT:-90}
+AA_HUB_SETTLE_SECS=${AA_HUB_SETTLE_SECS:-12}
+AA_HUB_WAKE_SECS=${AA_HUB_WAKE_SECS:-15}
+AA_HUB_REPEAT=${AA_HUB_REPEAT:-6}
+AA_HUB_REPEAT_SECS=${AA_HUB_REPEAT_SECS:-5}
 AP_IP=192.168.53.1
-CONF=/tmp/aa-hostapd-wlan1.conf
-DHCP=/tmp/aa-udhcpd.conf
-LEASES=/tmp/aa-udhcpd.leases     # udhcpd's default /var/lib/misc/ does not exist here
+CONF=${AA_HOSTAPD_CONF:-/tmp/aa-hostapd-wlan1.conf}
+DHCP=${AA_DHCP_CONF:-/tmp/aa-udhcpd.conf}
+LEASES=${AA_DHCP_LEASES:-/tmp/aa-udhcpd.leases}     # udhcpd's default /var/lib/misc/ does not exist here
 log() { echo "start-aa-ap: $*"; }
 [ -n "${log_early:-}" ] && log "$log_early"
 
@@ -104,13 +132,309 @@ bc_dmesg() {
 # (N-0:1.0) and host controllers (usbN) are always present; anything else is a
 # device behind the hub.
 hub_present() {
-    for d in /sys/bus/usb/devices/*; do
+    for d in "$AA_SYS_USB"/*; do
+        [ -e "$d" ] || continue
         case "${d##*/}" in
             usb[0-9]*|[0-9]-0:1.0|'*') continue ;;
             *) return 0 ;;
         esac
     done
     return 1
+}
+
+# Signature of root-attached external USB hubs (e.g. "1-1:2 "), ignoring root
+# controllers (usbN), interfaces (*:*) and downstream ports (*.*). Linux bumps
+# devnum on every re-enumeration, so even a sub-second voltage dip during
+# engine cranking is detected while USB sticks plugged into the hub are ignored.
+hub_signature() {
+    sig=
+    for d in "$AA_SYS_USB"/*; do
+        [ -e "$d" ] || continue
+        name=${d##*/}
+        case "$name" in
+            usb[0-9]*|*:*|*.*|'*') continue ;;
+        esac
+        dv=present
+        [ -r "$d/devnum" ] && read -r dv < "$d/devnum" 2>/dev/null
+        sig="${sig}${name}:${dv} "
+    done
+    if [ -z "$sig" ] && hub_present; then
+        sig="subdevice:present "
+    fi
+    printf '%s\n' "$sig"
+}
+
+uptime_sec() {
+    u=
+    [ -r "$AA_PROC/uptime" ] && read -r u _ < "$AA_PROC/uptime" 2>/dev/null
+    u=${u%%.*}
+    case "$u" in ''|*[!0-9]*) return 1 ;; esac
+    printf '%s\n' "$u"
+}
+
+keeper_should_run() {
+    [ -f "$CONF_LP" ] && [ -f "$SELF_SCRIPT" ]
+}
+
+# ---- stock USB hub compatibility (USBHubScheme = 4) --------------------------
+# On non-retrofit USB hubs (Desay MY14 = 1, Desay MY15 = 2, or unpowered = 0),
+# jciUSBMGR reports a non-Clarion hub scheme on /tmp/dbus_service_socket, so
+# blmjciaapa.so (ChangeHubSchemeToAvailable) maps:
+#   scheme 0 (unpowered/unknown) -> Available = 0 (AAPA_AVAILABLE_PEND)
+#   scheme 1, 2 (Desay stock)    -> Available = 1 (AAPA_UNAVAILABLE)
+#   scheme 4 (Clarion MY15)      -> Available = 2 or 3 (AAPA_AVAILABLE)
+# While Available is 0 or 1, jciAAPA and jciMMUI keep Android Auto hidden and
+# refuse to switch video focus even though Wireless AA uses only Bluetooth +
+# Wi-Fi (no MFi chip or USB data). Announcing scheme 4 (Clarion MY15) once
+# jciAAPA is up — and re-announcing if the external USB hub powers up or resets
+# later — unlocks Wireless AA on stock hubs while leaving genuine Clarion MY15
+# hubs (already Available=2 or 3) untouched.
+hub_log() {
+    if [ -f "$HUB_SCHEME_LOG" ]; then
+        sz=$(wc -c < "$HUB_SCHEME_LOG" 2>/dev/null || echo 0)
+        case "$sz" in ''|*[!0-9]*) sz=0 ;; esac
+        [ "$sz" -gt 16384 ] && : > "$HUB_SCHEME_LOG" 2>/dev/null
+    fi
+    up=$(cut -d. -f1 "$AA_PROC/uptime" 2>/dev/null)
+    printf '[+%ss] aa-hub-scheme: %s\n' "${up:-?}" "$*" >> "$HUB_SCHEME_LOG" 2>/dev/null || :
+}
+
+hub_scheme_keeper_running() {
+    [ -f "$HUB_SCHEME_PID" ] || return 1
+    hp_pid=$(cat "$HUB_SCHEME_PID" 2>/dev/null)
+    case "$hp_pid" in ''|*[!0-9]*) return 1 ;; esac
+    kill -0 "$hp_pid" 2>/dev/null || return 1
+    [ ! -r "$AA_PROC/$hp_pid/cmdline" ] ||
+        tr '\0' ' ' < "$AA_PROC/$hp_pid/cmdline" 2>/dev/null | grep -q 'start-aa-ap\.sh'
+}
+
+aapa_available() {
+    for bus in "$AA_HMI_BUS" "$AA_SERVICE_BUS"; do
+        reply=$(dbus-send --address="$bus" --print-reply \
+            --reply-timeout=1500 --dest=com.jci.aapa /com/jci/aapa \
+            com.jci.aapa.GetAvailable 2>/dev/null) || continue
+        val=$(printf '%s\n' "$reply" | awk '$1 == "byte" && $2 ~ /^[0-9]+$/ { print $2; exit }')
+        if [ -n "$val" ]; then
+            printf '%s\n' "$val"
+            return 0
+        fi
+    done
+    printf 'unknown\n'
+}
+
+carplay_bus_ready() {
+    reply=$(dbus-send --address="$AA_HMI_BUS" --print-reply \
+        --reply-timeout=1000 --dest=org.freedesktop.DBus /org/freedesktop/DBus \
+        org.freedesktop.DBus.NameHasOwner string:com.jci.carplay 2>/dev/null) || return 1
+    printf '%s\n' "$reply" | awk '$1 == "boolean" && $2 == "true" { found = 1 } END { exit !found }'
+}
+
+jciaapa_pid() {
+    for c in "$AA_PROC"/[0-9]*/cmdline; do
+        [ -r "$c" ] || continue
+        case "$(tr '\0' ' ' < "$c" 2>/dev/null)" in
+            *jciAAPA*|*blmjciaapa*)
+                p=${c%/cmdline}
+                printf '%s\n' "${p##*/}"
+                return 0
+                ;;
+        esac
+    done
+    return 1
+}
+
+jciaapa_running() {
+    jciaapa_pid >/dev/null
+}
+
+emit_hub_scheme_4() {
+    if dbus-send --address="$AA_SERVICE_BUS" --type=signal \
+        /com/jci/usbmgr com.jci.usbmgr.USBHubScheme int32:4 >/dev/null 2>&1; then
+        hub_log "emitted com.jci.usbmgr.USBHubScheme int32:4 ($1)"
+        return 0
+    fi
+    hub_log "WARN: dbus-send USBHubScheme int32:4 failed ($1)"
+    return 1
+}
+
+run_hub_scheme_keeper() {
+    LOCKED=
+    trap - EXIT
+    boot_limit=$AA_HUB_BOOT_WAIT
+    fallback_limit=${AA_HUB_FALLBACK_WAIT:-15}
+    start_up=$(uptime_sec || echo 0)
+    waited=0
+    aapa_unknown=0
+    spoofed=0
+    tracks_avail=0
+    cp_synced=0
+    carplay_bus_ready && cp_synced=1
+
+    while [ "$waited" -lt "$boot_limit" ]; do
+        keeper_should_run || exit 0
+        now_up=$(uptime_sec || echo "$start_up")
+        [ "$((now_up - start_up))" -ge "$boot_limit" ] && break
+        avail=$(aapa_available)
+        case "$avail" in
+            2|3)
+                hub_log "jciAAPA already reports Available=$avail after ${waited}s"
+                tracks_avail=1
+                break
+                ;;
+            0|1)
+                emit_hub_scheme_4 "boot-${waited}s-avail${avail}"
+                spoofed=1
+                carplay_bus_ready && cp_synced=1
+                sleep 1
+                post=$(aapa_available)
+                case "$post" in
+                    2|3)
+                        tracks_avail=1
+                        hub_log "jciAAPA confirmed Available=$post"
+                        ;;
+                esac
+                break
+                ;;
+            *)
+                if jciaapa_running; then
+                    aapa_unknown=$((aapa_unknown + 1))
+                    if [ "$aapa_unknown" -ge "$fallback_limit" ]; then
+                        emit_hub_scheme_4 "boot-fallback-${waited}s"
+                        spoofed=1
+                        carplay_bus_ready && cp_synced=1
+                        break
+                    fi
+                fi
+                ;;
+        esac
+        sleep 1
+        waited=$((waited + 1))
+    done
+    # GetAvailable never gave an answer (bus policy, renamed method or an
+    # unexpected process name): announce scheme 4 anyway rather than never.
+    if [ "$spoofed" = 0 ] && [ "$tracks_avail" = 0 ]; then
+        emit_hub_scheme_4 "boot-timeout-${waited}s" && spoofed=1
+        carplay_bus_ready && cp_synced=1
+    fi
+
+    prev_hub=$(hub_signature)
+    prev_aapa_pid=$(jciaapa_pid || :)
+    settle_left=$AA_HUB_SETTLE_SECS
+    fallback_reemit_at=0
+    [ "$spoofed" = 1 ] && [ "$tracks_avail" = 0 ] && [ "$settle_left" -ge 5 ] &&
+        fallback_reemit_at=$((settle_left - 5))
+    cp_checks=0
+    loops=0
+    # Other listeners (jciMMUI menu, CarPlay, navigation) may subscribe later
+    # than jciAAPA, and GetAvailable only reflects jciAAPA. After every
+    # announcement, repeat it a few times so late subscribers also get it.
+    burst_left=0
+    burst_wait=$AA_HUB_REPEAT_SECS
+    [ "$spoofed" = 1 ] && burst_left=$AA_HUB_REPEAT
+
+    while keeper_should_run; do
+        if [ -n "${AA_HUB_MAX_LOOPS:-}" ] && [ "$loops" -ge "$AA_HUB_MAX_LOOPS" ]; then
+            hub_log "max loops ($AA_HUB_MAX_LOOPS) reached — exiting"
+            exit 0
+        fi
+        loops=$((loops + 1))
+
+        cur_hub=$(hub_signature)
+        if [ -n "$cur_hub" ] && [ "$cur_hub" != "$prev_hub" ]; then
+            hub_log "external USB hub enumerated (${cur_hub% }) — watching USBHubScheme for ${AA_HUB_WAKE_SECS}s"
+            settle_left=$AA_HUB_WAKE_SECS
+            fallback_reemit_at=0
+            [ "$spoofed" = 1 ] && [ "$tracks_avail" = 0 ] && [ "$settle_left" -ge 5 ] &&
+                fallback_reemit_at=$((settle_left - 5))
+            if [ "$spoofed" = 1 ]; then
+                burst_left=$AA_HUB_REPEAT
+                burst_wait=$AA_HUB_REPEAT_SECS
+            fi
+        fi
+        prev_hub=$cur_hub
+
+        if [ -z "$prev_aapa_pid" ] || ! kill -0 "$prev_aapa_pid" 2>/dev/null; then
+            cur_aapa_pid=$(jciaapa_pid || :)
+            if [ -n "$cur_aapa_pid" ] && [ "$cur_aapa_pid" != "$prev_aapa_pid" ]; then
+                if [ -n "$prev_aapa_pid" ]; then
+                    hub_log "jciAAPA restarted (pid $prev_aapa_pid -> $cur_aapa_pid) — watching USBHubScheme for ${AA_HUB_WAKE_SECS}s"
+                    settle_left=$AA_HUB_WAKE_SECS
+                fi
+                prev_aapa_pid=$cur_aapa_pid
+            fi
+        fi
+
+        if [ "$burst_left" -gt 0 ]; then
+            burst_wait=$((burst_wait - 1))
+            if [ "$burst_wait" -le 0 ]; then
+                emit_hub_scheme_4 "repeat-$burst_left"
+                burst_left=$((burst_left - 1))
+                burst_wait=$AA_HUB_REPEAT_SECS
+            fi
+        fi
+
+        if [ "$spoofed" = 1 ] && [ "$cp_synced" = 0 ] && [ "$cp_checks" -lt 30 ]; then
+            cp_checks=$((cp_checks + 1))
+            if carplay_bus_ready; then
+                emit_hub_scheme_4 "carplay-ready"
+                cp_synced=1
+            fi
+        fi
+
+        if [ "$settle_left" -gt 0 ]; then
+            settle_left=$((settle_left - 1))
+            avail=$(aapa_available)
+            case "$avail" in
+                0|1)
+                    emit_hub_scheme_4 "hub-reset-avail${avail}"
+                    if [ "$spoofed" = 0 ] || [ "$burst_left" = 0 ]; then
+                        burst_left=$AA_HUB_REPEAT
+                        burst_wait=$AA_HUB_REPEAT_SECS
+                    fi
+                    spoofed=1
+                    ;;
+                2|3)
+                    tracks_avail=1
+                    ;;
+                *)
+                    if [ "$spoofed" = 1 ] && [ "$tracks_avail" = 0 ] &&
+                       [ "$settle_left" = "$fallback_reemit_at" ]; then
+                        emit_hub_scheme_4 "settle-fallback"
+                    fi
+                    ;;
+            esac
+        fi
+        if [ "$settle_left" -gt 0 ] || [ "$burst_left" -gt 0 ]; then
+            sleep 1
+        else
+            sleep "$AA_HUB_POLL_SECS"
+        fi
+    done
+}
+
+ensure_hub_scheme() {
+    if [ "$HUB_SPOOF" = 0 ]; then
+        log "aa_hub_spoof is disabled — skipping USBHubScheme keeper"
+        return 0
+    fi
+    if ! command -v dbus-send >/dev/null 2>&1; then
+        # The parent service may start this script with a minimal PATH.
+        for p in /usr/bin /bin /usr/sbin /sbin; do
+            [ -x "$p/dbus-send" ] && PATH=$PATH:$p && export PATH && break
+        done
+    fi
+    if ! command -v dbus-send >/dev/null 2>&1; then
+        log "WARN: dbus-send not found — skipping USBHubScheme keeper"
+        return 0
+    fi
+    if hub_scheme_keeper_running; then
+        log "aa-hub-scheme keeper already running (pid $(cat "$HUB_SCHEME_PID" 2>/dev/null))"
+        return 0
+    fi
+    ( run_hub_scheme_keeper ) </dev/null >/dev/null 2>&1 &
+    hp_new=$!
+    echo "$hp_new" > "$HUB_SCHEME_PID" 2>/dev/null || :
+    log "aa-hub-scheme keeper started (pid $hp_new) — log: $HUB_SCHEME_LOG"
 }
 
 RESULT=started-unexpected-exit    # updated as the script progresses
@@ -121,14 +445,14 @@ breadcrumb() {
     [ -n "$BOOTLOG" ] || return 0
     bc_common
     hp=no; for pid in $(pidof hostapd 2>/dev/null); do
-        tr '\0' ' ' < "/proc/$pid/cmdline" 2>/dev/null | grep -q "$CONF" && hp=yes
+        tr '\0' ' ' < "$AA_PROC/$pid/cmdline" 2>/dev/null | grep -q "$CONF" && hp=yes
     done
     dp=no; for pid in $(pidof udhcpd 2>/dev/null); do
-        tr '\0' ' ' < "/proc/$pid/cmdline" 2>/dev/null | grep -q "$DHCP" && dp=yes
+        tr '\0' ' ' < "$AA_PROC/$pid/cmdline" 2>/dev/null | grep -q "$DHCP" && dp=yes
     done
     lp=no; pidof aaw_listend >/dev/null 2>&1 && lp=yes
-    mac=-; [ -e "/sys/class/net/$IFACE/address" ] && mac=$(cat "/sys/class/net/$IFACE/address")
-    echo "id=$BOOT_ID stage=ap up=${bc_up:-?}s iface=$IFACE:$( [ -e /sys/class/net/$IFACE ] \
+    mac=-; [ -e "$AA_SYS_NET/$IFACE/address" ] && mac=$(cat "$AA_SYS_NET/$IFACE/address")
+    echo "id=$BOOT_ID stage=ap up=${bc_up:-?}s iface=$IFACE:$( [ -e "$AA_SYS_NET/$IFACE" ] \
          && echo present || echo MISSING ) mod=$bc_mod bound=$bc_bound wlans=$bc_wlans" \
          "usb=$bc_usb mac=$mac conf=$( [ -f "$CONF" ] && echo yes || echo NO )" \
          "waitconf=${WAIT_CONF}s waitiface=${WAIT_IFACE}s hubat=$HUB_AT hostapd=$hp tries=$HOSTAPD_TRIES" \
@@ -139,7 +463,7 @@ breadcrumb() {
 # and an sm.conf service or an aap_service restart may start it again while the
 # first one is still waiting. mkdir is atomic; a lock left by a dead instance
 # is taken over.
-LOCK=/tmp/aa-ap-start.lock
+LOCK=${AA_AP_LOCK:-/tmp/aa-ap-start.lock}
 LOCKED=
 if ! mkdir "$LOCK" 2>/dev/null; then
     other=$(cat "$LOCK/pid" 2>/dev/null)
@@ -161,13 +485,14 @@ log "boot id $BOOT_ID (breadcrumb -> ${BOOTLOG:-none})"
 # Is our hostapd (the one serving $CONF) running?
 our_hostapd_running() {
     for pid in $(pidof hostapd 2>/dev/null); do
-        tr '\0' ' ' < "/proc/$pid/cmdline" 2>/dev/null | grep -q "$CONF" && return 0
+        tr '\0' ' ' < "$AA_PROC/$pid/cmdline" 2>/dev/null | grep -q "$CONF" && return 0
     done
     return 1
 }
 
 # Already up: nothing to do (safe on an sm retry).
 if our_hostapd_running; then
+    ensure_hub_scheme
     log "our hostapd ($CONF) already running — nothing to do"
     RESULT=already-running
     exit 0
@@ -200,16 +525,16 @@ fi
 # Built-in radio: on the SoC bus (SDIO), not behind the USB hub. It exists from
 # boot, so wait briefly and never for the hub. Leave it alone if the unit's own
 # Wi-Fi is using it.
-case "$(readlink -f "/sys/class/net/$IFACE/device" 2>/dev/null)" in
+case "$(readlink -f "$AA_SYS_NET/$IFACE/device" 2>/dev/null)" in
     */usb*|'') BUILTIN=0 ;;
     *) BUILTIN=1 ;;
 esac
 [ "$IFACE" = wlan0 ] && BUILTIN=1
 if [ "$BUILTIN" = 1 ]; then
     i=0
-    while [ ! -e "/sys/class/net/$IFACE" ] && [ "$i" -lt 60 ]; do sleep 1; i=$((i + 1)); done
+    while [ ! -e "$AA_SYS_NET/$IFACE" ] && [ "$i" -lt 60 ]; do sleep 1; i=$((i + 1)); done
     WAIT_IFACE=$i
-    if [ ! -e "/sys/class/net/$IFACE" ]; then
+    if [ ! -e "$AA_SYS_NET/$IFACE" ]; then
         RESULT=NO-IFACE-builtin
         log "ERROR: built-in $IFACE did not appear in ${i}s — AP not started"
         exit 0
@@ -220,7 +545,7 @@ if [ "$BUILTIN" = 1 ]; then
         exit 0
     fi
     for pid in $(pidof hostapd 2>/dev/null); do
-        if ! tr '\0' ' ' < "/proc/$pid/cmdline" 2>/dev/null | grep -q "$CONF"; then
+        if ! tr '\0' ' ' < "$AA_PROC/$pid/cmdline" 2>/dev/null | grep -q "$CONF"; then
             RESULT=builtin-busy-hostapd
             log "built-in $IFACE is in use by another hostapd (pid $pid) — leaving it alone"
             exit 0
@@ -229,7 +554,7 @@ if [ "$BUILTIN" = 1 ]; then
     log "built-in radio $IFACE (2.4 GHz unless aa_channel > 14) — no USB wait"
 fi
 i=0
-while [ "$BUILTIN" = 0 ] && [ ! -e "/sys/class/net/$IFACE" ] && [ "$i" -lt 900 ]; do
+while [ "$BUILTIN" = 0 ] && [ ! -e "$AA_SYS_NET/$IFACE" ] && [ "$i" -lt 900 ]; do
     sleep 1; i=$((i + 1))
     if hub_present; then
         if [ "$HUB_AT" = never ]; then
@@ -243,7 +568,7 @@ while [ "$BUILTIN" = 0 ] && [ ! -e "/sys/class/net/$IFACE" ] && [ "$i" -lt 900 ]
     fi
 done
 [ "$BUILTIN" = 1 ] || WAIT_IFACE=$i
-if [ ! -e "/sys/class/net/$IFACE" ]; then
+if [ ! -e "$AA_SYS_NET/$IFACE" ]; then
     RESULT=NO-IFACE-dongle-absent
     if [ "$HUB_AT" = never ]; then
         RESULT=NO-USB-HUB-still-in-standby
@@ -326,5 +651,6 @@ elif [ -f "$LISTEND" ] && [ -f "$HANDLER" ]; then
 else
     log "aaw_listend/aaw_handler not in $TOOLS_DIR — skipping auto-spawn"
 fi
+ensure_hub_scheme
 RESULT=ap-up
 exit 0

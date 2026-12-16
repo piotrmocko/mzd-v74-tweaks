@@ -1,6 +1,6 @@
 # 🤖 Android Auto Mod
 
-*Part of [All Tweaks](Tweaks) (System)* · Version **2.0.0** (bundles OEM AA Wireless Mod **2.0.0**) · Firmware **74.00.324**
+*Part of [All Tweaks](Tweaks) (System)* · Version **2.0.1** (bundles OEM AA Wireless Mod **2.0.0**) · Firmware **74.00.324**
 
 Unlocks touchscreen input while driving in Android Auto, forwards turn-by-turn navigation, lane guidance, and street names to the Active Driving Display (HUD), keeps factory SD-card speed limits visible, enables Android Auto Wireless, and fixes cut-off navigation voice prompts.
 
@@ -88,7 +88,7 @@ You can also place a replacement `user/android-auto/libpatch.conf` on your USB d
 - Requires **MZD Connect 1** on firmware **74.00.324** (or **74.00.324A**) (see [Compatibility & Firmware Update](Compatibility-and-Firmware-Update) for supported models).
 - **Will my car gain Android Auto (AA) or Android Auto Wireless (AAW)?**
   - **Yes — both cars with and without OEM Android Auto should gain AA and AAW functionality:**
-    - **If your car does NOT have OEM Android Auto** (legacy pre-CarPlay/AA USB hub): firmware `74.00.324` already includes Mazda's native Android Auto stack, so installing **Android Auto Mod** should enable **Android Auto (AA)** and **Android Auto Wireless (AAW)** (via the CMU's built-in 2.4 GHz Wi-Fi or an external 5 GHz USB Wi-Fi adapter), alongside touchscreen while driving, HUD navigation, and audio/media fixes — without requiring an upgraded CarPlay/AA USB hub.
+    - **If your car does NOT have OEM Android Auto** (legacy pre-CarPlay/AA USB hub): firmware `74.00.324` already includes Mazda's native Android Auto stack, so installing **Android Auto Mod** should enable **Android Auto (AA)** and **Android Auto Wireless (AAW)** (via the CMU's built-in 2.4 GHz Wi-Fi or an external 5 GHz USB Wi-Fi adapter), alongside touchscreen while driving, HUD navigation, and audio/media fixes — without requiring an upgraded CarPlay/AA USB hub (`start-aa-ap.sh` announces `USBHubScheme = 4` automatically when `com.jci.aapa.GetAvailable` reports `0` pending or `1` unavailable, leaving genuine retrofit hubs reporting `2`/`3` untouched; set `aa_hub_spoof = false` in `libpatch.conf` to disable). Wired Android Auto and CarPlay still require the upgraded USB hub.
     - **If your car already has wired OEM Android Auto** (upgraded CarPlay/AA USB hub installed): installing **Android Auto Mod** keeps wired AA and **adds native Android Auto Wireless (AAW)**, touchscreen while driving, HUD navigation, and audio/media fixes.
 - **Stock MZD Connect only (not Android head units):** Works only with **stock MZD Connect** (including aftermarket 10.25" / 12.3" replacement screens when viewing the stock MZD system over LVDS). It does **not** work with navigation apps or Android Auto running natively inside an aftermarket Android head unit's Android OS side.
 - **Windshield Color HUD (`WHUD_color`)**: Fully supported (turn arrows, distances, lane guidance, street names, and SD speed limits).
@@ -164,4 +164,4 @@ If MZD Tweaks blocks installation because another Android Auto Mod shim (`libpat
   - `libpatch-svcjcinavi.so`: `4331c9581f18ee69b8b92fbf6a67c395f47386ee35ee591812fb7bfcbba77478`
   - `aaw_listend`: `15eef1c1a578f6b5e0d895c39fe3eddb6f2e87efd9f5327bf2230ccabdb609de`
   - `aaw_handler`: `d87343b735c377a0ef727dd6cc13d16f7f66a71dc47cc7bb7219ed403dc881fc`
-  - `start-aa-ap.sh` and the `BdsConfiguration.xml` record are upstream's `resources/wl/start-aa-ap.sh` and `resources/BdsConfiguration.xml.patch` at the same commit.
+  - `start-aa-ap.sh` is based on upstream's `resources/wl/start-aa-ap.sh` at the same commit (extended with persistent `USBHubScheme = 4` handling for stock non-retrofit USB hubs), and the `BdsConfiguration.xml` record is upstream's `resources/BdsConfiguration.xml.patch`.
