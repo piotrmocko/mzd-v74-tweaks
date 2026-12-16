@@ -38,7 +38,7 @@ with tempfile.TemporaryDirectory(prefix='cmu-safety-images-') as directory:
     # Copy only the inventory/ownership text deliberately excluded above.
     shutil.copyfile(SOURCE/'assets/camera-images.tsv',worker/'assets/camera-images.tsv')
     shutil.copyfile(SOURCE/'managed-paths.tsv',worker/'managed-paths.tsv')
-    shutil.copytree(ROOT/'usb/tweaks/restore-originals',usb/'tweaks/restore-originals')
+    shutil.copytree(ROOT/'usb/tweaks/restore-system',usb/'tweaks/restore-system')
     old=usb/'tweaks/no-more-disclaimer';old.mkdir()
     write(old/'run.sh','#!/bin/sh\nprintf "uninstalled\\n"\n')
     target=internal/'systemApp.js';images=internal/'images';images.mkdir()
@@ -60,11 +60,11 @@ with tempfile.TemporaryDirectory(prefix='cmu-safety-images-') as directory:
     write(worker/'managed-paths.tsv','patch\t'+bp(target)+'\n'+''.join('patch\t'+bp(images/r[0])+'\n' for r in rows))
     m=(worker/'manifest.conf').read_text().replace('/jci/gui/apps/system/js/systemApp.js',bp(target)).replace('383d7e688256e09b825ced9e3eb69ee9',md5(stock.encode()))
     write(worker/'manifest.conf',m)
-    rp=usb/'tweaks/restore-originals/manifest.conf';write(rp,rp.read_text().replace('target=/jci','target='+bp(internal)))
+    rp=usb/'tweaks/restore-system/manifest.conf';write(rp,rp.read_text().replace('target=/jci','target='+bp(internal)))
     version=b/'version';mounts=b/'mounts';gpio=b/'gpio'
     write(version,'JCI_SW_VER="MAZ_CMU-150_74.00.324"\n');write(gpio,'0\n')
     write(mounts,f'mock {bp(usb)} vfat rw 0 0\n/dev/root {bp(internal)} relfs ro 0 0\n/dev/mmcblk0p1 {bp(persist)} relfs rw 0 0\n')
-    replacements={'/jci/nativegui/images':bp(images),'/tmp/mnt/data_persist':bp(persist),'/proc/mounts':bp(mounts),'/jci/version.ini':bp(version),'/tmp/mzd-packages.lock':bp(b/'packages.lock'),'/tmp/mzd-restore-originals.lock':bp(b/'restore.lock'),'/tmp/mzd-camera-warning-images.lock':bp(b/'camera.lock'),'/tmp/mzd-$LOCK_GROUP-tweak.lock':bp(b/'target.lock'),'/sys/class/gpio/Watchdog\\ Disable/value':shlex.quote(bp(gpio)),'MZD_SHIM_ROOT=/':'MZD_SHIM_ROOT='+bp(internal),"EXPORT_SOURCE='/jci'":"EXPORT_SOURCE="+bp(internal)}
+    replacements={'/jci/nativegui/images':bp(images),'/tmp/mnt/data_persist':bp(persist),'/proc/mounts':bp(mounts),'/jci/version.ini':bp(version),'/tmp/mzd-packages.lock':bp(b/'packages.lock'),'/tmp/mzd-restore-system.lock':bp(b/'restore.lock'),'/tmp/mzd-camera-warning-images.lock':bp(b/'camera.lock'),'/tmp/mzd-$LOCK_GROUP-tweak.lock':bp(b/'target.lock'),'/sys/class/gpio/Watchdog\\ Disable/value':shlex.quote(bp(gpio)),'MZD_SHIM_ROOT=/':'MZD_SHIM_ROOT='+bp(internal),"EXPORT_SOURCE='/jci'":"EXPORT_SOURCE="+bp(internal)}
     for p in usb.rglob('*.sh'):
         s=p.read_text()
         for a,v in replacements.items():s=s.replace(a,v)
@@ -103,11 +103,11 @@ with tempfile.TemporaryDirectory(prefix='cmu-safety-images-') as directory:
         assert not list(internal.rglob('*.mzd-restore-*'))
     if '--restore-only' in sys.argv:
         call('install')
-        r=subprocess.run([SHELL,bp(usb/'installer.sh'),'action','restore-originals','run'],capture_output=True,text=True,timeout=600)
-        assert r.returncode==0,(r.stdout,r.stderr,[p.read_text()[-5000:] for p in usb.glob('reports/restore-originals/*/run.log')])
+        r=subprocess.run([SHELL,bp(usb/'installer.sh'),'action','restore-system','run'],capture_output=True,text=True,timeout=600)
+        assert r.returncode==0,(r.stdout,r.stderr,[p.read_text()[-5000:] for p in usb.glob('reports/restore-system/*/run.log')])
         original();assert not list(internal.rglob('*.org'))
         assert not (persist/'mzd-tweaks/installed/remove-safety-warnings').exists()
-        assert list(usb.glob('reports/restore-originals/*/reset-hooks/remove-safety-warnings/camera-images.tsv'))
+        assert list(usb.glob('reports/restore-system/*/reset-hooks/remove-safety-warnings/camera-images.tsv'))
         print('SAFETY_RESTORE_PASSED: full controller restore, verified originals, receipt and backup cleanup;',len(rows),'images.')
         raise SystemExit(0)
     status('uninstalled')

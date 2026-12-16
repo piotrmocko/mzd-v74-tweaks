@@ -1,5 +1,5 @@
 #!/bin/sh
-# System Restore restores the loader files before removing this shim payload.
+# Restore System restores the loader files before removing this shim payload.
 set -u
 SELF=$(readlink -f "$0") || exit 1
 HERE=$(dirname "$SELF")

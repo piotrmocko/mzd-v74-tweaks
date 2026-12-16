@@ -7,7 +7,7 @@ supplies the library and verifies that it supports the relevant OEM modules.
 
 This example exports one unused function. It has no constructor and overrides
 no CMU symbol. Its purpose is to demonstrate loader registration, status,
-rollback, saved uninstall and System Restore without a functional vehicle tweak.
+rollback, saved uninstall and Restore System without a functional vehicle tweak.
 
 ## Prepare the example as a developer
 
@@ -46,7 +46,7 @@ worker/reset hook if a future tweak performs more than this shim installation.
 
 The installer preserves other preload tokens, never replaces a foreign `.so`,
 and never sources a manifest. Saved uninstall uses the old matching worker,
-helpers and library even if the USB has a newer version. System Restore archives
+helpers and library even if the USB has a newer version. Restore System archives
 the payload, restores loader originals first and only then removes verified shim
 files. Running processes keep their mapped code until restart.
 

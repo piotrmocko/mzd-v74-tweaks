@@ -1,7 +1,7 @@
 #!/bin/sh
-# Restore originals hook for widescreen: removes created CSS/fonts and requires
+# Restore System hook for widescreen: removes created CSS/fonts and requires
 # a .org backup matching the OEM hash for every modified animation resource.
-# Current animation content is not checked: Restore originals archives it on
+# Current animation content is not checked: Restore System archives it on
 # USB and restores the verified backup.
 set -u
 [ "$#" = 1 ] || exit 1

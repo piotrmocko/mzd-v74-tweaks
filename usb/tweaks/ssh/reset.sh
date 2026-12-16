@@ -1,5 +1,5 @@
 #!/bin/sh
-# Reset hook for this managed payload only. Called by Restore originals.
+# Reset hook for this managed payload only. Called by Restore System.
 set -u
 SELF=$(readlink -f "$0") || exit 1
 HERE=$(dirname "$SELF")
@@ -19,7 +19,7 @@ check() {
         return 0
     fi
     [ -d "$SERVICE" ] || fail 'Service path is not a directory.'
-    # Missing files are repairable. During Restore originals, stray or altered
+    # Missing files are repairable. During Restore System, stray or altered
     # non-executable regular files are archived and removed with a warning;
     # symlinks and altered service.sh supervisors remain strictly refused.
     for path in "$SERVICE"/* "$SERVICE"/.[!.]* "$SERVICE"/..?*; do
@@ -71,7 +71,7 @@ check() {
 [ "$#" = 1 ] || exit 1
 if [ "$1" != check ]; then
     [ "${ACTION:-}" = run ] && [ -n "${MZD_REPORT:-}" ] && [ -d "${MZD_SYSTEM:-}" ] &&
-        [ -n "${MZD_RESET_DIR:-}" ] && [ -d "$MZD_RESET_DIR" ] || fail 'Use the Restore originals worker; reset session is missing.'
+        [ -n "${MZD_RESET_DIR:-}" ] && [ -d "$MZD_RESET_DIR" ] || fail 'Use the Restore System worker; reset session is missing.'
 fi
 case "$1" in
     check) check ;;

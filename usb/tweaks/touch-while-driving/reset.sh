@@ -1,5 +1,5 @@
 #!/bin/sh
-# Restore originals archives the baseline before restoring the OEM settings.
+# Restore System archives the baseline before restoring the OEM settings.
 set -u
 SELF=$(readlink -f "$0") || exit 1
 HERE=$(dirname "$SELF")

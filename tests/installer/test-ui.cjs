@@ -92,7 +92,7 @@ function boot(
     intervals = [],
     listeners = {},
     states = {
-      "restore-originals": "uninstalled",
+      "restore-system": "uninstalled",
       "backup-jci": "uninstalled",
       "logs-collector": "uninstalled",
       hello: "uninstalled",
@@ -417,6 +417,17 @@ function boot(
             "value.log_rotation_size=512\n"
         );
       }
+      if (a[1] === "restore-system") {
+        const text = fs.readFileSync(
+          path.join(ROOT, "tweaks/restore-system/manifest.conf"),
+          "utf8"
+        );
+        return ok(
+          "settings_saved=false\n" +
+            text.slice(text.indexOf("settings=")) +
+            "value.scope=tweaks\n"
+        );
+      }
       if (a[1] === "scripts-runner") {
         return ok(
           savedSettings.scriptsRunnerInfo ||
@@ -486,7 +497,7 @@ function boot(
           "patch-example\nsecond-patch\nssh\nbroken\n" +
           (includeCommand ? "hello\n" : "") +
           (includeExports
-            ? "backup-jci\nlogs-collector\nrestore-originals\n"
+            ? "backup-jci\nlogs-collector\nrestore-system\n"
             : "") +
           (Object.prototype.hasOwnProperty.call(usb.manifests, "scripts-runner")
             ? "scripts-runner\n"
@@ -1535,12 +1546,17 @@ test("RESTORE_UI", async (t) => {
     x.nodes.tabs.children
       .find((n) => n.textContent.indexOf("Tools") === 0)
       .onclick();
-    x.click("tweak-restore-originals");
+    x.click("tweak-restore-system");
     x.click("action");
     assert.match(x.nodes["dialog-title"].textContent, /Confirm:/);
     assert.match(
       x.nodes["dialog-description"].textContent,
       /Tweak services may stop/
+    );
+    // The confirmation names the selected scope in plain words.
+    assert.match(
+      x.nodes["dialog-description"].textContent,
+      /\n\nWhat to remove: All MZD Tweaks$/
     );
     assert.equal(x.nodes.action.textContent, "Continue");
     assert(!x.calls.some((a) => a[0] === "start-run"));
@@ -1552,6 +1568,8 @@ test("RESTORE_UI", async (t) => {
     x.click("action");
     x.click("action");
     x.pump();
+    const started = x.calls.find((a) => a[0] === "start-run");
+    assert.equal(started.slice(1).join(" "), "restore-system scope=tweaks");
     while (x.timers.length) {
       x.timers.shift()();
       x.pump();
@@ -1577,7 +1595,7 @@ test("RESTORE_UI", async (t) => {
   });
 
   await t.test(
-    "a blocked tweak points to Tools > Restore originals",
+    "a blocked tweak points to Tools > Restore System",
     async (t) => {
       for (const blockedState of ["broken", "unavailable"]) {
         await t.test(blockedState, () => {
@@ -1592,7 +1610,7 @@ test("RESTORE_UI", async (t) => {
           x.click("tweak-patch-example");
           assert.match(
             x.nodes["dialog-description"].textContent,
-            /Tools > Restore originals/
+            /Tools > Restore System/
           );
           assert.match(
             x.nodes["dialog-description"].textContent,

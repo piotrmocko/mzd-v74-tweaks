@@ -47,7 +47,7 @@ When you open an issue, GitHub will load a form asking for the details below. Pr
   - Whether other tweaks (or legacy MZD-AIO tweaks) are also installed
 - **Traffic Jam Games (Minesweeper, Snake, Tetris):**
   - Which game, what input triggered it (tilt/rotate/press/Back), and whether a phone call or navigation prompt interrupted it
-- **Tools (Backup JCI, Log Collector, Restore Originals, SSH Access):**
+- **Tools (Backup JCI, Log Collector, Restore System, SSH Access):**
   - USB drive size and format (FAT32), free space, and the exact folder under `exports/` or `reports/`
 
 > [!CAUTION]

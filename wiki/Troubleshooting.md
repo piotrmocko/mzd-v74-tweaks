@@ -30,12 +30,12 @@ If the Mazda Connect screen suddenly goes completely black during setup or while
 ## 🚫 A Tweak Says "Not installed" but Installation Is Refused
 The overview checks saved installation records. If an older test package or legacy MZD-AIO tweak modified the same file without a record, the installer blocks overwriting it for safety.
 - Read the exact reason shown in the installer.
-- Uninstall the older tweak using its original package first, or review 💾 [Backup and Restore](Backup-and-restore) if you want to use **Restore originals**.
+- Uninstall the older tweak using its original package first, or review 💾 [Backup and Restore](Backup-and-restore) if you want to use **Restore System**.
 
 ## 🟡 "Unavailable" or 🔴 "Broken installation"
 Open the tweak in the installer to read the exact reason:
 - 🟡 **Unavailable** usually means a hardware requirement is not met (for example, your car does not have a color windshield HUD, or already has factory wireless CarPlay).
-- 🔴 **Broken installation** means a file was changed or damaged outside the installer. Check the message and consider 💾 [Backup and Restore](Backup-and-restore) (**Restore originals**) if needed.
+- 🔴 **Broken installation** means a file was changed or damaged outside the installer. Check the message and consider 💾 [Backup and Restore](Backup-and-restore) (**Restore System**) if needed.
 
 ## ⚠️ An Operation Fails or Says "Do NOT reboot"
 - Keep the USB drive plugged in until the message appears.

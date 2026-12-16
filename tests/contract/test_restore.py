@@ -18,7 +18,7 @@ def write(p,s):
 def md5(s):return hashlib.md5(s.encode()).hexdigest()
 checks=0
 # Every OEM catalog row must be well-formed; malformed rows are skipped by the worker.
-catalog_rows=[l.split('\t') for l in (ROOT/'usb/tweaks/restore-originals/assets/oem-catalog.tsv').read_text(encoding='utf-8').splitlines() if l and not l.startswith('#')]
+catalog_rows=[l.split('\t') for l in (ROOT/'usb/tweaks/restore-system/assets/oem-catalog.tsv').read_text(encoding='utf-8').splitlines() if l and not l.startswith('#')]
 assert catalog_rows
 for row in catalog_rows:
   assert len(row)==3 and row[0] in ('74.00.324','74.00.333') and row[1].startswith('/') and len(row[2])==32 and all(c in '0123456789abcdef' for c in row[2]),row
@@ -39,8 +39,8 @@ for scenario in ['success','invalid-path','hook-stop-failure','bad-oem','unknown
     base=Path(directory);usb=base/'usb';internal=base/'internal';resources=base/'resources';nav=base/'nav';bins=base/'bin';locks=base/'locks'
     for p in [internal,resources,nav,bins,locks]:p.mkdir()
     shutil.copytree(ROOT/'usb/lib',usb/'lib')
-    for id_ in ['restore-originals','ssh','cluster-language']:shutil.copytree(ROOT/'usb/tweaks'/id_,usb/'tweaks'/id_)
-    worker=usb/'tweaks/restore-originals/run.sh';hook=usb/'tweaks/ssh/reset.sh';service=resources/'managed/ssh';runtime=base/'runtime'
+    for id_ in ['restore-system','ssh','cluster-language']:shutil.copytree(ROOT/'usb/tweaks'/id_,usb/'tweaks'/id_)
+    worker=usb/'tweaks/restore-system/run.sh';hook=usb/'tweaks/ssh/reset.sh';service=resources/'managed/ssh';runtime=base/'runtime'
     version=base/'version';mounts=base/'mounts';gpio=base/'watchdog';events=base/'events'
     write(version,'JCI_SW_VER="MAZ_CMU-150_74.00.324"\n');write(gpio,'0\n')
     write(mounts,f'/dev/sdb1 {bp(usb)} vfat rw 0 0\n/dev/mmcblk0p1 {bp(internal)} ext3 ro 0 0\n/dev/mmcblk0p2 {bp(resources)} ext3 ro 0 0\n/dev/mmcblk1p1 {bp(nav)} vfat rw 0 0\n')
@@ -73,7 +73,7 @@ for scenario in ['success','invalid-path','hook-stop-failure','bad-oem','unknown
     write(service/'enabled','enabled\n');write(runtime/'owned','fixture\n')
     shutil.copyfile(assets/'usb-log-marker.txt',usb/'mzd-ssh-log-marker.txt')
     write(hook,hook.read_text().replace('SERVICE=/tmp/mnt/data_persist/mzd-tweaks/ssh','SERVICE='+shlex.quote(bp(service))).replace('RAM=/tmp/mzd-ssh','RAM='+shlex.quote(bp(runtime))).replace('TARGET=/jci/scripts/stage_wifi.sh','TARGET='+shlex.quote(bp(second))).replace('mzd_system_remount_rw /tmp/mnt/data_persist','mzd_system_remount_rw '+shlex.quote(bp(resources))))
-    manifest=usb/'tweaks/restore-originals/manifest.conf';write(manifest,manifest.read_text().replace('target=/jci','target='+bp(internal)))
+    manifest=usb/'tweaks/restore-system/manifest.conf';write(manifest,manifest.read_text().replace('target=/jci','target='+bp(internal)))
     # A real component bundle on the USB that was never installed: its reset hook
     # runs too, without saved settings, and must neither block nor change anything.
     # An older installer may have changed the SM configs and left no .org backup.
@@ -91,7 +91,7 @@ for scenario in ['success','invalid-path','hook-stop-failure','bad-oem','unknown
       text=text.replace('LOCK="/tmp/mzd-$LOCK_GROUP-tweak.lock"','LOCK="'+bp(locks)+'/$LOCK_GROUP.lock"')
       text=text.replace('MZD_COMPONENT_STORAGE=/tmp/mnt/data_persist','MZD_COMPONENT_STORAGE='+shlex.quote(bp(internal))).replace('MZD_SHIM_ROOT=/','MZD_SHIM_ROOT='+shlex.quote(bp(internal)))
       write(lib,text)
-    source=worker.read_text().replace('#!/bin/sh\n','#!/bin/sh\nPATH='+shlex.quote(bp(bins)+':/usr/bin:/bin')+'\nexport PATH\n',1).replace('/tmp/mzd-restore-originals.lock',bp(locks/'restore.lock')).replace("EXPORT_SOURCE='/jci'", "EXPORT_SOURCE=" + shlex.quote(bp(internal)))
+    source=worker.read_text().replace('#!/bin/sh\n','#!/bin/sh\nPATH='+shlex.quote(bp(bins)+':/usr/bin:/bin')+'\nexport PATH\n',1).replace('/tmp/mzd-restore-system.lock',bp(locks/'restore.lock')).replace("EXPORT_SOURCE='/jci'", "EXPORT_SOURCE=" + shlex.quote(bp(internal)))
     write(worker,source)
     write(bins/'df','#!/bin/sh\nprintf "Filesystem 1024-blocks Used Available Capacity Mounted\nmock 99999999 1 99999998 1%% usb\n"\n')
     write(bins/'sync','#!/bin/sh\necho sync >> '+shlex.quote(bp(events))+'\n')
@@ -147,6 +147,9 @@ esac
     assert run('--help').returncode==0
     assert run('invalid').returncode==1
     assert run('status','extra').returncode==1
+    # Settings are validated before anything is opened or changed.
+    assert run('run','scope=bogus').returncode==1
+    assert run('run','unknown=1').returncode==1
     direct=subprocess.run([SHELL,bp(hook),'finish'],capture_output=True,text=True,timeout=10)
     assert direct.returncode!=0
     if scenario!='no-backups':assert (service/'enabled').exists()
@@ -154,7 +157,7 @@ esac
     status=run('status');assert status.returncode==0,(scenario,status.stdout,status.stderr)
     assert status.stdout==('unavailable\n' if scenario=='unsupported' else 'uninstalled\n')
     assert {p:p.read_bytes() for p in base.rglob('*') if p.is_file()}==initial,'Status wrote files'
-    result=run('run')
+    result=run('run','scope=all')
     expected=0 if scenario in ['success','unknown-extra','altered-ssh-config','missing-payload-file','missing-target','no-backups'] else 2 if scenario in ['rollback-failure','hook-stop-failure'] else 1
     assert result.returncode==expected,(scenario,result.returncode,result.stdout,result.stderr,[(str(p),p.read_text(errors='replace')) for p in usb.glob('reports/**/run.log')])
     checks+=1
@@ -174,13 +177,13 @@ esac
       assert not service.exists() and not runtime.exists()
       assert not (usb/'mzd-ssh-log-marker.txt').exists()
       if scenario!='delete-failure':assert all(not Path(str(p)+'.org').exists() for p in values)
-      archives=list(usb.glob('reports/restore-originals/run-*/files'))
+      archives=list(usb.glob('reports/restore-system/run-*/files'))
       assert len(archives)==1
       if scenario=='unknown-extra':
-        archived_stray=list(usb.glob('reports/restore-originals/run-*/reset-hooks/ssh/payload/foreign.txt'))
+        archived_stray=list(usb.glob('reports/restore-system/run-*/reset-hooks/ssh/payload/foreign.txt'))
         assert len(archived_stray)==1 and archived_stray[0].read_text()=='leave me alone\n'
       if scenario=='altered-ssh-config':
-        archived_cfg=list(usb.glob('reports/restore-originals/run-*/reset-hooks/ssh/payload/sshd_config'))
+        archived_cfg=list(usb.glob('reports/restore-system/run-*/reset-hooks/ssh/payload/sshd_config'))
         assert len(archived_cfg)==1 and archived_cfg[0].read_text()=='foreign config\n'
       if managed:
         assert not entry.exists()
@@ -203,18 +206,18 @@ esac
     if scenario!='unsupported':
       modes=mounts.read_text();assert f'{bp(internal)} ext3 ro' in modes and f'{bp(resources)} ext3 ro' in modes,modes
 
-for extra_scenario in ['upstream-shims-and-backups','priority-and-scopes','differing-uncatalogued','unrestored-sibling-sm','protected-shim-dir','catalog-and-managed-shim','bad-oem-catalog','multi-hash-secondary-oem','multi-hash-bad-oem','loop-data-mount','adr333-active-firmware','adr333-bad-veh-oem','restore-originals-only','restore-originals-only-bad-oem','restore-originals-only-na-324','restore-originals-only-333-regional','restore-originals-only-wrong-firmware-oem','restore-originals-only-wrong-firmware-veh']:
+for extra_scenario in ['upstream-shims-and-backups','priority-and-scopes','differing-uncatalogued','unrestored-sibling-sm','protected-shim-dir','catalog-and-managed-shim','bad-oem-catalog','multi-hash-secondary-oem','multi-hash-bad-oem','loop-data-mount','adr333-active-firmware','adr333-bad-veh-oem','restore-system-only','restore-system-only-bad-oem','restore-system-only-na-324','restore-system-only-333-regional','restore-system-only-wrong-firmware-oem','restore-system-only-wrong-firmware-veh','upstream-orphans-after-reflash','upstream-orphans-sm-not-stock','tweaks-scope-owned-only','tweaks-scope-foreign-shim']:
   with tempfile.TemporaryDirectory(prefix='cmu-restore-ext-') as directory:
     base=Path(directory);usb=base/'usb';internal=base/'internal';persist=base/'persist';bins=base/'bin';locks=base/'locks'
     for p in [internal,persist,bins,locks]:p.mkdir()
     shutil.copytree(ROOT/'usb/lib',usb/'lib')
-    for id_ in ['restore-originals','android-auto','carplay-hud','carplay-wireless','fuel-consumption-ending','fuel-consumption-values','hud-street-name','remove-safety-warnings','logs-collector']:
+    for id_ in ['restore-system','android-auto','carplay-hud','carplay-wireless','fuel-consumption-ending','fuel-consumption-values','hud-street-name','remove-safety-warnings','logs-collector']:
       shutil.copytree(ROOT/'usb/tweaks'/id_,usb/'tweaks'/id_)
-    # Keep only restore-originals and synthetic patch/command manifests needed; disable unrelated hooks on this isolated root.
+    # Keep only restore-system and synthetic patch/command manifests needed; disable unrelated hooks on this isolated root.
     for id_ in ['android-auto','carplay-hud','carplay-wireless','fuel-consumption-ending','remove-safety-warnings']:
       hook=usb/'tweaks'/id_/'reset.sh'
       if hook.exists():write(hook,'#!/bin/sh\nexit 0\n')
-    worker=usb/'tweaks/restore-originals/run.sh'
+    worker=usb/'tweaks/restore-system/run.sh'
     version=base/'version';mounts=base/'mounts';gpio=base/'watchdog'
     write(version,'JCI_SW_VER="MAZ_CMU-150_74.00.324"\n');write(gpio,'0\n')
     write(mounts,f'/dev/sdb1 {bp(usb)} vfat rw 0 0\n/dev/mmcblk0p1 {bp(internal)} ext3 ro 0 0\n/dev/mmcblk0p3 {bp(persist)} ext3 ro 0 0\n')
@@ -241,6 +244,8 @@ for extra_scenario in ['upstream-shims-and-backups','priority-and-scopes','diffe
     autostart=internal/'usr/bin/autostart'
     opera_ini=internal/'jci/opera/opera_home/opera.ini'
     syslog_conf=data_real/'log/syslog-ng.conf'
+    stage_wifi=internal/'jci/scripts/stage_wifi.sh'
+    start_normal=internal/'jci/scripts/start_normal_mode.sh'
 
     stock={
       sm_conf:'<services>\n<service name="jciAAPA" path="/jci/aapa/aapa.so">\n</service>\n<service name="jcinavi" path="/jci/navi/navi.so">\n</service>\n<service name="aap_service" path="/jci/aapa/aap_service">\n</service>\n<service name="jciCARPLAY" path="/jci/carplay/carplay.so">\n</service>\n<service name="jciMMUI" path="/jci/mmui/mmui.so">\n</service>\n</services>\n',
@@ -256,6 +261,8 @@ for extra_scenario in ['upstream-shims-and-backups','priority-and-scopes','diffe
       autostart:'#!/bin/sh\n# OEM autostart\n',
       opera_ini:'[User Prefs]\nUser JavaScript=0\n',
       syslog_conf:'# OEM syslog-ng\n',
+      stage_wifi:'#!/bin/sh\n# OEM stage_wifi\n',
+      start_normal:'#!/bin/sh\n# OEM start_normal_mode\n',
     }
     oem_md5_map={
       '74d9fc389b74fb01d0cfc2615a82c782':md5(stock[sm_conf]),
@@ -273,6 +280,8 @@ for extra_scenario in ['upstream-shims-and-backups','priority-and-scopes','diffe
       '90dd7122d11f6f2a279c306193a13810':md5(stock[autostart]),
       '0b231a90ab646755155b5e49b8a57934':md5(stock[opera_ini]),
       '62b15df0e73fd732774e9c5968041899':md5(stock[syslog_conf]),
+      'd740449dea568696660a62fce0fb35bd':md5(stock[stage_wifi]),
+      '93fc2677f1d16255a918f5da2e2da513':md5(stock[start_normal]),
     }
     path_replacements={
       '/jci/version.ini':bp(version),
@@ -280,7 +289,7 @@ for extra_scenario in ['upstream-shims-and-backups','priority-and-scopes','diffe
       '/sys/class/gpio/Watchdog\\ Disable/value':shlex.quote(bp(gpio)),
       '/tmp/mnt/sd[a-z][0-9]*|/mnt/sd[a-z][0-9]*':shlex.quote(bp(usb)),
       'LOCK="/tmp/mzd-$LOCK_GROUP-tweak.lock"':'LOCK="'+bp(locks)+'/$LOCK_GROUP.lock"',
-      '/tmp/mzd-restore-originals.lock':bp(locks/'restore.lock'),
+      '/tmp/mzd-restore-system.lock':bp(locks/'restore.lock'),
       '/tmp/mzd-packages.lock':bp(locks/'packages.lock'),
       '/tmp/mnt/data_persist':bp(persist),
       'MZD_SHIM_ROOT=/':'MZD_SHIM_ROOT='+bp(internal),
@@ -298,13 +307,15 @@ for extra_scenario in ['upstream-shims-and-backups','priority-and-scopes','diffe
       '/usr/bin/autostart':bp(autostart),
       '/jci/opera/opera_home/opera.ini':bp(opera_ini),
       '/data/log/syslog-ng.conf':syslog_link_str,
+      '/jci/scripts/stage_wifi.sh':bp(stage_wifi),
+      '/jci/scripts/start_normal_mode.sh':bp(start_normal),
     }
     for fpath in list(usb.rglob('*.sh'))+list(usb.rglob('*.conf'))+list(usb.rglob('*.tsv')):
       text=fpath.read_text()
       for old,new in path_replacements.items():text=text.replace(old,new)
       for old_md5,new_md5 in oem_md5_map.items():text=text.replace(old_md5,new_md5)
       write(fpath,text)
-    manifest=usb/'tweaks/restore-originals/manifest.conf'
+    manifest=usb/'tweaks/restore-system/manifest.conf'
     write(manifest,manifest.read_text().replace('target=/jci','target='+bp(internal)))
     source=worker.read_text().replace('#!/bin/sh\n','#!/bin/sh\nPATH='+shlex.quote(bp(bins)+':/usr/bin:/bin')+'\nexport PATH\n',1)
     write(worker,source)
@@ -316,16 +327,17 @@ awk -v p="$3" -v mode="$2" '{{$4=($2==p?(mode=="rw,remount"?"rw":"ro"):$4);print
 /usr/bin/mv {shlex.quote(bp(base/'mounts.next'))} {shlex.quote(bp(mounts))}
 ''')
 
-    aa_dir=persist/'oem-aa-mod';cp_dir=persist/'cphud';fuel_dir=persist/'fuel-ending';commented_dir=persist/'commented-dir'
-    # Only Restore originals on the USB: its own catalog must authenticate the targets other tweaks change.
+    aa_dir=persist/'oem-aa-mod';cp_dir=persist/'cp-hud-mod';fuel_dir=persist/'fuel-ending';commented_dir=persist/'commented-dir'
+    # Only Restore System on the USB: its own catalog must authenticate the targets other tweaks change.
     catalog_only=[sm_conf,sm_wcp,aap_std,aap_ucp,fuel_ctrl,eco_app,sys_app,gbt,autostart,syslog_conf]
-    if extra_scenario.startswith('restore-originals-only'):
+    if extra_scenario.startswith('restore-system-only'):
       for tweak in usb.glob('tweaks/*'):
-        if tweak.name!='restore-originals':shutil.rmtree(tweak)
+        if tweak.name!='restore-system':shutil.rmtree(tweak)
     if extra_scenario=='upstream-shims-and-backups':
       for fn in ['libpatch-blmjciaapa.so','libpatch-svcjcinavi.so','libpatch-aap_service.so','libpatch.conf','aaw_listend','aaw_handler','start-aa-ap.sh']:
         write(aa_dir/fn,'aa payload '+fn+'\n')
-      write(cp_dir/'libpatch-blmjcicarplay.so','cphud shim\n')
+      write(aa_dir/'wl/reset-aa-dongle.sh','#!/bin/sh\n');write(aa_dir/'README.txt','upstream notes\n')
+      write(cp_dir/'libpatch-blmjcicarplay.so','cp-hud-mod shim\n')
       write(fuel_dir/'fuel_ending_mmui.so','fuel shim\n')
       write(commented_dir/'fake.so','must stay\n')
       sm_mod=(
@@ -341,7 +353,7 @@ awk -v p="$3" -v mode="$2" '{{$4=($2==p?(mode=="rw,remount"?"rw":"ro"):$4);print
         f'<environ_var env_name="LD_PRELOAD" env_value="{data_persist_str}/oem-aa-mod/libpatch-aap_service.so:{data_persist_str}/oem-aa-mod/libpatch-svcjcinavi.so"/>\n'
         '</service>\n'
         '<service name="jciCARPLAY" path="/jci/carplay/carplay.so">\n'
-        f'<environ_var env_name="LD_PRELOAD" env_value="{data_persist_str}/cphud/libpatch-blmjcicarplay.so"/>\n'
+        f'<environ_var env_name="LD_PRELOAD" env_value="{data_persist_str}/cp-hud-mod/libpatch-blmjcicarplay.so"/>\n'
         '</service>\n'
         '<service name="jciMMUI" path="/jci/mmui/mmui.so">\n'
         f'<environ_var env_name="LD_PRELOAD" env_value="{data_persist_str}/fuel-ending/fuel_ending_mmui.so"/>\n'
@@ -354,7 +366,7 @@ awk -v p="$3" -v mode="$2" '{{$4=($2==p?(mode=="rw,remount"?"rw":"ro"):$4);print
         f'<environ_var env_name="LD_PRELOAD" env_value="{data_persist_str}/oem-aa-mod/libpatch-blmjciaapa.so"/>\n'
         '</service>\n'
         '<service name="jciCARPLAY" path="/jci/carplay/carplay.so">\n'
-        f'<environ_var env_name="LD_PRELOAD" env_value="{data_persist_str}/cphud/libpatch-blmjcicarplay.so"/>\n'
+        f'<environ_var env_name="LD_PRELOAD" env_value="{data_persist_str}/cp-hud-mod/libpatch-blmjcicarplay.so"/>\n'
         '</service>\n'
         '<service name="jciMMUI" path="/jci/mmui/mmui.so">\n'
         f'<environ_var env_name="LD_PRELOAD" env_value="{data_persist_str}/fuel-ending/fuel_ending_mmui.so"/>\n'
@@ -433,30 +445,71 @@ awk -v p="$3" -v mode="$2" '{{$4=($2==p?(mode=="rw,remount"?"rw":"ro"):$4);print
     elif extra_scenario=='adr333-bad-veh-oem':
       write(version,'JCI_SW_VER="MAZ_CMU-150_74.00.333"\n')
       write(veh_app,'// MOD veh\n');write(Path(str(veh_app)+'.org'),'// unknown regional veh\n')
-    elif extra_scenario=='restore-originals-only':
+    elif extra_scenario=='restore-system-only':
       write(version,'JCI_SW_VER="MAZ_CMU-150_74.00.333"\n')
       for target in catalog_only:write(target,'modified '+target.name+'\n');write(Path(str(target)+'.org'),stock[target])
-    elif extra_scenario=='restore-originals-only-bad-oem':
+    elif extra_scenario=='restore-system-only-bad-oem':
       for target in catalog_only:write(target,'modified '+target.name+'\n');write(Path(str(target)+'.org'),stock[target])
       write(Path(str(sm_conf)+'.org'),'<services>not stock</services>\n')
-    elif extra_scenario=='restore-originals-only-na-324':
+    elif extra_scenario=='restore-system-only-na-324':
       # 74.00.324 NA: its own devmgr fingerprint; vehsettingsApp.js is the same in both regions.
       write(devmgr,'modified devmgr\n');write(Path(str(devmgr)+'.org'),'<devmgr>OEM_NA</devmgr>\n')
       write(veh_app,'modified veh\n');write(Path(str(veh_app)+'.org'),stock[veh_app])
-    elif extra_scenario=='restore-originals-only-333-regional':
+    elif extra_scenario=='restore-system-only-333-regional':
       write(version,'JCI_SW_VER="MAZ_CMU-150_74.00.333"\n')
       write(devmgr,'modified devmgr\n');write(Path(str(devmgr)+'.org'),stock[devmgr])
       write(veh_app,'modified veh\n');write(Path(str(veh_app)+'.org'),'// ADR 333 OEM veh\n')
-    elif extra_scenario=='restore-originals-only-wrong-firmware-veh':
+    elif extra_scenario=='restore-system-only-wrong-firmware-veh':
       # The 74.00.333 vehsettingsApp.js is not a 74.00.324 original.
       write(veh_app,'modified veh\n');write(Path(str(veh_app)+'.org'),'// ADR 333 OEM veh\n')
-    elif extra_scenario=='restore-originals-only-wrong-firmware-oem':
+    elif extra_scenario=='restore-system-only-wrong-firmware-oem':
       # The NA devmgr_config_master.xml is a 74.00.324 original only.
       write(version,'JCI_SW_VER="MAZ_CMU-150_74.00.333"\n')
       write(devmgr,'modified devmgr\n');write(Path(str(devmgr)+'.org'),'<devmgr>OEM_NA</devmgr>\n')
 
-    result=subprocess.run([SHELL,bp(worker),'run'],capture_output=True,text=True,timeout=25)
-    expected=1 if extra_scenario in ['differing-uncatalogued','bad-oem-catalog','multi-hash-bad-oem','adr333-bad-veh-oem','restore-originals-only-bad-oem','restore-originals-only-wrong-firmware-oem','restore-originals-only-wrong-firmware-veh'] else 0
+    if extra_scenario.startswith('upstream-orphans'):
+      # After a firmware reflash: stock SM configs, no backups, upstream folders left in data_persist.
+      for target in [sm_conf,sm_wcp,stage_wifi,start_normal]:write(target,stock[target])
+      if extra_scenario=='upstream-orphans-sm-not-stock':write(sm_conf,stock[sm_conf]+'<!-- edited without a backup -->\n')
+      write(aa_dir/'libpatch-blmjciaapa.so','aa shim\n');write(aa_dir/'wl/reset-aa-dongle.sh','#!/bin/sh\n');write(aa_dir/'aa.conf','aa settings\n')
+      cp_real=persist/'cp-hud-mod-real';write(cp_real/'libpatch-blmjcicarplay.so','cp shim\n');cp_dir.symlink_to(cp_real)
+      write(fuel_dir/'readme.txt','no library here\n')
+      write(persist/'other-mod/libpatch-other.so','unknown installer\n')
+    if extra_scenario.startswith('tweaks-scope'):
+      # A saved MZD Tweaks installation that owns sm.conf, with backups and folders of other mods beside it.
+      for target in [sm_conf,sm_wcp,stage_wifi,start_normal]:write(target,stock[target])
+      fixture=usb/'tweaks/sm-fixture';shutil.copytree(ROOT/'development/examples/patch',fixture)
+      import re
+      text=(fixture/'manifest.conf').read_text().replace('id=patch-example','id=sm-fixture').replace('target=/jci/gui/common/controls/List2/js/List2Ctrl.js','target='+bp(sm_conf))
+      text=re.sub(r'^oem_backup_md5=.*$','oem_backup_md5='+md5(stock[sm_conf]),text,flags=re.M)
+      text=re.sub(r'^lock_group=.*$','lock_group=sm-fixture',text,flags=re.M)
+      write(fixture/'manifest.conf',text)
+      # The saved worker reports its own state; Restore owns the reset.
+      write(fixture/'run.sh','#!/bin/sh\n[ "$1" = status ] || exit 1\nif grep -q "mzd-tweaks/shims/sm-fixture/" '+shlex.quote(bp(sm_conf))+'; then echo installed; else echo uninstalled; fi\n')
+      store=persist/'mzd-tweaks/installed';store.mkdir(parents=True)
+      entry=store/'sm-fixture';stage=store/'.stage-sm-fixture'
+      driver=base/'register.sh'
+      write(driver,'#!/bin/sh\nPATH='+shlex.quote(bp(bins)+':/usr/bin:/bin')+'\nexport PATH\n. '+shlex.quote(bp(usb/'lib/manifest.sh'))+'\n. '+shlex.quote(bp(usb/'lib/packages.sh'))+'\nmzd_package_stage '+shlex.quote(bp(usb))+' '+shlex.quote(bp(stage))+' sm-fixture || exit 1\nmv '+shlex.quote(bp(stage))+' '+shlex.quote(bp(entry))+' || exit 1\nmzd_package_inventory '+shlex.quote(bp(entry))+' > '+shlex.quote(bp(entry/'package.files'))+' || exit 1\nmzd_package_set_state '+shlex.quote(bp(entry))+' installed\n')
+      setup=subprocess.run([SHELL,bp(driver)],capture_output=True,text=True,timeout=25)
+      assert setup.returncode==0,(setup.stdout,setup.stderr)
+      own_shim=persist/'mzd-tweaks/shims/sm-fixture';write(own_shim/'libpatch-fixture.so','own shim\n')
+      leftover=persist/'mzd-tweaks/ssh/leftover.conf';write(leftover,'left by an interrupted uninstall\n')
+      write(persist/'mzd-tweaks/shims/orphan/libpatch-orphan.so','no receipt\n')
+      # Retained app data and settings (Uninstall keeping settings) are not leftovers.
+      write(persist/'mzd-tweaks/gui-data/wallpaper-manager/keep','user content\n')
+      write(persist/'mzd-tweaks/data/config-example/notes.txt','user notes\n')
+      write(persist/'mzd-tweaks/shims/android-auto/libpatch.conf','aa_psk = kept\n')
+      write(persist/'mzd-tweaks/config-owners/android-auto.tsv',f'libpatch\tfile\t{data_persist_str}/mzd-tweaks/shims/android-auto/libpatch.conf\tassets/libpatch.conf\n')
+      foreign=f'<environ_var env_name="LD_PRELOAD" env_value="{data_persist_str}/oem-aa-mod/libpatch-blmjciaapa.so"/>\n' if extra_scenario=='tweaks-scope-foreign-shim' else ''
+      sm_own=stock[sm_conf].replace('<service name="jciAAPA" path="/jci/aapa/aapa.so">\n','<service name="jciAAPA" path="/jci/aapa/aapa.so">\n'+f'<environ_var env_name="LD_PRELOAD" env_value="{data_persist_str}/mzd-tweaks/shims/sm-fixture/libpatch-fixture.so"/>\n'+foreign,1)
+      write(sm_conf,sm_own);write(Path(str(sm_conf)+'.org'),stock[sm_conf])
+      write(aa_dir/'libpatch-blmjciaapa.so','aa shim\n')
+      write(devmgr,'<devmgr>CPHUD</devmgr>\n');write(Path(str(devmgr)+'.bak_precphud'),stock[devmgr])
+      write(eco_app,'// MOD fuel-ending\n');write(Path(str(eco_app)+'.fuelend-orig'),stock[eco_app])
+      write(internal/'unrelated.js','live js\n');write(internal/'unrelated.js.org','other installer backup\n')
+    scope='scope=tweaks' if extra_scenario.startswith('tweaks-scope') else 'scope=all'
+    result=subprocess.run([SHELL,bp(worker),'run',scope],capture_output=True,text=True,timeout=25)
+    expected=1 if extra_scenario in ['tweaks-scope-foreign-shim','differing-uncatalogued','bad-oem-catalog','multi-hash-bad-oem','adr333-bad-veh-oem','restore-system-only-bad-oem','restore-system-only-wrong-firmware-oem','restore-system-only-wrong-firmware-veh'] else 0
     assert result.returncode==expected,(extra_scenario,result.returncode,result.stdout,result.stderr,[p.read_text(errors='replace') for p in usb.glob('reports/**/run.log')])
     checks+=1
     if extra_scenario=='upstream-shims-and-backups':
@@ -465,8 +518,10 @@ awk -v p="$3" -v mode="$2" '{{$4=($2==p?(mode=="rw,remount"?"rw":"ro"):$4);print
       for bpath in [Path(str(sm_conf)+'.bak_precphud'),Path(str(sm_wcp)+'.bak_precphud'),Path(str(devmgr)+'.bak_precphud'),Path(str(aap_std)+'.orig'),Path(str(aap_ucp)+'.orig'),Path(str(eco_app)+'.fuelend-orig'),Path(str(fuel_ctrl)+'.fuelend-orig')]:
         assert not bpath.exists(),bpath
       assert not aa_dir.exists() and not cp_dir.exists() and not fuel_dir.exists()
+      archived_aa=next(p.parent for p in usb.glob('reports/restore-system/run-*/shims/*/dir.path') if p.read_text().strip()==bp(aa_dir))
+      assert (archived_aa/'data/wl/reset-aa-dongle.sh').exists() and (archived_aa/'data/README.txt').read_text()=='upstream notes\n'
       assert (commented_dir/'fake.so').exists()
-      shim_archives=list(usb.glob('reports/restore-originals/run-*/shims/*/dir.path'))
+      shim_archives=list(usb.glob('reports/restore-system/run-*/shims/*/dir.path'))
       archived_dirs={p.read_text().strip() for p in shim_archives}
       assert archived_dirs=={bp(aa_dir),bp(cp_dir),bp(fuel_dir)},archived_dirs
     elif extra_scenario=='priority-and-scopes':
@@ -475,7 +530,7 @@ awk -v p="$3" -v mode="$2" '{{$4=($2==p?(mode=="rw,remount"?"rw":"ro"):$4);print
       for bpath in [Path(str(sm_conf)+'.org'),Path(str(sm_conf)+'.orig'),Path(str(sm_conf)+'.bak'),Path(str(sm_conf)+'.fuelend-orig'),Path(str(sm_conf)+'.bak_precphud'),Path(str(sm_wcp)+'.fuelend-orig'),Path(str(sm_wcp)+'.bak_precphud'),Path(str(devmgr)+'.org'),Path(str(devmgr)+'.bak_precphud'),Path(str(gbt)+'.bak'),Path(str(autostart)+'.bak')]:
         assert not bpath.exists(),bpath
       # Verify .fuelend-orig was selected over lowest-priority .bak_precphud for sm_WCP.conf
-      wcp_folder=next(p.parent for p in usb.glob('reports/restore-originals/run-*/files/*/target.path') if p.read_text().strip()==bp(sm_wcp))
+      wcp_folder=next(p.parent for p in usb.glob('reports/restore-system/run-*/files/*/target.path') if p.read_text().strip()==bp(sm_wcp))
       assert (wcp_folder/'backup.path').read_text().strip().endswith('.fuelend-orig')
       assert (wcp_folder/'extra-1.path').read_text().strip().endswith('.bak_precphud')
       # Out-of-scope backups must remain completely untouched
@@ -499,7 +554,7 @@ awk -v p="$3" -v mode="$2" '{{$4=($2==p?(mode=="rw,remount"?"rw":"ro"):$4);print
       assert not (persist/'mzd-tweaks/shims/android-auto').exists()
       assert not (persist/'mzd-tweaks/config-owners/android-auto.tsv').exists()
       assert not (persist/'mzd-tweaks').exists()
-      assert list(usb.glob('reports/restore-originals/run-*/shims/config-owner-android-auto.tsv'))
+      assert list(usb.glob('reports/restore-system/run-*/shims/config-owner-android-auto.tsv'))
     elif extra_scenario=='bad-oem-catalog':
       assert opera_ini.read_text()=='[User Prefs]\nUser JavaScript=1\n'
       assert Path(str(opera_ini)+'.org').exists()
@@ -517,30 +572,61 @@ awk -v p="$3" -v mode="$2" '{{$4=($2==p?(mode=="rw,remount"?"rw":"ro"):$4);print
       assert opera_ini.read_text()==stock[opera_ini] and not Path(str(opera_ini)+'.org').exists()
       assert sys_app.read_text()==stock[sys_app] and not Path(str(sys_app)+'.orig').exists()
       assert veh_app.read_text()=='// ADR 333 OEM veh\n' and not Path(str(veh_app)+'.org').exists()
-      run_log=next(usb.glob('reports/restore-originals/run-*/run.log')).read_text()
+      run_log=next(usb.glob('reports/restore-system/run-*/run.log')).read_text()
       assert f'Uncatalogued backup; OEM provenance cannot be verified: {bp(veh_app)}.org' not in run_log
       assert f'Uncatalogued backup; OEM provenance cannot be verified: {bp(opera_ini)}.org' not in run_log
       assert f'Uncatalogued backup; OEM provenance cannot be verified: {bp(sys_app)}.orig' not in run_log
     elif extra_scenario=='adr333-bad-veh-oem':
       assert veh_app.read_text()=='// MOD veh\n' and Path(str(veh_app)+'.org').exists()
-    elif extra_scenario=='restore-originals-only':
-      assert sorted(p.name for p in usb.glob('tweaks/*'))==['restore-originals']
-      run_log=next(usb.glob('reports/restore-originals/run-*/run.log')).read_text()
+    elif extra_scenario=='restore-system-only':
+      assert sorted(p.name for p in usb.glob('tweaks/*'))==['restore-system']
+      run_log=next(usb.glob('reports/restore-system/run-*/run.log')).read_text()
       for target in catalog_only:
         assert target.read_text()==stock[target] and not Path(str(target)+'.org').exists(),target
         assert 'Uncatalogued backup; OEM provenance cannot be verified: '+bp(target) not in run_log,target
-    elif extra_scenario=='restore-originals-only-na-324':
-      assert sorted(p.name for p in usb.glob('tweaks/*'))==['restore-originals']
+    elif extra_scenario=='restore-system-only-na-324':
+      assert sorted(p.name for p in usb.glob('tweaks/*'))==['restore-system']
       assert devmgr.read_text()=='<devmgr>OEM_NA</devmgr>\n' and not Path(str(devmgr)+'.org').exists()
       assert veh_app.read_text()==stock[veh_app] and not Path(str(veh_app)+'.org').exists()
-    elif extra_scenario=='restore-originals-only-333-regional':
+    elif extra_scenario=='restore-system-only-333-regional':
       assert devmgr.read_text()==stock[devmgr] and not Path(str(devmgr)+'.org').exists()
       assert veh_app.read_text()=='// ADR 333 OEM veh\n' and not Path(str(veh_app)+'.org').exists()
-    elif extra_scenario=='restore-originals-only-wrong-firmware-oem':
+    elif extra_scenario=='restore-system-only-wrong-firmware-oem':
       assert devmgr.read_text()=='modified devmgr\n' and Path(str(devmgr)+'.org').exists()
-    elif extra_scenario=='restore-originals-only-wrong-firmware-veh':
+    elif extra_scenario=='restore-system-only-wrong-firmware-veh':
       assert veh_app.read_text()=='modified veh\n' and Path(str(veh_app)+'.org').exists()
-    elif extra_scenario=='restore-originals-only-bad-oem':
+    elif extra_scenario=='upstream-orphans-after-reflash':
+      assert not aa_dir.exists()
+      archived=[p.parent for p in usb.glob('reports/restore-system/run-*/leftovers/*/path')]
+      assert [p for p in archived if (p/'path').read_text().strip()==bp(aa_dir) and (p/'data/wl/reset-aa-dongle.sh').exists() and (p/'data/aa.conf').read_text()=='aa settings\n'],archived
+      # A link, a folder without a known library and an unknown installer stay.
+      assert cp_dir.is_symlink() and (persist/'cp-hud-mod-real/libpatch-blmjcicarplay.so').exists()
+      assert (fuel_dir/'readme.txt').exists() and (persist/'other-mod/libpatch-other.so').exists()
+    elif extra_scenario=='upstream-orphans-sm-not-stock':
+      assert (aa_dir/'libpatch-blmjciaapa.so').exists()
+      assert 'sm.conf or sm_WCP.conf is not stock' in next(usb.glob('reports/restore-system/run-*/run.log')).read_text()
+    elif extra_scenario=='tweaks-scope-owned-only':
+      assert sm_conf.read_text()==stock[sm_conf] and not Path(str(sm_conf)+'.org').exists()
+      assert not (persist/'mzd-tweaks/ssh').exists() and not (persist/'mzd-tweaks/shims/orphan').exists()
+      assert not (persist/'mzd-tweaks/shims/sm-fixture').exists() and not (persist/'mzd-tweaks/installed').exists()
+      archived=sorted((p.parent/'path').read_text().strip() for p in usb.glob('reports/restore-system/run-*/leftovers/*/path'))
+      assert archived==sorted([bp(persist/'mzd-tweaks/ssh'),bp(persist/'mzd-tweaks/shims/orphan')]),archived
+      assert list(usb.glob('reports/restore-system/run-*/leftovers/*/data/leftover.conf'))
+      assert (persist/'mzd-tweaks/gui-data/wallpaper-manager/keep').read_text()=='user content\n'
+      assert (persist/'mzd-tweaks/data/config-example/notes.txt').read_text()=='user notes\n'
+      assert (persist/'mzd-tweaks/shims/android-auto/libpatch.conf').read_text()=='aa_psk = kept\n'
+      assert (persist/'mzd-tweaks/config-owners/android-auto.tsv').exists()
+      # Other mods' backups, files and folders are not touched.
+      assert devmgr.read_text()=='<devmgr>CPHUD</devmgr>\n' and Path(str(devmgr)+'.bak_precphud').exists()
+      assert eco_app.read_text()=='// MOD fuel-ending\n' and Path(str(eco_app)+'.fuelend-orig').exists()
+      assert (internal/'unrelated.js').read_text()=='live js\n' and (internal/'unrelated.js.org').exists()
+      assert (aa_dir/'libpatch-blmjciaapa.so').exists()
+    elif extra_scenario=='tweaks-scope-foreign-shim':
+      assert 'Another mod also loads a library through' in result.stderr+result.stdout,(result.stdout,result.stderr)
+      assert sm_conf.read_text()!=stock[sm_conf] and Path(str(sm_conf)+'.org').exists()
+      assert (persist/'mzd-tweaks/installed/sm-fixture').exists() and (persist/'mzd-tweaks/shims/sm-fixture/libpatch-fixture.so').exists()
+      assert (persist/'mzd-tweaks/ssh/leftover.conf').exists() and (aa_dir/'libpatch-blmjciaapa.so').exists()
+    elif extra_scenario=='restore-system-only-bad-oem':
       # Nothing is restored when one catalogued backup is not the OEM file.
       for target in catalog_only:
         assert target.read_text()=='modified '+target.name+'\n' and Path(str(target)+'.org').exists(),target

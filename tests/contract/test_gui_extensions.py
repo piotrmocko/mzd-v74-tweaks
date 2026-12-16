@@ -44,7 +44,7 @@ with tempfile.TemporaryDirectory(prefix='cmu-gui-') as folder:
  shutil.copytree(ROOT/'usb/tweaks/wallpaper-manager',usb/'tweaks/wallpaper-manager')
  shutil.copytree(ROOT/'development/examples/gui-hello-world',usb/'tweaks/gui-hello-world')
  shutil.copytree(ROOT/'development/examples/config-data',usb/'tweaks/config-example')
- shutil.copytree(ROOT/'usb/tweaks/restore-originals',usb/'tweaks/restore-originals')
+ shutil.copytree(ROOT/'usb/tweaks/restore-system',usb/'tweaks/restore-system')
  if '--ssh-coexist-only' in sys.argv:
   shutil.copytree(ROOT/'usb/tweaks/ssh',usb/'tweaks/ssh')
   write(b/'startup','#!/bin/sh\n\n');write(b/'watchdog','1\n')
@@ -57,10 +57,10 @@ with tempfile.TemporaryDirectory(prefix='cmu-gui-') as folder:
   write(b/'startup','#!/bin/sh\n# unrelated SSH hook\necho original\n')
  if '--drivedash-only' in sys.argv or '--tetris-only' in sys.argv or '--tetris-config-only' in sys.argv or '--helper-compat-only' in sys.argv or traffic_profile:
   write(b/'startup','#!/bin/sh\necho original\n')
- p=usb/'tweaks/restore-originals/manifest.conf';write(p,p.read_text().replace('target=/jci','target='+bp(data)))
+ p=usb/'tweaks/restore-system/manifest.conf';write(p,p.read_text().replace('target=/jci','target='+bp(data)))
  write(version,'JCI_SW_VER="MAZ_CMU-150_74.00.324"\n');write(mounts,'mock '+bp(usb)+' vfat rw 0 0\n/dev/mmcblk0p1 '+bp(data)+' relfs rw 0 0\nmock '+bp(persist)+' relfs rw 0 0\nmock '+bp(b)+' relfs rw 0 0\n')
  write(b/'watchdog','0\n')
- replacements={'MZD_SHIM_ROOT=/':'MZD_SHIM_ROOT='+bp(b),'MZD_GUI_STARTUP_MOUNT=/':'MZD_GUI_STARTUP_MOUNT='+bp(b),'/jci/scripts/stage_wifi.sh':bp(b/'startup'),'/jci/scripts/start_normal_mode.sh':bp(recovery),'/tmp/mzd-stage_wifi-tweak.lock':bp(b/'startup.lock'),'/tmp/mnt/data_persist':bp(persist),'/tmp/mnt/data':bp(data),'/tmp/mzd-packages.lock':bp(b/'packages.lock'),'/tmp/mzd-gui-extension.lock':bp(b/'gui.lock'),'/tmp/mzd-restore-originals.lock':bp(b/'restore.lock'),'/jci/version.ini':bp(version),'/proc/mounts':bp(mounts),'/sys/class/gpio/Watchdog\\ Disable/value':bp(b/'watchdog'),"EXPORT_SOURCE='/jci'":"EXPORT_SOURCE="+bp(data)}
+ replacements={'MZD_SHIM_ROOT=/':'MZD_SHIM_ROOT='+bp(b),'MZD_GUI_STARTUP_MOUNT=/':'MZD_GUI_STARTUP_MOUNT='+bp(b),'/jci/scripts/stage_wifi.sh':bp(b/'startup'),'/jci/scripts/start_normal_mode.sh':bp(recovery),'/tmp/mzd-stage_wifi-tweak.lock':bp(b/'startup.lock'),'/tmp/mnt/data_persist':bp(persist),'/tmp/mnt/data':bp(data),'/tmp/mzd-packages.lock':bp(b/'packages.lock'),'/tmp/mzd-gui-extension.lock':bp(b/'gui.lock'),'/tmp/mzd-restore-system.lock':bp(b/'restore.lock'),'/jci/version.ini':bp(version),'/proc/mounts':bp(mounts),'/sys/class/gpio/Watchdog\\ Disable/value':bp(b/'watchdog'),"EXPORT_SOURCE='/jci'":"EXPORT_SOURCE="+bp(data)}
  if '--ssh-coexist-only' in sys.argv:
   replacements['/sys/class/gpio/Watchdog\\ Disable/value']=bp(b/'watchdog')
  for p in usb.rglob('*.sh'):
@@ -211,6 +211,15 @@ exec '''+copy_command+''' "$@"
      assert not (persist/'mzd-tweaks').exists(), 'empty framework containers left after final uninstall'
      # The last managed consumer removes its own shared OEM backup.
   call('ssh','uninstall');assert not (persist/'mzd-tweaks').exists(), 'no-op uninstall recreated storage'
+  # Restore System "Apps and menus only" runs the saved GUI uninstallers and keeps
+  # SSH, its startup line and the shared OEM backup it still needs.
+  call('tetris','install');call('ssh','install')
+  result=call('restore-system','run',extra=('scope=gui',))
+  assert 'Uninstalled 1 tweak(s)' in result.stdout+result.stderr,(result.stdout,result.stderr)
+  assert not (persist/'mzd-tweaks/installed/tetris').exists() and (persist/'mzd-tweaks/installed/ssh').exists()
+  deep('ssh','installed');assert gui_block not in startup.read_bytes() and b'# MZD v74 SSH\n' in startup.read_bytes()
+  assert backup.read_bytes()==original
+  call('ssh','uninstall');absent();assert startup.read_bytes()==original and not backup.exists()
   # Legacy GUI receipts lacked both original snapshots and startup ownership.
   package_source=(usb/'lib/packages.sh').read_text();paths_source=(usb/'lib/gui-extension.sh').read_text()
   write(usb/'lib/packages.sh',package_source.replace('. "$stage/package/lib/originals.sh" && mzd_originals_capture "$stage" || exit 1',''))
@@ -354,7 +363,7 @@ awk -v p="$3" -v mode="$2" '{$4=($2==p?(mode=="rw,remount"?"rw":"ro"):$4);print}
   write(bins/'lua','#!/bin/sh\nprintf \"unexpected Lua during Restore\\n\" >&2\nexit 90\n')
   retained=persist/'mzd-tweaks/gui-data/wallpaper-manager'
   write(retained/'owner','MZD_GUI_DATA_V1\nwallpaper-manager\n');write(retained/'keep','user content\n')
-  call('gui-example','install');call('second-example','install');call('restore-originals','run');absent()
+  call('gui-example','install');call('second-example','install');call('restore-system','run');absent()
   assert not list((persist/'mzd-tweaks/installed').glob('*'))
   assert (retained/'keep').read_text()=='user content\n'
   assert not (b/'startup').exists(),'uninstalled service consumer changed startup'
@@ -464,10 +473,10 @@ awk -v p="$3" -v mode="$2" '{$4=($2==p?(mode=="rw,remount"?"rw":"ro"):$4);print}
   write(modules/'gui-example/stray.txt','stray module file\n')
   call('gui-example','uninstall',1)
   assert (modules/'gui-example/stray.txt').exists()
-  call('restore-originals','run');absent()
+  call('restore-system','run');absent()
   assert not list((persist/'mzd-tweaks/installed').glob('*')),'Restore retained GUI receipts'
-  assert len(list(usb.glob('reports/restore-originals/run-*/reset-hooks/*/gui-transaction.*/before/module/manifest.conf')))==2,'Reset hook archives missing'
-  archived_strays=list(usb.glob('reports/restore-originals/run-*/reset-hooks/*/gui-transaction.*/before/module/stray.txt'))
+  assert len(list(usb.glob('reports/restore-system/run-*/reset-hooks/*/gui-transaction.*/before/module/manifest.conf')))==2,'Reset hook archives missing'
+  archived_strays=list(usb.glob('reports/restore-system/run-*/reset-hooks/*/gui-transaction.*/before/module/stray.txt'))
   assert len(archived_strays)==1 and archived_strays[0].read_text()=='stray module file\n'
   assert not (persist/'mzd-tweaks/gui-data/gui-example').exists(),'Marker-only gui-data dir remained after Restore'
   assert (retained/'keep').read_text()=='user content\n'
@@ -535,8 +544,12 @@ awk -v p="$3" -v mode="$2" '{$4=($2==p?(mode=="rw,remount"?"rw":"ro"):$4);print}
  call('gui-example','install');saved=hook.read_bytes();write(hook,'foreign replacement\n');call('gui-example','uninstall',1);assert hook.read_text()=='foreign replacement\n'
  hook.write_bytes(saved);call('gui-example','uninstall');absent()
  # The real Restore command processes saved GUI reset hooks and shared cleanup.
- call('gui-example','install');call('second-example','install');call('restore-originals','run');absent()
+ call('gui-example','install');call('second-example','install');call('restore-system','run');absent()
  assert not list((persist/'mzd-tweaks/installed').glob('*')),'Restore retained GUI receipts'
+ # "Apps and menus only" with nothing installed changes nothing.
+ result=call('restore-system','run',extra=('scope=gui',))
+ assert 'Nothing was changed' in result.stdout+result.stderr,(result.stdout,result.stderr)
+ result=call('restore-system','run',1,extra=('scope=invalid',))
  # New USB code cannot change saved removal or the shared provider snapshot.
  call('gui-example','install');write(usb/'lib/gui-runtime/runtime.js','new incompatible USB runtime\n');write(usb/'tweaks/gui-example/assets/view.html','replacement USB view\n')
  call('gui-example','uninstall');absent()

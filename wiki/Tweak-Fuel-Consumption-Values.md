@@ -16,7 +16,7 @@ Displays the numeric fuel consumption value above or inside every bar of both Fu
 ## 💿 Installation and Removal
 
 - **Install**: Select **Fuel Consumption Values** in the MZD Tweaks installer and choose **Install**. Restart the CMU when prompted.
-- **Uninstall**: Select **Uninstall** in the installer and restart the CMU. Unrelated changes are preserved where possible. (Note: [Restore Originals](Tweak-Restore-Originals) resets all patches on affected files.)
+- **Uninstall**: Select **Uninstall** in the installer and restart the CMU. Unrelated changes are preserved where possible. (Note: [Restore System](Tweak-Restore-System) resets all patches on affected files.)
 
 ## 📂 Files and Diagnostics
 

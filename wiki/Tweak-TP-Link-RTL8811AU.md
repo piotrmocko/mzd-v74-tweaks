@@ -46,7 +46,7 @@ cat /data_persist/log/mzd-tplink-rtl8811au-boot.log
 
 - `result=ok` means the driver loaded. `wlan1` in `wlans=` means the adapter was found (a line without `wlan1` is normal if the CMU started with ACC/ignition off).
 - On any other result, the reason is in that line and a `dmesg` extract is saved as `/data_persist/log/mzd-tplink-rtl8811au-dmesg.log` (at most 40 lines / 8 KiB).
-- Logs survive reboot; the kernel boot ID correlates them with Wireless Android Auto logs even when the clock starts at 1970. On a new boot the previous breadcrumb moves to `mzd-tplink-rtl8811au-boot.log.1` (at most 4 KiB), while retries in the same boot replace only the current breadcrumb. The latest failure dump remains after a successful boot (total diagnostic content is bounded to 16 KiB). Uninstall and Restore Originals remove all owned diagnostic log files (including `/data_persist/log/aaw-dongle-reset.log` if `reset-aa-dongle.sh` ran).
+- Logs survive reboot; the kernel boot ID correlates them with Wireless Android Auto logs even when the clock starts at 1970. On a new boot the previous breadcrumb moves to `mzd-tplink-rtl8811au-boot.log.1` (at most 4 KiB), while retries in the same boot replace only the current breadcrumb. The latest failure dump remains after a successful boot (total diagnostic content is bounded to 16 KiB). Uninstall and Restore System remove all owned diagnostic log files (including `/data_persist/log/aaw-dongle-reset.log` if `reset-aa-dongle.sh` ran).
 
 ## 📜 Regulatory
 
