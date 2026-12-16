@@ -34,6 +34,7 @@
 74.00.324	/jci/opera/opera_dir/userjs/fps.js	64cfc668d82efc324fb27de8130208b8
 74.00.324	/jci/opera/opera_home/opera.ini	0b231a90ab646755155b5e49b8a57934
 74.00.324	/jci/scripts/jci-fw.sh	d667c2ab61b32516cae9d108d75a8791
+74.00.324	/jci/scripts/start_normal_mode.sh	93fc2677f1d16255a918f5da2e2da513
 74.00.324	/jci/settings/configurations/blm_msg-system.xml	d88942fc0b395443b9d359e355d9c4fa
 74.00.333	/jci/gui/apps/diag/controls/Test/css/TestCtrl.css	7221f234d8655fc2bda58515593d5713
 74.00.333	/jci/gui/apps/diag/controls/Test/js/TestCtrl.js	4fc646676d43592c3385e04cb28994a1
@@ -69,4 +70,5 @@
 74.00.333	/jci/opera/opera_dir/userjs/fps.js	64cfc668d82efc324fb27de8130208b8
 74.00.333	/jci/opera/opera_home/opera.ini	0b231a90ab646755155b5e49b8a57934
 74.00.333	/jci/scripts/jci-fw.sh	d667c2ab61b32516cae9d108d75a8791
+74.00.333	/jci/scripts/start_normal_mode.sh	93fc2677f1d16255a918f5da2e2da513
 74.00.333	/jci/settings/configurations/blm_msg-system.xml	d88942fc0b395443b9d359e355d9c4fa

@@ -2930,12 +2930,12 @@ test("GUI_MANIFEST_UI", async (t) => {
   await t.test("takes gui_api as the minimum GUI API level, a positive integer", () => {
     for (const level of ["1", "2", "12"])
       assert.equal(
-        parseConf("gui-example", guiConf.replace("gui_api=1", "gui_api=" + level)).gui_api,
+        parseConf("gui-example", guiConf.replace("gui_api=6", "gui_api=" + level)).gui_api,
         level
       );
     for (const bad of ["0", "01", "-1", "1.0", "v1", ""])
       assert.throws(
-        () => parseConf("gui-example", guiConf.replace("gui_api=1", "gui_api=" + bad)),
+        () => parseConf("gui-example", guiConf.replace("gui_api=6", "gui_api=" + bad)),
         undefined,
         "gui_api=" + bad
       );

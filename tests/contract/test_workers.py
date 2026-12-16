@@ -486,7 +486,7 @@ esac
                     orig_manifest=manifest.read_text()
                     orig_settings=(worker/'assets/settings.conf').read_text()
                     legacy_manifest='\n'.join(l for l in orig_manifest.splitlines() if not l.startswith('setting.wifi_on_start.'))+'\n'
-                    legacy_manifest=legacy_manifest.replace('version=1.0.0','version=0.8.12').replace('settings=ssh_key ssh_password wifi_on_start','settings=ssh_key ssh_password')
+                    legacy_manifest=legacy_manifest.replace('version=1.1.0','version=0.8.12').replace('settings=ssh_key ssh_password wifi_on_start','settings=ssh_key ssh_password')
                     write(manifest,legacy_manifest)
                     write(worker/'assets/settings.conf','ssh_key=ignore\nssh_password=enabled\n')
                     key='ssh-rsa AAAAB3NzaC1yc2EAAAADAQABAAABAQCTest fixture\n'
@@ -570,7 +570,7 @@ esac
                     assert (snapshot/'settings.conf').read_bytes()==(service/'settings.conf').read_bytes()
                     (usb/'user/ssh/public.key').unlink()
                     manifest=worker/'manifest.conf'
-                    write(manifest,manifest.read_text().replace('version=1.0.0','version=1.0.1'))
+                    write(manifest,manifest.read_text().replace('version=1.1.0','version=1.1.1'))
                     managed('update',code=1)
                     assert (service/'public.key').read_text()==key
                     managed('status','installed')

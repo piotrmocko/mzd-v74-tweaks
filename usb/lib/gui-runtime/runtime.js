@@ -424,7 +424,7 @@
             entry = registry.modules[n];
             if (!entry || !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(entry.id) || ['games','exit'].indexOf(entry.id) >= 0 || seen['$'+entry.id] ||
                 typeof entry.label !== 'string' ||
-                typeof entry.entrypoint !== 'string' || entry.entrypoint.indexOf('/data/integration/mzd-gui-modules/'+entry.id+'/assets/') !== 0 || /(^|\/)\.\.?($|\/)/.test(entry.entrypoint)) { continue; }
+                typeof entry.entrypoint !== 'string' || entry.entrypoint.indexOf('/data_persist/mzd-tweaks/gui/modules/'+entry.id+'/assets/') !== 0 || /(^|\/)\.\.?($|\/)/.test(entry.entrypoint)) { continue; }
             var menuPath = entry.menuPath || '', segments = menuPath ? menuPath.split('/') : [], currentPath = '', parentPath = '', g, k;
             if (typeof menuPath !== 'string' || menuPath.length > 240 || segments.length > 8) { throw new Error('Invalid menu path'); }
             for (k = 0; k < segments.length; k += 1) {

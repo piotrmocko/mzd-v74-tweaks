@@ -28,7 +28,7 @@ const parent={postMessage:data=>{
   if(hostEvents.message)queue.push(()=>hostEvents.message({source:view,data}));
 }};
 const view={parent,location:{hash:'#mzdgui=fixture-token'},addEventListener:(n,f)=>(viewEvents[n]||(viewEvents[n]=[])).push(f),removeEventListener:(n,f)=>{if(viewEvents[n]){viewEvents[n]=viewEvents[n].filter(x=>x!==f);if(!viewEvents[n].length)delete viewEvents[n];}},setTimeout:host.setTimeout,clearTimeout:host.clearTimeout,postMessage:(data,target)=>{assert.equal(target,'*','CMU file-origin replies require wildcard target plus authenticated source/token');queue.push(()=>{for(const f of (viewEvents.message||[]).slice())f({source:parent,data});});}};
-frame.contentWindow=view;frame.getAttribute=()=>'/data/integration/mzd-gui-modules/wallpaper-manager/assets/view.html#mzdgui=fixture-token';
+frame.contentWindow=view;frame.getAttribute=()=>'/data_persist/mzd-tweaks/gui/modules/wallpaper-manager/assets/view.html#mzdgui=fixture-token';
 const frames=[frame];
 function MockImage(){this.width=800;this.height=480;Object.defineProperty(this,'src',{set:()=>queue.push(()=>this.onload())});}
 const context={window:host,Image:MockImage,document,Dialog3Tmplt:function(){}};host.Dialog3Tmplt=context.Dialog3Tmplt;

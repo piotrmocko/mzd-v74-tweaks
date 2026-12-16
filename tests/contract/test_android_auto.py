@@ -66,6 +66,9 @@ with tempfile.TemporaryDirectory(prefix='cmu-aa-') as temporary:
 
     startup = internal / 'scripts/stage_wifi.sh'
     write(startup, '#!/bin/sh\necho original\n')
+    recovery = internal / 'scripts/start_normal_mode.sh'
+    write(recovery, '#!/bin/sh\n# stock boot\n')
+    recovery_block = '# MZD GUI Factory Reset recovery\nsh /data_persist/mzd-tweaks/gui/runtime/recover.sh >/dev/null 2>&1\n'
 
     store = persist / 'mzd-tweaks/installed'
     config = internal / 'sm.conf'
@@ -115,6 +118,7 @@ with tempfile.TemporaryDirectory(prefix='cmu-aa-') as temporary:
         s = s.replace('MZD_GUI_STARTUP_MOUNT=/', 'MZD_GUI_STARTUP_MOUNT=' + shlex.quote(bp(internal)))
         s = s.replace('/tmp/mnt/data', bp(data))
         s = s.replace('/jci/scripts/stage_wifi.sh', bp(startup))
+        s = s.replace('/jci/scripts/start_normal_mode.sh', bp(recovery))
         s = s.replace('/tmp/mzd-stage_wifi-tweak.lock', bp(base / 'locks/stage_wifi.lock'))
         s = s.replace('/tmp/mzd-gui-extension.lock', bp(base / 'locks/gui.lock'))
         s = s.replace('/tmp/mzd-packages.lock', bp(lock))
@@ -618,7 +622,7 @@ esac
     second_patched = second.read_text()
 
     # Verify GUI module and shared integration
-    gui_module = data / 'integration/mzd-gui-modules/android-auto'
+    gui_module = persist / 'mzd-tweaks/gui/modules/android-auto'
     assert (gui_module / 'manifest.conf').exists()
     assert (gui_module / 'assets/view.html').exists()
     assert (gui_module / 'assets/view.js').exists()
@@ -626,10 +630,11 @@ esac
     assert (gui_module / 'assets/service/entry.lua').exists()
     assert (gui_module / 'assets/i18n.js').exists()
     assert (data / 'integration/developer_mode_GuiConfig.js').exists()
-    assert (data / 'integration/mzd-gui-runtime').exists()
-    assert (data / 'integration/mzd-gui-registry.js').exists()
-    assert (data / 'integration/mzd-gui-services.tsv').read_text().strip() == 'android-auto\tassets/service/entry.lua'
+    assert (persist / 'mzd-tweaks/gui/runtime').exists()
+    assert (persist / 'mzd-tweaks/gui/registry.js').exists()
+    assert (persist / 'mzd-tweaks/gui/services.tsv').read_text().strip() == 'android-auto\tassets/service/entry.lua'
     assert '# MZD shared GUI services' in startup.read_text()
+    assert recovery.read_text() == '#!/bin/sh\n' + recovery_block + '# stock boot\n'
     assert (persist / 'mzd-tweaks/gui-data/android-auto/owner').read_text() == 'MZD_GUI_DATA_V1\nandroid-auto\n'
 
     # Verify persistent package and settings
@@ -906,10 +911,10 @@ exec {real_mv} "$@"
     assert (gui_module / 'manifest.conf').exists()
     assert (gui_module / 'assets/view.html').exists()
     assert (data / 'integration/developer_mode_GuiConfig.js').exists()
-    assert (data / 'integration/mzd-gui-runtime').exists()
-    assert (data / 'integration/mzd-gui-registry.js').exists()
-    assert 'android-auto' in (data / 'integration/mzd-gui-registry.js').read_text()
-    assert (data / 'integration/mzd-gui-services.tsv').read_text().strip() == 'android-auto\tassets/service/entry.lua'
+    assert (persist / 'mzd-tweaks/gui/runtime').exists()
+    assert (persist / 'mzd-tweaks/gui/registry.js').exists()
+    assert 'android-auto' in (persist / 'mzd-tweaks/gui/registry.js').read_text()
+    assert (persist / 'mzd-tweaks/gui/services.tsv').read_text().strip() == 'android-auto\tassets/service/entry.lua'
     assert '# MZD shared GUI services' in startup.read_text()
 
     # Deep status confirms installed state after rollback
@@ -944,10 +949,10 @@ exec {real_mv} "$@"
     assert (gui_module / 'manifest.conf').exists()
     assert (gui_module / 'assets/view.html').exists()
     assert (data / 'integration/developer_mode_GuiConfig.js').exists()
-    assert (data / 'integration/mzd-gui-runtime').exists()
-    assert (data / 'integration/mzd-gui-registry.js').exists()
-    assert 'android-auto' in (data / 'integration/mzd-gui-registry.js').read_text()
-    assert (data / 'integration/mzd-gui-services.tsv').read_text().strip() == 'android-auto\tassets/service/entry.lua'
+    assert (persist / 'mzd-tweaks/gui/runtime').exists()
+    assert (persist / 'mzd-tweaks/gui/registry.js').exists()
+    assert 'android-auto' in (persist / 'mzd-tweaks/gui/registry.js').read_text()
+    assert (persist / 'mzd-tweaks/gui/services.tsv').read_text().strip() == 'android-auto\tassets/service/entry.lua'
     assert '# MZD shared GUI services' in startup.read_text()
 
     # Restore first loader so saved uninstall can restore baseline
@@ -960,8 +965,9 @@ exec {real_mv} "$@"
     assert not payload_dir.exists()
     assert not gui_module.exists()
     assert not (data / 'integration/developer_mode_GuiConfig.js').exists()
-    assert not (data / 'integration/mzd-gui-runtime').exists()
+    assert not (persist / 'mzd-tweaks/gui/runtime').exists()
     assert startup.read_text() == '#!/bin/sh\necho original\n'
+    assert recovery.read_text() == '#!/bin/sh\n# stock boot\n'
     assert not lock.exists() and gpio.read_text() == '0\n'
 
     r = call(['statuses', 'android-auto'])
@@ -976,8 +982,9 @@ exec {real_mv} "$@"
     assert not payload_dir.exists()
     assert not gui_module.exists()
     assert not (data / 'integration/developer_mode_GuiConfig.js').exists()
-    assert not (data / 'integration/mzd-gui-runtime').exists()
+    assert not (persist / 'mzd-tweaks/gui/runtime').exists()
     assert startup.read_text() == '#!/bin/sh\necho original\n'
+    assert recovery.read_text() == '#!/bin/sh\n# stock boot\n'
 
     # Reinstall to test reset hook lifecycle
     call(['action', 'android-auto', 'install'])

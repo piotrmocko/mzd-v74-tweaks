@@ -5,7 +5,7 @@ PATH=/usr/sbin:/usr/bin:/sbin:/bin
 export PATH
 HERE=$(CDPATH= cd "$(dirname "$0")" && pwd -P)
 RUNTIME=${HERE%/service}
-DATA=${RUNTIME%/mzd-gui-runtime}
+DATA=${RUNTIME%/runtime}
 RAM=/tmp/mzd-gui-service
 STORE=/tmp/mnt/data_persist/mzd-tweaks/gui-data
 ram_owned() {
@@ -21,7 +21,7 @@ owned_alive() {
 }
 check() {
     [ "$(readlink -f "$RUNTIME")" = "$RUNTIME" ] && [ -d "$STORE" ] && [ ! -L "$STORE" ] || return 1
-    [ -f "$DATA/mzd-gui-services.tsv" ] && [ ! -L "$DATA/mzd-gui-services.tsv" ] || return 1
+    [ -f "$DATA/services.tsv" ] && [ ! -L "$DATA/services.tsv" ] || return 1
     command -v lua >/dev/null && command -v sync >/dev/null && command -v df >/dev/null
 }
 case "${1:-}" in
@@ -55,7 +55,7 @@ case "${1:-}" in
         [ ! -L "$RAM/service.log" ] && [ ! -L "$RAM/service.previous.log" ] && [ ! -L "$RAM/lock" ] || exit 1
         if [ -f "$RAM/service.log" ]; then mv "$RAM/service.log" "$RAM/service.previous.log"; fi
         # Close inherited installer descriptors; the child must survive launcher exit.
-        exec lua "$HERE/server.lua" "$DATA/mzd-gui-modules" "$DATA/mzd-gui-services.tsv" "$STORE" </dev/null >"$RAM/service.log" 2>&1
+        exec lua "$HERE/server.lua" "$DATA/modules" "$DATA/services.tsv" "$STORE" </dev/null >"$RAM/service.log" 2>&1
         ;;
     *) printf 'Usage: sh supervisor.sh <check|boot|stop>\n' >&2; exit 1 ;;
 esac

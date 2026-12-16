@@ -48,6 +48,6 @@ for id_, label in [('snake','Snake'), ('minesweeper','Minesweeper')]:
 <div id="court"><canvas id="board" width="480" height="360" aria-label="'''+label+''' playfield"></canvas></div>
 <div id="keyboard"></div><div id="shade"></div><section id="dialog" role="dialog" aria-modal="true" aria-labelledby="dialog-title">
 <h2 id="dialog-title"></h2><p id="dialog-text"></p><div id="menu"></div></section></main>
-<script src="/data/integration/mzd-gui-runtime/sdk.js"></script><script>window.TrafficJamGame="'''+id_+'''";</script>
+<script src="/data_persist/mzd-tweaks/gui/runtime/sdk.js"></script><script>window.TrafficJamGame="'''+id_+'''";</script>
 <script src="engine.js"></script><script src="app.js"></script></body></html>
 ''')
