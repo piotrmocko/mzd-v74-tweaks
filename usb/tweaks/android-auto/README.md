@@ -18,6 +18,7 @@ Unlocks touchscreen input while driving in Android Auto, forwards turn-by-turn n
 - **Windshield Color HUD**: Fully supported (turn arrows, distances, lane guidance, street names, and SD speed limits).
 - **Combiner HUD**: Supports turn arrows and distances; street names are not supported on combiner displays, and monochrome combiner HUDs do not support SD-card speed limits.
 - **No HUD**: Can be used without a HUD — touchscreen, wireless, and audio fixes all work normally.
+- **Standalone `oem-aa-mod` installed**: Installation is blocked while another Android Auto Mod shim is loaded; uninstall it with its original installer, or run **Tools > Restore System** with **Everything, including other mods** to remove it (this restores whole files, so other changes to them are reset too).
 
 ## Installer settings
 

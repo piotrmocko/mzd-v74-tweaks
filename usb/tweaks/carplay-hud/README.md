@@ -13,6 +13,7 @@ Displays turn-by-turn navigation directions, maneuver arrows, and street names f
 - **Windshield Color HUD**: Fully supported (arrows, distances, and street names).
 - **Combiner HUD**: Displays basic navigation info; street names are not supported on combiner displays.
 - **No HUD or unknown HUD**: Not supported (installation is blocked automatically).
+- **Standalone `mazda-carplay-hud` installed**: Installation is blocked while another CarPlay HUD shim is loaded; uninstall it with its original installer, or run **Tools > Restore System** with **Everything, including other mods** to remove it (this restores whole files, so other changes to them are reset too).
 
 ## Diagnostics & installer logs
 

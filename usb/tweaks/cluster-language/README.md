@@ -16,6 +16,8 @@ Configured before installing (or via `user/cluster-language/settings.conf`). To 
 
 > **Note**: On vehicles without a HUD (or with a combiner HUD), this setting still affects instrument cluster warning texts.
 
+> **Blocked by another shim**: If an older AA Mod or standalone tool already loads `libpatch-svcjciblmsettings.so`, uninstall it with its original installer, or run **Tools > Restore System** with **Everything, including other mods** to remove it (this restores whole files, so other changes to them are reset too).
+
 ## Installer logs
 
 Installer logs and action reports are saved on the USB drive under `reports/cluster-language/`.

@@ -23,13 +23,13 @@ mzd_bundle_prerequisites() (
     }
 
     if grep -Fq '# WCP mod: do not create ublox.txt' "$autostart_target"; then
-        printf 'block\tAnother Wireless CarPlay mod is already referenced. Uninstall it with its original installer before using this tweak.\n'
+        printf 'block\tAnother Wireless CarPlay mod is already referenced. Uninstall it with its original installer, or remove it with Tools > Restore System and "Everything, including other mods", before using this tweak.\n'
         exit 0
     fi
 
     if [ "$(mzd_hash "$gbt_target")" != "$gbt_stock" ]; then
         if ! grep -Fq '# MZD Tweaks' "$gbt_target"; then
-            printf 'block\tAnother Wireless CarPlay mod is already referenced. Uninstall it with its original installer before using this tweak.\n'
+            printf 'block\tAnother Wireless CarPlay mod is already referenced. Uninstall it with its original installer, or remove it with Tools > Restore System and "Everything, including other mods", before using this tweak.\n'
             exit 0
         fi
     fi

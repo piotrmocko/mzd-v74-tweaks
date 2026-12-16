@@ -49,7 +49,8 @@ If MZD Tweaks blocks installation because `libpatch-blmjcicarplay.so` is already
      reboot
      ```
      This restores `/data_persist/sm.conf.bak_precphud`, `sm_WCP.conf.bak_precphud`, and `devmgr_config_master.xml.bak_precphud` and removes `/data_persist/cp-hud-mod`.
-- **Fallback:** If you no longer have the original files or backups, re-flash stock firmware (**`74.00.324`** or **`74.00.333`**; see [Compatibility & Firmware Update](Compatibility-and-Firmware-Update)).
+- **Option C — [Restore System](Tweak-Restore-System):** Select **Tools > Restore System**, choose **Everything, including other mods** and run it. It restores `sm.conf`, `sm_WCP.conf` and `devmgr_config_master.xml` from their backups, deletes `/data_persist/cp-hud-mod` and archives everything to your USB drive first. It restores whole files, so other changes to them (including other MZD Tweaks) are reset too; reinstall the tweaks you want afterwards.
+- **Fallback:** If no verified backup exists, re-flash stock firmware (**`74.00.324`** or **`74.00.333`**; see [Compatibility & Firmware Update](Compatibility-and-Firmware-Update)).
 
 ## 📂 Files and Diagnostics
 

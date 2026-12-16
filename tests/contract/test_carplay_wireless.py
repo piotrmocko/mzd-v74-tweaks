@@ -160,7 +160,7 @@ with tempfile.TemporaryDirectory(prefix='cmu-carplay-wireless-') as temporary:
     # 2b. Prerequisites: Standalone mod in autostart blocks install
     write(autostart, stock_autostart.replace('test ! -e "$UBLOX_FILE" && touch "$UBLOX_FILE"', 'test -e "$UBLOX_FILE" && rm -f "$UBLOX_FILE" # WCP mod: do not create ublox.txt'))
     r_wcp_auto = call(['preflight-info', 'carplay-wireless'], expected_code=1)
-    assert 'Another Wireless CarPlay mod is already referenced' in r_wcp_auto.stdout
+    assert 'Another Wireless CarPlay mod is already referenced' in r_wcp_auto.stdout and 'Tools > Restore System and "Everything, including other mods"' in r_wcp_auto.stdout, r_wcp_auto.stdout
     write(autostart, stock_autostart)
 
     # 2c. Prerequisites: Standalone mod in get_board_type.sh (patched without MZD Tweaks comment) blocks install

@@ -386,7 +386,7 @@ esac
     foreign = stock.replace('<dependency value="other"/>', '<environ_var env_name="LD_PRELOAD" env_value="/data_persist/oem-aa-mod/libpatch-blmjciaapa.so"/>', 1)
     write(config, foreign)
     r = call(['preflight-info', 'android-auto'], 1)
-    assert 'already referenced' in r.stdout
+    assert 'already referenced' in r.stdout and 'Tools > Restore System and "Everything, including other mods"' in r.stdout, r.stdout
     assert touch_warning not in r.stdout
     call(['action', 'android-auto', 'install'], 1)
     assert config.read_text() == foreign and not payload_dir.exists()
@@ -396,7 +396,7 @@ esac
     foreign_wcp = stock.replace('<dependency value="other"/>', '<environ_var env_name="LD_PRELOAD" env_value="/data_persist/oem-aa-mod/libpatch-svcjcinavi.so"/>', 1)
     write(second, foreign_wcp)
     r = call(['preflight-info', 'android-auto'], 1)
-    assert 'already referenced' in r.stdout
+    assert 'already referenced' in r.stdout and 'Tools > Restore System and "Everything, including other mods"' in r.stdout, r.stdout
     call(['action', 'android-auto', 'install'], 1)
     assert second.read_text() == foreign_wcp and not payload_dir.exists()
     write(second, stock)

@@ -125,7 +125,7 @@ with tempfile.TemporaryDirectory(prefix='cmu-carplay-hud-') as temporary:
 
     # Standalone HUD mod already owning the hook is refused.
     foreign=stock.replace('<dependency value="other"/>','<environ_var env_name="LD_PRELOAD" env_value="/tmp/mnt/data_persist/cp-hud-mod/libpatch-blmjcicarplay.so"/>',1)
-    write(config,foreign);r=call(['preflight-info','carplay-hud'],1);assert 'already referenced' in r.stdout
+    write(config,foreign);r=call(['preflight-info','carplay-hud'],1);assert 'already referenced' in r.stdout and 'Tools > Restore System and "Everything, including other mods"' in r.stdout,r.stdout
     call(['action','carplay-hud','install'],1);assert config.read_text()==foreign and not payload_dir.exists()
     write(config,stock)
 

@@ -24,7 +24,7 @@ mzd_bundle_prerequisites() (
           }
           END{exit bad}
         ' "$config"; then
-            printf 'block\tAnother Cluster / HUD Language shim is already referenced. Remove that entry with its original installer before using this tweak.\n'
+            printf 'block\tAnother Cluster / HUD Language shim is already referenced. Remove that entry with its original installer, or with Tools > Restore System and "Everything, including other mods", before using this tweak.\n'
             exit 0
         fi
     done
