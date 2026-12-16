@@ -1,12 +1,16 @@
 # Verified OEM fingerprints for Restore originals, per firmware.
-# Covers MZD-AIO, Opera, UI and system targets, and every single-fingerprint target of the
-# tweaks in this release, so backups are authenticated even when only Restore originals is
-# on the USB drive. Targets with several regional OEM fingerprints stay in their own
-# tweak manifests (one fingerprint per firmware and path here).
+# Covers MZD-AIO, Opera, UI and system targets, and every target the tweaks in this release
+# change, so backups are authenticated even when only Restore originals is on the USB drive.
+# A target with several valid OEM fingerprints for one firmware (regional variants) has one
+# row per fingerprint: 74.00.324 EU and NA differ in /etc/devmgr_config_master.xml.
+# Each row was taken from the stock firmware images; a backup is accepted if it matches any
+# row of its firmware and path.
 # firmware	target	oem-md5
 74.00.324	/data/log/syslog-ng.conf	62b15df0e73fd732774e9c5968041899
 74.00.324	/etc/aap_system_attributes.xml	58e287b8fb677d41307178f3b425d09a
 74.00.324	/etc/aap_system_attributes_UCP.xml	357c4fe93baf5a948cf3a70157a4607e
+74.00.324	/etc/devmgr_config_master.xml	81eaa784acdfd8ece5b0022b58692b7a
+74.00.324	/etc/devmgr_config_master.xml	ee189da9e09388adb7cec4f49563cdbb
 74.00.324	/jci/bds/BdsConfiguration.xml	71bfe3f3c22e5857ceb4226d01f8800d
 74.00.324	/jci/carplay/carplay_config_create.xml	b420a8a510aa8e3de24c04430dd07638
 74.00.324	/jci/gui/apps/diag/controls/Test/css/TestCtrl.css	7221f234d8655fc2bda58515593d5713
@@ -23,6 +27,7 @@
 74.00.324	/jci/gui/apps/system/controls/OffScreen/images/OffScreenBackground.png	6fad0411dda37665436af0d32af2940b
 74.00.324	/jci/gui/apps/system/js/systemApp.js	383d7e688256e09b825ced9e3eb69ee9
 74.00.324	/jci/gui/apps/usbaudio/js/usbaudioApp.js	3667e531b385245a8a8ba7eb05358c8c
+74.00.324	/jci/gui/apps/vehsettings/js/vehsettingsApp.js	c7efc0822bd22e2566b6cfb06dbabf0a
 74.00.324	/jci/gui/common/controls/InCall2/images/NowPlayingImageFrame.png	b5549c8ee86abd6be055a9ab8aa3e3a6
 74.00.324	/jci/gui/common/controls/List2/css/List2Ctrl.css	54141e6009884cdd32b87343db4341f4
 74.00.324	/jci/gui/common/controls/List2/js/List2Ctrl.js	e111883b9dcbeb6bb154521826fcacac
@@ -59,6 +64,7 @@
 74.00.333	/data/log/syslog-ng.conf	62b15df0e73fd732774e9c5968041899
 74.00.333	/etc/aap_system_attributes.xml	58e287b8fb677d41307178f3b425d09a
 74.00.333	/etc/aap_system_attributes_UCP.xml	357c4fe93baf5a948cf3a70157a4607e
+74.00.333	/etc/devmgr_config_master.xml	ee189da9e09388adb7cec4f49563cdbb
 74.00.333	/jci/bds/BdsConfiguration.xml	71bfe3f3c22e5857ceb4226d01f8800d
 74.00.333	/jci/carplay/carplay_config_create.xml	b420a8a510aa8e3de24c04430dd07638
 74.00.333	/jci/gui/apps/diag/controls/Test/css/TestCtrl.css	7221f234d8655fc2bda58515593d5713
@@ -75,6 +81,7 @@
 74.00.333	/jci/gui/apps/system/controls/OffScreen/images/OffScreenBackground.png	6fad0411dda37665436af0d32af2940b
 74.00.333	/jci/gui/apps/system/js/systemApp.js	383d7e688256e09b825ced9e3eb69ee9
 74.00.333	/jci/gui/apps/usbaudio/js/usbaudioApp.js	3667e531b385245a8a8ba7eb05358c8c
+74.00.333	/jci/gui/apps/vehsettings/js/vehsettingsApp.js	057ed26c9aff007d2e3279ca4d8431e4
 74.00.333	/jci/gui/common/controls/InCall2/images/NowPlayingImageFrame.png	b5549c8ee86abd6be055a9ab8aa3e3a6
 74.00.333	/jci/gui/common/controls/List2/css/List2Ctrl.css	54141e6009884cdd32b87343db4341f4
 74.00.333	/jci/gui/common/controls/List2/js/List2Ctrl.js	e111883b9dcbeb6bb154521826fcacac

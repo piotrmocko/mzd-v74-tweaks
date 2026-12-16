@@ -22,7 +22,15 @@ catalog_rows=[l.split('\t') for l in (ROOT/'usb/tweaks/restore-originals/assets/
 assert catalog_rows
 for row in catalog_rows:
   assert len(row)==3 and row[0] in ('74.00.324','74.00.333') and row[1].startswith('/') and len(row[2])==32 and all(c in '0123456789abcdef' for c in row[2]),row
-assert len({(row[0],row[1]) for row in catalog_rows})==len(catalog_rows)
+# One row per fingerprint: a target may list several (regional) fingerprints per firmware, never twice the same.
+assert len({tuple(row) for row in catalog_rows})==len(catalog_rows)
+catalog_hashes={}
+for row in catalog_rows:catalog_hashes.setdefault((row[0],row[1]),set()).add(row[2])
+# Regional OEM files, verified against the EU/NA 74.00.324 and ADR 74.00.333 images.
+assert catalog_hashes[('74.00.324','/etc/devmgr_config_master.xml')]=={'ee189da9e09388adb7cec4f49563cdbb','81eaa784acdfd8ece5b0022b58692b7a'}
+assert catalog_hashes[('74.00.333','/etc/devmgr_config_master.xml')]=={'ee189da9e09388adb7cec4f49563cdbb'}
+assert catalog_hashes[('74.00.324','/jci/gui/apps/vehsettings/js/vehsettingsApp.js')]=={'c7efc0822bd22e2566b6cfb06dbabf0a'}
+assert catalog_hashes[('74.00.333','/jci/gui/apps/vehsettings/js/vehsettingsApp.js')]=={'057ed26c9aff007d2e3279ca4d8431e4'}
 checks+=1
 for scenario in ['success','invalid-path','hook-stop-failure','bad-oem','unknown-extra','altered-ssh-config','changed-payload','missing-payload-file','missing-target','write-failure','rollback-failure','delete-failure','archive-failure','no-backups','unsupported','success-managed']:
   managed=scenario=='success-managed'
@@ -195,7 +203,7 @@ esac
     if scenario!='unsupported':
       modes=mounts.read_text();assert f'{bp(internal)} ext3 ro' in modes and f'{bp(resources)} ext3 ro' in modes,modes
 
-for extra_scenario in ['upstream-shims-and-backups','priority-and-scopes','differing-uncatalogued','unrestored-sibling-sm','protected-shim-dir','catalog-and-managed-shim','bad-oem-catalog','multi-hash-secondary-oem','multi-hash-bad-oem','loop-data-mount','adr333-active-firmware','adr333-bad-veh-oem','restore-originals-only','restore-originals-only-bad-oem']:
+for extra_scenario in ['upstream-shims-and-backups','priority-and-scopes','differing-uncatalogued','unrestored-sibling-sm','protected-shim-dir','catalog-and-managed-shim','bad-oem-catalog','multi-hash-secondary-oem','multi-hash-bad-oem','loop-data-mount','adr333-active-firmware','adr333-bad-veh-oem','restore-originals-only','restore-originals-only-bad-oem','restore-originals-only-na-324','restore-originals-only-333-regional','restore-originals-only-wrong-firmware-oem','restore-originals-only-wrong-firmware-veh']:
   with tempfile.TemporaryDirectory(prefix='cmu-restore-ext-') as directory:
     base=Path(directory);usb=base/'usb';internal=base/'internal';persist=base/'persist';bins=base/'bin';locks=base/'locks'
     for p in [internal,persist,bins,locks]:p.mkdir()
@@ -431,9 +439,24 @@ awk -v p="$3" -v mode="$2" '{{$4=($2==p?(mode=="rw,remount"?"rw":"ro"):$4);print
     elif extra_scenario=='restore-originals-only-bad-oem':
       for target in catalog_only:write(target,'modified '+target.name+'\n');write(Path(str(target)+'.org'),stock[target])
       write(Path(str(sm_conf)+'.org'),'<services>not stock</services>\n')
+    elif extra_scenario=='restore-originals-only-na-324':
+      # 74.00.324 NA: its own devmgr fingerprint; vehsettingsApp.js is the same in both regions.
+      write(devmgr,'modified devmgr\n');write(Path(str(devmgr)+'.org'),'<devmgr>OEM_NA</devmgr>\n')
+      write(veh_app,'modified veh\n');write(Path(str(veh_app)+'.org'),stock[veh_app])
+    elif extra_scenario=='restore-originals-only-333-regional':
+      write(version,'JCI_SW_VER="MAZ_CMU-150_74.00.333"\n')
+      write(devmgr,'modified devmgr\n');write(Path(str(devmgr)+'.org'),stock[devmgr])
+      write(veh_app,'modified veh\n');write(Path(str(veh_app)+'.org'),'// ADR 333 OEM veh\n')
+    elif extra_scenario=='restore-originals-only-wrong-firmware-veh':
+      # The 74.00.333 vehsettingsApp.js is not a 74.00.324 original.
+      write(veh_app,'modified veh\n');write(Path(str(veh_app)+'.org'),'// ADR 333 OEM veh\n')
+    elif extra_scenario=='restore-originals-only-wrong-firmware-oem':
+      # The NA devmgr_config_master.xml is a 74.00.324 original only.
+      write(version,'JCI_SW_VER="MAZ_CMU-150_74.00.333"\n')
+      write(devmgr,'modified devmgr\n');write(Path(str(devmgr)+'.org'),'<devmgr>OEM_NA</devmgr>\n')
 
     result=subprocess.run([SHELL,bp(worker),'run'],capture_output=True,text=True,timeout=25)
-    expected=1 if extra_scenario in ['differing-uncatalogued','bad-oem-catalog','multi-hash-bad-oem','adr333-bad-veh-oem','restore-originals-only-bad-oem'] else 0
+    expected=1 if extra_scenario in ['differing-uncatalogued','bad-oem-catalog','multi-hash-bad-oem','adr333-bad-veh-oem','restore-originals-only-bad-oem','restore-originals-only-wrong-firmware-oem','restore-originals-only-wrong-firmware-veh'] else 0
     assert result.returncode==expected,(extra_scenario,result.returncode,result.stdout,result.stderr,[p.read_text(errors='replace') for p in usb.glob('reports/**/run.log')])
     checks+=1
     if extra_scenario=='upstream-shims-and-backups':
@@ -506,6 +529,17 @@ awk -v p="$3" -v mode="$2" '{{$4=($2==p?(mode=="rw,remount"?"rw":"ro"):$4);print
       for target in catalog_only:
         assert target.read_text()==stock[target] and not Path(str(target)+'.org').exists(),target
         assert 'Uncatalogued backup; OEM provenance cannot be verified: '+bp(target) not in run_log,target
+    elif extra_scenario=='restore-originals-only-na-324':
+      assert sorted(p.name for p in usb.glob('tweaks/*'))==['restore-originals']
+      assert devmgr.read_text()=='<devmgr>OEM_NA</devmgr>\n' and not Path(str(devmgr)+'.org').exists()
+      assert veh_app.read_text()==stock[veh_app] and not Path(str(veh_app)+'.org').exists()
+    elif extra_scenario=='restore-originals-only-333-regional':
+      assert devmgr.read_text()==stock[devmgr] and not Path(str(devmgr)+'.org').exists()
+      assert veh_app.read_text()=='// ADR 333 OEM veh\n' and not Path(str(veh_app)+'.org').exists()
+    elif extra_scenario=='restore-originals-only-wrong-firmware-oem':
+      assert devmgr.read_text()=='modified devmgr\n' and Path(str(devmgr)+'.org').exists()
+    elif extra_scenario=='restore-originals-only-wrong-firmware-veh':
+      assert veh_app.read_text()=='modified veh\n' and Path(str(veh_app)+'.org').exists()
     elif extra_scenario=='restore-originals-only-bad-oem':
       # Nothing is restored when one catalogued backup is not the OEM file.
       for target in catalog_only:
