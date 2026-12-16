@@ -161,7 +161,7 @@ with tempfile.TemporaryDirectory(prefix='cmu-mzd-tweaks-') as temporary:
     write(list_menu, '// modified list menu\n')
     write(status_bar, '// modified status bar\n')
     r = call(['preflight-info', 'mzd-tweaks'], code=1)
-    assert r.stdout == 'block\tModified files: Main Menu, List Menu, Status Bar. Restore stock OEM files before installing.\n', r.stdout
+    assert r.stdout == "block\tModified files: Main Menu, List Menu, Status Bar. Uninstall the mod that changed them, or restore them with Tools > Restore System and \"Everything, including other mods\", before installing.\n", r.stdout
     r = deep(folder / 'run.sh', 'unavailable')
     assert 'Modified files: Main Menu, List Menu, Status Bar.' in r.stderr, r.stderr
     r = call(['action', 'mzd-tweaks', 'install'], code=1)
@@ -175,16 +175,16 @@ with tempfile.TemporaryDirectory(prefix='cmu-mzd-tweaks-') as temporary:
     # Subset (2 modified files), single modified file, and missing file messages.
     write(list_menu, list_menu_stock)
     r = call(['preflight-info', 'mzd-tweaks'], code=1)
-    assert r.stdout == 'block\tModified files: Main Menu, Status Bar. Restore stock OEM files before installing.\n', r.stdout
+    assert r.stdout == "block\tModified files: Main Menu, Status Bar. Uninstall the mod that changed them, or restore them with Tools > Restore System and \"Everything, including other mods\", before installing.\n", r.stdout
     write(main_menu, main_menu_stock)
     write(status_bar, status_bar_stock)
     write(list_menu, '// modified list menu\n')
     r = call(['preflight-info', 'mzd-tweaks'], code=1)
-    assert r.stdout == 'block\tModified files: List Menu. Restore stock OEM files before installing.\n', r.stdout
+    assert r.stdout == "block\tModified files: List Menu. Uninstall the mod that changed them, or restore them with Tools > Restore System and \"Everything, including other mods\", before installing.\n", r.stdout
     write(list_menu, list_menu_stock)
     status_bar.unlink()
     r = call(['preflight-info', 'mzd-tweaks'], code=1)
-    assert r.stdout == 'block\tModified files: Status Bar. Restore stock OEM files before installing.\n', r.stdout
+    assert r.stdout == "block\tModified files: Status Bar. Uninstall the mod that changed them, or restore them with Tools > Restore System and \"Everything, including other mods\", before installing.\n", r.stdout
 
     # Restore stock OEM files before installing.
     write(status_bar, status_bar_stock)

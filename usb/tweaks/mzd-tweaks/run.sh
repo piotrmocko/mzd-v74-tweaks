@@ -26,7 +26,7 @@ mzd_tweaks_modified_reason() {
         modified="${modified:+$modified, }Status Bar"
     fi
     [ -z "$modified" ] && return 0
-    printf 'Modified files: %s. Restore stock OEM files before installing.\n' "$modified"
+    printf 'Modified files: %s. Uninstall the mod that changed them, or restore them with Tools > Restore System and "Everything, including other mods", before installing.\n' "$modified"
     return 1
 }
 

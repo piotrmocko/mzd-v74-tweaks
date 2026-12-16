@@ -163,7 +163,7 @@ exec '''+copy_command+''' "$@"
   write(saved/'package/lib/gui-runtime/api.conf','api=1\n');reinventory(saved,'package.files')
   before=snapshot()
   r=call('gui-hello-world','install',1)
-  assert 'Uninstall: Wallpaper Manager.' in r.stdout+r.stderr,(r.stdout,r.stderr)
+  assert 'Uninstall: Wallpaper Manager. Tools > Restore System with "Apps and menus only" uninstalls them all at once.' in r.stdout+r.stderr,(r.stdout,r.stderr)
   assert before==snapshot(),'Rejected install changed saved installation'
   call('wallpaper-manager','uninstall');absent()
   # A provider without a valid level is refused before anything changes.

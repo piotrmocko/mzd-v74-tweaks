@@ -37,9 +37,9 @@ mzd_gui_capabilities() (
     done
     [ "$problem" = 0 ] && exit 0
     if [ -n "$names" ]; then
-        list="Uninstall: ${names}."
+        list="Uninstall: ${names}. Tools > Restore System with \"Apps and menus only\" uninstalls them all at once."
     else
-        list="Uninstall all GUI tweaks first."
+        list="Run Tools > Restore System with \"Everything, including other mods\" first."
     fi
     mzd_gui_error "This tweak can't be installed yet because tweaks installed on the car are from an older version.${nl}${list}${nl}Install those tweaks again from this USB.${nl}Nothing has been changed."
 )

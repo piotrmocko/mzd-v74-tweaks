@@ -2,7 +2,7 @@
 
 This is a separate single-file action, not adoption of an old installation.
 Opening the detail view of a non-installed or blocked patch checks eligibility
-in the background. A verified response adds a secondary **Restore original**
+in the background. A verified response adds a secondary **Restore backup**
 button without moving focus or opening another dialog. Only clicking that button
 opens confirmation. A failed/denied check leaves the existing detail view intact.
 Stale responses from closed/replaced detail views are ignored.
@@ -87,7 +87,7 @@ sh installer.sh restore-check <id>
 
 Success prints `available`, a confirmation fingerprint and the target path.
 A refusal returns nonzero and explains the condition on stderr. The detail
-dialog also displays that reason below "Restore original unavailable", so it
+dialog also displays that reason below "Restore backup unavailable", so it
 can be read or photographed without SSH or shell access. Capture both
 streams when sharing results; do not run `restore-original` without confirmation.
 
