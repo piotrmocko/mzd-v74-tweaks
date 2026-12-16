@@ -29,10 +29,10 @@ with tempfile.TemporaryDirectory(prefix='cmu-touch-') as folder:
     base = Path(folder)
     usb = base / 'usb'; worker = usb / 'tweaks/touch-while-driving'
     bins = base / 'bin'; target = base / 'Common.js'; nvram = base / 'nvram'
-    resources = base / 'resources'; state = resources / 'mzd-tweaks/touch-while-driving'
+    resources = base / 'resources'; persist = base / 'persist'; state = persist / 'mzd-tweaks/touch-while-driving'
     scripts = base / 'scripts'; events = base / 'events'; version = base / 'version'
     mounts = base / 'mounts'; watchdog = base / 'watchdog'; lock = base / 'lock'
-    persist = base / 'persist'; settings = base / 'settings'; archive = base / 'archive'
+    settings = base / 'settings'; archive = base / 'archive'
     for p in [bins, nvram / 'keys', resources, scripts, persist, archive]: p.mkdir(parents=True)
     shutil.copytree(ROOT / 'usb/lib', usb / 'lib')
     shutil.copytree(ROOT / 'usb/tweaks/touch-while-driving', worker)

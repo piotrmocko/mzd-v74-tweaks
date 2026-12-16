@@ -72,21 +72,21 @@ fi
 PATCH_FILE="$HERE/assets/change.patch"
 
 # --- SSH payload preparation ------------------------------------------------
-# SSH owns a resources directory in addition to its patched startup hook.
+# SSH owns a data_persist directory in addition to its patched startup hook.
 # Keep service provisioning separate from the generic file-patching workflow.
-SERVICE=/tmp/mnt/resources/mzd-tweaks/ssh
+SERVICE=/tmp/mnt/data_persist/mzd-tweaks/ssh
 RAM=/tmp/mzd-ssh
 PAYLOAD="$HERE/assets"
 PATCH_MODE=additive
 
-resources_rw() {
-    mzd_system_remount_rw /tmp/mnt/resources || exit 1
+service_rw() {
+    mzd_system_remount_rw /tmp/mnt/data_persist || exit 1
 }
 
 # The additive hook must occur exactly once, as an adjacent marker/command pair.
 # Some patch versions otherwise accept inserting the same block a second time.
 ssh_hook_ok() {
-    awk -v command='sh /tmp/mnt/resources/mzd-tweaks/ssh/service.sh boot >/dev/null 2>&1 &' '
+    awk -v command='sh /tmp/mnt/data_persist/mzd-tweaks/ssh/service.sh boot >/dev/null 2>&1 &' '
       $0 == "# MZD v74 SSH" {markers++; adjacent=1; next}
       $0 == command {commands++; if (adjacent) pairs++}
       {adjacent=0}
@@ -105,7 +105,7 @@ mzd_worker_patch() {
         awk '$0=="# MZD v74 SSH" {getline; next} {print}' "$APP" > "$hook_dir/off" || exit 1
     else
         cp "$APP" "$hook_dir/off" || exit 1
-        awk 'NR==1 {print; print "# MZD v74 SSH"; print "sh /tmp/mnt/resources/mzd-tweaks/ssh/service.sh boot >/dev/null 2>&1 &"; next} {print}' "$APP" > "$hook_dir/on" || exit 1
+        awk 'NR==1 {print; print "# MZD v74 SSH"; print "sh /tmp/mnt/data_persist/mzd-tweaks/ssh/service.sh boot >/dev/null 2>&1 &"; next} {print}' "$APP" > "$hook_dir/on" || exit 1
     fi
     diff -u "$hook_dir/off" "$hook_dir/on" > "$hook_dir/raw.patch"
     diff_code=$?
@@ -261,7 +261,7 @@ ssh_prepare() {
     fi
 
     # Check account layout, executable/config compatibility and port ownership
-    # before copying anything into resources or changing the startup hook.
+    # before copying anything into data_persist or changing the startup hook.
     _check=$PAYLOAD
     if [ -d "$SERVICE" ]
     then
@@ -271,7 +271,7 @@ ssh_prepare() {
 
     if [ ! -e "$SERVICE" ]
     then
-        resources_rw
+        service_rw
         mkdir -p "$(dirname "$SERVICE")" || mzd_fail 'Cannot create SSH parent directory.'
         _stage="$SERVICE.new-$$"
         mkdir "$_stage" || mzd_fail 'Cannot prepare SSH service directory.'
@@ -327,7 +327,7 @@ ssh_wait_ready() {
 ssh_complete() {
     if [ "$ACTION" = install ]
     then
-        resources_rw
+        service_rw
         if ! printf 'enabled\n' > "$SERVICE/enabled"
         then
             rm -f "$SERVICE/enabled"
@@ -363,7 +363,7 @@ ssh_complete() {
     then
         # The generic inverse patch has already removed the startup hook.
         # Stop the owned service before removing only its verified payload.
-        resources_rw
+        service_rw
         rm -f "$SERVICE/enabled"
         sync
         if [ -f "$SERVICE/service.sh" ]; then

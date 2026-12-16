@@ -4,6 +4,8 @@ SELF=$(readlink -f "$0") || exit 1
 HERE=$(dirname "$SELF")
 ROOT=$(CDPATH= cd "$HERE/../.." && pwd) || exit 1
 USB_DEVICES=/sys/bus/usb/devices
+# The cmu150-rtl8811au install guide puts the driver here; this package uses PAYLOAD_DIR.
+MANUAL_DIR=/tmp/mnt/data_persist/wl
 . "$ROOT/lib/bundle.sh" || exit 1
 . "$HERE/diagnostics.sh" || exit 1
 
@@ -39,10 +41,12 @@ mzd_bundle_prerequisites() (
             exit 0
         fi
     done
-    if [ "$state" != installed ] && { [ -e "$PAYLOAD_DIR" ] || [ -L "$PAYLOAD_DIR" ]; }; then
-        printf 'block\t%s already exists, probably from a driver installed by hand. Remove it as described in the cmu150-rtl8811au install guide (Uninstall) before using this tweak.\n' "$PAYLOAD_DIR"
-        exit 0
-    fi
+    for dir in "$MANUAL_DIR" "$PAYLOAD_DIR"; do
+        if [ "$state" != installed ] && { [ -e "$dir" ] || [ -L "$dir" ]; }; then
+            printf 'block\t%s already exists, probably from a driver installed by hand. Remove it as described in the cmu150-rtl8811au install guide (Uninstall) before using this tweak.\n' "$dir"
+            exit 0
+        fi
+    done
     # Informational only: the external USB hub follows ACC/ignition, so the
     # adapter is often not powered while the installer runs.
     found=

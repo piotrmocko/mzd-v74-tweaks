@@ -74,7 +74,7 @@ collect() {
     found=0
     for namespace in mzd-v74-tweaks mzd-tweaks; do
         saved="/tmp/mnt/data_persist/$namespace/installed/ssh"
-        payload="/tmp/mnt/resources/$namespace/ssh"
+        payload="/tmp/mnt/data_persist/$namespace/ssh"
         section "$namespace - saved installation and deployed payload"
         metadata "$saved" "$payload"
         for leftover in "${payload}.new-"* "${saved%/ssh}/.stage-ssh-"*; do
