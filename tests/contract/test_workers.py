@@ -283,6 +283,7 @@ esac
             write(lib, text)
         modified = source
         modified = modified.replace('mzd_system_remount_rw /tmp/mnt/resources', 'mzd_system_remount_rw ' + bp(resources))
+        modified = modified.replace('mzd_system_remount_rw /tmp/mnt/data_persist', 'mzd_system_remount_rw ' + bp(resources))
         write(p, modified)
         write(bins / 'sync', '#!/bin/sh\nprintf "sync\\n" >> ' + shlex.quote(bp(events)) + '\n')
         write(bins / 'mount', '''#!/bin/sh
@@ -411,7 +412,7 @@ esac
             write(package_lib,package_source)
             if id_=='ssh':
                 paths=worker/'managed-paths.tsv'
-                write(paths,paths.read_text().replace('/tmp/mnt/resources/mzd-tweaks/ssh',bp(service)))
+                write(paths,paths.read_text().replace('/tmp/mnt/data_persist/mzd-tweaks/ssh',bp(service)))
             adapter=usb/'installer.sh'
             write(adapter,(ROOT/'installer.sh').read_text().replace('#!/bin/sh\n','#!/bin/sh\nPATH='+shlex.quote(bp(bins)+':/usr/bin:/bin')+'\nexport PATH\n',1))
             def managed(action, expected=None, settings=(), code=0):

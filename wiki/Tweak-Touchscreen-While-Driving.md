@@ -25,7 +25,7 @@ Configurable in the MZD Tweaks installer before installing:
 
 ## 📂 Files and Diagnostics
 
-- **Backup**: `/tmp/mnt/resources/mzd-tweaks/touch-while-driving/original.txt`
+- **Backup**: `/tmp/mnt/data_persist/mzd-tweaks/touch-while-driving/original.txt`
 - **Patched file**: `/jci/gui/common/js/Common.js`
 - **Action reports**: Saved on the USB drive under `reports/touch-while-driving/<action>-<timestamp>-<unique>/`.
 

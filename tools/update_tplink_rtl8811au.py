@@ -9,7 +9,9 @@ pinned version, against PINNED_SHA256 below).
 
 --check changes nothing. The driver, config and license must equal the release;
 the loader must equal the release plus the reviewed bounded-persistent-logging delta
-in tplink_loader.py. The service entries must match the release as well.
+in tplink_loader.py. The service entries must match the release as well, except
+for the payload folder: this tweak installs to /data_persist/mzd-tweaks/wl, not
+the guide's /data_persist/wl (PAYLOAD_PATH below).
 
 <version> copies the unchanged release files into usb/tweaks/tplink-rtl8811au/
 and prints the values to update by hand, including the pin below.
@@ -30,6 +32,8 @@ REPO = 'PingusPepan/cmu150-rtl8811au'
 PINNED_VERSION = '1.0.0'
 PINNED_SHA256 = '862112dcada1582716927fdf0d18c11b9f37f155e13cadd1f238fadfc9d8cf66'
 ROOT = Path(__file__).resolve().parents[1]
+# The release's payload folder -> this tweak's payload folder (service paths, loader DIR).
+PAYLOAD_PATH = ('/data_persist/wl/', '/data_persist/mzd-tweaks/wl/')
 TWEAK = ROOT / 'usb/tweaks/tplink-rtl8811au'
 # Release file -> destination inside the tweak folder.
 FILES = {
@@ -96,6 +100,7 @@ theirs = service_block(payload['sm.conf.snippet'].decode('utf-8'))
 for patch in ['sm.conf.patch', 'sm_WCP.conf.patch']:
     added = '\n'.join(line[1:] for line in (TWEAK / 'assets' / patch).read_text(encoding='utf-8').splitlines()
                       if line.startswith('+') and not line.startswith('+++'))
+    added = added.replace(PAYLOAD_PATH[1], PAYLOAD_PATH[0])
     if service_block(added) != theirs:
         fail(f'The release load_wlan1 service differs from assets/{patch}. Update the patches first.')
 

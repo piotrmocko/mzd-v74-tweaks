@@ -96,7 +96,7 @@ ENTRY_LVDS=$(touch_read lvds_speed_restriction) || exit 1
 if [ -e "$TOUCH_STATE" ]; then
     touch_baseline || mzd_fail 'Original settings backup is invalid.'
 elif [ "$ACTION:$STATE" = install:uninstalled ]; then
-    mzd_system_remount_rw /tmp/mnt/resources || exit 1
+    mzd_system_remount_rw /tmp/mnt/data_persist || exit 1
     mkdir -p "$(dirname "$TOUCH_STATE")" || exit 1
     mkdir "$TOUCH_STATE" || exit 1
     BASE_BUS=$ENTRY_BUS; BASE_LVDS=$ENTRY_LVDS
@@ -121,7 +121,7 @@ else
 fi
 mzd_system_watchdog_disable || exit 1
 mzd_system_remount_rw / || exit 1
-mzd_system_remount_rw /tmp/mnt/resources || exit 1
+mzd_system_remount_rw /tmp/mnt/data_persist || exit 1
 TOUCH_ACTIVE=1
 # Always commit through the OEM setters, even when live keys already match.
 touch_pair "$WANT_BUS" "$WANT_LVDS" || mzd_fail 'NVRAM update failed; restoring entry state.'

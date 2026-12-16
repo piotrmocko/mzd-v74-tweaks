@@ -2,10 +2,12 @@
 # Standalone cleanup of stale tweak data after a firmware reflash.
 # Copies each of the directories below to <usb>/cleaned-up-data/<timestamp>/ and,
 # only after the copy is verified, deletes the original from /tmp/mnt/data_persist.
-# Also cleans /tmp/mnt/resources/mzd-tweaks/ (e.g. leftover SSH tweak payload) and
-# the GUI extension files in /tmp/mnt/data/integration: only the items created by
-# the GUI extension runtime (modules, runtime, registry, services list and its boot
-# hook); other files in those folders are never touched. Before touching anything,
+# /tmp/mnt/data_persist/mzd-tweaks/ holds all tweak payloads, including the shared
+# GUI runtime (gui/), SSH (ssh/) and the TP-Link driver (wl/). Also cleans the legacy
+# /tmp/mnt/resources/mzd-tweaks/ (SSH and Touch payloads of older versions) and the
+# GUI extension files in /tmp/mnt/data/integration: only the Opera boot hook and the
+# items older GUI runtimes created there (modules, runtime, registry, services list);
+# other files in those folders are never touched. Before touching anything,
 # verifies that /jci/scripts/stage_wifi.sh, /jci/sm/sm.conf and /jci/sm/sm_WCP.conf
 # match stock 74.00.324 OEM MD5s so deleting files cannot cause a CMU crash loop.
 # The shared GUI, Android Auto wireless and SSH services are stopped first when present.
@@ -215,7 +217,8 @@ if [ -d "$INTEGRATION" ] && [ ! -L "$INTEGRATION" ]; then
         if [ "$name" = developer_mode_GuiConfig.js ] && [ -f "$src" ] && [ ! -L "$src" ]; then
             # Remove the boot hook only when it is the GUI runtime's own boot.js.
             own=0
-            for boot in "$INTEGRATION/mzd-gui-runtime/boot.js" \
+            for boot in "$DATA_PERSIST/mzd-tweaks/gui/runtime/boot.js" \
+                "$INTEGRATION/mzd-gui-runtime/boot.js" \
                 "$DATA_PERSIST/mzd-tweaks/gui-provider/package/lib/gui-runtime/boot.js"; do
                 if [ -f "$boot" ] && cmp -s "$boot" "$src"; then own=1; fi
             done
@@ -331,9 +334,22 @@ rc=0
 case "$FOUND" in
     *"$DATA_PERSIST/mzd-tweaks|"*|*"$INTEGRATION/"*)
         # Stop the shared GUI services before removing their runtime or gui-data.
-        if [ -f "$INTEGRATION/mzd-gui-runtime/service/supervisor.sh" ] && [ ! -L "$INTEGRATION/mzd-gui-runtime/service/supervisor.sh" ]; then
-            sh "$INTEGRATION/mzd-gui-runtime/service/supervisor.sh" stop >/dev/null 2>&1 \
-                && log 'stopped GUI services' || log 'WARNING: could not stop GUI services (continuing).'
+        for supervisor in "$DATA_PERSIST/mzd-tweaks/gui/runtime/service/supervisor.sh" \
+            "$INTEGRATION/mzd-gui-runtime/service/supervisor.sh"; do
+            if [ -f "$supervisor" ] && [ ! -L "$supervisor" ]; then
+                sh "$supervisor" stop >/dev/null 2>&1 \
+                    && log 'stopped GUI services' || log 'WARNING: could not stop GUI services (continuing).'
+            fi
+        done
+        ;;
+esac
+
+case "$FOUND" in
+    *"$DATA_PERSIST/mzd-tweaks|"*)
+        # Stop the SSH service before removing its payload directory.
+        if [ -f "$DATA_PERSIST/mzd-tweaks/ssh/service.sh" ] && [ ! -L "$DATA_PERSIST/mzd-tweaks/ssh/service.sh" ]; then
+            sh "$DATA_PERSIST/mzd-tweaks/ssh/service.sh" stop >/dev/null 2>&1 \
+                && log 'stopped SSH service' || log 'WARNING: could not stop SSH service (continuing).'
         fi
         ;;
 esac
@@ -379,7 +395,7 @@ case "$FOUND" in
         ;;
 esac
 
-# Leftover SSH/tweak resources live on /tmp/mnt/resources.
+# Older SSH and Touch versions kept their payloads on /tmp/mnt/resources.
 case "$FOUND" in
     *"$RESOURCES/"*)
         res_opts=$(mount_options "$RESOURCES")

@@ -47,7 +47,7 @@ with tempfile.TemporaryDirectory(prefix='cmu-gui-') as folder:
  shutil.copytree(ROOT/'usb/tweaks/restore-originals',usb/'tweaks/restore-originals')
  if '--ssh-coexist-only' in sys.argv:
   shutil.copytree(ROOT/'usb/tweaks/ssh',usb/'tweaks/ssh')
-  write(b/'startup','#!/bin/sh\n\n');write(b/'watchdog','1\n');(b/'resources').mkdir()
+  write(b/'startup','#!/bin/sh\n\n');write(b/'watchdog','1\n')
  if '--services-only' in sys.argv or '--wallpaper-only' in sys.argv:
   for id_ in ['gui-example','second-example']:
    dest=usb/'tweaks'/id_
@@ -62,7 +62,6 @@ with tempfile.TemporaryDirectory(prefix='cmu-gui-') as folder:
  write(b/'watchdog','0\n')
  replacements={'MZD_SHIM_ROOT=/':'MZD_SHIM_ROOT='+bp(b),'MZD_GUI_STARTUP_MOUNT=/':'MZD_GUI_STARTUP_MOUNT='+bp(b),'/jci/scripts/stage_wifi.sh':bp(b/'startup'),'/jci/scripts/start_normal_mode.sh':bp(recovery),'/tmp/mzd-stage_wifi-tweak.lock':bp(b/'startup.lock'),'/tmp/mnt/data_persist':bp(persist),'/tmp/mnt/data':bp(data),'/tmp/mzd-packages.lock':bp(b/'packages.lock'),'/tmp/mzd-gui-extension.lock':bp(b/'gui.lock'),'/tmp/mzd-restore-originals.lock':bp(b/'restore.lock'),'/jci/version.ini':bp(version),'/proc/mounts':bp(mounts),'/sys/class/gpio/Watchdog\\ Disable/value':bp(b/'watchdog'),"EXPORT_SOURCE='/jci'":"EXPORT_SOURCE="+bp(data)}
  if '--ssh-coexist-only' in sys.argv:
-  replacements['/tmp/mnt/resources']=bp(b/'resources')
   replacements['/sys/class/gpio/Watchdog\\ Disable/value']=bp(b/'watchdog')
  for p in usb.rglob('*.sh'):
   s=p.read_text()
@@ -73,8 +72,8 @@ with tempfile.TemporaryDirectory(prefix='cmu-gui-') as folder:
   write(p,p.read_text().replace('/tmp/mnt/data_persist',bp(persist)))
  if '--ssh-coexist-only' in sys.argv:
   p=usb/'tweaks/ssh/manifest.conf';write(p,p.read_text().replace('/jci/scripts/stage_wifi.sh',bp(b/'startup')))
-  p=usb/'tweaks/ssh/managed-paths.tsv';write(p,p.read_text().replace('/tmp/mnt/resources',bp(b/'resources')))
-  with mounts.open('a') as f:f.write('root / relfs rw 0 0\nmock '+bp(b/'resources')+' relfs rw 0 0\n')
+  p=usb/'tweaks/ssh/managed-paths.tsv';write(p,p.read_text().replace('/tmp/mnt/data_persist',bp(persist)))
+  with mounts.open('a') as f:f.write('root / relfs rw 0 0\n')
   write(usb/'tweaks/ssh/assets/service.sh',"#!/bin/sh\ncase \"$1\" in check|check-auth) exit 0;;boot) touch "+shlex.quote(bp(b/'ssh-running'))+";;status) [ -f "+shlex.quote(bp(b/'ssh-running'))+" ];;stop) rm -f "+shlex.quote(bp(b/'ssh-running'))+";;*) exit 1;;esac\n")
  for name in ['mount','sync']:write(bins/name,'#!/bin/sh\nprintf "'+name+'\\n" >> '+shlex.quote(bp(events))+'\n')
  write(bins/'df','#!/bin/sh\nprintf "Filesystem 1024-blocks Used Available Capacity Mounted\\nmock 1000000 1000 999000 1%% persist\\n"\n')

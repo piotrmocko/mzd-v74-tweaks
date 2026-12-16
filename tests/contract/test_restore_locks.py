@@ -59,7 +59,7 @@ for scenario in ['current','saved-old-status','saved-old-status-warning','mixed-
         path=usb/'tweaks/shim-example/manifest.conf';text=path.read_text()
         for key,value in {'target':str(internal/'sm.conf'),'oem_backup_md5':hashlib.md5(stock.encode()).hexdigest(),'shim_extra_targets':str(internal/'sm_WCP.conf')+':'+hashlib.md5(stock.encode()).hexdigest()}.items():text=re.sub('^'+key+'=.*$',key+'='+value,text,flags=re.M)
         write(path,text)
-    path=usb/'tweaks/ssh/managed-paths.tsv';write(path,path.read_text().replace('/tmp/mnt/resources',str(resources)))
+    path=usb/'tweaks/ssh/managed-paths.tsv';write(path,path.read_text().replace('/tmp/mnt/data_persist',str(persist)))
     path=usb/'tweaks/restore-originals/manifest.conf';write(path,path.read_text().replace('target=/jci','target='+str(internal)))
     write(usb/'tweaks/ssh/assets/service.sh',f'''#!/bin/sh
 case "$1" in
@@ -120,7 +120,7 @@ esac
             write(path,legacy)
         if scenario in ['remaining-payload','changed-target']:
             path=store/'ssh/package/tweaks/ssh/reset.sh'
-            mutation=('mkdir -p '+str(resources/'mzd-tweaks/ssh')+';echo leftover > '+str(resources/'mzd-tweaks/ssh/foreign')) if scenario=='remaining-payload' else 'echo changed > '+str(list_target)
+            mutation=('mkdir -p '+str(persist/'mzd-tweaks/ssh')+';echo leftover > '+str(persist/'mzd-tweaks/ssh/foreign')) if scenario=='remaining-payload' else 'echo changed > '+str(list_target)
             write(path,path.read_text()+'\nif [ "$1" = finish ];then '+mutation+';fi\n')
         # Record these as a legitimately installed old package, not corruption.
         for entry in store.iterdir():
@@ -134,7 +134,7 @@ esac
     result=call('action','restore-originals','run',code=0 if scenario in ['current','saved-old-status','saved-old-status-warning','mixed-gui','mixed-gui-all'] else 1 if scenario=='mixed-gui-extra-edit' else 2)
     assert not list(locks.iterdir()),(scenario,list(locks.iterdir()))
     if scenario in ['current','saved-old-status','saved-old-status-warning','mixed-gui','mixed-gui-all']:
-        assert (not store.exists() or not list(store.iterdir())) and not running.exists() and not (resources/'mzd-tweaks/ssh').exists()
+        assert (not store.exists() or not list(store.iterdir())) and not running.exists() and not (persist/'mzd-tweaks/ssh').exists()
         if scenario=='mixed-gui-all':
             assert not (persist/'mzd-tweaks/shims/shim-example').exists()
             assert not (persist/'mzd-tweaks/gui').exists()

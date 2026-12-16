@@ -19,7 +19,7 @@ with tempfile.TemporaryDirectory(prefix='tplink-loader-') as folder:
     write(bins/'insmod','#!/bin/sh\nexit 1\n')
     write(bins/'dmesg','#!/bin/sh\ni=0;while [ "$i" -lt 150 ];do printf "usb %0100d\\n" "$i";i=$((i+1));done\n')
     source=(ROOT/'usb/tweaks/tplink-rtl8811au/assets/load-wlan1.sh').read_text(encoding='utf-8')
-    source=source.replace('/data_persist/wl',bp(b/'payload')).replace('/data_persist/log/mzd-tplink-rtl8811au',prefix)
+    source=source.replace('/data_persist/mzd-tweaks/wl',bp(b/'payload')).replace('/data_persist/log/mzd-tplink-rtl8811au',prefix)
     source=source.replace('/proc/sys/', '@PROCSYS@/').replace('/proc/', '@PROC@/').replace('/sys/',bp(b/'sys')+'/').replace('@PROC@/',bp(b/'proc')+'/').replace('@PROCSYS@/',bp(b/'proc/sys')+'/')
     source=source.replace('/data_persist/log',bp(b))
     write(b/'loader.sh',source)

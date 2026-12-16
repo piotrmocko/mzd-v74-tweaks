@@ -45,16 +45,16 @@ def fixture(patch, installed=False):
     return ''.join(lines)
 
 
-# Pinned release assets, plus the loader with the reproducible persistent logging adaptation.
+# Pinned release assets, plus the loader with the reproducible persistent logging and payload path adaptation.
 for name, digest in {
     'assets/rtl8812au.ko': '24bb1c986eb36c83d0fd590aea84ee87a7efeb64114fc38a9b328c503934d55c',
-    'assets/load-wlan1.sh': 'f7b8ad224d8470abaf55781a2f503dd2d2796b75a9e67a2a08a139df8e274b40',
+    'assets/load-wlan1.sh': 'a5d7070239d741ff936dc54d1d12f9e40ffaa42efbcc6fb23b3dead571973e40',
     'assets/dongle.conf': 'b5c884b4bb2fdc8c5b941dcbe5b3294bb0a375d1a8256442ae5d9ff4ac7cfba6',
     'LICENSE': '6d66dec8f6c253a1af2ffd858167c722b1ce3218215446172c81355d0a49e7fc',
     # PingusPepan/oem-aa-mod 2.0.0 resources/wl/reset-aa-dongle.sh (sha256
     # 2baa237a2650885967e6a100ad6bc51ba07aad20110e70ce07a2331310b1d0d9) with the
     # LIBPATCH_CONF and AP_START defaults set to the MZD Tweaks paths.
-    'assets/reset-aa-dongle.sh': 'd0e279020186ed926583607bb86b11a8681a734fbd804943d9547f4aceec06a7',
+    'assets/reset-aa-dongle.sh': 'a1aa9016f23e2732483f86b22dadefecb984359bb52ab92c4f4a11cf7fd7db1a',
 }.items():
     assert hashlib.sha256((TWEAK / name).read_bytes()).hexdigest() == digest, name
 
@@ -133,13 +133,13 @@ with tempfile.TemporaryDirectory(prefix='cmu-tplink-rtl8811au-') as temporary:
 
     folder = usb / 'tweaks/tplink-rtl8811au'
     shutil.copytree(TWEAK, folder)
-    payload_dir = persist / 'wl'
+    payload_dir = persist / 'mzd-tweaks/wl'; manual_dir = persist / 'wl'
     diagnostic_prefix=bp(base/'mzd-tplink-rtl8811au')
     for diagnostic_source in [folder/'diagnostics.sh',folder/'assets/load-wlan1.sh']:
         write(diagnostic_source,diagnostic_source.read_text().replace('/data_persist/log/mzd-tplink-rtl8811au',diagnostic_prefix).replace('/data_persist/log',bp(base)))
     m = (folder / 'manifest.conf').read_text()
     m = m.replace('/jci/sm/sm.conf', bp(config)).replace('74d9fc389b74fb01d0cfc2615a82c782', md5(stock_std.encode()))
-    m = m.replace('/tmp/mnt/data_persist/wl', bp(payload_dir))
+    m = m.replace('/tmp/mnt/data_persist/mzd-tweaks/wl', bp(payload_dir))
     write(folder / 'manifest.conf', m)
     table = (folder / 'components.tsv').read_text()
     for old, new in {
@@ -153,7 +153,8 @@ with tempfile.TemporaryDirectory(prefix='cmu-tplink-rtl8811au-') as temporary:
         table = table.replace(old, new)
     write(folder / 'components.tsv', table)
     worker = (folder / 'run.sh').read_text()
-    assert 'USB_DEVICES=/sys/bus/usb/devices\n' in worker
+    assert 'USB_DEVICES=/sys/bus/usb/devices\n' in worker and 'MANUAL_DIR=/tmp/mnt/data_persist/wl\n' in worker
+    worker = worker.replace('MANUAL_DIR=/tmp/mnt/data_persist/wl\n', 'MANUAL_DIR=' + shlex.quote(bp(manual_dir)) + '\n')
     write(folder / 'run.sh', worker.replace('USB_DEVICES=/sys/bus/usb/devices\n', 'USB_DEVICES=' + shlex.quote(bp(devices)) + '\n'))
 
     def call(args, code=0):
@@ -204,7 +205,7 @@ with tempfile.TemporaryDirectory(prefix='cmu-tplink-rtl8811au-') as temporary:
     # So does upstream oem-aa-mod's start_aa_ap entry (its sm.conf.snippet) on its own.
     ap_block = block[block.index('        <service type="process" name="start_aa_ap"'):]
     assert ap_block.count('<service ') == 1 and 'name="load_wlan1"' not in ap_block
-    manual = stock_std.replace('<gap3/>\n', ap_block.replace('/data_persist/wl/start-aa-wlan1.sh', '/data_persist/wl/start-aa-ap.sh'), 1)
+    manual = stock_std.replace('<gap3/>\n', ap_block.replace('/data_persist/mzd-tweaks/wl/start-aa-wlan1.sh', '/data_persist/wl/start-aa-ap.sh'), 1)
     write(second, stock_wcp); write(config, manual)
     r = call(['preflight-info', 'tplink-rtl8811au'], 1); assert 'start_aa_ap boot entry is already in ' + bp(config) in r.stdout
     call(['action', 'tplink-rtl8811au', 'install'], 1)
@@ -216,6 +217,12 @@ with tempfile.TemporaryDirectory(prefix='cmu-tplink-rtl8811au-') as temporary:
     call(['action', 'tplink-rtl8811au', 'install'], 1)
     assert (payload_dir / 'rtl8812au.ko').read_text() == 'manual copy\n'
     shutil.rmtree(payload_dir); unchanged()
+    # So does the install guide's own folder, which this package never uses.
+    write(manual_dir / 'rtl8812au.ko', 'manual copy\n')
+    r = call(['preflight-info', 'tplink-rtl8811au'], 1); assert bp(manual_dir) + ' already exists' in r.stdout
+    call(['action', 'tplink-rtl8811au', 'install'], 1)
+    assert (manual_dir / 'rtl8812au.ko').read_text() == 'manual copy\n' and not payload_dir.exists()
+    shutil.rmtree(manual_dir); unchanged()
     # A cfg80211 other than the one the driver was built against.
     original_module = cfg80211.read_bytes(); cfg80211.write_bytes(b'other cfg80211 build\n')
     r = call(['action', 'tplink-rtl8811au', 'install'], 1); assert 'Unsupported native module' in r.stdout + r.stderr
@@ -228,9 +235,9 @@ with tempfile.TemporaryDirectory(prefix='cmu-tplink-rtl8811au-') as temporary:
     assert config.read_text() == installed_std.replace('<gap5/>\n', '<unrelated-edit/>\n', 1)
     assert second.read_text() == installed_wcp and (internal / 'sm_WCP.conf.org').read_text() == stock_wcp
     for text in [config.read_text(), second.read_text()]:
-        assert text.count('name="load_wlan1"') == 1 and 'path="/data_persist/wl/load-wlan1.sh"' in text
+        assert text.count('name="load_wlan1"') == 1 and 'path="/data_persist/mzd-tweaks/wl/load-wlan1.sh"' in text
         # The AP service runs after the driver and after aap_service, which writes the AP config.
-        assert text.count('name="start_aa_ap"') == 1 and 'path="/data_persist/wl/start-aa-wlan1.sh"' in text
+        assert text.count('name="start_aa_ap"') == 1 and 'path="/data_persist/mzd-tweaks/wl/start-aa-wlan1.sh"' in text
         ap = text.split('name="start_aa_ap"')[1].split('</service>')[0]
         assert text.index('name="load_wlan1"') < text.index('name="start_aa_ap"') and 'reset_board="no"' in ap
         assert ap.count('<dependency ') == 2 and 'value="load_wlan1"' in ap and 'value="aap_service"' in ap

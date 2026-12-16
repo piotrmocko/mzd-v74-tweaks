@@ -21,7 +21,7 @@
 # Run by aaw_listend; safe to run by hand. Removes nothing. If the interface
 # does not come back it reports the failure and exits non-zero.
 #
-# Install as /data_persist/wl/reset-aa-dongle.sh (mode 0755).
+# Install as /data_persist/mzd-tweaks/wl/reset-aa-dongle.sh (mode 0755).
 #
 # MZD Tweaks (tplink-rtl8811au): changed from upstream 2.0.0 only in the two
 # defaults below, which point at the MZD Tweaks layout (Android Auto Mod's
@@ -29,7 +29,7 @@
 # hand finds them too. aaw_listend passes both from start-aa-wlan1.sh anyway.
 
 LIBPATCH_CONF=${LIBPATCH_CONF:-/data_persist/mzd-tweaks/shims/android-auto/libpatch.conf}
-AP_START=${AP_START:-/data_persist/wl/start-aa-wlan1.sh}
+AP_START=${AP_START:-/data_persist/mzd-tweaks/wl/start-aa-wlan1.sh}
 DIAG=${DIAG:-/data_persist/log/aaw-dongle-reset.log}
 
 log() { echo "reset-aa-dongle: $*"; }

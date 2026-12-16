@@ -6,16 +6,18 @@ and then deletes them from the CMU.
 
 ## Directories handled
 
-- `/tmp/mnt/data_persist/mzd-tweaks/`
+- `/tmp/mnt/data_persist/mzd-tweaks/` (all tweak payloads, including the shared GUI runtime `gui/`, SSH `ssh/` and the TP-Link driver `wl/`; stops the shared GUI and SSH services first when present)
 - `/tmp/mnt/data_persist/oem-aa-mod/`
 - `/tmp/mnt/data_persist/cp-hud-mod`
 - `/tmp/mnt/data_persist/fuel-ending`
-- `/tmp/mnt/resources/mzd-tweaks/` (backed up to `<timestamp>/resources/mzd-tweaks/`; stops the SSH service first when `ssh/service.sh` is present, and remounts `/tmp/mnt/resources` read-write only if needed)
+- `/tmp/mnt/resources/mzd-tweaks/` (legacy SSH and Touch payloads of older versions; backed up to `<timestamp>/resources/mzd-tweaks/`; stops the SSH service first when `ssh/service.sh` is present, and remounts `/tmp/mnt/resources` read-write only if needed)
 
 The GUI extension files in `/tmp/mnt/data/integration/` are cleaned too. Only these items are
-handled (backed up to `<name>/integration/`): `mzd-gui-modules/`, `mzd-gui-runtime/`,
-`mzd-gui-registry.js`, `mzd-gui-services.tsv` and `developer_mode_GuiConfig.js`. The boot hook is
-removed only when it is identical to the GUI runtime's `boot.js`. Other files in `integration/` are
+handled (backed up to `<name>/integration/`): the Opera boot hook `developer_mode_GuiConfig.js` and
+the legacy `mzd-gui-modules/`, `mzd-gui-runtime/`, `mzd-gui-registry.js` and `mzd-gui-services.tsv`
+of older GUI runtimes. The boot hook is removed only when it is identical to the GUI runtime's
+`boot.js`. The Factory Reset recovery line in `/jci/scripts/start_normal_mode.sh` is left as it is:
+a firmware reflash restores that file, and the line does nothing once `gui/runtime/recover.sh` is gone. Other files in `integration/` are
 never touched. The shared GUI services (including the Android Auto settings service) are stopped
 first when their supervisor is present, Android Auto wireless processes (`aaw_listend`,
 `aaw_handler`, and AA-only `hostapd`/`udhcpd` matched by `/tmp/aa-hostapd-wlan1.conf` and

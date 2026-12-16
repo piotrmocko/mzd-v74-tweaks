@@ -26,9 +26,11 @@ umask 077'''),
         (b'"wlans=$bc_wlans usb=$bc_usb result=$RESULT" >> "$BOOTLOG" 2>/dev/null',
          b'"wlans=$bc_wlans result=$RESULT usb=$bc_usb" | head -c 4096 > "$BOOTLOG" 2>/dev/null'),
     ]
+    # Local integration: the payload lives in the shared MZD Tweaks data_persist folder.
+    replacements.append((b'DIR=/data_persist/wl\n', b'DIR=/data_persist/mzd-tweaks/wl\n'))
     for old, new in replacements:
         if data.count(old) != 1:
-            raise ValueError('Upstream loader changed; review the persistent logging adaptation.')
+            raise ValueError('Upstream loader changed; review the persistent logging and payload path adaptation.')
         data = data.replace(old, new, 1)
     data=data.replace(b'    dmesg 2>/dev/null |', b'    { echo "id=$BOOT_ID stage=loader result=$RESULT"; dmesg 2>/dev/null |', 1)
     # Keep the upstream explanation of boot_id and reboot-surviving diagnostics.
