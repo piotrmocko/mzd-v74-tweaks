@@ -26,7 +26,7 @@ mzd_bundle_prerequisites() (
           }
           END{exit bad}
         ' "$config"; then
-            printf 'block\tAnother CarPlay HUD Mod shim is already referenced. Uninstall it with its original installer before using this tweak.\n'
+            printf 'block\tAnother CarPlay HUD Mod shim is already referenced. Uninstall it with its original installer, or remove it with Tools > Restore System and "Everything, including other mods", before using this tweak.\n'
             exit 0
         fi
     done

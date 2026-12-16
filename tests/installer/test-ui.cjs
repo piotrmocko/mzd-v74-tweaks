@@ -1970,17 +1970,17 @@ test("TARGET_RECOVERY_UI", async (t) => {
             );
             assert.doesNotMatch(
               x.nodes["dialog-description"].textContent,
-              /Restore original unavailable/
+              /Restore backup unavailable/
             );
             if (raw === "original\n")
               assert.doesNotMatch(
                 x.nodes["dialog-description"].textContent,
-                /Restore original resets/
+                /Restore backup resets/
               );
             else {
               assert.match(
                 x.nodes["dialog-description"].textContent,
-                /Restore original resets ALL changes/
+                /Restore backup resets ALL changes/
               );
               const installs = x.calls.filter(
                 (a) => a[0] === "action" && a[2] === "install"
@@ -2031,7 +2031,7 @@ test("TARGET_RECOVERY_UI", async (t) => {
 
   await t.test("Restore asks for a confirmation and Back cancels it", () => {
     x.click("restore-action");
-    assert.equal(x.nodes["dialog-title"].textContent, "Restore original file?");
+    assert.equal(x.nodes["dialog-title"].textContent, "Restore backup file?");
     assert.match(x.nodes["dialog-description"].textContent, /ALL tweaks/);
     assert.match(x.nodes["dialog-description"].textContent, /saved to USB/);
     assert(x.nodes["restore-action"].className.includes("hidden"));
@@ -2054,7 +2054,7 @@ test("TARGET_RECOVERY_UI", async (t) => {
       controller("onkeydown", 13);
       assert.equal(
         x.nodes["dialog-title"].textContent,
-        "Restore original file?"
+        "Restore backup file?"
       );
       controller("onkeyup", 8);
       x.pump();
@@ -2120,7 +2120,7 @@ test("TARGET_RECOVERY_UI", async (t) => {
       x = recoveryOffer(raw);
       assert.match(
         x.nodes["dialog-description"].textContent,
-        /Restore original unavailable:/
+        /Restore backup unavailable:/
       );
       assert.equal(
         x.nodes["dialog-title"].textContent,
@@ -2156,7 +2156,7 @@ test("TARGET_RECOVERY_UI", async (t) => {
       assert(x.nodes["restore-action"].className.includes("hidden"));
       assert.match(
         x.nodes["dialog-description"].textContent,
-        /Restore original unavailable:[\s\S]*No verified original backup is available/
+        /Restore backup unavailable:[\s\S]*No verified original backup is available/
       );
       assert.equal(
         x.doc.activeElement,

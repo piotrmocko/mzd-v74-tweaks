@@ -63,7 +63,7 @@
     }
     function descMessageType(val) {
         if (/^Info:\s/i.test(val)) return "info";
-        if (/^(Note|Warning):\s/i.test(val) || /^(Use Tools > Restore System|Remove the saved installation|Restore original resets)/i.test(val)) return "warning";
+        if (/^(Note|Warning):\s/i.test(val) || /^(Use Tools > Restore System|Remove the saved installation|Restore backup resets)/i.test(val)) return "warning";
         if (/^(Cannot(\s|:)|Could not|Invalid compatibility|.+ unavailable)/i.test(val)) return "block";
         return "";
     }
@@ -1244,12 +1244,12 @@
                 var offer=originalRestoreOffer(result);
                 if (!offer) {
                     var reason=error || resultError(result) || "The restore check returned an invalid response.";
-                    text("dialog-description",description+"\n\nRestore original unavailable:\n"+String(reason));
+                    text("dialog-description",description+"\n\nRestore backup unavailable:\n"+String(reason));
                     return;
                 }
                 show("restore-action",true); el("restore-action").disabled=false;
                 if (action === "install") {item.installNeedsRestore=true;el("action").disabled=true;}
-                text("dialog-description",item.manifest.description+"\n\nRestore original resets ALL changes to this file."+(action === "install" ? " Restore it before installing." : ""));
+                text("dialog-description",item.manifest.description+"\n\nRestore backup resets ALL changes to this file."+(action === "install" ? " Restore it before installing." : ""));
                 el("restore-action").onclick=function () {
                     if (el("restore-action").disabled) return;
                     confirmOriginalRestore(item,offer.hash,offer.path,function () {openDetails(item);});
@@ -1355,12 +1355,12 @@
         if(detailBusy())return;
         setDialogMode("restore-confirm"); el("dialog-body").className="";
         el("dialog-state").className="";
-        text("dialog-title","Restore original file?"); el("dialog-dot").className="dot unavailable";
+        text("dialog-title","Restore backup file?"); el("dialog-dot").className="dot unavailable";
         text("dialog-state","A verified original backup is available");
         text("dialog-description","Restoring this file removes ALL tweaks affecting it.\nYour current file and original backup will be saved to USB first.\n\n"+path+"\n\nThis does not install the tweak. You can retry Install afterwards.");
         clear(el("dialog-meta")); text("dialog-output","");
         show("overlay",true); show("back",true); show("action",true); show("result-ok",false);
-        text("back","Back"); text("action","Restore original");
+        text("back","Back"); text("action","Restore backup");
         el("back").disabled=false; el("action").disabled=false;
         el("back").onclick=cancel;
         el("action").onclick=function () {perform(item,"restore-original",hash);};

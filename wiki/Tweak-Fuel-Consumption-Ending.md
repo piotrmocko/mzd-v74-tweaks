@@ -41,7 +41,8 @@ If MZD Tweaks blocks installation because `fuel_ending_mmui.so` or `fogyend_mmui
    - Choose **Uninstall** for **Fuel ending data**.
    - Choose **Skip** (or **Uninstall**) for **Bar values**.
 6. Wait for the completion message, choose **Reboot now** (or hold **NAV + MUTE** for ~10 seconds), and then install **Fuel Consumption Ending Screen** from **MZD Tweaks v2.0.0+**.
-- **Fallback:** If the old backups are missing or damaged, try **Tools > Restore System** or re-flash stock firmware (**`74.00.324`** or **`74.00.333`**; see [Compatibility & Firmware Update](Compatibility-and-Firmware-Update)).
+- **Alternative — [Restore System](Tweak-Restore-System):** Select **Tools > Restore System**, choose **Everything, including other mods** and run it. It restores the `.fuelend-orig` backups, deletes `/data_persist/fuel-ending` and archives everything to your USB drive first. It restores whole files, so other changes to them are reset too.
+- **Fallback:** If the old backups are missing or damaged, re-flash stock firmware (**`74.00.324`** or **`74.00.333`**; see [Compatibility & Firmware Update](Compatibility-and-Firmware-Update)).
 
 ## 📂 Files and Diagnostics
 

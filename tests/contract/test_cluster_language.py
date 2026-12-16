@@ -106,7 +106,7 @@ with tempfile.TemporaryDirectory(prefix='cmu-cluster-') as temporary:
     env['TEST_HUD']='whud'
     # AA Mod already owning this hook must not be loaded a second time.
     foreign=stock.replace('<dependency value="other"/>','<environ_var env_name="LD_PRELOAD" env_value="/data_persist/oem-aa-mod/libpatch-svcjciblmsettings.so"/>',1)
-    write(config,foreign);r=call(['preflight-info','cluster-language'],1);assert 'already referenced' in r.stdout
+    write(config,foreign);r=call(['preflight-info','cluster-language'],1);assert 'already referenced' in r.stdout and 'Tools > Restore System and "Everything, including other mods"' in r.stdout,r.stdout
     call(['action','cluster-language','install'],1);assert config.read_text()==foreign and not payload_dir.exists()
     write(config,stock)
     original_module=module.read_bytes();module.write_bytes(b'unsupported native module')
