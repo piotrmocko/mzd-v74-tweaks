@@ -143,7 +143,7 @@ mzd_gui_tree_owned() (
     done
 )
 # Existing files must match this package; missing files may be removed safely.
-# During Restore originals, stray or altered non-symlink regular entries are
+# During Restore System, stray or altered non-symlink regular entries are
 # archived by the caller and warned on rather than blocking whole-CMU recovery.
 mzd_gui_module_owned() (
     source=$1; target=$2
@@ -215,7 +215,7 @@ mzd_gui_support() (
     trap 'rm -f "$scratch"' 0
     mzd_package_inventory "$MZD_GUI_PROVIDER" > "$scratch" && cmp -s "$scratch" "$MZD_GUI_PROVIDER/provider.files" || mzd_gui_error 'GUI provider snapshot is changed.'
     if [ "$remove_mode" = 0 ]; then
-        mzd_package_tree_ok "$MZD_GUI_RUNTIME" || mzd_gui_error 'Deployed GUI runtime is missing or invalid; run Restore originals or uninstall broken GUI tweaks first.'
+        mzd_package_tree_ok "$MZD_GUI_RUNTIME" || mzd_gui_error 'Deployed GUI runtime is missing or invalid; run Restore System or uninstall broken GUI tweaks first.'
         if [ -e "$MZD_GUI_SERVICES" ] || [ -e "$MZD_GUI_PROVIDER/services.tsv" ]; then
             [ ! -L "$MZD_GUI_SERVICES" ] && [ ! -L "$MZD_GUI_PROVIDER/services.tsv" ] && cmp -s "$MZD_GUI_SERVICES" "$MZD_GUI_PROVIDER/services.tsv" || mzd_gui_error 'Shared service registry is missing or changed.'
         fi

@@ -43,7 +43,7 @@ def fixture(patch, installed=False):
                 lines.append(line[1:])
     return ''.join(lines)
 
-if not os.environ.get("CMU_TEST_ONLY") or os.environ["CMU_TEST_ONLY"]=="restore-originals":
+if not os.environ.get("CMU_TEST_ONLY") or os.environ["CMU_TEST_ONLY"]=="restore-system":
     subprocess.run([sys.executable,str(Path(__file__).with_name("test_restore_locks.py"))],check=True)
 
 checks = 0

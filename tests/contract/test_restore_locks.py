@@ -24,7 +24,7 @@ for scenario in ['current','saved-old-status','saved-old-status-warning','mixed-
     base=Path(temporary);usb=base/'usb';internal=base/'internal';persist=internal/'persist';resources=internal/'resources';bins=base/'bin';locks=base/'locks'
     for folder in [internal,persist,resources,bins,locks]:folder.mkdir(parents=True,exist_ok=True)
     shutil.copytree(ROOT/'usb/lib',usb/'lib')
-    for id_ in ['ssh','restore-originals']+(['tetris'] if scenario.startswith('mixed-gui') else []):shutil.copytree(ROOT/'usb/tweaks'/id_,usb/'tweaks'/id_)
+    for id_ in ['ssh','restore-system']+(['tetris'] if scenario.startswith('mixed-gui') else []):shutil.copytree(ROOT/'usb/tweaks'/id_,usb/'tweaks'/id_)
     shutil.copytree(ROOT/'development/examples/patch',usb/'tweaks/patch-example')
     if scenario=='mixed-gui-all':
         shutil.copytree(ROOT/'usb/tweaks/wallpaper-manager',usb/'tweaks/wallpaper-manager')
@@ -42,7 +42,7 @@ for scenario in ['current','saved-old-status','saved-old-status-warning','mixed-
     for path,content in originals.items():write(path,content)
     write(version,'JCI_SW_VER="MAZ_CMU-150_74.00.324"\n');write(watchdog,'1\n')
     write(mounts,f'/dev/sdb1 {usb} vfat rw 0 0\n/dev/mmcblk0p1 {internal} ext3 rw 0 0\n/dev/mmcblk0p2 {resources} ext3 rw 0 0\n/dev/mmcblk0p3 {persist} ext3 rw 0 0\n')
-    replacements={'MZD_SHIM_ROOT=/':'MZD_SHIM_ROOT='+str(internal),'/jci/version.ini':str(version),'/jci/scripts/stage_wifi.sh':str(startup),'/jci/scripts/start_normal_mode.sh':str(recovery),'/tmp/mnt/resources':str(resources),'/tmp/mnt/data_persist':str(persist),'/tmp/mnt/data':str(internal/'data'),'MZD_GUI_STARTUP_MOUNT=/':'MZD_GUI_STARTUP_MOUNT='+str(internal),'/tmp/mzd-ssh':str(running),'/proc/mounts':str(mounts),'/sys/class/gpio/Watchdog\\ Disable/value':str(watchdog),'/tmp/mzd-restore-originals.lock':str(locks/'restore'),'/tmp/mzd-packages.lock':str(locks/'packages'),"EXPORT_SOURCE='/jci'":"EXPORT_SOURCE="+shlex.quote(str(internal))}
+    replacements={'MZD_SHIM_ROOT=/':'MZD_SHIM_ROOT='+str(internal),'/jci/version.ini':str(version),'/jci/scripts/stage_wifi.sh':str(startup),'/jci/scripts/start_normal_mode.sh':str(recovery),'/tmp/mnt/resources':str(resources),'/tmp/mnt/data_persist':str(persist),'/tmp/mnt/data':str(internal/'data'),'MZD_GUI_STARTUP_MOUNT=/':'MZD_GUI_STARTUP_MOUNT='+str(internal),'/tmp/mzd-ssh':str(running),'/proc/mounts':str(mounts),'/sys/class/gpio/Watchdog\\ Disable/value':str(watchdog),'/tmp/mzd-restore-system.lock':str(locks/'restore'),'/tmp/mzd-packages.lock':str(locks/'packages'),"EXPORT_SOURCE='/jci'":"EXPORT_SOURCE="+shlex.quote(str(internal))}
     for path in usb.rglob('*.sh'):
         source=path.read_text()
         for old,new in replacements.items():source=source.replace(old,new)
@@ -60,7 +60,7 @@ for scenario in ['current','saved-old-status','saved-old-status-warning','mixed-
         for key,value in {'target':str(internal/'sm.conf'),'oem_backup_md5':hashlib.md5(stock.encode()).hexdigest(),'shim_extra_targets':str(internal/'sm_WCP.conf')+':'+hashlib.md5(stock.encode()).hexdigest()}.items():text=re.sub('^'+key+'=.*$',key+'='+value,text,flags=re.M)
         write(path,text)
     path=usb/'tweaks/ssh/managed-paths.tsv';write(path,path.read_text().replace('/tmp/mnt/data_persist',str(persist)))
-    path=usb/'tweaks/restore-originals/manifest.conf';write(path,path.read_text().replace('target=/jci','target='+str(internal)))
+    path=usb/'tweaks/restore-system/manifest.conf';write(path,path.read_text().replace('target=/jci','target='+str(internal)))
     write(usb/'tweaks/ssh/assets/service.sh',f'''#!/bin/sh
 case "$1" in
  check|check-auth) exit 0;;
@@ -131,7 +131,7 @@ esac
         write(path,path.read_text()+'\nif [ "$1" = prepare ];then printf "# foreign edit\\n" >> '+str(startup)+';fi\n')
         entry=store/'tetris'
         subprocess.run(['/bin/sh','-c','. "$1";mzd_package_inventory "$2" > "$2/package.files"','inventory',str(usb/'lib/packages.sh'),str(entry)],check=True)
-    result=call('action','restore-originals','run',code=0 if scenario in ['current','saved-old-status','saved-old-status-warning','mixed-gui','mixed-gui-all'] else 1 if scenario=='mixed-gui-extra-edit' else 2)
+    result=call('action','restore-system','run',code=0 if scenario in ['current','saved-old-status','saved-old-status-warning','mixed-gui','mixed-gui-all'] else 1 if scenario=='mixed-gui-extra-edit' else 2)
     assert not list(locks.iterdir()),(scenario,list(locks.iterdir()))
     if scenario in ['current','saved-old-status','saved-old-status-warning','mixed-gui','mixed-gui-all']:
         assert (not store.exists() or not list(store.iterdir())) and not running.exists() and not (persist/'mzd-tweaks/ssh').exists()
@@ -153,7 +153,7 @@ for reflash_scenario in ['post-reflash-intact','post-reflash-wiped','post-reflas
     base=Path(temporary);usb=base/'usb';internal=base/'internal';persist=internal/'persist';resources=internal/'resources';bins=base/'bin';locks=base/'locks'
     for folder in [internal,persist,resources,bins,locks,internal/'data/integration']:folder.mkdir(parents=True,exist_ok=True)
     shutil.copytree(ROOT/'usb/lib',usb/'lib')
-    for id_ in ['restore-originals','tetris','wallpaper-manager']:shutil.copytree(ROOT/'usb/tweaks'/id_,usb/'tweaks'/id_)
+    for id_ in ['restore-system','tetris','wallpaper-manager']:shutil.copytree(ROOT/'usb/tweaks'/id_,usb/'tweaks'/id_)
     shutil.copytree(ROOT/'development/examples/patch',usb/'tweaks/patch-example')
     shutil.copytree(ROOT/'development/examples/bundle',usb/'tweaks/hybrid-bundle')
     write(usb/'installer.sh',(ROOT/'usb/installer.sh').read_text())
@@ -191,9 +191,9 @@ for reflash_scenario in ['post-reflash-intact','post-reflash-wiped','post-reflas
     pm_text=re.sub(r'^target=.*$','target='+str(list_target),pm.read_text(),flags=re.M)
     pm_text=re.sub(r'^oem_backup_md5=.*$','oem_backup_md5='+hashlib.md5(originals[list_target].encode()).hexdigest(),pm_text,flags=re.M)
     write(pm,pm_text)
-    write(usb/'tweaks/restore-originals/manifest.conf',(usb/'tweaks/restore-originals/manifest.conf').read_text().replace('target=/jci','target='+str(internal)))
+    write(usb/'tweaks/restore-system/manifest.conf',(usb/'tweaks/restore-system/manifest.conf').read_text().replace('target=/jci','target='+str(internal)))
     for mpath in usb.rglob('manifest.conf'):write(mpath,mpath.read_text().replace('/tmp/mnt/data_persist',str(persist)))
-    replacements={'MZD_SHIM_ROOT=/':'MZD_SHIM_ROOT='+str(internal),'/jci/version.ini':str(version),'/jci/scripts/stage_wifi.sh':str(startup),'/jci/scripts/start_normal_mode.sh':str(recovery),'/tmp/mnt/resources':str(resources),'/tmp/mnt/data_persist':str(persist),'/tmp/mnt/data':str(internal/'data'),'MZD_GUI_STARTUP_MOUNT=/':'MZD_GUI_STARTUP_MOUNT='+str(internal),'/tmp/mzd-stage_wifi-tweak.lock':str(locks/'stage_wifi'),'/tmp/mzd-gui-extension.lock':str(locks/'gui'),'/proc/mounts':str(mounts),'/sys/class/gpio/Watchdog\\ Disable/value':str(watchdog),'/tmp/mzd-restore-originals.lock':str(locks/'restore'),'/tmp/mzd-packages.lock':str(locks/'packages'),"EXPORT_SOURCE='/jci'":"EXPORT_SOURCE="+shlex.quote(str(internal))}
+    replacements={'MZD_SHIM_ROOT=/':'MZD_SHIM_ROOT='+str(internal),'/jci/version.ini':str(version),'/jci/scripts/stage_wifi.sh':str(startup),'/jci/scripts/start_normal_mode.sh':str(recovery),'/tmp/mnt/resources':str(resources),'/tmp/mnt/data_persist':str(persist),'/tmp/mnt/data':str(internal/'data'),'MZD_GUI_STARTUP_MOUNT=/':'MZD_GUI_STARTUP_MOUNT='+str(internal),'/tmp/mzd-stage_wifi-tweak.lock':str(locks/'stage_wifi'),'/tmp/mzd-gui-extension.lock':str(locks/'gui'),'/proc/mounts':str(mounts),'/sys/class/gpio/Watchdog\\ Disable/value':str(watchdog),'/tmp/mzd-restore-system.lock':str(locks/'restore'),'/tmp/mzd-packages.lock':str(locks/'packages'),"EXPORT_SOURCE='/jci'":"EXPORT_SOURCE="+shlex.quote(str(internal))}
     for path in usb.rglob('*.sh'):
         source=path.read_text()
         for old,new in replacements.items():source=source.replace(old,new)
@@ -253,7 +253,7 @@ for reflash_scenario in ['post-reflash-intact','post-reflash-wiped','post-reflas
     elif reflash_scenario=='post-reflash-modified-shim':
         write(persist/'mzd-tweaks/shims/hybrid-bundle/alpha.so','modified shim\n')
     expect_rc=0 if reflash_scenario in ['post-reflash-intact','post-reflash-wiped','post-reflash-missing-integration','post-reflash-old-frozen-intact','post-reflash-old-frozen-wiped','post-reflash-orphan-gui','post-reflash-modified-module','post-reflash-modified-shim'] else 1
-    res=rcall('action','restore-originals','run',code=expect_rc)
+    res=rcall('action','restore-system','run',code=expect_rc)
     assert not list(locks.iterdir()),(reflash_scenario,list(locks.iterdir()))
     assert f'{internal} ext3 ro' in mounts.read_text() and f'{persist} ext3 rw' in mounts.read_text()
     if expect_rc==0:
@@ -267,10 +267,10 @@ for reflash_scenario in ['post-reflash-intact','post-reflash-wiped','post-reflas
             assert not (integ/'developer_mode_GuiConfig.js').exists()
         if not integ.exists():integ.mkdir(parents=True)
         if reflash_scenario=='post-reflash-modified-module':
-            archived=[p.read_text() for p in (usb/'reports/restore-originals').rglob('*') if p.is_file() and p.name=='view.html']
+            archived=[p.read_text() for p in (usb/'reports/restore-system').rglob('*') if p.is_file() and p.name=='view.html']
             assert 'modified view\n' in archived,archived
         if reflash_scenario=='post-reflash-modified-shim':
-            archived=[p.read_text() for p in (usb/'reports/restore-originals').rglob('payload-*') if p.is_file() and p.read_text()=='modified shim\n']
+            archived=[p.read_text() for p in (usb/'reports/restore-system').rglob('payload-*') if p.is_file() and p.read_text()=='modified shim\n']
             assert len(archived)==1,archived
         # Reinstall cleanly after post-reflash cleanup.
         rcall('action','tetris','install');rcall('action','hybrid-bundle','install')

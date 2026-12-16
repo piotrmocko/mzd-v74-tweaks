@@ -171,7 +171,7 @@ services. Keep an explicit full reboot separate and record it. Collect logs afte
 each phase and stop on unknown changes, critical status or lost normal UI.
 
 Do not inject write failures, kill processes during flash publication, or run
-full Restore originals as part of this normal CMU sequence. Fault injection and
+full Restore System as part of this normal CMU sequence. Fault injection and
 full-reset ordering already have isolated fixtures. A physical full-reset test
 needs its own scope because it can also uninstall SSH and unrelated tweaks.
 Use the test-run template for verified physical results; keep raw dumps and

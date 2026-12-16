@@ -148,8 +148,11 @@ overlapping saved installation. It never adopts or uninstalls unknown services.
 See [Target recovery](Target-recovery.md) for the controller protocol and guards.
 Worker status/action interfaces remain unchanged.
 
-`System > Restore originals` resets `.org` snapshots on internal Linux filesystems
-and runs registered cleanup hooks. This is a separately confirmed command, never
+`Tools > Restore System` resets `.org` snapshots on internal Linux filesystems
+and runs registered cleanup hooks. Its `scope` setting selects saved GUI
+uninstallers only (`gui`), saved MZD Tweaks installations and their `.org`
+backups (`tweaks`), or every backup and upstream folder (`all`); see
+[Restore System](tweaks/restore-system.md). This is a separately confirmed command, never
 an automatic response to broken/unavailable status. Known backups require the OEM
 hash; uncatalogued old snapshots have no guarantee of OEM provenance. Preserve
 both current files and backup data on USB, verify writes, then remove internal
@@ -168,7 +171,7 @@ Workers that create persistent extras declare `reset_entrypoint=reset.sh` with:
 
 Hooks are trusted repository code, never arbitrary files discovered on the CMU.
 Missing files may be repairable; during normal uninstall, unknown/changed payloads
-must not be blindly removed. During `System > Restore originals` (`MZD_PACKAGE_STATE=restoring`),
+must not be blindly removed. During `Tools > Restore System` (`MZD_PACKAGE_STATE=restoring`),
 stray or altered non-symlink regular files inside an owned tweak folder may be archived
 verbatim to USB (`MZD_RESET_DIR`) with a warning and removed so one stray file cannot block
 recovery of the whole CMU; symlinks and altered executable supervisor scripts remain refused.

@@ -1,5 +1,5 @@
 #!/bin/sh
-# Used only after successful removal or Restore originals, never by status.
+# Used only after successful removal or Restore System, never by status.
 aa_diagnostics_dir() (
     . "$ROOT/lib/components.sh" || exit 1
     printf '%s\n' "${MZD_COMPONENT_STORAGE:-/tmp/mnt/data_persist}/log"

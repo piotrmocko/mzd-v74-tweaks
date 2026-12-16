@@ -63,7 +63,7 @@
     }
     function descMessageType(val) {
         if (/^Info:\s/i.test(val)) return "info";
-        if (/^(Note|Warning):\s/i.test(val) || /^(Use Tools > Restore originals|Remove the saved installation|Restore original resets)/i.test(val)) return "warning";
+        if (/^(Note|Warning):\s/i.test(val) || /^(Use Tools > Restore System|Remove the saved installation|Restore original resets)/i.test(val)) return "warning";
         if (/^(Cannot(\s|:)|Could not|Invalid compatibility|.+ unavailable)/i.test(val)) return "block";
         return "";
     }
@@ -1138,7 +1138,7 @@
         text("dialog-state",item.error || "");
         var description = item.manifest.description || "Manifest could not be loaded.";
         if (item.manifest.type === "patch" || item.manifest.type === "service" || item.manifest.type === "files" || item.manifest.type === "gui-extension") {
-            if (item.state === "broken" || (item.state === "unavailable" && /target|patch|file|content|incompatible/i.test(item.error || ""))) description += "\n\nUse Tools > Restore originals, then retry.\nThis resets ALL patches on affected files.";
+            if (item.state === "broken" || (item.state === "unavailable" && /target|patch|file|content|incompatible/i.test(item.error || ""))) description += "\n\nUse Tools > Restore System, then retry.\nThis resets ALL patches on affected files.";
         }
         text("dialog-description", description);
         clear(el("dialog-settings")); clear(el("dialog-meta")); text("dialog-output", "");
@@ -1263,7 +1263,10 @@
         el("dialog-body").className = "";
         text("dialog-title", "Confirm: " + item.name);
         text("dialog-state", "This action changes the system.");
-        text("dialog-description", item.manifest.confirmation); clear(el("dialog-meta"));
+        // Show the values the command will run with, e.g. the Restore System scope.
+        var chosen=[],defs=item.settingDefs||[],values=item.settingValues||{};
+        for(var i=0;i<defs.length;i++)if(values[defs[i].key]!==undefined)chosen.push(defs[i].label+": "+settingDisplay(defs[i],values[defs[i].key])+(defs[i].unit?" "+defs[i].unit:""));
+        text("dialog-description", item.manifest.confirmation+(chosen.length?"\n\n"+chosen.join("\n"):"")); clear(el("dialog-meta"));
         text("action", "Continue"); text("back", "Cancel"); el("back").focus();
         el("back").onclick = function () {text("back","Back");openDetails(item);};
         el("action").onclick = function () {text("back","Back");el("back").onclick=closeDialog;perform(item,"run");};

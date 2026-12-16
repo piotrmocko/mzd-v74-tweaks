@@ -138,7 +138,7 @@ If MZD Tweaks blocks installation because another Android Auto Mod shim (`libpat
 - **Option B — If installed via upstream `oem-aa-mod` over SSH (`install.sh`):**
   1. Connect to your CMU over SSH (`ssh jci@192.168.53.1` or your car's Wi-Fi IP).
   2. Run `sh uninstall.sh` from your original `oem-aa-mod` package folder (which removes the `sm.conf` / `sm_WCP.conf` shim lines, restores `/etc/aap_system_attributes*.xml.orig`, and deletes `/data_persist/oem-aa-mod/`), then run `reboot`.
-- **Fallback:** If you no longer have the original installer, check **Tools > Restore originals** (if verified `.org` backups exist) or re-flash stock firmware (**`74.00.324`** or **`74.00.333`**; see [Compatibility & Firmware Update](Compatibility-and-Firmware-Update)).
+- **Fallback:** If you no longer have the original installer, check **Tools > Restore System** (if verified `.org` backups exist) or re-flash stock firmware (**`74.00.324`** or **`74.00.333`**; see [Compatibility & Firmware Update](Compatibility-and-Firmware-Update)).
 
 ## 📂 Files and Diagnostics
 

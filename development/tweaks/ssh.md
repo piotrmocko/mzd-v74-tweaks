@@ -13,7 +13,7 @@ and uses a two-second timeout for each request (at most eight interface IDs).
 Failure leaves SSH running. It does not toggle Wi-Fi, change credentials or
 keep enforcing the setting: manual switch-off lasts until the next startup.
 When `wifi_on_start=false`, the service leaves MZD Wi-Fi state untouched (compatible with built-in 2.4 GHz Wireless Android Auto).
-Uninstall and Restore originals remove this behavior with the SSH payload;
+Uninstall and Restore System remove this behavior with the SSH payload;
 they do not switch off an existing Wi-Fi connection.
 
 - Firmware: 74.00.324
@@ -38,7 +38,7 @@ See the reviewed test records for the exact vehicle and isolated test scope.
 
 ## System reset
 
-`reset.sh check|prepare|finish` integrates with System > Restore originals. It
+`reset.sh check|prepare|finish` integrates with Tools > Restore System. It
 validates the remaining payload, archives it on USB, disables and stops the owned
 supervisor, then deletes only its verified payload after the startup file has
 been restored. Native SSH and unknown files are left alone. A missing or altered

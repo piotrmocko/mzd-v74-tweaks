@@ -89,7 +89,7 @@ sh /data_persist/mzd-tweaks/gui/runtime/recover.sh >/dev/null 2>&1
 `recover.sh` recreates only a missing `developer_mode_GuiConfig.js` from the persisted
 `runtime/boot.js`; it never replaces an existing file and always exits 0. The block is
 written atomically, backed up and rolled back with the other shared keys, and removed
-with the last GUI consumer. Restore originals recognizes and strips exactly this block,
+with the last GUI consumer. Restore System recognizes and strips exactly this block,
 and the OEM catalog carries the stock fingerprint. The patch is a `paths.tsv` record of
 every GUI consumer, so its OEM baseline is captured like any other target.
 
