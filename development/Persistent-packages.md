@@ -136,7 +136,7 @@ provide their own validated, selective rollback.
 Package mutations and Restore share `/tmp/mzd-packages.lock`; workers retain their
 existing global target locks. Do not replace or delete somebody else's lock.
 
-## Restore originals
+## Restore System
 
 Restore selects reset hooks/manifests from saved packages, even when the USB has
 different code. When an older saved GUI or GUI-bundle reset hook exits `1` because
@@ -153,8 +153,11 @@ uninstalled-state verification. Unavailable post-reset prerequisites (including 
 tweak when its targets are proven back at their recorded OEM/absent state. Any
 verified orphaned `gui-provider` support left after all GUI receipts are gone is
 archived and removed as well, and empty framework containers (and stale `.stage-*`
-directories) are pruned. Corrupt packages and unknown extras remain protected for
-manual investigation.
+directories) are pruned. When no receipt remains and the boot files are stock,
+orphaned payloads are archived and removed too; `data/`, `gui-data/` and retained
+configs stay. Scope `tweaks` selects only saved packages' hooks and `.org` backups;
+scope `gui` runs saved GUI uninstallers instead (see [Restore System](tweaks/restore-system.md)).
+Corrupt packages and unknown extras remain protected for manual investigation.
 
 ## First deployment
 
@@ -210,7 +213,7 @@ For a declared `shim_path`, ownership additionally includes its per-tweak
 persistent directory and all `shim_extra_targets`. The snapshot contains the
 matching original library asset and helpers. Normal uninstall removes only this
 library's preload token, preserving other shims in the service's LD_PRELOAD list.
-System Restore adds all declared loader/OEM pairs to its catalog and runs the
+Restore System adds all declared loader/OEM pairs to its catalog and runs the
 saved reset hook before forgetting the package. Unknown payload bytes or a
 remaining loader reference prevent deletion. A configured shim is not evidence
 that the running process has loaded it; restart is required for changes.

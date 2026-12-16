@@ -116,7 +116,7 @@ with tempfile.TemporaryDirectory(prefix='cmu-shims-') as temporary:
     r=subprocess.run([SHELL,bp(hook),'check'],env=env,capture_output=True,text=True,timeout=30)
     assert r.returncode==1 and payload.read_bytes()==b'foreign payload';checks+=1
     payload.write_bytes(saved_payload)
-    # Exercise prepare/finish through the shared export context; System Restore
+    # Exercise prepare/finish through the shared export context; Restore System
     # owns publication of verified original configs between the hook phases.
     report=base/'reset-report';reset=report/'reset-hooks';system=report/'system'
     reset.mkdir(parents=True);system.mkdir();write(system/'mounts','');write(system/'locks','')
@@ -144,7 +144,7 @@ with tempfile.TemporaryDirectory(prefix='cmu-shims-') as temporary:
     call(['action','shim-alpha','install'],1)
     assert not payload.exists() and config.read_text()==stock
 
-    # System Restore catalogs every declared loader file, not only target=.
+    # Restore System catalogs every declared loader file, not only target=.
     catalog=base/'catalog';catalog.mkdir();write(catalog/'manifests',bp(alpha/'manifest.conf')+'\n')
     catalog_driver=base/'catalog.sh'
     write(catalog_driver,'. '+shlex.quote(bp(usb/'lib/manifest.sh'))+'\n. '+shlex.quote(bp(usb/'lib/restore.sh'))+'\nMZD_REPORT='+shlex.quote(bp(catalog))+'\nRESTORE_FIRMWARE=74.00.324\nmzd_restore_catalog\n')

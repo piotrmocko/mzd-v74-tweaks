@@ -23,7 +23,7 @@ CASES = {
     'touch-while-driving': 'touch-transaction',
     'backup-jci': 'export-command',
     'logs-collector': 'export-command',
-    'restore-originals': 'restore-command',
+    'restore-system': 'restore-command',
     'scripts-runner': 'scripts-runner-command',
     'terminal': 'terminal-command',
     'ssh': 'shared-patch',

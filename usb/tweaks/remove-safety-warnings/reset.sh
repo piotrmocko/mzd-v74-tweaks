@@ -1,5 +1,5 @@
 #!/bin/sh
-# Restore originals handles the .org files; this hook verifies image ownership.
+# Restore System handles the .org files; this hook verifies image ownership.
 set -u
 [ "$#" = 1 ] || exit 1
 case "$1" in check|prepare|finish) phase=$1 ;; *) exit 1 ;; esac

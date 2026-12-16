@@ -192,7 +192,7 @@ with tempfile.TemporaryDirectory(prefix='cmu-widescreen-') as directory:
     shutil.copyfile(ROOT / 'usb/VERSION', usb / 'VERSION')
     worker = usb / 'tweaks/widescreen'
     shutil.copytree(SOURCE, worker)
-    shutil.copytree(ROOT / 'usb/tweaks/restore-originals', usb / 'tweaks/restore-originals')
+    shutil.copytree(ROOT / 'usb/tweaks/restore-system', usb / 'tweaks/restore-system')
     # The declared conflict probes the real Boot Animation worker on the same USB.
     peer = usb / 'tweaks/boot-animation'
     shutil.copytree(ROOT / 'usb/tweaks/boot-animation', peer)
@@ -258,7 +258,7 @@ with tempfile.TemporaryDirectory(prefix='cmu-widescreen-') as directory:
     manifest = manifest.replace('0ad187b787e242953a9a7612f55bfcfb', md5(stock.encode('utf-8')))
     write(worker / 'manifest.conf', manifest)
 
-    rp = usb / 'tweaks/restore-originals/manifest.conf'
+    rp = usb / 'tweaks/restore-system/manifest.conf'
     write(rp, rp.read_text(encoding='utf-8').replace('target=/jci', 'target=' + bp(internal / 'jci')))
 
     version = b / 'version'
@@ -283,7 +283,7 @@ with tempfile.TemporaryDirectory(prefix='cmu-widescreen-') as directory:
         '/proc/mounts': bp(mounts),
         '/jci/version.ini': bp(version),
         '/tmp/mzd-packages.lock': bp(b / 'packages.lock'),
-        '/tmp/mzd-restore-originals.lock': bp(b / 'restore.lock'),
+        '/tmp/mzd-restore-system.lock': bp(b / 'restore.lock'),
         '/tmp/mzd-$LOCK_GROUP-tweak.lock': bp(b / 'target.lock'),
         '/sys/class/gpio/Watchdog\\ Disable/value': shlex.quote(bp(gpio)),
         'MZD_SHIM_ROOT=/': 'MZD_SHIM_ROOT=' + bp(internal),
@@ -442,7 +442,7 @@ with tempfile.TemporaryDirectory(prefix='cmu-widescreen-') as directory:
         assert (font_dir / name).read_bytes() == expected_font
     assert not list(internal.rglob('*.mzd-restore-*'))
 
-    # 7. Test reset.sh hook (check / prepare / finish) and end-to-end restore-originals
+    # 7. Test reset.sh hook (check / prepare / finish) and end-to-end restore-system
     reset_env = dict(os.environ)
     reset_env['ACTION'] = 'run'
     reset_env['MZD_SYSTEM'] = bp(b / 'reset_sys')
@@ -464,7 +464,7 @@ with tempfile.TemporaryDirectory(prefix='cmu-widescreen-') as directory:
         assert not (font_base_dir / name).exists()
         assert not (font_dir / name).exists()
 
-    # Reset synthetic root before restore-originals & remount tests.
+    # Reset synthetic root before restore-system & remount tests.
     write(target, stock)
     (internal / 'jci/gui/index.html.org').unlink(missing_ok=True)
     for name in expected_oem_hashes:
@@ -475,12 +475,12 @@ with tempfile.TemporaryDirectory(prefix='cmu-widescreen-') as directory:
     call('install')
     assert call('status', direct=True).stdout.strip() == 'installed'
     res_restore = subprocess.run(
-        [SHELL, bp(usb / 'installer.sh'), 'action', 'restore-originals', 'run'],
+        [SHELL, bp(usb / 'installer.sh'), 'action', 'restore-system', 'run'],
         capture_output=True,
         text=True,
         env=dict(os.environ),
     )
-    assert res_restore.returncode == 0, f'restore-originals failed: {res_restore.stderr}'
+    assert res_restore.returncode == 0, f'restore-system failed: {res_restore.stderr}'
     assert call('status', direct=True).stdout.strip() == 'uninstalled'
     assert target.read_text(encoding='utf-8') == stock
     assert not (internal / 'jci/gui/index.html.org').exists()

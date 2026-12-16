@@ -27,7 +27,7 @@ mzd_recovery_mount() (
 mzd_recovery_owners() (
     case "$APP/" in "$MZD_PACKAGE_STORE/"*) mzd_recovery_error 'Saved package files cannot be restored this way.'; exit 1 ;; esac
     [ ! -e "$MZD_PACKAGE_STORE/$ID" ] && [ ! -L "$MZD_PACKAGE_STORE/$ID" ] || {
-        mzd_recovery_error 'This tweak has a saved installation. Use Uninstall or System > Restore originals.'; exit 1;
+        mzd_recovery_error 'This tweak has a saved installation. Use Uninstall or Tools > Restore System.'; exit 1;
     }
     for entry in "$MZD_PACKAGE_STORE"/*; do
         [ -e "$entry" ] || [ -L "$entry" ] || continue
@@ -43,13 +43,13 @@ mzd_recovery_owners() (
             fi
             printf '%s\t%s\n' "$kind" "$canonical" || exit 1
         done < "$entry/paths.tsv") || {
-            mzd_recovery_error "Registered paths cannot be verified for saved tweak: ${entry##*/}. Use Uninstall or System > Restore originals."; exit 1;
+            mzd_recovery_error "Registered paths cannot be verified for saved tweak: ${entry##*/}. Use Uninstall or Tools > Restore System."; exit 1;
         }
         printf '%s\n' "$paths" | awk -F "$(printf '\t')" -v target="$APP" '
           {p=$2; if(target==p || index(target,p "/")==1 || index(p,target "/")==1 || target ".org"==p) used=1}
           END {exit used}
         ' || {
-            mzd_recovery_error "A saved tweak uses this file: ${entry##*/}. Use Uninstall or System > Restore originals."; exit 1;
+            mzd_recovery_error "A saved tweak uses this file: ${entry##*/}. Use Uninstall or Tools > Restore System."; exit 1;
         }
     done
 )
@@ -115,7 +115,7 @@ mzd_recovery_run() (
     mzd_system_begin
     RESTORE_COMMITTED=0
     : > "$MZD_REPORT/changed"
-    mzd_system_lock /tmp/mzd-restore-originals.lock || exit 1
+    mzd_system_lock /tmp/mzd-restore-system.lock || exit 1
     mzd_system_lock "$MZD_PACKAGE_LOCK" || exit 1
     mzd_system_lock "$LOCK" || exit 1
     mzd_recovery_validate || exit 1

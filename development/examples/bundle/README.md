@@ -121,7 +121,7 @@ It never loads the .so or restarts a service itself.
 
 Saved code, assets and normalized settings reconstruct the exact configuration
 for uninstall and reset. A newer USB config cannot redefine the saved package.
-System Restore archives matching payloads, restores OEM targets and only then
+Restore System archives matching payloads, restores OEM targets and only then
 deletes verified owned files. Unknown files or changed payloads block cleanup.
 
 The transaction covers one worker install/uninstall. The existing package

@@ -1,5 +1,5 @@
 #!/bin/sh
-# Private helpers shared by the saved worker and Restore originals hook.
+# Private helpers shared by the saved worker and Restore System hook.
 TOUCH_STATE=/tmp/mnt/data_persist/mzd-tweaks/touch-while-driving
 TOUCH_NVRAM=/sys/class/nvram/nv-config
 TOUCH_SCRIPTS=/jci/scripts

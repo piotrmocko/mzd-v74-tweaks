@@ -1,6 +1,6 @@
-# Verified OEM fingerprints for Restore originals, per firmware.
+# Verified OEM fingerprints for Restore System, per firmware.
 # Covers MZD-AIO, Opera, UI and system targets, and every target the tweaks in this release
-# change, so backups are authenticated even when only Restore originals is on the USB drive.
+# change, so backups are authenticated even when only Restore System is on the USB drive.
 # A target with several valid OEM fingerprints for one firmware (regional variants) has one
 # row per fingerprint: 74.00.324 EU and NA differ in /etc/devmgr_config_master.xml.
 # Each row was taken from the stock firmware images; a backup is accepted if it matches any

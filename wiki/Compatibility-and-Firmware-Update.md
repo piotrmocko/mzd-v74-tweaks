@@ -112,16 +112,16 @@ A full Mazda Connect firmware identifier follows the pattern:
 | --- | --- | --- |
 | You installed a **standalone tweak** (`oem-aa-mod`, `mazda-carplay-hud`, `fuel-consumption.sh` from v1.0.x) and still have its original installer | **Uninstall using the original upstream installer** | Removes that specific mod cleanly and quickly without a ~40-minute firmware flash. Step-by-step guides are on [Android Auto Mod](Tweak-Android-Auto), [CarPlay HUD Mod](Tweak-CarPlay-HUD), and [Fuel Consumption Ending Screen](Tweak-Fuel-Consumption-Ending). |
 | You installed **MZD-AIO (AIO Tweaks)** in the past (especially *No More Disclaimer* or *Order of Audio Sources List*), or no longer know which legacy tweaks were applied | **First run MZD-AIO's Full Restore script, then re-flash stock firmware (`74.00.324` or `74.00.333`)** | Firmware flashing alone does not always wipe every extra file AIO leaves behind (such as apps or custom files outside what the update overwrites). Running AIO's **Full Restore** first removes those leftover files, and re-flashing stock firmware restores a guaranteed stock `/jci` partition (including files needed for **CarPlay Wireless**). |
-| A tweak reports **Broken installation** or missing/mismatched OEM backups and **Restore originals** cannot restore it | **Re-flash stock firmware (`74.00.324` or `74.00.333`)** | Rebuilds stock `/jci` system files cleanly so MZD Tweaks' checksum checks pass. |
+| A tweak reports **Broken installation** or missing/mismatched OEM backups and **Restore System** cannot restore it | **Re-flash stock firmware (`74.00.324` or `74.00.333`)** | Rebuilds stock `/jci` system files cleanly so MZD Tweaks' checksum checks pass. |
 | You are running firmware older than `74.00.324` (`59.xx`, `70.xx`, `74.00.200`–`.311`) | **Uninstall existing tweaks first, then update to `74.00.324`** | Required before any MZD Tweaks worker can run, and prevents leftover modifications from carrying over after the firmware update. |
 
 #### 🧹 How to Run MZD-AIO (AIO Tweaks) Full Restore
 
 1. **Open the MZD-AIO desktop app** on your computer.
-2. **Select Full Restore:** Open the **Full Restore** (Full System Restore) option from the left-side menu or the dropdown menu next to **Start Compilation**.
+2. **Select Full Restore:** Open the **Full Restore** (Full Restore System) option from the left-side menu or the dropdown menu next to **Start Compilation**.
    - *Note:* Do **not** rely on Mazda's built-in **Settings → System → Factory Reset** — that only clears user data (Bluetooth pairings, presets, favorites) and does not remove AIO tweaks or files.
    - *Custom colors note:* MZD-AIO's Full Restore does **not** restore custom infotainment color themes automatically. If you changed the accent color with AIO, also compile and run the **Custom Infotainment Colors** tweak set back to **Red (Default)**.
-   - *Alternative inside the car:* If the AIO Tweaks app is still installed on the CMU, it also has a **System Restore** option inside the app, though the USB **Full Restore** script from the desktop app is preferred for removing leftover tweaks and apps cleanly.
+   - *Alternative inside the car:* If the AIO Tweaks app is still installed on the CMU, it also has a **Restore System** option inside the app, though the USB **Full Restore** script from the desktop app is preferred for removing leftover tweaks and apps cleanly.
 3. **Compile to a clean FAT32 USB drive:** Format a USB flash drive as **FAT32** and let MZD-AIO compile the Full Restore files directly to the **root** of the USB drive (not inside an enclosing folder).
 4. **Run the restore in your car:**
    - Put the car in **ACC mode** (or start the engine so power stays on), wait for Mazda Connect to finish booting, and plug the USB drive into the primary USB port.

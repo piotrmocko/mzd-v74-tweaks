@@ -1,7 +1,7 @@
 #!/bin/sh
-# Restore originals hook for boot-animation: every modified transition resource
+# Restore System hook for boot-animation: every modified transition resource
 # needs a .org backup matching the OEM hash. Current content is not checked:
-# Restore originals archives it on USB and restores the verified backup.
+# Restore System archives it on USB and restores the verified backup.
 set -u
 [ "$#" = 1 ] || { printf 'Usage: sh reset.sh <check|prepare|finish>\n' >&2; exit 1; }
 case "$1" in
