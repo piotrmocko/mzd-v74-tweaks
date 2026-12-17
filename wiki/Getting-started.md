@@ -32,6 +32,6 @@ Make sure your Mazda has **MZD Connect 1** and firmware **`74.00.324`** (`74.00.
 
 > [!IMPORTANT]
 > **Before using it for the first time:**
-> Recommended first step: Before installing any tweaks, go to the **Tools** tab and run **Backup JCI** (takes 20–30 minutes). This saves a verified copy of your car's `/jci` system files onto your USB drive. See 💾 [Backup and Restore](Backup-and-restore).
+> Recommended first step: Before installing any tweaks, go to the **Tools** tab and run **Backup System** (takes 20–30 minutes). This saves a verified copy of your car's `/jci` and `/etc` system files onto your USB drive. See 💾 [Backup and Restore](Backup-and-restore).
 
 Next: 💿 [Using the Installer](Using-the-installer).

@@ -54,7 +54,7 @@ Installer language: English only (in-car interface tweaks support up to 41 MZD l
 
 4. WHERE BACKUPS AND LOGS ARE SAVED ON THIS USB
 -----------------------------------------------
-- JCI backups (from Backup JCI):  exports/backup-jci/
+- System backups (from Backup System): exports/backup-cmu/
 - Running logs (from Log Collector): exports/logs-collector/
 - Custom scripts (for Scripts Runner): scripts/*.sh
 - Action reports (for troubleshooting): reports/<tweak-id>/

@@ -2,12 +2,12 @@
 
 Before modifying your Mazda Connect system, we strongly recommend creating a backup so you always have a clean copy of your car's files.
 
-## 1. 💾 Create a Full `/jci` Backup (Recommended First Step)
+## 1. 💾 Create a `/jci` and `/etc` Backup (Recommended First Step)
 
 1. Plug in your **MZD Tweaks** USB drive and tap **OK**.
-2. Go to the **Tools** tab and select **Backup JCI** -> **Run**.
+2. Go to the **Tools** tab and select **Backup System** -> **Run**.
 3. Keep vehicle power on (ACC) and leave the USB drive connected for **20 to 30 minutes** until the completion message appears.
-4. Your verified backup is saved on the USB drive under `exports/backup-jci/` (completed folders end in `-complete`).
+4. Your verified backup is saved on the USB drive under `exports/backup-cmu/` (completed folders end in `-complete`) as `jci.zip` and `etc.zip`.
 
 > [!NOTE]
 > Make sure your USB drive has at least **170 MB** of free space.
