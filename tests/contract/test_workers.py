@@ -305,7 +305,9 @@ exec /bin/cat "$@"
 case "$1" in
  check) exit 0 ;;
  check-auth) if [ -n "${MZD_SETTINGS_FILE:-}" ] && grep -q '^ssh_key=install$' "$MZD_SETTINGS_FILE"; then [ -s "$(dirname "$0")/public.key" ] || exit 1; fi ;;
- boot) [ ! -f FAIL_START ] || exit 1; : > RUNNING ;;
+ boot) [ ! -f FAIL_START ] || exit 1; echo $$ > RUNNING
+  # Like the real supervisor, stay alive until stopped: run.sh treats an exited start process as failed.
+  while read -r pid 2>/dev/null < RUNNING && [ "$pid" = $$ ]; do sleep 1; done ;;
  status) [ -f RUNNING ] ;;
  stop) [ ! -f FAIL_STOP ] || exit 1; rm -f RUNNING ;;
  *) exit 1 ;;
