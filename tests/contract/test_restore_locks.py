@@ -5,6 +5,15 @@ import hashlib,os,re,shlex,shutil,subprocess,tempfile
 ROOT=Path(__file__).resolve().parents[2]
 checks=0
 
+# MZD_TEST_SHARD=k/n runs only every n-th scenario of each list, starting at k (0 <= k < n), so n runs with
+# k = 0..n-1 run every scenario exactly once (tools/test-in-container.sh runs them in parallel). Unset: all.
+def shard(scenarios):
+    spec=os.environ.get('MZD_TEST_SHARD','')
+    if not spec:return scenarios
+    k,n=(int(v) for v in spec.split('/'))
+    assert 0<=k<n,'MZD_TEST_SHARD must be k/n with 0 <= k < n: '+spec
+    return scenarios[k::n]
+
 def write(path,text):
     path.parent.mkdir(parents=True,exist_ok=True)
     path.write_text(text,encoding='utf-8',newline='\n');path.chmod(0o755)
@@ -19,7 +28,7 @@ def patch_original(text):
         elif in_hunk and line[:1] in [' ','-']:lines.append(line[1:])
     return ''.join(lines)
 
-for scenario in ['current','saved-old-status','saved-old-status-warning','mixed-gui','mixed-gui-extra-edit','mixed-gui-all','mixed-gui-api5','remaining-payload','changed-target']:
+for scenario in shard(['current','saved-old-status','saved-old-status-warning','mixed-gui','mixed-gui-extra-edit','mixed-gui-all','mixed-gui-api5','remaining-payload','changed-target']):
  with tempfile.TemporaryDirectory(prefix='mzd-restore-locks-') as temporary:
     base=Path(temporary);usb=base/'usb';internal=base/'internal';persist=internal/'persist';resources=internal/'resources';bins=base/'bin';locks=base/'locks'
     for folder in [internal,persist,resources,bins,locks]:folder.mkdir(parents=True,exist_ok=True)
@@ -64,7 +73,9 @@ for scenario in ['current','saved-old-status','saved-old-status-warning','mixed-
     write(usb/'tweaks/ssh/assets/service.sh',f'''#!/bin/sh
 case "$1" in
  check|check-auth) exit 0;;
- boot) mkdir -p {running};touch {running}/owned;;
+ boot) mkdir -p {running};echo $$ > {running}/owned
+  # Like the real supervisor, stay alive until stopped: run.sh treats an exited start process as failed.
+  while read -r pid 2>/dev/null < {running}/owned && [ "$pid" = $$ ];do sleep 1;done;;
  status) [ -f {running}/owned ];;
  stop) rm -f {running}/owned;rmdir {running};;
  *) exit 1;;
@@ -163,7 +174,7 @@ esac
         if scenario=='mixed-gui-extra-edit':assert 'A target or backup changed after preflight' in result.stderr
         else:assert 'Do NOT reboot' in result.stderr
 
-for reflash_scenario in ['post-reflash-intact','post-reflash-wiped','post-reflash-missing-integration','post-reflash-old-frozen-intact','post-reflash-old-frozen-wiped','post-reflash-orphan-gui','post-reflash-corrupt-receipt','post-reflash-partial-hook','post-reflash-foreign-hook','post-reflash-modified-module','post-reflash-modified-shim']:
+for reflash_scenario in shard(['post-reflash-intact','post-reflash-wiped','post-reflash-missing-integration','post-reflash-old-frozen-intact','post-reflash-old-frozen-wiped','post-reflash-orphan-gui','post-reflash-corrupt-receipt','post-reflash-partial-hook','post-reflash-foreign-hook','post-reflash-modified-module','post-reflash-modified-shim']):
   with tempfile.TemporaryDirectory(prefix='mzd-reflash-restore-') as temporary:
     base=Path(temporary);usb=base/'usb';internal=base/'internal';persist=internal/'persist';resources=internal/'resources';bins=base/'bin';locks=base/'locks'
     for folder in [internal,persist,resources,bins,locks,internal/'data/integration']:folder.mkdir(parents=True,exist_ok=True)
