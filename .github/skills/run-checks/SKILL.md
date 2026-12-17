@@ -27,7 +27,7 @@ real entrypoints. Run every check inside the containers.
 The steps come from `.github/workflows/validate-tweaks.yml`; nothing to keep in
 sync. The first run builds the images and the CMU-like BusyBox (needs network,
 some minutes; longer under qemu); later runs reuse them. The full run starts the
-CI jobs `contract` and `launcher` in their own containers, together with the worker
+CI jobs `contract-*` and `launcher` in their own containers, together with the worker
 suite, so their output appears when each finishes. The slowest steps are listed at
 the end of each job. The containers have no
 network and mount the repository read-only.

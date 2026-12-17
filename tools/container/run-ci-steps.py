@@ -2,7 +2,8 @@
 
 The steps are read from .github/workflows/validate-tweaks.yml, so this list
 never drifts from CI. Package installs are skipped (the image has them). The
-jobs busybox and workers are skipped: they start Docker and ARM programs, so
+jobs busybox and workers are skipped (as is any job with "needs", such as the gate
+job contract): they start Docker and ARM programs or only collect results, so
 tools/test-in-container.sh runs them on the host through the same scripts the
 jobs call (tools/busybox/prepare.sh, image/make-image.sh, image/run.sh). Every
 step runs; a summary lists the failures.
@@ -23,7 +24,9 @@ NETWORK_JOBS = ('tplink-rtl8811au-release',)
 def steps():
     jobs = yaml.safe_load(WORKFLOW.read_text(encoding='utf-8'))['jobs']
     for job_id, job in jobs.items():
-        if job_id in ('busybox', 'workers'):
+        # busybox and workers start Docker and ARM programs (see the top); a job with "needs" (workers, and the
+        # gate job contract that only collects the results of the others) is not a set of steps of its own.
+        if job_id == 'busybox' or job.get('needs'):
             continue
         for number, step in enumerate(job.get('steps', []), 1):
             script = step.get('run')
