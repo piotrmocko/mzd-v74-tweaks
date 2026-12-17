@@ -251,16 +251,44 @@
             finally {detailReplies=null;if(deliveryFailure)detailError(deliveryFailure);}
         });
     }
-    var cpuTotal = "0", cpuIdle = "0", metricsPending = false;
+    var cpuTotal = "0", cpuIdle = "0", metricsPending = false, lastMetrics = null, metricsUnavailable = false;
+    function renderSystemInfo() {
+        var node = el("system-info"), fwRow, fwCode, row, span, i;
+        text("system-info", "");
+        clear(node);
+        if (systemCheck && systemCheck.firmware) {
+            fwRow = document.createElement("div");
+            fwRow.className = "system-firmware";
+            fwRow.appendChild(document.createTextNode("Firmware: "));
+            fwCode = document.createElement("span");
+            fwCode.className = "mono";
+            fwCode.textContent = systemCheck.firmware;
+            fwRow.appendChild(fwCode);
+            node.appendChild(fwRow);
+        }
+        if (metricsUnavailable) {
+            row = document.createElement("div");
+            row.textContent = "System information unavailable";
+            node.appendChild(row);
+        } else if (lastMetrics && lastMetrics.length) {
+            row = document.createElement("div");
+            row.className = "system-metrics";
+            for (i = 0; i < lastMetrics.length; i++) {
+                span = document.createElement("span");
+                span.textContent = lastMetrics[i];
+                row.appendChild(span);
+            }
+            node.appendChild(row);
+        }
+    }
     function updateMetrics() {
         // Never enqueue telemetry behind status scans or a modifying action.
         if (!connected || closing || scanning || operating || metricsPending) return;
         metricsPending = true;
         call(["metrics", cpuTotal, cpuIdle], function (error, result) {
             metricsPending = false;
-            var node = el("system-info"); clear(node);
-            if (error || resultError(result)) { node.textContent = "System information unavailable"; return; }
-            var lines = trim(result.stdout).split("\n"), parts, value, i;
+            if (error || resultError(result)) { lastMetrics = null; metricsUnavailable = true; renderSystemInfo(); return; }
+            var lines = trim(result.stdout).split("\n"), items = [], parts, value, i;
             for (i = 0; i < lines.length; i++) {
                 parts = lines[i].split("\t"); value = "";
                 if (parts[0] === "cpu" && /^\d+$/.test(parts[1]) && /^\d+$/.test(parts[2])) {
@@ -270,9 +298,11 @@
                     if (parts[1] === "/") value = "System: " + parts[2] + "% free";
                     else if (parts[1] === "/tmp/mnt/resources" || parts[1] === "/mnt/resources") value = "Resources: " + parts[2] + "% free";
                 }
-                if (value) { var span = document.createElement("span"); span.textContent = value; node.appendChild(span); }
+                if (value) items.push(value);
             }
-            if (!node.firstChild) node.textContent = "System information unavailable";
+            lastMetrics = items;
+            metricsUnavailable = !items.length;
+            renderSystemInfo();
         });
     }
     function footer(message) { text("footer-status", message); }
@@ -1018,7 +1048,7 @@
         function finish(problem) {
             if (closing || locked) {done(problem);return;}
             setLoadProgress("Checking the system");
-            call(["system-check"],function (error,result) {systemCheck=error?null:parseSystemCheck(result);done(problem);});
+            call(["system-check"],function (error,result) {systemCheck=error?null:parseSystemCheck(result);renderSystemInfo();done(problem);});
         }
         if (!ids.length) { finish(null); return; }
         setLoadProgress("Reading installed tweaks");
@@ -1049,7 +1079,7 @@
     }
     function parseSystemCheck(result) {
         if (!result || resultError(result) || result.stdoutTruncated || result.stderrTruncated) return null;
-        var lines = result.stdout.split("\n"), check = {mode:"",block:false,action:"",guidance:"",findings:[]}, seen = {}, i, f;
+        var lines = result.stdout.split("\n"), check = {mode:"",block:false,action:"",guidance:"",firmware:"",findings:[]}, seen = {}, i, f;
         for (i = 0; i < lines.length; i++) {
             if (!lines[i]) continue;
             if (/[\x00-\x08\x0a-\x1f\x7f]/.test(lines[i])) return null;
@@ -1058,6 +1088,7 @@
             if (f[0] === "mode" && f.length === 2 && /^(clean|legacy_mzd|post_reflash|gui_update|aio_installed|upstream_or_modified)$/.test(f[1])) check.mode = f[1];
             else if (f[0] === "block_installs" && f.length === 2 && /^(true|false)$/.test(f[1])) check.block = f[1] === "true";
             else if (f[0] === "action" && f.length === 3 && /^(restore-system:(gui|tweaks|all)|none)$/.test(f[1])) {check.action = f[1]; check.guidance = f[2];}
+            else if (f[0] === "firmware" && f.length === 2 && f[1]) check.firmware = f[1];
             else if (f[0] === "finding" && f.length === 3 && f[2]) check.findings.push(f[2]);
             else return null;
         }
@@ -1088,7 +1119,23 @@
         text("dialog-title", "MZD Tweaks - System check"); el("dialog-dot").className = "dot " + (check.block ? "error" : "unavailable");
         el("dialog-state").className = check.block ? "startup-warning" : "";
         text("dialog-state", check.block ? "Installing tweaks is blocked until this is fixed." : "Read this before installing tweaks.");
-        text("dialog-description", check.guidance + (check.findings.length ? "\n\nFound:\n" + check.findings.join("\n") : ""));
+        var desc = el("dialog-description"), fwRow, fwCode, bodyText;
+        text("dialog-description", "");
+        clear(desc);
+        if (check.firmware) {
+            fwRow = document.createElement("div");
+            fwRow.className = "dialog-firmware";
+            fwRow.appendChild(document.createTextNode("Detected firmware version "));
+            fwCode = document.createElement("span");
+            fwCode.className = "mono";
+            fwCode.textContent = check.firmware;
+            fwRow.appendChild(fwCode);
+            desc.appendChild(fwRow);
+        }
+        bodyText = document.createElement("div");
+        bodyText.className = "dialog-description-text";
+        bodyText.textContent = check.guidance + (check.findings.length ? "\n\nFound:\n" + check.findings.join("\n") : "");
+        desc.appendChild(bodyText);
         clear(el("dialog-meta")); text("dialog-output", "");
         show("back", true); show("action", !!tool); show("result-ok", false); show("overlay", true);
         updateDialogScrollbar();

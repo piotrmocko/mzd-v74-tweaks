@@ -29,6 +29,7 @@ If you want to remove **all** registered tweaks and restore internal `.org` back
 
 > [!WARNING]
 > **Restore System** asks **What to remove**: **Apps and menus only**, **All MZD Tweaks** (default; other mods stay) or **Everything, including other mods** (also changes from other installers that created a backup, and upstream folders such as `oem-aa-mod`). The last two restore whole files. It is not a factory reset and does not erase your personal radio presets, Bluetooth pairings, or firmware version.
+> - **Tweak settings & data:** App data in `/tmp/mnt/data_persist/mzd-tweaks/data/` and `gui-data/` (such as Wallpaper Manager gallery, DriveDash preferences, MZD Tweaks settings, and game state) survives **All MZD Tweaks** / **Everything** + reinstall, while install-time options and an installed Android Auto Mod's `libpatch.conf` are archived to USB and reset. See [Restore System — What survives Restore System + reinstall](Tweak-Restore-System#-what-survives-restore-system--reinstall) for details.
 > - Not sure whether to use **Restore System**, an **upstream uninstaller**, or **re-flash `74.00.324` / `74.00.333`**? See [Compatibility & Firmware Update](Compatibility-and-Firmware-Update).
 
 ## 4. 🔄 Mazda Factory Reset

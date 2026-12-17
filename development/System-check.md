@@ -14,6 +14,7 @@ Tab-separated data lines, never sourced or evaluated:
 mode<TAB>clean|legacy_mzd|post_reflash|gui_update|aio_installed|upstream_or_modified
 block_installs<TAB>true|false
 action<TAB>restore-system:gui|restore-system:tweaks|restore-system:all|none<TAB>guidance
+firmware<TAB>full-version          (optional, when readable from /jci/version.ini)
 finding<TAB>tag<TAB>message        (0 to 16 lines)
 ```
 
@@ -25,7 +26,7 @@ finding<TAB>tag<TAB>message        (0 to 16 lines)
 | `post_reflash` | An `installed` package whose `patch` target matches the original saved in `package/originals/records.tsv` again, or whose created file is gone | yes | `restore-system:tweaks` |
 | `gui_update` | The GUI provider or a saved GUI tweak has a lower `api=` than the highest `gui_api` on the USB (at least 6) | no | `restore-system:gui` |
 | `aio_installed` | No saved package or provider, and MZD-AIO apps, userjs files, `/tmp/mnt/resources/aio`, CASDK or AIO lines in `stage_wifi.sh` | no | `none` |
-| `upstream_or_modified` | No saved package or provider, and a foreign `LD_PRELOAD` library in `sm.conf` / `sm_WCP.conf` or a key stock file that differs from `oem-catalog.tsv` for the detected firmware | no | `restore-system:all` when a backup (`.org`, `.orig`, `.bak`, `.fuelend-orig`, `.bak_precphud`) exists, otherwise `none` |
+| `upstream_or_modified` | No saved package or provider, and a foreign `LD_PRELOAD` library in `sm.conf` / `sm_WCP.conf` or a key stock file that differs from `oem-catalog.tsv` for the detected firmware (wording distinguishes confirmed foreign shims from catalog hash mismatches that may come from an unrecognized regional variant) | no | `restore-system:all` when a backup (`.org`, `.orig`, `.bak`, `.fuelend-orig`, `.bak_precphud`) exists, otherwise `none` |
 | `clean` | Nothing of the above | no | `none` |
 
 Other mods are inspected only before the first MZD Tweak is installed; afterwards each

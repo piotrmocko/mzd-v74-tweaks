@@ -42,7 +42,12 @@ If you plan to use HUD navigation tweaks (**Android Auto Mod**, **CarPlay HUD Mo
 
 ## 2. 📌 Supported Firmware Versions: `74.00.324` / `74.00.324A` and `74.00.333` / `74.00.333A`
 
-All tweaks in this project support **firmware `74.00.324` / `74.00.324A`** (any supported region: `EU`, `NA`, `4A`) and **`74.00.333` / `74.00.333A`** (`4A` / `ADR`).
+All tweaks in this project are verified on:
+- **Firmware `74.00.324` / `74.00.324A`**: **`EU` (`EU N`)**, **`NA` (`NA N`)**, and **`4A` (`4A N` / `ADR`)**
+- **Firmware `74.00.333` / `74.00.333A`**: **`4A` / `ADR` (`4A N`)**
+
+> [!NOTE]
+> **Other regions (`JP`, `CH`, etc.):** Support for other regional variants on `74.00.324` / `74.00.333` is currently **unknown / unverified**. Because some stock files (such as `sm.conf`, `sm_WCP.conf`, or `devmgr_config_master.xml`) differ by region, uncatalogued variants trigger a System check notice and tweaks targeting differing files will refuse until verified OEM checksums are added. See *Contributing regional checksums* below.
 
 ### 🔍 How to Check Your Current Firmware Version
 1. On your Mazda screen, open **Settings**.
@@ -95,6 +100,7 @@ A full Mazda Connect firmware identifier follows the pattern:
   - **`JP`**: Japan domestic market (supports Japan's 76–95 MHz FM band).
   - **`CH` / `HK`**: China / Hong Kong.
   - *Note:* Always install firmware matching your vehicle's region — flashing a different region's firmware can disable region-specific features like DAB or SiriusXM and misconfigure FM radio bands.
+  - *Contributing regional checksums:* Some regions (such as `JP` or `CH`) ship slightly different stock files (for example `sm.conf`, `sm_WCP.conf`, or `devmgr_config_master.xml`). To help add a region to the OEM catalog **without sharing firmware archives**, run **Tools > Backup System** on an unmodified stock CMU (or run `md5sum` on the paths listed in `usb/tweaks/restore-system/assets/oem-catalog.tsv`) and share only the resulting MD5 checksum list together with your exact **Version Information** string in an issue or discussion. Do not upload full firmware dumps, private keys, or personal logs.
 - **The Trailing Letter (`N` vs `M`)**
   - Denotes the **navigation (SatNav) software vendor** built into the firmware:
   - **`N`**: **NNG** (the iGO navigation platform used globally across `EU N`, `NA N`, and `4A N`).

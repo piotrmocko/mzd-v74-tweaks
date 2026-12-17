@@ -32,7 +32,7 @@ with tempfile.TemporaryDirectory(prefix='cmu-system-check-') as temporary:
     version = base / 'version.ini'
     for d in [usb, internal, persist, data / 'integration', resources]:
         d.mkdir(parents=True, exist_ok=True)
-    write(version, 'JCI_SW_VER="MAZ_CMU-150_74.00.324"\n')
+    write(version, 'JCI_SW_VER="MAZ_CMU-150_74.00.324"\nJCI_SW_VER_PATCH="A"\nJCI_SW_FLAVOR="cmu150_EU_N"\n')
     jci = internal / 'jci'
     sm_conf, sm_wcp = jci / 'sm/sm.conf', jci / 'sm/sm_WCP.conf'
     main_menu = jci / 'gui/apps/system/controls/MainMenu/js/MainMenuCtrl.js'
@@ -47,9 +47,11 @@ with tempfile.TemporaryDirectory(prefix='cmu-system-check-') as temporary:
     shutil.copytree(ROOT / 'usb/lib', usb / 'lib')
     shutil.copytree(ROOT / 'usb/tweaks/ssh', usb / 'tweaks/ssh')
     shutil.copy(ROOT / 'usb/installer.sh', usb / 'installer.sh')
-    # Only the fixture files are catalogued, with the fixtures' own OEM hashes.
+    # Only the fixture files are catalogued, with the fixtures' own OEM hashes (plus a regional 4-column entry).
     write(usb / 'tweaks/restore-system/assets/oem-catalog.tsv',
-          '# firmware\ttarget\toem-md5\n' + ''.join('74.00.324\t%s\t%s\n' % (bp(p), md5(t)) for p, t in stock.items()))
+          '# firmware\ttarget\toem-md5\t[region]\n'
+          + ''.join('74.00.324\t%s\t%s\n' % (bp(p), md5(t)) for p, t in stock.items())
+          + '74.00.324\t%s\t%s\tJP\n' % (bp(sm_conf), md5('<services>\n<!-- JP OEM -->\n</services>\n')))
     replacements = {
         '/tmp/mnt/data_persist': bp(persist),
         '/tmp/mnt/data': bp(data),
@@ -84,7 +86,11 @@ with tempfile.TemporaryDirectory(prefix='cmu-system-check-') as temporary:
         rows = [line.split('\t') for line in lines[:-1]]
         assert rows[0][0] == 'mode' and rows[1][0] == 'block_installs' and rows[2][0] == 'action', r.stdout
         assert len(rows[0]) == 2 and len(rows[1]) == 2 and len(rows[2]) == 3, r.stdout
-        findings = [row for row in rows[3:]]
+        rest = rows[3:]
+        if rest and rest[0][0] == 'firmware':
+            assert len(rest[0]) == 2 and rest[0][1], r.stdout
+            rest = rest[1:]
+        findings = rest
         assert all(len(f) == 3 and f[0] == 'finding' for f in findings), r.stdout
         assert len(findings) <= 16
         return rows[0][1], rows[1][1], rows[2][1], rows[2][2], [(f[1], f[2]) for f in findings]
@@ -104,9 +110,14 @@ with tempfile.TemporaryDirectory(prefix='cmu-system-check-') as temporary:
         write(entry / 'package/originals/records.tsv', ''.join('%d\t%s\t%s\t644:0:0:1\t1\n' % (i + 1, bp(t), h) for i, (t, h) in enumerate(rows)))
         return entry
 
-    # 1. Stock CMU, nothing installed.
+    # 1. Stock CMU, nothing installed (including a catalogued 4-column regional variant).
     reset()
+    raw = subprocess.run([SHELL, bp(usb / 'installer.sh'), 'system-check'], capture_output=True, text=True)
+    assert 'firmware\t74.00.324A EU N\n' in raw.stdout, raw.stdout
     assert check() == ('clean', 'false', 'none', '', []), check()
+    write(sm_conf, '<services>\n<!-- JP OEM -->\n</services>\n')
+    assert check() == ('clean', 'false', 'none', '', []), check()
+    reset()
     r = subprocess.run([SHELL, bp(usb / 'installer.sh'), 'system-check', 'extra'], capture_output=True, text=True)
     assert r.returncode == 1 and 'no arguments' in r.stderr, r
     checks += 1
@@ -186,7 +197,7 @@ with tempfile.TemporaryDirectory(prefix='cmu-system-check-') as temporary:
     assert 'Full Restore of the MZD-AIO desktop app, then run MZD Tweaks - Tools > Restore System with "Everything, including other mods", and then flash the stock firmware (recommended), before installing MZD Tweaks.' in guide, guide
     assert ('aio', 'MZD-AIO file: ' + bp(jci / 'gui/apps/custom')) in findings, findings
     assert ('aio', 'MZD-AIO starts from %s.' % bp(stage_wifi)) in findings, findings
-    assert ('modified', bp(stage_wifi) + ' differs from the stock firmware.') in findings, findings
+    assert ('modified', bp(stage_wifi) + ' differs from catalogued stock (possibly modified or an unrecognized regional variant).') in findings, findings
     # Once an MZD Tweak is installed, its own checks handle other mods.
     package('demo', 'installed', [])
     assert check()[:3] == ('clean', 'false', 'none'), check()
@@ -199,21 +210,23 @@ with tempfile.TemporaryDirectory(prefix='cmu-system-check-') as temporary:
     write(Path(str(sm_conf) + '.orig'), stock[sm_conf])
     mode, block, action, guide, findings = check()
     assert (mode, block, action) == ('upstream_or_modified', 'false', 'restore-system:all'), (mode, block, action)
-    assert 'Everything, including other mods' in guide, guide
+    assert 'Other mods changed system files.' in guide and 'Everything, including other mods' in guide, guide
     assert findings == [('shim', 'sm.conf loads a library of another mod: /data_persist/oem-aa-mod/libpatch-blmjciaapa.so'),
-                        ('modified', bp(sm_conf) + ' differs from the stock firmware.')], findings
+                        ('modified', bp(sm_conf) + ' differs from catalogued stock (possibly modified or an unrecognized regional variant).')], findings
     r = allows()
     assert r.returncode == 0 and not r.stderr, r
     reset()
     write(main_menu, '// MainMenuCtrl changed by another mod\n')
     mode, block, action, guide, findings = check()
     assert (mode, block, action) == ('upstream_or_modified', 'false', 'none'), (mode, block, action)
-    assert 'without a backup' in guide, guide
-    assert findings == [('modified', bp(main_menu) + ' differs from the stock firmware.')], findings
+    assert 'unrecognized regional variant' in guide and 'without a backup' in guide, guide
+    assert findings == [('modified', bp(main_menu) + ' differs from catalogued stock (possibly modified or an unrecognized regional variant).')], findings
     # Without a readable firmware version the stock comparison is skipped, never guessed.
     version.unlink()
+    raw = subprocess.run([SHELL, bp(usb / 'installer.sh'), 'system-check'], capture_output=True, text=True)
+    assert 'firmware\t' not in raw.stdout, raw.stdout
     assert check()[:3] == ('clean', 'false', 'none'), check()
-    write(version, 'JCI_SW_VER="MAZ_CMU-150_74.00.324"\n')
+    write(version, 'JCI_SW_VER="MAZ_CMU-150_74.00.324"\nJCI_SW_VER_PATCH="A"\nJCI_SW_FLAVOR="cmu150_EU_N"\n')
     checks += 1
 
     # 7. The check never writes: the CMU trees are unchanged.

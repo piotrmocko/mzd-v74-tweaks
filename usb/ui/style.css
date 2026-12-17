@@ -103,6 +103,18 @@ button:disabled {
     white-space: nowrap;
 }
 
+#system-info .system-firmware {
+    white-space: nowrap;
+    margin-bottom: 1px;
+}
+
+#system-info .system-firmware .mono {
+    display: inline;
+    margin: 0;
+    font-family: monospace;
+    color: #d4d5dc;
+}
+
 .small {
     position: absolute;
     top: 12px;
@@ -390,6 +402,16 @@ button:disabled {
 #dialog-description {
     white-space: pre-wrap;
     margin-bottom: 12px;
+}
+
+.dialog-firmware {
+    margin-bottom: 12px;
+    color: #d4d5dc;
+}
+
+.dialog-firmware .mono {
+    font-family: monospace;
+    color: #fff;
 }
 
 .meta-row {
