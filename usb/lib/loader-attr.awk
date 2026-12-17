@@ -111,10 +111,17 @@ END {
                     line = line " " tag_comment "removed_attr=" cur_val ":" offset " -->"
                 } else if(has_in_args) {
                     new_args = cur_args
+                    # Whitespace variants cannot round-trip byte-exactly; refuse.
+                    if(cur_args ~ /(^ |  |\t| $)/) fail("Ambiguous args whitespace.")
+                    # record 1-based token index so uninstall restores exact position (JP: GPS=UBLOX before Region=JP)
+                    ntok = split(cur_args, toks, "[ \t]+")
+                    tokpos = 0; tokcount = 0
+                    for (ti=1; ti<=ntok; ti++) if (toks[ti] == attr_name "=" token) { tokpos = ti; tokcount++ }
+                    if(tokcount != 1) fail("Ambiguous duplicate args token.")
                     sub("(^|[[:space:]]+)" args_token "([[:space:]]+|$)", " ", new_args)
                     gsub(/^[[:space:]]+|[[:space:]]+$/, "", new_args)
                     line = set_attr(line, "args", new_args)
-                    line = line " " tag_comment "removed_args=" token " -->"
+                    line = line " " tag_comment "removed_args=" token ":" tokpos " -->"
                 } else if(match(line, "(^|[[:space:]])args=\"")) {
                     line = line " " tag_comment "removed_args=absent -->"
                 } else {
@@ -190,7 +197,36 @@ END {
                                 line = set_attr(line, "args", new_args)
                             }
                         } else {
-                            restored_args = (cur_args=="" ? (attr_name "=" orig_args) : cur_args " " (attr_name "=" orig_args))
+                            # Legacy marker: removed_args=<token> (no index) appends.
+                            # Indexed marker: removed_args=<token>:<1-based index>.
+                            # Anything else is malformed and must fail closed.
+                            tokpos = 0; tokval = orig_args; indexed = 0
+                            if (index(orig_args, ":") > 0) {
+                                if (!match(orig_args, /^[^:]+:[0-9]+$/)) fail("Malformed removed_args marker.")
+                                tokval = substr(orig_args, 1, index(orig_args, ":") - 1)
+                                tokpos = substr(orig_args, index(orig_args, ":") + 1) + 0
+                                indexed = 1
+                            }
+                            if (tokval != token) fail("Malformed removed_args marker.")
+                            if (match(cur_args, args_pattern)) fail("Ambiguous duplicate args token.")
+                            if (indexed) {
+                                if(cur_args ~ /(^ |  |\t| $)/) fail("Ambiguous args whitespace.")
+                                ntok = (cur_args == "" ? 0 : split(cur_args, toks, "[ \t]+"))
+                                if (tokpos < 1 || tokpos > ntok + 1) fail("Removed args index out of range.")
+                                restored_args = ""
+                                for (ti=1; ti<=ntok+1; ti++) {
+                                    if (ti == tokpos) {
+                                        if (restored_args != "") restored_args = restored_args " "
+                                        restored_args = restored_args attr_name "=" tokval
+                                    }
+                                    if (ti <= ntok && toks[ti] != "") {
+                                        if (restored_args != "") restored_args = restored_args " "
+                                        restored_args = restored_args toks[ti]
+                                    }
+                                }
+                            } else {
+                                restored_args = (cur_args=="" ? (attr_name "=" tokval) : cur_args " " (attr_name "=" tokval))
+                            }
                             line = set_attr(line, "args", restored_args)
                         }
                     } else if(index(saved_orig, "removed=")==1) {
