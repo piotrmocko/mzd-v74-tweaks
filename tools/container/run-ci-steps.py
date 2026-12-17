@@ -12,6 +12,7 @@ from pathlib import Path
 import os
 import subprocess
 import sys
+import time
 import yaml
 
 REPO = Path(__file__).resolve().parents[2]
@@ -40,14 +41,23 @@ def main():
     args = sys.argv[1:]
     only_job = None
     list_only = False
+    list_jobs = False
     while args:
         arg = args.pop(0)
         if arg == '--list':
             list_only = True
+        elif arg == '--list-jobs':
+            list_jobs = True
         elif arg == '--only' and args:
             only_job = args.pop(0)
         else:
-            sys.exit('Usage: run-ci-steps.py [--list] [--only <job-id>]')
+            sys.exit('Usage: run-ci-steps.py [--list] [--list-jobs] [--only <job-id>]')
+    if list_jobs:
+        # The ubuntu-container jobs that run without network (the workflow's own job list, so no drift).
+        for job_id in dict.fromkeys(job for job, _, _ in steps()):
+            if job_id not in NETWORK_JOBS:
+                print(job_id)
+        return
     selected = [(job_id, label, script) for job_id, label, script in steps()
                 if only_job is None or job_id == only_job]
     if only_job is not None and not selected:
@@ -61,13 +71,17 @@ def main():
     allow_network = os.environ.get('MZD_TEST_NETWORK') == '1'
     failed = []
     skipped = []
+    timings = []
     for job_id, label, script in selected:
         print('\n=== ' + label, flush=True)
         if job_id in NETWORK_JOBS and not allow_network:
             skipped.append(label)
             print('--- SKIPPED (requires network; use "sh tools/test-in-container.sh online"): ' + label, flush=True)
             continue
-        if subprocess.run(['bash', '-e', '-c', script], cwd=REPO).returncode:
+        started = time.monotonic()
+        returncode = subprocess.run(['bash', '-e', '-c', script], cwd=REPO).returncode
+        timings.append((time.monotonic() - started, label))
+        if returncode:
             failed.append(label)
             print('--- FAILED: ' + label, flush=True)
     summary = 'all workflow steps passed' if not failed else '%d failed' % len(failed)
@@ -76,6 +90,10 @@ def main():
     print('\n=== Summary: ' + summary)
     for label in failed:
         print('FAILED ' + label)
+    # The slowest steps first, so the next speed-up targets the real cost.
+    print('=== Slowest steps:')
+    for seconds, label in sorted(timings, reverse=True)[:10]:
+        print('%7.1f s  %s' % (seconds, label))
     sys.exit(1 if failed else 0)
 
 if __name__ == '__main__':
