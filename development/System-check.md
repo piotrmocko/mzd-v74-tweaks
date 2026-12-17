@@ -40,7 +40,7 @@ version or the Restore System catalog is not available.
   `mzd_system_check_allows_install` first and refuses with the guidance while
   `block_installs` is true, so direct CLI calls follow the same rule as the launcher.
 - The launcher shows a **System check** dialog after the Welcome screen, once per mode
-  per session. **Go to Restore System** opens the tool on the
+  per session. **Go to Restore** opens the tool on the
   Tools tab with the suggested `scope` preselected; **Continue** closes the dialog. A
   tool missing from the USB leaves only **Continue**.
 - While installs are blocked, a detail view shows `Cannot install: <guidance>` and keeps

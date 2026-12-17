@@ -170,7 +170,7 @@
         el("dialog").className=mode==="disclaimer"?"welcome-dialog":"";
         actions.className=mode==="details"?"detail-actions":"";
         var welcome=el("dialog-welcome");if(welcome)show("dialog-welcome",mode==="disclaimer");
-        if(mode!=="details" && el("dialog-position"))el("dialog-position").className="dialog-position hidden";
+        if(!hasDialogScrollbar(mode) && el("dialog-position"))el("dialog-position").className="dialog-position hidden";
         if (mode!=="details") {el("dialog-meta").tabIndex=-1;show("doc-action",false);show("restore-action",false);show("uninstall-action",false);show("update-action",false);clear(el("dialog-settings"));clear(el("dialog-contributors"));}
         actions.style.display=previousDisplay||"";
     }
@@ -699,10 +699,13 @@
         if(!state)return;
         updateScrollbar(state.body,state.track,state.thumb,"doc-modal-position");
     }
+    function hasDialogScrollbar(mode) {
+        return mode==="details" || mode==="confirm" || mode==="restore-confirm" || mode==="system-check";
+    }
     function updateDialogScrollbar() {
         var track=el("dialog-position");
         if(!track)return;
-        if(dialogMode!=="details"){track.className="dialog-position hidden";return;}
+        if(!hasDialogScrollbar(dialogMode)){track.className="dialog-position hidden";return;}
         updateScrollbar(el("dialog-body"),track,el("dialog-thumb"),"dialog-position");
     }
     function bindScrollbar(body, onUpdate, guardFn) {
@@ -1081,20 +1084,21 @@
         systemCheckShown = check.mode;
         if (check.action.indexOf("restore-system:") === 0) {tool = findTweak("restore-system"); scope = check.action.substring(15);}
         setDialogMode("system-check");
-        el("dialog-body").className = ""; el("dialog-body").scrollTop = 0;
+        el("dialog-body").className = "custom-scroll"; el("dialog-body").scrollTop = 0;
         text("dialog-title", "MZD Tweaks - System check"); el("dialog-dot").className = "dot " + (check.block ? "error" : "unavailable");
         el("dialog-state").className = check.block ? "startup-warning" : "";
         text("dialog-state", check.block ? "Installing tweaks is blocked until this is fixed." : "Read this before installing tweaks.");
         text("dialog-description", check.guidance + (check.findings.length ? "\n\nFound:\n" + check.findings.join("\n") : ""));
         clear(el("dialog-meta")); text("dialog-output", "");
         show("back", true); show("action", !!tool); show("result-ok", false); show("overlay", true);
+        updateDialogScrollbar();
         text("back", "Continue"); el("back").disabled = false;
         el("back").onclick = function () {
             returnFocusId = el("cards").firstChild ? el("cards").firstChild.id : "";
             closeDialog();
         };
         if (tool) {
-            text("action", "Go to " + tool.name); el("action").disabled = false;
+            text("action", "Go to Restore"); el("action").disabled = false;
             el("action").onclick = function () {openRecoveryTool(tool, scope);};
             el("action").focus();
         } else el("back").focus();
@@ -1166,15 +1170,17 @@
             text("dialog-output","");text("back","No, remove");text("action","Yes, keep");
             el("back").disabled=false;el("action").disabled=false;
             el("back").onclick=function(){item.preserveConfig=false;perform(item,"uninstall");};
-            el("action").onclick=function(){item.preserveConfig=true;perform(item,"uninstall");};el("action").focus();
+            el("action").onclick=function(){item.preserveConfig=true;perform(item,"uninstall");};
+            updateDialogScrollbar();el("action").focus();
         });
     }
     function confirmUpdate(item) {
         if (detailBusy() || !item.updateAvailable || operating || scanning || closing || locked) return;
-        setDialogMode("confirm");el("dialog-body").className="";
+        setDialogMode("confirm");el("dialog-body").className="custom-scroll";
         text("dialog-title","Update: "+item.name);text("dialog-state",item.installedVersion+" to "+item.manifest.version);
         text("dialog-description","The saved version will be uninstalled, then the USB version installed.\nConfiguration files and app data are kept. Compatible manifest settings are retained; new or incompatible options use the new defaults.\n\nIf replacement fails, the previous package is retained for recovery. It is not automatically reinstalled.");
         clear(el("dialog-meta"));text("dialog-output","");text("back","Cancel");text("action","Update");
+        el("dialog-body").scrollTop=0;updateDialogScrollbar();
         el("back").disabled=false;el("action").disabled=false;el("back").onclick=function(){openDetails(item);};
         el("action").onclick=function(){perform(item,"update");};el("back").focus();
     }
@@ -1330,13 +1336,17 @@
     }
     function confirmRun(item) {
         setDialogMode("confirm");
-        el("dialog-body").className = "";
+        el("dialog-body").className = "custom-scroll";
         text("dialog-title", "Confirm: " + item.name);
         text("dialog-state", "This action changes the system.");
         // Show the values the command will run with, e.g. the Restore System scope.
         var chosen=[],defs=item.settingDefs||[],values=item.settingValues||{};
-        for(var i=0;i<defs.length;i++)if(values[defs[i].key]!==undefined)chosen.push(defs[i].label+": "+settingDisplay(defs[i],values[defs[i].key])+(defs[i].unit?" "+defs[i].unit:""));
-        text("dialog-description", item.manifest.confirmation+(chosen.length?"\n\n"+chosen.join("\n"):"")); clear(el("dialog-meta"));
+        for(var i=0;i<defs.length;i++)if(values[defs[i].key]!==undefined)chosen.push("**"+defs[i].label+":** "+settingDisplay(defs[i],values[defs[i].key])+(defs[i].unit?" "+defs[i].unit:""));
+        var rawConfirmation = String(item.manifest.confirmation || "").replace(/\\n/g, "\n") + (chosen.length ? "\n\n" + chosen.join("\n") : "");
+        renderDocMarkdown(el("dialog-description"), rawConfirmation);
+        clear(el("dialog-meta"));
+        el("dialog-body").scrollTop = 0;
+        updateDialogScrollbar();
         text("action", "Continue"); text("back", "Cancel"); el("back").focus();
         el("back").onclick = function () {text("back","Back");openDetails(item);};
         el("action").onclick = function () {text("back","Back");el("back").onclick=closeDialog;perform(item,"run");};
@@ -1422,20 +1432,35 @@
         if (fields.length!==3 || fields[0]!=="available" || !/^[0-9a-f]{32}$/.test(fields[1]) || !/^\/[^\x00-\x1f\x7f]+\n$/.test(fields[2])) return null;
         return {hash:fields[1],path:fields[2].slice(0,-1)};
     }
+    function affectedTweaksForPath(path, currentItem) {
+        var list = [], seen = {}, i, t;
+        for (i = 0; i < tweaks.length; i++) {
+            t = tweaks[i];
+            if (!t || t.invalid || !t.manifest || t.manifest.type === "command") continue;
+            if (t.manifest.target === path && !seen[t.id]) {
+                seen[t.id] = true;
+                list.push(t.name);
+            }
+        }
+        if (currentItem && !seen[currentItem.id]) list.push(currentItem.name);
+        return list;
+    }
     function confirmOriginalRestore(item, hash, path, cancel) {
         if(detailBusy())return;
-        setDialogMode("restore-confirm"); el("dialog-body").className="";
+        setDialogMode("restore-confirm"); el("dialog-body").className="custom-scroll";
         el("dialog-state").className="";
         text("dialog-title","Restore backup file?"); el("dialog-dot").className="dot unavailable";
         text("dialog-state","A verified original backup is available");
-        text("dialog-description","Restoring this file removes ALL tweaks affecting it.\nYour current file and original backup will be saved to USB first.\n\n"+path+"\n\nThis does not install the tweak. You can retry Install afterwards.");
+        var affected = affectedTweaksForPath(path, item);
+        var affectedBlock = affected.length ? "\n\nAffected tweaks:\n- " + affected.join("\n- ") : "";
+        text("dialog-description","Restoring this file removes ALL tweaks affecting it.\nYour current file and original backup will be saved to USB first.\n\n"+path+affectedBlock+"\n\nThis does not install the tweak. You can retry Install afterwards.");
         clear(el("dialog-meta")); text("dialog-output","");
         show("overlay",true); show("back",true); show("action",true); show("result-ok",false);
         text("back","Back"); text("action","Restore backup");
         el("back").disabled=false; el("action").disabled=false;
         el("back").onclick=cancel;
         el("action").onclick=function () {perform(item,"restore-original",hash);};
-        el("dialog-body").scrollTop=0; el("back").focus();
+        el("dialog-body").scrollTop=0; updateDialogScrollbar(); el("back").focus();
     }
     function perform(item, action, restoreHash) {
         if(detailBusy() || choicePicker)return;
@@ -1717,7 +1742,11 @@
                 if (dialogMode==="restore-confirm") el("back").onclick(); else if (dialogMode==="restart") leaveInstaller(false); else if (dialogMode==="confirm") openDetails(selected); else if (dialogMode==="details") closeDialog(); else if (dialogMode==="disclaimer") exit(); else if (dialogMode==="system-check") el("back").onclick(); else return;
             } else if (key===38 || key===40 || key===37 || key===39) {
                 // Up/down scroll detail text; left/right selects its action buttons.
-                if (dialogMode!=="details" && (key===38 || key===40)) el("dialog-body").scrollTop += key===38 ? -70 : 70;
+                if (dialogMode!=="details" && (key===38 || key===40)) {
+                    var body = el("dialog-body");
+                    body.scrollTop = Math.max(0, body.scrollTop + (key===38 ? -70 : 70));
+                    updateDialogScrollbar();
+                }
                 else {
                     nodes=[];
                     if(dialogMode==="details") {
@@ -1785,6 +1814,6 @@
             discover();
         });
     },false);
-    bindScrollbar(el("dialog-body"),updateDialogScrollbar,function(){return dialogMode==="details";});
+    bindScrollbar(el("dialog-body"),updateDialogScrollbar,function(){return hasDialogScrollbar(dialogMode);});
     controls(); frame.src=config.origin+"/#"+config.token;
 }());

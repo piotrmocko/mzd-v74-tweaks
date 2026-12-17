@@ -135,7 +135,8 @@ with tempfile.TemporaryDirectory(prefix='cmu-system-check-') as temporary:
     write(provider_api, 'api=5\n')
     mode, block, action, guide, findings = check()
     assert (mode, block, action) == ('gui_update', 'false', 'restore-system:gui'), (mode, block, action)
-    assert findings == [('gui_update', 'The shared GUI runtime uses GUI API 5; tweaks on this USB need 6.')], findings
+    assert 'Installed MZD tweaks with an in-car app or menu are from an older version.' in guide, guide
+    assert findings == [('gui_update', 'Installed MZD Tweaks use GUI API level 5; tweaks on this USB need level 6.')], findings
     write(provider_api, 'api=6\n')
     assert check()[:3] == ('clean', 'false', 'none'), check()
     write(usb / 'tweaks/future-gui/manifest.conf', 'id=future-gui\ntype=gui-extension\ngui_api=7\n')
@@ -145,8 +146,8 @@ with tempfile.TemporaryDirectory(prefix='cmu-system-check-') as temporary:
     mode, block, action, guide, findings = check()
     assert (mode, block, action) == ('gui_update', 'false', 'restore-system:gui'), (mode, block, action)
     assert 'Restore System with "Apps and menus only"' in guide, guide
-    assert findings == [('gui_update', 'The shared GUI runtime uses GUI API 6; tweaks on this USB need 7.'),
-                        ('gui_update', 'Old Game uses GUI API 6; tweaks on this USB need 7.')], findings
+    assert findings == [('gui_update', 'Installed MZD Tweaks use GUI API level 6; tweaks on this USB need level 7.'),
+                        ('gui_update', '- Old Game')], findings
     r = allows()
     assert r.returncode == 0 and not r.stderr, r
     shutil.rmtree(usb / 'tweaks/future-gui')
@@ -182,7 +183,7 @@ with tempfile.TemporaryDirectory(prefix='cmu-system-check-') as temporary:
     write(stage_wifi, stock[stage_wifi] + '/jci/gui/apps/_androidauto/start.sh &\n')
     mode, block, action, guide, findings = check()
     assert (mode, block, action) == ('aio_installed', 'false', 'none'), (mode, block, action)
-    assert 'Full Restore of the MZD-AIO desktop app' in guide, guide
+    assert 'Full Restore of the MZD-AIO desktop app, then run MZD Tweaks - Tools > Restore System with "Everything, including other mods", and then flash the stock firmware (recommended), before installing MZD Tweaks.' in guide, guide
     assert ('aio', 'MZD-AIO file: ' + bp(jci / 'gui/apps/custom')) in findings, findings
     assert ('aio', 'MZD-AIO starts from %s.' % bp(stage_wifi)) in findings, findings
     assert ('modified', bp(stage_wifi) + ' differs from the stock firmware.') in findings, findings
