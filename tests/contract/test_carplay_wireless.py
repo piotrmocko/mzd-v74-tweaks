@@ -58,7 +58,7 @@ with tempfile.TemporaryDirectory(prefix='cmu-carplay-wireless-') as temporary:
         '    <service name="jcinavi" path="/jci/navi/svcjcinavi.so" autorun="yes" reset_board="yes" args="wcp">\n'
         '        <dependency type="service" value="stage_navi"/>\n'
         '    </service>\n'
-        '    <service name="jciLDS" path="/jci/lds/svcjcilds.so" autorun="yes" reset_board="yes" args="/jci/lds/lds ConfigFile=/jci/lds/lds.xml GPS=UBLOX">\n'
+        '    <service name="jciLDS" path="/jci/lds/svcjcilds.so" autorun="yes" reset_board="yes" args="/jci/lds/lds ConfigFile=/jci/lds/lds.xml GPS=UBLOX Region=JP">\n'
         '        <dependency type="service" value="stage_navi"/>\n'
         '    </service>\n'
         '</services>\n'
@@ -204,9 +204,9 @@ with tempfile.TemporaryDirectory(prefix='cmu-carplay-wireless-') as temporary:
     assert 'args=""' in sm_text
     assert 'args="wcp"' not in sm_text
     assert '<!-- mzd-attr-args:removed=wcp -->' in sm_text
-    assert 'args="/jci/lds/lds ConfigFile=/jci/lds/lds.xml"' in sm_text
+    assert 'args="/jci/lds/lds ConfigFile=/jci/lds/lds.xml Region=JP"' in sm_text
     assert 'GPS=UBLOX' not in sm_text
-    assert '<!-- mzd-attr-GPS:removed_args=UBLOX -->' in sm_text
+    assert '<!-- mzd-attr-GPS:removed_args=UBLOX:3 -->' in sm_text
     assert sm_text.count('reset_board="no"') == 2
     assert sm_text.count('<!-- mzd-attr-reset_board:yes -->') == 2
 
