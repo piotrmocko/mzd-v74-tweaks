@@ -74,6 +74,8 @@ TEST_VBS_UNKNOWN=1; export TEST_VBS_UNKNOWN
 unset TEST_VBS_UNKNOWN
 TEST_VBS_FAIL=1; export TEST_VBS_FAIL
 [ "$(mzd_vehicle_display_language)" = unknown ]
+[ "$(mzd_vehicle_hud_blocked_language_name 21)" = Hungarian ]
+if mzd_vehicle_hud_blocked_language_name 7 >/dev/null; then exit 1; fi
 echo ORIGINAL_COMPONENT_TOOLS_PASSED
 
 # Actual private OEM layouts: unrelated self-closing services and XML comments.

@@ -93,6 +93,7 @@ You can also place a replacement `user/android-auto/libpatch.conf` on your USB d
 - **Stock MZD Connect only (not Android head units):** Works only with **stock MZD Connect** (including aftermarket 10.25" / 12.3" replacement screens when viewing the stock MZD system over LVDS). It does **not** work with navigation apps or Android Auto running natively inside an aftermarket Android head unit's Android OS side.
 - **Windshield Color HUD (`WHUD_color`)**: Fully supported (turn arrows, distances, lane guidance, street names, and SD speed limits). If the CMU language is Hungarian (`Display Characters = 21`), preflight recommends installing [Instrument Cluster and HUD Language](Tweak-Cluster-Language) with English; this warning does not block Android Auto Mod installation.
 - **Combiner HUD (`CHUD_color` / `CHUD_mono`)**: Supports turn arrows and distances; street names are not supported on combiner hardware. In addition, the early monochrome/blue combiner HUD (`CHUD_mono`) does not support displaying SD-card speed limits alongside AA navigation.
+- **Turn-by-turn navigation only (no map on HUD)**: Does **not** display a map on the HUD — it only displays turn-by-turn navigation in the exact same way as stock Mazda navigation. If your stock navigation does not display something on the HUD, this tweak will not display it either.
 - **No HUD**: Touchscreen, wireless, and audio fixes all work normally.
 
 ## 🔧 Common Issues & Solutions

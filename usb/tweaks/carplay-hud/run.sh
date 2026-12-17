@@ -34,7 +34,13 @@ mzd_bundle_prerequisites() (
     hud=$(mzd_vehicle_hud)
     case "$hud" in
         WHUD_color)
-            printf 'info\tDetected supported Windshield HUD. Displaying street names should work.\n'
+            lang_code=$(mzd_vehicle_display_language)
+            lang_name=$(mzd_vehicle_hud_blocked_language_name "$lang_code" 2>/dev/null || :)
+            if [ -n "$lang_name" ] && ! mzd_vehicle_cluster_language_english_installed; then
+                printf 'warning\tDetected Windshield HUD with %s CMU language. Install Instrument Cluster and HUD Language tweak with English language for street names to appear on HUD.\n' "$lang_name"
+            else
+                printf 'info\tDetected supported Windshield HUD. Displaying street names should work.\n'
+            fi
             ;;
         CHUD_mono)
             printf 'warning\tDetected Combiner HUD (monochrome). Displaying street names will not work.\n'

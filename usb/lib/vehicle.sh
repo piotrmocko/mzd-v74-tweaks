@@ -33,6 +33,38 @@ mzd_vehicle_display_language() (
     code=$(mzd_vehicle_control 2) || { printf 'unknown\n'; exit 0; }
     printf '%s\n' "$code"
 )
+mzd_vehicle_hud_blocked_language_name() {
+    # Display Characters codes (VBS control type 2) known to hide street names
+    # on a color windshield HUD. Add codes as users confirm them (see
+    # src/mazda/patches/libpatch-svcjciblmsettings/cluster_language.c).
+    case "${1:-}" in
+        21) printf 'Hungarian\n' ;;
+        *) return 1 ;;
+    esac
+}
+mzd_vehicle_cluster_language_english_installed() (
+    [ -n "${ROOT:-}" ] && . "$ROOT/lib/packages.sh" || exit 1
+    entry="$MZD_PACKAGE_STORE/cluster-language"
+    [ -d "$entry" ] && [ ! -L "$entry" ] || exit 1
+    [ "$(mzd_package_state "$entry" 2>/dev/null || :)" = installed ] || exit 1
+    package="$entry/package"
+    [ -d "$package" ] && [ ! -L "$package" ] || exit 1
+    settings="$package/settings.conf"
+    [ -f "$settings" ] && [ ! -L "$settings" ] && [ -r "$settings" ] || exit 1
+    awk '
+        BEGIN { lang = ""; code = "0" }
+        { sub(/\r$/, "") }
+        /^hud_display_language=/ { lang = substr($0, 22); next }
+        /^hud_display_code=/ { code = substr($0, 18); next }
+        END {
+            if (code ~ /^[0-9]+$/ && (code + 0) > 0) {
+                c = code + 0
+                exit !(c == 2 || c == 4 || c == 7)
+            }
+            exit !(lang == "en-uk" || lang == "en-us" || lang == "en-au")
+        }
+    ' "$settings"
+)
 mzd_vehicle_wcp_hardware() (
     tp1056=/sys/class/gpio/DI_TP1056/value
     tp1029=/sys/class/gpio/DI_TP1029/value
