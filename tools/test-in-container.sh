@@ -89,76 +89,11 @@ cmu_image() {
         sh "$ROOT/tools/busybox/image/make-image.sh" "$ROOT/.cache/cmu-busybox/busybox" cmu-tweak-test:local
 }
 
-# workers: the worker suite. With CMU_TEST_ONLY set (or in CI, which runs test_workers.py itself) it is one run.
-# Without it, each case of tests/contract/cases.py runs in its own container, MZD_WORKER_JOBS at a time (default:
-# half the CPUs Docker has, at most 8). test_workers.py runs the two checks outside the case loop only for the cases
-# restore-system and ssh, so every check runs exactly once across the cases. The cases are read from cases.py in
-# the test image, so none is missed.
-#
-# A unit is a case id, or ID~K for shard K of a case in SHARDED: restore-system runs test_restore_locks.py, by far
-# the slowest check, split into RESTORE_SHARDS runs with MZD_TEST_SHARD=K/RESTORE_SHARDS (each scenario once).
-# The units start slowest first, by the times of the last run in .cache/worker-times (new units first), so a long
-# unit does not start last and extend the run.
-SHARDED=restore-system
-RESTORE_SHARDS=4
+# workers: the worker suite, split into units and run in parallel by tools/busybox/image/run-workers.sh (the same
+# script the CI job workers runs; see its header for CMU_TEST_ONLY, MZD_WORKER_JOBS and how the units are chosen).
 workers() {
     echo "=== workers: worker suite in the test image (only the CMU-like BusyBox, user cmu, 128 kB stack)"
-    cmu_image || return 1
-    if [ -n "${CMU_TEST_ONLY:-}" ]; then
-        sh "$ROOT/tools/busybox/image/run.sh" /usr/local/bin/python3 tests/contract/test_workers.py
-        return
-    fi
-    # Half the CPUs, so that real-time limits in the workers keep their headroom while the other CI jobs run too
-    # (the SSH readiness check allows 15 s of wall time; 8 units on 12 CPUs next to the contract job exceeded it).
-    cpus=$(docker info --format '{{.NCPU}}' 2>/dev/null || echo 4)
-    case $cpus in ''|*[!0-9]*) cpus=4 ;; esac
-    half=$((cpus / 2))
-    [ "$half" -ge 1 ] || half=1
-    [ "$half" -le 8 ] || half=8
-    jobs_n=${MZD_WORKER_JOBS:-$half}
-    ids=$(sh "$ROOT/tools/busybox/image/run.sh" /usr/local/bin/python3 -c \
-        'import sys; sys.path.insert(0, "tests/contract"); from cases import CASES; print("\n".join(CASES))')
-    [ -n "$ids" ] || { echo "no worker cases found in tests/contract/cases.py" >&2; return 1; }
-    units=''
-    for id in $ids; do
-        case " $SHARDED " in
-            *" $id "*) k=0; while [ "$k" -lt "$RESTORE_SHARDS" ]; do units="$units $id~$k"; k=$((k + 1)); done ;;
-            *) units="$units $id" ;;
-        esac
-    done
-    times=$ROOT/.cache/worker-times
-    ordered=$(for unit in $units; do
-        printf '%s %s\n' "$(awk -v u="$unit" '$2 == u { print $1 }' "$times" 2>/dev/null | tail -n 1 | grep . || echo 999999)" "$unit"
-    done | sort -rn | cut -d ' ' -f 2)
-    logs=$(mktemp -d "${TMPDIR:-/tmp}/mzd-workers.XXXXXX")
-    export ROOT logs RESTORE_SHARDS
-    started=$(date +%s)
-    # shellcheck disable=SC2016 # the inner sh expands these, with the unit as $1
-    echo "$ordered" | xargs -P "$jobs_n" -n 1 sh -c '
-        unit=$1; id=${unit%%~*}; shard=""
-        [ "$id" != "$unit" ] && shard=${unit#*~}/$RESTORE_SHARDS
-        start=$(date +%s)
-        CMU_TEST_ONLY=$id MZD_TEST_SHARD=$shard sh "$ROOT/tools/busybox/image/run.sh" /usr/local/bin/python3 \
-            tests/contract/test_workers.py >"$logs/$unit.log" 2>&1 || echo "$unit" >>"$logs/failed"
-        echo $(($(date +%s) - start)) >"$logs/$unit.seconds"' sh || true
-    failed=0
-    for unit in $units; do
-        echo "--- case $unit ($(cat "$logs/$unit.seconds" 2>/dev/null || echo '?') s)"
-        cat "$logs/$unit.log"
-    done
-    # Keep this run's times for the order of the next run (local only; .cache is not committed).
-    mkdir -p "$ROOT/.cache"
-    for unit in $units; do printf '%s %s\n' "$(cat "$logs/$unit.seconds" 2>/dev/null || echo 999999)" "$unit"; done \
-        >"$times"
-    # The slowest units first: the longest one bounds the run, however many run at a time.
-    echo "=== worker suite: $(($(date +%s) - started)) s with $jobs_n at a time; slowest units:"
-    sort -rn "$times" | head -n 5 | while read -r s unit; do printf '%7s s  %s\n' "$s" "$unit"; done
-    if [ -s "$logs/failed" ]; then
-        echo "FAILED worker cases: $(tr '\n' ' ' <"$logs/failed")"
-        failed=1
-    fi
-    rm -rf "$logs"
-    return "$failed"
+    cmu_image && sh "$ROOT/tools/busybox/image/run-workers.sh"
 }
 
 # run_bg NAME COMMAND...: runs COMMAND in the background, with its output in the log folder and its exit status

@@ -21,16 +21,67 @@ concurrency:
   group: validate-${{ inputs.ref && format('call-{0}', github.run_id) || github.ref }}
   cancel-in-progress: ${{ !inputs.ref }}
 jobs:
-  contract:
+  # The contract checks run in four jobs at the same time, each on its own runner (its own /tmp), because one job
+  # ran all of them in series and set the time of the whole workflow. The job contract at the end only collects
+  # their results: it keeps one check name that means "every contract check passed". Each job below starts with the
+  # same two steps (checkout, then the shared setup). tools/container/run-ci-steps.py runs every job of this file by
+  # its id (the local run starts them in separate containers), so a step added to any of them runs locally too.
+  contract-restore:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
         with:
           ref: ${{ inputs.ref }}
-      - uses: actions/setup-python@v5
+      - uses: ./.github/actions/contract-setup
+      - name: Test Restore with real saved workers and owned locks
+        run: python tests/contract/test_restore_locks.py
+  contract-components:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
         with:
-          python-version: '3.12'
+          ref: ${{ inputs.ref }}
+      - uses: ./.github/actions/contract-setup
+      - name: Test variable component bundles and settings configuration
+        run: |
+          python tests/contract/test_components.py
+          python tests/contract/test_bundles.py
+          python tests/contract/test_android_auto.py
+          python tests/contract/test_tplink_loader.py
+          python tests/contract/test_tplink_rtl8811au.py --critical-mode-rollback
+  contract-gui:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.ref }}
+      - uses: ./.github/actions/contract-setup
+      - name: Test automatic GUI support and saved consumer lifecycle
+        run: |
+          python tests/contract/test_gui_extensions.py
+          python tests/contract/test_gui_extensions.py --hello-world-only
+          python tests/contract/test_gui_extensions.py --status-only
+          python tests/contract/test_gui_extensions.py --interrupt-only
+          python tests/contract/test_gui_extensions.py --critical-only
+          python tests/contract/test_gui_extensions.py --ssh-coexist-only
+          python tests/contract/test_gui_extensions.py --services-only
+          python tests/contract/test_gui_extensions.py --drivedash-only
+          python tests/contract/test_gui_extensions.py --wallpaper-only
+          python tests/contract/test_gui_extensions.py --restore-only
+          python tests/contract/test_gui_extensions.py --i18n-compat-only
+          python tests/contract/test_gui_extensions.py --tetris-config-only
+          python tests/contract/test_gui_extensions.py --config-example-only
+  contract-rest:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.ref }}
+      - uses: ./.github/actions/contract-setup
       - name: Validate manifests, shell syntax and registered coverage
         run: python tools/validate.py
       - name: Check manifest readers and data-only parsing
@@ -47,33 +98,10 @@ jobs:
         run: python tests/contract/test_package_inventory.py
       - name: Test persistent packages, versions and owned paths
         run: python tests/contract/test_packages.py
-      - name: Test Restore with real saved workers and owned locks
-        run: python tests/contract/test_restore_locks.py
       - name: Test the read-only startup system check and install block
         run: python tests/contract/test_system_check.py
-      - name: Test automatic GUI support and saved consumer lifecycle
-        run: |
-          python tests/contract/test_gui_extensions.py
-          python tests/contract/test_gui_extensions.py --hello-world-only
-          python tests/contract/test_gui_extensions.py --status-only
-          python tests/contract/test_gui_extensions.py --interrupt-only
-          python tests/contract/test_gui_extensions.py --critical-only
-          python tests/contract/test_gui_extensions.py --ssh-coexist-only
-          python tests/contract/test_gui_extensions.py --services-only
-          python tests/contract/test_gui_extensions.py --drivedash-only
-          python tests/contract/test_gui_extensions.py --wallpaper-only
-          python tests/contract/test_gui_extensions.py --restore-only
-          python tests/contract/test_gui_extensions.py --i18n-compat-only
-          python tests/contract/test_gui_extensions.py --tetris-config-only
-          python tests/contract/test_gui_extensions.py --config-example-only
       - name: Check shell errors
         run: shellcheck --severity=error --shell=sh usb/autorun.sh usb/installer.sh usb/lib/*.sh usb/lib/gui-runtime/service/supervisor.sh usb/tweaks/*/run.sh usb/tweaks/*/reset.sh usb/tweaks/terminal/assets/terminal.sh development/examples/hello/run.sh development/examples/settings/run.sh development/examples/shim/run.sh development/examples/shim/reset.sh development/examples/shim/build.sh development/examples/bundle/run.sh development/examples/bundle/reset.sh development/examples/bundle/build.sh development/examples/gui-extension/run.sh development/examples/gui-extension/reset.sh development/examples/gui-hello-world/run.sh development/examples/gui-hello-world/reset.sh
-      - name: Install full static BusyBox test applets
-        run: |
-          sudo apt-get update -qq
-          sudo apt-get install -y busybox-static lua5.1
-          busybox patch --help
-          busybox diff --help
       - name: Test wallpaper storage domain with generated PNG input
         run: python tests/tweaks/wallpaper-manager/test_backend.py
       - name: Test MZD Tweaks settings service with an in-memory file store
@@ -82,13 +110,6 @@ jobs:
         run: |
           python tests/contract/test_ssh_service.py
           python tests/contract/test_ssh_readiness.py
-      - name: Test variable component bundles and settings configuration
-        run: |
-          python tests/contract/test_components.py
-          python tests/contract/test_bundles.py
-          python tests/contract/test_android_auto.py
-          python tests/contract/test_tplink_loader.py
-          python tests/contract/test_tplink_rtl8811au.py --critical-mode-rollback
       - name: Test loader attribute token position and CarPlay Wireless bundle
         run: python tests/contract/test_carplay_wireless.py
       - name: Test USB export commands and background jobs
@@ -127,6 +148,22 @@ jobs:
           lua5.1 tests/tweaks/drivedash/gps.lua
           lua5.1 tests/tweaks/drivedash/preferences.lua
           lua5.1 tests/tweaks/drivedash/service.lua
+  contract:
+    # One check name for all contract jobs. always(): it must report a failure when a needed job failed or was
+    # cancelled, not be skipped with them (a skipped check would count as passed in a branch rule).
+    needs: [contract-restore, contract-components, contract-gui, contract-rest]
+    if: ${{ always() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Every contract job must have succeeded
+        env:
+          RESULTS: ${{ join(needs.*.result, ' ') }}
+        run: |
+          echo "Results: $RESULTS"
+          for result in $RESULTS; do
+            [ "$result" = success ] || { echo "A contract job did not succeed: $result"; exit 1; }
+          done
   busybox:
     # Prepares the CMU-like BusyBox 1.19.2 (ARM, static; tools/busybox/README.md) for the tweak tests:
     # tools/busybox/prepare.sh builds it and runs all checks of the BusyBox itself, but only when the files of
@@ -199,8 +236,13 @@ jobs:
         run: sh tools/busybox/image/run.sh /usr/local/bin/python3 tests/contract/test_package_inventory.py
       - name: Test package controller on the CMU-like BusyBox
         run: sh tools/busybox/image/run.sh /usr/local/bin/python3 tests/contract/test_packages.py
+      # Each case of the worker suite runs in its own container of the test image, three at a time (the ARM
+      # runner has 4 CPUs; three leave room for the workers' real-time limits). tools/busybox/image/run-workers.sh
+      # is the script tools/test-in-container.sh runs too; a case that fails keeps its log open in the output.
       - name: Run actual workers in the test image, as a tweak runs on the CMU
-        run: sh tools/busybox/image/run.sh /usr/local/bin/python3 tests/contract/test_workers.py
+        env:
+          MZD_WORKER_JOBS: 3
+        run: sh tools/busybox/image/run-workers.sh
   tplink-rtl8811au-release:
     # The driver files are committed so the branch download stays ready to run.
     # This proves they are exactly the pinned cmu150-rtl8811au release.
