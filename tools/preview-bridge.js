@@ -71,10 +71,14 @@
             guide:"The Mazda firmware was flashed over installed MZD Tweaks. Run Tools > Restore System with \"All MZD Tweaks\" to remove what is left, restart the CMU, then install your tweaks again.",
             findings:["post_reflash\tpatch-example: /jci/scripts/example.sh is back to its state before installation."]},
         gui_update: {block:false, action:"restore-system:gui",
-            guide:"Installed tweaks with an in-car app or menu are from an older version. Run Tools > Restore System with \"Apps and menus only\", then install them again from this USB.",
-            findings:["gui_update\tMZD Tweaks GUI uses GUI API 5; tweaks on this USB need 6."]},
+            guide:"Installed MZD tweaks with an in-car app or menu are from an older version. Run Tools > Restore System with \"Apps and menus only\", then install them again from this USB.",
+            findings:[
+                "gui_update\tInstalled MZD Tweaks use GUI API level 5; tweaks on this USB need level 6.",
+                "gui_update\t- Android Auto Mod",
+                "gui_update\t- Wallpaper Manager"
+            ]},
         aio_installed: {block:false, action:"none",
-            guide:"MZD-AIO was found on this CMU. Remove it with the Full Restore of the MZD-AIO desktop app, then run Tools > Restore System with \"Everything, including other mods\", before installing MZD Tweaks.",
+            guide:"MZD-AIO was found on this CMU. Remove it with the Full Restore of the MZD-AIO desktop app, then run MZD Tweaks - Tools > Restore System with \"Everything, including other mods\", and then flash the stock firmware (recommended), before installing MZD Tweaks.",
             findings:["aio\tMZD-AIO file: /tmp/mnt/resources/aio"]},
         upstream_or_modified: {block:false, action:"restore-system:all",
             guide:"Other mods changed system files. Uninstall them with their own installers, or run Tools > Restore System with \"Everything, including other mods\", before installing MZD Tweaks. Tweaks that conflict with them stay blocked.",
@@ -128,7 +132,7 @@
             return ok("",1,"Restore: The .org backup has an unexpected MD5.\nExpected MD5: e111883b9dcbeb6bb154521826fcacac\nActual MD5: bb290d22840f82b1be14400ddb41f1b0");
         if (args[0] === "restore-check") {
             if (id === "patch-example-two" && oldModification)
-                return ok("available\t"+recoveryHash+"\t/jci/gui/apps/system/controls/MainMenu/js/MainMenuCtrl.js\n");
+                return ok("available\t"+recoveryHash+"\t/jci/gui/common/controls/List2/js/List2Ctrl.js\n");
             return ok("original\n");
         }
         if (args[0] === "restore-original") {

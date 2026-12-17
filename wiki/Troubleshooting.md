@@ -29,8 +29,8 @@ If the Mazda Connect screen suddenly goes completely black during setup or while
 
 ## 🩺 A "System check" Message Appears After the Welcome Screen
 The installer checks the CMU before you install anything:
-- **Files of an older MZD Tweaks version** or **The Mazda firmware was flashed over installed MZD Tweaks**: installing stays blocked. Select **Go to Restore System**, run it with **All MZD Tweaks**, restart the CMU, then install your tweaks again.
-- **Tweaks with an in-car app or menu are from an older version**: select **Go to Restore System** and run it with **Apps and menus only**, then install them again. Other tweaks can still be installed.
+- **Files of an older MZD Tweaks version** or **The Mazda firmware was flashed over installed MZD Tweaks**: installing stays blocked. Select **Go to Restore**, run it with **All MZD Tweaks**, restart the CMU, then install your tweaks again.
+- **Tweaks with an in-car app or menu are from an older version**: select **Go to Restore** and run it with **Apps and menus only**, then install them again. Other tweaks can still be installed.
 - **MZD-AIO was found**: remove it with the **Full Restore** of the MZD-AIO desktop app, then run **Restore System** with **Everything, including other mods**.
 - **Other mods changed system files**: uninstall them with their own installers, or run **Restore System** with **Everything, including other mods**. Without a backup, flash the stock firmware instead.
 

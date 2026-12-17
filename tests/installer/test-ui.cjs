@@ -1557,11 +1557,13 @@ test("RESTORE_UI", async (t) => {
       x.nodes["dialog-description"].textContent,
       /Tweak services may stop/
     );
-    // The confirmation names the selected scope in plain words.
+    // The confirmation names the selected scope in bold.
+    assert(x.nodes["dialog-description"].getElementsByTagName("strong").length >= 1);
     assert.match(
       x.nodes["dialog-description"].textContent,
-      /\n\nWhat to remove: All MZD Tweaks$/
+      /What to remove: All MZD Tweaks$/
     );
+    assert.equal(x.nodes["dialog-body"].className, "custom-scroll");
     assert.equal(x.nodes.action.textContent, "Continue");
     assert(!x.calls.some((a) => a[0] === "start-run"));
     x.click("back");
@@ -1623,7 +1625,7 @@ test("RESTORE_UI", async (t) => {
       "Run Restore System first.\n\nFound:\nssh: /jci/a.js is back to its state before installation."
     );
     assert.equal(x.nodes.back.textContent, "Continue");
-    assert.equal(x.nodes.action.textContent, "Go to Restore System");
+    assert.equal(x.nodes.action.textContent, "Go to Restore");
     x.click("back");
     assert(x.nodes.overlay.className.includes("hidden"));
     x.nodes.tabs.children.find((n) => n.textContent.indexOf("Interface") === 0).onclick();
@@ -1661,7 +1663,7 @@ test("RESTORE_UI", async (t) => {
     );
     assert.equal(x.doc.getElementById("setting-scope-choice").textContent, "Everything, including other mods");
     x.click("action");
-    assert.match(x.nodes["dialog-description"].textContent, /\n\nWhat to remove: Everything, including other mods$/);
+    assert.match(x.nodes["dialog-description"].textContent, /What to remove: Everything, including other mods$/);
     x.click("back");
     // A warning does not block installs.
     x.click("back");
@@ -2135,8 +2137,10 @@ test("TARGET_RECOVERY_UI", async (t) => {
   await t.test("Restore asks for a confirmation and Back cancels it", () => {
     x.click("restore-action");
     assert.equal(x.nodes["dialog-title"].textContent, "Restore backup file?");
+    assert.equal(x.nodes["dialog-body"].className, "custom-scroll");
     assert.match(x.nodes["dialog-description"].textContent, /ALL tweaks/);
     assert.match(x.nodes["dialog-description"].textContent, /saved to USB/);
+    assert.match(x.nodes["dialog-description"].textContent, /Affected tweaks:\n- Patch Example/);
     assert(x.nodes["restore-action"].className.includes("hidden"));
     assert(!x.calls.some((a) => a[0] === "restore-original"));
     x.click("back");
@@ -4001,7 +4005,7 @@ test("dialog heading styling is consistent across modal modes", () => {
 });
 
 test("tweak details screen displays scrollbar identical to readme modal when overflowing", () => {
-  const x = boot();
+  const x = boot(undefined, false, false, true);
   const track = x.nodes["dialog-position"];
   const thumb = x.nodes["dialog-thumb"];
   const body = x.nodes["dialog-body"];
@@ -4027,4 +4031,20 @@ test("tweak details screen displays scrollbar identical to readme modal when ove
 
   x.click("back");
   assert.equal(track.className, "dialog-position hidden");
+
+  // Confirm restore modal also displays the custom scrollbar when overflowing.
+  x.nodes.tabs.children
+    .find((n) => n.textContent.indexOf("Tools") === 0)
+    .onclick();
+  x.click("tweak-restore-system");
+  x.pump();
+  x.click("action");
+  assert.equal(body.className, "custom-scroll");
+  body.clientHeight = 200;
+  body.scrollHeight = 450;
+  body.onscroll();
+  assert.equal(track.className, "dialog-position");
+  body.onmousewheel({ wheelDelta: -120 });
+  assert.equal(body.scrollTop, 70);
+  x.click("back");
 });

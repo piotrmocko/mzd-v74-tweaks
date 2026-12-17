@@ -191,6 +191,7 @@ def main():
         readme_text = read_tweak_readme(patch_example.parent)
         if readme_text is not None:
             readmes["patch-example"] = readme_text
+            readmes["patch-example-two"] = readme_text
 
     settings_example = repo / "development" / "examples" / "settings" / "manifest.conf"
     if settings_example.is_file():
