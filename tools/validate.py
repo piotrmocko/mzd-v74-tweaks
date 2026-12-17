@@ -96,8 +96,20 @@ def visit(id_, trail):
         visit(dependency, trail + [id_])
 for id_ in manifests:
     visit(id_, [])
-for path in ROOT.rglob('*.sh'):
-    subprocess.run([SHELL, '-n', str(path)], check=True)
+IGNORED_DIRS = {
+    '.git', '.cache', 'private', 'mzd-emu', '__pycache__',
+    'src/mazda/cmu', 'usb/exports', 'usb/installer-logs', 'usb/reports',
+    'development/test-runs/local', 'tests/transport/.test-cache',
+}
+for dirpath, dirnames, filenames in os.walk(ROOT):
+    rel_dir = Path(dirpath).relative_to(ROOT)
+    dirnames[:] = sorted(
+        d for d in dirnames
+        if d not in IGNORED_DIRS and (rel_dir / d).as_posix() not in IGNORED_DIRS
+    )
+    for name in sorted(filenames):
+        if name.endswith('.sh'):
+            subprocess.run([SHELL, '-n', str(Path(dirpath) / name)], check=True)
 for name in ['server.lua', 'process.lua', 'protocol.lua']:
     require((USB / 'lib/lua-bridge' / name).is_file(), 'Lua transport file missing: ' + name)
 require(not (USB / 'bin').exists(), 'Obsolete compiled helpers must not ship.')

@@ -678,7 +678,9 @@ button:disabled {
 }
 
 /* Focusable detail sections use the same navigation model as the tweak list. */
-#dialog-body.section-list {
+#dialog-body.section-list,
+#dialog-body.custom-scroll,
+#dialog-body.keep-config {
     overflow: hidden;
     padding-right: 0;
 }

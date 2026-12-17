@@ -49,22 +49,43 @@ mzd_system_check() (
         level=$(awk -F= '$1=="gui_api" && $2 ~ /^[1-9][0-9]*$/ {print $2; exit}' "$manifest" 2>/dev/null)
         [ -n "$level" ] && [ "$level" -gt "$want" ] && want=$level
     done
-    gui_old=0
-    for receipt in "$MZD_CHECK_GUI_PROVIDER" "$MZD_PACKAGE_STORE"/*; do
-        [ -d "$receipt" ] && [ ! -L "$receipt" ] || continue
-        name='The shared GUI runtime'
-        if [ "$receipt" != "$MZD_CHECK_GUI_PROVIDER" ]; then
-            manifest="$receipt/package/tweaks/${receipt##*/}/manifest.conf"
-            awk -F= '($1=="type" && $2=="gui-extension") || ($1=="gui_api" && $2!="") {found=1} END {exit !found}' "$manifest" 2>/dev/null || continue
-            name=$(awk -F= '$1=="name" {print substr($0,6); exit}' "$manifest" 2>/dev/null)
-            [ -n "$name" ] || name=${receipt##*/}
+    gui_old=0; gui_have=''; gui_names=''; nl='
+'
+    if [ -d "$MZD_CHECK_GUI_PROVIDER" ] && [ ! -L "$MZD_CHECK_GUI_PROVIDER" ]; then
+        have=$(mzd_check_api "$MZD_CHECK_GUI_PROVIDER/package/lib/gui-runtime/api.conf")
+        if [ -z "$have" ] || [ "$have" -lt "$want" ]; then
+            gui_old=1; gui_have=${have:-unknown}
         fi
+    fi
+    for receipt in "$MZD_PACKAGE_STORE"/*; do
+        [ -d "$receipt" ] && [ ! -L "$receipt" ] || continue
+        manifest="$receipt/package/tweaks/${receipt##*/}/manifest.conf"
+        awk -F= '($1=="type" && $2=="gui-extension") || ($1=="gui_api" && $2!="") {found=1} END {exit !found}' "$manifest" 2>/dev/null || continue
         have=$(mzd_check_api "$receipt/package/lib/gui-runtime/api.conf")
         [ -n "$have" ] && [ "$have" -ge "$want" ] && continue
+        gui_old=1
+        if [ -z "$gui_have" ]; then
+            gui_have=${have:-unknown}
+        elif [ -n "$have" ] && [ "$gui_have" != unknown ] && [ "$have" -lt "$gui_have" ]; then
+            gui_have=$have
+        fi
+        name=$(awk -F= '$1=="name" {print substr($0,6); exit}' "$manifest" 2>/dev/null)
+        [ -n "$name" ] || name=${receipt##*/}
+        gui_names="${gui_names}${name}${nl}"
+    done
+    if [ "$gui_old" = 1 ]; then
         # Not a block: other tweaks still install, and a GUI install names
         # what to uninstall. Old files in old locations are found above.
-        gui_old=1; note gui_update "$name uses GUI API ${have:-unknown}; tweaks on this USB need $want."
-    done
+        note gui_update "Installed MZD Tweaks use GUI API level ${gui_have:-unknown}; tweaks on this USB need level $want."
+        if [ -n "$gui_names" ]; then
+            while IFS= read -r name; do
+                [ -n "$name" ] || continue
+                note gui_update "- $name"
+            done <<MZD_CHECK_GUI_NAMES
+$gui_names
+MZD_CHECK_GUI_NAMES
+        fi
+    fi
 
     # Firmware flashed over installed tweaks: a patched target is back to the
     # original saved before installation (or a created file is gone again).
@@ -138,10 +159,10 @@ MZD_CHECK_LIBS
         guide='The Mazda firmware was flashed over installed MZD Tweaks. Run Tools > Restore System with "All MZD Tweaks" to remove what is left, restart the CMU, then install your tweaks again.'
     elif [ "$gui_old" = 1 ]; then
         mode=gui_update; action='restore-system:gui'
-        guide='Installed tweaks with an in-car app or menu are from an older version. Run Tools > Restore System with "Apps and menus only", then install them again from this USB.'
+        guide='Installed MZD tweaks with an in-car app or menu are from an older version. Run Tools > Restore System with "Apps and menus only", then install them again from this USB.'
     elif [ "$aio" = 1 ]; then
         mode=aio_installed; action='none'
-        guide='MZD-AIO was found on this CMU. Remove it with the Full Restore of the MZD-AIO desktop app, then run Tools > Restore System with "Everything, including other mods", before installing MZD Tweaks.'
+        guide='MZD-AIO was found on this CMU. Remove it with the Full Restore of the MZD-AIO desktop app, then run MZD Tweaks - Tools > Restore System with "Everything, including other mods", and then flash the stock firmware (recommended), before installing MZD Tweaks.'
     elif [ "$upstream" = 1 ] && [ "$backups" = 1 ]; then
         mode=upstream_or_modified; action='restore-system:all'
         guide='Other mods changed system files. Uninstall them with their own installers, or run Tools > Restore System with "Everything, including other mods", before installing MZD Tweaks. Tweaks that conflict with them stay blocked.'
