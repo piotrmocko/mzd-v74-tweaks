@@ -29,6 +29,10 @@ mzd_vehicle_hud() (
         *) printf 'unknown\n' ;;
     esac
 )
+mzd_vehicle_display_language() (
+    code=$(mzd_vehicle_control 2) || { printf 'unknown\n'; exit 0; }
+    printf '%s\n' "$code"
+)
 mzd_vehicle_wcp_hardware() (
     tp1056=/sys/class/gpio/DI_TP1056/value
     tp1029=/sys/class/gpio/DI_TP1029/value

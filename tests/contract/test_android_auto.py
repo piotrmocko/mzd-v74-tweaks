@@ -151,6 +151,14 @@ exec ''' + real_mv + ''' "$@"
         f.write('\nmzd_gui_services_stop() { :; }\n')
         f.write('mzd_gui_services_start() { :; }\n')
     write(bins / 'dbus-send', '''#!/bin/sh
+case "$*" in
+    *"byte:2 "*)
+        case "${TEST_LANG:-unknown}" in
+            ''|unknown|*[!0-9]*) exit 1 ;;
+            *) printf '   byte %s\\n' "$TEST_LANG"; exit 0 ;;
+        esac
+        ;;
+esac
 case "${TEST_HUD:-whud}:$*" in
     none:*byte:13*) printf '   byte 0\\n' ;;
     unknown:*) exit 1 ;;
@@ -165,6 +173,26 @@ esac
 ''')
 
     env = dict(os.environ, PATH=bp(bins) + ':/usr/bin:/bin')
+
+    cluster_entry = store / 'cluster-language'
+
+    def clear_cluster_package():
+        if cluster_entry.is_symlink():
+            cluster_entry.unlink()
+        elif cluster_entry.exists():
+            shutil.rmtree(cluster_entry)
+
+    def set_cluster_package(state, settings, symlink=False):
+        clear_cluster_package()
+        package = cluster_entry / 'package'
+        write(cluster_entry / 'state.conf', f'format=1\nstate={state}\n')
+        if symlink:
+            target = base / 'cluster-settings-target.conf'
+            write(target, settings)
+            package.mkdir(parents=True)
+            (package / 'settings.conf').symlink_to(target)
+        else:
+            write(package / 'settings.conf', settings)
 
     folder = usb / 'tweaks/android-auto'
     shutil.copytree(ROOT / 'usb/tweaks/android-auto', folder)
@@ -266,7 +294,86 @@ esac
     env['TEST_HUD'] = 'unknown'
     r = call(['preflight-info', 'android-auto'])
     assert 'warning\tUnknown HUD type' in r.stdout
+
+    # Affected CMU languages warn only for a color windshield HUD without an
+    # installed English cluster-language configuration.
     env['TEST_HUD'] = 'whud'
+    env['TEST_LANG'] = '21'
+    clear_cluster_package()
+    language_warning = (
+        'warning\tDetected Windshield HUD with Hungarian CMU language. '
+        'Install Instrument Cluster and HUD Language tweak with English language '
+        'for street names to appear on HUD.\n'
+    )
+    hud_info = 'info\tDetected supported Windshield HUD. Displaying street names should work.\n'
+    r = call(['preflight-info', 'android-auto'])
+    assert language_warning in r.stdout and hud_info not in r.stdout
+
+    for language in ['7', '9']:
+        env['TEST_LANG'] = language
+        r = call(['preflight-info', 'android-auto'])
+        assert hud_info in r.stdout and 'CMU language' not in r.stdout, (language, r.stdout)
+
+    env.pop('TEST_LANG', None)
+    r = call(['preflight-info', 'android-auto'])
+    assert hud_info in r.stdout and 'CMU language' not in r.stdout
+
+    env['TEST_LANG'] = '21'
+    for hud, message in [
+        ('mono', 'Detected Combiner HUD (monochrome)'),
+        ('combiner', 'Detected Combiner HUD (color)'),
+        ('none', 'This vehicle has no HUD'),
+        ('unknown', 'Unknown HUD type'),
+    ]:
+        env['TEST_HUD'] = hud
+        r = call(['preflight-info', 'android-auto'])
+        assert f'warning\t{message}' in r.stdout and 'CMU language' not in r.stdout, (hud, r.stdout)
+    env['TEST_HUD'] = 'whud'
+
+    english_settings = [
+        'hud_display_language=en-uk\n',
+        'hud_display_language=en-us\nhud_display_code=0\n',
+        'hud_display_language=en-au\nhud_display_code=0\n',
+        'hud_display_language=hu\nhud_display_code=2\n',
+        'hud_display_language=hu\nhud_display_code=4\n',
+        'hud_display_language=hu\nhud_display_code=7\n',
+    ]
+    for settings in english_settings:
+        set_cluster_package('installed', settings)
+        r = call(['preflight-info', 'android-auto'])
+        assert hud_info in r.stdout and 'CMU language' not in r.stdout, (settings, r.stdout)
+
+    warning_settings = [
+        'hud_display_language=off\nhud_display_code=0\n',
+        'hud_display_language=hu\nhud_display_code=0\n',
+        'hud_display_language=de\nhud_display_code=0\n',
+        'hud_display_language=en-uk\nhud_display_code=21\n',
+    ]
+    for settings in warning_settings:
+        set_cluster_package('installed', settings)
+        r = call(['preflight-info', 'android-auto'])
+        assert language_warning in r.stdout and hud_info not in r.stdout, (settings, r.stdout)
+
+    for state in ['failed', 'uninstalling']:
+        set_cluster_package(state, 'hud_display_language=en-uk\nhud_display_code=0\n')
+        r = call(['preflight-info', 'android-auto'])
+        assert language_warning in r.stdout and hud_info not in r.stdout, (state, r.stdout)
+
+    set_cluster_package('installed', 'hud_display_language=en-uk\nhud_display_code=0\n', symlink=True)
+    r = call(['preflight-info', 'android-auto'])
+    assert language_warning in r.stdout and hud_info not in r.stdout
+
+    # The warning is advisory and does not prevent installing Android Auto Mod.
+    clear_cluster_package()
+    env['TEST_LANG'] = '21'
+    call(['action', 'android-auto', 'install'])
+    r = call(['statuses', 'android-auto'])
+    assert 'android-auto\tinstalled\t' in r.stdout
+    call(['action', 'android-auto', 'uninstall'])
+    r = call(['statuses', 'android-auto'])
+    assert 'android-auto\tuninstalled\t' in r.stdout
+    clear_cluster_package()
+    env.pop('TEST_LANG', None)
 
     # Touchscreen while driving NVRAM restriction preflight warning checks
     touch_warning = 'warning\tTouchscreen while moving is disabled. Install Touchscreen While Driving tweak to disable speed restriction.\n'

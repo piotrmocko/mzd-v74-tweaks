@@ -91,7 +91,7 @@ You can also place a replacement `user/android-auto/libpatch.conf` on your USB d
     - **If your car does NOT have OEM Android Auto** (legacy pre-CarPlay/AA USB hub): firmware `74.00.324` already includes Mazda's native Android Auto stack, so installing **Android Auto Mod** should enable **Android Auto (AA)** and **Android Auto Wireless (AAW)** (via the CMU's built-in 2.4 GHz Wi-Fi or an external 5 GHz USB Wi-Fi adapter), alongside touchscreen while driving, HUD navigation, and audio/media fixes — without requiring an upgraded CarPlay/AA USB hub.
     - **If your car already has wired OEM Android Auto** (upgraded CarPlay/AA USB hub installed): installing **Android Auto Mod** keeps wired AA and **adds native Android Auto Wireless (AAW)**, touchscreen while driving, HUD navigation, and audio/media fixes.
 - **Stock MZD Connect only (not Android head units):** Works only with **stock MZD Connect** (including aftermarket 10.25" / 12.3" replacement screens when viewing the stock MZD system over LVDS). It does **not** work with navigation apps or Android Auto running natively inside an aftermarket Android head unit's Android OS side.
-- **Windshield Color HUD (`WHUD_color`)**: Fully supported (turn arrows, distances, lane guidance, street names, and SD speed limits).
+- **Windshield Color HUD (`WHUD_color`)**: Fully supported (turn arrows, distances, lane guidance, street names, and SD speed limits). If the CMU language is Hungarian (`Display Characters = 21`), preflight recommends installing [Instrument Cluster and HUD Language](Tweak-Cluster-Language) with English; this warning does not block Android Auto Mod installation.
 - **Combiner HUD (`CHUD_color` / `CHUD_mono`)**: Supports turn arrows and distances; street names are not supported on combiner hardware. In addition, the early monochrome/blue combiner HUD (`CHUD_mono`) does not support displaying SD-card speed limits alongside AA navigation.
 - **No HUD**: Touchscreen, wireless, and audio fixes all work normally.
 
@@ -101,7 +101,7 @@ You can also place a replacement `user/android-auto/libpatch.conf` on your USB d
 - **Disappearing or missing street names on HUD**:
   - Turn on **Show street name on HUD** (`force_street_name = true`) in **Android Auto Settings**.
   - Cars imported from North America into Europe with changed language may have street info disabled in hidden menus — install [HUD Hidden Street Name Menu](Tweak-HUD-Street-Name) (color windshield HUD).
-  - Some CMU languages (such as Hungarian) lack full HUD street-line font support — use [Instrument Cluster and HUD Language](Tweak-Cluster-Language) to set the cluster/HUD to English.
+  - Some CMU languages (such as Hungarian, `Display Characters = 21`) lack full HUD street-line font support — set the cluster/HUD to English with [Instrument Cluster and HUD Language](Tweak-Cluster-Language), while keeping the CMU interface in its original language.
   - Turn on **Fix accented HUD letters** (`hud_fold_latin = true`) if diacritics appear as blank spaces.
 - **Wrong roundabout exit arrow in Waze**: Waze omits exact exit angles over the AA protocol, so the HUD shows a best-guess arrow. Turn on **Show roundabout exit number** (`roundabout_prepend_exit_number = true`) to prepend the exit number before the street name (e.g. `"(2) Main St"`).
 - **Stretched image on aftermarket 10.25-inch displays**: Because 1920×720 screens stretch the stock 800×480 CMU output at the default `10670` PAR, set `resolution_par` to `15880` and `resolution_dpi` to `153`.
