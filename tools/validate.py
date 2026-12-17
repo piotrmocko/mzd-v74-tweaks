@@ -96,6 +96,48 @@ def visit(id_, trail):
         visit(dependency, trail + [id_])
 for id_ in manifests:
     visit(id_, [])
+catalog_path = USB / 'tweaks/restore-system/assets/oem-catalog.tsv'
+require(catalog_path.is_file() and not catalog_path.is_symlink(), 'OEM catalog missing or linked: ' + str(catalog_path))
+catalog_by_fw_target = {}
+catalog_seen = set()
+for lineno, line in enumerate(catalog_path.read_text(encoding='utf-8').splitlines(), 1):
+    if not line or line.startswith('#'):
+        continue
+    row = line.split('\t')
+    require(len(row) in (3, 4), f'OEM catalog line {lineno}: expected 3 or 4 tab-separated columns')
+    fw, target, digest = row[0], row[1], row[2]
+    require(fw in SUPPORTED_FIRMWARES, f'OEM catalog line {lineno}: unsupported firmware {fw}')
+    require(target.startswith('/'), f'OEM catalog line {lineno}: target must be absolute: {target}')
+    require(re.fullmatch(r'[0-9a-f]{32}', digest) is not None, f'OEM catalog line {lineno}: invalid md5: {digest}')
+    if len(row) == 4:
+        require(re.fullmatch(r'[A-Z0-9][A-Z0-9/,-]*', row[3]) is not None, f'OEM catalog line {lineno}: invalid region: {row[3]}')
+    key = (fw, target, digest)
+    require(key not in catalog_seen, f'OEM catalog line {lineno}: duplicate entry {key}')
+    catalog_seen.add(key)
+    catalog_by_fw_target.setdefault((fw, target), set()).add(digest)
+for id_, m in manifests.items():
+    declared = []
+    if m.get('target') and m.get('oem_backup_md5'):
+        declared.append((m['target'], m['oem_backup_md5'].split(','), 'manifest.conf'))
+    if m.get('components'):
+        comp_path = USB / 'tweaks' / id_ / m['components']
+        for line in comp_path.read_text(encoding='utf-8').splitlines():
+            if not line or line.startswith('#'):
+                continue
+            cols = line.split('\t')
+            if len(cols) >= 5 and cols[0] in ('loader', 'patch') and cols[4] != '-':
+                declared.append((cols[1], cols[4].split(','), m['components']))
+    for target, hashes, src in declared:
+        for digest in hashes:
+            require(
+                any(digest in catalog_by_fw_target.get((fw, target), set()) for fw in m['firmware']),
+                f'{id_} ({src}): {target} OEM hash {digest} missing from oem-catalog.tsv for firmware {m["firmware"]}',
+            )
+        for fw in m['firmware']:
+            require(
+                bool(set(hashes) & catalog_by_fw_target.get((fw, target), set())),
+                f'{id_} ({src}): {target} has no matching OEM hash in oem-catalog.tsv for firmware {fw}',
+            )
 IGNORED_DIRS = {
     '.git', '.cache', 'private', 'mzd-emu', '__pycache__',
     'src/mazda/cmu', 'usb/exports', 'usb/installer-logs', 'usb/reports',

@@ -76,6 +76,31 @@ mzd_detect_firmware() (
   printf '%s\n' "$detected"
 )
 
+mzd_detect_firmware_full() (
+  [ -r /jci/version.ini ] || exit 1
+  detected=$(awk '
+    { sub(/\r$/, "") }
+    /^JCI_SW_VER="MAZ_CMU-150_[0-9]+\.[0-9]+\.[0-9]+"$/ {
+      ver = $0; sub(/^JCI_SW_VER="MAZ_CMU-150_/, "", ver); sub(/"$/, "", ver)
+    }
+    /^JCI_SW_VER_PATCH="[A-Za-z0-9._-]+"$/ {
+      patch = $0; sub(/^JCI_SW_VER_PATCH="/, "", patch); sub(/"$/, "", patch)
+    }
+    /^JCI_SW_FLAVOR="[A-Za-z0-9._ -]+"$/ {
+      flavor = $0; sub(/^JCI_SW_FLAVOR="/, "", flavor); sub(/"$/, "", flavor)
+      sub(/^cmu[0-9]+_/, "", flavor)
+      gsub(/_/, " ", flavor)
+    }
+    END {
+      if (ver == "") exit 1
+      out = ver patch
+      if (flavor != "") out = out " " flavor
+      print out
+    }
+  ' /jci/version.ini) || exit 1
+  printf '%s\n' "$detected"
+)
+
 # Returns 0 if supported, 2 if readable but unsupported, 1 if version.ini cannot be read.
 mzd_check_firmware() (
   [ -r /jci/version.ini ] || exit 1

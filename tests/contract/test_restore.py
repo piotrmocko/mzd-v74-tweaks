@@ -21,9 +21,11 @@ checks=0
 catalog_rows=[l.split('\t') for l in (ROOT/'usb/tweaks/restore-system/assets/oem-catalog.tsv').read_text(encoding='utf-8').splitlines() if l and not l.startswith('#')]
 assert catalog_rows
 for row in catalog_rows:
-  assert len(row)==3 and row[0] in ('74.00.324','74.00.333') and row[1].startswith('/') and len(row[2])==32 and all(c in '0123456789abcdef' for c in row[2]),row
+  assert len(row) in (3,4) and row[0] in ('74.00.324','74.00.333') and row[1].startswith('/') and len(row[2])==32 and all(c in '0123456789abcdef' for c in row[2]),row
+  if len(row)==4:
+    assert row[3] and all(c in 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789/,-' for c in row[3]),row
 # One row per fingerprint: a target may list several (regional) fingerprints per firmware, never twice the same.
-assert len({tuple(row) for row in catalog_rows})==len(catalog_rows)
+assert len({tuple(row[:3]) for row in catalog_rows})==len(catalog_rows)
 catalog_hashes={}
 for row in catalog_rows:catalog_hashes.setdefault((row[0],row[1]),set()).add(row[2])
 # Regional OEM files, verified against the EU/NA 74.00.324 and ADR 74.00.333 images.
@@ -39,6 +41,7 @@ for scenario in ['success','invalid-path','hook-stop-failure','bad-oem','unknown
     base=Path(directory);usb=base/'usb';internal=base/'internal';resources=base/'resources';nav=base/'nav';bins=base/'bin';locks=base/'locks'
     for p in [internal,resources,nav,bins,locks]:p.mkdir()
     shutil.copytree(ROOT/'usb/lib',usb/'lib')
+    shutil.copy(ROOT/'usb/installer.sh',usb/'installer.sh')
     for id_ in ['restore-system','ssh','cluster-language']:shutil.copytree(ROOT/'usb/tweaks'/id_,usb/'tweaks'/id_)
     worker=usb/'tweaks/restore-system/run.sh';hook=usb/'tweaks/ssh/reset.sh';service=resources/'managed/ssh';runtime=base/'runtime'
     version=base/'version';mounts=base/'mounts';gpio=base/'watchdog';events=base/'events'
@@ -206,11 +209,12 @@ esac
     if scenario!='unsupported':
       modes=mounts.read_text();assert f'{bp(internal)} ext3 ro' in modes and f'{bp(resources)} ext3 ro' in modes,modes
 
-for extra_scenario in ['upstream-shims-and-backups','priority-and-scopes','differing-uncatalogued','unrestored-sibling-sm','protected-shim-dir','catalog-and-managed-shim','bad-oem-catalog','multi-hash-secondary-oem','multi-hash-bad-oem','loop-data-mount','adr333-active-firmware','adr333-bad-veh-oem','restore-system-only','restore-system-only-bad-oem','restore-system-only-na-324','restore-system-only-333-regional','restore-system-only-wrong-firmware-oem','restore-system-only-wrong-firmware-veh','upstream-orphans-after-reflash','upstream-orphans-sm-not-stock','tweaks-scope-owned-only','tweaks-scope-foreign-shim']:
+for extra_scenario in ['upstream-shims-and-backups','priority-and-scopes','differing-uncatalogued','unrestored-sibling-sm','protected-shim-dir','catalog-and-managed-shim','bad-oem-catalog','multi-hash-secondary-oem','multi-hash-bad-oem','loop-data-mount','adr333-active-firmware','adr333-bad-veh-oem','restore-system-only','restore-system-only-bad-oem','restore-system-only-na-324','restore-system-only-333-regional','restore-system-only-wrong-firmware-oem','restore-system-only-wrong-firmware-veh','restore-system-only-regional-sm-legacy','restore-system-only-uncatalogued-regional-sm','upstream-orphans-after-reflash','upstream-orphans-sm-not-stock','tweaks-scope-owned-only','tweaks-scope-foreign-shim','tweaks-scope-orphaned-legacy']:
   with tempfile.TemporaryDirectory(prefix='cmu-restore-ext-') as directory:
     base=Path(directory);usb=base/'usb';internal=base/'internal';persist=base/'persist';bins=base/'bin';locks=base/'locks'
     for p in [internal,persist,bins,locks]:p.mkdir()
     shutil.copytree(ROOT/'usb/lib',usb/'lib')
+    shutil.copy(ROOT/'usb/installer.sh',usb/'installer.sh')
     for id_ in ['restore-system','android-auto','carplay-hud','carplay-wireless','fuel-consumption-ending','fuel-consumption-values','hud-street-name','remove-safety-warnings','logs-collector']:
       shutil.copytree(ROOT/'usb/tweaks'/id_,usb/'tweaks'/id_)
     # Keep only restore-system and synthetic patch/command manifests needed; disable unrelated hooks on this isolated root.
@@ -227,6 +231,8 @@ for extra_scenario in ['upstream-shims-and-backups','priority-and-scopes','diffe
     data_persist_link.symlink_to(persist)
     data_persist_str=bp(base)+'/data_persist'
     data_real=persist/'data_real';data_real.mkdir()
+    (data_real/'integration').mkdir()
+    resources_real=persist/'resources_real';resources_real.mkdir()
     data_link=base/'data';data_link.symlink_to(data_real)
     syslog_link_str=bp(base)+'/data/log/syslog-ng.conf'
 
@@ -292,6 +298,8 @@ for extra_scenario in ['upstream-shims-and-backups','priority-and-scopes','diffe
       '/tmp/mzd-restore-system.lock':bp(locks/'restore.lock'),
       '/tmp/mzd-packages.lock':bp(locks/'packages.lock'),
       '/tmp/mnt/data_persist':bp(persist),
+      '/tmp/mnt/data/integration':bp(data_real/'integration'),
+      '/tmp/mnt/resources':bp(resources_real),
       'MZD_SHIM_ROOT=/':'MZD_SHIM_ROOT='+bp(internal),
       "EXPORT_SOURCE='/jci'":"EXPORT_SOURCE="+shlex.quote(bp(internal)),
       '/jci/sm/sm.conf':bp(sm_conf),
@@ -466,6 +474,18 @@ awk -v p="$3" -v mode="$2" '{{$4=($2==p?(mode=="rw,remount"?"rw":"ro"):$4);print
       # The NA devmgr_config_master.xml is a 74.00.324 original only.
       write(version,'JCI_SW_VER="MAZ_CMU-150_74.00.333"\n')
       write(devmgr,'modified devmgr\n');write(Path(str(devmgr)+'.org'),'<devmgr>OEM_NA</devmgr>\n')
+    elif extra_scenario in ('restore-system-only-regional-sm-legacy','restore-system-only-uncatalogued-regional-sm'):
+      # Synthetic regional variant (e.g. JP) where sm.conf / sm_WCP.conf differ from EU, with legacy folders present.
+      reg_sm='<services>\n<!-- synthetic regional sm.conf -->\n<service name="jciAAPA" path="/jci/aapa/aapa.so">\n</service>\n</services>\n'
+      reg_wcp='<services>\n<!-- synthetic regional sm_WCP.conf -->\n<service name="jciAAPA" path="/jci/aapa/aapa.so">\n</service>\n</services>\n'
+      if extra_scenario=='restore-system-only-regional-sm-legacy':
+        cat_file=usb/'tweaks/restore-system/assets/oem-catalog.tsv'
+        write(cat_file,cat_file.read_text()+f'74.00.324\t{bp(sm_conf)}\t{md5(reg_sm)}\tJP\n74.00.324\t{bp(sm_wcp)}\t{md5(reg_wcp)}\tJP\n')
+      write(sm_conf,reg_sm+'<!-- modified -->\n');write(Path(str(sm_conf)+'.org'),reg_sm)
+      write(sm_wcp,reg_wcp+'<!-- modified -->\n');write(Path(str(sm_wcp)+'.org'),reg_wcp)
+      write(stage_wifi,stock[stage_wifi]);write(start_normal,stock[start_normal])
+      write(resources_real/'mzd-tweaks/ssh/service.sh','#!/bin/sh\n')
+      write(data_real/'integration/mzd-gui-runtime/boot.js','// legacy gui\n')
 
     if extra_scenario.startswith('upstream-orphans'):
       # After a firmware reflash: stock SM configs, no backups, upstream folders left in data_persist.
@@ -475,7 +495,19 @@ awk -v p="$3" -v mode="$2" '{{$4=($2==p?(mode=="rw,remount"?"rw":"ro"):$4);print
       cp_real=persist/'cp-hud-mod-real';write(cp_real/'libpatch-blmjcicarplay.so','cp shim\n');cp_dir.symlink_to(cp_real)
       write(fuel_dir/'readme.txt','no library here\n')
       write(persist/'other-mod/libpatch-other.so','unknown installer\n')
-    if extra_scenario.startswith('tweaks-scope'):
+    if extra_scenario=='tweaks-scope-orphaned-legacy':
+      # Orphaned legacy MZD Tweaks payloads with no saved package in installed/: system-check blocks with
+      # legacy_mzd -> restore-system:tweaks, and scope=tweaks must restore the legacy boot hook and remove
+      # the legacy folders so system-check returns clean afterwards.
+      for target in [sm_conf,sm_wcp,start_normal]:write(target,stock[target])
+      write(stage_wifi,stock[stage_wifi]+'# MZD v74 SSH\nsh /tmp/mnt/resources/mzd-tweaks/ssh/service.sh boot >/dev/null 2>&1 &\n# MZD shared GUI services\nsh /data/integration/mzd-gui-runtime/service/supervisor.sh boot >/dev/null 2>&1 &\n')
+      write(Path(str(stage_wifi)+'.org'),stock[stage_wifi])
+      write(resources_real/'mzd-tweaks/ssh/service.sh','#!/bin/sh\n')
+      write(data_real/'integration/mzd-gui-runtime/boot.js','// legacy gui\n')
+      write(internal/'unrelated.js','live js\n');write(internal/'unrelated.js.org','other installer backup\n')
+      pre_check=subprocess.run([SHELL,bp(usb/'installer.sh'),'system-check'],capture_output=True,text=True,timeout=25)
+      assert pre_check.returncode==0 and 'mode\tlegacy_mzd\n' in pre_check.stdout and 'block_installs\ttrue\n' in pre_check.stdout and 'action\trestore-system:tweaks\t' in pre_check.stdout,(pre_check.returncode,pre_check.stdout,pre_check.stderr)
+    elif extra_scenario.startswith('tweaks-scope'):
       # A saved MZD Tweaks installation that owns sm.conf, with backups and folders of other mods beside it.
       for target in [sm_conf,sm_wcp,stage_wifi,start_normal]:write(target,stock[target])
       fixture=usb/'tweaks/sm-fixture';shutil.copytree(ROOT/'development/examples/patch',fixture)
@@ -509,7 +541,7 @@ awk -v p="$3" -v mode="$2" '{{$4=($2==p?(mode=="rw,remount"?"rw":"ro"):$4);print
       write(internal/'unrelated.js','live js\n');write(internal/'unrelated.js.org','other installer backup\n')
     scope='scope=tweaks' if extra_scenario.startswith('tweaks-scope') else 'scope=all'
     result=subprocess.run([SHELL,bp(worker),'run',scope],capture_output=True,text=True,timeout=25)
-    expected=1 if extra_scenario in ['tweaks-scope-foreign-shim','differing-uncatalogued','bad-oem-catalog','multi-hash-bad-oem','adr333-bad-veh-oem','restore-system-only-bad-oem','restore-system-only-wrong-firmware-oem','restore-system-only-wrong-firmware-veh'] else 0
+    expected=1 if extra_scenario in ['tweaks-scope-foreign-shim','differing-uncatalogued','bad-oem-catalog','multi-hash-bad-oem','adr333-bad-veh-oem','restore-system-only-bad-oem','restore-system-only-wrong-firmware-oem','restore-system-only-wrong-firmware-veh','restore-system-only-uncatalogued-regional-sm'] else 0
     assert result.returncode==expected,(extra_scenario,result.returncode,result.stdout,result.stderr,[p.read_text(errors='replace') for p in usb.glob('reports/**/run.log')])
     checks+=1
     if extra_scenario=='upstream-shims-and-backups':
@@ -595,6 +627,21 @@ awk -v p="$3" -v mode="$2" '{{$4=($2==p?(mode=="rw,remount"?"rw":"ro"):$4);print
       assert devmgr.read_text()=='modified devmgr\n' and Path(str(devmgr)+'.org').exists()
     elif extra_scenario=='restore-system-only-wrong-firmware-veh':
       assert veh_app.read_text()=='modified veh\n' and Path(str(veh_app)+'.org').exists()
+    elif extra_scenario=='restore-system-only-regional-sm-legacy':
+      assert sorted(p.name for p in usb.glob('tweaks/*'))==['restore-system']
+      assert 'synthetic regional sm.conf' in sm_conf.read_text() and '<!-- modified -->' not in sm_conf.read_text()
+      assert 'synthetic regional sm_WCP.conf' in sm_wcp.read_text() and '<!-- modified -->' not in sm_wcp.read_text()
+      assert not Path(str(sm_conf)+'.org').exists() and not Path(str(sm_wcp)+'.org').exists()
+      assert not (resources_real/'mzd-tweaks').exists() and not (data_real/'integration/mzd-gui-runtime').exists()
+    elif extra_scenario=='restore-system-only-uncatalogued-regional-sm':
+      assert '<!-- modified -->' in sm_conf.read_text() and Path(str(sm_conf)+'.org').exists()
+      assert (resources_real/'mzd-tweaks/ssh/service.sh').exists() and (data_real/'integration/mzd-gui-runtime/boot.js').exists()
+    elif extra_scenario=='tweaks-scope-orphaned-legacy':
+      assert stage_wifi.read_text()==stock[stage_wifi] and not Path(str(stage_wifi)+'.org').exists()
+      assert not (resources_real/'mzd-tweaks').exists() and not (data_real/'integration/mzd-gui-runtime').exists()
+      assert (internal/'unrelated.js').read_text()=='live js\n' and (internal/'unrelated.js.org').exists()
+      post_check=subprocess.run([SHELL,bp(usb/'installer.sh'),'system-check'],capture_output=True,text=True,timeout=25)
+      assert post_check.returncode==0 and 'mode\tclean\n' in post_check.stdout and 'block_installs\tfalse\n' in post_check.stdout,(post_check.returncode,post_check.stdout,post_check.stderr)
     elif extra_scenario=='upstream-orphans-after-reflash':
       assert not aa_dir.exists()
       archived=[p.parent for p in usb.glob('reports/restore-system/run-*/leftovers/*/path')]
