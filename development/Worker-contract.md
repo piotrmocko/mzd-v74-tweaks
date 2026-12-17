@@ -134,7 +134,7 @@ Contract compliance and feature correctness are separate review responsibilities
 
 System export commands declare `actions=run status`. A ready command returns `uninstalled`; the launcher labels this Ready. It does not claim an installed state after exporting. Unavailable sources, firmware, tools or USB space return `unavailable` with a reason. Status never copies data or scans the entire source tree for its size.
 
-Export workers define `EXPORT_SOURCE` (the directory to be exported), along with optional `EXPORT_TOOLS`, `EXPORT_OWN_FILES` and `EXPORT_MIN_KB`. Shared `lib/export.sh` does not load manifests or use `target`/`APP`; it operates directly on `EXPORT_SOURCE`.
+Export workers load their manifest first (supported firmware comes from it; there is no built-in default) and define `EXPORT_SOURCE` (the directory to be exported) or `EXPORT_SOURCES` (space-separated directories, all must be readable), along with optional `EXPORT_TOOLS`, `EXPORT_OWN_FILES` and `EXPORT_MIN_KB`. Shared `lib/export.sh` does not load manifests or use `target`/`APP`; it operates directly on the sources, and free space is checked against their combined size.
 
 With optional `progress=true`, Run executes as a background job. Shared export workers call `mzd_export_progress <done> <total> <message>`; zero total means a phase without a meaningful percentage. Progress is written atomically in RAM. Completion retains the worker exit code, stdout and stderr for the usual result dialog. Only one progress job runs per session; Exit is disabled while working. Launcher cleanup waits for an active export before restoring storage state. Direct shell `run` remains synchronous.
 

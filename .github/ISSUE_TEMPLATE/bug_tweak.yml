@@ -18,7 +18,7 @@ body:
       description: Select the tweak that has the issue.
       options:
         - Android Auto Mod (android-auto)
-        - Backup JCI (backup-jci)
+        - Backup System (backup-cmu)
         - Boot Animation (boot-animation)
         - CarPlay Display (carplay-display)
         - CarPlay HUD Mod (carplay-hud)

@@ -1,6 +1,6 @@
-# Backup JCI
+# Backup System
 
-Creates and verifies a full backup archive (`jci.zip`) of the `/jci` system folder on your USB drive before you make any modifications.
+Creates and verifies backup archives (`jci.zip` and `etc.zip`) of the `/jci` and `/etc` system folders on your USB drive before you make any modifications.
 
 ## Features
 
@@ -11,12 +11,12 @@ Creates and verifies a full backup archive (`jci.zip`) of the `/jci` system fold
 
 - At least **170 MB** of free space on your USB drive.
 - Allow **20 to 30 minutes** with vehicle power on (ACC) and the USB drive connected.
-- Backs up `/jci` system files only (not a full firmware image or personal-settings backup).
+- Backs up `/jci` and `/etc` system files only (not a full firmware image or personal-settings backup).
 
 ## Output & installer logs
 
-- **Backup archive**: Saved on the USB drive under `exports/backup-jci/` (completed folders end in `-complete`).
-- **Installer logs**: Saved on the USB drive under `reports/backup-jci/`.
+- **Backup archive**: Saved on the USB drive under `exports/backup-cmu/` (completed folders end in `-complete`).
+- **Installer logs**: Saved on the USB drive under `reports/backup-cmu/`.
 
 ## Credits and license
 
