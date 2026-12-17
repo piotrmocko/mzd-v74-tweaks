@@ -1,0 +1,56 @@
+# Startup system check
+
+`installer.sh system-check` (`usb/lib/system-check.sh`) is a read-only check run by the
+launcher after every status scan. It tells the user, before anything is installed, when
+the CMU needs **Restore System** first. It never writes, mounts,
+starts workers or calls D-Bus; the cost is one `md5sum` batch, one `awk` pass over the
+SM configs and plain path tests. The Lua transport treats it as a read-only request.
+
+## Output
+
+Tab-separated data lines, never sourced or evaluated:
+
+```text
+mode<TAB>clean|legacy_mzd|post_reflash|gui_update|aio_installed|upstream_or_modified
+block_installs<TAB>true|false
+action<TAB>restore-system:gui|restore-system:tweaks|restore-system:all|none<TAB>guidance
+finding<TAB>tag<TAB>message        (0 to 16 lines)
+```
+
+## Modes (first match wins)
+
+| Mode | Found | Blocks installs | Action |
+| --- | --- | --- | --- |
+| `legacy_mzd` | Files of an older MZD Tweaks version in old locations: `/tmp/mnt/resources/mzd-tweaks`, or `mzd-gui-modules`, `mzd-gui-runtime`, `mzd-gui-registry.js`, `mzd-gui-services.tsv` in `/tmp/mnt/data/integration` | yes | `restore-system:tweaks` |
+| `post_reflash` | An `installed` package whose `patch` target matches the original saved in `package/originals/records.tsv` again, or whose created file is gone | yes | `restore-system:tweaks` |
+| `gui_update` | The GUI provider or a saved GUI tweak has a lower `api=` than the highest `gui_api` on the USB (at least 6) | no | `restore-system:gui` |
+| `aio_installed` | No saved package or provider, and MZD-AIO apps, userjs files, `/tmp/mnt/resources/aio`, CASDK or AIO lines in `stage_wifi.sh` | no | `none` |
+| `upstream_or_modified` | No saved package or provider, and a foreign `LD_PRELOAD` library in `sm.conf` / `sm_WCP.conf` or a key stock file that differs from `oem-catalog.tsv` for the detected firmware | no | `restore-system:all` when a backup (`.org`, `.orig`, `.bak`, `.fuelend-orig`, `.bak_precphud`) exists, otherwise `none` |
+| `clean` | Nothing of the above | no | `none` |
+
+Other mods are inspected only before the first MZD Tweak is installed; afterwards each
+tweak's own preflight reports its conflicts. A GUI API difference does not block: other
+tweaks still install, and a GUI install already names what to uninstall
+(`usb/lib/gui-services.sh`). The stock-file comparison is skipped when the firmware
+version or the Restore System catalog is not available.
+
+## Enforcement and UI
+
+- `installer.sh action ID install|update` of a non-command tweak runs
+  `mzd_system_check_allows_install` first and refuses with the guidance while
+  `block_installs` is true, so direct CLI calls follow the same rule as the launcher.
+- The launcher shows a **System check** dialog after the Welcome screen, once per mode
+  per session. **Go to Restore System** opens the tool on the
+  Tools tab with the suggested `scope` preselected; **Continue** closes the dialog. A
+  tool missing from the USB leaves only **Continue**.
+- While installs are blocked, a detail view shows `Cannot install: <guidance>` and keeps
+  Install and Update disabled. Refresh, or the status refresh after a `refresh_all`
+  tool such as Restore System, runs the check again and lifts the block once clean.
+- An invalid or failed response is ignored: no dialog and no block.
+
+## Evidence
+
+`tests/contract/test_system_check.py` (every mode, the install guard and a read-only
+snapshot, also under the CMU-like BusyBox) and `tests/installer/test-ui.cjs` (dialog
+order, Back, shortcut scope, block and invalid responses). Isolated tests only; vehicle
+confirmation is pending.

@@ -33,4 +33,10 @@ If you want to remove **all** registered tweaks and restore internal `.org` back
 
 ## 4. 🔄 Mazda Factory Reset
 
-Mazda's **Settings → System → Factory Reset** only clears user data; it does not remove installed tweaks. MZD Tweaks keeps its saved installations and tweak files in `/tmp/mnt/data_persist/mzd-tweaks/`, which a Factory Reset does not erase. Tweaks with an **Applications** menu entry (games, DriveDash, Wallpaper Manager, MZD Tweaks and Android Auto settings) come back by themselves on the first start after a Factory Reset; no reinstall is needed. To remove tweaks, use their **Uninstall** buttons or **Restore System** as described above.
+Mazda's **Settings → System → Factory Reset** only clears user data (`/data`). It does not remove installed tweaks, and it does not reset their configuration, as long as the tweaks were installed with this MZD Tweaks version.
+
+- **Tweaks keep working.** Patches in `/jci` are not touched by a Factory Reset.
+- **Settings are kept.** Each tweak's saved settings and the MZD Tweaks GUI data are stored in `/tmp/mnt/data_persist/mzd-tweaks/`, which a Factory Reset does not erase.
+- **The developer hook is recreated.** The Opera developer hook lives in `/data`, which a Factory Reset wipes. MZD Tweaks restores it on the first start after the reset. Tweaks with an **Applications** menu entry (games, DriveDash, Wallpaper Manager, MZD Tweaks and Android Auto settings) come back by themselves; no reinstall is needed.
+
+To remove tweaks, use their **Uninstall** buttons or **Tools > Restore System** as described above. A Factory Reset is not a way to remove them.

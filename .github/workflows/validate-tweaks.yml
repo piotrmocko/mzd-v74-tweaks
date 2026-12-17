@@ -49,6 +49,8 @@ jobs:
         run: python tests/contract/test_packages.py
       - name: Test Restore with real saved workers and owned locks
         run: python tests/contract/test_restore_locks.py
+      - name: Test the read-only startup system check and install block
+        run: python tests/contract/test_system_check.py
       - name: Test automatic GUI support and saved consumer lifecycle
         run: |
           python tests/contract/test_gui_extensions.py

@@ -1,0 +1,229 @@
+"""installer.sh system-check: read-only startup findings and the install block, on synthetic CMU files."""
+from pathlib import Path
+import hashlib
+import os
+import shlex
+import shutil
+import subprocess
+import tempfile
+
+ROOT = Path(__file__).resolve().parents[2]
+SHELL = 'C:/Program Files/Git/bin/bash.exe' if os.name == 'nt' else '/bin/sh'
+
+
+def bp(p):
+    s = Path(p).resolve().as_posix()
+    return '/' + s[0].lower() + s[2:] if len(s) > 1 and s[1] == ':' else s
+
+
+def write(p, s):
+    p.parent.mkdir(parents=True, exist_ok=True)
+    p.write_text(s, encoding='utf-8', newline='\n')
+
+
+def md5(s):
+    return hashlib.md5(s.encode('utf-8')).hexdigest()
+
+
+checks = 0
+with tempfile.TemporaryDirectory(prefix='cmu-system-check-') as temporary:
+    base = Path(temporary)
+    usb, internal, persist, data, resources = (base / n for n in ['usb', 'internal', 'persist', 'data', 'resources'])
+    version = base / 'version.ini'
+    for d in [usb, internal, persist, data / 'integration', resources]:
+        d.mkdir(parents=True, exist_ok=True)
+    write(version, 'JCI_SW_VER="MAZ_CMU-150_74.00.324"\n')
+    jci = internal / 'jci'
+    sm_conf, sm_wcp = jci / 'sm/sm.conf', jci / 'sm/sm_WCP.conf'
+    main_menu = jci / 'gui/apps/system/controls/MainMenu/js/MainMenuCtrl.js'
+    stage_wifi = jci / 'scripts/stage_wifi.sh'
+    stock = {
+        sm_conf: '<services>\n<service name="jciAAPA">\n<dependency value="other"/>\n</service>\n</services>\n',
+        sm_wcp: '<services>\n<service name="jciAAPA">\n</service>\n</services>\n',
+        main_menu: '// OEM MainMenuCtrl\n',
+        stage_wifi: '#!/bin/sh\n# OEM stage_wifi\n',
+    }
+
+    shutil.copytree(ROOT / 'usb/lib', usb / 'lib')
+    shutil.copytree(ROOT / 'usb/tweaks/ssh', usb / 'tweaks/ssh')
+    shutil.copy(ROOT / 'usb/installer.sh', usb / 'installer.sh')
+    # Only the fixture files are catalogued, with the fixtures' own OEM hashes.
+    write(usb / 'tweaks/restore-system/assets/oem-catalog.tsv',
+          '# firmware\ttarget\toem-md5\n' + ''.join('74.00.324\t%s\t%s\n' % (bp(p), md5(t)) for p, t in stock.items()))
+    replacements = {
+        '/tmp/mnt/data_persist': bp(persist),
+        '/tmp/mnt/data': bp(data),
+        '/tmp/mnt/resources': bp(resources),
+        '/jci/version.ini': bp(version),
+        "'/jci/": "'" + bp(internal) + '/jci/',
+        ' /jci/': ' ' + bp(internal) + '/jci/',
+        '=/jci/': '=' + bp(internal) + '/jci/',
+        ' /usr/bin/autostart': ' ' + bp(internal) + '/usr/bin/autostart',
+    }
+    for script in list((usb / 'lib').glob('*.sh')):
+        text = script.read_text()
+        for old, new in replacements.items():
+            text = text.replace(old, new)
+        write(script, text)
+    # The AIO startup pattern stays literal; it matches text, not a path.
+    assert "'websocketd\\|/jci/gui/apps/_'" in (usb / 'lib/system-check.sh').read_text()
+
+    def reset():
+        for d in [persist, data, resources, internal]:
+            shutil.rmtree(d)
+            d.mkdir()
+        (data / 'integration').mkdir()
+        for p, t in stock.items():
+            write(p, t)
+
+    def check(expect_rc=0):
+        r = subprocess.run([SHELL, bp(usb / 'installer.sh'), 'system-check'], capture_output=True, text=True)
+        assert r.returncode == expect_rc, (r.returncode, r.stdout, r.stderr)
+        lines = r.stdout.split('\n')
+        assert lines[-1] == '', r.stdout
+        rows = [line.split('\t') for line in lines[:-1]]
+        assert rows[0][0] == 'mode' and rows[1][0] == 'block_installs' and rows[2][0] == 'action', r.stdout
+        assert len(rows[0]) == 2 and len(rows[1]) == 2 and len(rows[2]) == 3, r.stdout
+        findings = [row for row in rows[3:]]
+        assert all(len(f) == 3 and f[0] == 'finding' for f in findings), r.stdout
+        assert len(findings) <= 16
+        return rows[0][1], rows[1][1], rows[2][1], rows[2][2], [(f[1], f[2]) for f in findings]
+
+    def install(action='install'):
+        args = [SHELL, bp(usb / 'installer.sh'), 'action', 'ssh', action] + (['9.9.9'] if action == 'update' else [])
+        return subprocess.run(args, capture_output=True, text=True)
+
+    def allows():
+        # The guard alone, so a check that does not block never starts a real install.
+        script = 'cd "$1" && . lib/defines.sh && . lib/manifest.sh && . lib/packages.sh && . lib/report.sh && . lib/system-check.sh && mzd_system_check_allows_install "$1"'
+        return subprocess.run([SHELL, '-c', script, 'guard', bp(usb)], capture_output=True, text=True)
+
+    def package(pid, state, rows):
+        entry = persist / 'mzd-tweaks/installed' / pid
+        write(entry / 'state.conf', 'format=1\nstate=%s\n' % state)
+        write(entry / 'package/originals/records.tsv', ''.join('%d\t%s\t%s\t644:0:0:1\t1\n' % (i + 1, bp(t), h) for i, (t, h) in enumerate(rows)))
+        return entry
+
+    # 1. Stock CMU, nothing installed.
+    reset()
+    assert check() == ('clean', 'false', 'none', '', []), check()
+    r = subprocess.run([SHELL, bp(usb / 'installer.sh'), 'system-check', 'extra'], capture_output=True, text=True)
+    assert r.returncode == 1 and 'no arguments' in r.stderr, r
+    checks += 1
+
+    # 2. Layout of an older MZD Tweaks version blocks installs and updates.
+    for legacy in [resources / 'mzd-tweaks', data / 'integration/mzd-gui-runtime', data / 'integration/mzd-gui-registry.js']:
+        reset()
+        if legacy.suffix:
+            write(legacy, '// old\n')
+        else:
+            legacy.mkdir(parents=True)
+        mode, block, action, guide, findings = check()
+        assert (mode, block, action) == ('legacy_mzd', 'true', 'restore-system:tweaks'), (mode, block, action)
+        assert 'Restore System with "All MZD Tweaks"' in guide, guide
+        assert findings == [('legacy', 'Files of an older MZD Tweaks version: ' + bp(legacy))], findings
+        for action_name in ['install', 'update']:
+            r = install(action_name)
+            assert r.returncode == 1 and r.stderr.startswith('Installing is blocked: Files of an older MZD Tweaks version'), (action_name, r.stdout, r.stderr)
+        assert allows().returncode == 1
+        checks += 1
+
+    # 3. A saved GUI runtime below the level the USB needs (at least 6) suggests "Apps and menus only"
+    # without blocking: other tweaks still install and a GUI install names what to uninstall.
+    reset()
+    provider_api = persist / 'mzd-tweaks/gui-provider/package/lib/gui-runtime/api.conf'
+    write(provider_api, 'api=5\n')
+    mode, block, action, guide, findings = check()
+    assert (mode, block, action) == ('gui_update', 'false', 'restore-system:gui'), (mode, block, action)
+    assert findings == [('gui_update', 'The shared GUI runtime uses GUI API 5; tweaks on this USB need 6.')], findings
+    write(provider_api, 'api=6\n')
+    assert check()[:3] == ('clean', 'false', 'none'), check()
+    write(usb / 'tweaks/future-gui/manifest.conf', 'id=future-gui\ntype=gui-extension\ngui_api=7\n')
+    gui_entry = persist / 'mzd-tweaks/installed/old-game'
+    write(gui_entry / 'package/tweaks/old-game/manifest.conf', 'id=old-game\nname=Old Game\ntype=gui-extension\ngui_api=6\n')
+    write(gui_entry / 'package/lib/gui-runtime/api.conf', 'api=6\n')
+    mode, block, action, guide, findings = check()
+    assert (mode, block, action) == ('gui_update', 'false', 'restore-system:gui'), (mode, block, action)
+    assert 'Restore System with "Apps and menus only"' in guide, guide
+    assert findings == [('gui_update', 'The shared GUI runtime uses GUI API 6; tweaks on this USB need 7.'),
+                        ('gui_update', 'Old Game uses GUI API 6; tweaks on this USB need 7.')], findings
+    r = allows()
+    assert r.returncode == 0 and not r.stderr, r
+    shutil.rmtree(usb / 'tweaks/future-gui')
+    checks += 1
+
+    # 4. Firmware flashed over an installed package: its patch target is the saved original again.
+    reset()
+    patched = stock[sm_conf].replace('<dependency value="other"/>', '<environ_var env_name="LD_PRELOAD" env_value="/data_persist/mzd-tweaks/shims/demo/libpatch-demo.so"/>')
+    created = jci / 'demo/created.js'
+    write(sm_conf, patched)
+    write(created, '// created by demo\n')
+    entry = package('demo', 'installed', [(sm_conf, md5(stock[sm_conf])), (created, '-')])
+    assert check()[:3] == ('clean', 'false', 'none'), check()
+    write(sm_conf, stock[sm_conf])
+    mode, block, action, guide, findings = check()
+    assert (mode, block, action) == ('post_reflash', 'true', 'restore-system:tweaks'), (mode, block, action)
+    assert 'firmware was flashed over installed MZD Tweaks' in guide, guide
+    assert findings == [('post_reflash', 'demo: %s is back to its state before installation.' % bp(sm_conf))], findings
+    r = install()
+    assert r.returncode == 1 and 'Installing is blocked: The Mazda firmware' in r.stderr, r.stderr
+    # A created file that disappeared again counts too.
+    write(sm_conf, patched)
+    created.unlink()
+    assert check()[4] == [('post_reflash', 'demo: %s is back to its state before installation.' % bp(created))], check()
+    # Only an installed package is judged; an interrupted one is left to its own status.
+    write(entry / 'state.conf', 'format=1\nstate=failed\n')
+    assert check()[:3] == ('clean', 'false', 'none'), check()
+    checks += 1
+
+    # 5. MZD-AIO before the first MZD Tweak.
+    reset()
+    (jci / 'gui/apps/custom').mkdir(parents=True)
+    write(stage_wifi, stock[stage_wifi] + '/jci/gui/apps/_androidauto/start.sh &\n')
+    mode, block, action, guide, findings = check()
+    assert (mode, block, action) == ('aio_installed', 'false', 'none'), (mode, block, action)
+    assert 'Full Restore of the MZD-AIO desktop app' in guide, guide
+    assert ('aio', 'MZD-AIO file: ' + bp(jci / 'gui/apps/custom')) in findings, findings
+    assert ('aio', 'MZD-AIO starts from %s.' % bp(stage_wifi)) in findings, findings
+    assert ('modified', bp(stage_wifi) + ' differs from the stock firmware.') in findings, findings
+    # Once an MZD Tweak is installed, its own checks handle other mods.
+    package('demo', 'installed', [])
+    assert check()[:3] == ('clean', 'false', 'none'), check()
+    checks += 1
+
+    # 6. Another mod's shim with a backup points to "Everything"; without a backup to its own uninstaller.
+    reset()
+    foreign = stock[sm_conf].replace('<dependency value="other"/>', '<environ_var env_name="LD_PRELOAD" env_value="/data_persist/oem-aa-mod/libpatch-blmjciaapa.so"/>')
+    write(sm_conf, foreign)
+    write(Path(str(sm_conf) + '.orig'), stock[sm_conf])
+    mode, block, action, guide, findings = check()
+    assert (mode, block, action) == ('upstream_or_modified', 'false', 'restore-system:all'), (mode, block, action)
+    assert 'Everything, including other mods' in guide, guide
+    assert findings == [('shim', 'sm.conf loads a library of another mod: /data_persist/oem-aa-mod/libpatch-blmjciaapa.so'),
+                        ('modified', bp(sm_conf) + ' differs from the stock firmware.')], findings
+    r = allows()
+    assert r.returncode == 0 and not r.stderr, r
+    reset()
+    write(main_menu, '// MainMenuCtrl changed by another mod\n')
+    mode, block, action, guide, findings = check()
+    assert (mode, block, action) == ('upstream_or_modified', 'false', 'none'), (mode, block, action)
+    assert 'without a backup' in guide, guide
+    assert findings == [('modified', bp(main_menu) + ' differs from the stock firmware.')], findings
+    # Without a readable firmware version the stock comparison is skipped, never guessed.
+    version.unlink()
+    assert check()[:3] == ('clean', 'false', 'none'), check()
+    write(version, 'JCI_SW_VER="MAZ_CMU-150_74.00.324"\n')
+    checks += 1
+
+    # 7. The check never writes: the CMU trees are unchanged.
+    reset()
+    (resources / 'mzd-tweaks').mkdir()
+    write(sm_conf, foreign)
+    def snapshot():
+        return sorted((str(p), p.stat().st_mtime_ns, p.read_bytes() if p.is_file() else b'') for root in [internal, persist, data, resources] for p in root.rglob('*'))
+    before = snapshot()
+    check()
+    assert snapshot() == before
+    checks += 1
+
+print('SYSTEM_CHECK_PASSED: %d isolated scenarios; clean, legacy layout, GUI API, post-reflash, MZD-AIO, other mods, install block and read-only.' % checks)
