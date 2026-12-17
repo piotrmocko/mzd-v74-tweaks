@@ -39,7 +39,7 @@ Works on **all Mazda vehicles equipped with MZD Connect Generation 1** (the info
 1. ⬇️ **Download:** On the **[Releases page](https://github.com/piotrmocko/mzd-v74-tweaks/releases)**, open **Assets** and download **`mzd-v74-tweaks-X.Y.Z.zip`** (for example, `mzd-v74-tweaks-2.0.0.zip`) — **do not** download GitHub's *"Source code (zip)"*.
 2. 📁 **Copy to USB:** Extract the files from `mzd-v74-tweaks-X.Y.Z.zip` directly onto the main (root) folder of a **FAT32** USB drive (up to 32 GB).
 3. 🚗 **Plug Into Your Car:** Park safely, put the car in **ACC** mode (Start button once without pressing brake/clutch), wait for Mazda Connect to finish loading until Main Menu icons (coins) are displayed and the rotary knob is working, then plug in the USB drive and tap **OK** when **MZD Tweaks** appears.
-4. 💾 **Before Using It for the First Time:** Go to the **Tools** tab and run **Backup JCI** (takes 20–30 minutes) to save a verified copy of your car's `/jci` system files onto your USB drive. Then install the tweaks you want and **tap Exit or Restart in the installer before unplugging the USB drive** (unplugging it early stops the **Exit** button from working).
+4. 💾 **Before Using It for the First Time:** Go to the **Tools** tab and run **Backup System** (takes 20–30 minutes) to save a verified copy of your car's `/jci` and `/etc` system files onto your USB drive. Then install the tweaks you want and **tap Exit or Restart in the installer before unplugging the USB drive** (unplugging it early stops the **Exit** button from working).
 
 [![Download MZD Tweaks](wiki/images/download-button.png)](https://github.com/piotrmocko/mzd-v74-tweaks/releases/latest)
 

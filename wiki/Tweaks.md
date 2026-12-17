@@ -39,7 +39,7 @@ Backup, recovery, diagnostics, and advanced access tools.
 
 | Tweak | What it does |
 | --- | --- |
-| 💾 [Backup JCI](Tweak-Backup-JCI) | Creates and verifies a full `jci.zip` backup of `/jci` on your USB drive (20–30 min). |
+| 💾 [Backup System](Tweak-Backup-System) | Creates and verifies `jci.zip` and `etc.zip` backups of `/jci` and `/etc` on your USB drive (20–30 min). |
 | 📋 [Log Collector](Tweak-Logs-Collector) | Copies running logs to USB or increases log rotation size for troubleshooting. |
 | ♻️ [Restore System](Tweak-Restore-System) | Removes apps and menus only, all MZD Tweaks, or everything including other mods: restores backups, cleans up `LD_PRELOAD` shims and leftovers, and resets registered tweaks back to stock. |
 | 📜 [Scripts Runner](Tweak-Scripts-Runner) | Runs custom `.sh` scripts from `scripts/` on your USB drive and reports the exit code and last output line. |

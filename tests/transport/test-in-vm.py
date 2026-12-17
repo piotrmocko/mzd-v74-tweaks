@@ -86,7 +86,7 @@ progress=true
   if path.is_file():add('experiment/package/tweaks/shim-example/'+path.relative_to(REPO/'development/examples/shim').as_posix(),path.read_bytes(),0o755 if path.suffix=='.sh' else 0o644)
  for path in (REPO/'development/examples/bundle').rglob('*'):
   if path.is_file():add('experiment/package/tweaks/bundle-example/'+path.relative_to(REPO/'development/examples/bundle').as_posix(),path.read_bytes(),0o755 if path.suffix=='.sh' else 0o644)
- for name in ['lib/export.sh','tweaks/backup-jci/run.sh','tweaks/backup-jci/manifest.conf']:
+ for name in ['lib/export.sh','tweaks/backup-cmu/run.sh','tweaks/backup-cmu/manifest.conf']:
   add('experiment/package/'+name,(REPO/'usb'/name).read_bytes(),0o755 if name.endswith('.sh') else 0o644)
  for folder in ['lib','tweaks']:
   for path in (REPO/'usb'/folder).rglob('*'):

@@ -13,7 +13,7 @@ from cases import CASES
 
 ROOT = Path(__file__).resolve().parents[2]
 SHELL = 'C:/Program Files/Git/bin/bash.exe' if os.name == 'nt' else '/bin/sh'
-assert {k for k, v in CASES.items() if v == 'export-command'} == {'backup-jci', 'logs-collector'}
+assert {k for k, v in CASES.items() if v == 'export-command'} == {'backup-cmu', 'logs-collector'}
 def bp(p):
     s = Path(p).resolve().as_posix()
     return '/' + s[0].lower() + s[2:] if len(s) > 1 and s[1] == ':' else s
@@ -25,6 +25,8 @@ with tempfile.TemporaryDirectory(prefix='cmu-export-') as directory:
     base = Path(directory); usb = base/'usb'; source = base/'source'; bins = base/'bin'; state = base/'state'
     source.mkdir(); bins.mkdir(); state.mkdir()
     write(source/'first.log', 'first\n'); write(source/'nested/second log.txt', 'second\n')
+    # Backup System archives two directories, named jci and etc like the real ones.
+    write(base/'jci/first.log', 'first\n'); write(base/'jci/nested/second log.txt', 'second\n'); write(base/'etc/hosts', '127.0.0.1 localhost\n')
     syslog_conf = base/'syslog-ng.conf'
     oem_syslog_text = (
         '@version: 3.3\n\n'
@@ -52,7 +54,7 @@ with tempfile.TemporaryDirectory(prefix='cmu-export-') as directory:
     write(lib, text)
     report_lib = usb/'lib/report.sh'
     write(report_lib, report_lib.read_text().replace('/jci/version.ini', bp(version)))
-    for id_ in ['backup-jci', 'logs-collector']:
+    for id_ in ['backup-cmu', 'logs-collector']:
         folder = usb/'tweaks'/id_; shutil.copytree(ROOT/'usb/tweaks'/id_, folder)
         manifest = folder/'manifest.conf'
         data = (
@@ -64,7 +66,7 @@ with tempfile.TemporaryDirectory(prefix='cmu-export-') as directory:
         write(manifest, data)
         worker = folder/'run.sh'
         worker_text = worker.read_text().replace('#!/bin/sh\n', '#!/bin/sh\nPATH='+shlex.quote(bp(bins)+':/usr/bin:/bin')+'\nexport PATH\n', 1)
-        worker_text = worker_text.replace("EXPORT_SOURCE='/jci'", "EXPORT_SOURCE=" + shlex.quote(bp(source)))
+        worker_text = worker_text.replace("EXPORT_SOURCES='/jci /etc'", "EXPORT_SOURCES=" + shlex.quote(bp(base/'jci') + ' ' + bp(base/'etc')))
         worker_text = worker_text.replace("EXPORT_SOURCE=${LOG_ROTATION_PATH%/}", "EXPORT_SOURCE=" + shlex.quote(bp(source)))
         write(worker, worker_text)
     # Both target and mock mount paths include no fixed drive-letter assumptions.
@@ -106,35 +108,49 @@ else:
         assert r.returncode==expected,(id_,args,r.returncode,r.stdout,r.stderr)
         assert not events.exists() or 'FORBIDDEN' not in events.read_text()
         checks+=1;return r
-    original={p.relative_to(source).as_posix():p.read_bytes() for p in source.rglob('*') if p.is_file()}
-    for id_ in ['backup-jci','logs-collector']:
+    original={p.relative_to(base).as_posix():p.read_bytes() for d in ['source','jci','etc'] for p in (base/d).rglob('*') if p.is_file()}
+    for id_ in ['backup-cmu','logs-collector']:
         if events.exists():events.unlink()
         snapshot={p.relative_to(usb).as_posix():p.read_bytes() for p in usb.rglob('*') if p.is_file()}
         assert command(id_,['status']).stdout=='uninstalled\n'
-        assert not events.exists() and not (usb/'exports').exists() if id_=='backup-jci' else not events.exists()
+        assert not events.exists() and not (usb/'exports').exists() if id_=='backup-cmu' else not events.exists()
         assert snapshot=={p.relative_to(usb).as_posix():p.read_bytes() for p in usb.rglob('*') if p.is_file()}
         command(id_,[]); command(id_,['--help']); command(id_,['install'],1)
         r=command(id_,['run']);assert 'Saved to USB:' in r.stdout
         assert ' rw ' in mounts.read_text()
         complete=list((usb/'exports'/id_).glob('*-complete'));assert len(complete)==1
         assert (complete[0]/'run.log').read_text().startswith('Start: '),'run.log starts with the time line'
-        if id_=='backup-jci':
+        if id_=='backup-cmu':
             with zipfile.ZipFile(complete[0]/'jci.zip') as z:assert z.testzip() is None and len(z.namelist())==2
+            with zipfile.ZipFile(complete[0]/'etc.zip') as z:assert z.testzip() is None and z.namelist()==['etc/hosts']
         else:
             assert (complete[0]/'logs/nested/second log.txt').read_text()=='second\n'
         command(id_,['run']);assert len(list((usb/'exports'/id_).glob('*-complete')))==2
-    write(base/'fail-zip','yes');command('backup-jci',['run'],1);(base/'fail-zip').unlink()
-    assert len(list((usb/'exports/backup-jci').glob('*-complete')))==2
-    assert list((usb/'exports/backup-jci').glob('*/.incomplete'))
-    write(base/'fail-unzip','yes');command('backup-jci',['run'],1);(base/'fail-unzip').unlink()
-    assert len(list((usb/'exports/backup-jci').glob('*-complete')))==2
+    # Regression: the supported firmware comes from the manifest, so 74.00.333 works too.
+    for fw,expected in [('74.00.333','uninstalled\n'),('74.00.999','unavailable\n')]:
+        write(version,'JCI_SW_VER="MAZ_CMU-150_'+fw+'"\n')
+        r=command('backup-cmu',['status']);assert r.stdout==expected,(fw,r.stdout)
+        assert ('Requires firmware 74.00.324 74.00.333.' in r.stderr)==(expected=='unavailable\n'),r.stderr
+    write(version,'JCI_SW_VER="MAZ_CMU-150_74.00.333"\n');command('backup-cmu',['run'])
+    assert len(list((usb/'exports/backup-cmu').glob('*-complete')))==3
+    write(version,'JCI_SW_VER="MAZ_CMU-150_74.00.324"\n')
+    # A missing /etc is a reported unavailable state, never a partial backup.
+    (base/'etc').rename(base/'etc.away')
+    r=command('backup-cmu',['status']);assert r.stdout=='unavailable\n' and 'Source directory is unavailable' in r.stderr
+    (base/'etc.away').rename(base/'etc')
+    complete_count=len(list((usb/'exports/backup-cmu').glob('*-complete')))
+    write(base/'fail-zip','yes');command('backup-cmu',['run'],1);(base/'fail-zip').unlink()
+    assert len(list((usb/'exports/backup-cmu').glob('*-complete')))==complete_count
+    assert list((usb/'exports/backup-cmu').glob('*/.incomplete'))
+    write(base/'fail-unzip','yes');command('backup-cmu',['run'],1);(base/'fail-unzip').unlink()
+    assert len(list((usb/'exports/backup-cmu').glob('*-complete')))==complete_count
     # Jobs use the real adapter and return immediately, allowing serial polling.
     adapter=usb/'installer.sh'
     write(adapter,adapter.read_text().replace('#!/bin/sh\n','#!/bin/sh\nPATH='+shlex.quote(bp(bins)+':/usr/bin:/bin')+'\nexport PATH\n',1))
     def job(args):
         r=subprocess.run([SHELL,bp(adapter)]+args,env=env,capture_output=True,text=True,timeout=20)
         assert r.returncode==0,(args,r.stdout,r.stderr);return r.stdout
-    token=job(['start-run','backup-jci']).strip();assert token.startswith('job.')
+    token=job(['start-run','backup-cmu']).strip();assert token.startswith('job.')
     statuses=[]
     for _ in range(100):
         result=job(['job-status',token]);statuses.append(result)
@@ -156,11 +172,11 @@ else:
     created = set((usb / 'exports/logs-collector').glob('*-complete')) - before
     assert len(created) == 1 and bp(next(iter(created))) in result.stdout
     assert not (nested / 'exports').exists()
-    assert original=={p.relative_to(source).as_posix():p.read_bytes() for p in source.rglob('*') if p.is_file()}
+    assert original=={p.relative_to(base).as_posix():p.read_bytes() for d in ['source','jci','etc'] for p in (base/d).rglob('*') if p.is_file()}
     # File dates: the folder and the export's own files get the car's local time; copies keep theirs.
     stamp=calendar.timegm((2026,11,1,20,49,39))
     dated=dict(env,MZD_DATETIME_OFFSET='14400',MZD_DATETIME_ASKED='1')
-    for id_,own,copied in [('logs-collector','source-files.txt','logs/first.log'),('backup-jci','jci.zip',None)]:
+    for id_,own,copied in [('logs-collector','source-files.txt','logs/first.log'),('backup-cmu','jci.zip',None)]:
         before=set((usb/'exports'/id_).glob('*-complete'))
         r=subprocess.run([SHELL,bp(usb/'tweaks'/id_/'run.sh'),'run'],env=dated,capture_output=True,text=True,timeout=20)
         assert r.returncode==0,(r.stdout,r.stderr)

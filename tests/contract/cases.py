@@ -21,7 +21,7 @@ CASES = {
     'fuel-consumption-values': 'shared-patch',
     'tplink-rtl8811au': 'component-bundle',
     'touch-while-driving': 'touch-transaction',
-    'backup-jci': 'export-command',
+    'backup-cmu': 'export-command',
     'logs-collector': 'export-command',
     'restore-system': 'restore-command',
     'scripts-runner': 'scripts-runner-command',

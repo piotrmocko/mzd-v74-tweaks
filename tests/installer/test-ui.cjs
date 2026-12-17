@@ -96,7 +96,7 @@ function boot(
     listeners = {},
     states = {
       "restore-system": "uninstalled",
-      "backup-jci": "uninstalled",
+      "backup-cmu": "uninstalled",
       "logs-collector": "uninstalled",
       hello: "uninstalled",
       "patch-example": "uninstalled",
@@ -500,7 +500,7 @@ function boot(
           "patch-example\nsecond-patch\nssh\nbroken\n" +
           (includeCommand ? "hello\n" : "") +
           (includeExports
-            ? "backup-jci\nlogs-collector\nrestore-system\n"
+            ? "backup-cmu\nlogs-collector\nrestore-system\n"
             : "") +
           (Object.prototype.hasOwnProperty.call(usb.manifests, "scripts-runner")
             ? "scripts-runner\n"
@@ -1468,7 +1468,7 @@ test("EXPORT_PROGRESS_UI", async (t) => {
     "an export runs in the background and shows its progress and output",
     async (t) => {
       // Export jobs release the serial bridge and update progress between polls.
-      for (const id of ["backup-jci", "logs-collector"]) {
+      for (const id of ["backup-cmu", "logs-collector"]) {
         await t.test(id, () => {
           x = boot(undefined, false, false, true);
           x.nodes.tabs.children
