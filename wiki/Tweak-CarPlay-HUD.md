@@ -13,8 +13,9 @@ Displays turn-by-turn navigation directions, maneuver arrows, and street names f
 ## ✅ Compatibility
 
 - **Stock MZD Connect only (not Android head units):** Works only with **stock MZD Connect** (`jciCARPLAY`) running native wired or wireless Apple CarPlay (including aftermarket 10.25" / 12.3" replacement screens when viewing the stock MZD system over LVDS). It does **not** work with navigation apps or CarPlay emulators/apps running inside an aftermarket Android head unit's Android OS side.
-- **Windshield Color HUD (`WHUD_color`)**: Fully supported (arrows, distances, and street names).
+- **Windshield Color HUD (`WHUD_color`)**: Fully supported (arrows, distances, and street names). If the CMU language is Hungarian (`Display Characters = 21`), preflight recommends installing [Instrument Cluster and HUD Language](Tweak-Cluster-Language) with English; this warning does not block CarPlay HUD Mod installation.
 - **Combiner HUD (`CHUD_mono`, `CHUD_color`)**: Displays basic navigation info; street names are not supported on combiner displays.
+- **Turn-by-turn navigation only (no map on HUD)**: Does **not** display a map on the HUD — it only displays turn-by-turn navigation in the exact same way as stock Mazda navigation. If your stock navigation does not display something on the HUD, this tweak will not display it either.
 - **Vehicles without HUD (`none`) or unknown HUD**: Not supported (blocked automatically before installation).
 
 ## 🔧 Common Issues & Solutions
@@ -22,8 +23,9 @@ Displays turn-by-turn navigation directions, maneuver arrows, and street names f
 - **Disappearing or missing street names on HUD**:
   - Some CMU languages (such as Hungarian, where the car reports `Display Characters = 21`) lack full HUD street-line font support, so street names are not drawn even though CarPlay sends them — use [Instrument Cluster and HUD Language](Tweak-Cluster-Language) (for example, set to English UK) to fix HUD street names while keeping the CMU menus in your language.
   - On imported vehicles where the street-info setting is hidden in the HUD menu, install [HUD Hidden Street Name Menu](Tweak-HUD-Street-Name) (color windshield HUD).
-- **Waze navigation does not appear on the HUD**:
-  - Waze opens the CarPlay turn-by-turn session but does not send maneuver/guidance data over CarPlay, so there is nothing for the HUD module to display (tracked upstream in [KidMixer/mazda-carplay-hud#10](https://github.com/KidMixer/mazda-carplay-hud/issues/10); see also [Discussion #79](https://github.com/piotrmocko/mzd-v74-tweaks/discussions/79)). This requires a change on Waze's side.
+- **Waze navigation may not appear on the HUD**:
+  - The HUD module can only display guidance that a navigation app sends over CarPlay. In the logs reviewed for [Discussion #79](https://github.com/piotrmocko/mzd-v74-tweaks/discussions/79), Waze took over the CarPlay turn-by-turn session but sent no usable maneuver or guidance events, leaving the module with nothing to display. This is an app-side limitation, not a HUD setting.
+  - Reports say Waze 5.29.x is beginning to send navigation instructions to CarPlay instrument clusters, but the discussion's test with Waze 5.29.5 still showed no navigation events. Availability may vary by rollout, iOS version, or region; Waze is therefore not listed as a supported app.
   - **Tip:** Close Waze in the background when navigating with Google Maps — leaving Waze open can cause the HUD to freeze on the last Google Maps maneuver after that route ends.
 - **Intermittent (~0.5 s) Google Maps HUD dropouts with Navigation SD card / Traffic Sign Recognition (TSR)**:
   - With the factory Navigation SD card inserted, the stock navigation continues running in the background and sends its own empty HUD frame (no arrow) whenever the road name changes, briefly blanking the CarPlay arrow for about half a second until the module re-sends it. An upstream fix has been submitted in [KidMixer/mazda-carplay-hud#11](https://github.com/KidMixer/mazda-carplay-hud/pull/11).

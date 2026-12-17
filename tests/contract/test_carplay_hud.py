@@ -94,7 +94,44 @@ with tempfile.TemporaryDirectory(prefix='cmu-carplay-hud-') as temporary:
     }.items():
         table=table.replace(old,new)
     write(folder/'components.tsv',table)
-    write(bins/'dbus-send', '#!/bin/sh\ncase "${TEST_HUD:-whud}:$*" in none:*byte:13*) printf "   byte 0\\n" ;; unknown:*) exit 1 ;; chud_mono:*byte:26*) printf "   byte 0\\n" ;; chud_color:*byte:26*) printf "   byte 1\\n" ;; *byte:13*) printf "   byte 1\\n" ;; *byte:26*) printf "   byte 2\\n" ;; *) exit 1 ;; esac\n')
+    write(bins/'dbus-send', '''#!/bin/sh
+case "$*" in
+    *"byte:2 "*)
+        case "${TEST_LANG:-unknown}" in
+            ''|unknown|*[!0-9]*) exit 1 ;;
+            *) printf '   byte %s\\n' "$TEST_LANG"; exit 0 ;;
+        esac
+        ;;
+esac
+case "${TEST_HUD:-whud}:$*" in
+    none:*byte:13*) printf '   byte 0\\n' ;;
+    unknown:*) exit 1 ;;
+    chud_mono:*byte:26*) printf '   byte 0\\n' ;;
+    chud_color:*byte:26*) printf '   byte 1\\n' ;;
+    *byte:13*) printf '   byte 1\\n' ;;
+    *byte:26*) printf '   byte 2\\n' ;;
+    *) exit 1 ;;
+esac
+''')
+
+    cluster_entry=store/'cluster-language'
+    def clear_cluster_package():
+        if cluster_entry.is_symlink():
+            cluster_entry.unlink()
+        elif cluster_entry.exists():
+            shutil.rmtree(cluster_entry)
+
+    def set_cluster_package(state, settings, symlink=False):
+        clear_cluster_package()
+        package=cluster_entry/'package'
+        write(cluster_entry/'state.conf', f'format=1\nstate={state}\n')
+        if symlink:
+            target=base/'cluster-settings-target.conf'
+            write(target, settings)
+            package.mkdir(parents=True)
+            (package/'settings.conf').symlink_to(target)
+        else:
+            write(package/'settings.conf', settings)
 
     def call(args,code=0):
         global checks
@@ -121,7 +158,87 @@ with tempfile.TemporaryDirectory(prefix='cmu-carplay-hud-') as temporary:
     env['TEST_HUD']='chud_color';r=call(['preflight-info','carplay-hud'],0);assert 'warning\tDetected Combiner HUD (color). Displaying street names will not work.' in r.stdout
     env['TEST_HUD']='none';r=call(['preflight-info','carplay-hud'],1);assert 'This vehicle has no HUD' in r.stdout
     env['TEST_HUD']='unknown';r=call(['preflight-info','carplay-hud'],1);assert 'cannot determine HUD compatibility' in r.stdout
+
+    # Affected CMU languages warn only for a color windshield HUD without an
+    # installed English cluster-language configuration.
     env['TEST_HUD']='whud'
+    env['TEST_LANG']='21'
+    clear_cluster_package()
+    language_warning=(
+        'warning\tDetected Windshield HUD with Hungarian CMU language. '
+        'Install Instrument Cluster and HUD Language tweak with English language '
+        'for street names to appear on HUD.\n'
+    )
+    hud_info='info\tDetected supported Windshield HUD. Displaying street names should work.\n'
+    r=call(['preflight-info','carplay-hud'],0)
+    assert language_warning in r.stdout and hud_info not in r.stdout
+
+    for language in ['7', '9']:
+        env['TEST_LANG']=language
+        r=call(['preflight-info','carplay-hud'],0)
+        assert hud_info in r.stdout and 'CMU language' not in r.stdout, (language, r.stdout)
+
+    env.pop('TEST_LANG', None)
+    r=call(['preflight-info','carplay-hud'],0)
+    assert hud_info in r.stdout and 'CMU language' not in r.stdout
+
+    env['TEST_LANG']='21'
+    for hud, code, message in [
+        ('chud_mono', 0, 'Detected Combiner HUD (monochrome)'),
+        ('chud_color', 0, 'Detected Combiner HUD (color)'),
+        ('none', 1, 'This vehicle has no HUD'),
+        ('unknown', 1, 'Unknown HUD type'),
+    ]:
+        env['TEST_HUD']=hud
+        r=call(['preflight-info','carplay-hud'],code)
+        assert message in r.stdout and 'CMU language' not in r.stdout, (hud, r.stdout)
+    env['TEST_HUD']='whud'
+
+    english_settings=[
+        'hud_display_language=en-uk\n',
+        'hud_display_language=en-us\nhud_display_code=0\n',
+        'hud_display_language=en-au\nhud_display_code=0\n',
+        'hud_display_language=hu\nhud_display_code=2\n',
+        'hud_display_language=hu\nhud_display_code=4\n',
+        'hud_display_language=hu\nhud_display_code=7\n',
+    ]
+    for settings in english_settings:
+        set_cluster_package('installed', settings)
+        r=call(['preflight-info','carplay-hud'],0)
+        assert hud_info in r.stdout and 'CMU language' not in r.stdout, (settings, r.stdout)
+
+    warning_settings=[
+        'hud_display_language=off\nhud_display_code=0\n',
+        'hud_display_language=hu\nhud_display_code=0\n',
+        'hud_display_language=de\nhud_display_code=0\n',
+        'hud_display_language=en-uk\nhud_display_code=21\n',
+    ]
+    for settings in warning_settings:
+        set_cluster_package('installed', settings)
+        r=call(['preflight-info','carplay-hud'],0)
+        assert language_warning in r.stdout and hud_info not in r.stdout, (settings, r.stdout)
+
+    for state in ['failed', 'uninstalling']:
+        set_cluster_package(state, 'hud_display_language=en-uk\nhud_display_code=0\n')
+        r=call(['preflight-info','carplay-hud'],0)
+        assert language_warning in r.stdout and hud_info not in r.stdout, (state, r.stdout)
+
+    set_cluster_package('installed', 'hud_display_language=en-uk\nhud_display_code=0\n', symlink=True)
+    r=call(['preflight-info','carplay-hud'],0)
+    assert language_warning in r.stdout and hud_info not in r.stdout
+
+    # The warning is advisory and does not prevent installing CarPlay HUD Mod.
+    clear_cluster_package()
+    env['TEST_LANG']='21'
+    call(['action','carplay-hud','install'])
+    r=call(['statuses','carplay-hud'])
+    assert 'carplay-hud\tinstalled\t' in r.stdout
+    call(['action','carplay-hud','uninstall'])
+    r=call(['statuses','carplay-hud'])
+    assert 'carplay-hud\tuninstalled\t' in r.stdout
+    assert config.read_text()==stock and second.read_text()==stock and devmgr.read_text()==devmgr_stock and not payload_dir.exists()
+    clear_cluster_package()
+    env.pop('TEST_LANG', None)
 
     # Standalone HUD mod already owning the hook is refused.
     foreign=stock.replace('<dependency value="other"/>','<environ_var env_name="LD_PRELOAD" env_value="/tmp/mnt/data_persist/cp-hud-mod/libpatch-blmjcicarplay.so"/>',1)
