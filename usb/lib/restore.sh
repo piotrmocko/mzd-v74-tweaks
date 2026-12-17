@@ -747,7 +747,8 @@ mzd_restore_run() {
         mzd_restore_discover_scoped '.fuelend-orig' "$MZD_RESTORE_FUELEND_TARGETS"
         mzd_restore_discover_scoped '.bak_precphud' "$MZD_RESTORE_PRECPHUD_TARGETS"
     else
-        # Only the .org backups (the MZD Tweaks suffix) of files saved installations patch.
+        # Only the .org backups (the MZD Tweaks suffix) of files saved installations patch,
+        # plus boot/SM files that still carry an orphaned MZD Tweaks hook or shim entry.
         mzd_restore_owned_targets > "$MZD_REPORT/owned-targets" || mzd_fail 'Saved installation paths cannot be read.'
         while IFS= read -r owned; do
             [ -n "$owned" ] || continue
@@ -757,6 +758,33 @@ mzd_restore_run() {
             mzd_line_is "$mp" "$MZD_REPORT/scan-mounts" || continue
             printf '%s\n' "$candidate" >> "$MZD_REPORT/discovered" || exit 1
         done < "$MZD_REPORT/owned-targets"
+        for sm_target in $MZD_RESTORE_SM_CONFIGS; do
+            candidate="$sm_target.org"
+            [ -f "$sm_target" ] && [ ! -L "$sm_target" ] || continue
+            [ -e "$candidate" ] || [ -L "$candidate" ] || continue
+            mp=$(mzd_restore_mount_for "$candidate" 2>/dev/null) || continue
+            mzd_line_is "$mp" "$MZD_REPORT/scan-mounts" || continue
+            if mzd_restore_extract_preloads "$sm_target" | grep -q '/mzd-tweaks/'; then
+                printf '%s\n' "$candidate" >> "$MZD_REPORT/discovered" || exit 1
+            fi
+        done
+        for boot_target in $MZD_RESTORE_BOOT_SCRIPTS; do
+            candidate="$boot_target.org"
+            [ -f "$boot_target" ] && [ ! -L "$boot_target" ] || continue
+            [ -e "$candidate" ] || [ -L "$candidate" ] || continue
+            mp=$(mzd_restore_mount_for "$candidate" 2>/dev/null) || continue
+            mzd_line_is "$mp" "$MZD_REPORT/scan-mounts" || continue
+            if grep -qF '# MZD v74 SSH' "$boot_target" ||
+               grep -qF '# MZD shared GUI services' "$boot_target" ||
+               grep -qF '# MZD GUI Factory Reset recovery' "$boot_target" ||
+               grep -qF '/mzd-tweaks/' "$boot_target" ||
+               grep -qF '/mzd-gui-runtime/' "$boot_target"; then
+                if grep -q 'websocketd\|/jci/gui/apps/_' "$boot_target" 2>/dev/null; then
+                    mzd_fail "Another mod also starts from $boot_target. Nothing was changed. Choose 'Everything, including other mods' to remove that mod too, or uninstall it with its own installer first."
+                fi
+                printf '%s\n' "$candidate" >> "$MZD_REPORT/discovered" || exit 1
+            fi
+        done
     fi
     sort -u "$MZD_REPORT/discovered" > "$MZD_REPORT/backups" || exit 1
     # Full preflight before any internal file changes. Stage data on USB only.

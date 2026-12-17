@@ -1508,11 +1508,18 @@ test("EXPORT_PROGRESS_UI", async (t) => {
 test("SYSTEM_METRICS_UI", async (t) => {
   await t.test("shows CPU and free space and refreshes them", () => {
     // Read-only header telemetry, periodic refresh and no polling during a worker.
-    x = boot();
+    x = boot(undefined, false, false, false, false, false,
+      "mode\tclean\nblock_installs\tfalse\naction\tnone\t\nfirmware\t74.00.324A EU N\n");
+    assert.equal(x.nodes["system-info"].children[0].className, "system-firmware");
+    assert.equal(x.nodes["system-info"].children[0].children[1].className, "mono");
+    assert.equal(x.nodes["system-info"].children[0].children[1].textContent, "74.00.324A EU N");
+    assert.equal(x.nodes["system-info"].children[1].className, "system-metrics");
+    assert.match(x.nodes["system-info"].textContent, /Firmware: 74\.00\.324A EU N/);
     assert.match(x.nodes["system-info"].textContent, /CPU: --/);
     assert.match(x.nodes["system-info"].textContent, /Resources: 18% free/);
     x.intervals[0]();
     x.pump();
+    assert.match(x.nodes["system-info"].textContent, /Firmware: 74\.00\.324A EU N/);
     assert.match(x.nodes["system-info"].textContent, /CPU: 30%/);
   });
 
@@ -1652,8 +1659,14 @@ test("RESTORE_UI", async (t) => {
   await t.test("system check shortcut opens Restore System with the suggested scope", () => {
     x = boot(undefined, false, false, true, false, false,
       "mode\tupstream_or_modified\nblock_installs\tfalse\naction\trestore-system:all\tOther mods changed system files.\n" +
+        "firmware\t74.00.324A EU N\n" +
         "finding\tshim\tsm.conf loads a library of another mod: /data_persist/oem-aa-mod/libpatch-blmjciaapa.so\n");
     assert.equal(x.nodes["dialog-state"].textContent, "Read this before installing tweaks.");
+    const fwRow = x.nodes["dialog-description"].children[0];
+    assert.equal(fwRow.className, "dialog-firmware");
+    assert.equal(fwRow.children[1].className, "mono");
+    assert.equal(fwRow.children[1].textContent, "74.00.324A EU N");
+    assert.match(x.nodes["dialog-description"].textContent, /Detected firmware version 74\.00\.324A EU N/);
     x.click("action");
     x.pump();
     assert.match(x.nodes["dialog-title"].textContent, /^Restore System - /);

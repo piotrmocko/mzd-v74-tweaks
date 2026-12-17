@@ -86,8 +86,8 @@
     };
     function systemCheckReport() {
         var check = systemChecks[window.previewSystemCheck];
-        if (!check) return "mode\tclean\nblock_installs\tfalse\naction\tnone\t\n";
-        return "mode\t" + window.previewSystemCheck + "\nblock_installs\t" + check.block + "\naction\t" + check.action + "\t" + check.guide + "\n" +
+        if (!check) return "mode\tclean\nblock_installs\tfalse\naction\tnone\t\nfirmware\t74.00.324A EU N\n";
+        return "mode\t" + window.previewSystemCheck + "\nblock_installs\t" + check.block + "\naction\t" + check.action + "\t" + check.guide + "\nfirmware\t74.00.324A EU N\n" +
             check.findings.map(function (line) {return "finding\t" + line + "\n";}).join("");
     }
     function process(args) {

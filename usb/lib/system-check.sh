@@ -5,6 +5,7 @@
 #   mode<TAB>clean|legacy_mzd|post_reflash|gui_update|aio_installed|upstream_or_modified
 #   block_installs<TAB>true|false
 #   action<TAB>restore-system:gui|restore-system:tweaks|restore-system:all|none<TAB>guidance
+#   firmware<TAB>full-version        (optional, when readable from /jci/version.ini)
 #   finding<TAB>tag<TAB>message      (at most 16 lines)
 MZD_CHECK_LEGACY_ITEMS='/tmp/mnt/resources/mzd-tweaks /tmp/mnt/data/integration/mzd-gui-modules /tmp/mnt/data/integration/mzd-gui-runtime /tmp/mnt/data/integration/mzd-gui-registry.js /tmp/mnt/data/integration/mzd-gui-services.tsv'
 MZD_CHECK_GUI_PROVIDER=/tmp/mnt/data_persist/mzd-tweaks/gui-provider
@@ -109,7 +110,7 @@ MZD_CHECK_GUI_NAMES
 
     # Other mods matter only before the first MZD Tweak is installed; afterwards
     # each tweak checks its own conflicts.
-    aio=0; upstream=0; backups=0
+    aio=0; shim=0; upstream=0; backups=0
     if [ "$saved" = 0 ] && [ ! -d "$MZD_CHECK_GUI_PROVIDER" ]; then
         for item in $MZD_CHECK_AIO_MARKERS; do
             [ -e "$item" ] || [ -L "$item" ] || continue
@@ -123,7 +124,7 @@ MZD_CHECK_GUI_NAMES
             libs=$(awk -f "$root/lib/restore-preload.awk" "$config" 2>/dev/null) || libs=''
             while IFS= read -r lib; do
                 case "$lib" in ''|*/mzd-tweaks/*) continue ;; esac
-                upstream=1; note shim "${config##*/} loads a library of another mod: $lib"
+                shim=1; upstream=1; note shim "${config##*/} loads a library of another mod: $lib"
             done <<MZD_CHECK_LIBS
 $libs
 MZD_CHECK_LIBS
@@ -135,14 +136,14 @@ MZD_CHECK_LIBS
             [ -f "$file" ] && [ ! -L "$file" ] && files="$files $file"
         done
         if [ -n "$firmware" ] && [ -f "$catalog" ] && [ -n "$files" ]; then
-            # Catalog rows are "firmware target md5"; md5sum prints "md5  path".
+            # Catalog rows are "firmware target md5 [region]"; md5sum prints "md5  path".
             # shellcheck disable=SC2086
             modified=$(md5sum $files 2>/dev/null | awk -v fw="$firmware" '
-              NR==FNR {if($1==fw && NF==3){ok[$2 SUBSEP $3]=1; known[$2]=1}; next}
+              NR==FNR {if($0 !~ /^#/ && $1==fw && NF>=3 && NF<=4 && $2 ~ /^\// && $3 ~ /^[0-9a-f]+$/ && length($3)==32){ok[$2 SUBSEP $3]=1; known[$2]=1}; next}
               NF==2 && known[$2] && !ok[$2 SUBSEP $1] {print $2}
             ' "$catalog" -) || modified=''
             for file in $modified; do
-                upstream=1; note modified "$file differs from the stock firmware."
+                upstream=1; note modified "$file differs from catalogued stock (possibly modified or an unrecognized regional variant)."
                 for suffix in $MZD_CHECK_BACKUP_SUFFIXES; do
                     [ -f "$file$suffix" ] && [ ! -L "$file$suffix" ] && backups=1
                 done
@@ -165,14 +166,26 @@ MZD_CHECK_LIBS
         guide='MZD-AIO was found on this CMU. Remove it with the Full Restore of the MZD-AIO desktop app, then run MZD Tweaks - Tools > Restore System with "Everything, including other mods", and then flash the stock firmware (recommended), before installing MZD Tweaks.'
     elif [ "$upstream" = 1 ] && [ "$backups" = 1 ]; then
         mode=upstream_or_modified; action='restore-system:all'
-        guide='Other mods changed system files. Uninstall them with their own installers, or run Tools > Restore System with "Everything, including other mods", before installing MZD Tweaks. Tweaks that conflict with them stay blocked.'
+        if [ "$shim" = 1 ]; then
+            guide='Other mods changed system files. Uninstall them with their own installers, or run Tools > Restore System with "Everything, including other mods", before installing MZD Tweaks. Tweaks that conflict with them stay blocked.'
+        else
+            guide='System files differ from catalogued stock (possibly another mod or an unrecognized regional variant). If another mod changed them, uninstall it with its own installer or run Tools > Restore System with "Everything, including other mods" before installing MZD Tweaks. Tweaks that conflict with them stay blocked.'
+        fi
     elif [ "$upstream" = 1 ]; then
         mode=upstream_or_modified; action='none'
-        guide='Other mods changed system files without a backup. Uninstall them with their own installers, or flash the stock firmware, before installing MZD Tweaks. Tweaks that conflict with them stay blocked.'
+        if [ "$shim" = 1 ]; then
+            guide='Other mods changed system files without a backup. Uninstall them with their own installers, or flash the stock firmware, before installing MZD Tweaks. Tweaks that conflict with them stay blocked.'
+        else
+            guide='System files differ from catalogued stock without a backup (possibly modified by another mod or an unrecognized regional variant). If another mod changed them, uninstall it with its own installer or flash the stock firmware before installing MZD Tweaks. Tweaks that conflict with them stay blocked.'
+        fi
     else
         mode=clean; action='none'; guide=''
     fi
-    printf 'mode\t%s\nblock_installs\t%s\naction\t%s\t%s\n%s' "$mode" "$block" "$action" "$guide" "$findings"
+    firmware_full=$(mzd_detect_firmware_full 2>/dev/null) || firmware_full=''
+    fw_line=''
+    [ -z "$firmware_full" ] || fw_line="firmware${tab}${firmware_full}
+"
+    printf 'mode\t%s\nblock_installs\t%s\naction\t%s\t%s\n%s%s' "$mode" "$block" "$action" "$guide" "$fw_line" "$findings"
 )
 
 # Installs and updates are refused while the check blocks them.

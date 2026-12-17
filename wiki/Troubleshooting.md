@@ -32,7 +32,7 @@ The installer checks the CMU before you install anything:
 - **Files of an older MZD Tweaks version** or **The Mazda firmware was flashed over installed MZD Tweaks**: installing stays blocked. Select **Go to Restore**, run it with **All MZD Tweaks**, restart the CMU, then install your tweaks again.
 - **Tweaks with an in-car app or menu are from an older version**: select **Go to Restore** and run it with **Apps and menus only**, then install them again. Other tweaks can still be installed.
 - **MZD-AIO was found**: remove it with the **Full Restore** of the MZD-AIO desktop app, then run **Restore System** with **Everything, including other mods**.
-- **Other mods changed system files**: uninstall them with their own installers, or run **Restore System** with **Everything, including other mods**. Without a backup, flash the stock firmware instead.
+- **Other mods changed system files / System files differ from catalogued stock**: if another mod changed them, uninstall it with its own installer or run **Restore System** with **Everything, including other mods** (without a backup, flash the stock firmware instead). On an otherwise unmodified CMU from an uncatalogued regional firmware variant (for example `JP`), a hash mismatch without a foreign `LD_PRELOAD` library does not mean your unit is modified — installs are not blocked, though tweaks targeting a differing file will refuse until that region's OEM hash is added.
 
 Select **Continue** to close the message. Select **Refresh** after fixing the cause to check again.
 
