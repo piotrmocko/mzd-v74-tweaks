@@ -65,7 +65,7 @@ BEGIN {
     if(seen[dest]++)fail("Duplicate component target.")
     if(kind=="loader" || kind=="patch") {
         if(!hash_list(md5) || service!="-")fail("Expected OEM fingerprint.")
-        if(dest==primary && md5==original)main++
+        if(dest==primary) { n_p=split(md5, p_parts, ","); for(i_p=1; i_p<=n_p; i_p++) if(p_parts[i_p]==original)main++ }
         if(kind=="loader") {if(source!="-" || ++loaders>8)fail("Invalid loader record.")}
         else if(!asset(source))fail("Invalid patch asset.")
         if(mode=="paths")print "patch\t" dest

@@ -89,7 +89,7 @@ def read(manifest, values):
             if kind in ('loader', 'patch'):
                 if not hash_list(md5) or service != '-':
                     raise ValueError('Missing OEM fingerprint.')
-                if target == values['target'] and md5 == values['oem_backup_md5']:
+                if target == values['target'] and values['oem_backup_md5'] in md5.split(','):
                     primary += 1
                 if kind == 'loader':
                     loaders += 1

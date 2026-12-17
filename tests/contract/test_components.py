@@ -83,8 +83,9 @@ with tempfile.TemporaryDirectory(prefix='cmu-component-schema-') as temporary:
     check(original + f'check\t/usr/lib/regional.so\t-\t-\t{h16}\n', True)
     check(original + f'check\t/usr/lib/regional.so\t-\t-\t{h17}\n', False)
     check(original.replace('030e918f5d6edcd62d196ee37b86fe99', f'030e918f5d6edcd62d196ee37b86fe99,{h2}'), True)
-    # Primary target must still match manifest oem_backup_md5 exactly
-    check(original.replace('74d9fc389b74fb01d0cfc2615a82c782', f'74d9fc389b74fb01d0cfc2615a82c782,{h2}'), False)
+    # Primary target may list regional variants; manifest oem_backup_md5 must be one of them (issue #98)
+    check(original.replace('74d9fc389b74fb01d0cfc2615a82c782', f'74d9fc389b74fb01d0cfc2615a82c782,{h2}'), True)
+    check(original.replace('74d9fc389b74fb01d0cfc2615a82c782', h2), False)
     for bad_list in [f',{h1}', f'{h1},', f'{h1},,{h2}', f'{h1},{h1}', f'{h1},bad', f'{h1},{"A"*32}']:
         check(original + f'patch\t/etc/regional.xml\tassets/alpha.patch\t-\t{bad_list}\n', False)
         check(original + f'check\t/usr/lib/regional.so\t-\t-\t{bad_list}\n', False)
