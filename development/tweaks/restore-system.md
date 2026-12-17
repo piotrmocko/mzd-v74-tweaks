@@ -9,6 +9,10 @@ The launcher requires a second confirmation before Run; it repeats the selected
 scope. Direct shell invocation `sh run.sh run [scope=gui|tweaks|all]` is the
 explicit request; `status` is read-only and reports readiness.
 
+The startup [system check](../System-check.md) opens this tool with a suggested scope:
+`gui` after a GUI API change, `tweaks` for an old layout or a firmware reflash, and
+`all` for other mods.
+
 ## Scopes
 
 The `scope` choice setting selects what is removed. The default is `tweaks`.

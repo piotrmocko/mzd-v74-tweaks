@@ -62,6 +62,30 @@
         return {started:true, exitCode:code || 0, signal:null, stdout:stdout || "", stderr:stderr || "",
             stdoutTruncated:false, stderrTruncated:false};
     }
+    // Mirrors the output of usb/lib/system-check.sh; keep the texts in sync with it.
+    var systemChecks = {
+        legacy_mzd: {block:true, action:"restore-system:tweaks",
+            guide:"Files of an older MZD Tweaks version were found. Run Tools > Restore System with \"All MZD Tweaks\", restart the CMU, then install your tweaks again from this USB.",
+            findings:["legacy\tOlder MZD Tweaks files: /tmp/mnt/resources/mzd-tweaks"]},
+        post_reflash: {block:true, action:"restore-system:tweaks",
+            guide:"The Mazda firmware was flashed over installed MZD Tweaks. Run Tools > Restore System with \"All MZD Tweaks\" to remove what is left, restart the CMU, then install your tweaks again.",
+            findings:["post_reflash\tpatch-example: /jci/scripts/example.sh is back to its state before installation."]},
+        gui_update: {block:false, action:"restore-system:gui",
+            guide:"Installed tweaks with an in-car app or menu are from an older version. Run Tools > Restore System with \"Apps and menus only\", then install them again from this USB.",
+            findings:["gui_update\tMZD Tweaks GUI uses GUI API 5; tweaks on this USB need 6."]},
+        aio_installed: {block:false, action:"none",
+            guide:"MZD-AIO was found on this CMU. Remove it with the Full Restore of the MZD-AIO desktop app, then run Tools > Restore System with \"Everything, including other mods\", before installing MZD Tweaks.",
+            findings:["aio\tMZD-AIO file: /tmp/mnt/resources/aio"]},
+        upstream_or_modified: {block:false, action:"restore-system:all",
+            guide:"Other mods changed system files. Uninstall them with their own installers, or run Tools > Restore System with \"Everything, including other mods\", before installing MZD Tweaks. Tweaks that conflict with them stay blocked.",
+            findings:["shim\tsm.conf loads a library of another mod: /jci/lib/example-mod.so"]}
+    };
+    function systemCheckReport() {
+        var check = systemChecks[window.previewSystemCheck];
+        if (!check) return "mode\tclean\nblock_installs\tfalse\naction\tnone\t\n";
+        return "mode\t" + window.previewSystemCheck + "\nblock_installs\t" + check.block + "\naction\t" + check.action + "\t" + check.guide + "\n" +
+            check.findings.map(function (line) {return "finding\t" + line + "\n";}).join("");
+    }
     function process(args) {
         var id = args[1], action = args[2], state, job, raw;
         if (args[0] === "event") {
@@ -73,6 +97,7 @@
             }
             return ok();
         }
+        if (args[0] === "system-check") return ok(systemCheckReport());
         if (args[0] === "metrics") {
             sample++;
             return ok("cpu\t" + (1000+sample*100) + "\t" + (700+sample*70) + "\t" +
