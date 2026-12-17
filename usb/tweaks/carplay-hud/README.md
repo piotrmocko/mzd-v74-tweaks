@@ -1,6 +1,6 @@
 # CarPlay HUD Mod
 
-Displays turn-by-turn navigation directions, maneuver arrows, and street names from Apple CarPlay (Apple Maps, Google Maps, Waze) on your Mazda Active Driving Display (HUD).
+Displays turn-by-turn navigation directions, maneuver arrows, and street names from Apple CarPlay (Apple Maps and Google Maps) on your Mazda Active Driving Display (HUD).
 
 ## Features
 
