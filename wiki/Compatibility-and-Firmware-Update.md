@@ -106,6 +106,18 @@ A full Mazda Connect firmware identifier follows the pattern:
 - > [!CAUTION]
   > **DO NOT INSTALL AIO Tweaks "No More Disclaimer" and "Order of Audio Sources List" mods on `74.00.324` firmware or newer** if you don't want to lose **CarPlay WiFi** and additional improvements to CarPlay and Android Auto. See [MZD-AIO tweak on FW 74+ | Page 16 | Mazda 3 Forum](https://www.mazda3revolution.com/threads/mzd-aio-tweak-on-fw-74.252435/page-16?post_id=2607828#post-2607828).
 
+### 🧭 Restore Procedure (Step by Step)
+
+Follow the steps in order. Skip any step that does not apply to your CMU.
+
+1. **MZD-AIO Full Restore, only if MZD-AIO was ever installed on this CMU.** Run the Full Restore from the MZD-AIO desktop app as described in *How to Run MZD-AIO (AIO Tweaks) Full Restore* below. Skip this step if you never used AIO Tweaks.
+2. **Tools > Restore System, for `74.00.324` and `74.00.333` alike.** Choose **All MZD Tweaks** (default). Choose **Everything, including other mods** only when the System check or a blocked tweak names another mod, such as an upstream OEM AA Mod or CarPlay HUD Mod. Restart the CMU when prompted. See [Restore System](Tweak-Restore-System).
+3. **Re-flash `74.00.324` or `74.00.333`, only if the CMU is not already on stock firmware.** If the CMU already runs the stock firmware for your region, and the System check after step 2 is clean, skip the re-flash. Otherwise re-flash the firmware that matches your region and version, as described in *How to Update Your CMU to `74.00.324`* (Section 3).
+4. **Install your MZD Tweaks again** from the USB drive, after the restart.
+
+> [!NOTE]
+> A re-flash rewrites all of `/jci`, so use it only when the restore cannot fix the CMU: the System check still reports a problem, or the restore stops with a message.
+
 ### 🔀 When to Uninstall with the Upstream Installer vs. When to Re-flash `74.00.324`
 
 | Situation | Recommended Action | Why |
@@ -127,7 +139,7 @@ A full Mazda Connect firmware identifier follows the pattern:
    - Put the car in **ACC mode** (or start the engine so power stays on), wait for Mazda Connect to finish booting, and plug the USB drive into the primary USB port.
    - Follow the on-screen prompts to run the restore script and wait until it finishes.
 5. **Remove the USB and reboot the CMU:** Unplug the USB drive and hold **Nav + Mute + Back** for about 10 seconds to hard-reboot Mazda Connect.
-6. **Then flash `74.00.324`:** If you are updating from an older firmware or want a guaranteed stock `/jci` partition, proceed to Section 3 below to install/re-flash `74.00.324`.
+6. **Then restore and flash, only if needed:** Run **Tools > Restore System** as described in *Restore Procedure* above, then re-flash `74.00.324` or `74.00.333` only if the CMU is not already on stock firmware. See Section 3 below.
 
 ---
 

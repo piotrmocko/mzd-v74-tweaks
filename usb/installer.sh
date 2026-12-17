@@ -60,6 +60,10 @@ case "${1:-}" in
       fi
       mzd_settings_process "$manifest" info 0 /dev/null
     fi ;;
+  system-check)
+    [ "$#" = 1 ] || fail 'system-check takes no arguments.'
+    mzd_installer_packages && . "$HERE/lib/report.sh" && . "$HERE/lib/system-check.sh" || exit 1
+    mzd_system_check "$HERE" ;;
   statuses)
     shift
     mzd_installer_packages || exit 1
@@ -195,6 +199,10 @@ MZD_CONFIG_RECORDS
         mzd_installer_packages || exit 1
         mzd_manifest_load "$TWEAK/manifest.conf" || exit 1
         if [ "$TYPE" != command ]; then
+          case "$3" in install|update)
+            . "$HERE/lib/report.sh" && . "$HERE/lib/system-check.sh" || exit 1
+            mzd_system_check_allows_install "$HERE" || exit 1 ;;
+          esac
           shift
           mzd_package_action "$HERE" "$@"
           exit $?

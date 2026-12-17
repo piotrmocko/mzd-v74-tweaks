@@ -70,14 +70,17 @@ function boot(
   keepDisclaimer,
   includeExports,
   includeSettings,
-  includeBundle
+  includeBundle,
+  systemCheck
 ) {
   const usb = {
       ids: null,
       manifests: {},
       installedVersions: {},
       updateOffers: {},
-      readmes: {}
+      readmes: {},
+      systemCheck:
+        systemCheck || "mode\tclean\nblock_installs\tfalse\naction\tnone\t\n"
     },
     recovery = {},
     restoreOutcomes = {},
@@ -542,6 +545,7 @@ function boot(
         );
       return ok(m);
     }
+    if (a[0] === "system-check") return ok(usb.systemCheck);
     if (a[0] === "statuses")
       return ok(
         a[1]
@@ -1592,6 +1596,105 @@ test("RESTORE_UI", async (t) => {
     assert.equal(x.nodes["dialog-title"].textContent, "Restart recommended");
     x.click("back");
     x.pump();
+  });
+
+  await t.test("system check opens after the Welcome screen and Back closes it", () => {
+    x = boot(undefined, false, true, true, false, false,
+      "mode\tlegacy_mzd\nblock_installs\ttrue\naction\trestore-system:tweaks\tOlder version found.\n");
+    assert.equal(x.nodes["dialog-title"].textContent, "MZD Tweaks - Before you begin");
+    assert(x.calls.some((a) => a[0] === "system-check"));
+    x.click("action");
+    x.pump();
+    assert.equal(x.nodes["dialog-title"].textContent, "MZD Tweaks - System check");
+    assert.equal(x.nodes["dialog-state"].textContent, "Installing tweaks is blocked until this is fixed.");
+    assert.equal(x.nodes["dialog-description"].textContent, "Older version found.");
+    assert.equal(x.doc.activeElement, x.nodes.action);
+    controller("onkeyup", 8);
+    assert(x.nodes.overlay.className.includes("hidden"));
+  });
+
+  await t.test("system check blocks installs until a refresh reports clean", () => {
+    x = boot(undefined, false, false, true, false, false,
+      "mode\tpost_reflash\nblock_installs\ttrue\naction\trestore-system:tweaks\tRun Restore System first.\n" +
+        "finding\tpost_reflash\tssh: /jci/a.js is back to its state before installation.\n");
+    assert.equal(x.nodes["dialog-title"].textContent, "MZD Tweaks - System check");
+    assert.equal(
+      x.nodes["dialog-description"].textContent,
+      "Run Restore System first.\n\nFound:\nssh: /jci/a.js is back to its state before installation."
+    );
+    assert.equal(x.nodes.back.textContent, "Continue");
+    assert.equal(x.nodes.action.textContent, "Go to Restore System");
+    x.click("back");
+    assert(x.nodes.overlay.className.includes("hidden"));
+    x.nodes.tabs.children.find((n) => n.textContent.indexOf("Interface") === 0).onclick();
+    x.click("tweak-patch-example");
+    x.pump();
+    assert.equal(x.nodes.action.textContent, "Install");
+    assert(x.nodes.action.disabled, "install must stay blocked");
+    assert.match(x.nodes["dialog-description"].textContent, /Cannot install: Run Restore System first\./);
+    x.click("back");
+    // The same finding is not shown again on refresh.
+    x.click("refresh");
+    x.pump();
+    assert(x.nodes.overlay.className.includes("hidden"));
+    x.usb.systemCheck = "mode\tclean\nblock_installs\tfalse\naction\tnone\t\n";
+    x.click("refresh");
+    x.pump();
+    x.nodes.tabs.children.find((n) => n.textContent.indexOf("Interface") === 0).onclick();
+    x.click("tweak-patch-example");
+    x.pump();
+    assert(!x.nodes.action.disabled, "a clean check lifts the block");
+    assert.doesNotMatch(x.nodes["dialog-description"].textContent, /Cannot install/);
+  });
+
+  await t.test("system check shortcut opens Restore System with the suggested scope", () => {
+    x = boot(undefined, false, false, true, false, false,
+      "mode\tupstream_or_modified\nblock_installs\tfalse\naction\trestore-system:all\tOther mods changed system files.\n" +
+        "finding\tshim\tsm.conf loads a library of another mod: /data_persist/oem-aa-mod/libpatch-blmjciaapa.so\n");
+    assert.equal(x.nodes["dialog-state"].textContent, "Read this before installing tweaks.");
+    x.click("action");
+    x.pump();
+    assert.match(x.nodes["dialog-title"].textContent, /^Restore System - /);
+    assert.equal(
+      x.nodes.tabs.children.find((n) => n.className.includes("selected")).textContent.indexOf("Tools"),
+      0
+    );
+    assert.equal(x.doc.getElementById("setting-scope-choice").textContent, "Everything, including other mods");
+    x.click("action");
+    assert.match(x.nodes["dialog-description"].textContent, /\n\nWhat to remove: Everything, including other mods$/);
+    x.click("back");
+    // A warning does not block installs.
+    x.click("back");
+    x.nodes.tabs.children.find((n) => n.textContent.indexOf("Interface") === 0).onclick();
+    x.click("tweak-patch-example");
+    x.pump();
+    assert(!x.nodes.action.disabled);
+  });
+
+  await t.test("system check without its tool on the USB offers only Continue", () => {
+    x = boot(undefined, false, false, true, false, false,
+      "mode\taio_installed\nblock_installs\tfalse\naction\tnone\tMZD-AIO was found.\nfinding\taio\tMZD-AIO file: /jci/gui/apps/custom\n");
+    assert.equal(x.nodes["dialog-title"].textContent, "MZD Tweaks - System check");
+    assert(x.nodes.action.className.includes("hidden"));
+    assert.equal(x.doc.activeElement, x.nodes.back);
+    x.click("back");
+    assert(x.nodes.overlay.className.includes("hidden"));
+  });
+
+  await t.test("an invalid system check response is ignored", () => {
+    for (const reply of [
+      "mode\tbogus\nblock_installs\ttrue\naction\tnone\tx\n",
+      "mode\tlegacy_mzd\nblock_installs\ttrue\naction\trestore-system:tweaks\t\n",
+      "mode\tlegacy_mzd\nmode\tclean\nblock_installs\ttrue\naction\tnone\tx\n",
+      "mode\tlegacy_mzd\naction\trestore-system:tweaks\tx\n"
+    ]) {
+      x = boot(undefined, false, false, true, false, false, reply);
+      assert(x.nodes.overlay.className.includes("hidden"), reply);
+      x.nodes.tabs.children.find((n) => n.textContent.indexOf("Interface") === 0).onclick();
+      x.click("tweak-patch-example");
+      x.pump();
+      assert(!x.nodes.action.disabled, reply);
+    }
   });
 
   await t.test(

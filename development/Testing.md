@@ -135,7 +135,11 @@ execution; use the runnable example on the CMU to test the actual shell handoff.
 Use `tools/preview.ps1 -Restore` for an eligible Restore, or `-RestoreDenied`
 for a simulated MD5 refusal. Use `-Widescreen` (or `--widescreen` with
 `tools/preview.py`) to preview with the Tipperary ExtraCondensed font and
-widescreen horizontal scaling. These shortcuts execute no real worker or restore.
+widescreen horizontal scaling. Use `--system-check [MODE]` with `tools/preview.py` (or `-SystemCheck MODE` with
+`tools/preview.ps1`, where MODE is required) to
+open the startup System check dialog after the Welcome screen; MODE is `legacy_mzd`
+(default), `post_reflash`, `gui_update`, `aio_installed` or `upstream_or_modified`. The
+blocking modes also disable Install in the detail views. These shortcuts execute no real worker or restore.
 
 Settings checks: `python tests/contract/test_settings.py` exercises schema
 agreement, literal arguments, defaults/limits, background configuration lifetime,

@@ -1,0 +1,165 @@
+#!/bin/sh
+# Read-only startup check: does this CMU need Restore System
+# before tweaks are installed? No writes, mounts, workers or D-Bus calls.
+# Source after packages.sh and report.sh. Output, tab-separated data only:
+#   mode<TAB>clean|legacy_mzd|post_reflash|gui_update|aio_installed|upstream_or_modified
+#   block_installs<TAB>true|false
+#   action<TAB>restore-system:gui|restore-system:tweaks|restore-system:all|none<TAB>guidance
+#   finding<TAB>tag<TAB>message      (at most 16 lines)
+MZD_CHECK_LEGACY_ITEMS='/tmp/mnt/resources/mzd-tweaks /tmp/mnt/data/integration/mzd-gui-modules /tmp/mnt/data/integration/mzd-gui-runtime /tmp/mnt/data/integration/mzd-gui-registry.js /tmp/mnt/data/integration/mzd-gui-services.tsv'
+MZD_CHECK_GUI_PROVIDER=/tmp/mnt/data_persist/mzd-tweaks/gui-provider
+MZD_CHECK_GUI_MIN_API=6
+MZD_CHECK_SM_CONFIGS='/jci/sm/sm.conf /jci/sm/sm_WCP.conf'
+MZD_CHECK_AIO_MARKERS='/jci/gui/apps/_speedometer /jci/gui/apps/_videoplayer /jci/gui/apps/_aiotweaks /jci/gui/apps/_androidauto /jci/gui/apps/_mzdmeter /jci/gui/apps/custom /jci/casdk/casdk.aio /tmp/mnt/resources/aio /jci/opera/opera_dir/userjs/additionalApps.json /jci/opera/opera_dir/userjs/additionalApps.js'
+MZD_CHECK_AIO_STARTUP=/jci/scripts/stage_wifi.sh
+# Stock files other mods change most often; each is compared with the OEM catalog.
+MZD_CHECK_STOCK_FILES='/jci/sm/sm.conf /jci/sm/sm_WCP.conf /jci/scripts/stage_wifi.sh /jci/scripts/start_normal_mode.sh /jci/scripts/get_board_type.sh /usr/bin/autostart /jci/gui/apps/system/js/systemApp.js /jci/gui/apps/system/controls/MainMenu/js/MainMenuCtrl.js /jci/gui/common/controls/List2/js/List2Ctrl.js /jci/gui/common/controls/StatusBar/js/StatusBarCtrl.js /jci/gui/apps/ecoenergy/controls/FuelConsumption/js/FuelConsumptionCtrl.js /jci/gui/apps/ecoenergy/js/ecoenergyApp.js'
+MZD_CHECK_BACKUP_SUFFIXES='.org .orig .bak .fuelend-orig .bak_precphud'
+
+mzd_check_api() {
+    awk -F= '$1=="api" && $2 ~ /^[1-9][0-9]*$/ {print $2; exit}' "$1" 2>/dev/null
+}
+
+mzd_system_check() (
+    root=$1
+    tab=$(printf '\t')
+    findings=''; count=0
+    note() {
+        count=$((count+1))
+        [ "$count" -le 16 ] || return 0
+        findings="${findings}finding$tab$1$tab$2
+"
+    }
+    saved=0
+    for entry in "$MZD_PACKAGE_STORE"/*; do
+        [ -d "$entry" ] && [ ! -L "$entry" ] && saved=$((saved+1))
+    done
+
+    # Layout of an older MZD Tweaks version (GUI API 5 and older, /resources).
+    legacy=0
+    for item in $MZD_CHECK_LEGACY_ITEMS; do
+        [ -e "$item" ] || [ -L "$item" ] || continue
+        legacy=1; note legacy "Files of an older MZD Tweaks version: $item"
+    done
+
+    # Saved GUI runtimes below the level the tweaks on this USB need.
+    want=$MZD_CHECK_GUI_MIN_API
+    for manifest in "$root"/tweaks/*/manifest.conf; do
+        [ -f "$manifest" ] || continue
+        level=$(awk -F= '$1=="gui_api" && $2 ~ /^[1-9][0-9]*$/ {print $2; exit}' "$manifest" 2>/dev/null)
+        [ -n "$level" ] && [ "$level" -gt "$want" ] && want=$level
+    done
+    gui_old=0
+    for receipt in "$MZD_CHECK_GUI_PROVIDER" "$MZD_PACKAGE_STORE"/*; do
+        [ -d "$receipt" ] && [ ! -L "$receipt" ] || continue
+        name='The shared GUI runtime'
+        if [ "$receipt" != "$MZD_CHECK_GUI_PROVIDER" ]; then
+            manifest="$receipt/package/tweaks/${receipt##*/}/manifest.conf"
+            awk -F= '($1=="type" && $2=="gui-extension") || ($1=="gui_api" && $2!="") {found=1} END {exit !found}' "$manifest" 2>/dev/null || continue
+            name=$(awk -F= '$1=="name" {print substr($0,6); exit}' "$manifest" 2>/dev/null)
+            [ -n "$name" ] || name=${receipt##*/}
+        fi
+        have=$(mzd_check_api "$receipt/package/lib/gui-runtime/api.conf")
+        [ -n "$have" ] && [ "$have" -ge "$want" ] && continue
+        # Not a block: other tweaks still install, and a GUI install names
+        # what to uninstall. Old files in old locations are found above.
+        gui_old=1; note gui_update "$name uses GUI API ${have:-unknown}; tweaks on this USB need $want."
+    done
+
+    # Firmware flashed over installed tweaks: a patched target is back to the
+    # original saved before installation (or a created file is gone again).
+    reflash=0
+    for entry in "$MZD_PACKAGE_STORE"/*; do
+        records="$entry/package/originals/records.tsv"
+        [ -d "$entry" ] && [ ! -L "$entry" ] && [ -f "$records" ] && [ ! -L "$records" ] || continue
+        [ "$(mzd_package_state "$entry" 2>/dev/null)" = installed ] || continue
+        while IFS="$tab" read -r _number target hash _rest; do
+            case "$target" in /*) ;; *) continue ;; esac
+            if [ "$hash" = - ]; then
+                if [ -e "$target" ] || [ -L "$target" ]; then continue; fi
+            else
+                [ -f "$target" ] && [ ! -L "$target" ] || continue
+                [ "$(md5sum "$target" 2>/dev/null | cut -d ' ' -f1)" = "$hash" ] || continue
+            fi
+            reflash=1; note post_reflash "${entry##*/}: $target is back to its state before installation."
+            break
+        done < "$records"
+    done
+
+    # Other mods matter only before the first MZD Tweak is installed; afterwards
+    # each tweak checks its own conflicts.
+    aio=0; upstream=0; backups=0
+    if [ "$saved" = 0 ] && [ ! -d "$MZD_CHECK_GUI_PROVIDER" ]; then
+        for item in $MZD_CHECK_AIO_MARKERS; do
+            [ -e "$item" ] || [ -L "$item" ] || continue
+            aio=1; note aio "MZD-AIO file: $item"
+        done
+        if [ -f "$MZD_CHECK_AIO_STARTUP" ] && grep -q 'websocketd\|/jci/gui/apps/_' "$MZD_CHECK_AIO_STARTUP" 2>/dev/null; then
+            aio=1; note aio "MZD-AIO starts from $MZD_CHECK_AIO_STARTUP."
+        fi
+        for config in $MZD_CHECK_SM_CONFIGS; do
+            [ -f "$config" ] || continue
+            libs=$(awk -f "$root/lib/restore-preload.awk" "$config" 2>/dev/null) || libs=''
+            while IFS= read -r lib; do
+                case "$lib" in ''|*/mzd-tweaks/*) continue ;; esac
+                upstream=1; note shim "${config##*/} loads a library of another mod: $lib"
+            done <<MZD_CHECK_LIBS
+$libs
+MZD_CHECK_LIBS
+        done
+        firmware=$(mzd_detect_firmware 2>/dev/null) || firmware=''
+        catalog="$root/tweaks/restore-system/assets/oem-catalog.tsv"
+        files=''
+        for file in $MZD_CHECK_STOCK_FILES; do
+            [ -f "$file" ] && [ ! -L "$file" ] && files="$files $file"
+        done
+        if [ -n "$firmware" ] && [ -f "$catalog" ] && [ -n "$files" ]; then
+            # Catalog rows are "firmware target md5"; md5sum prints "md5  path".
+            # shellcheck disable=SC2086
+            modified=$(md5sum $files 2>/dev/null | awk -v fw="$firmware" '
+              NR==FNR {if($1==fw && NF==3){ok[$2 SUBSEP $3]=1; known[$2]=1}; next}
+              NF==2 && known[$2] && !ok[$2 SUBSEP $1] {print $2}
+            ' "$catalog" -) || modified=''
+            for file in $modified; do
+                upstream=1; note modified "$file differs from the stock firmware."
+                for suffix in $MZD_CHECK_BACKUP_SUFFIXES; do
+                    [ -f "$file$suffix" ] && [ ! -L "$file$suffix" ] && backups=1
+                done
+            done
+        fi
+    fi
+
+    block=false
+    if [ "$legacy" = 1 ]; then
+        mode=legacy_mzd; block=true; action='restore-system:tweaks'
+        guide='Files of an older MZD Tweaks version were found. Run Tools > Restore System with "All MZD Tweaks", restart the CMU, then install your tweaks again from this USB.'
+    elif [ "$reflash" = 1 ]; then
+        mode=post_reflash; block=true; action='restore-system:tweaks'
+        guide='The Mazda firmware was flashed over installed MZD Tweaks. Run Tools > Restore System with "All MZD Tweaks" to remove what is left, restart the CMU, then install your tweaks again.'
+    elif [ "$gui_old" = 1 ]; then
+        mode=gui_update; action='restore-system:gui'
+        guide='Installed tweaks with an in-car app or menu are from an older version. Run Tools > Restore System with "Apps and menus only", then install them again from this USB.'
+    elif [ "$aio" = 1 ]; then
+        mode=aio_installed; action='none'
+        guide='MZD-AIO was found on this CMU. Remove it with the Full Restore of the MZD-AIO desktop app, then run Tools > Restore System with "Everything, including other mods", before installing MZD Tweaks.'
+    elif [ "$upstream" = 1 ] && [ "$backups" = 1 ]; then
+        mode=upstream_or_modified; action='restore-system:all'
+        guide='Other mods changed system files. Uninstall them with their own installers, or run Tools > Restore System with "Everything, including other mods", before installing MZD Tweaks. Tweaks that conflict with them stay blocked.'
+    elif [ "$upstream" = 1 ]; then
+        mode=upstream_or_modified; action='none'
+        guide='Other mods changed system files without a backup. Uninstall them with their own installers, or flash the stock firmware, before installing MZD Tweaks. Tweaks that conflict with them stay blocked.'
+    else
+        mode=clean; action='none'; guide=''
+    fi
+    printf 'mode\t%s\nblock_installs\t%s\naction\t%s\t%s\n%s' "$mode" "$block" "$action" "$guide" "$findings"
+)
+
+# Installs and updates are refused while the check blocks them.
+mzd_system_check_allows_install() (
+    report=$(mzd_system_check "$1") || exit 0
+    tab=$(printf '\t')
+    case "$report" in *"block_installs${tab}true"*) ;; *) exit 0 ;; esac
+    guide=$(printf '%s\n' "$report" | awk -F "$tab" '$1=="action" {print $3; exit}')
+    printf 'Installing is blocked: %s\n' "$guide" >&2
+    exit 1
+)

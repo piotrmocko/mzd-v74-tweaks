@@ -13,6 +13,7 @@ Runtime source remains in `usb/`, executable tests in `tests/`, and tools in `to
 - [Worker contract](Worker-contract.md)
 - [Persistent packages and versioned uninstall](Persistent-packages.md)
 - [Confirmed recovery of an unmanaged patch target](Target-recovery.md)
+- [Startup system check and install block](System-check.md)
 - [Shared runtime](Shared-runtime.md)
 - [Native Lua transport](Lua-transport.md)
 - [CMU BusyBox: the version to target and its limits](CMU-BusyBox.md)

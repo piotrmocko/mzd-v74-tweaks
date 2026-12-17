@@ -18,6 +18,9 @@ import tempfile
 import webbrowser
 
 
+SYSTEM_CHECK_MODES = ("legacy_mzd", "post_reflash", "gui_update", "aio_installed", "upstream_or_modified")
+
+
 def parse_args():
     parser = argparse.ArgumentParser(description="MZD Installer UI Preview")
     parser.add_argument("--no-open", action="store_true", help="Do not open browser automatically")
@@ -30,6 +33,8 @@ def parse_args():
     parser.add_argument("--settings-warning", action="store_true", help="Show settings warning demo")
     parser.add_argument("--restore", action="store_true", help="Show recovery demo")
     parser.add_argument("--restore-denied", action="store_true", help="Show recovery denied demo")
+    parser.add_argument("--system-check", nargs="?", const="legacy_mzd", choices=SYSTEM_CHECK_MODES, metavar="MODE",
+                        help="Show the startup system check dialog; MODE is one of: " + ", ".join(SYSTEM_CHECK_MODES) + " (default: legacy_mzd)")
     parser.add_argument("--broken-uninstall", action="store_true", help="Show broken uninstall demo")
     parser.add_argument("--keep-config", "--keep-configuration", dest="keep_config", action="store_true", help="Show keep configuration prompt demo")
     parser.add_argument("--contributors", action="store_true", help="Show tweak contributors")
@@ -149,7 +154,7 @@ def main():
     args = parse_args()
     if args.settings_warning:
         args.settings = True
-    scenarios = [args.docs, args.settings, args.restore, args.restore_denied, args.broken_uninstall, args.messages, args.keep_config]
+    scenarios = [args.docs, args.settings, args.restore, args.restore_denied, args.broken_uninstall, args.messages, args.keep_config, args.system_check]
     if sum(bool(s) for s in scenarios) > 1:
         sys.exit("Error: Choose one preview scenario.")
 
@@ -271,6 +276,7 @@ def main():
     recovery_demo = "true" if (args.restore or args.restore_denied) else "false"
     messages_demo = "true" if args.messages else "false"
     keep_config_demo = "true" if args.keep_config else "false"
+    system_check_mode = json.dumps(args.system_check or "")
 
     init_script = (
         f"<script>"
@@ -285,6 +291,7 @@ def main():
         f"window.previewRecoveryDeniedDemo={recovery_denied_demo};"
         f"window.previewMessagesDemo={messages_demo};"
         f"window.previewKeepConfigDemo={keep_config_demo};"
+        f"window.previewSystemCheck={system_check_mode};"
         f"</script>"
         f"<script>{mock}</script>"
     )

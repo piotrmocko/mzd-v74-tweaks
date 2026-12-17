@@ -4,10 +4,10 @@
     var opened=false, docsOpened=false, uninstallClicked=false, timer=null;
     function el(id){return document.getElementById(id);}
     function navigate(){
-        if(!(window.previewDocsDemo || window.previewSettingsDemo || window.previewRecoveryDemo || window.previewBrokenUninstallDemo || window.previewMessagesDemo || window.previewKeepConfigDemo))return;
+        if(!(window.previewDocsDemo || window.previewSettingsDemo || window.previewRecoveryDemo || window.previewBrokenUninstallDemo || window.previewMessagesDemo || window.previewKeepConfigDemo || window.previewSystemCheck))return;
         var visible=el("overlay").className.indexOf("hidden")===-1;
         if(visible && el("dialog-title").textContent==="MZD Tweaks - Before you begin" && el("action").textContent==="OK") {el("action").click();return;}
-        if(!opened && !visible && !el("refresh").disabled && el("cards").children.length) {
+        if(!opened && !window.previewSystemCheck && !visible && !el("refresh").disabled && el("cards").children.length) {
             var group=(window.previewRecoveryDemo || window.previewMessagesDemo)?"Interface":"System",tabs=el("tabs").getElementsByTagName("button");
             for(var i=0;i<tabs.length;i++)if(tabs[i].textContent.indexOf(group)===0)tabs[i].click();
             var id=(window.previewDocsDemo || window.previewKeepConfigDemo)?"android-auto":(window.previewRecoveryDemo?(window.previewRecoveryDeniedDemo?"patch-example":"patch-example-two"):(window.previewBrokenUninstallDemo?"ssh":window.previewMessagesDemo?"hud-street-name":"settings-example"));
