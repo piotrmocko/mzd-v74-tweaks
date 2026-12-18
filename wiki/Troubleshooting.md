@@ -36,6 +36,12 @@ The installer checks the CMU before you install anything:
 - **MZD-AIO was found**: remove it with the **Full Restore** of the MZD-AIO desktop app, then run **Restore System** with **Everything, including other mods**.
 - **Other mods changed system files / System files differ from catalogued stock**: if another mod changed them, uninstall it with its own installer or run **Restore System** with **Everything, including other mods** (without a backup, flash the stock firmware instead). On an otherwise unmodified CMU from an uncatalogued regional firmware variant (for example `JP`), a hash mismatch without a foreign `LD_PRELOAD` library does not mean your unit is modified — installs are not blocked, though tweaks targeting a differing file will refuse until that region's OEM hash is added.
 
+Examples of the message:
+
+![System check: MZD-AIO was found on this CMU](images/installer/system-check-aio.png)
+
+![System check: another mod loads a library through sm.conf](images/installer/system-check-other-mods-installed.png)
+
 Select **Continue** to close the message. Select **Refresh** after fixing the cause to check again.
 
 ## 🚫 A Tweak Says "Not installed" but Installation Is Refused
@@ -47,6 +53,12 @@ The overview checks saved installation records. If an older test package or lega
 Open the tweak in the installer to read the exact reason:
 - 🟡 **Unavailable** usually means a hardware requirement is not met (for example, your car does not have a color windshield HUD, or already has factory wireless CarPlay).
 - 🔴 **Broken installation** means a file was changed or damaged outside the installer. Check the message and consider 💾 [Backup and Restore](Backup-and-restore) (**Restore System**) if needed.
+
+If a tweak offers **Restore backup**, the confirmation lists the file and every tweak that changes it. Restoring removes all of their changes, and the tweak still needs an Install afterwards:
+
+![Broken installation details with the Restore backup button](images/installer/broken-installation-restore-backup-details.png)
+
+![Restore backup file confirmation listing the affected tweaks](images/installer/broken-installation-restore-backup-confirmation.png)
 
 ## ⚠️ An Operation Fails or Says "Do NOT reboot"
 - Keep the USB drive plugged in until the message appears.
