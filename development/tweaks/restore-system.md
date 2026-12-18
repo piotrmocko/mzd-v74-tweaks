@@ -19,7 +19,7 @@ The `scope` choice setting selects what is removed. The default is `tweaks`.
 
 | Value | Label | Behavior |
 | --- | --- | --- |
-| `gui` | Apps and menus only | Runs the saved uninstaller (`installer.sh action ID uninstall`) of every saved package with `type=gui-extension` or `gui_api`, dependents first (`mzd_package_removal_order`). A normal uninstall keeps other tweaks' changes in shared files such as `sm.conf` and `stage_wifi.sh`, which a whole-file restore cannot. It stops at the first failure and names the packages already removed. The GUI API level message (`Tools > Restore System with "Apps and menus only"`) points to this scope. |
+| `gui` | Apps and menus only | Runs the saved uninstaller (`installer.sh action ID uninstall`) of every saved package with `type=gui-extension` or `gui_api`, dependents first (`mzd_package_removal_order`). A normal uninstall keeps other tweaks' changes in shared files such as `sm.conf` and `stage_wifi.sh`, which a whole-file restore cannot. Packages declaring `config.*` are uninstalled with `--preserve-config`, so their declared data and settings stay for a reinstall. A GUI service package without declared config has its `gui-data/<id>` archived first (USB space checked, verified, synced) under `gui-data/<id>/` of the report. It stops at the first failure and names the packages already removed. Afterwards, a GUI provider that no saved package uses any more (an orphaned older provider) is removed by the archive-first, transactional `mzd_restore_cleanup_orphan_gui`; a corrupt provider or an unregistered `gui/modules/*` entry fails with exit 1 and nothing of it is deleted. The GUI API level message and the `gui_update` system check (`Tools > Restore System with "Apps and menus only"`) point to this scope. |
 | `tweaks` | All MZD Tweaks | The reset below, limited to MZD Tweaks: only reset hooks of saved packages run, and only the `.org` backups of files listed as `patch` in saved packages' `paths.tsv` are restored. Other installers' backups (`.orig`, `.bak`, `.fuelend-orig`, `.bak_precphud`, uncatalogued `.org`) and upstream folders are left alone. If a restored `sm.conf` / `sm_WCP.conf` loads an `LD_PRELOAD` library outside `mzd-tweaks`, it refuses before any change and points to scope `all`. |
 | `all` | Everything, including other mods | The full reset below, including reset hooks of tweaks that are only on the USB, every discovered backup and known upstream folders after a reflash. |
 
@@ -46,6 +46,8 @@ Scopes `tweaks` and `all` restore whole files, so other edits to a restored file
      and `/etc/devmgr_config_master.xml` (lowest priority).
    Priority when multiple backups exist for the same canonical target is:
    `.org` > `.orig` > `.bak` > `.fuelend-orig` > `.bak_precphud`.
+   Both scopes also probe `<target>.org` for every `target` row of the pending-cleanup
+   journal (below).
    For catalogued targets, the highest-priority backup matching the OEM hash is chosen.
 4. Reject links/non-files, mismatched OEM backups, or differing uncatalogued backups
    before making any internal changes.
@@ -62,17 +64,41 @@ Scopes `tweaks` and `all` restore whole files, so other edits to a restored file
 8. Restore whole files by verified same-directory rename, preserving current
    metadata (or backup metadata when the target was missing). Verify the entire
    batch. Until this point, failures roll file changes back where verifiable.
-9. Run reset hooks' finish phase and forget restored package receipts.
+9. Run reset hooks' finish phase. Scope `tweaks` then writes the pending-cleanup journal
+   (below), and restored package receipts are forgotten.
 10. Re-check all `sm.conf` / `sm_WCP.conf` files in restored SM directories; for each
     safe shim directory no longer referenced by any SM config, delete the directory
     with all its files (and prune orphaned `config-owners/*.tsv` records whose paths
     resided wholly inside it). For an upstream installer this is its whole folder,
     for example `/data_persist/oem-aa-mod`.
 11. Remove verified leftovers (below), each archived under `leftovers/<n>/` first.
+    The archive is verified and flushed (`sync`) before the original is deleted: a
+    `tar` archive (links or names with `:`) is listed, extracted to a private `/tmp`
+    directory and compared entry by entry (names, link targets including broken links,
+    directory types and file bytes, `mzd_restore_verify_tree`); a copy is compared with
+    `diff -qr` or `cmp`. Any failure keeps the original.
 12. Only after successful restoration, hook cleanup, shim and leftover cleanup, delete
     internal primary and sibling backup files whose contents still match the archive.
-13. Restore watchdog/mount state, present the report, and refresh every tweak's
+13. Delete the pending-cleanup journal. If a legacy item (`/tmp/mnt/resources/mzd-tweaks`
+    or a GUI API 5 item in `/tmp/mnt/data/integration`) was kept, end with exit 1 and
+    "Restore finished with incomplete legacy cleanup", naming the gate files that do not
+    match the catalog. Restored files stay restored; their backups are already deleted.
+14. Restore watchdog/mount state, present the report, and refresh every tweak's
     status after OK. Restart the CMU manually after closing the launcher.
+
+## Pending-cleanup journal
+
+Scope `tweaks` finds backups through the `paths.tsv` of saved packages, which are
+forgotten before shim, leftover and backup cleanup finish. Right before forgetting them,
+when backups or shim directories were selected, it writes
+`/tmp/mnt/data_persist/mzd-tweaks/restore-pending.tsv` (`${MZD_PACKAGE_STORE%/*}`) by
+`restore-pending.tsv.next`, `mv` and `sync`, only on a scanned internal mount. Rows are
+`target<TAB>path` (restored from `path.org`) and `shim<TAB>dir`, merged with an existing
+journal. Every run validates it first (regular file, only these kinds, absolute paths
+without `..`) and refuses before any change when it is corrupt; its `target` rows are
+probed in discovery and its existing, safe `shim` rows are added to the shim directories.
+It is never a leftover and is deleted only after the verified backups are deleted, so a
+failure or power loss in between leaves it for a rerun.
 
 ## Leftovers
 
@@ -89,7 +115,9 @@ real file or folder on a scanned internal mount and not a mount point:
   in `/tmp/mnt/data/integration`, and the old `/tmp/mnt/resources/mzd-tweaks`. Only
   while `sm.conf`, `sm_WCP.conf`, `stage_wifi.sh` and `start_normal_mode.sh` match their
   OEM hash, so no boot file can still load or start them. The package store, `data/`,
-  `gui-data/`, `config-owners/` and every path a config-owners record retains stay.
+  `gui-data/`, `config-owners/`, `restore-pending.tsv` and every path a config-owners
+  record retains stay. A kept legacy item makes the run end as incomplete (step 13);
+  the system check then recommends no rerun when a gate file has no catalogued backup.
 - **Opera developer hook** `/tmp/mnt/data/integration/developer_mode_GuiConfig.js`:
   only when identical to `lib/gui-runtime/boot.js` or to the `boot.js` of an older GUI
   runtime (`MZD_RESTORE_GUI_HOOK_MD5`).
@@ -127,5 +155,6 @@ require a reviewed reset hook.
 
 See `tests/contract/test_restore.py` (scopes `tweaks` and `all`, upstream folders and
 leftovers), `tests/contract/test_gui_extensions.py` (scope `gui`, including SSH
-coexistence) and `development/test-runs/2026-10-25-restore-originals.md`.
+coexistence, kept app data and orphaned providers), `tests/contract/test_restore_locks.py`
+(saved GUI API 5 startup hook) and `development/test-runs/2026-10-25-restore-originals.md`.
 Tests use synthetic files and fake system commands. Vehicle confirmation is pending.

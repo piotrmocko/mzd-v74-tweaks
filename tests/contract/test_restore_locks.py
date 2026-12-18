@@ -19,7 +19,7 @@ def patch_original(text):
         elif in_hunk and line[:1] in [' ','-']:lines.append(line[1:])
     return ''.join(lines)
 
-for scenario in ['current','saved-old-status','saved-old-status-warning','mixed-gui','mixed-gui-extra-edit','mixed-gui-all','remaining-payload','changed-target']:
+for scenario in ['current','saved-old-status','saved-old-status-warning','mixed-gui','mixed-gui-extra-edit','mixed-gui-all','mixed-gui-api5','remaining-payload','changed-target']:
  with tempfile.TemporaryDirectory(prefix='mzd-restore-locks-') as temporary:
     base=Path(temporary);usb=base/'usb';internal=base/'internal';persist=internal/'persist';resources=internal/'resources';bins=base/'bin';locks=base/'locks'
     for folder in [internal,persist,resources,bins,locks]:folder.mkdir(parents=True,exist_ok=True)
@@ -131,9 +131,21 @@ esac
         write(path,path.read_text()+'\nif [ "$1" = prepare ];then printf "# foreign edit\\n" >> '+str(startup)+';fi\n')
         entry=store/'tetris'
         subprocess.run(['/bin/sh','-c','. "$1";mzd_package_inventory "$2" > "$2/package.files"','inventory',str(usb/'lib/packages.sh'),str(entry)],check=True)
-    result=call('action','restore-system','run',code=0 if scenario in ['current','saved-old-status','saved-old-status-warning','mixed-gui','mixed-gui-all'] else 1 if scenario=='mixed-gui-extra-edit' else 2)
+    if scenario=='mixed-gui-api5':
+        # A saved GUI API 5 installation started the shared services from /data/integration; its saved
+        # reset hook removes exactly that legacy startup block from stage_wifi.sh beside the SSH hook.
+        api6='sh /data_persist/mzd-tweaks/gui/runtime/service/supervisor.sh boot >/dev/null 2>&1 &'
+        api5='sh /data/integration/mzd-gui-runtime/service/supervisor.sh boot >/dev/null 2>&1 &'
+        assert startup.read_text().count(api6)==1 and '# MZD v74 SSH' in startup.read_text()
+        write(startup,startup.read_text().replace(api6,api5))
+        entry=store/'tetris'
+        saved=entry/'package/lib/gui-services.sh';text=saved.read_text()
+        assert text.count(api6)==2 and text.count("'/mzd-tweaks/gui/runtime/service/supervisor.sh'")==1
+        write(saved,text.replace(api6,api5).replace("'/mzd-tweaks/gui/runtime/service/supervisor.sh'","'/mzd-gui-runtime/service/supervisor.sh'"))
+        subprocess.run(['/bin/sh','-c','. "$1";mzd_package_inventory "$2" > "$2/package.files"','inventory',str(usb/'lib/packages.sh'),str(entry)],check=True)
+    result=call('action','restore-system','run',code=0 if scenario in ['current','saved-old-status','saved-old-status-warning','mixed-gui','mixed-gui-all','mixed-gui-api5'] else 1 if scenario=='mixed-gui-extra-edit' else 2)
     assert not list(locks.iterdir()),(scenario,list(locks.iterdir()))
-    if scenario in ['current','saved-old-status','saved-old-status-warning','mixed-gui','mixed-gui-all']:
+    if scenario in ['current','saved-old-status','saved-old-status-warning','mixed-gui','mixed-gui-all','mixed-gui-api5']:
         assert (not store.exists() or not list(store.iterdir())) and not running.exists() and not (persist/'mzd-tweaks/ssh').exists()
         if scenario=='mixed-gui-all':
             assert not (persist/'mzd-tweaks/shims/shim-example').exists()
@@ -141,6 +153,8 @@ esac
             assert not (internal/'data/integration/developer_mode_GuiConfig.js').exists()
             assert not (persist/'mzd-tweaks/gui-provider').exists()
         assert recovery.read_text()==recovery_original
+        if scenario=='mixed-gui-api5':
+            assert '/mzd-gui-runtime/' not in startup.read_text() and not (persist/'mzd-tweaks/gui-provider').exists()
         for path,content in originals.items():assert path.read_text()==content and not Path(str(path)+'.org').exists()
         if scenario in ['saved-old-status','saved-old-status-warning']:assert any('Verified restored paths for saved worker' in p.read_text() for p in (usb/'reports').rglob('run.log'))
     else:

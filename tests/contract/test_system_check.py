@@ -139,6 +139,44 @@ with tempfile.TemporaryDirectory(prefix='cmu-system-check-') as temporary:
         assert allows().returncode == 1
         checks += 1
 
+    # 2b. Restore System removes legacy files only while the SM configs and boot scripts are
+    # stock. Without a catalogued backup a rerun cannot help, so no Restore is suggested.
+    legacy_finding = ('legacy', 'Files of an older MZD Tweaks version: ' + bp(resources / 'mzd-tweaks'))
+    unmatched_finding = ('legacy', bp(sm_conf) + ' differs from catalogued stock and has no matching backup (possibly modified by another mod or an unrecognized regional variant).')
+    reset()
+    (resources / 'mzd-tweaks').mkdir()
+    write(sm_conf, '<services>\n<!-- unrecognized regional sm.conf -->\n</services>\n')
+    mode, block, action, guide, findings = check()
+    assert (mode, block, action) == ('legacy_mzd', 'true', 'none'), (mode, block, action, guide)
+    assert 'Restore System cannot remove them' in guide and 'flash the stock firmware' in guide, guide
+    assert findings[:2] == [legacy_finding, unmatched_finding], findings
+    r = install()
+    assert r.returncode == 1 and 'Installing is blocked: Files of an older MZD Tweaks version' in r.stderr, r.stderr
+    # A non-catalogued or non-matching backup does not help either.
+    write(Path(str(sm_conf) + '.orig'), '<services>\n<!-- not OEM -->\n</services>\n')
+    assert check()[2:3] == ('none',), check()
+    # Another installer's catalogued backup: only "Everything" restores it.
+    write(Path(str(sm_conf) + '.orig'), stock[sm_conf])
+    mode, block, action, guide, findings = check()
+    assert (mode, block, action) == ('legacy_mzd', 'true', 'restore-system:all'), (mode, block, action)
+    assert 'Everything, including other mods' in guide, guide
+    assert legacy_finding in findings and unmatched_finding not in findings, findings
+    # The MZD Tweaks .org backup (or a stock file, also a catalogued regional one) keeps "All MZD Tweaks".
+    write(Path(str(sm_conf) + '.org'), stock[sm_conf])
+    mode, block, action, guide, findings = check()
+    assert (mode, block, action) == ('legacy_mzd', 'true', 'restore-system:tweaks'), (mode, block, action)
+    assert 'Restore System with "All MZD Tweaks"' in guide and unmatched_finding not in findings, (guide, findings)
+    reset()
+    (resources / 'mzd-tweaks').mkdir()
+    write(sm_conf, '<services>\n<!-- JP OEM -->\n</services>\n')
+    assert check()[:3] == ('legacy_mzd', 'true', 'restore-system:tweaks'), check()
+    # .bak backups count only for the SM configs, as in Restore System.
+    write(stage_wifi, stock[stage_wifi] + '# changed\n')
+    write(Path(str(stage_wifi) + '.bak'), stock[stage_wifi])
+    mode, block, action, guide, findings = check()
+    assert action == 'none' and ('legacy', bp(stage_wifi) + unmatched_finding[1][len(bp(sm_conf)):]) in findings, (action, findings)
+    checks += 1
+
     # 3. A saved GUI runtime below the level the USB needs (at least 6) suggests "Apps and menus only"
     # without blocking: other tweaks still install and a GUI install names what to uninstall.
     reset()

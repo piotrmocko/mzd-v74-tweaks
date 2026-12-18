@@ -16,6 +16,8 @@ MZD_CHECK_AIO_STARTUP=/jci/scripts/stage_wifi.sh
 # Stock files other mods change most often; each is compared with the OEM catalog.
 MZD_CHECK_STOCK_FILES='/jci/sm/sm.conf /jci/sm/sm_WCP.conf /jci/scripts/stage_wifi.sh /jci/scripts/start_normal_mode.sh /jci/scripts/get_board_type.sh /usr/bin/autostart /jci/gui/apps/system/js/systemApp.js /jci/gui/apps/system/controls/MainMenu/js/MainMenuCtrl.js /jci/gui/common/controls/List2/js/List2Ctrl.js /jci/gui/common/controls/StatusBar/js/StatusBarCtrl.js /jci/gui/apps/ecoenergy/controls/FuelConsumption/js/FuelConsumptionCtrl.js /jci/gui/apps/ecoenergy/js/ecoenergyApp.js'
 MZD_CHECK_BACKUP_SUFFIXES='.org .orig .bak .fuelend-orig .bak_precphud'
+# Restore System removes legacy files only while these are stock (catalogued OEM hashes).
+MZD_CHECK_LEGACY_GATES='/jci/sm/sm.conf /jci/sm/sm_WCP.conf /jci/scripts/stage_wifi.sh /jci/scripts/start_normal_mode.sh'
 
 mzd_check_api() {
     awk -F= '$1=="api" && $2 ~ /^[1-9][0-9]*$/ {print $2; exit}' "$1" 2>/dev/null
@@ -42,6 +44,58 @@ mzd_system_check() (
         [ -e "$item" ] || [ -L "$item" ] || continue
         legacy=1; note legacy "Files of an older MZD Tweaks version: $item"
     done
+    # Can Restore System remove them? Each existing catalogued gate file must be stock
+    # or have a catalogued backup: .org ("All MZD Tweaks") or another installer's
+    # suffix ("Everything, including other mods"). Otherwise a rerun cannot help.
+    legacy_unmatched=0; legacy_needs_all=0
+    if [ "$legacy" = 1 ]; then
+        firmware=$(mzd_detect_firmware 2>/dev/null) || firmware=''
+        catalog="$root/tweaks/restore-system/assets/oem-catalog.tsv"
+        gate_files=''
+        for gate in $MZD_CHECK_LEGACY_GATES; do
+            [ -f "$gate" ] && [ ! -L "$gate" ] || continue
+            gate_files="$gate_files $gate"
+            # Restore System accepts .bak, .fuelend-orig and .bak_precphud only for the SM configs.
+            case "$gate" in
+                */sm.conf|*/sm_WCP.conf) suffixes=$MZD_CHECK_BACKUP_SUFFIXES ;;
+                *) suffixes='.org .orig' ;;
+            esac
+            for suffix in $suffixes; do
+                [ -f "$gate$suffix" ] && [ ! -L "$gate$suffix" ] && gate_files="$gate_files $gate$suffix"
+            done
+        done
+        if [ -n "$firmware" ] && [ -f "$catalog" ] && [ -n "$gate_files" ]; then
+            # shellcheck disable=SC2086
+            gates=$(md5sum $gate_files 2>/dev/null | awk -v fw="$firmware" -v gates="$MZD_CHECK_LEGACY_GATES" '
+              BEGIN {n=split(gates,g," ")}
+              NR==FNR {if($0 !~ /^#/ && $1==fw && NF>=3 && NF<=4 && $2 ~ /^\// && $3 ~ /^[0-9a-f]+$/ && length($3)==32){ok[$2 SUBSEP $3]=1; known[$2]=1}; next}
+              NF==2 {
+                for(i=1;i<=n;i++){
+                  if($2==g[i]) {present[g[i]]=1; if(ok[g[i] SUBSEP $1])stock[g[i]]=1}
+                  else if(index($2,g[i] ".")==1 && ok[g[i] SUBSEP $1]) {
+                    if(substr($2,length(g[i])+1)==".org")org[g[i]]=1; else other[g[i]]=1
+                  }
+                }
+              }
+              END {
+                for(i=1;i<=n;i++){
+                  x=g[i]; if(!present[x] || !known[x] || stock[x] || org[x])continue
+                  print (other[x] ? "all" : "unmatched") "\t" x
+                }
+              }
+            ' "$catalog" -) || gates=''
+            while IFS="$tab" read -r verdict file; do
+                case "$verdict" in
+                    all) legacy_needs_all=1 ;;
+                    unmatched)
+                        legacy_unmatched=1
+                        note legacy "$file differs from catalogued stock and has no matching backup (possibly modified by another mod or an unrecognized regional variant)." ;;
+                esac
+            done <<MZD_CHECK_GATES
+$gates
+MZD_CHECK_GATES
+        fi
+    fi
 
     # Saved GUI runtimes below the level the tweaks on this USB need.
     want=$MZD_CHECK_GUI_MIN_API
@@ -152,7 +206,13 @@ MZD_CHECK_LIBS
     fi
 
     block=false
-    if [ "$legacy" = 1 ]; then
+    if [ "$legacy" = 1 ] && [ "$legacy_unmatched" = 1 ]; then
+        mode=legacy_mzd; block=true; action='none'
+        guide='Files of an older MZD Tweaks version were found, but Restore System cannot remove them: system files that could still start them differ from catalogued stock and have no matching backup (possibly modified by another mod or an unrecognized regional variant). If another mod changed them, uninstall it with its own installer; otherwise flash the stock firmware. Then run Tools > Restore System with "All MZD Tweaks" and install your tweaks again from this USB.'
+    elif [ "$legacy" = 1 ] && [ "$legacy_needs_all" = 1 ]; then
+        mode=legacy_mzd; block=true; action='restore-system:all'
+        guide='Files of an older MZD Tweaks version were found, and another mod changed system files that could still start them. Run Tools > Restore System with "Everything, including other mods", restart the CMU, then install your tweaks again from this USB.'
+    elif [ "$legacy" = 1 ]; then
         mode=legacy_mzd; block=true; action='restore-system:tweaks'
         guide='Files of an older MZD Tweaks version were found. Run Tools > Restore System with "All MZD Tweaks", restart the CMU, then install your tweaks again from this USB.'
     elif [ "$reflash" = 1 ]; then

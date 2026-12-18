@@ -209,7 +209,10 @@ esac
     if scenario!='unsupported':
       modes=mounts.read_text();assert f'{bp(internal)} ext3 ro' in modes and f'{bp(resources)} ext3 ro' in modes,modes
 
-for extra_scenario in ['upstream-shims-and-backups','priority-and-scopes','differing-uncatalogued','unrestored-sibling-sm','protected-shim-dir','catalog-and-managed-shim','bad-oem-catalog','multi-hash-secondary-oem','multi-hash-bad-oem','loop-data-mount','adr333-active-firmware','adr333-bad-veh-oem','restore-system-only','restore-system-only-bad-oem','restore-system-only-na-324','restore-system-only-333-regional','restore-system-only-wrong-firmware-oem','restore-system-only-wrong-firmware-veh','restore-system-only-regional-sm-legacy','restore-system-only-uncatalogued-regional-sm','upstream-orphans-after-reflash','upstream-orphans-sm-not-stock','tweaks-scope-owned-only','tweaks-scope-foreign-shim','tweaks-scope-orphaned-legacy']:
+real_tar=shutil.which('tar');real_rm=shutil.which('rm');real_sync=shutil.which('sync')
+assert real_tar and real_rm and real_sync
+legacy_like=['tweaks-scope-orphaned-legacy','tweaks-scope-legacy-unrecognized-sm','tweaks-scope-leftover-tar','tweaks-scope-leftover-tar-corrupt','tweaks-scope-leftover-tar-mismatch','tweaks-scope-leftover-sync-failure']
+for extra_scenario in ['upstream-shims-and-backups','priority-and-scopes','differing-uncatalogued','unrestored-sibling-sm','protected-shim-dir','catalog-and-managed-shim','bad-oem-catalog','multi-hash-secondary-oem','multi-hash-bad-oem','loop-data-mount','adr333-active-firmware','adr333-bad-veh-oem','restore-system-only','restore-system-only-bad-oem','restore-system-only-na-324','restore-system-only-333-regional','restore-system-only-wrong-firmware-oem','restore-system-only-wrong-firmware-veh','restore-system-only-regional-sm-legacy','restore-system-only-uncatalogued-regional-sm','upstream-orphans-after-reflash','upstream-orphans-sm-not-stock','tweaks-scope-owned-only','tweaks-scope-foreign-shim','tweaks-scope-orphaned-legacy','tweaks-scope-legacy-unrecognized-sm','tweaks-scope-leftover-tar','tweaks-scope-leftover-tar-corrupt','tweaks-scope-leftover-tar-mismatch','tweaks-scope-leftover-sync-failure','tweaks-scope-resume']:
   with tempfile.TemporaryDirectory(prefix='cmu-restore-ext-') as directory:
     base=Path(directory);usb=base/'usb';internal=base/'internal';persist=base/'persist';bins=base/'bin';locks=base/'locks'
     for p in [internal,persist,bins,locks]:p.mkdir()
@@ -495,18 +498,41 @@ awk -v p="$3" -v mode="$2" '{{$4=($2==p?(mode=="rw,remount"?"rw":"ro"):$4);print
       cp_real=persist/'cp-hud-mod-real';write(cp_real/'libpatch-blmjcicarplay.so','cp shim\n');cp_dir.symlink_to(cp_real)
       write(fuel_dir/'readme.txt','no library here\n')
       write(persist/'other-mod/libpatch-other.so','unknown installer\n')
-    if extra_scenario=='tweaks-scope-orphaned-legacy':
+    events=base/'events'
+    if extra_scenario in legacy_like:
       # Orphaned legacy MZD Tweaks payloads with no saved package in installed/: system-check blocks with
       # legacy_mzd -> restore-system:tweaks, and scope=tweaks must restore the legacy boot hook and remove
       # the legacy folders so system-check returns clean afterwards.
       for target in [sm_conf,sm_wcp,start_normal]:write(target,stock[target])
+      if extra_scenario=='tweaks-scope-legacy-unrecognized-sm':
+        # JP-like stock SM configs not in the catalog yet, without backups: legacy folders must stay.
+        write(sm_conf,'<services>\n<!-- uncatalogued regional sm.conf -->\n</services>\n')
+        write(sm_wcp,'<services>\n<!-- uncatalogued regional sm_WCP.conf -->\n</services>\n')
+      if extra_scenario.startswith('tweaks-scope-leftover-'):
+        # An orphaned payload with links (one broken) and a name the USB FAT cannot store: tar archive.
+        payload=persist/'mzd-tweaks/old-payload'
+        write(payload/'a:b.txt','payload with colon\n');write(payload/'sub/plain.txt','plain\n')
+        (payload/'link').symlink_to('a:b.txt');(payload/'broken').symlink_to('../missing-target')
+        payload_before=sorted((str(q.relative_to(payload)),os.readlink(q) if q.is_symlink() else q.read_bytes() if q.is_file() else b'dir') for q in payload.rglob('*'))
+        log=shlex.quote(bp(events))
+        tar_hook=''
+        if extra_scenario=='tweaks-scope-leftover-tar-corrupt':
+          tar_hook='if [ "$1" = -cf ]; then head -c 700 "$2" > "$2.cut" && mv "$2.cut" "$2"; fi\n'
+        elif extra_scenario=='tweaks-scope-leftover-tar-mismatch':
+          tar_hook='if [ "$1" = -xf ]; then for f in "$4"/*/a:b.txt; do [ -f "$f" ] && echo tampered > "$f"; done; fi\n'
+        elif extra_scenario=='tweaks-scope-leftover-sync-failure':
+          tar_hook='if [ "$1" = -cf ]; then : > '+shlex.quote(bp(base/'fail-next-sync'))+'; fi\n'
+        write(bins/'tar','#!/bin/sh\necho "tar $*" >> '+log+'\n'+shlex.quote(real_tar)+' "$@" || exit\n'+tar_hook)
+        write(bins/'sync','#!/bin/sh\nif [ -f '+shlex.quote(bp(base/'fail-next-sync'))+' ]; then '+shlex.quote(real_rm)+' -f '+shlex.quote(bp(base/'fail-next-sync'))+'; echo sync-failed >> '+log+'; exit 1; fi\necho sync >> '+log+'\n')
+        write(bins/'rm','#!/bin/sh\necho "rm $*" >> '+log+'\nexec '+shlex.quote(real_rm)+' "$@"\n')
       write(stage_wifi,stock[stage_wifi]+'# MZD v74 SSH\nsh /tmp/mnt/resources/mzd-tweaks/ssh/service.sh boot >/dev/null 2>&1 &\n# MZD shared GUI services\nsh /data/integration/mzd-gui-runtime/service/supervisor.sh boot >/dev/null 2>&1 &\n')
       write(Path(str(stage_wifi)+'.org'),stock[stage_wifi])
       write(resources_real/'mzd-tweaks/ssh/service.sh','#!/bin/sh\n')
       write(data_real/'integration/mzd-gui-runtime/boot.js','// legacy gui\n')
       write(internal/'unrelated.js','live js\n');write(internal/'unrelated.js.org','other installer backup\n')
       pre_check=subprocess.run([SHELL,bp(usb/'installer.sh'),'system-check'],capture_output=True,text=True,timeout=25)
-      assert pre_check.returncode==0 and 'mode\tlegacy_mzd\n' in pre_check.stdout and 'block_installs\ttrue\n' in pre_check.stdout and 'action\trestore-system:tweaks\t' in pre_check.stdout,(pre_check.returncode,pre_check.stdout,pre_check.stderr)
+      pre_action='none' if extra_scenario=='tweaks-scope-legacy-unrecognized-sm' else 'restore-system:tweaks'
+      assert pre_check.returncode==0 and 'mode\tlegacy_mzd\n' in pre_check.stdout and 'block_installs\ttrue\n' in pre_check.stdout and 'action\t'+pre_action+'\t' in pre_check.stdout,(pre_check.returncode,pre_check.stdout,pre_check.stderr)
     elif extra_scenario.startswith('tweaks-scope'):
       # A saved MZD Tweaks installation that owns sm.conf, with backups and folders of other mods beside it.
       for target in [sm_conf,sm_wcp,stage_wifi,start_normal]:write(target,stock[target])
@@ -527,11 +553,16 @@ awk -v p="$3" -v mode="$2" '{{$4=($2==p?(mode=="rw,remount"?"rw":"ro"):$4);print
       own_shim=persist/'mzd-tweaks/shims/sm-fixture';write(own_shim/'libpatch-fixture.so','own shim\n')
       leftover=persist/'mzd-tweaks/ssh/leftover.conf';write(leftover,'left by an interrupted uninstall\n')
       write(persist/'mzd-tweaks/shims/orphan/libpatch-orphan.so','no receipt\n')
-      # Retained app data and settings (Uninstall keeping settings) are not leftovers.
-      write(persist/'mzd-tweaks/gui-data/wallpaper-manager/keep','user content\n')
-      write(persist/'mzd-tweaks/data/config-example/notes.txt','user notes\n')
-      write(persist/'mzd-tweaks/shims/android-auto/libpatch.conf','aa_psk = kept\n')
-      write(persist/'mzd-tweaks/config-owners/android-auto.tsv',f'libpatch\tfile\t{data_persist_str}/mzd-tweaks/shims/android-auto/libpatch.conf\tassets/libpatch.conf\n')
+      if extra_scenario!='tweaks-scope-resume':
+        # Retained app data and settings (Uninstall keeping settings) are not leftovers.
+        write(persist/'mzd-tweaks/gui-data/wallpaper-manager/keep','user content\n')
+        write(persist/'mzd-tweaks/data/config-example/notes.txt','user notes\n')
+        write(persist/'mzd-tweaks/shims/android-auto/libpatch.conf','aa_psk = kept\n')
+        write(persist/'mzd-tweaks/config-owners/android-auto.tsv',f'libpatch\tfile\t{data_persist_str}/mzd-tweaks/shims/android-auto/libpatch.conf\tassets/libpatch.conf\n')
+      else:
+        # Fail once when deleting sm.conf.org, after the saved package is already forgotten.
+        write(base/'fail-org-rm','1\n')
+        write(bins/'rm','#!/bin/sh\ncase "$*" in *sm.conf.org) if [ -f '+shlex.quote(bp(base/'fail-org-rm'))+' ]; then '+shlex.quote(real_rm)+' -f '+shlex.quote(bp(base/'fail-org-rm'))+'; exit 1; fi ;; esac\nexec '+shlex.quote(real_rm)+' "$@"\n')
       foreign=f'<environ_var env_name="LD_PRELOAD" env_value="{data_persist_str}/oem-aa-mod/libpatch-blmjciaapa.so"/>\n' if extra_scenario=='tweaks-scope-foreign-shim' else ''
       sm_own=stock[sm_conf].replace('<service name="jciAAPA" path="/jci/aapa/aapa.so">\n','<service name="jciAAPA" path="/jci/aapa/aapa.so">\n'+f'<environ_var env_name="LD_PRELOAD" env_value="{data_persist_str}/mzd-tweaks/shims/sm-fixture/libpatch-fixture.so"/>\n'+foreign,1)
       write(sm_conf,sm_own);write(Path(str(sm_conf)+'.org'),stock[sm_conf])
@@ -541,7 +572,7 @@ awk -v p="$3" -v mode="$2" '{{$4=($2==p?(mode=="rw,remount"?"rw":"ro"):$4);print
       write(internal/'unrelated.js','live js\n');write(internal/'unrelated.js.org','other installer backup\n')
     scope='scope=tweaks' if extra_scenario.startswith('tweaks-scope') else 'scope=all'
     result=subprocess.run([SHELL,bp(worker),'run',scope],capture_output=True,text=True,timeout=25)
-    expected=1 if extra_scenario in ['tweaks-scope-foreign-shim','differing-uncatalogued','bad-oem-catalog','multi-hash-bad-oem','adr333-bad-veh-oem','restore-system-only-bad-oem','restore-system-only-wrong-firmware-oem','restore-system-only-wrong-firmware-veh','restore-system-only-uncatalogued-regional-sm'] else 0
+    expected=1 if extra_scenario in ['tweaks-scope-legacy-unrecognized-sm','tweaks-scope-leftover-tar-corrupt','tweaks-scope-leftover-tar-mismatch','tweaks-scope-leftover-sync-failure','tweaks-scope-resume','tweaks-scope-foreign-shim','differing-uncatalogued','bad-oem-catalog','multi-hash-bad-oem','adr333-bad-veh-oem','restore-system-only-bad-oem','restore-system-only-wrong-firmware-oem','restore-system-only-wrong-firmware-veh','restore-system-only-uncatalogued-regional-sm'] else 0
     assert result.returncode==expected,(extra_scenario,result.returncode,result.stdout,result.stderr,[p.read_text(errors='replace') for p in usb.glob('reports/**/run.log')])
     checks+=1
     if extra_scenario=='upstream-shims-and-backups':
@@ -642,6 +673,57 @@ awk -v p="$3" -v mode="$2" '{{$4=($2==p?(mode=="rw,remount"?"rw":"ro"):$4);print
       assert (internal/'unrelated.js').read_text()=='live js\n' and (internal/'unrelated.js.org').exists()
       post_check=subprocess.run([SHELL,bp(usb/'installer.sh'),'system-check'],capture_output=True,text=True,timeout=25)
       assert post_check.returncode==0 and 'mode\tclean\n' in post_check.stdout and 'block_installs\tfalse\n' in post_check.stdout,(post_check.returncode,post_check.stdout,post_check.stderr)
+    elif extra_scenario=='tweaks-scope-legacy-unrecognized-sm':
+      # Restored files stay restored, but the run does not claim success while legacy files stay.
+      output=result.stdout+result.stderr
+      assert 'Restore finished with incomplete legacy cleanup' in output and 'Restore completed' not in output,(result.stdout,result.stderr)
+      assert bp(sm_conf) in output and bp(sm_wcp) in output and 'Running Restore System again will not remove them' in output,output
+      assert stage_wifi.read_text()==stock[stage_wifi] and not Path(str(stage_wifi)+'.org').exists()
+      assert (resources_real/'mzd-tweaks/ssh/service.sh').exists() and (data_real/'integration/mzd-gui-runtime/boot.js').exists()
+      assert 'uncatalogued regional sm.conf' in sm_conf.read_text()
+      post_check=subprocess.run([SHELL,bp(usb/'installer.sh'),'system-check'],capture_output=True,text=True,timeout=25)
+      assert post_check.returncode==0 and 'mode\tlegacy_mzd\n' in post_check.stdout and 'block_installs\ttrue\n' in post_check.stdout and 'action\tnone\t' in post_check.stdout,(post_check.stdout,post_check.stderr)
+    elif extra_scenario.startswith('tweaks-scope-leftover-'):
+      log=events.read_text().splitlines()
+      create=[i for i,l in enumerate(log) if l.startswith('tar -cf ') and l.endswith(' old-payload')]
+      assert len(create)==1,log
+      removal=[i for i,l in enumerate(log) if l.startswith('rm -rf ') and l.endswith('/mzd-tweaks/old-payload')]
+      if extra_scenario=='tweaks-scope-leftover-tar':
+        # Created, read back, verified and flushed to the USB before the original is deleted.
+        assert len(removal)==1 and not payload.exists(),log
+        between=log[create[0]:removal[0]]
+        assert 'sync' in between and any(l.startswith('tar -tf ') for l in between) and any(l.startswith('tar -xf ') for l in between),between
+        import tarfile
+        archive=next(q.parent/'archive.tar' for q in usb.glob('reports/restore-system/run-*/leftovers/*/path') if q.read_text().strip()==bp(payload))
+        with tarfile.open(archive) as tf:
+          members={m.name:m for m in tf.getmembers()}
+          assert tf.extractfile(members['old-payload/a:b.txt']).read()==b'payload with colon\n'
+          assert members['old-payload/link'].issym() and members['old-payload/link'].linkname=='a:b.txt'
+          assert members['old-payload/broken'].issym() and members['old-payload/broken'].linkname=='../missing-target'
+          assert tf.extractfile(members['old-payload/sub/plain.txt']).read()==b'plain\n'
+      else:
+        # A corrupt, mismatching or unflushed archive keeps the original untouched.
+        assert not removal,log
+        assert 'a leftover could not be archived' in result.stdout+result.stderr,(result.stdout,result.stderr)
+        assert sorted((str(q.relative_to(payload)),os.readlink(q) if q.is_symlink() else q.read_bytes() if q.is_file() else b'dir') for q in payload.rglob('*'))==payload_before
+        if extra_scenario=='tweaks-scope-leftover-sync-failure':assert 'sync-failed' in log,log
+    elif extra_scenario=='tweaks-scope-resume':
+      # The first run fails after the saved package was forgotten; the journal keeps the backup findable.
+      journal=persist/'mzd-tweaks/restore-pending.tsv'
+      assert 'some backups could not be removed' in result.stdout+result.stderr,(result.stdout,result.stderr)
+      assert not (persist/'mzd-tweaks/installed/sm-fixture').exists()
+      assert sm_conf.read_text()==stock[sm_conf] and Path(str(sm_conf)+'.org').exists()
+      assert journal.is_file() and 'target\t'+bp(sm_conf)+'\n' in journal.read_text() and 'shim\t' in journal.read_text(),journal.read_text() if journal.exists() else None
+      assert not (persist/'mzd-tweaks/ssh').exists() and not (persist/'mzd-tweaks/shims').exists()
+      (bins/'rm').unlink()
+      rerun=subprocess.run([SHELL,bp(worker),'run','scope=tweaks'],capture_output=True,text=True,timeout=25)
+      assert rerun.returncode==0,(rerun.stdout,rerun.stderr,[q.read_text(errors='replace') for q in usb.glob('reports/**/run.log')])
+      assert 'Restore completed: 1 file(s)' in rerun.stdout+rerun.stderr,(rerun.stdout,rerun.stderr)
+      assert sm_conf.read_text()==stock[sm_conf] and not Path(str(sm_conf)+'.org').exists()
+      assert not journal.exists() and not (persist/'mzd-tweaks').exists(),list(persist.rglob('*'))
+      # Other mods stay untouched on both runs.
+      assert devmgr.read_text()=='<devmgr>CPHUD</devmgr>\n' and Path(str(devmgr)+'.bak_precphud').exists()
+      assert (internal/'unrelated.js').read_text()=='live js\n' and (internal/'unrelated.js.org').exists()
     elif extra_scenario=='upstream-orphans-after-reflash':
       assert not aa_dir.exists()
       archived=[p.parent for p in usb.glob('reports/restore-system/run-*/leftovers/*/path')]

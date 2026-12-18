@@ -280,6 +280,9 @@ mzd_restore_cleanup_orphan_gui() (
     if [ "$owned_root" = 1 ] && [ -d "$MZD_GUI_MODULES" ]; then rmdir "$MZD_GUI_MODULES" || exit 1; fi
     rmdir "$MZD_GUI_DATA" 2>/dev/null || :
     pkg_mount=${MZD_PACKAGE_MOUNT:-/tmp/mnt/data_persist}
+    if [ "$pkg_store" = "$pkg_mount/mzd-tweaks/installed" ] && [ -d "$pkg_store" ] && [ ! -L "$pkg_store" ]; then
+        rmdir "$pkg_store" 2>/dev/null || :
+    fi
     rmdir "$pkg_mount/mzd-tweaks" 2>/dev/null || :
     sync
 )
@@ -347,22 +350,10 @@ mzd_restore_before_matches() {
         [ "$(mzd_hash "$1/before.data")" = "$(cat "$1/before.hash")" ] && cmp -s "$2" "$1/before.data"
     fi
 }
-# Saved GUI reset hooks remove their startup or Factory Reset recovery block during
-# prepare. Accept only that exact deletion; every other byte and the OEM backup stay verified.
-mzd_restore_gui_block_removed() (
-    folder=$1; target=$2
-    case "$target" in
-        /jci/scripts/stage_wifi.sh)
-            marker='# MZD shared GUI services'
-            command='sh /data_persist/mzd-tweaks/gui/runtime/service/supervisor.sh boot >/dev/null 2>&1 &' ;;
-        /jci/scripts/start_normal_mode.sh)
-            marker='# MZD GUI Factory Reset recovery'
-            command='sh /data_persist/mzd-tweaks/gui/runtime/recover.sh >/dev/null 2>&1' ;;
-        *) exit 1 ;;
-    esac
-    [ -f "$target" ] && [ ! -L "$target" ] &&
-        [ -f "$folder/before.data" ] &&
-        [ "$(mzd_hash "$folder/before.data")" = "$(cat "$folder/before.hash")" ] || exit 1
+# True when target equals the archived before.data minus exactly one adjacent
+# marker/command pair; every other byte stays verified.
+mzd_restore_exact_block_removed() (
+    folder=$1; target=$2; marker=$3; command=$4
     awk -v marker="$marker" -v command="$command" '
         $0==marker {
             markers++
@@ -377,6 +368,26 @@ mzd_restore_gui_block_removed() (
     block_bytes=$(printf '%s\n' "$marker" "$command" | wc -c)
     [ "$(( $(wc -c < "$folder/before.data") - $(wc -c < "$folder/without-gui.data") ))" = "$block_bytes" ] &&
         cmp -s "$target" "$folder/without-gui.data"
+)
+# Saved GUI reset hooks remove their startup or Factory Reset recovery block during
+# prepare. Accept only that exact deletion; every other byte and the OEM backup stay verified.
+# Saved GUI API 5 hooks started the services from /data/integration/mzd-gui-runtime.
+mzd_restore_gui_block_removed() (
+    folder=$1; target=$2
+    [ -f "$target" ] && [ ! -L "$target" ] &&
+        [ -f "$folder/before.data" ] &&
+        [ "$(mzd_hash "$folder/before.data")" = "$(cat "$folder/before.hash")" ] || exit 1
+    case "$target" in
+        /jci/scripts/stage_wifi.sh)
+            mzd_restore_exact_block_removed "$folder" "$target" '# MZD shared GUI services' \
+                'sh /data_persist/mzd-tweaks/gui/runtime/service/supervisor.sh boot >/dev/null 2>&1 &' ||
+            mzd_restore_exact_block_removed "$folder" "$target" '# MZD shared GUI services' \
+                'sh /data/integration/mzd-gui-runtime/service/supervisor.sh boot >/dev/null 2>&1 &' ;;
+        /jci/scripts/start_normal_mode.sh)
+            mzd_restore_exact_block_removed "$folder" "$target" '# MZD GUI Factory Reset recovery' \
+                'sh /data_persist/mzd-tweaks/gui/runtime/recover.sh >/dev/null 2>&1' ;;
+        *) exit 1 ;;
+    esac
 )
 mzd_restore_extract_preloads() (
     [ -f "$1" ] && [ ! -L "$1" ] || exit 0
@@ -439,16 +450,49 @@ mzd_restore_files_stock() (
         [ -n "$known" ] && mzd_hash_matches "$(mzd_hash "$target")" "$known" || exit 1
     done
 )
+# True when copy holds exactly the entries of orig: same names, same link targets
+# (also of broken links), directories as directories and byte-identical files.
+mzd_restore_verify_tree() (
+    orig=$1; copy=$2
+    [ -d "$orig" ] && [ ! -L "$orig" ] && [ -d "$copy" ] && [ ! -L "$copy" ] || exit 1
+    list=$(mktemp -d /tmp/mzd-tree-verify.XXXXXX) || exit 1
+    trap 'rm -rf "$list"' 0
+    (cd "$orig" && find . -print) > "$list/orig.raw" && LC_ALL=C sort "$list/orig.raw" > "$list/orig" || exit 1
+    (cd "$copy" && find . -print) > "$list/copy.raw" && LC_ALL=C sort "$list/copy.raw" > "$list/copy" || exit 1
+    cmp -s "$list/orig" "$list/copy" || exit 1
+    while IFS= read -r rel; do
+        [ "$rel" != . ] || continue
+        o="$orig/${rel#./}"; c="$copy/${rel#./}"
+        if [ -L "$o" ]; then
+            [ -L "$c" ] && [ "$(readlink "$o")" = "$(readlink "$c")" ] || exit 1
+        elif [ -d "$o" ]; then
+            [ -d "$c" ] && [ ! -L "$c" ] || exit 1
+        elif [ -f "$o" ]; then
+            [ -f "$c" ] && [ ! -L "$c" ] && cmp -s "$o" "$c" || exit 1
+        else
+            exit 1
+        fi
+    done < "$list/orig"
+)
 # Copy a file or folder into folder/data, or folder/archive.tar when it holds links
-# or names the USB filesystem cannot store, and verify the copy.
+# or names the USB filesystem cannot store. The copy is verified and flushed to the
+# USB before success, so the caller may delete the original.
 mzd_restore_archive() (
     path=$1; folder=$2
     if [ -d "$path" ] && [ -n "$(find "$path" \( -type l -o -name '*:*' \) -print 2>/dev/null)" ]; then
-        tar -cf "$folder/archive.tar" -C "${path%/*}" "${path##*/}" && [ -s "$folder/archive.tar" ]
+        parent=${path%/*}; [ -n "$parent" ] || parent=/
+        base=${path##*/}
+        tar -cf "$folder/archive.tar" -C "$parent" "$base" && [ -s "$folder/archive.tar" ] && sync || exit 1
+        verify=$(mktemp -d /tmp/mzd-archive-verify.XXXXXX) || exit 1
+        trap 'rm -rf "$verify"' 0
+        # Read the archive back from the USB and compare every entry with the original.
+        tar -tf "$folder/archive.tar" >/dev/null &&
+            tar -xf "$folder/archive.tar" -C "$verify" &&
+            mzd_restore_verify_tree "$path" "$verify/$base" || exit 1
     elif [ -d "$path" ]; then
-        cp -R "$path" "$folder/data" && diff -qr "$path" "$folder/data" >/dev/null
+        cp -R "$path" "$folder/data" && diff -qr "$path" "$folder/data" >/dev/null && sync || exit 1
     else
-        cp "$path" "$folder/data" && cmp -s "$path" "$folder/data"
+        cp "$path" "$folder/data" && cmp -s "$path" "$folder/data" && sync || exit 1
     fi
 )
 mzd_restore_known_gui_hook() (
@@ -487,7 +531,10 @@ mzd_restore_leftover_candidates() (
     root=$(readlink -f "$root") || exit 0
     for path in "$root"/* "$root"/.[!.]* "$root"/..?* "$root"/shims/* "$root"/shims/.[!.]* "$root"/shims/..?*; do
         [ -e "$path" ] || [ -L "$path" ] || continue
-        case "$path" in "$root"/installed|"$root"/data|"$root"/gui-data|"$root"/config-owners|"$root"/shims) continue ;; esac
+        case "$path" in
+            "$root"/installed|"$root"/data|"$root"/gui-data|"$root"/config-owners|"$root"/shims) continue ;;
+            "$root"/restore-pending.tsv|"$root"/restore-pending.tsv.next) continue ;;
+        esac
         printf 'mzd\t%s\n' "$path"
     done
 )
@@ -515,20 +562,45 @@ mzd_restore_leftover_safe() (
     mp=$(mzd_restore_mount_for "$path") || exit 1
     mzd_line_is "$mp" "$MZD_REPORT/scan-mounts"
 )
+# Items of an older MZD Tweaks version that the startup system check reports.
+mzd_restore_is_legacy_item() (
+    [ "$1" != "$MZD_RESTORE_LEGACY_RESOURCES" ] || exit 0
+    for item in $MZD_RESTORE_LEGACY_GUI_ITEMS; do
+        [ "$1" != "$MZD_RESTORE_LEGACY_INTEGRATION/$item" ] || exit 0
+    done
+    exit 1
+)
+# Count a kept legacy item; the run then ends as incomplete instead of completed.
+mzd_restore_keep_legacy() {
+    mzd_restore_is_legacy_item "$1" || return 0
+    RESTORE_LEGACY_KEPT=$((RESTORE_LEGACY_KEPT+1))
+    [ -n "$RESTORE_LEGACY_REASON" ] || RESTORE_LEGACY_REASON=$2
+}
 # Remove leftovers only when no saved installation can own them and stock boot
 # files cannot load or start anything from them. Archived on USB first.
 mzd_restore_leftovers() {
     RESTORE_LEFTOVERS=0; tab=$(printf '\t')
+    RESTORE_LEGACY_KEPT=0; RESTORE_LEGACY_REASON=''; RESTORE_UNMATCHED_GATES=''
     [ -s "$MZD_REPORT/leftover-candidates" ] || return 0
     for entry in "$MZD_PACKAGE_STORE"/*; do
         [ -e "$entry" ] || [ -L "$entry" ] || continue
         printf 'Keeping leftover folders: a saved MZD Tweaks installation remains.\n'
+        while IFS="$tab" read -r kind path; do
+            [ -n "$path" ] || continue
+            [ -e "$path" ] || [ -L "$path" ] || continue
+            mzd_restore_keep_legacy "$path" 'a saved MZD Tweaks installation remains'
+        done < "$MZD_REPORT/leftover-candidates"
         return 0
     done
     sm_stock=0; boot_stock=0
     if mzd_restore_files_stock $MZD_RESTORE_SM_CONFIGS; then
         sm_stock=1
         ! mzd_restore_files_stock $MZD_RESTORE_BOOT_SCRIPTS || boot_stock=1
+    fi
+    if [ "$boot_stock" != 1 ]; then
+        for gate in $MZD_RESTORE_SM_CONFIGS $MZD_RESTORE_BOOT_SCRIPTS; do
+            mzd_restore_files_stock "$gate" || RESTORE_UNMATCHED_GATES="${RESTORE_UNMATCHED_GATES:+$RESTORE_UNMATCHED_GATES, }$gate"
+        done
     fi
     mkdir -p "$MZD_REPORT/leftovers" || exit 1
     while IFS="$tab" read -r kind path; do
@@ -537,6 +609,7 @@ mzd_restore_leftovers() {
         [ -e "$path" ] || [ -L "$path" ] || continue
         if ! mzd_restore_leftover_safe "$path"; then
             printf 'Keeping leftover that is a link, a mount point or not on internal storage: %s\n' "$path"
+            mzd_restore_keep_legacy "$path" 'it is a link, a mount point or not on internal storage'
             continue
         fi
         if [ "$kind" = upstream ]; then
@@ -559,9 +632,11 @@ mzd_restore_leftovers() {
             fi
         elif [ "$boot_stock" != 1 ]; then
             printf 'Keeping leftover: sm.conf, sm_WCP.conf, stage_wifi.sh or start_normal_mode.sh is not stock: %s\n' "$path"
+            mzd_restore_keep_legacy "$path" 'system files that could still start them are not stock'
             continue
         elif mzd_restore_holds_retained "$path"; then
             printf 'Keeping retained settings: %s\n' "$path"
+            mzd_restore_keep_legacy "$path" 'they hold retained settings'
             continue
         fi
         RESTORE_LEFTOVERS=$((RESTORE_LEFTOVERS+1))
@@ -580,13 +655,33 @@ mzd_restore_leftovers() {
     done
     sync
 }
+# Archive the mutable app data of a saved GUI service tweak that declares no
+# config: its saved uninstaller deletes that data. Verified and synced first.
+mzd_restore_gui_archive_data() (
+    id=$1; data=$2
+    [ -e "$data" ] || [ -L "$data" ] || exit 0
+    [ -d "$data" ] && [ ! -L "$data" ] || mzd_fail "App data of $id is not a directory: $data. Nothing was changed for $id."
+    size=$(du -sk "$data" | awk 'NR==1 {printf "%.0f",$1}')
+    case "$size" in ''|*[!0-9]*) mzd_fail "Cannot estimate the size of the app data of $id." ;; esac
+    available=$(df -Pk "$MZD_USB" | awk 'NR==2{print $4}')
+    case "$available" in ''|*[!0-9]*) mzd_fail 'Cannot read USB free space.' ;; esac
+    [ "$available" -ge "$((size+16384))" ] || mzd_fail "Not enough USB space to archive the app data of $id. $id was not uninstalled."
+    folder="$MZD_REPORT/gui-data/$id"
+    mkdir -p "$folder" && printf '%s\n' "$data" > "$folder/path" || exit 1
+    mzd_restore_archive "$data" "$folder" || mzd_fail "App data of $id could not be archived on the USB. $id was not uninstalled."
+    printf 'Archived app data of %s: %s\n' "$id" "$folder"
+)
 # Scope "gui": run the saved uninstaller of every installation with an in-car app
 # or menu, dependents first. A normal uninstall keeps other tweaks' changes in
-# shared files such as sm.conf, which a whole-file restore cannot.
+# shared files such as sm.conf, which a whole-file restore cannot. Declared app
+# data and settings are kept for a reinstall; shared GUI support left without
+# any saved GUI installation (an orphaned older provider) is removed afterwards.
 mzd_restore_gui_run() {
     RESTORE_FIRMWARE=$(mzd_detect_firmware) || mzd_fail 'Cannot detect the active firmware version.'
     mzd_firmware_contains "$FIRMWARE" "$RESTORE_FIRMWARE" || mzd_fail "This tweak requires firmware $FIRMWARE."
     . "$ROOT/lib/packages.sh" || exit 1
+    gui_provider=$(. "$ROOT/lib/gui-extension.sh" && printf '%s\n' "$MZD_GUI_PROVIDER") || exit 1
+    gui_user_data=$(. "$ROOT/lib/gui-extension.sh" && . "$ROOT/lib/gui-services.sh" && printf '%s\n' "$MZD_GUI_USER_DATA") || exit 1
     order=$(mzd_package_removal_order) || mzd_fail 'Saved package catalog cannot be verified.'
     gui_ids=''; gui_names=''; gui_total=0
     for id in $order; do
@@ -595,15 +690,24 @@ mzd_restore_gui_run() {
         gui_ids="$gui_ids $id"; gui_names="${gui_names:+$gui_names, }$NAME"; gui_total=$((gui_total+1))
     done
     mzd_manifest_load "$HERE/manifest.conf" || exit 1
-    if [ "$gui_total" = 0 ]; then
+    if [ "$gui_total" = 0 ] && [ ! -e "$gui_provider" ] && [ ! -L "$gui_provider" ]; then
         MZD_SUCCESS='No MZD Tweaks with an in-car app or menu are installed. Nothing was changed.'
         return 0
     fi
     removed=''; gui_index=0
     for id in $gui_ids; do
         mzd_export_progress "$gui_index" "$gui_total" "Uninstalling $id"
-        printf 'Uninstalling %s with its saved uninstaller.\n' "$id"
-        sh "$ROOT/installer.sh" action "$id" uninstall; code=$?
+        mzd_manifest_load "$MZD_PACKAGE_STORE/$id/package/tweaks/$id/manifest.conf" || mzd_fail "Saved installation cannot be read: $id"
+        if [ -n "${CONFIGS:-}" ]; then
+            printf 'Uninstalling %s with its saved uninstaller, keeping its app data and settings.\n' "$id"
+            sh "$ROOT/installer.sh" action "$id" uninstall --preserve-config; code=$?
+        else
+            if [ -n "${GUI_SERVICE:-}" ]; then
+                mzd_restore_gui_archive_data "$id" "$gui_user_data/$id" || exit 1
+            fi
+            printf 'Uninstalling %s with its saved uninstaller.\n' "$id"
+            sh "$ROOT/installer.sh" action "$id" uninstall; code=$?
+        fi
         case "$code" in
             0) ;;
             2) mzd_fatal "Uninstall of $id did not complete. Do NOT reboot; check reports/$id on this USB." ;;
@@ -611,8 +715,25 @@ mzd_restore_gui_run() {
         esac
         gui_index=$((gui_index+1)); removed="${removed:+$removed, }$id"
     done
+    mzd_manifest_load "$HERE/manifest.conf" || exit 1
+    orphan_note=''
+    if [ -e "$gui_provider" ] || [ -L "$gui_provider" ]; then
+        mzd_export_progress "$gui_total" "$gui_total" 'Removing orphaned shared GUI support'
+        printf 'Removing shared GUI support that no saved installation uses: %s\n' "$gui_provider"
+        mzd_system_lock "$MZD_PACKAGE_LOCK" || exit 1
+        mzd_restore_cleanup_orphan_gui; orphan_code=$?
+        [ "$orphan_code" != 2 ] || mzd_fatal 'Orphaned shared GUI support cleanup is incomplete. Do NOT reboot; check the USB report.'
+        [ "$orphan_code" = 0 ] || mzd_fail "Orphaned shared GUI support cannot be verified; nothing of it was deleted.${removed:+ Already uninstalled: $removed.} See the report on this USB."
+        [ ! -e "$gui_provider" ] && [ ! -L "$gui_provider" ] || mzd_fail "Shared GUI support is still in use by a saved installation and was kept.${removed:+ Already uninstalled: $removed.}"
+        orphan_note=' Removed orphaned shared GUI support (archived on this USB).'
+        printf 'Removed orphaned shared GUI support.\n'
+    fi
     mzd_export_progress "$gui_total" "$gui_total" 'Uninstall complete'
-    MZD_SUCCESS="Uninstalled $gui_total tweak(s) with an in-car app or menu: $gui_names. Other MZD Tweaks and other mods were not changed. Restart the CMU manually after closing the installer."
+    if [ "$gui_total" = 0 ]; then
+        MZD_SUCCESS="No MZD Tweaks with an in-car app or menu are installed.$orphan_note Other MZD Tweaks and other mods were not changed. Restart the CMU manually after closing the installer."
+    else
+        MZD_SUCCESS="Uninstalled $gui_total tweak(s) with an in-car app or menu: $gui_names. Declared app data and settings were kept; other app data was archived on this USB.$orphan_note Other MZD Tweaks and other mods were not changed. Restart the CMU manually after closing the installer."
+    fi
 }
 mzd_restore_cleanup() (
     result=0
@@ -655,6 +776,60 @@ mzd_restore_cleanup() (
     fi
     [ "$result" = 0 ] || printf 'Restore rollback or cleanup failed. Do NOT reboot. Check the USB report.\n' >&4
     exit "$result"
+)
+# Pending-cleanup journal: kind<TAB>path rows ("target" restored from target.org,
+# "shim" LD_PRELOAD directory). Scope "tweaks" finds backups through saved
+# installations; the journal keeps them findable after those are forgotten, until
+# the verified backups are deleted.
+mzd_restore_journal_path() {
+    printf '%s/restore-pending.tsv\n' "${MZD_PACKAGE_STORE%/*}"
+}
+mzd_restore_journal_read() (
+    journal=$(mzd_restore_journal_path)
+    [ -e "$journal" ] || [ -L "$journal" ] || exit 0
+    [ -f "$journal" ] && [ ! -L "$journal" ] || { printf 'Pending restore journal is not a regular file: %s\n' "$journal" >&2; exit 1; }
+    awk -F "$(printf '\t')" '
+        NF!=2 || ($1!="target" && $1!="shim") || $2 !~ /^\// || $2 ~ /(^|\/)\.\.(\/|$)/ {bad=1}
+        {row[NR]=$0}
+        END {if(bad)exit 1; for(i=1;i<=NR;i++)print row[i]}
+    ' "$journal" || { printf 'Pending restore journal is corrupt: %s\n' "$journal" >&2; exit 1; }
+)
+mzd_restore_journal_write() (
+    tab=$(printf '\t')
+    journal=$(mzd_restore_journal_path)
+    parent=${journal%/*}
+    existing=$parent
+    while [ ! -e "$existing" ] && [ ! -L "$existing" ]; do
+        existing=${existing%/*}; [ -n "$existing" ] || existing=/
+    done
+    [ -d "$existing" ] && [ ! -L "$existing" ] || exit 1
+    mp=$(mzd_restore_mount_for "$existing") || exit 1
+    # Only internal storage can hold it; elsewhere a rerun cannot rely on it anyway.
+    mzd_line_is "$mp" "$MZD_REPORT/scan-mounts" || exit 0
+    mzd_restore_journal_read > "$MZD_REPORT/journal.rows" || exit 1
+    while IFS="$tab" read -r index target backup; do
+        case "$backup" in *.org) printf 'target\t%s\n' "$target" >> "$MZD_REPORT/journal.rows" || exit 1 ;; esac
+    done < "$MZD_REPORT/selected.tsv"
+    while IFS= read -r shim_dir; do
+        [ -z "$shim_dir" ] || printf 'shim\t%s\n' "$shim_dir" >> "$MZD_REPORT/journal.rows" || exit 1
+    done < "$MZD_REPORT/shim-dirs"
+    awk '!seen[$0]++' "$MZD_REPORT/journal.rows" > "$MZD_REPORT/journal.next" || exit 1
+    mzd_system_remount_rw "$mp" || exit 1
+    mkdir -p "$parent" && [ -d "$parent" ] && [ ! -L "$parent" ] || exit 1
+    [ ! -L "$journal" ] && [ ! -L "$journal.next" ] || exit 1
+    cat "$MZD_REPORT/journal.next" > "$journal.next" && cmp -s "$MZD_REPORT/journal.next" "$journal.next" && sync &&
+        mv -f "$journal.next" "$journal" && sync && cmp -s "$MZD_REPORT/journal.next" "$journal" || exit 1
+)
+mzd_restore_journal_clear() (
+    journal=$(mzd_restore_journal_path)
+    if [ ! -e "$journal" ] && [ ! -L "$journal" ] && [ ! -e "$journal.next" ] && [ ! -L "$journal.next" ]; then exit 0; fi
+    mp=$(mzd_restore_mount_for "${journal%/*}") || exit 1
+    mzd_system_remount_rw "$mp" || exit 1
+    rm -f "$journal" "$journal.next" || exit 1
+    [ ! -e "$journal" ] && [ ! -L "$journal" ] && [ ! -e "$journal.next" ] && [ ! -L "$journal.next" ] || exit 1
+    pkg_mount=${MZD_PACKAGE_MOUNT:-/tmp/mnt/data_persist}
+    [ "${journal%/*}" != "$pkg_mount/mzd-tweaks" ] || rmdir "${journal%/*}" 2>/dev/null || :
+    sync
 )
 mzd_restore_discover_scoped() {
     suffix=$1; list=$2
@@ -731,6 +906,16 @@ mzd_restore_run() {
     awk '$3!="rootfs" && ($2=="/" || ($1 ~ /^\/dev\/(mmcblk|mtdblock|ubi|root)/ && $3 !~ /^(vfat|msdos|exfat)$/) || (($2=="/jci" || $2=="/tmp/mnt/data" || $2=="/mnt/data" || $2=="/tmp/mnt/data_persist" || $2=="/mnt/data_persist" || $2=="/tmp/mnt/resources" || $2=="/mnt/resources") && $3 ~ /^(relfs|ext2|ext3|ext4|ubifs|jffs2)$/)) && !seen[$2]++ {print $2}' /proc/mounts > "$MZD_REPORT/scan-mounts" || exit 1
     [ -s "$MZD_REPORT/scan-mounts" ] || mzd_fail 'No internal filesystem mounts were identified.'
     : > "$MZD_REPORT/discovered"
+    # Backups and shim directories an interrupted earlier run still has to clean up.
+    mzd_restore_journal_read > "$MZD_REPORT/journal" || mzd_fail 'The pending restore journal cannot be verified. Nothing was changed.'
+    while IFS="$tab" read -r jkind jpath; do
+        [ "$jkind" = target ] || continue
+        candidate="$jpath.org"
+        [ -e "$candidate" ] || [ -L "$candidate" ] || continue
+        mp=$(mzd_restore_mount_for "$candidate" 2>/dev/null) || continue
+        mzd_line_is "$mp" "$MZD_REPORT/scan-mounts" || continue
+        printf '%s\n' "$candidate" >> "$MZD_REPORT/discovered" || exit 1
+    done < "$MZD_REPORT/journal"
     if [ "$RESTORE_SCOPE" = all ]; then
         while IFS= read -r path; do
             # Reject record delimiters before converting paths to newline records.
@@ -853,6 +1038,16 @@ mzd_restore_run() {
             fi
         done < "$MZD_REPORT/preloads.cur"
     done < "$MZD_REPORT/selected.tsv"
+    # Shim directories of an interrupted earlier run: its SM configs no longer list them.
+    while IFS="$tab" read -r jkind jpath; do
+        [ "$jkind" = shim ] || continue
+        [ -d "$jpath" ] && [ ! -L "$jpath" ] || continue
+        if mzd_restore_shim_dir_safe "$jpath"; then
+            printf '%s\n' "$jpath" >> "$MZD_REPORT/shim-dirs.raw" || exit 1
+        else
+            printf 'Skipping protected directory for LD_PRELOAD shim: %s\n' "$jpath"
+        fi
+    done < "$MZD_REPORT/journal"
     sort -u "$MZD_REPORT/shim-dirs.raw" > "$MZD_REPORT/shim-dirs" || exit 1
     sort -u "$MZD_REPORT/sm-dirs.raw" > "$MZD_REPORT/sm-dirs" || exit 1
     while IFS= read -r shim_dir; do
@@ -949,6 +1144,11 @@ mzd_restore_run() {
         [ "$hook_code" != 2 ] || mzd_fatal 'Files restored, but service cleanup is incomplete. Do NOT reboot; backups were retained.'
         [ "$hook_code" = 0 ] || mzd_fail 'Files restored, but managed-tweak cleanup failed. Remaining backups were retained; rerun Restore System.'
     done < "$MZD_REPORT/hooks"
+    # Saved installations are how scope "tweaks" finds these backups; record them
+    # before the installations are forgotten so a rerun can finish the cleanup.
+    if [ "$RESTORE_SCOPE" = tweaks ] && { [ -s "$MZD_REPORT/selected.tsv" ] || [ -s "$MZD_REPORT/shim-dirs" ]; }; then
+        mzd_restore_journal_write || mzd_fail 'Files restored, but the pending restore journal could not be saved. Saved installations and backups were retained; rerun Restore System.'
+    fi
     mzd_package_forget_restored || mzd_fatal 'Saved installation cleanup failed. Do NOT reboot; backups retained.'
     mzd_restore_cleanup_orphan_gui; orphan_code=$?
     [ "$orphan_code" != 2 ] || mzd_fatal 'Files restored, but orphaned GUI support cleanup is incomplete. Do NOT reboot; backups were retained.'
@@ -1037,6 +1237,13 @@ mzd_restore_run() {
             rm -f "$bfile" && [ ! -e "$bfile" ] && [ ! -L "$bfile" ] || mzd_fail 'Files restored, but some backups could not be removed; rerun Restore System.'
         done < "$MZD_REPORT/target-backups/$index.list"
     done < "$MZD_REPORT/selected.tsv"
+    mzd_restore_journal_clear || mzd_fail 'Files restored and backups removed, but the pending restore journal could not be removed; rerun Restore System.'
+    if [ "${RESTORE_LEGACY_KEPT:-0}" != 0 ]; then
+        mzd_export_progress "$total" "$total" 'Incomplete legacy cleanup'
+        gates_note=''
+        [ -z "${RESTORE_UNMATCHED_GATES:-}" ] || gates_note=" These system files do not match the catalogued OEM originals for firmware $RESTORE_FIRMWARE: $RESTORE_UNMATCHED_GATES (possibly changed by another mod or an unrecognized regional variant)."
+        mzd_fail "Restore finished with incomplete legacy cleanup: $total file(s) restored and their backups removed, but $RESTORE_LEGACY_KEPT item(s) of an older MZD Tweaks version were kept because ${RESTORE_LEGACY_REASON:-they could not be removed safely}.$gates_note Running Restore System again will not remove them. If another mod changed those files, uninstall it with its own installer; otherwise flash the stock firmware. Archives and the list of kept items: $MZD_REPORT"
+    fi
     forgotten=0
     if [ -f "$MZD_REPORT/forgotten-count" ]; then
         forgotten=$(cat "$MZD_REPORT/forgotten-count")
