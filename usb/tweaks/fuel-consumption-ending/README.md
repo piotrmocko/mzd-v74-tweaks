@@ -7,6 +7,7 @@ Shows the Fuel Consumption summary screen (with filled graphs) when you turn the
 - **Cars with i-stop**: Replaces the i-stop ending screen with the Fuel Consumption screen and populates its graphs.
 - **Cars without i-stop**: Keeps the Fuel Consumption ending screen and extends its display time from 5 seconds to 7 seconds (or your chosen duration).
 - **Configurable duration**: When **MZD Tweaks** is also installed, you can adjust **Fuel ending time** from **5 to 30 seconds** in **Applications > MZD Tweaks**.
+- **Trip summary**: When **Fuel Consumption Trip** is also installed, the ending screen shows its layout with the fuel used, distance and average of the trip.
 
 ## Requirements & installation blockers
 

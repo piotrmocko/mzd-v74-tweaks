@@ -5,7 +5,7 @@
 set -eu
 
 REPO_DIR=$(CDPATH='' cd -- "$(dirname -- "$0")/.." && pwd)
-ALL_GUI_TWEAKS="android-auto mzd-tweaks wallpaper-manager"
+ALL_GUI_TWEAKS="android-auto fuel-consumption-trip mzd-tweaks wallpaper-manager"
 SELECTED_TWEAKS=""
 TWEAKS_SPECIFIED=0
 TWEAK_ID="android-auto"

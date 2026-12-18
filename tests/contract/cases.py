@@ -9,6 +9,7 @@ CASES = {
     'minesweeper': 'traffic-jam',
     'tetris': 'gui-extension',
     'drivedash': 'gui-extension',
+    'fuel-consumption-trip': 'gui-extension',
     'wallpaper-manager': 'gui-extension',
     'android-auto': 'component-bundle',
     'carplay-display': 'component-bundle',

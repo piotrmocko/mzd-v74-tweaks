@@ -113,8 +113,8 @@ test('tweaks load only the settings half they use', () => {
     if (usesHost) { hosts.push(id); }
     if (usesView) { views.push(id); }
   }
-  assert.deepEqual(hosts.sort(), ['android-auto', 'mzd-tweaks', 'wallpaper-manager']);
-  assert.deepEqual(views.sort(), ['android-auto', 'mzd-tweaks']);
+  assert.deepEqual(hosts.sort(), ['android-auto', 'fuel-consumption-trip', 'mzd-tweaks', 'wallpaper-manager']);
+  assert.deepEqual(views.sort(), ['android-auto', 'fuel-consumption-trip', 'mzd-tweaks']);
 });
 
 // Runs boot.js against a fake page. fail: scripts that fail to load (onerror), throwOn: scripts whose
@@ -553,11 +553,11 @@ test('a resident without the shared settings code stops with a clear error', () 
     assert.equal(menus, 0, id + ' creates nothing without the shared code');
     checked.push(id);
   }
-  assert.deepEqual(checked.sort(), ['android-auto', 'mzd-tweaks', 'wallpaper-manager']);
+  assert.deepEqual(checked.sort(), ['android-auto', 'fuel-consumption-trip', 'mzd-tweaks', 'wallpaper-manager']);
 });
 
 test('a view tells the driver when the shared settings code is missing', () => {
-  for (const id of ['android-auto', 'mzd-tweaks']) {
+  for (const id of ['android-auto', 'fuel-consumption-trip', 'mzd-tweaks']) {
     const source = fs.readFileSync(path.join(root, 'usb/tweaks', id, 'assets/view.js'), 'utf8');
     function run(withSdk) {
       const status = { style: {}, textContent: '', dir: '' }, posts = [];
