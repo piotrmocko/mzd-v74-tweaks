@@ -16,9 +16,9 @@ Configured before selecting **Run**:
 
 > **Notes**: Run **Log Collector** before turning off the ignition so recent running logs are not lost, and review collected logs for personal details (such as Bluetooth device names or Wi-Fi info) before sharing them.
 
-## Installer logs
+## Export logs & backups
 
-Installer logs and action reports are saved on the USB drive under `reports/logs-collector/`.
+Each completed log export includes `run.log` (and any supplied `settings.conf`) inside its folder under `exports/logs-collector/` on your USB drive; no separate `reports/logs-collector/` directory is created. When changing the rotation size, `/data/log/syslog-ng.conf` is updated and backed up alongside it as `/data/log/syslog-ng.conf.org` (if it matched the stock OEM file).
 
 ## Credits and license
 

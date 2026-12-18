@@ -1,6 +1,6 @@
 # CarPlay HUD Mod
 
-Displays turn-by-turn navigation directions, maneuver arrows, and street names from Apple CarPlay (Apple Maps, Google Maps, Waze) on your Mazda Active Driving Display (HUD).
+Displays turn-by-turn navigation directions, maneuver arrows, and street names from Apple CarPlay (Apple Maps and Google Maps) on your Mazda Active Driving Display (HUD).
 
 ## Features
 
@@ -10,8 +10,9 @@ Displays turn-by-turn navigation directions, maneuver arrows, and street names f
 
 ## HUD requirements
 
-- **Windshield Color HUD**: Fully supported (arrows, distances, and street names).
+- **Windshield Color HUD**: Fully supported (arrows, distances, and street names). On some CMU languages, such as Hungarian, install **Instrument Cluster and HUD Language** with an English language for street names to appear.
 - **Combiner HUD**: Displays basic navigation info; street names are not supported on combiner displays.
+- **Turn-by-turn only (no map on HUD)**: Displays only turn-by-turn navigation in the same way as stock Mazda navigation, never a map. Anything stock navigation does not show on your HUD will not appear with this tweak either.
 - **No HUD or unknown HUD**: Not supported (installation is blocked automatically).
 
 ## Diagnostics & installer logs

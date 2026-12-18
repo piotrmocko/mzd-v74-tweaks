@@ -57,10 +57,13 @@ these declarations from the manifests; there is no list of tweak IDs or
 service-specific cleanup in the installer or restore engine.
 
 Each hook validates ownership, archives its own payload, stops its own runtime
-changes, and removes its own verified extras. Unknown or modified files are not
-blindly deleted. Adding another tweak requires its manifest and hook, without
-changing the installer. See the reset-hook contract in `development/Worker-contract.md`
-and the individual tweak's README for its specific cleanup behavior.
+changes, and removes its own verified extras. Unknown symlinks and altered
+executable supervisor scripts are refused; stray or altered non-symlink regular
+files inside an owned tweak folder are archived verbatim to USB with a warning
+before removal so they cannot block restoration of the rest of the CMU. Adding
+another tweak requires its manifest and hook, without changing the installer. See
+the reset-hook contract in `development/Worker-contract.md` and the individual
+tweak's README for its specific cleanup behavior.
 
 A filesystem rollback does not automatically restart stopped services. If a reset
 fails, read the report; backups remain until the deletion phase. If cleanup

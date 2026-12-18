@@ -478,10 +478,9 @@ mzd_package_action() (
     fi
     trap '[ -z "$settings_tmp" ] || rm -f "$settings_tmp"' 0
     mzd_package_storage || exit 1
-    if [ "$action" = install ]; then mkdir -p "$MZD_PACKAGE_STORE" || exit 1; fi
     mkdir "$MZD_PACKAGE_LOCK" 2>/dev/null || { mzd_package_error 'Another package operation or Restore is active.'; exit 1; }
     stage=''
-    trap 'code=$?; if [ "$code" != 0 ] && [ -n "$update_archive" ] && [ -d "$update_archive" ]; then printf "Previous version recovery snapshot retained: %s\n" "$update_archive" >&2; fi; [ -z "$settings_tmp" ] || rm -f "$settings_tmp"; [ -z "$stage" ] || rm -rf "$stage"; [ -z "$MZD_PACKAGE_CACHE" ] || rm -rf "$MZD_PACKAGE_CACHE"; rmdir "$MZD_PACKAGE_LOCK" 2>/dev/null || :; exit "$code"' 0
+    trap 'code=$?; if [ "$code" != 0 ] && [ -n "$update_archive" ] && [ -d "$update_archive" ]; then printf "Previous version recovery snapshot retained: %s\n" "$update_archive" >&2; fi; [ -z "$settings_tmp" ] || rm -f "$settings_tmp"; [ -z "$stage" ] || rm -rf "$stage"; if [ "$code" != 0 ] && [ "$MZD_PACKAGE_STORE" = "$MZD_PACKAGE_MOUNT/mzd-tweaks/installed" ]; then rmdir "$MZD_PACKAGE_STORE" 2>/dev/null || :; rmdir "$MZD_PACKAGE_MOUNT/mzd-tweaks" 2>/dev/null || :; fi; [ -z "$MZD_PACKAGE_CACHE" ] || rm -rf "$MZD_PACKAGE_CACHE"; rmdir "$MZD_PACKAGE_LOCK" 2>/dev/null || :; exit "$code"' 0
     trap 'exit 2' INT TERM
     mzd_package_cache_begin || exit 1
     if [ "$updating" = 1 ]; then
@@ -548,6 +547,7 @@ mzd_package_action() (
             fi
             # Any version replacement retains mutable data, including direct Install.
             [ -z "$CONFIGS" ] || MZD_PRESERVE_CONFIG=1
+            mkdir -p "$MZD_PACKAGE_STORE" || exit 1
             stage="$MZD_PACKAGE_STORE/.stage-$id-$$"
             [ ! -e "$stage" ] && [ ! -L "$stage" ] || exit 1
             mzd_package_stage "$source" "$stage" "$id" "$requested" || exit 1
@@ -568,6 +568,7 @@ mzd_package_action() (
         printf 'Tweak is not installed.\n'; exit 0
     fi
     if [ -z "$stage" ]; then
+        mkdir -p "$MZD_PACKAGE_STORE" || exit 1
         stage="$MZD_PACKAGE_STORE/.stage-$id-$$"
         [ ! -e "$stage" ] && [ ! -L "$stage" ] || exit 1
         mzd_package_stage "$source" "$stage" "$id" "$requested" || exit 1
@@ -786,10 +787,65 @@ mzd_package_forget_restored() (
         pkg_mp=$(mzd_restore_mount_for "$MZD_PACKAGE_STORE") || exit 1
         mzd_system_remount_rw "$pkg_mp" || exit 1
     fi
+    tab=$(printf '\t')
     for entry in "$MZD_PACKAGE_STORE"/*; do
         [ -e "$entry" ] || continue
         mzd_manifest_load "$entry/package/tweaks/${entry##*/}/manifest.conf" || exit 1
         [ "$FIRMWARE" = "$RESTORE_FIRMWARE" ] || continue
+        if [ -f "$entry/package/originals/records.tsv" ]; then
+            while IFS="$tab" read -r number target hash metadata owned; do
+                [ "$hash" != - ] || continue
+                [ "$owned" = 1 ] && [ ! -e "$target.org" ] && [ ! -L "$target.org" ] || continue
+                original="$entry/package/originals/file-$number"
+                [ -f "$target" ] && [ ! -L "$target" ] && [ -f "$original" ] && [ ! -L "$original" ] || continue
+                [ "$(mzd_hash "$target")" = "$hash" ] || continue
+                [ "$(stat -c '%a:%u:%g:%Y' "$target")" != "$metadata" ] || continue
+                if command -v mzd_restore_mount_for >/dev/null 2>&1; then
+                    target_mp=$(mzd_restore_mount_for "$target") || exit 1
+                    mzd_system_remount_rw "$target_mp" || exit 1
+                fi
+                mzd_system_watchdog_disable || exit 1
+                meta_tmp="$target.mzd-restore-$$"
+                [ ! -e "$meta_tmp" ] && [ ! -L "$meta_tmp" ] || exit 1
+                cp -a "$original" "$meta_tmp" && cmp -s "$meta_tmp" "$original" && sync && mv -f "$meta_tmp" "$target" || {
+                    rm -f "$meta_tmp"
+                    exit 1
+                }
+            done < "$entry/package/originals/records.tsv"
+        fi
+        if [ -n "${GUI_SERVICE:-}" ]; then
+            gdata=$(
+                . "$ROOT/lib/gui-extension.sh" && . "$ROOT/lib/gui-services.sh" || exit 1
+                printf '%s\n' "${MZD_GUI_USER_DATA:-$MZD_PACKAGE_MOUNT/mzd-tweaks/gui-data}/$ID"
+            ) || exit 1
+            if [ -d "$gdata" ] && [ ! -L "$gdata" ]; then
+                gdata_declared=0
+                if [ -n "${CONFIGS:-}" ]; then
+                    . "$ROOT/lib/config-data.sh" || exit 1
+                    records=$(mzd_config_records "$entry/package/tweaks/$ID") || exit 1
+                    if printf '%s\n' "$records" | awk -F "$tab" -v p="$gdata" '$3==p || index($3,p "/")==1 || index(p,$3 "/")==1 {found=1} END {exit !found}'; then
+                        gdata_declared=1
+                    fi
+                fi
+                if [ "$gdata_declared" = 0 ] && (
+                    . "$ROOT/lib/gui-extension.sh" && . "$ROOT/lib/gui-services.sh" || exit 1
+                    mzd_gui_data_owned "$gdata" "$ID"
+                ); then
+                    only_owner=1
+                    for gpath in "$gdata"/* "$gdata"/.[!.]* "$gdata"/..?*; do
+                        [ -e "$gpath" ] || [ -L "$gpath" ] || continue
+                        [ "$gpath" = "$gdata/owner" ] || { only_owner=0; break; }
+                    done
+                    if [ "$only_owner" = 1 ]; then
+                        if command -v mzd_restore_mount_for >/dev/null 2>&1; then
+                            g_mp=$(mzd_restore_mount_for "$gdata") || exit 1
+                            mzd_system_remount_rw "$g_mp" || exit 1
+                        fi
+                        rm -f "$gdata/owner" && rmdir "$gdata" || exit 1
+                    fi
+                fi
+            fi
+        fi
         rm -rf "$entry" || exit 1
         forgotten=$((forgotten+1))
     done

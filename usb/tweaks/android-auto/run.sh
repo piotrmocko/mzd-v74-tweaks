@@ -7,6 +7,7 @@ ROOT=$(CDPATH= cd "$HERE/../.." && pwd) || exit 1
 . "$ROOT/lib/bundle.sh" || exit 1
 . "$ROOT/lib/vehicle.sh" || exit 1
 . "$HERE/settings-patch.sh" || exit 1
+. "$HERE/diagnostics.sh" || exit 1
 
 aa_touch_read() (
     TOUCH_NVRAM=/sys/class/nvram/nv-config
@@ -49,7 +50,13 @@ mzd_bundle_prerequisites() (
     hud=$(mzd_vehicle_hud)
     case "$hud" in
         WHUD_color)
-            printf 'info\tDetected supported Windshield HUD. Displaying street names should work.\n'
+            lang_code=$(mzd_vehicle_display_language)
+            lang_name=$(mzd_vehicle_hud_blocked_language_name "$lang_code" 2>/dev/null || :)
+            if [ -n "$lang_name" ] && ! mzd_vehicle_cluster_language_english_installed; then
+                printf 'warning\tDetected Windshield HUD with %s CMU language. Install Instrument Cluster and HUD Language tweak with English language for street names to appear on HUD.\n' "$lang_name"
+            else
+                printf 'info\tDetected supported Windshield HUD. Displaying street names should work.\n'
+            fi
             ;;
         CHUD_mono)
             printf 'warning\tDetected Combiner HUD (monochrome). Displaying street names will not work.\n'
@@ -119,3 +126,8 @@ if [ "${1:-}" = install ]; then
 fi
 
 mzd_bundle_main "$@"
+code=$?
+if [ "$code" = 0 ] && [ "${1:-}" = uninstall ] && [ "${MZD_PRESERVE_CONFIG:-0}" != 1 ]; then
+    aa_diagnostics_remove || printf 'Warning: Could not remove all Android Auto diagnostic logs.\n' >&2
+fi
+exit "$code"

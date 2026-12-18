@@ -13,6 +13,9 @@ Adds interface customization options directly inside **Applications > MZD Tweaks
 - **Main menu icons glow**: Toggles the colored glow highlight behind the 5 main menu icons.
 - **Main menu icons size**: Resizes the 5 main menu icons between **Default** (100%), **Small** (80%), and **Mini** (60%).
 - **Main menu icons order**: Lets you reorder the 5 main menu icons (**Applications**, **Entertainment**, **Communication**, **Navigation**, **Settings**) by pressing and rotating the commander knob.
+- **Communication opens AA/CP phone**: Opens the Android Auto or Apple CarPlay phone/contacts screen instead of the factory Communication menu when AA/CP is connected (same as the steering wheel pick-up switch).
+- **Navigation opens AA/CP maps**: Opens Android Auto navigation or Apple CarPlay Maps instead of the factory Navigation screen when AA/CP is connected.
+- **Entertainment opens first source**: Opens and starts playing the first available source in the Entertainment list (respecting custom order) when AA/CP is playing or no audio source is active; opens the currently playing source when another source is active.
 
 ### List menu
 - **List menu loop**: Wraps selection from the bottom of a list back to the top (and vice versa) when scrolling.

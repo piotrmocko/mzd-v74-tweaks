@@ -1,6 +1,6 @@
 # MZD Tweaks — Personalize Your Drive
 
-![MZD Tweaks — Personalize Your Drive](images/mzd-tweaks-logo.png)
+![MZD Tweaks — Personalize Your Drive](images/MZD-Tweaks-intro-social-gh.jpeg)
 
 Welcome to the **MZD Tweaks** user guide!
 

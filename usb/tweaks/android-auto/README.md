@@ -15,8 +15,9 @@ Unlocks touchscreen input while driving in Android Auto, forwards turn-by-turn n
 
 - **Firmware & USB hub**: Requires **MZD Connect 1** on firmware **74.00.324** (or **74.00.324A**). Both cars with wired OEM Android Auto and cars **without** OEM Android Auto (legacy pre-CarPlay/AA USB hub) should gain **Android Auto (AA)** and **Android Auto Wireless (AAW)** functionality.
 - **Stock MZD Connect only**: Works only with stock MZD Connect (including aftermarket screens viewing the stock MZD system over LVDS), not with navigation or Android Auto running on an aftermarket Android head unit's Android OS side.
-- **Windshield Color HUD**: Fully supported (turn arrows, distances, lane guidance, street names, and SD speed limits).
+- **Windshield Color HUD**: Fully supported (turn arrows, distances, lane guidance, street names, and SD speed limits). On some CMU languages, such as Hungarian, install **Instrument Cluster and HUD Language** with an English language for street names to appear.
 - **Combiner HUD**: Supports turn arrows and distances; street names are not supported on combiner displays, and monochrome combiner HUDs do not support SD-card speed limits.
+- **Turn-by-turn only (no map on HUD)**: Displays only turn-by-turn navigation in the same way as stock Mazda navigation, never a map. Anything stock navigation does not show on your HUD will not appear with this tweak either.
 - **No HUD**: Can be used without a HUD — touchscreen, wireless, and audio fixes all work normally.
 
 ## Installer settings

@@ -1,6 +1,6 @@
 # MZD Tweaks — Personalize Your Drive
 
-![MZD Tweaks — Personalize Your Drive](wiki/images/mzd-tweaks-logo.png)
+![MZD Tweaks — Personalize Your Drive](wiki/images/MZD-Tweaks-intro-social-gh.jpeg)
 
 **Make your Mazda Connect screen truly yours.**
 **MZD Tweaks** is a free, ready-to-run USB installer that lets Mazda drivers customize colors and menus, unlock touchscreen while driving, bring Android Auto & Apple CarPlay navigation to the Head-Up Display (HUD), and much more — right from the car screen, with no coding or command line needed.
@@ -36,12 +36,12 @@ Works on **all Mazda vehicles equipped with MZD Connect Generation 1** (the info
 
 ## 🚀 How to Start Using It
 
-[![Download MZD Tweaks](wiki/images/download-button.png)](https://github.com/piotrmocko/mzd-v74-tweaks/releases/latest)
-
 1. ⬇️ **Download:** On the **[Releases page](https://github.com/piotrmocko/mzd-v74-tweaks/releases)**, open **Assets** and download **`mzd-v74-tweaks-X.Y.Z.zip`** (for example, `mzd-v74-tweaks-2.0.0.zip`) — **do not** download GitHub's *"Source code (zip)"*.
 2. 📁 **Copy to USB:** Extract the files from `mzd-v74-tweaks-X.Y.Z.zip` directly onto the main (root) folder of a **FAT32** USB drive (up to 32 GB).
 3. 🚗 **Plug Into Your Car:** Park safely, put the car in **ACC** mode (Start button once without pressing brake/clutch), wait for Mazda Connect to finish loading until Main Menu icons (coins) are displayed and the rotary knob is working, then plug in the USB drive and tap **OK** when **MZD Tweaks** appears.
 4. 💾 **Before Using It for the First Time:** Go to the **Tools** tab and run **Backup JCI** (takes 20–30 minutes) to save a verified copy of your car's `/jci` system files onto your USB drive. Then install the tweaks you want and **tap Exit or Restart in the installer before unplugging the USB drive** (unplugging it early stops the **Exit** button from working).
+
+[![Download MZD Tweaks](wiki/images/download-button.png)](https://github.com/piotrmocko/mzd-v74-tweaks/releases/latest)
 
 🚀 **[Step-by-Step Getting Started Guide](https://github.com/piotrmocko/mzd-v74-tweaks/wiki/Getting-started)** · 💿 **[Using the Installer](https://github.com/piotrmocko/mzd-v74-tweaks/wiki/Using-the-installer)** · 💾 **[Backup and Restore](https://github.com/piotrmocko/mzd-v74-tweaks/wiki/Backup-and-restore)**
 

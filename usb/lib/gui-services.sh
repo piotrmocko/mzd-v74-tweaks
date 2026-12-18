@@ -104,7 +104,18 @@ mzd_gui_startup_write() {
     else
         awk '$0=="# MZD shared GUI services" {getline;next} {print}' "$MZD_GUI_STARTUP" > "$GUI_TX/startup.new" || return 1
     fi
-    cp "$GUI_TX/startup.new" "$MZD_GUI_STARTUP" && cmp -s "$GUI_TX/startup.new" "$MZD_GUI_STARTUP"
+    startup_tmp="$MZD_GUI_STARTUP.mzd-gui-$$"
+    rm -f "$startup_tmp" 2>/dev/null || :
+    if cp -a "$MZD_GUI_STARTUP" "$startup_tmp" &&
+        cat "$GUI_TX/startup.new" > "$startup_tmp" &&
+        cmp -s "$GUI_TX/startup.new" "$startup_tmp" &&
+        sync &&
+        mv -f "$startup_tmp" "$MZD_GUI_STARTUP" &&
+        cmp -s "$GUI_TX/startup.new" "$MZD_GUI_STARTUP"; then
+        return 0
+    fi
+    rm -f "$startup_tmp" 2>/dev/null || :
+    return 1
 }
 mzd_gui_services_write() {
     operation=${1:-install}

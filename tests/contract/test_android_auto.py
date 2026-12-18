@@ -99,6 +99,12 @@ with tempfile.TemporaryDirectory(prefix='cmu-aa-') as temporary:
     bds = internal / 'BdsConfiguration.xml'
     orig_bds = fixture((ROOT / 'usb/tweaks/android-auto/assets/BdsConfiguration.patch').read_text())
     write(bds, orig_bds)
+    aapa_mod = internal / 'blmjciaapa.so'
+    navi_mod = internal / 'svcjcinavi.so'
+    aap_svc = internal / 'aap_service'
+    write(aapa_mod, 'synthetic aapa module\n')
+    write(navi_mod, 'synthetic navi module\n')
+    write(aap_svc, 'synthetic aap service\n')
 
     shutil.copytree(ROOT / 'usb/lib', usb / 'lib')
     write(usb / 'installer.sh', (ROOT / 'usb/installer.sh').read_text().replace('#!/bin/sh\n', '#!/bin/sh\nPATH=' + shlex.quote(bp(bins) + ':/usr/bin:/bin') + '\nexport PATH\n', 1))
@@ -145,6 +151,14 @@ exec ''' + real_mv + ''' "$@"
         f.write('\nmzd_gui_services_stop() { :; }\n')
         f.write('mzd_gui_services_start() { :; }\n')
     write(bins / 'dbus-send', '''#!/bin/sh
+case "$*" in
+    *"byte:2 "*)
+        case "${TEST_LANG:-unknown}" in
+            ''|unknown|*[!0-9]*) exit 1 ;;
+            *) printf '   byte %s\\n' "$TEST_LANG"; exit 0 ;;
+        esac
+        ;;
+esac
 case "${TEST_HUD:-whud}:$*" in
     none:*byte:13*) printf '   byte 0\\n' ;;
     unknown:*) exit 1 ;;
@@ -159,6 +173,26 @@ esac
 ''')
 
     env = dict(os.environ, PATH=bp(bins) + ':/usr/bin:/bin')
+
+    cluster_entry = store / 'cluster-language'
+
+    def clear_cluster_package():
+        if cluster_entry.is_symlink():
+            cluster_entry.unlink()
+        elif cluster_entry.exists():
+            shutil.rmtree(cluster_entry)
+
+    def set_cluster_package(state, settings, symlink=False):
+        clear_cluster_package()
+        package = cluster_entry / 'package'
+        write(cluster_entry / 'state.conf', f'format=1\nstate={state}\n')
+        if symlink:
+            target = base / 'cluster-settings-target.conf'
+            write(target, settings)
+            package.mkdir(parents=True)
+            (package / 'settings.conf').symlink_to(target)
+        else:
+            write(package / 'settings.conf', settings)
 
     folder = usb / 'tweaks/android-auto'
     shutil.copytree(ROOT / 'usb/tweaks/android-auto', folder)
@@ -184,7 +218,13 @@ esac
         '/etc/aap_system_attributes_UCP.xml': bp(xml_ucp),
         '357c4fe93baf5a948cf3a70157a4607e': md5(xml_ucp.read_bytes()),
         '/jci/bds/BdsConfiguration.xml': bp(bds),
-        '71bfe3f3c22e5857ceb4226d01f8800d': md5(bds.read_bytes())
+        '71bfe3f3c22e5857ceb4226d01f8800d': md5(bds.read_bytes()),
+        '/jci/aapa/blmjciaapa.so': bp(aapa_mod),
+        '486628ae7b5be7c80527968a0b85ae38': md5(aapa_mod.read_bytes()),
+        '/jci/navi/svcjcinavi.so': bp(navi_mod),
+        '100adcd8b110d4d79afe2dc5e3e769b1': md5(navi_mod.read_bytes()),
+        '/usr/bin/aap_service': bp(aap_svc),
+        '964e9af092d8ef2d0eddcd881b26c0e2': md5(aap_svc.read_bytes()),
     }
     for old, new in replacements.items():
         table = table.replace(old, new)
@@ -222,6 +262,17 @@ esac
     assert 'Missing target' in r.stderr
     write(config, stock)
 
+    # Unsupported checked native modules refuse safely without changes
+    for mod, label in [(aapa_mod, 'aapa'), (navi_mod, 'navi'), (aap_svc, 'aap_service')]:
+        orig_mod = mod.read_bytes()
+        mod.write_bytes(f'unsupported {label}'.encode())
+        r = call(['action', 'android-auto', 'install'], 1)
+        assert 'Unsupported native module' in r.stderr, (label, r.stderr)
+        assert config.read_text() == stock and second.read_text() == stock
+        assert xml_std.read_text() == orig_std and xml_ucp.read_text() == orig_ucp and bds.read_text() == orig_bds
+        assert not payload_dir.exists()
+        mod.write_bytes(orig_mod)
+
     # Manifest and preflight checks
     call(['manifest', 'android-auto'])
     env['TEST_HUD'] = 'whud'
@@ -243,7 +294,86 @@ esac
     env['TEST_HUD'] = 'unknown'
     r = call(['preflight-info', 'android-auto'])
     assert 'warning\tUnknown HUD type' in r.stdout
+
+    # Affected CMU languages warn only for a color windshield HUD without an
+    # installed English cluster-language configuration.
     env['TEST_HUD'] = 'whud'
+    env['TEST_LANG'] = '21'
+    clear_cluster_package()
+    language_warning = (
+        'warning\tDetected Windshield HUD with Hungarian CMU language. '
+        'Install Instrument Cluster and HUD Language tweak with English language '
+        'for street names to appear on HUD.\n'
+    )
+    hud_info = 'info\tDetected supported Windshield HUD. Displaying street names should work.\n'
+    r = call(['preflight-info', 'android-auto'])
+    assert language_warning in r.stdout and hud_info not in r.stdout
+
+    for language in ['7', '9']:
+        env['TEST_LANG'] = language
+        r = call(['preflight-info', 'android-auto'])
+        assert hud_info in r.stdout and 'CMU language' not in r.stdout, (language, r.stdout)
+
+    env.pop('TEST_LANG', None)
+    r = call(['preflight-info', 'android-auto'])
+    assert hud_info in r.stdout and 'CMU language' not in r.stdout
+
+    env['TEST_LANG'] = '21'
+    for hud, message in [
+        ('mono', 'Detected Combiner HUD (monochrome)'),
+        ('combiner', 'Detected Combiner HUD (color)'),
+        ('none', 'This vehicle has no HUD'),
+        ('unknown', 'Unknown HUD type'),
+    ]:
+        env['TEST_HUD'] = hud
+        r = call(['preflight-info', 'android-auto'])
+        assert f'warning\t{message}' in r.stdout and 'CMU language' not in r.stdout, (hud, r.stdout)
+    env['TEST_HUD'] = 'whud'
+
+    english_settings = [
+        'hud_display_language=en-uk\n',
+        'hud_display_language=en-us\nhud_display_code=0\n',
+        'hud_display_language=en-au\nhud_display_code=0\n',
+        'hud_display_language=hu\nhud_display_code=2\n',
+        'hud_display_language=hu\nhud_display_code=4\n',
+        'hud_display_language=hu\nhud_display_code=7\n',
+    ]
+    for settings in english_settings:
+        set_cluster_package('installed', settings)
+        r = call(['preflight-info', 'android-auto'])
+        assert hud_info in r.stdout and 'CMU language' not in r.stdout, (settings, r.stdout)
+
+    warning_settings = [
+        'hud_display_language=off\nhud_display_code=0\n',
+        'hud_display_language=hu\nhud_display_code=0\n',
+        'hud_display_language=de\nhud_display_code=0\n',
+        'hud_display_language=en-uk\nhud_display_code=21\n',
+    ]
+    for settings in warning_settings:
+        set_cluster_package('installed', settings)
+        r = call(['preflight-info', 'android-auto'])
+        assert language_warning in r.stdout and hud_info not in r.stdout, (settings, r.stdout)
+
+    for state in ['failed', 'uninstalling']:
+        set_cluster_package(state, 'hud_display_language=en-uk\nhud_display_code=0\n')
+        r = call(['preflight-info', 'android-auto'])
+        assert language_warning in r.stdout and hud_info not in r.stdout, (state, r.stdout)
+
+    set_cluster_package('installed', 'hud_display_language=en-uk\nhud_display_code=0\n', symlink=True)
+    r = call(['preflight-info', 'android-auto'])
+    assert language_warning in r.stdout and hud_info not in r.stdout
+
+    # The warning is advisory and does not prevent installing Android Auto Mod.
+    clear_cluster_package()
+    env['TEST_LANG'] = '21'
+    call(['action', 'android-auto', 'install'])
+    r = call(['statuses', 'android-auto'])
+    assert 'android-auto\tinstalled\t' in r.stdout
+    call(['action', 'android-auto', 'uninstall'])
+    r = call(['statuses', 'android-auto'])
+    assert 'android-auto\tuninstalled\t' in r.stdout
+    clear_cluster_package()
+    env.pop('TEST_LANG', None)
 
     # Touchscreen while driving NVRAM restriction preflight warning checks
     touch_warning = 'warning\tTouchscreen while moving is disabled. Install Touchscreen While Driving tweak to disable speed restriction.\n'
@@ -843,6 +973,10 @@ exec {real_mv} "$@"
 
     # Reinstall to test reset hook lifecycle
     call(['action', 'android-auto', 'install'])
+    log_dir = persist / 'log'
+    write(log_dir / 'aaw-boot.log', 'boot-1\n')
+    write(log_dir / 'aaw-boot-12345678.dmesg', 'dmesg-1\n')
+    write(log_dir / 'other.log', 'keep-other\n')
     saved_tweak = saved / 'tweaks/android-auto'
     archive = base / 'reset-archive'
     if archive.exists():
@@ -853,19 +987,16 @@ exec {real_mv} "$@"
         system.mkdir()
     write(system / 'mounts', '')
     write(system / 'locks', '')
-    reset_script = base / 'reset-hook.sh'
-    write(reset_script, f'''ROOT={shlex.quote(bp(saved))}
-HERE={shlex.quote(bp(saved_tweak))}
-MZD_SETTINGS_FILE={shlex.quote(bp(saved / 'settings.conf'))}
-ACTION=run
-MZD_RESET_DIR={shlex.quote(bp(archive))}
-MZD_SYSTEM={shlex.quote(bp(system))}
-. "$ROOT/lib/bundle.sh"
-mzd_bundle_reset_main "$1"
-''')
+    reset_env = dict(
+        env,
+        MZD_SETTINGS_FILE=bp(saved / 'settings.conf'),
+        ACTION='run',
+        MZD_RESET_DIR=bp(archive),
+        MZD_SYSTEM=bp(system),
+    )
     def run_reset(phase, expected=0):
         global checks
-        r = subprocess.run([SHELL, bp(reset_script), phase], env=env, capture_output=True, text=True, timeout=20)
+        r = subprocess.run([SHELL, bp(saved_tweak / 'reset.sh'), phase], env=reset_env, capture_output=True, text=True, timeout=20)
         assert r.returncode == expected, (phase, r.returncode, r.stdout, r.stderr)
         checks += 1
         return r
@@ -887,6 +1018,8 @@ mzd_bundle_reset_main "$1"
     run_reset('prepare')
     # 3 shims + aaw_listend, aaw_handler, start-aa-ap.sh
     assert len(list(archive.glob('payload-*'))) == 6
+    assert (archive / 'aaw-boot.log').read_text() == 'boot-1\n'
+    assert (archive / 'aaw-boot-12345678.dmesg').read_text() == 'dmesg-1\n'
     # During prepare phase, GUI module is uninstalled and archived
     assert not gui_module.exists()
     assert not (data / 'integration/developer_mode_GuiConfig.js').exists()
@@ -902,6 +1035,9 @@ mzd_bundle_reset_main "$1"
     assert not (payload_dir / 'libpatch-blmjciaapa.so').exists()
     assert (payload_dir / 'libpatch.conf').exists()
     assert not gui_module.exists()
+    assert not (log_dir / 'aaw-boot.log').exists()
+    assert not (log_dir / 'aaw-boot-12345678.dmesg').exists()
+    assert (log_dir / 'other.log').read_text() == 'keep-other\n'
     shutil.rmtree(store / 'android-auto')
     (payload_dir / 'libpatch.conf').unlink()
     payload_dir.rmdir()
@@ -968,6 +1104,37 @@ mzd_bundle_reset_main "$1"
     call(['action', 'android-auto', 'uninstall'])
     env['TEST_HUD'] = 'whud'
     assert not payload_dir.exists() and bds.read_text() == orig_bds
+
+    # Uninstall cleans aaw-boot diagnostics while preserving unrelated logs, and
+    # reverse-probes BdsConfiguration.xml when libpatch.conf wireless was edited by hand.
+    call(['action', 'android-auto', 'install'])
+    write(log_dir / 'aaw-boot.log', 'boot-2\n')
+    write(log_dir / 'aaw-boot-abcdef01.dmesg', 'dmesg-2\n')
+    write(payload_dir / 'libpatch.conf', (payload_dir / 'libpatch.conf').read_text() + '\nwireless = true\n')
+    call(['action', 'android-auto', 'uninstall'])
+    assert bds.read_text() == orig_bds and not payload_dir.exists()
+    assert not (log_dir / 'aaw-boot.log').exists() and not (log_dir / 'aaw-boot-abcdef01.dmesg').exists()
+    assert (log_dir / 'other.log').read_text() == 'keep-other\n'
+
+    call(['action', 'android-auto', 'install'])
+    saved = store / 'android-auto/package'
+    r = subprocess.run([SHELL, bp(saved / 'tweaks/android-auto/apply-settings.sh'), 'wireless=true', 'aa_iface=wlan0', 'aa_channel=6'], env=env, capture_output=True, text=True, timeout=90)
+    assert r.returncode == 0, (r.stdout, r.stderr)
+    assert '<serialPort id="15" name="Android Auto Wireless"' in bds.read_text()
+    write(payload_dir / 'libpatch.conf', (payload_dir / 'libpatch.conf').read_text().replace('wireless = true', 'wireless = false'))
+    call(['action', 'android-auto', 'uninstall'])
+    assert bds.read_text() == orig_bds and not payload_dir.exists()
+    checks += 2
+
+    # Diagnostic cleanup failure after successful uninstall emits a warning without failing uninstall.
+    call(['action', 'android-auto', 'install'])
+    (log_dir / 'aaw-boot.log').symlink_to(log_dir / 'other.log')
+    r = call(['action', 'android-auto', 'uninstall'])
+    assert 'Warning:' in r.stderr, r.stderr
+    assert bds.read_text() == orig_bds and not payload_dir.exists() and not (store / 'android-auto').exists()
+    assert (log_dir / 'aaw-boot.log').is_symlink() and (log_dir / 'other.log').read_text() == 'keep-other\n'
+    (log_dir / 'aaw-boot.log').unlink()
+    checks += 1
 
     # Verify Lua config serializer line matching, staging directory and error cleanup
     lua = shutil.which('lua5.1') or shutil.which('lua')

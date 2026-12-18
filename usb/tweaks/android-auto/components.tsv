@@ -10,3 +10,6 @@ executable	/tmp/mnt/data_persist/mzd-tweaks/shims/android-auto/aaw_listend	asset
 executable	/tmp/mnt/data_persist/mzd-tweaks/shims/android-auto/aaw_handler	assets/aaw_handler	-	-
 file	/tmp/mnt/data_persist/mzd-tweaks/shims/android-auto/start-aa-ap.sh	assets/start-aa-ap.sh	-	-
 patch	/jci/bds/BdsConfiguration.xml	assets/BdsConfiguration.patch	-	71bfe3f3c22e5857ceb4226d01f8800d
+check	/jci/aapa/blmjciaapa.so	-	-	486628ae7b5be7c80527968a0b85ae38
+check	/jci/navi/svcjcinavi.so	-	-	100adcd8b110d4d79afe2dc5e3e769b1
+check	/usr/bin/aap_service	-	-	964e9af092d8ef2d0eddcd881b26c0e2

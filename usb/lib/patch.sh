@@ -47,7 +47,7 @@ mzd_patch_prepare() (
   original=$3
   context=$4
   mode=${5:-normal}
-  mzd_require_tools patch diff cp cmp md5sum || exit 1
+  mzd_require_tools patch diff cp cmp md5sum mv rm || exit 1
   mzd_require_assets "$patch_file" || exit 1
   # Probe copies must never redirect a patch to another runtime path.
   awk '
@@ -137,6 +137,29 @@ mzd_patch_validate_backup() (
   fi
 )
 
+# Publish a file atomically via same-directory temp file, preserving target mode/owner.
+mzd_patch_write_atomic() (
+  target=$1; data=$2; temp="$target.mzd-restore-$$"
+  [ ! -e "$temp" ] && [ ! -L "$temp" ] || exit 1
+  if cp -a "$target" "$temp" &&
+    cat "$data" > "$temp" &&
+    cmp -s "$temp" "$data" &&
+    sync &&
+    mv -f "$temp" "$target" &&
+    sync; then
+    exit 0
+  fi
+  rm -f "$temp" 2>/dev/null || :
+  exit 1
+)
+
+# Round a file's byte size up to 4 KiB blocks (reported in 1 KiB units for df -Pk).
+mzd_patch_size_kb() (
+  size=$(stat -c %s "$1") || exit 1
+  case "$size" in ''|*[!0-9]*) exit 1 ;; esac
+  printf '%s\n' "$(( (size + 4095) / 4096 * 4 ))"
+)
+
 # Write one prepared target. Worker must make the appropriate mount writable.
 # A failure restores that target's complete previous contents, including other tweaks.
 mzd_patch_apply() (
@@ -159,36 +182,75 @@ mzd_patch_apply() (
   [ "$(mzd_hash "$target")" = "$before" ] || mzd_fail 'Target changed while preparing the tweak.'
   diff -U 3 "$context/before.data" "$prepared" > "$context/changes.diff"
   [ "$?" = 1 ] || mzd_fail 'Cannot record the prepared change.'
+  mzd_require_tools df stat || exit 1
+  target_kb=$(mzd_patch_size_kb "$target") || mzd_fail 'Cannot determine target file size.'
+  prepared_kb=$(mzd_patch_size_kb "$prepared") || mzd_fail 'Cannot determine prepared file size.'
+  temp_kb=$target_kb
+  [ "$prepared_kb" -le "$temp_kb" ] || temp_kb=$prepared_kb
+  needed_kb=$temp_kb
   backup="$target.org"
+  backup_created=0
   if [ ! -e "$backup" ]
   then
-    cp -a "$target" "$backup" || mzd_fail 'Cannot create the original backup.'
+    if [ "$before" = "$original" ]; then
+      backup_kb=$target_kb
+    else
+      backup_kb=$(mzd_patch_size_kb "$context/original.data") || mzd_fail 'Cannot determine original backup size.'
+    fi
+    needed_kb=$((backup_kb + temp_kb))
+  fi
+  available=$(df -Pk "$(dirname "$target")" | awk 'NR==2 {print $4}')
+  case "$available" in ''|*[!0-9]*) mzd_fail 'Cannot determine target filesystem space.' ;; esac
+  [ "$available" -ge "$needed_kb" ] || mzd_fail 'Not enough free space on target filesystem.'
+  if [ ! -e "$backup" ]
+  then
+    backup_tmp="$backup.mzd-restore-$$"
+    [ ! -e "$backup_tmp" ] && [ ! -L "$backup_tmp" ] || mzd_fail 'Temporary OEM backup path already exists.'
+    if ! cp -a "$target" "$backup_tmp"; then
+      rm -f "$backup_tmp" 2>/dev/null || :
+      mzd_fail 'Cannot create the original backup.'
+    fi
     if [ "$before" != "$original" ]; then
       # validate_backup has verified this reconstructed copy. Preserve target mode.
-      cat "$context/original.data" > "$backup" || {
-        rm -f "$backup"
+      cat "$context/original.data" > "$backup_tmp" || {
+        rm -f "$backup_tmp" 2>/dev/null || :
         mzd_fail 'Cannot write the reconstructed original backup.'
       }
     fi
     sync
-    if [ "$(mzd_hash "$backup")" != "$original" ]
+    if [ "$(mzd_hash "$backup_tmp")" != "$original" ] || ! mv -f "$backup_tmp" "$backup"
     then
-      rm -f "$backup"
+      rm -f "$backup_tmp" "$backup" 2>/dev/null || :
       mzd_fail 'Original backup failed.'
     fi
-  fi
-  cat "$prepared" > "$target"
-  sync
-  if [ "$(mzd_hash "$target")" != "$desired" ]
-  then
-    cat "$prepared" > "$target"
     sync
+    if [ "$(mzd_hash "$backup")" != "$original" ]
+    then
+      rm -f "$backup" 2>/dev/null || :
+      mzd_fail 'Original backup failed.'
+    fi
+    backup_created=1
   fi
-  if [ "$(mzd_hash "$target")" != "$desired" ]
+  mzd_patch_write_atomic "$target" "$prepared" || mzd_patch_write_atomic "$target" "$prepared"
+  current=$(mzd_hash "$target")
+  if [ "$current" != "$desired" ]
   then
-    cat "$context/before.data" > "$target"
-    sync
-    [ "$(mzd_hash "$target")" = "$before" ] || mzd_fatal 'Write AND rollback failed. Do NOT reboot the CMU.'
+    if [ "$current" = "$before" ]
+    then
+      if [ "$backup_created" = 1 ]; then
+        rm -f "$backup" 2>/dev/null || :
+        sync
+      fi
+      mzd_fail 'Write failed; the previous file was left unchanged.'
+    fi
+    if ! mzd_patch_write_atomic "$target" "$context/before.data" || [ "$(mzd_hash "$target")" != "$before" ]
+    then
+      mzd_fatal 'Write AND rollback failed. Do NOT reboot the CMU.'
+    fi
+    if [ "$backup_created" = 1 ]; then
+      rm -f "$backup" 2>/dev/null || :
+      sync
+    fi
     mzd_fail 'Write failed; the complete previous file was restored.'
   fi
 )
@@ -204,7 +266,6 @@ mzd_patch_rollback() (
   [ "$current" = "$before" ] && exit 0
   [ "$current" = "$desired" ] || mzd_fatal 'Rollback target changed. Do NOT reboot.'
   [ "$(mzd_hash "$context/before.data")" = "$before" ] || mzd_fatal 'Rollback copy changed. Do NOT reboot.'
-  cat "$context/before.data" > "$target"
-  sync
+  mzd_patch_write_atomic "$target" "$context/before.data" || mzd_fatal 'Rollback failed. Do NOT reboot.'
   [ "$(mzd_hash "$target")" = "$before" ] || mzd_fatal 'Rollback failed. Do NOT reboot.'
 )

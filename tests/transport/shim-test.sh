@@ -55,14 +55,27 @@ mzd_manifest_load "$ROOT/tweaks/shim-example/manifest.conf"
 mkdir "$scratch/bin"
 cat > "$scratch/bin/dbus-send" <<'DBUS'
 #!/bin/sh
+[ "${TEST_VBS_FAIL:-0}" != 1 ] || exit 1
 [ "${TEST_VBS_UNKNOWN:-0}" != 1 ] || { printf '   byte 255\n'; exit 0; }
-case "$*" in *byte:13*) printf '   byte 1\n' ;; *byte:26*) printf '   byte 2\n' ;; *) exit 1 ;; esac
+case "$*" in
+    *"byte:2 "*) printf '   byte 21\n' ;;
+    *byte:13*) printf '   byte 1\n' ;;
+    *byte:26*) printf '   byte 2\n' ;;
+    *) exit 1 ;;
+esac
 DBUS
 chmod 755 "$scratch/bin/dbus-send"
 PATH="$scratch/bin:$PATH"; export PATH
 [ "$(mzd_vehicle_hud)" = WHUD_color ]
+[ "$(mzd_vehicle_display_language)" = 21 ]
 TEST_VBS_UNKNOWN=1; export TEST_VBS_UNKNOWN
 [ "$(mzd_vehicle_hud)" = unknown ]
+[ "$(mzd_vehicle_display_language)" = unknown ]
+unset TEST_VBS_UNKNOWN
+TEST_VBS_FAIL=1; export TEST_VBS_FAIL
+[ "$(mzd_vehicle_display_language)" = unknown ]
+[ "$(mzd_vehicle_hud_blocked_language_name 21)" = Hungarian ]
+if mzd_vehicle_hud_blocked_language_name 7 >/dev/null; then exit 1; fi
 echo ORIGINAL_COMPONENT_TOOLS_PASSED
 
 # Actual private OEM layouts: unrelated self-closing services and XML comments.

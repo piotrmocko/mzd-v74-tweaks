@@ -19,19 +19,46 @@ check() {
         return 0
     fi
     [ -d "$SERVICE" ] || fail 'Service path is not a directory.'
-    # Missing files are repairable; changed or additional files are not deleted.
+    # Missing files are repairable. During Restore originals, stray or altered
+    # non-executable regular files are archived and removed with a warning;
+    # symlinks and altered service.sh supervisors remain strictly refused.
     for path in "$SERVICE"/* "$SERVICE"/.[!.]* "$SERVICE"/..?*; do
         [ -e "$path" ] || [ -L "$path" ] || continue
+        [ -f "$path" ] && [ ! -L "$path" ] || fail 'Unknown or non-regular entry in SSH service directory.'
         case "${path##*/}" in
-            service.sh|sshd_config|password.hash|public.key)
-                [ ! -L "$path" ] && cmp -s "$path" "$HERE/assets/${path##*/}" || fail 'Unknown or altered service file; manual review required.' ;;
+            service.sh)
+                cmp -s "$path" "$HERE/assets/service.sh" || fail 'Unknown or altered service file; manual review required.' ;;
+            sshd_config|password.hash|public.key)
+                if ! cmp -s "$path" "$HERE/assets/${path##*/}"; then
+                    if [ "${MZD_PACKAGE_STATE:-}" = restoring ]; then
+                        printf 'SSH reset: Warning: archiving and removing altered file during Restore: %s\n' "$path" >&2
+                    else
+                        fail 'Unknown or altered service file; manual review required.'
+                    fi
+                fi ;;
             settings.conf)
                 expected=${MZD_SETTINGS_FILE:-$HERE/assets/settings.conf}
-                [ ! -L "$path" ] && cmp -s "$path" "$expected" || fail 'Unknown or altered SSH settings.' ;;
+                if ! cmp -s "$path" "$expected"; then
+                    if [ "${MZD_PACKAGE_STATE:-}" = restoring ]; then
+                        printf 'SSH reset: Warning: archiving and removing altered settings during Restore: %s\n' "$path" >&2
+                    else
+                        fail 'Unknown or altered SSH settings.'
+                    fi
+                fi ;;
             enabled)
-                [ -f "$path" ] && [ ! -L "$path" ] || fail 'Invalid enabled marker.'
-                [ "$(cat "$path")" = enabled ] || fail 'Unknown enabled marker.' ;;
-            *) fail 'Additional service files found; nothing deleted.' ;;
+                if [ "$(cat "$path")" != enabled ]; then
+                    if [ "${MZD_PACKAGE_STATE:-}" = restoring ]; then
+                        printf 'SSH reset: Warning: archiving and removing altered marker during Restore: %s\n' "$path" >&2
+                    else
+                        fail 'Unknown enabled marker.'
+                    fi
+                fi ;;
+            *)
+                if [ "${MZD_PACKAGE_STATE:-}" = restoring ]; then
+                    printf 'SSH reset: Warning: archiving and removing stray file during Restore: %s\n' "$path" >&2
+                else
+                    fail 'Additional service files found; nothing deleted.'
+                fi ;;
         esac
     done
     if [ -e "$RAM" ]; then
@@ -53,10 +80,7 @@ case "$1" in
         [ -e "$SERVICE" ] || exit 0
         [ -n "${MZD_RESET_DIR:-}" ] && [ -d "$MZD_RESET_DIR" ] || fail 'Reset archive is missing.'
         cp -R "$SERVICE" "$MZD_RESET_DIR/payload" || fail 'Cannot archive service files.'
-        for path in "$SERVICE"/*; do
-            [ -f "$path" ] || continue
-            cmp -s "$path" "$MZD_RESET_DIR/payload/${path##*/}" || fail 'Service archive verification failed.'
-        done
+        diff -r "$SERVICE" "$MZD_RESET_DIR/payload" >/dev/null || fail 'Service archive verification failed.'
         sync
         . "$ROOT/lib/report.sh" || exit 1
         . "$ROOT/lib/system.sh" || exit 1
@@ -71,7 +95,11 @@ case "$1" in
         [ -e "$SERVICE" ] || exit 0
         # Runtime must already have been removed by the prepare phase.
         [ ! -e "$RAM" ] || critical 'SSH runtime still exists; payload retained.'
-        rm -f "$SERVICE/enabled" "$SERVICE/service.sh" "$SERVICE/sshd_config" "$SERVICE/password.hash" "$SERVICE/public.key" "$SERVICE/settings.conf" || exit 1
+        for path in "$SERVICE"/* "$SERVICE"/.[!.]* "$SERVICE"/..?*; do
+            [ -e "$path" ] || [ -L "$path" ] || continue
+            [ -f "$path" ] && [ ! -L "$path" ] || fail 'Unexpected non-file in SSH service directory.'
+            rm -f "$path" || exit 1
+        done
         rmdir "$SERVICE" || fail 'Service directory could not be removed.'
         # Remove the now-empty owned parent, retaining any other tweak folders.
         rmdir "$(dirname "$SERVICE")" 2>/dev/null || :
