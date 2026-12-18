@@ -96,10 +96,10 @@ with tempfile.TemporaryDirectory(prefix='cmu-carplay-hud-') as temporary:
     write(folder/'components.tsv',table)
     write(bins/'dbus-send', '''#!/bin/sh
 case "$*" in
-    *"byte:2 "*)
+    *com.jci.settings.Get_Settings_S16*LanguageDisplay*uint32:3867137*)
         case "${TEST_LANG:-unknown}" in
             ''|unknown|*[!0-9]*) exit 1 ;;
-            *) printf '   byte %s\\n' "$TEST_LANG"; exit 0 ;;
+            *) printf '   int16 %s\\n   uint32 0\\n   uint32 %s\\n' "$TEST_LANG" "${TEST_LANG_STATUS:-100}"; exit 0 ;;
         esac
         ;;
 esac
@@ -162,7 +162,7 @@ esac
     # Affected CMU languages warn only for a color windshield HUD without an
     # installed English cluster-language configuration.
     env['TEST_HUD']='whud'
-    env['TEST_LANG']='21'
+    env['TEST_LANG']='24'
     clear_cluster_package()
     language_warning=(
         'warning\tDetected Windshield HUD with Hungarian CMU language. '
@@ -173,7 +173,13 @@ esac
     r=call(['preflight-info','carplay-hud'],0)
     assert language_warning in r.stdout and hud_info not in r.stdout
 
-    for language in ['7', '9']:
+    # Non-100 com.jci.settings status is treated as unknown.
+    env['TEST_LANG_STATUS']='200'
+    r=call(['preflight-info','carplay-hud'],0)
+    assert hud_info in r.stdout and 'CMU language' not in r.stdout
+    env.pop('TEST_LANG_STATUS', None)
+
+    for language in ['4', '26']:
         env['TEST_LANG']=language
         r=call(['preflight-info','carplay-hud'],0)
         assert hud_info in r.stdout and 'CMU language' not in r.stdout, (language, r.stdout)
@@ -182,7 +188,7 @@ esac
     r=call(['preflight-info','carplay-hud'],0)
     assert hud_info in r.stdout and 'CMU language' not in r.stdout
 
-    env['TEST_LANG']='21'
+    env['TEST_LANG']='24'
     for hud, code, message in [
         ('chud_mono', 0, 'Detected Combiner HUD (monochrome)'),
         ('chud_color', 0, 'Detected Combiner HUD (color)'),
@@ -229,7 +235,7 @@ esac
 
     # The warning is advisory and does not prevent installing CarPlay HUD Mod.
     clear_cluster_package()
-    env['TEST_LANG']='21'
+    env['TEST_LANG']='24'
     call(['action','carplay-hud','install'])
     r=call(['statuses','carplay-hud'])
     assert 'carplay-hud\tinstalled\t' in r.stdout
