@@ -92,7 +92,7 @@ button:disabled {
     max-height: 67px;
     overflow: auto;
     text-align: center;
-    font-size: 12px;
+    font-size: 14px;
     line-height: 16px;
     color: #bcbec5;
 }
@@ -373,14 +373,24 @@ button:disabled {
     right: 20px;
     top: 16px;
     font-size: 26px;
-    line-height: 31px;
-    white-space: normal;
-    max-height: 50px;
+    line-height: 33px;
+    white-space: nowrap;
+    max-height: 35px;
     overflow: hidden;
 }
 
+/* Floated dot beside the title: Presto has no CSS calc function, so the title fills the rest. */
 #dialog-heading .dot {
-    margin-right: 12px;
+    float: left;
+    margin: 9px 12px 0 0;
+}
+
+/* A long title stays on one line and ends with an ellipsis. */
+#dialog-title {
+    display: block;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
 }
 
 #dialog-body {
