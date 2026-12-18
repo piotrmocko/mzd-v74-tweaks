@@ -26,7 +26,8 @@ with tempfile.TemporaryDirectory(prefix='cmu-metrics-') as folder:
           '/dev/root 1000 500 400 56% /\n'
           '/dev/mmcblk0p2 2000 1000 900 53% /jci\n'
           '/dev/mmcblk0p3 2000 1000 600 70% /tmp/mnt/resources\n'
-          '/dev/mmcblk0p3 2000 1000 600 70% /tmp/mnt/resources\n'
+          '/dev/mmcblk0p4 2000 1000 600 70% /tmp/mnt/data_persist\n'
+          '/dev/mmcblk0p4 2000 1000 600 70% /tmp/mnt/data_persist\n'
           'tmpfs 1000 100 900 10% /tmp\n'
           '/dev/sdb1 1000 200 800 20% /tmp/mnt/sdb1\n'
           '/dev/empty 0 0 0 0% /empty\n')
@@ -37,7 +38,7 @@ with tempfile.TemporaryDirectory(prefix='cmu-metrics-') as folder:
     def run(*args):
         return subprocess.run([SHELL,bp(usb/'installer.sh'),'metrics',*args],capture_output=True,text=True,timeout=10)
     first=run('0','0'); assert first.returncode==0, first.stderr
-    assert first.stdout=='cpu\t1000\t750\t-\ndisk\t/\t40\ndisk\t/tmp/mnt/resources\t30\n', first.stdout
+    assert first.stdout=='cpu\t1000\t750\t-\ndisk\t/\t40\ndisk\t/tmp/mnt/data_persist\t30\n', first.stdout
     # Excludes guest counters, combines idle+iowait; 150/200 ticks busy = 75%.
     write(proc, 'cpu 200 10 90 740 60 20 30 50 999 999\n')
     assert run('1000','750').stdout.startswith('cpu\t1200\t800\t75\n')

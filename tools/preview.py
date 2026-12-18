@@ -35,6 +35,7 @@ def parse_args():
     parser.add_argument("--restore-denied", action="store_true", help="Show recovery denied demo")
     parser.add_argument("--system-check", nargs="?", const="legacy_mzd", choices=SYSTEM_CHECK_MODES, metavar="MODE",
                         help="Show the startup system check dialog; MODE is one of: " + ", ".join(SYSTEM_CHECK_MODES) + " (default: legacy_mzd)")
+    parser.add_argument("--unsupported-firmware", action="store_true", help="Show a CMU on firmware 74.00.300 (older than 74.00.324): tweaks are unavailable")
     parser.add_argument("--broken-uninstall", action="store_true", help="Show broken uninstall demo")
     parser.add_argument("--keep-config", "--keep-configuration", dest="keep_config", action="store_true", help="Show keep configuration prompt demo")
     parser.add_argument("--contributors", action="store_true", help="Show tweak contributors")
@@ -278,6 +279,7 @@ def main():
     messages_demo = "true" if args.messages else "false"
     keep_config_demo = "true" if args.keep_config else "false"
     system_check_mode = json.dumps(args.system_check or "")
+    unsupported_firmware_demo = "true" if args.unsupported_firmware else "false"
 
     init_script = (
         f"<script>"
@@ -293,6 +295,7 @@ def main():
         f"window.previewMessagesDemo={messages_demo};"
         f"window.previewKeepConfigDemo={keep_config_demo};"
         f"window.previewSystemCheck={system_check_mode};"
+        f"window.previewUnsupportedFirmware={unsupported_firmware_demo};"
         f"</script>"
         f"<script>{mock}</script>"
     )

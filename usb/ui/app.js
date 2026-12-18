@@ -296,7 +296,7 @@
                     value = "CPU: " + (/^\d+$/.test(parts[3]) ? parts[3] + "%" : "--");
                 } else if (parts[0] === "disk" && /^\d+$/.test(parts[2])) {
                     if (parts[1] === "/") value = "System: " + parts[2] + "% free";
-                    else if (parts[1] === "/tmp/mnt/resources" || parts[1] === "/mnt/resources") value = "Resources: " + parts[2] + "% free";
+                    else if (parts[1] === "/tmp/mnt/data_persist" || parts[1] === "/mnt/data_persist") value = "Data: " + parts[2] + "% free";
                 }
                 if (value) items.push(value);
             }
@@ -304,6 +304,11 @@
             metricsUnavailable = !items.length;
             renderSystemInfo();
         });
+    }
+    // Shows the firmware list of "Requires firmware 74.00.324 74.00.333." with commas.
+    function firmwareReason(message) {
+        var m = /^Requires firmware ((?:\d+\.\d+\.\d+)(?: \d+\.\d+\.\d+)+)\.$/.exec(trim(message));
+        return m ? "Requires firmware: " + m[1].split(" ").join(", ") + "." : message;
     }
     function footer(message) { text("footer-status", message); }
     function label(state) {
@@ -1256,7 +1261,7 @@
         selected = item; returnFocusId = "tweak-" + item.id; setDialogMode("details");
         beginDetailLoad(view);
         text("dialog-title", item.name+" - "+itemLabel(item)); el("dialog-dot").className = "dot " + item.state;
-        text("dialog-state",item.error || "");
+        text("dialog-state",firmwareReason(item.error || ""));
         var description = item.manifest.description || "Manifest could not be loaded.";
         if (item.manifest.type === "patch" || item.manifest.type === "service" || item.manifest.type === "files" || item.manifest.type === "gui-extension") {
             if (item.state === "broken" || (item.state === "unavailable" && /target|patch|file|content|incompatible/i.test(item.error || ""))) description += "\n\nUse Tools > Restore System, then retry.\nThis resets ALL patches on affected files.";
@@ -1783,6 +1788,14 @@
                 }
             }
             // Original CMU Multicontroller.js: M = clockwise, N = counterclockwise.
+            // The system check, the command confirmation and the restore backup
+            // confirmation scroll their text with rotation first; at the end of the
+            // text, rotation moves between their buttons.
+            if((dialogMode==="system-check" || dialogMode==="confirm" || dialogMode==="restore-confirm") && (key===77 || key===78)) {
+                var checkBody=el("dialog-body"),before=checkBody.scrollTop;
+                checkBody.scrollTop=Math.max(0,Math.min(checkBody.scrollHeight-checkBody.clientHeight,before+(key===78?-70:70)));
+                if(checkBody.scrollTop!==before){updateDialogScrollbar();if(event.preventDefault)event.preventDefault();event.returnValue=false;return;}
+            }
             // Rotation and tilt navigate detail sections as well as action buttons.
             if(key===77)key=39;else if(key===78)key=37;
             if (key===27) {

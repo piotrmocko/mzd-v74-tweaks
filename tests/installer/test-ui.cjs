@@ -470,7 +470,7 @@ function boot(
       return ok(
         "cpu\t1000\t700\t" +
           (a[1] === "0" ? "-" : "30") +
-          "\ndisk\t/\t42\ndisk\t/tmp/mnt/resources\t18\ndisk\t/tmp/mnt/sdb1\t80\n"
+          "\ndisk\t/\t42\ndisk\t/tmp/mnt/resources\t30\ndisk\t/tmp/mnt/data_persist\t18\ndisk\t/tmp/mnt/sdb1\t80\n"
       );
     if (a[0] === "start-run") {
       background = a[1];
@@ -1042,6 +1042,21 @@ test("CONTRACT_V1_UI", async (t) => {
     }
   );
 
+  await t.test("required firmware versions are separated by commas", () => {
+    x = boot();
+    x.states.ssh = "unavailable";
+    x.reasons.ssh = "Requires firmware 74.00.324 74.00.333.";
+    x.click("refresh");
+    x.pump();
+    x.nodes.tabs.children
+      .find((n) => n.textContent.indexOf("Tools") === 0)
+      .onclick();
+    x.click("tweak-ssh");
+    // The fixture still shows the welcome disclaimer state first, so match the reason itself.
+    assert.match(x.nodes["dialog-state"].textContent, /Requires firmware: 74\.00\.324, 74\.00\.333\.$/);
+    assert.doesNotMatch(x.nodes["dialog-state"].textContent, /74\.00\.324 74\.00\.333/);
+  });
+
   await t.test("a state without a reason is reported as such", () => {
     x = boot();
     x.states.ssh = "unavailable";
@@ -1516,7 +1531,8 @@ test("SYSTEM_METRICS_UI", async (t) => {
     assert.equal(x.nodes["system-info"].children[1].className, "system-metrics");
     assert.match(x.nodes["system-info"].textContent, /Firmware: 74\.00\.324A EU N/);
     assert.match(x.nodes["system-info"].textContent, /CPU: --/);
-    assert.match(x.nodes["system-info"].textContent, /Resources: 18% free/);
+    assert.match(x.nodes["system-info"].textContent, /Data: 18% free/);
+    assert.doesNotMatch(x.nodes["system-info"].textContent, /Resources/);
     x.intervals[0]();
     x.pump();
     assert.match(x.nodes["system-info"].textContent, /Firmware: 74\.00\.324A EU N/);
@@ -1564,6 +1580,9 @@ test("RESTORE_UI", async (t) => {
       x.nodes["dialog-description"].textContent,
       /Tweak services may stop/
     );
+    // The three scopes are bullet points, each with its name in bold.
+    assert.equal(x.nodes["dialog-description"].getElementsByTagName("ul").length, 1);
+    assert.equal(x.nodes["dialog-description"].getElementsByTagName("li").length, 3);
     // The confirmation names the selected scope in bold.
     assert(x.nodes["dialog-description"].getElementsByTagName("strong").length >= 1);
     assert.match(
@@ -1575,6 +1594,40 @@ test("RESTORE_UI", async (t) => {
     assert(!x.calls.some((a) => a[0] === "start-run"));
     x.click("back");
     assert.equal(x.nodes.action.textContent, "Run");
+  });
+
+  await t.test("Restore confirmation scrolls with rotation like the system check", () => {
+    // Uses its own fixture so the Restore tests that follow keep their state.
+    const shared = x;
+    x = boot(undefined, false, false, true);
+    x.nodes.tabs.children
+      .find((n) => n.textContent.indexOf("Tools") === 0)
+      .onclick();
+    x.click("tweak-restore-system");
+    x.click("action");
+    assert.match(x.nodes["dialog-title"].textContent, /Confirm:/);
+    const body = x.nodes["dialog-body"];
+    body.clientHeight = 200;
+    body.scrollHeight = 300;
+    const focused = x.doc.activeElement;
+    // Clockwise scrolls down while text remains, keeping the focused button.
+    controller("onkeydown", 77);
+    assert.equal(body.scrollTop, 70);
+    assert.equal(x.doc.activeElement, focused);
+    controller("onkeydown", 77);
+    assert.equal(body.scrollTop, 100);
+    // At the end of the text, rotation moves between Cancel and Restore.
+    controller("onkeydown", 77);
+    assert.equal(body.scrollTop, 100);
+    assert.equal(x.doc.activeElement, x.nodes.action);
+    // Counterclockwise scrolls back up first, then moves between the buttons.
+    controller("onkeydown", 78);
+    assert.equal(body.scrollTop, 30);
+    controller("onkeydown", 78);
+    assert.equal(body.scrollTop, 0);
+    controller("onkeydown", 78);
+    assert.equal(x.doc.activeElement, x.nodes.back);
+    x = shared;
   });
 
   await t.test("Restore runs and then refreshes every status", () => {
@@ -1620,6 +1673,40 @@ test("RESTORE_UI", async (t) => {
     assert.equal(x.doc.activeElement, x.nodes.action);
     controller("onkeyup", 8);
     assert(x.nodes.overlay.className.includes("hidden"));
+  });
+
+  await t.test("system check scrolls with rotation, then moves between its buttons", () => {
+    x = boot(undefined, false, false, true, false, false,
+      "mode\tgui_update\nblock_installs\tfalse\naction\trestore-system:gui\tUpdate GUI tweaks.\n");
+    const body = x.nodes["dialog-body"];
+    assert.equal(x.nodes["dialog-title"].textContent, "MZD Tweaks - System check");
+    assert.equal(x.doc.activeElement, x.nodes.action);
+    body.clientHeight = 200;
+    body.scrollHeight = 300;
+    // Clockwise scrolls down while text remains, keeping the focused button.
+    controller("onkeydown", 77);
+    assert.equal(body.scrollTop, 70);
+    assert.equal(x.doc.activeElement, x.nodes.action);
+    controller("onkeydown", 77);
+    assert.equal(body.scrollTop, 100);
+    // At the end of the text, rotation moves between the buttons.
+    controller("onkeydown", 77);
+    assert.equal(body.scrollTop, 100);
+    assert.equal(x.doc.activeElement, x.nodes.back);
+    // Counterclockwise scrolls back up first, then moves between the buttons.
+    controller("onkeydown", 78);
+    assert.equal(body.scrollTop, 30);
+    controller("onkeydown", 78);
+    assert.equal(body.scrollTop, 0);
+    assert.equal(x.doc.activeElement, x.nodes.back);
+    controller("onkeydown", 78);
+    assert.equal(x.doc.activeElement, x.nodes.action);
+    // Tilt keeps working: down scrolls, left/right moves between the buttons anywhere.
+    controller("onkeydown", 40);
+    assert.equal(body.scrollTop, 70);
+    controller("onkeydown", 37);
+    assert.equal(x.doc.activeElement, x.nodes.back);
+    assert.equal(body.scrollTop, 70);
   });
 
   await t.test("system check blocks installs until a refresh reports clean", () => {
@@ -2155,6 +2242,24 @@ test("TARGET_RECOVERY_UI", async (t) => {
     assert.match(x.nodes["dialog-description"].textContent, /saved to USB/);
     assert.match(x.nodes["dialog-description"].textContent, /Affected tweaks:\n- Patch Example/);
     assert(x.nodes["restore-action"].className.includes("hidden"));
+    assert(!x.calls.some((a) => a[0] === "restore-original"));
+    // Rotation scrolls the text first, then moves between Back and Restore backup.
+    const restoreBody = x.nodes["dialog-body"];
+    restoreBody.clientHeight = 200;
+    restoreBody.scrollHeight = 300;
+    controller("onkeydown", 77);
+    assert.equal(restoreBody.scrollTop, 70);
+    assert.equal(x.doc.activeElement, x.nodes.back);
+    controller("onkeydown", 77);
+    assert.equal(restoreBody.scrollTop, 100);
+    controller("onkeydown", 77);
+    assert.equal(x.doc.activeElement, x.nodes.action);
+    controller("onkeydown", 78);
+    assert.equal(restoreBody.scrollTop, 30);
+    controller("onkeydown", 78);
+    assert.equal(restoreBody.scrollTop, 0);
+    controller("onkeydown", 78);
+    assert.equal(x.doc.activeElement, x.nodes.back);
     assert(!x.calls.some((a) => a[0] === "restore-original"));
     x.click("back");
     x.pump();
@@ -3995,9 +4100,15 @@ test("dialog heading styling is consistent across modal modes", () => {
   assert(headingMatch, "expected #dialog-heading rule");
   assert(headingMatch[1].includes("top: 16px"));
   assert(headingMatch[1].includes("font-size: 26px"));
-  assert(headingMatch[1].includes("line-height: 31px"));
-  assert(headingMatch[1].includes("white-space: normal"));
-  assert(headingMatch[1].includes("max-height: 50px"));
+  assert(headingMatch[1].includes("line-height: 33px"));
+  // A long title stays on one line and ends with an ellipsis instead of being cut mid-line.
+  assert(headingMatch[1].includes("white-space: nowrap"));
+  assert(headingMatch[1].includes("max-height: 35px"));
+  const titleMatch = css.match(/#dialog-title\s*\{([^}]+)\}/);
+  assert(titleMatch, "expected #dialog-title rule");
+  assert(titleMatch[1].includes("text-overflow: ellipsis"));
+  assert(titleMatch[1].includes("overflow: hidden"));
+  assert(titleMatch[1].includes("white-space: nowrap"));
   const bodyMatch = css.match(/#dialog-body\s*\{([^}]+)\}/);
   assert(bodyMatch, "expected #dialog-body rule");
   assert(bodyMatch[1].includes("top: 74px"));

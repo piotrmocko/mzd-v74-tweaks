@@ -16,11 +16,11 @@ mzd_metrics() {
         }
         END {if (!found) exit 1}
     ' /proc/stat || return 1
-    # The header only needs system and resources space.
+    # The header only needs system and persistent data (data_persist) space.
     # df -P avoids wrapped device names; escaped spaces stay inside one field.
     filesystems=$(df -Pk) || return 1
     printf '%s\n' "$filesystems" | awk '
-        NR>1 && ($6=="/" || $6=="/tmp/mnt/resources" || $6=="/mnt/resources") && $2>0 && !seen[$6]++ {
+        NR>1 && ($6=="/" || $6=="/tmp/mnt/data_persist" || $6=="/mnt/data_persist") && $2>0 && !seen[$6]++ {
             free=100*$4/$2; if(free<0)free=0; if(free>100)free=100
             printf "disk\t%s\t%.0f\n",$6,free
         }
