@@ -27,6 +27,8 @@ Configurable in the MZD Tweaks installer before selecting **Run**:
 3. In the installer, select **Tools > Scripts Runner**, pick a file under **Script**, adjust **Timeout** if needed, and select **Run**.
 4. Review the reported **Exit code** and **Last output** line in the result dialog.
 
+![Scripts Runner screen with the Script and Timeout settings](images/troubleshooting/scripts-runner.png)
+
 ## 📂 Notes and Diagnostics
 
 - Symbolic links, hidden dotfiles, and non-`.sh` files in `scripts/` are ignored.

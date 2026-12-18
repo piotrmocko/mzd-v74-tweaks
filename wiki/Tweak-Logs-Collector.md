@@ -25,6 +25,8 @@ Configurable in the MZD Tweaks installer before selecting **Run**:
 
 - Select **Tools > Log Collector > Run** in the MZD Tweaks installer and keep the USB drive connected until completion.
 
+![Log Collector screen with the Logs rotation size setting](images/troubleshooting/logs-collector.png)
+
 ## 📂 Files and Diagnostics
 
 - **Exported logs**: Saved on the USB drive under `exports/logs-collector/` (completed folders end in `-complete`).

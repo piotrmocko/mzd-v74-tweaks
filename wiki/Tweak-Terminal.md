@@ -18,6 +18,8 @@ Opens an interactive root command-line terminal directly on the Mazda screen usi
 - Press **HOME** on the multicontroller or type `exit` to return to the installer.
 - The Terminal itself installs and changes nothing on the USB drive or in the car's flash memory.
 
+![Terminal details screen with the Run button](images/troubleshooting/terminal.png)
+
 ## 🙏 Credits and License
 
 - Author: [@ScorpAL](https://github.com/ScorpAL)

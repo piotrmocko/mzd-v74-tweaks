@@ -63,6 +63,8 @@ If it shows **`74.00.324 ...`**, **`74.00.324A ...`**, **`74.00.333 ...`**, or *
 > **What does the MZD Tweaks installer check automatically?**
 > Every tweak in the **MZD Tweaks** installer automatically reads `/jci/version.ini` on your car and checks for a supported version (`74.00.324` or `74.00.333`, which also match the `A` revision suffix builds under the hood). If your firmware does not match, the installer marks every tweak **Unavailable** (`Requires firmware 74.00.324, 74.00.333.`) and refuses to modify any files. Checking **About > Version Information** on the car screen beforehand is still important so you know your exact region code (`EU N`, `NA N`, `4A N`) and whether you need to update firmware before preparing a tweaks USB drive.
 
+![Installer on unsupported firmware 74.00.300A EU N with every tweak Unavailable](images/installer/installer-unsupported-firmware.png)
+
 ### 📜 Other Firmware Versions
 
 If your car is on any firmware other than `74.00.324` / `74.00.324A` or `74.00.333` / `74.00.333A`, update to **`74.00.324`** (or stock **`74.00.333`** on `4A`/`ADR` units where provided) first:

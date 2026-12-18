@@ -44,6 +44,10 @@ Removes MZD Tweaks and returns changed system files to stock. Before changing an
 
 - Select **Tools > Restore System**, choose **What to remove**, select **Run**, read the confirmation (it repeats your choice) and choose **Continue**. Restart the CMU when prompted.
 
+![Restore System page with What to remove set to All MZD Tweaks](images/installer/restore-system-details.png)
+
+![Restore System confirmation listing the scope choices](images/installer/restore-system-confirmation.png)
+
 ## 📂 Files and Diagnostics
 
 - **Archived files, shims & reports**: Saved on the USB drive under `reports/restore-system/run-.../`.
