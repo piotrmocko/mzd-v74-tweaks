@@ -39,7 +39,7 @@ mzd_gui_capabilities() (
     if [ -n "$names" ]; then
         list="Uninstall: ${names}. Tools > Restore System with \"Apps and menus only\" uninstalls them all at once."
     else
-        list="Run Tools > Restore System with \"Everything, including other mods\" first."
+        list="Run Tools > Restore System with \"Apps and menus only\" first; it removes the older shared GUI support."
     fi
     mzd_gui_error "This tweak can't be installed yet because tweaks installed on the car are from an older version.${nl}${list}${nl}Install those tweaks again from this USB.${nl}Nothing has been changed."
 )

@@ -239,6 +239,63 @@ exec '''+copy_command+''' "$@"
   startup.write_bytes(valid);write(backup,'corrupt backup\n');deep('ssh','unavailable');call('ssh','install',1)
   assert backup.read_text()=='corrupt backup\n' and startup.read_bytes()==valid
   backup.unlink();startup.write_bytes(original)
+  store=persist/'mzd-tweaks/installed';owners=persist/'mzd-tweaks/config-owners'
+  def restore_gui(code=0):
+   return call('restore-system','run',code,extra=('scope=gui',))
+  # "Apps and menus only" keeps declared app data and settings for a reinstall.
+  call('tetris','install');call('wallpaper-manager','install');call('ssh','install')
+  score=persist/'mzd-tweaks/data/tetris/highscore.conf';image=persist/'mzd-tweaks/gui-data/wallpaper-manager/test-image.png'
+  write(score,'highscore=4200\n');write(image,'saved wallpaper\n')
+  owner_records={q.name:q.read_bytes() for q in owners.glob('*.tsv')}
+  assert sorted(owner_records)==['tetris.tsv','wallpaper-manager.tsv'],owner_records
+  result=restore_gui()
+  assert 'Uninstalled 2 tweak(s)' in result.stdout+result.stderr,(result.stdout,result.stderr)
+  assert not (store/'tetris').exists() and not (store/'wallpaper-manager').exists() and (store/'ssh').exists()
+  deep('ssh','installed');absent();assert backup.read_bytes()==original and b'# MZD v74 SSH\n' in startup.read_bytes()
+  assert score.read_text()=='highscore=4200\n' and image.read_text()=='saved wallpaper\n'
+  assert {q.name:q.read_bytes() for q in owners.glob('*.tsv')}==owner_records
+  call('tetris','install');call('wallpaper-manager','install')
+  assert score.read_text()=='highscore=4200\n' and image.read_text()=='saved wallpaper\n'
+  call('tetris','uninstall');call('wallpaper-manager','uninstall');call('ssh','uninstall');absent()
+  assert startup.read_bytes()==original and not backup.exists() and not score.exists() and not image.exists()
+  # An orphaned older provider (no saved GUI installation left) is removed by "Apps and menus only".
+  def orphan_provider():
+   call('tetris','install');call('ssh','install')
+   shutil.rmtree(store/'tetris');shutil.rmtree(modules)
+   for q in [provider/'package/lib/gui-runtime/api.conf',runtime/'api.conf']:write(q,'api=5\n')
+   subprocess.run([SHELL,'-c','. '+shlex.quote(bp(usb/'lib/packages.sh'))+'; mzd_package_inventory '+shlex.quote(bp(provider))+' > '+shlex.quote(bp(provider/'provider.files'))],check=True)
+  def system_check():
+   r=subprocess.run([SHELL,bp(usb/'installer.sh'),'system-check'],capture_output=True,text=True,timeout=ACTION_TIMEOUT)
+   assert r.returncode==0,(r.stdout,r.stderr)
+   return r.stdout
+  def cmu_files():
+   files={str(q.relative_to(b)):q.read_bytes() for root in [persist,data] for q in root.rglob('*') if q.is_file()}
+   for q in [startup,backup,recovery]:files[q.name]=q.read_bytes() if q.exists() else None
+   return files
+  orphan_provider()
+  report=system_check()
+  assert 'mode\tgui_update\n' in report and 'action\trestore-system:gui\t' in report,report
+  refused=call('gui-hello-world','install',1)
+  assert 'Restore System with "Apps and menus only"' in refused.stdout+refused.stderr,(refused.stdout,refused.stderr)
+  result=restore_gui()
+  assert 'Removed orphaned shared GUI support' in result.stdout+result.stderr and 'Nothing was changed' not in result.stdout+result.stderr,(result.stdout,result.stderr)
+  absent();deep('ssh','installed')
+  assert gui_block not in startup.read_bytes() and b'# MZD v74 SSH\n' in startup.read_bytes() and backup.read_bytes()==original
+  assert list(usb.glob('reports/restore-system/run-*/reset-hooks/orphan-gui-support/before/provider/format')),'orphaned provider not archived'
+  assert 'mode\tclean\n' in system_check()
+  assert not (b/'packages.lock').exists() and not (b/'gui.lock').exists()
+  # A corrupt orphaned provider or an unregistered module directory is never deleted.
+  orphan_provider()
+  for damage in ['format','module']:
+   if damage=='format':saved_format=(provider/'format').read_bytes();write(provider/'format','corrupt\n')
+   else:(provider/'format').write_bytes(saved_format);write(modules/'unknown/view.html','unknown\n')
+   before=cmu_files()
+   result=restore_gui(1)
+   assert 'Nothing was changed' not in result.stdout+result.stderr and 'cannot be verified' in result.stdout+result.stderr,(damage,result.stdout,result.stderr)
+   assert cmu_files()==before,damage
+   assert not (b/'packages.lock').exists() and not (b/'gui.lock').exists()
+  shutil.rmtree(modules/'unknown');restore_gui();absent()
+  call('ssh','uninstall');assert startup.read_bytes()==original and not backup.exists()
   print('SSH_GUI_COEXIST_PASSED:',checks,'real actions/checks; both GUI consumers, both install/removal orders, exact OEM backup and unmanaged-change refusal.')
   raise SystemExit(0)
  if '--services-only' in sys.argv:
@@ -293,6 +350,14 @@ awk -v p="$3" -v mode="$2" '{$4=($2==p?(mode=="rw,remount"?"rw":"ro"):$4);print}
   subprocess.run([SHELL,'-c','. '+shlex.quote(bp(usb/'lib/manifest.sh'))+'; . '+shlex.quote(bp(usb/'lib/packages.sh'))+'; mzd_package_set_state '+shlex.quote(bp(persist/'mzd-tweaks/installed/gui-example'))+' failed'],check=True)
   call('gui-example','uninstall');call('second-example','uninstall');absent();assert startup.read_bytes()==original
   base.mkdir();call('gui-example','install');call('gui-example','uninstall');absent()
+  # "Apps and menus only" archives app data that a service tweak does not declare before its uninstaller deletes it.
+  call('gui-example','install');user_data=persist/'mzd-tweaks/gui-data/gui-example';write(user_data/'user-file','undeclared service data\n')
+  result=call('restore-system','run',extra=('scope=gui',))
+  run_log='\n'.join(q.read_text() for q in usb.glob('reports/restore-system/run-*/run.log'))
+  assert 'Archived app data of gui-example' in run_log,run_log[-4000:]
+  archived=list(usb.glob('reports/restore-system/run-*/gui-data/gui-example/data/user-file'))
+  assert len(archived)==1 and archived[0].read_text()=='undeclared service data\n',archived
+  assert not user_data.exists();absent();assert startup.read_bytes()==original
   print('GUI_SERVICES_PACKAGES_PASSED:',checks,'real entrypoint checks; shared startup, both service consumers, last cleanup, owned data removal and old-provider refusal.')
   raise SystemExit(0)
  if traffic_profile:

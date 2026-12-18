@@ -106,8 +106,9 @@ every installed GUI consumer** (it runs on uninstall) are at least the higher of
 names every installed GUI tweak to uninstall (their uninstallers offer to keep settings),
 points to `Tools > Restore System` with "Apps and menus only" (scope `gui`, which runs those
 saved uninstallers) and asks to install them again from this USB. When only an orphaned
-provider is found, it points to Restore System with "Everything, including other mods",
-because only scope `all` runs the GUI reset hooks of tweaks that have no saved package. Nothing is changed. The provider is never replaced by a consumer install or update; removing
+provider is found, it points to Restore System with "Apps and menus only" as well: after the
+saved uninstallers, scope `gui` removes a provider that no saved package uses with the
+verified, archive-first orphan cleanup of Restore System. Nothing is changed. The provider is never replaced by a consumer install or update; removing
 an older consumer remains available through its saved uninstaller. The SDK is therefore not
 required to be backward compatible across levels.
 
