@@ -21,7 +21,7 @@ checks=0
 catalog_rows=[l.split('\t') for l in (ROOT/'usb/tweaks/restore-system/assets/oem-catalog.tsv').read_text(encoding='utf-8').splitlines() if l and not l.startswith('#')]
 assert catalog_rows
 for row in catalog_rows:
-  assert len(row) in (3,4) and row[0] in ('74.00.324','74.00.333') and row[1].startswith('/') and len(row[2])==32 and all(c in '0123456789abcdef' for c in row[2]),row
+  assert len(row) in (3,4) and row[0] in ('74.00.324','74.00.331','74.00.333') and row[1].startswith('/') and len(row[2])==32 and all(c in '0123456789abcdef' for c in row[2]),row
   if len(row)==4:
     assert row[3] and all(c in 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789/,-' for c in row[3]),row
 # One row per fingerprint: a target may list several (regional) fingerprints per firmware, never twice the same.
