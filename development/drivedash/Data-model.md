@@ -19,6 +19,9 @@ ctx.fillText(model.formatted[field]+' '+model.units[field], 120, 125);
 
 Do not calculate vehicle scaling or statistics inside a skin. `data.js` owns
 normalization and view-local statistics; `model.js` owns formatting and units.
+The compact `model.average` and `model.averageUnit` aliases use `driveAvgL100`
+(this drive). `avgL100` remains a separate stored average for configurable fields;
+it is never substituted when the current-drive reading is unavailable.
 The collector owns read-only vehicle access. Installed code never substitutes
 demo values when a sensor is missing.
 
@@ -78,8 +81,12 @@ the view is reopened. No background recording or persistent trip history exists.
 - **tripKm:** compare the counter against the Mazda trip display while driving,
   across ignition cycles and counter resets. It is not yet a verified Trip A/B
   reading. No reset accumulation or invented distance has been added.
-- GPS typed reply layout, speed units and heading reference follow the old
-  integration and require real-CMU verification. `gpsHeadingReference` is `oem`;
+- GPS parsing follows the factory `libjcilds-dbus.so` introspection: `GetPosition`
+  returns nine top-level arguments with signature `itddidddd` (accuracy, UTC,
+  latitude, longitude, integer altitude, heading, velocity, horizontal DOP,
+  vertical DOP). Unknown positions or zero UTC are rejected. Altitude is exposed
+  only for a 3D fix; 2D and dead-reckoned positions retain horizontal fields.
+  Vehicle verification of the corrected parser is pending. `gpsHeadingReference` is `oem`;
   `gpsFixValid` remains `null`; driving direction uses the separate GPS-course calculation below. The legacy source used different
   heading offsets depending on Nav SD, and a coordinate alone proves no fix.
 - Validate additional consumption counters, battery SOC and engine load against
