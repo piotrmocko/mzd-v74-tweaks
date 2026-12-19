@@ -27,6 +27,8 @@ with tempfile.TemporaryDirectory(prefix='cmu-export-') as directory:
     write(source/'first.log', 'first\n'); write(source/'nested/second log.txt', 'second\n')
     # Backup System archives two directories, named jci and etc like the real ones.
     write(base/'jci/first.log', 'first\n'); write(base/'jci/nested/second log.txt', 'second\n'); write(base/'etc/hosts', '127.0.0.1 localhost\n')
+    autostart_file = base/'autostart'
+    write(autostart_file, '#!/bin/sh\nexit 0\n')
     syslog_conf = base/'syslog-ng.conf'
     oem_syslog_text = (
         '@version: 3.3\n\n'
@@ -67,6 +69,7 @@ with tempfile.TemporaryDirectory(prefix='cmu-export-') as directory:
         worker = folder/'run.sh'
         worker_text = worker.read_text().replace('#!/bin/sh\n', '#!/bin/sh\nPATH='+shlex.quote(bp(bins)+':/usr/bin:/bin')+'\nexport PATH\n', 1)
         worker_text = worker_text.replace("EXPORT_SOURCES='/jci /etc'", "EXPORT_SOURCES=" + shlex.quote(bp(base/'jci') + ' ' + bp(base/'etc')))
+        worker_text = worker_text.replace("EXPORT_FILES='/usr/bin/autostart /data/log/syslog-ng.conf'", "EXPORT_FILES=" + shlex.quote(bp(autostart_file) + ' ' + bp(syslog_conf)))
         worker_text = worker_text.replace("EXPORT_SOURCE=${LOG_ROTATION_PATH%/}", "EXPORT_SOURCE=" + shlex.quote(bp(source)))
         write(worker, worker_text)
     # Both target and mock mount paths include no fixed drive-letter assumptions.
@@ -123,21 +126,26 @@ else:
         if id_=='backup-cmu':
             with zipfile.ZipFile(complete[0]/'jci.zip') as z:assert z.testzip() is None and len(z.namelist())==2
             with zipfile.ZipFile(complete[0]/'etc.zip') as z:assert z.testzip() is None and z.namelist()==['etc/hosts']
+            assert (complete[0]/bp(autostart_file).lstrip('/')).read_text()=='#!/bin/sh\nexit 0\n'
+            assert (complete[0]/bp(syslog_conf).lstrip('/')).read_text()==oem_syslog_text
         else:
             assert (complete[0]/'logs/nested/second log.txt').read_text()=='second\n'
         command(id_,['run']);assert len(list((usb/'exports'/id_).glob('*-complete')))==2
-    # Regression: the supported firmware comes from the manifest, so 74.00.333 works too.
-    for fw,expected in [('74.00.333','uninstalled\n'),('74.00.999','unavailable\n')]:
+    # Regression: the supported firmware comes from the manifest.
+    for fw,expected in [('74.00.331','uninstalled\n'),('74.00.333','uninstalled\n'),('74.00.999','unavailable\n')]:
         write(version,'JCI_SW_VER="MAZ_CMU-150_'+fw+'"\n')
         r=command('backup-cmu',['status']);assert r.stdout==expected,(fw,r.stdout)
-        assert ('Requires firmware 74.00.324 74.00.333.' in r.stderr)==(expected=='unavailable\n'),r.stderr
+        assert ('Requires firmware 74.00.324 74.00.331 74.00.333.' in r.stderr)==(expected=='unavailable\n'),r.stderr
     write(version,'JCI_SW_VER="MAZ_CMU-150_74.00.333"\n');command('backup-cmu',['run'])
     assert len(list((usb/'exports/backup-cmu').glob('*-complete')))==3
     write(version,'JCI_SW_VER="MAZ_CMU-150_74.00.324"\n')
-    # A missing /etc is a reported unavailable state, never a partial backup.
+    # A missing /etc or extra file is a reported unavailable state, never a partial backup.
     (base/'etc').rename(base/'etc.away')
     r=command('backup-cmu',['status']);assert r.stdout=='unavailable\n' and 'Source directory is unavailable' in r.stderr
     (base/'etc.away').rename(base/'etc')
+    autostart_file.rename(base/'autostart.away')
+    r=command('backup-cmu',['status']);assert r.stdout=='unavailable\n' and 'Source file is unavailable' in r.stderr
+    (base/'autostart.away').rename(autostart_file)
     complete_count=len(list((usb/'exports/backup-cmu').glob('*-complete')))
     write(base/'fail-zip','yes');command('backup-cmu',['run'],1);(base/'fail-zip').unlink()
     assert len(list((usb/'exports/backup-cmu').glob('*-complete')))==complete_count

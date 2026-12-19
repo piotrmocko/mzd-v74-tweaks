@@ -1,6 +1,6 @@
 # 📜 Scripts Runner
 
-*Part of [All Tweaks](Tweaks) (Tools)* · Version **1.0.0** · Firmware **74.00.324 / 74.00.333**
+*Part of [All Tweaks](Tweaks) (Tools)* · Version **1.0.0** · Firmware **74.00.324 / 74.00.331 / 74.00.333**
 
 Runs custom POSIX shell (`.sh`) scripts placed in the `scripts/` folder on your USB drive directly from the installer menu and displays the exit code and last line of output.
 
