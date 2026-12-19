@@ -214,12 +214,19 @@ USB assets are absent. No real CMU service is started by that fixture.
 Read-only checks on the owner's manual-transmission CMU found successful command
 roundtrips of 167-316 ms. The previous 250 ms limit was too short. Raw engine
 speed 353 gives 706 RPM; coolant 105 gives 65 Celsius. Trip distance and the
-current-trip economy counter were zero at stationary idle. The average display
-now reads the stored total economy counter instead; raw 141 corresponds to about
+current-trip economy counter were zero at stationary idle. Version 0.1.1 changed
+the average display to the stored total economy counter; raw 141 corresponds to about
 7.1 L/100 km, close to the dashboard's 7.2 at the time of the checks. A tank raw
 value of 91-92 was observed with the gauge slightly below half. This supports the
 legacy reference bars only; full/empty calibration is not established. Both gear
 fields returned zero at idle, so no neutral/gear value is invented.
+
+Version 1.1.1 switches the dashboard average to the current-drive counter to match
+the Fuel Economy Monitor. The stock EEM service reads `VDM_ReadDrv1AvlFuelE`,
+converts it using `EEM_ConvertFromKM_L` and sends `CurrAvgDriveFuelEco` to the GUI;
+the GUI scales that prepared value by 0.1. Direct SMDB reads still use `1000/raw`
+L/100 km. A missing current-drive value stays unavailable rather than showing the
+stored total average.
 
 Every SMDB command now executes through the factory `/usr/bin/env` with an explicit
 JCI library path, independent of the launching service's inherited environment.
