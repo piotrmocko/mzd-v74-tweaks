@@ -79,7 +79,7 @@
                 return tr(IFACE_OPTIONS[i].shortKey, IFACE_OPTIONS[i].shortLabel);
             }
         }
-        return tr('aa_iface_wlan1_short', 'USB');
+        return tr('aa_iface_wlan0_short', 'Built-in');
     }
 
     function getHudDetection() {
@@ -159,7 +159,7 @@
             },
             activate: function (def, row, params, api) {
                 var st = api.state() || {};
-                var iface = st.aa_iface === 'wlan0' ? 'wlan0' : 'wlan1';
+                var iface = st.aa_iface === 'wlan1' ? 'wlan1' : 'wlan0';
                 wirelessDraft = {
                     wireless: !!st.wireless,
                     aa_iface: iface,
@@ -172,7 +172,7 @@
                     onLeave: function (leaveApi) {
                         var cur = leaveApi.state() || {};
                         var curWireless = !!cur.wireless;
-                        var curIface = cur.aa_iface === 'wlan0' ? 'wlan0' : 'wlan1';
+                        var curIface = cur.aa_iface === 'wlan1' ? 'wlan1' : 'wlan0';
                         var curChannel = Number(cur.aa_channel);
                         if (!wirelessDraft) { return; }
                         if (wirelessDraft.wireless !== curWireless ||
@@ -319,7 +319,7 @@
                 label: tr('aa_channel_regulations_hint', 'Check local Wi-Fi laws before changing')
             }
         ];
-        var groups = (wirelessDraft && wirelessDraft.aa_iface === 'wlan0') ? CHANNEL_GROUPS_24 : CHANNEL_GROUPS_5;
+        var groups = (wirelessDraft && wirelessDraft.aa_iface === 'wlan1') ? CHANNEL_GROUPS_5 : CHANNEL_GROUPS_24;
         var i, g, group;
         for (g = 0; g < groups.length; g += 1) {
             group = groups[g];
@@ -417,6 +417,13 @@
                     label: t('aa_wlan0_bt_hint', 'Pair only one phone with MZD Bluetooth')
                 });
             }
+            list.push({
+                key: 'aa_hub_override',
+                type: 'bool',
+                defaultValue: true,
+                label: t('aa_hub_override', 'Enable AAW on non-AA USB hub'),
+                text2: t('aa_hub_override_hint', 'Wireless only. Wired unsupported')
+            });
             return list.concat([
                 {
                     id: 'section_navigation',
@@ -486,6 +493,21 @@
                     key: 'compass_always_on',
                     type: 'bool',
                     label: t('compass_always_on', 'Cluster compass always on')
+                },
+                {
+                    id: 'section_traffic_sign_recognition',
+                    type: 'section',
+                    label: t('section_traffic_sign_recognition', 'Traffic Sign Recognition')
+                },
+                {
+                    // Read and saved like the other libpatch.conf keys; the row
+                    // stays disabled until the libraries support the key.
+                    key: 'aa_speed_limit',
+                    type: 'bool',
+                    defaultValue: true,
+                    label: t('aa_speed_limit', 'Show speed limit from AA navigation'),
+                    text2: t('aa_speed_limit_hint', 'Coming soon'),
+                    disabled: true
                 },
                 {
                     id: 'section_bluetooth_pairing',
