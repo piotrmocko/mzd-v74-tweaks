@@ -524,6 +524,16 @@ esac
     write(second, carplay_shim)
     r = call(['preflight-info', 'android-auto'])
     assert 'info\tDetected supported Windshield HUD' in r.stdout and 'already referenced' not in r.stdout
+    # Non-oem-aa-mod libpatch-svcjcinavi.so (e.g. cp-hud-mod) must not block android-auto
+    cp_navi_shim = stock.replace(
+        '<service name="jcinavi" path="/jci/navi/example.so">\n        <dependency value="other"/>',
+        '<service name="jcinavi" path="/jci/navi/example.so">\n        <environ_var env_name="LD_PRELOAD" env_value="/data_persist/cp-hud-mod/libpatch-svcjcinavi.so"/>\n        <dependency value="other"/>',
+        1,
+    )
+    write(config, cp_navi_shim)
+    write(second, cp_navi_shim)
+    r = call(['preflight-info', 'android-auto'])
+    assert 'info\tDetected supported Windshield HUD' in r.stdout and 'already referenced' not in r.stdout
     write(config, stock)
     write(second, stock)
 
