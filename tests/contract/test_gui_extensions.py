@@ -494,7 +494,10 @@ awk -v p="$3" -v mode="$2" '{$4=($2==p?(mode=="rw,remount"?"rw":"ro"):$4);print}
   assert 'drivedash' in services.read_text()
   edited='version=1\ndesign=oem-style\nlanguage=de_DE\nspeedUnit=mph\ntempUnit=F\nanimated=true\n'
   write(settings,edited);deep('drivedash','installed')
-  manifest=usb/'tweaks/drivedash/manifest.conf';write(manifest,manifest.read_text().replace('version=1.1.0','version=1.1.1'))
+  manifest=usb/'tweaks/drivedash/manifest.conf';content=manifest.read_text()
+  old=next(line for line in content.splitlines() if line.startswith('version='))
+  major,minor,patch=map(int,old.split('=',1)[1].split('.'))
+  write(manifest,content.replace(old,'version=%d.%d.%d' % (major,minor,patch+1),1))
   call('drivedash','update');assert settings.read_text()==edited
   call('tetris','install');call('drivedash','uninstall',extra=['--preserve-config']);assert settings.read_text()==edited and hook.exists()
   call('tetris','uninstall');absent();assert startup.read_bytes()==original and settings.read_text()==edited
