@@ -13,7 +13,7 @@ Unlocks touchscreen input while driving in Android Auto, forwards turn-by-turn n
 
 ## Compatibility
 
-- **Firmware & USB hub**: Requires **MZD Connect 1** on firmware **74.00.324** (`74.00.324A`) or **74.00.333** (`74.00.333A`). Both cars with wired OEM Android Auto and cars **without** OEM Android Auto (legacy pre-CarPlay/AA USB hub) should gain **Android Auto (AA)** and **Android Auto Wireless (AAW)** functionality.
+- **Firmware & USB hub**: Requires **MZD Connect 1** on firmware **74.00.324** (`74.00.324A`) or **74.00.333** (`74.00.333A`). Both cars **with** wired OEM Android Auto (AA USB hub) and cars **without** OEM Android Auto (legacy non-AA USB hub) gain **Android Auto Wireless (AAW)** functionality. A legacy non-AA USB hub will not gain a wired **Android Auto (AA)** connection.
 - **Stock MZD Connect only**: Works only with stock MZD Connect (including aftermarket screens viewing the stock MZD system over LVDS), not with navigation or Android Auto running on an aftermarket Android head unit's Android OS side.
 - **Windshield Color HUD**: Fully supported (turn arrows, distances, lane guidance, street names, and SD speed limits). On some CMU languages, such as Hungarian, install **Instrument Cluster and HUD Language** with an English language for street names to appear.
 - **Combiner HUD**: Supports turn arrows and distances; street names are not supported on combiner displays, and monochrome combiner HUDs do not support SD-card speed limits.
@@ -37,11 +37,12 @@ Changes are saved to `/tmp/mnt/data_persist/mzd-tweaks/shims/android-auto/libpat
 - **Touchscreen in Android Auto**: Enables touch input in Android Auto (requires **Touchscreen While Driving** for motion unlock).
 
 ### Wireless connection
-- **Android Auto Wireless**: Enables wireless AA and opens adapter/channel options. The phone receives the Wi-Fi name (`aa_ssid`, default `MazdaAA`) and auto-generated password (`aa_psk`) over Bluetooth. When enabled with **Built-in 2.4 GHz (`wlan0`)**, conditional hint rows appear directly below this row if MZD Wi-Fi / CarPlay Wireless is not turned off (*Turn off MZD Wi-Fi and CPW*) or if more than one Bluetooth phone is paired (*Pair only one phone with MZD Bluetooth*).
-  - **Built-in 2.4 GHz (`wlan0`, channels 1–13)**: Turn MZD Wi-Fi **and MZD built-in CarPlay Wireless (CPW)** off, and pair only one phone. MZD built-in CarPlay Wireless uses the same built-in `wlan0` Wi-Fi radio in Access Point mode, so both **Wi-Fi Connected Services** and **Apple CarPlay (CarPlay Wireless / CPW)** must be disabled in MZD **Settings > Devices > Network Management (Wi-Fi)** (or, when the CarPlay Wireless tweak is installed, CPW can be temporarily disabled via `/data_persist/wcp_force_off` and a reboot) for built-in 2.4 GHz AAW to work. To keep SSH access, reinstall the SSH tweak with MZD Wi-Fi turned off.
-  - **External USB 5 GHz (`wlan1`, channels 36–48 / 149–165)**: Requires **TP-Link Archer T2U Wi-Fi 5GHz RTL8811AU Driver** and a supported USB Wi-Fi network adapter (not an AAW dongle).
+- **Android Auto Wireless**: Enables wireless AA and opens adapter/channel options (defaults to built-in 2.4 GHz `wlan0` on channel `6`). The phone receives the Wi-Fi name (`aa_ssid`, default `MazdaAA`) and auto-generated password (`aa_psk`) over Bluetooth. When enabled with **Built-in 2.4 GHz (`wlan0`)**, conditional hint rows appear directly below this row if MZD Wi-Fi / CarPlay Wireless is not turned off (*Turn off MZD Wi-Fi and CPW*) or if more than one Bluetooth phone is paired (*Pair only one phone with MZD Bluetooth*).
+  - **Built-in 2.4 GHz (`wlan0`, channels 1–13, default `6`)**: Turn MZD Wi-Fi **and MZD built-in CarPlay Wireless (CPW)** off, and pair only one phone. MZD built-in CarPlay Wireless uses the same built-in `wlan0` Wi-Fi radio in Access Point mode, so both **Wi-Fi Connected Services** and **Apple CarPlay (CarPlay Wireless / CPW)** must be disabled in MZD **Settings > Devices > Network Management (Wi-Fi)** (or, when the CarPlay Wireless tweak is installed, CPW can be temporarily disabled via `/data_persist/wcp_force_off` and a reboot) for built-in 2.4 GHz AAW to work. To keep SSH access, reinstall the SSH tweak with MZD Wi-Fi turned off.
+  - **External USB 5 GHz (`wlan1`, channels 36–48 / 149–165, default `36`)**: Requires **TP-Link Archer T2U Wi-Fi 5GHz RTL8811AU Driver** and a supported USB Wi-Fi network adapter (not an AAW dongle).
   - **Connecting / troubleshooting**: Unpair in MZD Bluetooth settings all phones, in all those phones unpair Mazda Bluetooth device, recommended MZD reboot (**NAV + MUTE**), then **pair again but ONLY ONE phone to Mazda** (reboot once more if AAW still does not connect). Do not use built-in AAW together with an external AAW USB dongle or wireless aftermarket hub: either disable AAW in MZD when using a dongle/hub, or unplug the dongle / disable hub wireless when using MZD AAW (built-in or with a USB 5 GHz Wi-Fi adapter).
   - **CMU CPU stability**: On lower-powered CMU units **792 MHz** CPU, the AAW connection may drop out and be less stable. Dropouts can also occur on higher-powered 996 MHz CPU units, but less likely.
+- **Enable AAW on non-AA USB hub** (`aa_hub_override`, default `true`, hint: *Wireless only. Wired unsupported*): Reports an AA-capable USB hub to the system so cars with a legacy non-AA USB hub can use Android Auto Wireless (wired AA still requires an AA USB hub; cars with an AA USB hub are unaffected).
 
 ### Navigation (HUD)
 - **Show navigation on HUD**: Forwards turn arrows and distances to the HUD.
@@ -51,7 +52,10 @@ Changes are saved to `/tmp/mnt/data_persist/mzd-tweaks/shims/android-auto/libpat
 - **Show roundabout exit number**: Prepends the exit number before the street name (e.g. `(2) Main St`) for apps like Waze that omit exact exit angles.
 - **Fix accented HUD letters**: Replaces accented characters (e.g. Eastern European/Vietnamese) with base letters so they do not render as blanks.
 - **Show HUD turns within**: Hides HUD directions during long stretches until within `500`–`20000` m (`0` = Always).
-- **Cluster compass always on**: Keeps the instrument cluster compass active at low speed and preserves direction when stopped.
+- **Cluster compass always on**: Keeps the instrument cluster compass active at low speed and preserves direction when stopped (enabled by default).
+
+### Traffic Sign Recognition
+- **Show speed limit from AA navigation** (`aa_speed_limit`, default `true`, hint: *Coming soon*): Placeholder option (currently disabled) for displaying speed limits from Android Auto navigation.
 
 ### Bluetooth pairing
 - **Allow unknown wireless adapters**: Lets unrecognized wireless AA dongles connect. Standalone Android boxes must use native AA protocol, not CarPlay emulation.

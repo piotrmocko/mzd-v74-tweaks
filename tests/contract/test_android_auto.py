@@ -514,12 +514,18 @@ esac
     assert second.read_text() == foreign_wcp and not payload_dir.exists()
     write(second, stock)
 
-    # Cluster-language shim must not block android-auto
+    # Cluster-language and CarPlay HUD shims must not block android-auto
     cluster_shim = stock.replace('<dependency value="other"/>', '<environ_var env_name="LD_PRELOAD" env_value="/data_persist/cluster-language/libpatch-svcjciblmsettings.so"/>', 1)
     write(config, cluster_shim)
     r = call(['preflight-info', 'android-auto'])
     assert 'info\tDetected supported Windshield HUD' in r.stdout and 'already referenced' not in r.stdout
+    carplay_shim = stock.replace('<dependency value="other"/>', '<environ_var env_name="LD_PRELOAD" env_value="' + bp(persist) + '/mzd-tweaks/shims/carplay-hud/libpatch-blmjcicarplay.so"/>', 1)
+    write(config, carplay_shim)
+    write(second, carplay_shim)
+    r = call(['preflight-info', 'android-auto'])
+    assert 'info\tDetected supported Windshield HUD' in r.stdout and 'already referenced' not in r.stdout
     write(config, stock)
+    write(second, stock)
 
     # Manifest settings defaults
     info = call(['settings-info', 'android-auto']).stdout
@@ -609,6 +615,23 @@ esac
         assert 'libpatch-svcjcinavi.so' in navi
         assert 'libpatch-aap_service.so' in aaps
         assert 'libpatch-' not in mmui
+
+    # Own installed shims must not be flagged as a foreign upstream installer
+    r = call(['preflight-info', 'android-auto'])
+    assert 'already referenced' not in r.stdout, r.stdout
+
+    # Verify bundled libpatch.conf defaults and absence of aa_speed_limit
+    bundled_conf = (ROOT / 'usb/tweaks/android-auto/assets/libpatch.conf').read_text()
+    for expected_line in [
+        'force_street_name = true',
+        'compass_always_on = true',
+        'roundabout_prepend_exit_number = true',
+        'aa_hub_override = true',
+        'aa_iface = wlan0',
+        'aa_channel = 6',
+    ]:
+        assert expected_line in bundled_conf, expected_line
+    assert 'aa_speed_limit' not in bundled_conf
 
     # Verify dynamic patch applied DPI=153 and PAR=15880 into XML targets
     std_patched = xml_std.read_text()
@@ -1341,7 +1364,19 @@ assert(not pcall(dpi_service.request, "set", {{ key = "resolution_dpi", value = 
 local w_conf = conf .. ".wireless"
 local w_svc = factory({{ files = files, data = staging, config = {{ libpatch = w_conf }} }})
 local w_def = w_svc.request("get")
-assert(w_def.settings.wireless == false and w_def.settings.aa_iface == "wlan1" and w_def.settings.aa_channel == 36, "Expected wireless defaults")
+assert(w_def.settings.wireless == false and w_def.settings.aa_iface == "wlan0" and w_def.settings.aa_channel == 6, "Expected wireless defaults")
+assert(w_def.settings.force_street_name == true and w_def.settings.roundabout_prepend_exit_number == true and w_def.settings.compass_always_on == true, "Expected HUD/compass defaults")
+assert(w_def.settings.aa_hub_override == true and w_def.settings.aa_speed_limit == true, "Expected aa_hub_override and aa_speed_limit defaults")
+
+-- aa_hub_override and aa_speed_limit can be read and updated in libpatch.conf
+local hub_off = w_svc.request("set", {{ key = "aa_hub_override", value = false }})
+assert(hub_off.settings.aa_hub_override == false and files.read(w_conf):find("aa_hub_override = false", 1, true), "Expected aa_hub_override = false")
+local tsr_off = w_svc.request("set", {{ key = "aa_speed_limit", value = false }})
+assert(tsr_off.settings.aa_speed_limit == false and files.read(w_conf):find("aa_speed_limit = false", 1, true), "Expected aa_speed_limit = false")
+assert(w_svc.request("get").settings.aa_speed_limit == false, "Expected aa_speed_limit read back as false")
+w_svc.request("set", {{ key = "aa_hub_override", value = true }})
+w_svc.request("set", {{ key = "aa_speed_limit", value = true }})
+os.remove(w_conf)
 
 -- Mismatched or removed channel/iface in libpatch.conf normalizes on read regardless of key order without writing disk
 files.write_new(w_conf, "aa_channel = 36\\naa_iface = wlan0\\nwireless = true\\n")

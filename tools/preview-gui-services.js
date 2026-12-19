@@ -47,10 +47,15 @@
         }
         if (typeof settings.resolution_dpi !== 'number') { settings.resolution_dpi = 141; }
         if (typeof settings.wireless !== 'boolean') { settings.wireless = false; }
-        if (settings.aa_iface !== 'wlan0' && settings.aa_iface !== 'wlan1') { settings.aa_iface = 'wlan1'; }
+        if (settings.aa_iface !== 'wlan0' && settings.aa_iface !== 'wlan1') { settings.aa_iface = 'wlan0'; }
         if (!isValidChannel(settings.aa_iface, settings.aa_channel)) {
             settings.aa_channel = settings.aa_iface === 'wlan0' ? 6 : 36;
         }
+        if (typeof settings.aa_hub_override !== 'boolean') { settings.aa_hub_override = true; }
+        if (typeof settings.force_street_name !== 'boolean') { settings.force_street_name = true; }
+        if (typeof settings.roundabout_prepend_exit_number !== 'boolean') { settings.roundabout_prepend_exit_number = true; }
+        if (typeof settings.compass_always_on !== 'boolean') { settings.compass_always_on = true; }
+        if (typeof settings.aa_speed_limit !== 'boolean') { settings.aa_speed_limit = true; }
         function remember(name) {
             if (!applied.hasOwnProperty(name)) { applied[name] = settings[name]; }
         }

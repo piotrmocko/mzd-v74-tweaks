@@ -258,6 +258,13 @@ mzd_extract_settings_json() {
             fi
         fi
     fi
+    if [ -f "$_tweak_dir/assets/libpatch.conf" ] && ! printf '%s' "$_settings_json" | grep -q '"aa_speed_limit"'; then
+        if [ "$_settings_json" = "{}" ]; then
+            _settings_json='{"aa_speed_limit":true}'
+        else
+            _settings_json=$(printf '%s' "$_settings_json" | sed 's/^{/{"aa_speed_limit":true,/')
+        fi
+    fi
     printf '%s' "$_settings_json"
 }
 
@@ -312,11 +319,28 @@ if [ "$USE_EMU" -eq 1 ]; then
     fi
     for tweak_manifest in "$REPO_DIR/usb/tweaks/"*/manifest.conf; do
         [ -f "$tweak_manifest" ] || continue
+        tweak_root=$(dirname "$tweak_manifest")
         target_rel=$(awk -F= '$1=="target"{print $2; exit}' "$tweak_manifest")
         if [ -n "$target_rel" ] && [ -f "$EMU_DIR$target_rel.orig" ]; then
             cp "$EMU_DIR$target_rel.orig" "$EMU_DIR$target_rel"
             rm -f "$EMU_DIR$target_rel.orig"
             echo "Restored original $target_rel in emulator"
+        fi
+        comp_file=$(awk -F= '$1=="components"{print $2; exit}' "$tweak_manifest")
+        if [ -n "$comp_file" ] && [ -f "$tweak_root/$comp_file" ]; then
+            while IFS="$(printf '\t')" read -r c_type c_target _c_rest || [ -n "$c_type" ]; do
+                case "$c_type" in ''|'#'*) continue ;; esac
+                [ "$c_type" = "patch" ] || continue
+                case "$c_target" in
+                    /*) c_emu="$EMU_DIR$c_target" ;;
+                    *) c_emu="$EMU_DIR/$c_target" ;;
+                esac
+                if [ -f "$c_emu.orig" ]; then
+                    cp "$c_emu.orig" "$c_emu"
+                    rm -f "$c_emu.orig" "$c_emu.rej"
+                    echo "Restored original $c_target in emulator"
+                fi
+            done < "$tweak_root/$comp_file"
         fi
     done
     rm -f "$EMU_DIR/jci/gui/common/css/widescreen.css" \
@@ -575,7 +599,18 @@ if [ "$USE_EMU" -eq 1 ]; then
                     esac
                 fi
                 if [ -f "$emu_target" ] && [ -f "$patch_file" ]; then
-                    if ! grep -q 'mzdTweaks' "$emu_target"; then
+                    already_patched=0
+                    if grep -q 'mzdTweaks' "$emu_target"; then
+                        already_patched=1
+                    else
+                        patch_check_tmp=$(mktemp "${TMPDIR:-/tmp}/mzd-preview-patch.XXXXXX")
+                        cp "$emu_target" "$patch_check_tmp"
+                        if patch -p0 -f -R -i "$patch_file" "$patch_check_tmp" < /dev/null >/dev/null 2>&1; then
+                            already_patched=1
+                        fi
+                        rm -f "$patch_check_tmp" "$patch_check_tmp.orig" "$patch_check_tmp.rej"
+                    fi
+                    if [ "$already_patched" -eq 0 ]; then
                         if [ ! -f "$emu_target.orig" ]; then
                             cp "$emu_target" "$emu_target.orig"
                             echo "Backed up $comp_target to $comp_target.orig"
