@@ -59,7 +59,7 @@ with tempfile.TemporaryDirectory(prefix='cmu-mzd-tweaks-') as temporary:
     write(startup, '#!/bin/sh\necho original\n')
     recovery = internal / 'scripts/start_normal_mode.sh'
     write(recovery, '#!/bin/sh\n# stock boot\n')
-    recovery_block = '# MZD GUI Factory Reset recovery\nsh /data_persist/mzd-tweaks/gui/runtime/recover.sh >/dev/null 2>&1\n'
+    recovery_block = '# MZD GUI Factory Reset recovery\n(i=0; while [ ! -f /data_persist/mzd-tweaks/gui/runtime/recover.sh ] && [ "$i" -lt 50 ]; do usleep 200000; i=$((i+1)); done; sh /data_persist/mzd-tweaks/gui/runtime/recover.sh) >/dev/null 2>&1\n'
 
     main_menu = internal / 'jci/gui/apps/system/controls/MainMenu/js/MainMenuCtrl.js'
     list_menu = internal / 'jci/gui/common/controls/List2/js/List2Ctrl.js'

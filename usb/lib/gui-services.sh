@@ -3,6 +3,10 @@
 MZD_GUI_SERVICES="$MZD_GUI_DATA/services.tsv"
 MZD_GUI_STARTUP=/jci/scripts/stage_wifi.sh
 MZD_GUI_STARTUP_MOUNT=/
+# Startup line of the shared GUI services; Restore System sets the GUI API 5 line
+# (/data/integration/mzd-gui-runtime) to remove an orphaned older provider.
+MZD_GUI_STARTUP_COMMAND='sh /data_persist/mzd-tweaks/gui/runtime/service/supervisor.sh boot >/dev/null 2>&1 &'
+MZD_GUI_STARTUP_SCRIPT=/mzd-tweaks/gui/runtime/service/supervisor.sh
 MZD_GUI_USER_DATA=/tmp/mnt/data_persist/mzd-tweaks/gui-data
 mzd_gui_data_owned() (
     [ -d "$1" ] && [ ! -L "$1" ] && [ "$(readlink -f "$1")" = "$1" ] &&
@@ -46,9 +50,9 @@ mzd_gui_capabilities() (
 
 mzd_gui_startup_ok() {
     [ -f "$MZD_GUI_STARTUP" ] && [ ! -L "$MZD_GUI_STARTUP" ] || return 1
-    awk '
+    awk -v command="$MZD_GUI_STARTUP_COMMAND" '
       $0=="# MZD shared GUI services" {markers++; adjacent=1;next}
-      $0=="sh /data_persist/mzd-tweaks/gui/runtime/service/supervisor.sh boot >/dev/null 2>&1 &" {commands++;if(adjacent)pairs++}
+      $0==command {commands++;if(adjacent)pairs++}
       {adjacent=0}
       END {exit !(markers==1 && commands==1 && pairs==1)}' "$MZD_GUI_STARTUP"
 }
@@ -67,7 +71,7 @@ mzd_gui_services_preflight() (
         [ ! -e "$MZD_GUI_STARTUP" ] || [ -f "$MZD_GUI_STARTUP" ] || mzd_gui_error 'Unsupported GUI service startup target.'
     fi
     if [ -f "$MZD_GUI_STARTUP" ] && ! mzd_gui_startup_ok; then
-        ! grep -qF '# MZD shared GUI services' "$MZD_GUI_STARTUP" && ! grep -qF '/mzd-tweaks/gui/runtime/service/supervisor.sh' "$MZD_GUI_STARTUP" || mzd_gui_error 'Partial shared GUI startup hook; nothing changed.'
+        ! grep -qF '# MZD shared GUI services' "$MZD_GUI_STARTUP" && ! grep -qF "$MZD_GUI_STARTUP_SCRIPT" "$MZD_GUI_STARTUP" || mzd_gui_error 'Partial shared GUI startup hook; nothing changed.'
     fi
 )
 mzd_gui_services_stop() {
@@ -105,7 +109,7 @@ mzd_gui_startup_write() {
     mzd_system_remount_rw "$MZD_GUI_STARTUP_MOUNT" || return 1
     mzd_gui_mark startup || return 1
     if [ "$enabled" = 1 ]; then
-        awk 'NR==1 {print;print "# MZD shared GUI services";print "sh /data_persist/mzd-tweaks/gui/runtime/service/supervisor.sh boot >/dev/null 2>&1 &";next} {print}' "$MZD_GUI_STARTUP" > "$GUI_TX/startup.new" || return 1
+        awk -v command="$MZD_GUI_STARTUP_COMMAND" 'NR==1 {print;print "# MZD shared GUI services";print command;next} {print}' "$MZD_GUI_STARTUP" > "$GUI_TX/startup.new" || return 1
     else
         awk '$0=="# MZD shared GUI services" {getline;next} {print}' "$MZD_GUI_STARTUP" > "$GUI_TX/startup.new" || return 1
     fi

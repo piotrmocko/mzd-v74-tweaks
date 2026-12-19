@@ -161,11 +161,34 @@ with tempfile.TemporaryDirectory(prefix='cmu-system-check-') as temporary:
     assert (mode, block, action) == ('legacy_mzd', 'true', 'restore-system:all'), (mode, block, action)
     assert 'Everything, including other mods' in guide, guide
     assert legacy_finding in findings and unmatched_finding not in findings, findings
-    # The MZD Tweaks .org backup (or a stock file, also a catalogued regional one) keeps "All MZD Tweaks".
+    # A catalogued .org backup helps "All MZD Tweaks" only where that scope looks for one:
+    # here sm.conf loads no MZD Tweaks library and no saved installation patches it.
     write(Path(str(sm_conf) + '.org'), stock[sm_conf])
+    assert check()[:3] == ('legacy_mzd', 'true', 'restore-system:all'), check()
+    Path(str(sm_conf) + '.orig').unlink()
+    assert check()[:3] == ('legacy_mzd', 'true', 'restore-system:all'), check()
+    # With an MZD Tweaks library in sm.conf (or a saved installation patching it, or a
+    # pending restore journal row) "All MZD Tweaks" restores the .org.
+    mzd_shim = '<environ_var env_name="LD_PRELOAD" env_value="/data_persist/mzd-tweaks/shims/demo/libpatch-demo.so"/>'
+    write(sm_conf, '<services>\n<!-- unrecognized regional sm.conf -->\n%s\n</services>\n' % mzd_shim)
     mode, block, action, guide, findings = check()
     assert (mode, block, action) == ('legacy_mzd', 'true', 'restore-system:tweaks'), (mode, block, action)
     assert 'Restore System with "All MZD Tweaks"' in guide and unmatched_finding not in findings, (guide, findings)
+    write(sm_conf, '<services>\n<!-- unrecognized regional sm.conf -->\n</services>\n')
+    write(persist / 'mzd-tweaks/restore-pending.tsv', 'target\t%s\n' % bp(sm_conf))
+    assert check()[:3] == ('legacy_mzd', 'true', 'restore-system:tweaks'), check()
+    (persist / 'mzd-tweaks/restore-pending.tsv').unlink()
+    write(persist / 'mzd-tweaks/installed/demo/paths.tsv', 'patch\t%s\n' % bp(sm_conf))
+    assert check()[:3] == ('legacy_mzd', 'true', 'restore-system:tweaks'), check()
+    # A missing gate file is not stock: without a backup nothing can restore it.
+    reset()
+    (resources / 'mzd-tweaks').mkdir()
+    sm_wcp.unlink()
+    mode, block, action, guide, findings = check()
+    assert (mode, block, action) == ('legacy_mzd', 'true', 'none'), (mode, block, action)
+    assert ('legacy', bp(sm_wcp) + ' is missing and has no matching backup.') in findings, findings
+    write(Path(str(sm_wcp) + '.org'), stock[sm_wcp])
+    assert check()[:3] == ('legacy_mzd', 'true', 'restore-system:all'), check()
     reset()
     (resources / 'mzd-tweaks').mkdir()
     write(sm_conf, '<services>\n<!-- JP OEM -->\n</services>\n')
@@ -200,6 +223,46 @@ with tempfile.TemporaryDirectory(prefix='cmu-system-check-') as temporary:
     r = allows()
     assert r.returncode == 0 and not r.stderr, r
     shutil.rmtree(usb / 'tweaks/future-gui')
+    checks += 1
+
+    # 3b. A 2.0.0 GUI installation (GUI API 5): its provider owns the runtime and registry in
+    # /data/integration and its saved uninstaller removes them, so "Apps and menus only" is
+    # enough. Anything a saved API 5 installation does not own still needs "All MZD Tweaks".
+    def api5_installation():
+        reset()
+        write(persist / 'mzd-tweaks/gui-provider/package/lib/gui-runtime/api.conf', 'api=5\n')
+        receipt = persist / 'mzd-tweaks/installed/mzd-tweaks'
+        write(receipt / 'package/tweaks/mzd-tweaks/manifest.conf', 'id=mzd-tweaks\nname=MZD Tweaks\ntype=gui-extension\n')
+        write(receipt / 'package/lib/gui-runtime/api.conf', 'api=5\n')
+        (data / 'integration/mzd-gui-modules/mzd-tweaks').mkdir(parents=True)
+        (data / 'integration/mzd-gui-runtime').mkdir()
+        write(data / 'integration/mzd-gui-registry.js', '// API 5 registry\n')
+        return receipt
+    receipt = api5_installation()
+    mode, block, action, guide, findings = check()
+    assert (mode, block, action) == ('gui_update', 'false', 'restore-system:gui'), (mode, block, action, findings)
+    assert 'Restore System with "Apps and menus only"' in guide, guide
+    assert findings == [('legacy', 'Files of an older MZD Tweaks version: ' + bp(data / 'integration' / name))
+                        for name in ['mzd-gui-modules', 'mzd-gui-runtime', 'mzd-gui-registry.js']] + [
+                        ('gui_update', 'Installed MZD Tweaks use GUI API level 5; tweaks on this USB need level 6.'),
+                        ('gui_update', '- MZD Tweaks')], findings
+    r = allows()
+    assert r.returncode == 0 and not r.stderr, r
+    # The old SSH/Touch folder, a module folder without a saved owner, no saved GUI
+    # installation (orphaned provider), or a provider of the current layout: legacy.
+    for leftover in ['resources', 'module', 'orphan', 'provider6']:
+        receipt = api5_installation()
+        if leftover == 'resources':
+            (resources / 'mzd-tweaks').mkdir()
+        elif leftover == 'module':
+            (data / 'integration/mzd-gui-modules/old-game').mkdir()
+        elif leftover == 'orphan':
+            shutil.rmtree(receipt)
+        else:
+            write(persist / 'mzd-tweaks/gui-provider/package/lib/gui-runtime/api.conf', 'api=6\n')
+        mode, block, action, guide, findings = check()
+        assert (mode, block, action) == ('legacy_mzd', 'true', 'restore-system:tweaks'), (leftover, mode, block, action)
+        assert 'Restore System with "All MZD Tweaks"' in guide, guide
     checks += 1
 
     # 4. Firmware flashed over an installed package: its patch target is the saved original again.

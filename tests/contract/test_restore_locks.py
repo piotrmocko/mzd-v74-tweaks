@@ -140,8 +140,9 @@ esac
         write(startup,startup.read_text().replace(api6,api5))
         entry=store/'tetris'
         saved=entry/'package/lib/gui-services.sh';text=saved.read_text()
-        assert text.count(api6)==2 and text.count("'/mzd-tweaks/gui/runtime/service/supervisor.sh'")==1
-        write(saved,text.replace(api6,api5).replace("'/mzd-tweaks/gui/runtime/service/supervisor.sh'","'/mzd-gui-runtime/service/supervisor.sh'"))
+        script6='MZD_GUI_STARTUP_SCRIPT=/mzd-tweaks/gui/runtime/service/supervisor.sh\n'
+        assert text.count(api6)==1 and text.count(script6)==1
+        write(saved,text.replace(api6,api5).replace(script6,'MZD_GUI_STARTUP_SCRIPT=/mzd-gui-runtime/service/supervisor.sh\n'))
         subprocess.run(['/bin/sh','-c','. "$1";mzd_package_inventory "$2" > "$2/package.files"','inventory',str(usb/'lib/packages.sh'),str(entry)],check=True)
     result=call('action','restore-system','run',code=0 if scenario in ['current','saved-old-status','saved-old-status-warning','mixed-gui','mixed-gui-all','mixed-gui-api5'] else 1 if scenario=='mixed-gui-extra-edit' else 2)
     assert not list(locks.iterdir()),(scenario,list(locks.iterdir()))

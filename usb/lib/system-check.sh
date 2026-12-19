@@ -8,6 +8,8 @@
 #   firmware<TAB>full-version        (optional, when readable from /jci/version.ini)
 #   finding<TAB>tag<TAB>message      (at most 16 lines)
 MZD_CHECK_LEGACY_ITEMS='/tmp/mnt/resources/mzd-tweaks /tmp/mnt/data/integration/mzd-gui-modules /tmp/mnt/data/integration/mzd-gui-runtime /tmp/mnt/data/integration/mzd-gui-registry.js /tmp/mnt/data/integration/mzd-gui-services.tsv'
+# Where GUI API 5 and older kept the shared GUI support (module folders in mzd-gui-modules).
+MZD_CHECK_LEGACY_INTEGRATION=/tmp/mnt/data/integration
 MZD_CHECK_GUI_PROVIDER=/tmp/mnt/data_persist/mzd-tweaks/gui-provider
 MZD_CHECK_GUI_MIN_API=6
 MZD_CHECK_SM_CONFIGS='/jci/sm/sm.conf /jci/sm/sm_WCP.conf'
@@ -22,6 +24,73 @@ MZD_CHECK_LEGACY_GATES='/jci/sm/sm.conf /jci/sm/sm_WCP.conf /jci/scripts/stage_w
 mzd_check_api() {
     awk -F= '$1=="api" && $2 ~ /^[1-9][0-9]*$/ {print $2; exit}' "$1" 2>/dev/null
 }
+
+# True for a saved installation with an in-car app or menu below the storage layout of
+# MZD_CHECK_GUI_MIN_API (GUI API 5 and older kept the shared GUI support in /data/integration).
+mzd_check_old_gui_receipt() (
+    receipt=$1
+    [ -d "$receipt" ] && [ ! -L "$receipt" ] || exit 1
+    awk -F= '($1=="type" && $2=="gui-extension") || ($1=="gui_api" && $2!="") {found=1} END {exit !found}' \
+        "$receipt/package/tweaks/${receipt##*/}/manifest.conf" 2>/dev/null || exit 1
+    have=$(mzd_check_api "$receipt/package/lib/gui-runtime/api.conf")
+    [ -n "$have" ] && [ "$have" -lt "$MZD_CHECK_GUI_MIN_API" ]
+)
+
+# Gate files whose .org backup Restore System with "All MZD Tweaks" (scope tweaks) looks for,
+# one per line, as mzd_restore_run does: files saved installations patch, targets of the
+# pending restore journal, SM configs that still load an MZD Tweaks library, and boot
+# scripts with an MZD Tweaks block (unless MZD-AIO also starts from them; that run stops).
+mzd_check_tweaks_finds() (
+    root=$1; tab=$(printf '\t')
+    for paths in "$MZD_PACKAGE_STORE"/*/paths.tsv; do
+        [ -f "$paths" ] && [ ! -L "$paths" ] || continue
+        awk -F "$tab" '$1=="patch" {print $2}' "$paths" 2>/dev/null
+    done
+    journal="${MZD_PACKAGE_STORE%/*}/restore-pending.tsv"
+    if [ -f "$journal" ] && [ ! -L "$journal" ]; then
+        awk -F "$tab" '$1=="target" {print $2}' "$journal" 2>/dev/null
+    fi
+    for gate in $MZD_CHECK_LEGACY_GATES; do
+        [ -f "$gate" ] && [ ! -L "$gate" ] || continue
+        case "$gate" in
+            */sm.conf|*/sm_WCP.conf)
+                if awk -f "$root/lib/restore-preload.awk" "$gate" 2>/dev/null | grep -q '/mzd-tweaks/'; then
+                    printf '%s\n' "$gate"
+                fi ;;
+            *)
+                ! grep -q 'websocketd\|/jci/gui/apps/_' "$gate" 2>/dev/null || continue
+                for pattern in '# MZD v74 SSH' '# MZD shared GUI services' '# MZD GUI Factory Reset recovery' '/mzd-tweaks/' '/mzd-gui-runtime/'; do
+                    if grep -qF "$pattern" "$gate" 2>/dev/null; then printf '%s\n' "$gate"; break; fi
+                done ;;
+        esac
+    done
+)
+
+# True when every legacy item is old shared GUI support in /data/integration that a saved
+# older installation owns: an older GUI provider, at least one saved older GUI tweak and a
+# saved older GUI tweak for every module folder. Their saved uninstallers remove exactly
+# these files, so "Apps and menus only" is enough; anything else needs "All MZD Tweaks".
+mzd_check_legacy_gui_owned() (
+    for item in $MZD_CHECK_LEGACY_ITEMS; do
+        [ -e "$item" ] || [ -L "$item" ] || continue
+        [ ! -L "$item" ] || exit 1
+        case "$item" in "$MZD_CHECK_LEGACY_INTEGRATION"/*) ;; *) exit 1 ;; esac
+    done
+    [ -d "$MZD_CHECK_GUI_PROVIDER" ] && [ ! -L "$MZD_CHECK_GUI_PROVIDER" ] || exit 1
+    have=$(mzd_check_api "$MZD_CHECK_GUI_PROVIDER/package/lib/gui-runtime/api.conf")
+    [ -n "$have" ] && [ "$have" -lt "$MZD_CHECK_GUI_MIN_API" ] || exit 1
+    owner=0
+    for receipt in "$MZD_PACKAGE_STORE"/*; do
+        ! mzd_check_old_gui_receipt "$receipt" || owner=1
+    done
+    [ "$owner" = 1 ] || exit 1
+    modules="$MZD_CHECK_LEGACY_INTEGRATION/mzd-gui-modules"
+    [ ! -e "$modules" ] || [ -d "$modules" ] || exit 1
+    for module in "$modules"/* "$modules"/.[!.]* "$modules"/..?*; do
+        [ -e "$module" ] || [ -L "$module" ] || continue
+        [ -d "$module" ] && [ ! -L "$module" ] && mzd_check_old_gui_receipt "$MZD_PACKAGE_STORE/${module##*/}" || exit 1
+    done
+)
 
 mzd_system_check() (
     root=$1
@@ -44,17 +113,23 @@ mzd_system_check() (
         [ -e "$item" ] || [ -L "$item" ] || continue
         legacy=1; note legacy "Files of an older MZD Tweaks version: $item"
     done
-    # Can Restore System remove them? Each existing catalogued gate file must be stock
-    # or have a catalogued backup: .org ("All MZD Tweaks") or another installer's
-    # suffix ("Everything, including other mods"). Otherwise a rerun cannot help.
+    # Old shared GUI support that saved older GUI tweaks own is a GUI update (below), not
+    # a legacy layout: their saved uninstallers remove it with "Apps and menus only".
+    if [ "$legacy" = 1 ] && mzd_check_legacy_gui_owned; then
+        legacy=0
+    fi
+    # Can Restore System remove them? Each catalogued gate file must be stock afterwards:
+    # stock now, or restorable from a catalogued backup. "All MZD Tweaks" restores a .org
+    # only where mzd_restore_run looks for one (mzd_check_tweaks_finds); "Everything,
+    # including other mods" finds every catalogued backup. A missing gate file counts as
+    # changed. Otherwise a rerun cannot help.
     legacy_unmatched=0; legacy_needs_all=0
     if [ "$legacy" = 1 ]; then
         firmware=$(mzd_detect_firmware 2>/dev/null) || firmware=''
         catalog="$root/tweaks/restore-system/assets/oem-catalog.tsv"
         gate_files=''
         for gate in $MZD_CHECK_LEGACY_GATES; do
-            [ -f "$gate" ] && [ ! -L "$gate" ] || continue
-            gate_files="$gate_files $gate"
+            [ -f "$gate" ] && [ ! -L "$gate" ] && gate_files="$gate_files $gate"
             # Restore System accepts .bak, .fuelend-orig and .bak_precphud only for the SM configs.
             case "$gate" in
                 */sm.conf|*/sm_WCP.conf) suffixes=$MZD_CHECK_BACKUP_SUFFIXES ;;
@@ -64,10 +139,11 @@ mzd_system_check() (
                 [ -f "$gate$suffix" ] && [ ! -L "$gate$suffix" ] && gate_files="$gate_files $gate$suffix"
             done
         done
-        if [ -n "$firmware" ] && [ -f "$catalog" ] && [ -n "$gate_files" ]; then
+        found=$(mzd_check_tweaks_finds "$root")
+        if [ -n "$firmware" ] && [ -f "$catalog" ]; then
             # shellcheck disable=SC2086
-            gates=$(md5sum $gate_files 2>/dev/null | awk -v fw="$firmware" -v gates="$MZD_CHECK_LEGACY_GATES" '
-              BEGIN {n=split(gates,g," ")}
+            gates=$({ [ -z "$gate_files" ] || md5sum $gate_files 2>/dev/null; } | awk -v fw="$firmware" -v gates="$MZD_CHECK_LEGACY_GATES" -v found="$found" '
+              BEGIN {n=split(gates,g," "); m=split(found,f,"\n"); for(i=1;i<=m;i++)finds[f[i]]=1}
               NR==FNR {if($0 !~ /^#/ && $1==fw && NF>=3 && NF<=4 && $2 ~ /^\// && $3 ~ /^[0-9a-f]+$/ && length($3)==32){ok[$2 SUBSEP $3]=1; known[$2]=1}; next}
               NF==2 {
                 for(i=1;i<=n;i++){
@@ -79,8 +155,8 @@ mzd_system_check() (
               }
               END {
                 for(i=1;i<=n;i++){
-                  x=g[i]; if(!present[x] || !known[x] || stock[x] || org[x])continue
-                  print (other[x] ? "all" : "unmatched") "\t" x
+                  x=g[i]; if(!known[x] || stock[x] || (org[x] && finds[x]))continue
+                  print ((org[x] || other[x]) ? "all" : (present[x] ? "unmatched" : "missing")) "\t" x
                 }
               }
             ' "$catalog" -) || gates=''
@@ -90,6 +166,9 @@ mzd_system_check() (
                     unmatched)
                         legacy_unmatched=1
                         note legacy "$file differs from catalogued stock and has no matching backup (possibly modified by another mod or an unrecognized regional variant)." ;;
+                    missing)
+                        legacy_unmatched=1
+                        note legacy "$file is missing and has no matching backup." ;;
                 esac
             done <<MZD_CHECK_GATES
 $gates

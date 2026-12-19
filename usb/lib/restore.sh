@@ -239,6 +239,21 @@ mzd_restore_cleanup_orphan_gui() (
     fi
     . "$ROOT/lib/gui-extension.sh" && . "$ROOT/lib/gui-services.sh" || exit 1
     [ -e "$MZD_GUI_PROVIDER" ] || [ -L "$MZD_GUI_PROVIDER" ] || exit 0
+    # A provider below the data_persist layout (GUI API 5, MZD Tweaks 2.0.0) kept its runtime,
+    # modules, registry and services in /data/integration and started the services from there.
+    # A Factory Reset may have wiped those files while stage_wifi.sh still has its block.
+    provider_api=$(mzd_gui_api_level "$MZD_GUI_PROVIDER/package/lib/gui-runtime/api.conf" 2>/dev/null) || provider_api=''
+    old_layout=0
+    if [ -n "$provider_api" ] && [ "$provider_api" -lt "$MZD_GUI_MIN_API" ]; then
+        old_layout=1
+        MZD_GUI_DATA=$MZD_GUI_INTEGRATION
+        MZD_GUI_MODULES="$MZD_GUI_DATA/mzd-gui-modules"
+        MZD_GUI_RUNTIME="$MZD_GUI_DATA/mzd-gui-runtime"
+        MZD_GUI_REGISTRY="$MZD_GUI_DATA/mzd-gui-registry.js"
+        MZD_GUI_SERVICES="$MZD_GUI_DATA/mzd-gui-services.tsv"
+        MZD_GUI_STARTUP_COMMAND='sh /data/integration/mzd-gui-runtime/service/supervisor.sh boot >/dev/null 2>&1 &'
+        MZD_GUI_STARTUP_SCRIPT=/mzd-gui-runtime/service/supervisor.sh
+    fi
     mzd_gui_locations remove && mzd_gui_support remove && mzd_gui_services_preflight remove || exit 1
     if [ -d "$MZD_GUI_MODULES" ]; then
         for path in "$MZD_GUI_MODULES"/* "$MZD_GUI_MODULES"/.[!.]* "$MZD_GUI_MODULES"/..?*; do
@@ -278,7 +293,8 @@ mzd_restore_cleanup_orphan_gui() (
     if [ -f "$MZD_GUI_PROVIDER/format" ] && mzd_line_is modules-root-owned "$MZD_GUI_PROVIDER/format"; then owned_root=1; fi
     for key in hook registry services runtime provider; do mzd_gui_remove "$key" || exit 1; done
     if [ "$owned_root" = 1 ] && [ -d "$MZD_GUI_MODULES" ]; then rmdir "$MZD_GUI_MODULES" || exit 1; fi
-    rmdir "$MZD_GUI_DATA" 2>/dev/null || :
+    # The old layout's data folder is the stock /data/integration: keep it.
+    [ "$old_layout" = 1 ] || rmdir "$MZD_GUI_DATA" 2>/dev/null || :
     pkg_mount=${MZD_PACKAGE_MOUNT:-/tmp/mnt/data_persist}
     if [ "$pkg_store" = "$pkg_mount/mzd-tweaks/installed" ] && [ -d "$pkg_store" ] && [ ! -L "$pkg_store" ]; then
         rmdir "$pkg_store" 2>/dev/null || :
@@ -385,7 +401,7 @@ mzd_restore_gui_block_removed() (
                 'sh /data/integration/mzd-gui-runtime/service/supervisor.sh boot >/dev/null 2>&1 &' ;;
         /jci/scripts/start_normal_mode.sh)
             mzd_restore_exact_block_removed "$folder" "$target" '# MZD GUI Factory Reset recovery' \
-                'sh /data_persist/mzd-tweaks/gui/runtime/recover.sh >/dev/null 2>&1' ;;
+                '(i=0; while [ ! -f /data_persist/mzd-tweaks/gui/runtime/recover.sh ] && [ "$i" -lt 50 ]; do usleep 200000; i=$((i+1)); done; sh /data_persist/mzd-tweaks/gui/runtime/recover.sh) >/dev/null 2>&1' ;;
         *) exit 1 ;;
     esac
 )
@@ -804,8 +820,9 @@ mzd_restore_journal_write() (
     done
     [ -d "$existing" ] && [ ! -L "$existing" ] || exit 1
     mp=$(mzd_restore_mount_for "$existing") || exit 1
-    # Only internal storage can hold it; elsewhere a rerun cannot rely on it anyway.
-    mzd_line_is "$mp" "$MZD_REPORT/scan-mounts" || exit 0
+    # Only internal storage can hold it. Without it a rerun could not find the backups
+    # once the installations are forgotten, so this is a failure, never a skipped write.
+    mzd_line_is "$mp" "$MZD_REPORT/scan-mounts" || { printf 'Pending restore journal is not on internal storage: %s\n' "$journal" >&2; exit 1; }
     mzd_restore_journal_read > "$MZD_REPORT/journal.rows" || exit 1
     while IFS="$tab" read -r index target backup; do
         case "$backup" in *.org) printf 'target\t%s\n' "$target" >> "$MZD_REPORT/journal.rows" || exit 1 ;; esac
@@ -819,6 +836,34 @@ mzd_restore_journal_write() (
     [ ! -L "$journal" ] && [ ! -L "$journal.next" ] || exit 1
     cat "$MZD_REPORT/journal.next" > "$journal.next" && cmp -s "$MZD_REPORT/journal.next" "$journal.next" && sync &&
         mv -f "$journal.next" "$journal" && sync && cmp -s "$MZD_REPORT/journal.next" "$journal" || exit 1
+)
+# At the end of a run keep only rows whose cleanup is still pending: a target whose .org
+# backup remains, or a shim directory that still exists (skipped, protected or still
+# referenced by an SM config). Without such rows the journal is removed.
+mzd_restore_journal_settle() (
+    tab=$(printf '\t')
+    journal=$(mzd_restore_journal_path)
+    mzd_restore_journal_read > "$MZD_REPORT/journal.final" || exit 1
+    : > "$MZD_REPORT/journal.pending" || exit 1
+    while IFS="$tab" read -r kind path; do
+        case "$kind" in
+            target) [ -e "$path.org" ] || [ -L "$path.org" ] || continue ;;
+            shim) [ -e "$path" ] || [ -L "$path" ] || continue ;;
+            *) continue ;;
+        esac
+        printf '%s\t%s\n' "$kind" "$path" >> "$MZD_REPORT/journal.pending" || exit 1
+    done < "$MZD_REPORT/journal.final"
+    if [ ! -s "$MZD_REPORT/journal.pending" ]; then
+        mzd_restore_journal_clear
+        exit $?
+    fi
+    : > "$MZD_REPORT/journal.kept" || exit 1
+    ! cmp -s "$MZD_REPORT/journal.pending" "$journal" || exit 0
+    mp=$(mzd_restore_mount_for "${journal%/*}") || exit 1
+    mzd_system_remount_rw "$mp" || exit 1
+    [ ! -L "$journal" ] && [ ! -L "$journal.next" ] || exit 1
+    cat "$MZD_REPORT/journal.pending" > "$journal.next" && cmp -s "$MZD_REPORT/journal.pending" "$journal.next" && sync &&
+        mv -f "$journal.next" "$journal" && sync && cmp -s "$MZD_REPORT/journal.pending" "$journal"
 )
 mzd_restore_journal_clear() (
     journal=$(mzd_restore_journal_path)
@@ -1039,11 +1084,15 @@ mzd_restore_run() {
         done < "$MZD_REPORT/preloads.cur"
     done < "$MZD_REPORT/selected.tsv"
     # Shim directories of an interrupted earlier run: its SM configs no longer list them.
+    # This run may restore no SM config, so add their folders for the still-referenced check.
     while IFS="$tab" read -r jkind jpath; do
         [ "$jkind" = shim ] || continue
         [ -d "$jpath" ] && [ ! -L "$jpath" ] || continue
         if mzd_restore_shim_dir_safe "$jpath"; then
             printf '%s\n' "$jpath" >> "$MZD_REPORT/shim-dirs.raw" || exit 1
+            for sm_config in $MZD_RESTORE_SM_CONFIGS; do
+                printf '%s\n' "${sm_config%/*}" >> "$MZD_REPORT/sm-dirs.raw" || exit 1
+            done
         else
             printf 'Skipping protected directory for LD_PRELOAD shim: %s\n' "$jpath"
         fi
@@ -1237,7 +1286,7 @@ mzd_restore_run() {
             rm -f "$bfile" && [ ! -e "$bfile" ] && [ ! -L "$bfile" ] || mzd_fail 'Files restored, but some backups could not be removed; rerun Restore System.'
         done < "$MZD_REPORT/target-backups/$index.list"
     done < "$MZD_REPORT/selected.tsv"
-    mzd_restore_journal_clear || mzd_fail 'Files restored and backups removed, but the pending restore journal could not be removed; rerun Restore System.'
+    mzd_restore_journal_settle || mzd_fail 'Files restored and backups removed, but the pending restore journal could not be updated; rerun Restore System.'
     if [ "${RESTORE_LEGACY_KEPT:-0}" != 0 ]; then
         mzd_export_progress "$total" "$total" 'Incomplete legacy cleanup'
         gates_note=''
@@ -1253,6 +1302,7 @@ mzd_restore_run() {
     pkg_note=''
     [ "$forgotten" = 0 ] || pkg_note=" $forgotten managed package(s) reset."
     [ "${RESTORE_LEFTOVERS:-0}" = 0 ] || pkg_note="$pkg_note ${RESTORE_LEFTOVERS} leftover folder(s) or file(s) removed."
+    [ ! -f "$MZD_REPORT/journal.kept" ] || pkg_note="$pkg_note Some cleanup could not be done in this run and stays recorded in $(mzd_restore_journal_path) for the next run."
     if [ "$RESTORE_SCOPE" = all ]; then
         scope_note='All patches on restored files were reset, including changes by other mods.'
     else

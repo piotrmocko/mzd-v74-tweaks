@@ -22,9 +22,9 @@ finding<TAB>tag<TAB>message        (0 to 16 lines)
 
 | Mode | Found | Blocks installs | Action |
 | --- | --- | --- | --- |
-| `legacy_mzd` | Files of an older MZD Tweaks version in old locations: `/tmp/mnt/resources/mzd-tweaks`, or `mzd-gui-modules`, `mzd-gui-runtime`, `mzd-gui-registry.js`, `mzd-gui-services.tsv` in `/tmp/mnt/data/integration` | yes | `restore-system:tweaks`, `restore-system:all` or `none` (below) |
+| `legacy_mzd` | Files of an older MZD Tweaks version in old locations: `/tmp/mnt/resources/mzd-tweaks`, or `mzd-gui-modules`, `mzd-gui-runtime`, `mzd-gui-registry.js`, `mzd-gui-services.tsv` in `/tmp/mnt/data/integration`, unless a saved older GUI installation owns them all (see `gui_update`) | yes | `restore-system:tweaks`, `restore-system:all` or `none` (below) |
 | `post_reflash` | An `installed` package whose `patch` target matches the original saved in `package/originals/records.tsv` again, or whose created file is gone | yes | `restore-system:tweaks` |
-| `gui_update` | The GUI provider or a saved GUI tweak has a lower `api=` than the highest `gui_api` on the USB (at least 6) | no | `restore-system:gui` |
+| `gui_update` | The GUI provider or a saved GUI tweak has a lower `api=` than the highest `gui_api` on the USB (at least 6). Also covers the 2.0.0 layout (GUI API 5) when the only legacy items are in `/tmp/mnt/data/integration`, the provider is below level 6, at least one saved GUI tweak is below level 6, and every `mzd-gui-modules/<id>` folder belongs to such a saved tweak: their saved uninstallers remove exactly these files | no | `restore-system:gui` |
 | `aio_installed` | No saved package or provider, and MZD-AIO apps, userjs files, `/tmp/mnt/resources/aio`, CASDK or AIO lines in `stage_wifi.sh` | no | `none` |
 | `upstream_or_modified` | No saved package or provider, and a foreign `LD_PRELOAD` library in `sm.conf` / `sm_WCP.conf` or a key stock file that differs from `oem-catalog.tsv` for the detected firmware (wording distinguishes confirmed foreign shims from catalog hash mismatches that may come from an unrecognized regional variant) | no | `restore-system:all` when a backup (`.org`, `.orig`, `.bak`, `.fuelend-orig`, `.bak_precphud`) exists, otherwise `none` |
 | `clean` | Nothing of the above | no | `none` |
@@ -39,9 +39,19 @@ Restore System removes legacy files only while `sm.conf`, `sm_WCP.conf`, `stage_
 and `start_normal_mode.sh` match the catalog. For `legacy_mzd` the check compares each
 existing catalogued gate file and its backups (`.org`, `.orig`, and for the SM configs
 also `.bak`, `.fuelend-orig`, `.bak_precphud`) with `oem-catalog.tsv` in one `md5sum`
-batch: `restore-system:tweaks` when the file or its `.org` matches, `restore-system:all`
-when only another backup matches, and `none` with a `legacy` finding per file when nothing
-matches, because a rerun could not remove the legacy files. Installs stay blocked.
+batch. A missing gate file counts as changed. The result is:
+
+- `restore-system:tweaks` when the file matches, or its `.org` matches and scope `tweaks`
+  looks for that `.org` (`mzd_check_tweaks_finds`, following `mzd_restore_run`): a saved
+  package patches the file, the pending restore journal lists it, an SM config still loads an
+  MZD Tweaks library, or a boot script has an MZD Tweaks block and no MZD-AIO line.
+- `restore-system:all` when only another backup matches, or a `.org` that scope `tweaks`
+  would not find.
+- `none` with a `legacy` finding per file when nothing matches, because a rerun could not
+  remove the legacy files.
+
+Installs stay blocked. `tests/contract/test_restore.py` follows the recommended action end to
+end for these cases.
 
 ## Enforcement and UI
 

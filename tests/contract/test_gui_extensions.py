@@ -29,7 +29,11 @@ with tempfile.TemporaryDirectory(prefix='cmu-gui-') as folder:
  # Sandboxed copy of the stock boot script that receives the Factory Reset recovery hook.
  recovery=b/'start_normal_mode';recovery_original=b'#!/bin/sh\n\n# stock boot script\nmkdir -p /data/integration/\n'
  recovery.write_bytes(recovery_original);recovery.chmod(0o755)
- recovery_block=b'# MZD GUI Factory Reset recovery\nsh /data_persist/mzd-tweaks/gui/runtime/recover.sh >/dev/null 2>&1\n'
+ recovery_block=b'# MZD GUI Factory Reset recovery\n(i=0; while [ ! -f /data_persist/mzd-tweaks/gui/runtime/recover.sh ] && [ "$i" -lt 50 ]; do usleep 200000; i=$((i+1)); done; sh /data_persist/mzd-tweaks/gui/runtime/recover.sh) >/dev/null 2>&1\n'
+ # The stock autostart sources the boot script: the block must parse on its own
+ # (from a file: BusyBox 1.19 ignores -n together with -c and would run it).
+ (b/'recovery-block.sh').write_bytes(recovery_block)
+ r=subprocess.run([SHELL,'-n',bp(b/'recovery-block.sh')],capture_output=True,text=True);assert r.returncode==0 and not r.stderr,r.stderr
  for p in [base,bins,persist]:p.mkdir(parents=True)
  shutil.copytree(ROOT/'usb/lib',usb/'lib')
  write(usb/'installer.sh',(ROOT/'usb/installer.sh').read_text())
@@ -258,12 +262,26 @@ exec '''+copy_command+''' "$@"
   assert score.read_text()=='highscore=4200\n' and image.read_text()=='saved wallpaper\n'
   call('tetris','uninstall');call('wallpaper-manager','uninstall');call('ssh','uninstall');absent()
   assert startup.read_bytes()==original and not backup.exists() and not score.exists() and not image.exists()
-  # An orphaned older provider (no saved GUI installation left) is removed by "Apps and menus only".
-  def orphan_provider():
+  # An orphaned GUI API 5 provider (MZD Tweaks 2.0.0 layout, no saved GUI installation left) is
+  # removed by "Apps and menus only": runtime, registry and services in /data/integration, the
+  # API 5 services line in stage_wifi.sh and no recovery block. After a Factory Reset (wiped)
+  # /data/integration is empty while stage_wifi.sh keeps the old line.
+  api5_block=b'# MZD shared GUI services\nsh /data/integration/mzd-gui-runtime/service/supervisor.sh boot >/dev/null 2>&1 &\n'
+  api5_items=['mzd-gui-modules','mzd-gui-runtime','mzd-gui-registry.js','mzd-gui-services.tsv','developer_mode_GuiConfig.js']
+  def orphan_provider(wiped=False):
    call('tetris','install');call('ssh','install')
+   assert gui_block in startup.read_bytes() and services.exists()
    shutil.rmtree(store/'tetris');shutil.rmtree(modules)
-   for q in [provider/'package/lib/gui-runtime/api.conf',runtime/'api.conf']:write(q,'api=5\n')
+   shutil.move(str(runtime),str(base/'mzd-gui-runtime'));shutil.move(str(registry),str(base/'mzd-gui-registry.js'));shutil.move(str(services),str(base/'mzd-gui-services.tsv'))
+   assert not list(gui.iterdir()),list(gui.iterdir());gui.rmdir()
+   for q in [provider/'package/lib/gui-runtime/api.conf',base/'mzd-gui-runtime/api.conf']:write(q,'api=5\n')
    subprocess.run([SHELL,'-c','. '+shlex.quote(bp(usb/'lib/packages.sh'))+'; mzd_package_inventory '+shlex.quote(bp(provider))+' > '+shlex.quote(bp(provider/'provider.files'))],check=True)
+   startup.write_bytes(startup.read_bytes().replace(gui_block,api5_block));recovery.write_bytes(recovery_original)
+   if wiped:
+    for name in api5_items:
+     q=base/name
+     if q.is_dir():shutil.rmtree(q)
+     elif q.exists():q.unlink()
   def system_check():
    r=subprocess.run([SHELL,bp(usb/'installer.sh'),'system-check'],capture_output=True,text=True,timeout=ACTION_TIMEOUT)
    assert r.returncode==0,(r.stdout,r.stderr)
@@ -272,29 +290,37 @@ exec '''+copy_command+''' "$@"
    files={str(q.relative_to(b)):q.read_bytes() for root in [persist,data] for q in root.rglob('*') if q.is_file()}
    for q in [startup,backup,recovery]:files[q.name]=q.read_bytes() if q.exists() else None
    return files
-  orphan_provider()
-  report=system_check()
-  assert 'mode\tgui_update\n' in report and 'action\trestore-system:gui\t' in report,report
-  refused=call('gui-hello-world','install',1)
-  assert 'Restore System with "Apps and menus only"' in refused.stdout+refused.stderr,(refused.stdout,refused.stderr)
-  result=restore_gui()
-  assert 'Removed orphaned shared GUI support' in result.stdout+result.stderr and 'Nothing was changed' not in result.stdout+result.stderr,(result.stdout,result.stderr)
-  absent();deep('ssh','installed')
-  assert gui_block not in startup.read_bytes() and b'# MZD v74 SSH\n' in startup.read_bytes() and backup.read_bytes()==original
-  assert list(usb.glob('reports/restore-system/run-*/reset-hooks/orphan-gui-support/before/provider/format')),'orphaned provider not archived'
-  assert 'mode\tclean\n' in system_check()
-  assert not (b/'packages.lock').exists() and not (b/'gui.lock').exists()
+  def orphan_removed():
+   absent();deep('ssh','installed')
+   assert api5_block not in startup.read_bytes() and gui_block not in startup.read_bytes() and b'# MZD v74 SSH\n' in startup.read_bytes() and backup.read_bytes()==original,startup.read_bytes()
+   assert base.is_dir() and not any((base/name).exists() for name in api5_items),list(base.iterdir())
+   assert 'mode\tclean\n' in system_check()
+   assert not (b/'packages.lock').exists() and not (b/'gui.lock').exists()
+  for wiped in [True,False]:
+   orphan_provider(wiped)
+   report=system_check()
+   if wiped:
+    # Nothing old is left in /data/integration: the check points to "Apps and menus only".
+    assert 'mode\tgui_update\n' in report and 'action\trestore-system:gui\t' in report,report
+    refused=call('gui-hello-world','install',1)
+    assert 'Restore System with "Apps and menus only"' in refused.stdout+refused.stderr,(refused.stdout,refused.stderr)
+   else:
+    assert 'mode\tlegacy_mzd\n' in report,report
+   result=restore_gui()
+   assert 'Removed orphaned shared GUI support' in result.stdout+result.stderr and 'Nothing was changed' not in result.stdout+result.stderr,(wiped,result.stdout,result.stderr)
+   assert list(usb.glob('reports/restore-system/run-*/reset-hooks/orphan-gui-support/before/provider/format')),'orphaned provider not archived'
+   orphan_removed()
   # A corrupt orphaned provider or an unregistered module directory is never deleted.
   orphan_provider()
   for damage in ['format','module']:
    if damage=='format':saved_format=(provider/'format').read_bytes();write(provider/'format','corrupt\n')
-   else:(provider/'format').write_bytes(saved_format);write(modules/'unknown/view.html','unknown\n')
+   else:(provider/'format').write_bytes(saved_format);write(base/'mzd-gui-modules/unknown/view.html','unknown\n')
    before=cmu_files()
    result=restore_gui(1)
    assert 'Nothing was changed' not in result.stdout+result.stderr and 'cannot be verified' in result.stdout+result.stderr,(damage,result.stdout,result.stderr)
    assert cmu_files()==before,damage
    assert not (b/'packages.lock').exists() and not (b/'gui.lock').exists()
-  shutil.rmtree(modules/'unknown');restore_gui();absent()
+  shutil.rmtree(base/'mzd-gui-modules/unknown');restore_gui();orphan_removed()
   call('ssh','uninstall');assert startup.read_bytes()==original and not backup.exists()
   print('SSH_GUI_COEXIST_PASSED:',checks,'real actions/checks; both GUI consumers, both install/removal orders, exact OEM backup and unmanaged-change refusal.')
   raise SystemExit(0)
@@ -572,9 +598,16 @@ awk -v p="$3" -v mode="$2" '{$4=($2==p?(mode=="rw,remount"?"rw":"ro"):$4);print}
  # Factory Reset: /data is wiped, data_persist is intact. The boot hook recreates only the
  # missing Opera hook from the persisted runtime; the status reports broken until then.
  hook_before=hook.read_bytes();shutil.rmtree(base);deep('gui-example','broken')
- def recover():
-  r=subprocess.run([SHELL,bp(runtime/'recover.sh')],env=dict(os.environ,MZD_GUI_RECOVER_INTEGRATION=bp(base)),capture_output=True,text=True,timeout=30)
+ # The stock init runs the boot script in parallel with the /data mount and the wipe:
+ # recover.sh waits for a mounted /data without a pending wipe, else writes nothing.
+ wipe_data=b/'recover-data';wipe_data.mkdir()
+ def recover(mount='/',tries='50'):
+  env=dict(os.environ,MZD_GUI_RECOVER_INTEGRATION=bp(base),MZD_GUI_RECOVER_DATA=bp(wipe_data),MZD_GUI_RECOVER_MOUNT=mount,MZD_GUI_RECOVER_TRIES=tries)
+  r=subprocess.run([SHELL,bp(runtime/'recover.sh')],env=env,capture_output=True,text=True,timeout=30)
   assert r.returncode==0 and not r.stdout and not r.stderr,(r.stdout,r.stderr)
+ recover(mount=bp(wipe_data),tries='1');assert not base.exists(),'recovered before /data was mounted'
+ write(wipe_data/'perform_factory_reset','');recover(tries='1');assert not base.exists(),'recovered before the Factory Reset wipe'
+ (wipe_data/'perform_factory_reset').unlink()
  recover();assert hook.read_bytes()==hook_before==(runtime/'boot.js').read_bytes();deep('gui-example','installed')
  recover();assert hook.read_bytes()==hook_before
  # An existing different hook is never replaced.
