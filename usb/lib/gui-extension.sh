@@ -15,10 +15,12 @@ MZD_GUI_URL=/data_persist/mzd-tweaks/gui
 # Lowest GUI API level of this storage layout; older saved GUI tweaks must be uninstalled first.
 MZD_GUI_MIN_API=6
 # Factory Reset recovery: one marker/command pair after the first line of the stock
-# boot script, present while the shared GUI provider is installed.
+# boot script, present while the shared GUI provider is installed. The stock init does
+# not order that script after the data_persist mount, so the command waits up to 10
+# seconds for recover.sh; a subshell keeps its counter out of the sourcing autostart shell.
 MZD_GUI_RECOVERY=/jci/scripts/start_normal_mode.sh
 MZD_GUI_RECOVERY_MARKER='# MZD GUI Factory Reset recovery'
-MZD_GUI_RECOVERY_COMMAND='sh /data_persist/mzd-tweaks/gui/runtime/recover.sh >/dev/null 2>&1'
+MZD_GUI_RECOVERY_COMMAND='(i=0; while [ ! -f /data_persist/mzd-tweaks/gui/runtime/recover.sh ] && [ "$i" -lt 50 ]; do usleep 200000; i=$((i+1)); done; sh /data_persist/mzd-tweaks/gui/runtime/recover.sh) >/dev/null 2>&1'
 mzd_gui_error() { printf 'GUI: %s\n' "$*" >&2; exit 1; }
 # GUI API level of a gui-runtime/api.conf: the positive integer after "api=", else failure.
 mzd_gui_api_level() (

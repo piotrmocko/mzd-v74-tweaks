@@ -83,11 +83,23 @@ after line 1 of `/jci/scripts/start_normal_mode.sh` (stock MD5
 
 ```sh
 # MZD GUI Factory Reset recovery
-sh /data_persist/mzd-tweaks/gui/runtime/recover.sh >/dev/null 2>&1
+(i=0; while [ ! -f /data_persist/mzd-tweaks/gui/runtime/recover.sh ] && [ "$i" -lt 50 ]; do usleep 200000; i=$((i+1)); done; sh /data_persist/mzd-tweaks/gui/runtime/recover.sh) >/dev/null 2>&1
 ```
 
+`/usr/bin/autostart` sources this script from the `autostart_script` task of the stock
+`/sbin/init`. In the init task graph (checked in the 74.00.324A EU image), that task does
+not depend on `mount_tmp_mnt_data_persist` (eMMC `mmcblk0p2`), `mount_data` (NAND
+`ffx01p4`) or `check_factory_reset` (`rm -rf /data/*` while `/data/perform_factory_reset`
+exists). These tasks run in parallel, so the order is not guaranteed. The command therefore
+waits up to 10 s for `recover.sh` on data_persist, and `recover.sh` waits up to 10 s
+until `/tmp/mnt/data` is a mount point and no wipe is pending. In the usual case nothing is
+waited for, because the stock `autostart` already reads `/data_persist/testmode.conf` at
+that point. The subshell keeps the loop counter out of the sourcing `autostart` shell.
+
 `recover.sh` recreates only a missing `developer_mode_GuiConfig.js` from the persisted
-`runtime/boot.js`; it never replaces an existing file and always exits 0. The block is
+`runtime/boot.js`; it never replaces an existing file and always exits 0. If a wait
+times out, nothing is written, and the GUI tweaks show **broken** ("Deployed GUI support
+is missing or changed") in the USB installer until the next boot recreates the hook. The block is
 written atomically, backed up and rolled back with the other shared keys, and removed
 with the last GUI consumer. Restore System recognizes and strips exactly this block,
 and the OEM catalog carries the stock fingerprint. The patch is a `paths.tsv` record of
