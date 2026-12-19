@@ -26,6 +26,18 @@ fi
 
 say() { printf '\n== %s\n' "$*"; }
 
+# sha256 of the standard input, with the tool this system has (sha256sum on Linux, shasum on macOS).
+sha256() { if command -v sha256sum >/dev/null 2>&1; then sha256sum; else shasum -a 256; fi | cut -d ' ' -f 1; }
+
+# The key of the image: the BusyBox, this script and its link list. The image gets it as a label, so an existing
+# image with the same key is kept: a local run then skips the copy and the import when nothing changed.
+key=$({ sha256 <"$bb"; cat "$0" "$here/links.txt"; } | sha256)
+if docker image inspect "$image" >/dev/null 2>&1 &&
+    [ "$(docker image inspect -f '{{index .Config.Labels "mzd.make-key"}}' "$image")" = "$key" ]; then
+    echo "$image already holds this BusyBox, script and links; nothing to make."
+    exit 0
+fi
+
 # A scratch folder and a temporary container (to copy Python out of), both removed at the end.
 tmp=$(mktemp -d "${TMPDIR:-/tmp}/make-image.XXXXXX")
 cid=''
@@ -96,5 +108,5 @@ fi
 echo "only BusyBox in /bin, /sbin, /usr/bin, /usr/sbin"
 
 say "4/4 Make the image $image"
-tar -C "$root" -c . | docker import - "$image" >/dev/null
+tar -C "$root" -c . | docker import --change "LABEL mzd.make-key=$key" - "$image" >/dev/null
 echo "made $image"

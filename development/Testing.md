@@ -17,6 +17,11 @@ sh tools/test-in-container.sh run python tests/contract/test_packages.py
 sh tools/test-in-container.sh busybox sh -c 'busybox | head -n 1'
 ```
 
+The full run (no argument) starts the `contract-*` and `launcher` jobs in separate
+containers, at the same time as the worker suite, so their output is printed when each
+one finishes. Each job's slowest steps are listed at the end. The worker image is
+reused while the BusyBox, `make-image.sh` and `links.txt` are unchanged.
+
 [tools/container/Dockerfile](../tools/container/Dockerfile) builds the `ubuntu`
 image for the runner steps. `workers` and `busybox` use the same scripts as the
 CI jobs of the same names (see [Worker tests on the CMU-like BusyBox](#worker-tests-on-the-cmu-like-busybox)):
@@ -68,14 +73,24 @@ appropriate to the change; a green check does not replace review or vehicle test
 
 ## Tests in CI
 
-The [validation workflow](../.github/workflows/validate-tweaks.yml) runs four jobs:
+The [validation workflow](../.github/workflows/validate-tweaks.yml) runs these jobs at the same time (except
+where `needs` says otherwise):
 
 | Job | Runner | What it checks |
 | --- | --- | --- |
-| `contract` | Ubuntu | manifests, `shellcheck`, Lua syntax and the contract tests, on the runner's own tools (dash, GNU) |
+| `contract-restore` | Ubuntu | Restore with real saved workers and owned locks |
+| `contract-components` | Ubuntu | component bundles, Android Auto, the TP-Link loader |
+| `contract-gui` | Ubuntu | automatic GUI support and the saved consumer lifecycle |
+| `contract-rest` | Ubuntu | manifests, `shellcheck`, Lua syntax and the other contract tests, on the runner's own tools (dash, GNU) |
+| `contract` | Ubuntu | runs nothing itself: succeeds only if the four `contract-*` jobs above succeeded, so it is the one check name for all of them |
 | `busybox` | ARM | builds the CMU-like BusyBox 1.19.2 and checks it against the CMU's BusyBox; only when its files change, otherwise it comes from the cache |
-| `workers` | ARM | `tests/contract/test_workers.py` in an image that holds only that BusyBox, as user 0 (`cmu`) with the CMU's 128 kB stack |
+| `workers` | ARM | `tests/contract/test_workers.py` in an image that holds only that BusyBox, as user 0 (`cmu`) with the CMU's 128 kB stack; each case in its own container, three at a time |
 | `launcher` | Ubuntu | the launcher UI tests (Node) |
+
+The `contract-*` jobs share one setup, the composite action
+[contract-setup](../.github/actions/contract-setup/action.yml). To add a contract test, add its step to the job
+whose runtime is shortest: the run takes as long as the longest job. `run-ci-steps.py` runs every job of the
+workflow by its id, so a new step or job runs locally without editing the tools.
 
 If `workers` fails on a command that works on your PC, the CMU most likely lacks it or answers differently; see
 [CMU BusyBox](CMU-BusyBox.md). The BusyBox, its checks and the image are described in
@@ -92,8 +107,20 @@ image also has the CMU's users (user 0 is called `cmu`) and a Python for the tes
 ```sh
 sh tools/test-in-container.sh workers
 CMU_TEST_ONLY=<tweak-id> sh tools/test-in-container.sh workers    # one tweak
+MZD_WORKER_JOBS=2 sh tools/test-in-container.sh workers           # fewer cases at a time
 sh tools/test-in-container.sh busybox sh -c 'grep -x a /dev/null; echo $?'
+sh tools/test-in-container.sh busybox /usr/local/bin/python3 tests/contract/test_workers.py   # one container
 ```
+
+`workers` runs each case of `tests/contract/cases.py` in its own container, `MZD_WORKER_JOBS` at a
+time (default: half the CPUs Docker has, at most 8, which leaves headroom for real-time limits such as the
+15-second SSH readiness check; more jobs made it fail). `restore-system` runs `test_restore_locks.py`, the slowest check,
+split into four runs with `MZD_TEST_SHARD=K/4`; each scenario still runs once. The slowest units start first,
+by the times of the last run kept in `.cache/worker-times` (without that file, by a short list of the slowest cases).
+At the end it prints the five slowest units: the slowest one bounds the run, however many run at a time. The
+CI job `workers` runs the same script, [run-workers.sh](../tools/busybox/image/run-workers.sh).
+`sh tools/test-in-container.sh busybox /usr/local/bin/python3 tests/contract/test_workers.py` runs the whole suite in
+one container, the way CI used to.
 
 These run the same scripts as CI: [prepare.sh](../tools/busybox/prepare.sh) builds and checks the BusyBox (skipped
 when `.cache/cmu-busybox` already holds one checked with the current files),
@@ -102,8 +129,10 @@ runs the command in it as on the CMU: user 0, 128 kB stack, read-only repository
 
 Locally this runs through an emulator. The CMU's BusyBox is a 32-bit ARM program, and neither an x86 PC nor an
 Apple Silicon Mac can run 32-bit ARM code directly, so Docker runs it through qemu (`qemu-user-static`, included in
-Docker Desktop). The first run builds and checks the BusyBox (some minutes, once); the full worker suite then takes
-about ten minutes, against about two on the ARM runner in CI. A test on the PC's own shell and tools is faster but
+Docker Desktop). The first run builds and checks the BusyBox (some minutes, once). Measured on an Apple Silicon
+Mac (Docker with 12 CPUs): the worker suite took about 48 minutes as one run and about 12 minutes split over
+6 containers with the slowest first (the whole `sh tools/test-in-container.sh` also takes about 12 minutes,
+because the other jobs run at the same time); the ARM runner in CI needs about two. A test on the PC's own shell and tools is faster but
 misses what breaks on the car, for example:
 
 - `printf '%s' ... >/dev/null` as the first output of a process returns 1 on the CMU (the Touch bug, #48);
