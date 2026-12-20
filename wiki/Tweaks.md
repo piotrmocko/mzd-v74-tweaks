@@ -30,7 +30,7 @@ Enhance Android Auto, Apple CarPlay, and instrument cluster / HUD behavior.
 | [CarPlay HUD Mod](Tweak-CarPlay-HUD) | Displays Apple CarPlay turn-by-turn navigation, arrows, and street names on the HUD. |
 | [CarPlay Wireless](Tweak-CarPlay-Wireless) | Enables native Wireless Apple CarPlay on compatible CMU150 hardware. |
 | [Instrument Cluster and HUD Language](Tweak-Cluster-Language) | Sets a separate language for the cluster and HUD (for example, English to show HUD street names). |
-| [LVDS Handshake Fix](Tweak-LVDS-Handshake-Fix) | Prevents 2-minute boot hangs, ACC-OFF timeouts, and LVDS retry spam on aftermarket displays. |
+| [LVDS Handshake Fix](Tweak-LVDS-Handshake-Fix) | Prevents 2-minute boot hangs, ACC-OFF timeouts, LVDS retry spam, and post-360-camera flicker on aftermarket displays. |
 | [TP-Link Archer T2U Wi-Fi 5GHz RTL8811AU Driver](Tweak-TP-Link-RTL8811AU) | Loads a supported TP-Link Archer T2U USB Wi-Fi adapter as a second 5 GHz radio (`wlan1`) for Wireless Android Auto. |
 
 ## 🛠️ Tools
