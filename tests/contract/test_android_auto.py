@@ -1148,7 +1148,9 @@ exec {real_mv} "$@"
     no_hud_conf = (payload_dir / 'libpatch.conf').read_text()
     assert '\nhud = false\n' in no_hud_conf
     assert '\nuse_protocol_v1_6 = false\n' in no_hud_conf
-    assert '\nhud_fold_latin = true\n' in no_hud_conf
+    assert '\nhud_fold_latin = false\n' in no_hud_conf
+    assert '\nforce_street_name = false\n' in no_hud_conf
+    assert '\nroundabout_prepend_exit_number = false\n' in no_hud_conf
     call(['action', 'android-auto', 'uninstall'])
     env['TEST_HUD'] = 'whud'
     assert not payload_dir.exists() and bds.read_text() == orig_bds
@@ -1376,16 +1378,16 @@ local w_svc = factory({{ files = files, data = staging, config = {{ libpatch = w
 local w_def = w_svc.request("get")
 assert(w_def.settings.wireless == false and w_def.settings.aa_iface == "wlan0" and w_def.settings.aa_channel == 6, "Expected wireless defaults")
 assert(w_def.settings.force_street_name == true and w_def.settings.roundabout_prepend_exit_number == true and w_def.settings.compass_always_on == true, "Expected HUD/compass defaults")
-assert(w_def.settings.aa_hub_override == true and w_def.settings.aa_speed_limit == true, "Expected aa_hub_override and aa_speed_limit defaults")
+assert(w_def.settings.aa_hub_override == true and w_def.settings.aa_speed_limit == false, "Expected aa_hub_override and aa_speed_limit defaults")
 
 -- aa_hub_override and aa_speed_limit can be read and updated in libpatch.conf
 local hub_off = w_svc.request("set", {{ key = "aa_hub_override", value = false }})
 assert(hub_off.settings.aa_hub_override == false and files.read(w_conf):find("aa_hub_override = false", 1, true), "Expected aa_hub_override = false")
-local tsr_off = w_svc.request("set", {{ key = "aa_speed_limit", value = false }})
-assert(tsr_off.settings.aa_speed_limit == false and files.read(w_conf):find("aa_speed_limit = false", 1, true), "Expected aa_speed_limit = false")
-assert(w_svc.request("get").settings.aa_speed_limit == false, "Expected aa_speed_limit read back as false")
+local tsr_on = w_svc.request("set", {{ key = "aa_speed_limit", value = true }})
+assert(tsr_on.settings.aa_speed_limit == true and files.read(w_conf):find("aa_speed_limit = true", 1, true), "Expected aa_speed_limit = true")
+assert(w_svc.request("get").settings.aa_speed_limit == true, "Expected aa_speed_limit read back as true")
 w_svc.request("set", {{ key = "aa_hub_override", value = true }})
-w_svc.request("set", {{ key = "aa_speed_limit", value = true }})
+w_svc.request("set", {{ key = "aa_speed_limit", value = false }})
 os.remove(w_conf)
 
 -- Mismatched or removed channel/iface in libpatch.conf normalizes on read regardless of key order without writing disk

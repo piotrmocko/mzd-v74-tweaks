@@ -310,7 +310,7 @@ let savedSettings = {
     roundabout_prepend_exit_number: true,
     hud_maneuver_max_distance_m: 0,
     compass_always_on: true,
-    aa_speed_limit: true,
+    aa_speed_limit: false,
     bt_pairing_bypass_all_devices: false,
     bt_pairing_show_device_notification: false,
     mute_pauses_phone: true,
@@ -622,7 +622,7 @@ assert.equal(control.dataList.items[16].disabled, true);
 assert.equal(control.dataList.items[17].text1, 'Show speed limit from AA navigation');
 assert.equal(control.dataList.items[17].text2, 'Coming soon');
 assert.equal(control.dataList.items[17].itemStyle, 'style05');
-assert.equal(control.dataList.items[17].checked, true);
+assert.equal(control.dataList.items[17].checked, false);
 assert.equal(control.dataList.items[17].disabled, true, 'aa_speed_limit is always disabled');
 click(17);
 assert.equal(writes, 0, 'Clicking disabled aa_speed_limit row does not trigger save');
@@ -676,7 +676,7 @@ assert.equal(control.dataList.items[11].disabled, false, 'force_street_name enab
 assert.equal(control.dataList.items[11].text2, undefined);
 assert.equal(control.dataList.items[12].text1, 'Show roundabout exit number');
 assert.equal(control.dataList.items[12].disabled, false, 'roundabout_prepend_exit_number enabled when WHUD_color detected');
-assert.equal(control.dataList.items[12].text2, undefined);
+assert.equal(control.dataList.items[12].text2, 'For apps like Waze that omit exit angles');
 assert.equal(control.dataList.items[13].text1, 'Fix accented HUD letters');
 assert.equal(control.dataList.items[13].disabled, false, 'hud_fold_latin enabled when WHUD_color detected');
 assert.equal(control.dataList.items[13].text2, undefined);

@@ -462,7 +462,7 @@
                     key: 'roundabout_prepend_exit_number',
                     type: 'bool',
                     label: t('roundabout_prepend_exit_number', 'Show roundabout exit number'),
-                    text2: requiresWhudText,
+                    text2: requiresWhudText || t('roundabout_prepend_exit_number_hint', 'For apps like Waze that omit exit angles'),
                     disabled: !whudColor
                 },
                 {
@@ -504,7 +504,7 @@
                     // stays disabled until the libraries support the key.
                     key: 'aa_speed_limit',
                     type: 'bool',
-                    defaultValue: true,
+                    defaultValue: false,
                     label: t('aa_speed_limit', 'Show speed limit from AA navigation'),
                     text2: t('aa_speed_limit_hint', 'Coming soon'),
                     disabled: true
