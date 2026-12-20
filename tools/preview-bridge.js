@@ -2,7 +2,7 @@
 (function () {
     "use strict";
     var frame = document.getElementById("transport"), manifests = window.previewManifests || {}, readmes = window.previewReadmes || {};
-    var states = {"patch-example":"installed", "hud-street-name":"uninstalled", "fuel-consumption-values":"broken", "android-auto":"uninstalled", "carplay-hud":"uninstalled", "bundle-example":"uninstalled"};
+    var states = {"patch-example":"installed", "hud-street-name":"broken", "fuel-consumption-values":"uninstalled", "android-auto":"uninstalled", "carplay-hud":"uninstalled", "bundle-example":"uninstalled"};
     if (window.previewBrokenUninstallDemo) states.ssh = "broken";
     if (window.previewRecoveryDemo) states["patch-example-two"] = "broken";
     if (window.previewRecoveryDeniedDemo) states["patch-example"] = "unavailable";
@@ -155,7 +155,7 @@
             return ok("PREVIEW ONLY: Original file restored. You can now retry Install. No files were changed.");
         }
         if (args[0] === "package-info") return ok(states[id] === "installed" ? "0.7.0\tinstalled\n" : "");
-        if (args[0] === "uninstall-check") return (id === "fuel-consumption-values" || (id === "ssh" && window.previewBrokenUninstallDemo)) && states[id] === "broken" ?
+        if (args[0] === "uninstall-check") return (id === "hud-street-name" || (id === "ssh" && window.previewBrokenUninstallDemo)) && states[id] === "broken" ?
             ok("available\t"+(id === "ssh" ? "0.8.3" : "0.8.1")+"\tfailed\n") : ok("",1,"No verified saved uninstaller is available.");
         if (args[0] === "preflight-info") {
             // Demonstrate mixed info and error (blocking) messages together on one screen:

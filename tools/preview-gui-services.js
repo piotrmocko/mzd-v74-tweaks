@@ -235,6 +235,23 @@
         };
     }
 
+    // Fuel Consumption Values: a 60-minute sample trip instead of the bus counters.
+    function fuelTrip() {
+        var key = 'mzd-preview-fuel-consumption-values', settings = stored(key, { animation: true, button_side: 'auto', ending_delay: 7, page_control: true, page_effect: true, page_fuel: true, tyre_data: 'off', battery_soc: 'off' });
+        var tens = [[0.89, 5], [0.672, 8], [0.648, 9], [0.69, 10], [0.684, 9], [1.016, 9]], minutes = [], i;
+        for (i = 0; i < 60; i += 1) { minutes.push([tens[Math.floor(i / 10)][0] / 10, tens[Math.floor(i / 10)][1] / 10]); }
+        return function (operation, args) {
+            if (operation === 'trip') { return { trip: { litres: 4.6, km: 50, minutes: copy(minutes) } }; }
+            if (operation === 'set') {
+                if (window.mzdPreviewFailSave) { throw new Error('Simulated save failure'); }
+                if (!settings.hasOwnProperty(args.key)) { throw new Error('Invalid setting.'); }
+                settings[args.key] = args.value;
+                window.localStorage.setItem(key, JSON.stringify(settings));
+            } else if (operation !== 'get') { throw new Error('Unknown operation.'); }
+            return { settings: copy(settings) };
+        };
+    }
+
     function mzdTweaks() {
         var key = 'mzd-preview-mzd-tweaks';
         var defaultAudioOrder = {
@@ -436,6 +453,7 @@
 
     var modules = {
         'android-auto': androidAuto(),
+        'fuel-consumption-values': fuelTrip(),
         'mzd-tweaks': mzdTweaks()
     };
     window.MzdGuiServices = {

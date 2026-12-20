@@ -1,5 +1,6 @@
 // Run the ending timer from the shipped diff with mocked timers; no vehicle runtime.
-// The time is 7 s unless MZD Tweaks provides a whole number of seconds from 5 to 30.
+// The time is 7 s; MZD Tweaks (whole seconds 5-30) wins when it is not 7, otherwise the Fuel Consumption
+// settings (window.mzdFuelScreen.ending_delay, whole seconds 3-30).
 const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
@@ -24,6 +25,7 @@ function run(tweaks, options) {
         Math
     };
     sandbox.window = options && options.noWindowObject ? {} : { mzdTweaks: tweaks };
+    if (options && options.own !== undefined) { sandbox.window.mzdFuelScreen = { ending_delay: options.own }; }
     sandbox.ecoenergyApp = function () {};
     sandbox.ecoenergyApp.prototype._stopEndingTimer = function () {};
     vm.runInNewContext(source, sandbox);
@@ -47,6 +49,15 @@ const tweaks = { fuel_ending_delay: 9 };
 assert.equal(run(tweaks), 9000);
 tweaks.fuel_ending_delay = 20;
 assert.equal(run(tweaks), 20000);
+// The Fuel Consumption setting applies while MZD Tweaks keeps its default 7 s (or has no valid value).
+assert.equal(run(undefined, { own: 3 }), 3000, 'own lowest value');
+assert.equal(run({ fuel_ending_delay: 7 }, { own: 15 }), 15000, 'own value with MZD Tweaks at 7 s');
+assert.equal(run({}, { own: 10 }), 10000, 'own value without the MZD Tweaks setting');
+assert.equal(run({ fuel_ending_delay: 12 }, { own: 3 }), 12000, 'a changed MZD Tweaks time wins');
+assert.equal(run({ fuel_ending_delay: 31 }, { own: 5 }), 5000, 'invalid MZD Tweaks time: own value');
+for (const bad of [2, 31, 7.5, '10', null]) {
+    assert.equal(run({ fuel_ending_delay: 7 }, { own: bad }), 7000, 'invalid own value ' + String(bad) + ' keeps 7 s');
+}
 // ES5 only: the Opera browser of the CMU has no let/const/arrow functions.
 assert(!/\b(let|const)\b|=>/.test(source), 'ES5 syntax');
-console.log('FUEL_ENDING_BEHAVIOR_PASSED: 7 s default, MZD Tweaks time from 5 to 30 s, invalid values ignored, read at every start, ES5.');
+console.log('FUEL_ENDING_BEHAVIOR_PASSED: 7 s default, MZD Tweaks time from 5 to 30 s, Fuel Consumption setting from 3 to 30 s, invalid values ignored, read at every start, ES5.');
