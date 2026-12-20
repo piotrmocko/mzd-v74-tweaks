@@ -55,7 +55,7 @@ Changes are saved to `/tmp/mnt/data_persist/mzd-tweaks/shims/android-auto/libpat
 - **Cluster compass always on**: Keeps the instrument cluster compass active at low speed and preserves direction when stopped (enabled by default).
 
 ### Traffic Sign Recognition
-- **Show speed limit from AA navigation** (`aa_speed_limit`, default `true`): Placeholder option (currently disabled) for displaying speed limits from Android Auto navigation.
+- **Show speed limit from AA navigation** (`aa_speed_limit`, default `false`): Placeholder option (currently disabled) for displaying speed limits from Android Auto navigation.
 
 ### Bluetooth pairing
 - **Allow unknown wireless adapters**: Lets unrecognized wireless AA dongles connect. Standalone Android boxes must use native AA protocol, not CarPlay emulation.
