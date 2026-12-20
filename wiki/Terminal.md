@@ -10,7 +10,7 @@ The **Terminal** tool in the **Tools** tab opens a full root command line direct
 - 💾 Keep the **MZD Tweaks** USB drive plugged in until you return to the installer.
 
 ## 🚀 How to Open and Exit
-1. Open **Tools > Terminal > Run** in the MZD Tweaks installer.
+1. Open **Tools > Terminal** in the MZD Tweaks installer, optionally adjust **Font size** (`14 (stock)`, `16`, `18`, or `20` — defaults to `18` when [Widescreen](Tweak-Widescreen) is installed), and select **Run**.
 2. Type commands using your USB keyboard.
 3. To leave Terminal and return to the installer, type `exit` or press **HOME** on the Mazda commander knob.
 
