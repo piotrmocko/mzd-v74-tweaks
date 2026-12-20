@@ -4,13 +4,11 @@
 # or to the CMU's flash; the temporary files are in RAM and are removed afterwards.
 set -u
 
-[ "$#" -le 1 ] || { printf 'Expected one action.\n' >&2; exit 1; }
-
 SELF=$(readlink -f "$0") || exit 1
 HERE=$(dirname "$SELF")
 
 case "${1:-}" in
-    status|run)
+    status|settings|run)
         . "$HERE/../../lib/manifest.sh" || exit 1
         . "$HERE/../../lib/report.sh" || exit 1
         mzd_manifest_load "$HERE/manifest.conf" || exit 1 ;;
@@ -22,6 +20,28 @@ esac
 
 # Exact line comparison; the CMU's BusyBox grep has no -x.
 line_is() { awk -v expected="$1" '$0 == expected {found=1} END {exit !found}' "$2"; }
+
+# True when the Widescreen tweak is registered as installed in MZD_PACKAGE_STORE.
+terminal_widescreen_installed() {
+    store=${MZD_PACKAGE_STORE:-/tmp/mnt/data_persist/mzd-tweaks/installed}
+    state_file="$store/widescreen/state.conf"
+    [ -f "$state_file" ] && [ ! -L "$state_file" ] || return 1
+    awk '
+        $0 == "format=1" {format++; next}
+        $0 == "state=installed" {installed++; next}
+        /^state=/ {other++; next}
+        {bad=1}
+        END {exit !(!bad && format == 1 && installed == 1 && !other)}
+    ' "$state_file"
+}
+
+terminal_settings() {
+    if terminal_widescreen_installed; then
+        printf 'setting.font_size.default=18\n'
+    else
+        printf 'setting.font_size.default=20\n'
+    fi
+}
 
 # Prints "uninstalled" (ready) or "unavailable" with the reason on stderr. Returns 1 only if the inspection itself fails.
 # Read only: it looks at what terminal.sh needs, so that a CMU that cannot run it is reported before Run.
@@ -88,6 +108,22 @@ terminal_status() {
 }
 
 run_terminal() {
+    . "$HERE/../../lib/settings.sh" || exit 1
+
+    if [ -z "${MZD_SETTINGS_FILE:-}" ]; then
+        live_temp=$(mktemp /tmp/mzd-terminal-live.XXXXXX) || exit 1
+        settings_temp=$(mktemp /tmp/mzd-terminal-settings.XXXXXX) || { rm -f "$live_temp"; exit 1; }
+        trap 'rm -f "$live_temp" "$settings_temp"' 0
+        terminal_settings > "$live_temp" || exit 1
+        MZD_SETTINGS_LIVE=$live_temp mzd_settings_normalize "$HERE/manifest.conf" "$@" > "$settings_temp" || exit 1
+        MZD_SETTINGS_FILE=$settings_temp
+        export MZD_SETTINGS_FILE
+    else
+        [ "$#" -eq 0 ] || { printf 'Values already supplied by the controller.\n' >&2; exit 1; }
+    fi
+    mzd_settings_check "$HERE/manifest.conf" "$MZD_SETTINGS_FILE" || exit 1
+    font_size=$(mzd_setting font_size) || exit 1
+
     state=$(terminal_status 2>/dev/null) || { printf 'Cannot check the Terminal prerequisites.\n' >&2; exit 1; }
     if [ "$state" != uninstalled ]; then
         terminal_status 2>&1 >/dev/null | sed -n '1p' >&2
@@ -103,9 +139,14 @@ run_terminal() {
     MZD_RETURN_SURFACE=${MZD_RETURN_SURFACE-10}
     export MZD_SURFACE MZD_RETURN_SURFACE
 
+    set -- --wait --hold --font-size "$font_size"
+    if terminal_widescreen_installed; then
+        set -- "$@" --widescreen
+    fi
+
     # The hint is printed first in the Terminal: not everybody knows how to leave it. | starts a new line: the window is
     # about 38 characters wide, so the break is made here rather than in the middle of a word.
-    sh "$HERE/assets/terminal.sh" --wait --hold --hint "To exit: type exit + ENTER|or press HOME on controller"
+    sh "$HERE/assets/terminal.sh" "$@" --hint "To exit: type exit + ENTER|or press HOME on controller"
     code=$?
 
     # Exit code 2 would be reported as a critical failure and block the launcher. Nothing here is critical: every refusal and
@@ -120,8 +161,24 @@ run_terminal() {
 }
 
 case "${1:-}" in
-    ''|-h|--help) printf 'Usage: sh run.sh <run|status>\n' ;;
-    status) terminal_status ;;
-    run) run_terminal ;;
-    *) printf 'Unsupported action.\n' >&2; exit 1 ;;
+    ''|-h|--help)
+        [ "$#" -le 1 ] || { printf 'Expected one action.\n' >&2; exit 1; }
+        printf 'Usage: sh run.sh <run|status|settings> [font_size=14|16|18|20]\n'
+        ;;
+    status)
+        [ "$#" -eq 1 ] || { printf 'Expected one action.\n' >&2; exit 1; }
+        terminal_status
+        ;;
+    settings)
+        [ "$#" -eq 1 ] || { printf 'Expected one action.\n' >&2; exit 1; }
+        terminal_settings
+        ;;
+    run)
+        shift
+        run_terminal "$@"
+        ;;
+    *)
+        printf 'Unsupported action.\n' >&2
+        exit 1
+        ;;
 esac

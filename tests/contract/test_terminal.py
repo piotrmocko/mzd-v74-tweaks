@@ -95,6 +95,8 @@ class FakeCmu:
         self.bins = base / "bin"
         self.tmp = base / "tmp"
         self.tmp.mkdir()
+        self.package_store = base / "installed"
+        self.package_store.mkdir()
         shutil.copytree(ROOT / "usb/lib", base / "usb/lib")
         self.tweak = base / "usb/tweaks/terminal"
         shutil.copytree(ROOT / "usb/tweaks/terminal", self.tweak)
@@ -122,7 +124,15 @@ class FakeCmu:
             MZD_IVI=shell_path(self.bins / "ivi-shell"),
             MZD_TERMINAL_BIN=shell_path(self.bins / "terminal"),
             MZD_TMP=shell_path(self.tmp),
+            MZD_PACKAGE_STORE=shell_path(self.package_store),
         )
+
+    def set_widescreen(self, installed):
+        state_file = self.package_store / "widescreen/state.conf"
+        if installed:
+            write(state_file, "format=1\nstate=installed\n")
+        else:
+            shutil.rmtree(self.package_store / "widescreen", ignore_errors=True)
 
     def run(self, arguments, expected_code, expected_stdout=None, extra_environment=None, script=None):
         environment = dict(self.environment, **(extra_environment or {}))
@@ -210,12 +220,27 @@ def test_run_environment_and_exit_codes(cmu):
     stub_opener(0)
     cmu.run(["run"], 0, "Terminal closed.\n", LAUNCHER_ENVIRONMENT)
     assert record.read_text().splitlines() == [
-        "args: --wait --hold --hint To exit: type exit + ENTER|or press HOME on controller",
+        "args: --wait --hold --font-size 20 --hint To exit: type exit + ENTER|or press HOME on controller",
         "surface: JCI_OPERA_SECONDARY",
         "return: 10",
         "ivi: unset",
         "opera: unset",
     ]
+
+    # Explicit font_size setting
+    cmu.run(["run", "font_size=14"], 0, "Terminal closed.\n", LAUNCHER_ENVIRONMENT)
+    assert "args: --wait --hold --font-size 14 --hint " in record.read_text()
+
+    # Invalid font_size setting is refused
+    cmu.run(["run", "font_size=99"], 1, "")
+
+    # When Widescreen is installed, default font size becomes 18 and --widescreen is passed
+    cmu.set_widescreen(True)
+    cmu.run(["run"], 0, "Terminal closed.\n", LAUNCHER_ENVIRONMENT)
+    assert "args: --wait --hold --font-size 18 --widescreen --hint " in record.read_text()
+    cmu.run(["run", "font_size=16"], 0, "Terminal closed.\n", LAUNCHER_ENVIRONMENT)
+    assert "args: --wait --hold --font-size 16 --widescreen --hint " in record.read_text()
+    cmu.set_widescreen(False)
 
     # Both can be set from outside
     cmu.run(
@@ -252,12 +277,21 @@ def test_terminal_sh_refuses(cmu):
     assert not any(cmu.tmp.iterdir()), list(cmu.tmp.iterdir())
 
 
+def test_settings_and_widescreen_default(cmu):
+    cmu.run(["settings", "extra"], 1, "")
+    cmu.run(["settings"], 0, "setting.font_size.default=20\n")
+    cmu.set_widescreen(True)
+    cmu.run(["settings"], 0, "setting.font_size.default=18\n")
+    write(cmu.package_store / "widescreen/state.conf", "format=1\nstate=failed\n")
+    cmu.run(["settings"], 0, "setting.font_size.default=20\n")
+
+
 def test_terminal_sh_patches_stock_script(cmu):
     """The patched copy of the stock script: font and shell always, the transparency only if TERMINAL_ALPHA is set in
     the file. No Terminal appears (a stand-in cannot be a process named terminal on every system), so each run ends
     after its wait for the Terminal, shortened here to 1 s, with code 2; the patched copy is saved next to the log."""
 
-    def start(name, alpha):
+    def start(name, alpha, extra_args=()):
         folder = cmu.base / name
         folder.mkdir()
         text = cmu.opener().read_text()
@@ -271,7 +305,7 @@ def test_terminal_sh_patches_stock_script(cmu):
         own_tmp = cmu.base / (name + "-tmp")
         own_tmp.mkdir()
         process = subprocess.Popen(
-            [SHELL, shell_path(folder / "terminal.sh"), "--log", shell_path(folder / "log")],
+            [SHELL, shell_path(folder / "terminal.sh"), "--log", shell_path(folder / "log")] + list(extra_args),
             env=dict(cmu.environment, MZD_TMP=shell_path(own_tmp)),
             stdout=subprocess.PIPE,
             stderr=subprocess.PIPE,
@@ -279,22 +313,59 @@ def test_terminal_sh_patches_stock_script(cmu):
         )
         return process, folder, own_tmp
 
-    runs = {"stock-alpha": start("stock-alpha", ""), "own-alpha": start("own-alpha", "150")}
+    runs = {
+        "stock-alpha": (start("stock-alpha", ""), "20"),
+        "own-alpha": (start("own-alpha", "150", ["--font-size", "16"]), "16"),
+    }
     patched = {}
-    for name, (process, folder, own_tmp) in runs.items():
+    for name, ((process, folder, own_tmp), expected_font) in runs.items():
         process.communicate(timeout=60)
         assert process.returncode == 2, (name, process.returncode)
         assert not any(own_tmp.iterdir()), list(own_tmp.iterdir())
         patched[name] = (folder / "patched-run-terminal.sh").read_text()
 
         # always: the font size, and the bridge as the Terminal's shell
-        font_line = "{ echo '[terminal]'; echo 'font-size=20'; } > /tmp/root/weston.ini"
+        font_line = "{ echo '[terminal]'; echo 'font-size=" + expected_font + "'; } > /tmp/root/weston.ini"
         shell_line = "export SHELL='" + shell_path(own_tmp) + "/mzd-kbd-bridge'"
         assert font_line in patched[name], patched[name]
         assert shell_line in patched[name], patched[name]
 
     assert 'ivi-shell -a "Wayland Terminal":255 > /dev/null &' in patched["stock-alpha"]
     assert 'ivi-shell -a "Wayland Terminal":150 > /dev/null &' in patched["own-alpha"]
+
+
+def test_terminal_sh_configure_surface_widescreen(cmu):
+    """configure_surface runs only when --widescreen is passed; without it, stock terminal dimensions are kept."""
+    ivi_log = cmu.base / "ivi.log"
+    write(
+        cmu.bins / "ivi-shell",
+        '#!/bin/sh\nprintf "%s\\n" "$*" >> ' + shlex.quote(shell_path(ivi_log)) + "\nexit 0\n",
+        0o755,
+    )
+    write(cmu.bins / "ls", '#!/bin/sh\n[ -f "$TEST_TERMINAL_UP" ] && echo "lrwxrwxrwx 1 root root 0 Jan 1 00:00 /proc/1/exe -> /usr/bin/terminal"\nexit 0\n', 0o755)
+    write(cmu.bridge(), STUB_BRIDGE, 0o755)
+    write(cmu.tweak / "assets/posixcompat.lua", "")
+
+    for mode, extra_args in (("stock", []), ("widescreen", ["--widescreen"])):
+        ivi_log.write_text("")
+        up = cmu.base / (mode + "-up")
+        up.write_text("")
+        process = subprocess.Popen(
+            [SHELL, shell_path(cmu.opener())] + extra_args,
+            env=dict(cmu.environment, TEST_TERMINAL_UP=shell_path(up)),
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE,
+            text=True,
+        )
+        process.communicate(timeout=30)
+        up.unlink()
+        assert process.returncode == 0, (mode, process.returncode)
+        calls = ivi_log.read_text().splitlines()
+        if mode == "widescreen":
+            assert "-s Wayland Terminal:1200,480" in calls, calls
+            assert "-d Wayland Terminal:800,480" in calls, calls
+        else:
+            assert not any("-s Wayland Terminal:" in line or "-d Wayland Terminal:" in line for line in calls), calls
 
 
 def test_terminal_sh_recovers_from_a_failed_hook(cmu):
@@ -346,7 +417,7 @@ def test_terminal_sh_recovers_from_a_failed_hook(cmu):
         )
         return process, folder, up, own_tmp
 
-    # name: (failing ivi-shell calls, the stock script makes the first one; expected exit code; text expected in the log)
+    # name: (failing ivi-shell calls, the stock script makes 1 and configure_surface is skipped without --widescreen; expected exit code; text expected in the log)
     cases = {
         "all-works": ("0", 0, "the hook did not run in 2 s"),
         "focus-works-on-retry": ("3", 0, "focus rc=0 (try 2)"),
@@ -374,8 +445,10 @@ TESTS = [
     test_usage_and_arguments,
     test_status_unavailable,
     test_run_environment_and_exit_codes,
+    test_settings_and_widescreen_default,
     test_terminal_sh_refuses,
     test_terminal_sh_patches_stock_script,
+    test_terminal_sh_configure_surface_widescreen,
     test_terminal_sh_recovers_from_a_failed_hook,
 ]
 
