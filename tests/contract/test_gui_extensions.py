@@ -23,7 +23,8 @@ def real_command(name):
  return shlex.quote(command)
 copy_command=real_command('cp');remove_command=real_command('rm');awk_command=real_command('awk')
 checks=0
-traffic_profile=any(flag in sys.argv for flag in ['--traffic-jam-only','--snake-only','--minesweeper-only'])
+TRAFFIC_GAMES=['snake','minesweeper','solitaire']
+traffic_profile=any(flag in sys.argv for flag in ['--traffic-jam-only']+['--'+game_id+'-only' for game_id in TRAFFIC_GAMES])
 with tempfile.TemporaryDirectory(prefix='cmu-gui-') as folder:
  b=Path(folder);usb=b/'usb';data=b/'data';base=data/'integration';persist=b/'persist';gui=persist/'mzd-tweaks/gui';provider=persist/'mzd-tweaks/gui-provider';bins=b/'bin';version=b/'version';mounts=b/'mounts';events=b/'events'
  # Sandboxed copy of the stock boot script that receives the Factory Reset recovery hook.
@@ -44,7 +45,7 @@ with tempfile.TemporaryDirectory(prefix='cmu-gui-') as folder:
   write(p,s)
  shutil.copytree(ROOT/'usb/tweaks/tetris',usb/'tweaks/tetris')
  shutil.copytree(ROOT/'usb/tweaks/drivedash',usb/'tweaks/drivedash')
- for game_id in ['snake','minesweeper']:shutil.copytree(ROOT/'usb/tweaks'/game_id,usb/'tweaks'/game_id)
+ for game_id in TRAFFIC_GAMES:shutil.copytree(ROOT/'usb/tweaks'/game_id,usb/'tweaks'/game_id)
  shutil.copytree(ROOT/'usb/tweaks/wallpaper-manager',usb/'tweaks/wallpaper-manager')
  shutil.copytree(ROOT/'development/examples/gui-hello-world',usb/'tweaks/gui-hello-world')
  shutil.copytree(ROOT/'development/examples/config-data',usb/'tweaks/config-example')
@@ -388,15 +389,16 @@ awk -v p="$3" -v mode="$2" '{$4=($2==p?(mode=="rw,remount"?"rw":"ro"):$4);print}
   raise SystemExit(0)
  if traffic_profile:
   startup=b/'startup';original=startup.read_bytes()
-  call('tetris','install');call('snake','install');call('minesweeper','install')
-  assert registry.read_text().count('menuPath:"Traffic Jam"')==3
-  selected=['snake','minesweeper'] if '--traffic-jam-only' in sys.argv else ['snake' if '--snake-only' in sys.argv else 'minesweeper']
+  call('tetris','install')
+  for game_id in TRAFFIC_GAMES:call(game_id,'install')
+  assert registry.read_text().count('menuPath:"Traffic Jam"')==1+len(TRAFFIC_GAMES)
+  selected=TRAFFIC_GAMES if '--traffic-jam-only' in sys.argv else [game_id for game_id in TRAFFIC_GAMES if '--'+game_id+'-only' in sys.argv]
   for game_id in selected:
    deep(game_id,'installed')
    user_data=persist/'mzd-tweaks/gui-data'/game_id
    owner=(user_data/'owner').read_bytes();write(user_data/'record.conf','best=42\n')
    assert (user_data/'record.conf').read_text()=='best=42\n'
-   p=usb/'tweaks'/game_id/'manifest.conf';write(p,p.read_text().replace('version=1.1.0','version=1.1.1'))
+   p=usb/'tweaks'/game_id/'manifest.conf';manifest=p.read_text();assert manifest.count('\nversion=1.')==1;write(p,manifest.replace('\nversion=1.','\nversion=2.'))
    call(game_id,'update');assert (user_data/'record.conf').read_text()=='best=42\n' and (user_data/'owner').read_bytes()==owner
    call(game_id,'uninstall',extra=['--preserve-config']);assert (user_data/'record.conf').exists() and hook.exists()
    call(game_id,'install');assert (user_data/'record.conf').read_text()=='best=42\n'
@@ -404,11 +406,11 @@ awk -v p="$3" -v mode="$2" '{$4=($2==p?(mode=="rw,remount"?"rw":"ro"):$4);print}
    assert not (persist/'mzd-tweaks/config-owners'/(game_id+'.tsv')).exists()
    call(game_id,'install');assert not (user_data/'record.conf').exists()
    call(game_id,'uninstall');assert not user_data.exists()
-  for game_id in ['snake','minesweeper']:
+  for game_id in TRAFFIC_GAMES:
    if game_id not in selected:call(game_id,'uninstall')
   assert registry.read_text().count('menuPath:"Traffic Jam"')==1
   call('tetris','uninstall');absent();assert startup.read_bytes()==original
-  print('TRAFFIC_JAM_PACKAGES_PASSED:',checks,'real actions; three Games consumers, separate records, Update, keep/reinstall, full data removal and original startup.')
+  print('TRAFFIC_JAM_PACKAGES_PASSED:',checks,'real actions; all Traffic Jam consumers, separate records, Update, keep/reinstall, full data removal and original startup.')
   raise SystemExit(0)
  if '--wallpaper-only' in sys.argv:
   startup=b/'startup';original=startup.read_bytes()

@@ -35,6 +35,7 @@
 - 🎮 **Traffic Jam**
   - 💣 [Minesweeper](Tweak-Minesweeper)
   - 🐍 [Snake](Tweak-Snake)
+  - 🃏 [Solitaire](Tweak-Solitaire)
   - 🧱 [Tetris](Tweak-Tetris)
 
 ### 📚 Guides & Support

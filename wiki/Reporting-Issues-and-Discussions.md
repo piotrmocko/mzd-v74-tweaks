@@ -45,7 +45,7 @@ When you open an issue, GitHub will load a form asking for the details below. Pr
   - Selected **CMU language** and units (km/h vs mph, L/100km vs mpg)
   - A **photo or screenshot** of the car screen showing the problem (see 📸 [Taking Screenshots](Taking-Screenshots))
   - Whether other tweaks (or legacy MZD-AIO tweaks) are also installed
-- **Traffic Jam Games (Minesweeper, Snake, Tetris):**
+- **Traffic Jam Games (Minesweeper, Snake, Solitaire, Tetris):**
   - Which game, what input triggered it (tilt/rotate/press/Back), and whether a phone call or navigation prompt interrupted it
 - **Tools (Backup System, Log Collector, Restore System, SSH Access):**
   - USB drive size and format (FAT32), free space, and the exact folder under `exports/` or `reports/`

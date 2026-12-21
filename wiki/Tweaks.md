@@ -54,6 +54,7 @@ Play classic games with the commander knob while parked, under **Applications > 
 | --- | --- |
 | 💣 [Minesweeper](Tweak-Minesweeper) | Classic 16x12 Minesweeper with 30 mines and saved high scores. |
 | 🐍 [Snake](Tweak-Snake) | Classic Snake with wrap-around edges and saved high scores. |
+| 🃏 [Solitaire](Tweak-Solitaire) | Klondike Solitaire (draw one) with automatic finishing and saved best time. |
 | 🧱 [Tetris](Tweak-Tetris) | Classic Tetris with next-piece preview, landing guide, and commander controls. |
 
 ---
@@ -63,6 +64,6 @@ Play classic games with the commander knob while parked, under **Applications > 
 - **Project Documentation & MZD Tweaks USB Installer:** **English only**.
 - **In-car Interface Tweaks (All 41 Mazda Connect GUI Languages):** [MZD Tweaks](Tweak-MZD-Tweaks), [DriveDash](Tweak-DriveDash), [Wallpaper Manager](Tweak-Wallpaper-Manager), [Android Auto Settings](Tweak-Android-Auto), and [Tetris](Tweak-Tetris) automatically adapt to your car's selected Mazda Connect language:
   - **Arabic** (`ar_SA`), **Bulgarian** (`bg_BG`), **Chinese — Hong Kong** (`cn_HK`), **Chinese — Simplified** (`zh_CN`), **Chinese — Traditional** (`zh_TW`), **Chinese — Taiwan Mandarin** (`mn_TW`), **Croatian** (`hr_HR`), **Czech** (`cs_CS`), **Danish** (`da_DK`), **Dutch** (`nl_NL`), **English — Australia** (`en_AU`), **English — UK** (`en_UK`), **English — US** (`en_US`), **Estonian** (`et_EE`), **Finnish** (`fi_FI`), **French** (`fr_FR`), **French — Canada** (`fr_CN`), **German** (`de_DE`), **Greek** (`el_GR`), **Hebrew** (`he_IL`), **Hungarian** (`hu_HU`), **Indonesian** (`id_ID`), **Italian** (`it_IT`), **Japanese** (`ja_JP`), **Latvian** (`lv_LV`), **Lithuanian** (`lt_LT`), **Malay** (`ms_MY`), **Norwegian** (`no_NO`), **Polish** (`pl_PL`), **Portuguese — Brazil** (`pt_BR`), **Portuguese — Portugal** (`pt_PT`), **Romanian** (`ro_RO`), **Russian** (`ru_RU`), **Serbian** (`sr_RS`), **Slovak** (`sk_SK`), **Spanish** (`es_ES`), **Spanish — Mexico** (`es_MX`), **Swedish** (`sv_SE`), **Thai** (`th_TH`), **Turkish** (`tr_TR`), and **Ukrainian** (`uk_UA`).
-- **English & German Only:** [Snake](Tweak-Snake) and [Minesweeper](Tweak-Minesweeper) include **English (`en_US`)** and **German (`de_DE`)** translations (all other CMU languages fall back to English).
+- **English & German Only:** [Snake](Tweak-Snake), [Minesweeper](Tweak-Minesweeper) and [Solitaire](Tweak-Solitaire) include **English (`en_US`)** and **German (`de_DE`)** translations (all other CMU languages fall back to English).
 - **Instrument Cluster & HUD Language Overrides (26 Languages):** [Instrument Cluster and HUD Language](Tweak-Cluster-Language) can override the cluster/HUD independently to `en-uk`, `en-us`, `en-au`, `ar`, `zh-cn`, `zh-tw`, `cs`, `da`, `nl`, `fi`, `fr`, `fr-ca`, `de`, `hu`, `it`, `ja`, `no`, `pl`, `pt`, `ru`, `sk`, `es`, `es-mx`, `sv`, `tr`, `uk`, `off` (CMU default), or custom numeric codes (`1`–`255`).
 - **System / Stock UI Patches & Tools:** All other tweaks modify stock Mazda Connect behavior or assets without adding separate translated menus (while [Terminal](Tweak-Terminal) and [Scripts Runner](Tweak-Scripts-Runner) output in English).
