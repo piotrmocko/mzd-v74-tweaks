@@ -1,6 +1,6 @@
 # 🎨 MZD Tweaks
 
-*Part of [All Tweaks](Tweaks) (Interface)* · Version **1.3.0** · Firmware **74.00.324 / 74.00.333**
+*Part of [All Tweaks](Tweaks) (Interface)* · Version **1.3.0** · Firmware **74.00.324 / 74.00.331 / 74.00.333**
 
 Adds interface customization options directly inside **Applications > MZD Tweaks** on your car screen — including custom color themes, flat main menu layout, icon sizing and ordering, list behavior, status bar date, and notification controls. Changes apply immediately in memory without modifying stock system files.
 

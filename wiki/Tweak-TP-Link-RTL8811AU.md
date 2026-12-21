@@ -1,6 +1,6 @@
 # 📶 TP-Link Archer T2U Wi-Fi 5GHz RTL8811AU Driver
 
-*Part of [All Tweaks](Tweaks) (System)* · Version **1.2.0** (bundles `cmu150-rtl8811au` **1.0.0**) · Firmware **74.00.324 / 74.00.333**
+*Part of [All Tweaks](Tweaks) (System)* · Version **1.2.0** (bundles `cmu150-rtl8811au` **1.0.0**) · Firmware **74.00.324 / 74.00.331 / 74.00.333**
 
 Loads a supported **TP-Link Archer T2U** USB Wi-Fi adapter at every startup as a second, **5 GHz** radio (`wlan1`), while the built-in radio stays `wlan0` so the CMU's own Wi-Fi features and SSH keep working.
 
@@ -12,7 +12,7 @@ To use `wlan1` for 5 GHz Wireless Android Auto, install [Android Auto Mod](Tweak
 - **Wireless Android Auto on `wlan1`**: A `start_aa_ap` boot service runs after the driver and `aap_service` and starts Android Auto Mod's access point only when **Android Auto Wireless** is on with **External USB 5 GHz** selected.
 - **Silent-radio recovery**: When the phone reports the Wi-Fi network as unavailable, the adapter is re-probed (like a replug) and the access point restarted.
 - **Persistent installation**: Stores the kernel module and loader under `/data_persist/mzd-tweaks/wl/`, surviving firmware updates and factory resets.
-- **Safety preflight checks**: Refuses to install if manual `cmu150-rtl8811au` files are already present or if `cfg80211.ko` does not match stock `74.00.324` / `74.00.333`.
+- **Safety preflight checks**: Refuses to install if manual `cmu150-rtl8811au` files are already present or if `cfg80211.ko` does not match stock `74.00.324` / `74.00.331` / `74.00.333`.
 - **Bounded boot diagnostics**: Records startup status and failure `dmesg` extracts in `/data_persist/log/` (capped at 16 KiB total).
 
 ## ✅ Hardware and Compatibility
@@ -27,7 +27,7 @@ To use `wlan1` for 5 GHz Wireless Android Auto, install [Android Auto Mod](Tweak
 
 - Plug the adapter into the stock Mazda USB hub. The hub only has power with ACC/ignition on, so the adapter shows up only then.
 - The installer preflight details report whether a supported adapter is connected. This is informational only: installing with the adapter unplugged or ACC/ignition off is fine.
-- Requires **MZD Connect 1** on firmware **74.00.324 / 74.00.333** with stock `cfg80211.ko`. The driver must match that exact module; on any other build it can load and hang the CMU.
+- Requires **MZD Connect 1** on firmware **74.00.324 / 74.00.331 / 74.00.333** with stock `cfg80211.ko`. The driver must match that exact module; on any other build it can load and hang the CMU.
 - Installing is refused, without changing anything, when a `load_wlan1` boot entry is already in `/jci/sm/sm.conf` or `/jci/sm/sm_WCP.conf`, or the install guide's `/data_persist/wl` folder already exists (left behind by a manual `cmu150-rtl8811au` installation). Remove that manual installation using the upstream guide's Uninstall section first.
 - Installing or updating from 1.0.x is also refused when a `start_aa_ap` boot entry is already there (added by hand from oem-aa-mod's `sm.conf.snippet`), because this tweak adds its own. Remove that entry first.
 

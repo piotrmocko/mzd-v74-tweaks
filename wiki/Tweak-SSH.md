@@ -1,6 +1,6 @@
 # 🔐 SSH Access
 
-*Part of [All Tweaks](Tweaks) (Tools)* · Version **1.1.0** · Firmware **74.00.324 / 74.00.333**
+*Part of [All Tweaks](Tweaks) (Tools)* · Version **1.1.0** · Firmware **74.00.324 / 74.00.331 / 74.00.333**
 
 Enables SSH access to the CMU on port **22** (default login: `cmu` / `jci`) with optional automatic Wi-Fi activation at unit start.
 

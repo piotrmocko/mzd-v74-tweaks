@@ -36,7 +36,7 @@ manifest_fields = dict(line.split('=', 1) for line in manifest_raw.splitlines() 
 assert manifest_fields['id'] == 'boot-animation'
 assert manifest_fields['type'] == 'files'
 assert manifest_fields['group'] == 'interface'
-assert manifest_fields['firmware'] == '74.00.324 74.00.333'
+assert manifest_fields['firmware'] == '74.00.324 74.00.331 74.00.333'
 assert manifest_fields['target'] == '/jci/resources/TranLogo.ivf'
 assert manifest_fields['oem_backup_md5'] == 'f65c203f3ca52d8fcc03ad14aa040051'
 assert manifest_fields['lock_group'] == 'jci-resources'

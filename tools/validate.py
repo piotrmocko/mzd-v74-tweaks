@@ -7,7 +7,7 @@ import sys
 
 ROOT = Path(__file__).resolve().parents[1]
 USB = ROOT / 'usb'
-SUPPORTED_FIRMWARES = {'74.00.324', '74.00.333'}
+SUPPORTED_FIRMWARES = {'74.00.324', '74.00.331', '74.00.333'}
 SHELL = 'C:/Program Files/Git/bin/bash.exe' if os.name == 'nt' else '/bin/sh'
 sys.path.insert(0, str(ROOT / 'tests/contract'))
 from cases import CASES

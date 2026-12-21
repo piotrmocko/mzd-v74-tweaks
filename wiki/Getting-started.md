@@ -3,7 +3,7 @@
 Follow these simple steps to prepare your USB drive and open **MZD Tweaks** in your car.
 
 ## Step 1: ✅ Check Your System
-Make sure your Mazda has **MZD Connect 1** and firmware **`74.00.324`** (`74.00.324A`) or **`74.00.333`** (`74.00.333A`). **MZD Tweaks is not compatible with MZD-AIO (AIO Tweaks)** — if you previously installed AIO or other tweaks, uninstall them first (using AIO's Full Restore script before flashing stock `74.00.324` or `74.00.333` if needed). See ✅ [Compatibility & Firmware Update](Compatibility-and-Firmware-Update).
+Make sure your Mazda has **MZD Connect 1** and firmware **`74.00.324`** (`74.00.324A`), **`74.00.331`** (`74.00.331A`), or **`74.00.333`** (`74.00.333A`). **MZD Tweaks is not compatible with MZD-AIO (AIO Tweaks)** — if you previously installed AIO or other tweaks, uninstall them first (using AIO's Full Restore script before flashing stock `74.00.324` or `74.00.333` if needed). See ✅ [Compatibility & Firmware Update](Compatibility-and-Firmware-Update).
 
 > [!NOTE]
 > **English-only installer:** The **MZD Tweaks USB Installer** and documentation are in **English only**. Supported in-car interface tweaks (such as **MZD Tweaks**, **DriveDash**, **Wallpaper Manager**, **Android Auto Settings**, and **Tetris**) automatically follow your car's Mazda Connect language (41 languages).

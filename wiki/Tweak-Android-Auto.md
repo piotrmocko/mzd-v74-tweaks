@@ -1,6 +1,6 @@
 # 🤖 Android Auto Mod
 
-*Part of [All Tweaks](Tweaks) (System)* · Version **2.1.0** (bundles OEM AA Wireless Mod **2.1.0**) · Firmware **74.00.324 / 74.00.333**
+*Part of [All Tweaks](Tweaks) (System)* · Version **2.1.0** (bundles OEM AA Wireless Mod **2.1.0**) · Firmware **74.00.324 / 74.00.331 / 74.00.333**
 
 Unlocks touchscreen input while driving in Android Auto, forwards turn-by-turn navigation, lane guidance, and street names to the Active Driving Display (HUD), keeps factory SD-card speed limits visible, enables Android Auto Wireless, and fixes cut-off navigation voice prompts.
 
@@ -87,10 +87,10 @@ You can also place a replacement `user/android-auto/libpatch.conf` on your USB d
 
 ## ✅ Compatibility
 
-- Requires **MZD Connect 1** on firmware **74.00.324** (`74.00.324A`) or **74.00.333** (`74.00.333A`) (see [Compatibility & Firmware Update](Compatibility-and-Firmware-Update) for supported models).
+- Requires **MZD Connect 1** on firmware **74.00.324** (`74.00.324A`), **74.00.331** (`74.00.331A`), or **74.00.333** (`74.00.333A`) (see [Compatibility & Firmware Update](Compatibility-and-Firmware-Update) for supported models).
 - **Will my car gain Android Auto (AA) or Android Auto Wireless (AAW)?**
   - **Both cars with wired OEM Android Auto (AA USB hub) and cars without OEM Android Auto (legacy non-AA USB hub) gain Android Auto Wireless (AAW) functionality. A legacy non-AA USB hub will not gain a wired Android Auto (AA) connection:**
-    - **If your car does NOT have OEM Android Auto** (legacy non-AA USB hub): firmware `74.00.324` / `74.00.333` already includes Mazda's native Android Auto stack, so installing **Android Auto Mod** (with **Enable AAW on non-AA USB hub** enabled by default) gives you **Android Auto Wireless (AAW)** (via the CMU's built-in 2.4 GHz Wi-Fi or an external 5 GHz USB Wi-Fi adapter), alongside touchscreen while driving, HUD navigation, and audio/media fixes — without requiring an upgraded CarPlay/AA USB hub. Wired **Android Auto (AA)** over USB is **not** supported on a non-AA hub.
+    - **If your car does NOT have OEM Android Auto** (legacy non-AA USB hub): firmware `74.00.324` / `74.00.331` / `74.00.333` already includes Mazda's native Android Auto stack, so installing **Android Auto Mod** (with **Enable AAW on non-AA USB hub** enabled by default) gives you **Android Auto Wireless (AAW)** (via the CMU's built-in 2.4 GHz Wi-Fi or an external 5 GHz USB Wi-Fi adapter), alongside touchscreen while driving, HUD navigation, and audio/media fixes — without requiring an upgraded CarPlay/AA USB hub. Wired **Android Auto (AA)** over USB is **not** supported on a non-AA hub.
     - **If your car already has wired OEM Android Auto** (AA USB hub installed): installing **Android Auto Mod** keeps wired AA and **adds native Android Auto Wireless (AAW)**, touchscreen while driving, HUD navigation, and audio/media fixes.
 - **Stock MZD Connect only (not Android head units):** Works only with **stock MZD Connect** (including aftermarket 10.25" / 12.3" replacement screens when viewing the stock MZD system over LVDS). It does **not** work with navigation apps or Android Auto running natively inside an aftermarket Android head unit's Android OS side.
 - **Windshield Color HUD (`WHUD_color`)**: Fully supported (turn arrows, distances, lane guidance, street names, and SD speed limits). If the CMU language is Hungarian (`Display Characters = 21`), preflight recommends installing [Instrument Cluster and HUD Language](Tweak-Cluster-Language) with English; this warning does not block Android Auto Mod installation.

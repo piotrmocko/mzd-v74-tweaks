@@ -1,6 +1,6 @@
 # Restore System
 
-System command for firmware 74.00.324 and 74.00.333 (formerly Restore originals).
+System command for firmware 74.00.324, 74.00.331 and 74.00.333 (formerly Restore originals).
 It is an explicit reset of file backups, `LD_PRELOAD` shim directories referenced
 by restored service-manager configs, registered managed payloads and verified
 leftovers, not a factory reset or a migration engine. It replaces a separate
@@ -30,8 +30,9 @@ Scopes `tweaks` and `all` restore whole files, so other edits to a restored file
 1. Acquire the restore lock and all registered target locks. Check reset hooks.
 2. Load the OEM catalog from tweak manifests (`manifest.conf`, `components.tsv`,
    `assets/animations.tsv`, `assets/camera-images.tsv`) and
-   `usb/tweaks/restore-system/assets/oem-catalog.tsv` (for verified 74.00.324
-   stock targets not owned by a dedicated tweak, excluding region-specific NNG files).
+   `usb/tweaks/restore-system/assets/oem-catalog.tsv` (for verified 74.00.324,
+   74.00.331 and 74.00.333 stock targets not owned by a dedicated tweak, excluding
+   region-specific NNG files).
 3. Discover backups on root and internally mounted Linux block filesystems (never USB,
    navigation FAT filesystems, RAM or pseudo filesystems). Scope `tweaks` probes only
    `<target>.org` of files saved packages patch. Scope `all` scans:

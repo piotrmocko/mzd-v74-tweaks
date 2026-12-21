@@ -1,6 +1,6 @@
 # 🧱 Tetris
 
-*Part of [All Tweaks](Tweaks) (Traffic Jam)* · Version **1.1.0** · Firmware **74.00.324 / 74.00.333**
+*Part of [All Tweaks](Tweaks) (Traffic Jam)* · Version **1.1.0** · Firmware **74.00.324 / 74.00.331 / 74.00.333**
 
 Adds classic Tetris under **Applications > Traffic Jam > Tetris**, playable with the Mazda commander knob while parked.
 
