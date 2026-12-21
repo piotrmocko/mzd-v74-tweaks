@@ -1,6 +1,6 @@
 # 📶 TP-Link Archer T2U Wi-Fi 5GHz RTL8811AU Driver
 
-*Part of [All Tweaks](Tweaks) (System)* · Version **1.1.0** (bundles `cmu150-rtl8811au` **1.0.0**) · Firmware **74.00.324 / 74.00.333**
+*Part of [All Tweaks](Tweaks) (System)* · Version **1.2.0** (bundles `cmu150-rtl8811au` **1.0.0**) · Firmware **74.00.324 / 74.00.333**
 
 Loads a supported **TP-Link Archer T2U** USB Wi-Fi adapter at every startup as a second, **5 GHz** radio (`wlan1`), while the built-in radio stays `wlan0` so the CMU's own Wi-Fi features and SSH keep working.
 

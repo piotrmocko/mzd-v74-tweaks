@@ -11,6 +11,8 @@ Enables native Wireless Apple CarPlay on compatible Mazda **CMU150** head units 
 
 ## ✅ Compatibility
 
+- **Region**: Not supported on **JP** region firmware (`sm_WCP.conf` differs on JP and does not round-trip byte-for-byte with the `GPS=UBLOX` attribute removal).
+
 Before installing, the installer checks your hardware GPIO pins (`DI_TP1056` and `DI_TP1029`):
 - **Legacy CMU150 (GPIO 0/0)**: Compatible; installation proceeds.
 - **Newer CMU with factory Wireless CarPlay (GPIO 1/x)**: Not needed; installation is blocked automatically.

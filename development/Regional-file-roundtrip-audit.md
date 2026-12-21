@@ -1,0 +1,125 @@
+# Regional OEM file round-trip audit
+
+## Scope and method
+
+This audit checks whether tweak component transformations applied to regional
+OEM files can be reversed to the exact original bytes. The local sources are
+the JP and NA files under `private/cmu`; MD5 values below identify each input.
+
+The checks ran in both the Ubuntu CI container (GNU `patch`) and the
+CMU-like BusyBox 1.19.2 container (`mzd_patch_probe` and
+`mzd_bundle_transform`), using temporary copies of the sources. BusyBox 1.19.2
+`patch` applies unified hunks with zero fuzz, matching the CMU runtime. Patch
+components were applied and reversed with their shipped patch assets (and, for
+Android Auto, also after `mzd_bundle_patch`). Loader components were run
+through `mzd_bundle_transform` using the tweak's `components.tsv`, first for
+install and then for uninstall. The final output was compared byte-for-byte
+with the original. Source files were not modified.
+
+This is an isolated component-transformation check, not a full worker lifecycle
+test. No emulated-CMU or physical-vehicle test was performed.
+
+## Results
+
+| Tweak / component | Regional input | Result |
+| --- | --- | --- |
+| Android Auto loader | `sm-JP.conf` (`86b431c01dd9adb797f11d76286dd82a`) and `sm_WCP-JP.conf` (`85ba50402228c52f44d43ab5baa15738`) | Install then uninstall returned the exact original bytes for both files in both containers. |
+| Android Auto patch | `aap_system_attributes-JP.xml` (`672706e348c4cc87e97bab49c4960643`), `aap_system_attributes_UCP-JP.xml` (`3ed8dfc3f6587a642702edf46f38d4c5`), and `BdsConfiguration-JP.xml` (`3f90a940e578b617eecf98f89056af05`) | **Fails on CMU BusyBox 1.19.2 `patch`.** All three JP files fail exact-context matching (Hunk 3 at line 77 for both `aap_system_attributes*.xml` files; Hunk 1 at line 32 for `BdsConfiguration-JP.xml`, with both `wireless=false` and `wireless=true`). GNU `patch` in the Ubuntu container accepted them only via default fuzz (2 lines). |
+| CarPlay Display patch | `carplay_config_create.xml` (`b420a8a510aa8e3de24c04430dd07638`, identical across EU/NA/JP) | Patch then reverse returned the exact original bytes in both containers. |
+| CarPlay HUD loader | `sm-JP.conf` (`86b431c01dd9adb797f11d76286dd82a`) and `sm_WCP-JP.conf` (`85ba50402228c52f44d43ab5baa15738`) | Install then uninstall returned the exact original bytes for both files in both containers. |
+| CarPlay HUD patch | `devmgr_config_master-JP.xml` (`ea7ccb8e6a0145160464f45fa2c1eaab`) and `devmgr_config_master-NA.xml` (`81eaa784acdfd8ece5b0022b58692b7a`) | Patch then reverse returned the exact original bytes for both files in both containers. |
+| CarPlay Wireless loader | `sm_WCP-JP.conf` (`85ba50402228c52f44d43ab5baa15738`) | **Not byte-equivalent after uninstall** in either container. The original MD5 was `85ba50402228c52f44d43ab5baa15738`; the restored output MD5 was `73847ca70ef3ecf04771e069fef11700`. Both files were 41,978 bytes. |
+| Cluster Language loader | `sm-JP.conf` (`86b431c01dd9adb797f11d76286dd82a`) and `sm_WCP-JP.conf` (`85ba50402228c52f44d43ab5baa15738`) | Install then uninstall returned the exact original bytes for both files. |
+| Fuel Consumption Ending loader | `sm-JP.conf` (`86b431c01dd9adb797f11d76286dd82a`) and `sm_WCP-JP.conf` (`85ba50402228c52f44d43ab5baa15738`) | Install then uninstall returned the exact original bytes for both files. |
+| LVDS Handshake Fix loader | `sm-JP.conf` (`86b431c01dd9adb797f11d76286dd82a`) and `sm_WCP-JP.conf` (`85ba50402228c52f44d43ab5baa15738`) | Install then uninstall returned the exact original bytes for both files. |
+| TP-Link RTL8811AU patch | `sm-JP.conf` (`86b431c01dd9adb797f11d76286dd82a`) | Patch then reverse returned the exact original bytes in both containers (`mzd_patch_probe` `stock=1:0`, `inst=0:1`) after re-anchoring between `start_network` and `jciUSBMGR` (previously failed at line 603 because JP has no `NMS_svc`). |
+| TP-Link RTL8811AU patch | `sm_WCP-JP.conf` (`85ba50402228c52f44d43ab5baa15738`) | Patch then reverse returned the exact original bytes in both containers (`mzd_patch_probe` `stock=1:0`, `inst=0:1`) after re-anchoring between `start_network` and `jciUSBMGR` (previously failed at line 605 because JP has no `NMS_svc`). |
+
+### Android Auto BusyBox 1.19.2 patch differences
+
+GNU `patch` bypassed two context mismatches with default fuzz, whereas CMU
+BusyBox 1.19.2 `patch` rejects them:
+
+- `aap_system_attributes-JP.xml` and `aap_system_attributes_UCP-JP.xml`: line 77
+  has `<media_playback><subscribe>TRUE</subscribe></media_playback>` in JP
+  instead of `FALSE` in EU/NA (hunk 3 context mismatch).
+- `BdsConfiguration-JP.xml`: JP inserts `<serialPort id="13" name="NaviBridge" .../>`
+  between `id="12"` and `id="14"` (hunk 1 context mismatch at line 32 for both
+  `wireless=false` and `wireless=true`).
+
+### CarPlay Wireless difference
+
+The JP `jciLDS` service's original `args` value is:
+
+```text
+/jci/lds/lds ConfigFile=/jci/lds/lds.xml GPS=UBLOX Region=JP
+```
+
+Its command and arguments are:
+
+| Position | Value |
+| --- | --- |
+| Command (`argv[0]`) | `/jci/lds/lds` |
+| Argument (`argv[1]`) | `ConfigFile=/jci/lds/lds.xml` |
+| Argument (`argv[2]`) | `GPS=UBLOX` |
+| Argument (`argv[3]`) | `Region=JP` |
+
+Install removes `GPS=UBLOX`, leaving:
+
+```text
+/jci/lds/lds ConfigFile=/jci/lds/lds.xml Region=JP
+```
+
+Uninstall restores that token at the end, producing:
+
+```text
+/jci/lds/lds ConfigFile=/jci/lds/lds.xml Region=JP GPS=UBLOX
+```
+
+All tokens are present after uninstall, but `GPS=UBLOX` has moved after
+`Region=JP`; this order change causes the byte-level mismatch.
+
+### EU controls
+
+The non-regional EU `sm.conf` (`74d9fc389b74fb01d0cfc2615a82c782`) and
+`sm_WCP.conf` (`030e918f5d6edcd62d196ee37b86fe99`) both round-tripped exactly
+through the TP-Link patches. The CarPlay Wireless, Cluster Language, Fuel
+Consumption Ending, and LVDS Handshake Fix loaders also round-tripped exactly on
+the EU SM configs (`sm.conf` and `sm_WCP.conf` for the last three; `sm_WCP.conf`
+for CarPlay Wireless).
+
+All other checked or patched files for Cluster Language, Fuel Consumption
+Ending, and LVDS Handshake Fix (`ecoenergyApp.js`, `svcjciblmsettings.so`,
+`libjcivbssettingsclient.so`, `libjciuiaecoenergy.so`, `svcjcimmui.so`,
+`svcjciblmsystem.so`, `libjcilvds_client.so`, and `lvds_service`) are
+byte-for-byte identical between EU and JP `74.00.324A` firmware images, so no
+separate JP variants exist. The Fuel Consumption Ending `ecoenergyApp.js` patch
+also round-tripped exactly in the container.
+
+`/usr/bin/aap_service` (`964e9af092d8ef2d0eddcd881b26c0e2`) and
+`/lib/modules/3.0.35/kernel/net/wireless/cfg80211.ko`
+(`7fc7fe6f63774b82465318ee86fd6542`) are identical across EU, NA, JP
+`74.00.324A` and ADR `74.00.333A`. The Android Auto EU XMLs
+(`aap_system_attributes.xml`, `aap_system_attributes_UCP.xml`,
+`BdsConfiguration.xml`) passed `mzd_patch_probe` on BusyBox 1.19.2 when built
+through `mzd_bundle_patch`. `carplay_config_create.xml`
+(`b420a8a510aa8e3de24c04430dd07638`), `get_board_type.sh`
+(`89e4842bc3911d360d1b89ff3001e5ec`), and `autostart`
+(`90dd7122d11f6f2a279c306193a13810`) are identical across EU, NA, and JP
+`74.00.324A` and round-tripped exactly in both containers.
+
+The local regional source set contained one NA file, the CarPlay HUD
+`devmgr_config_master-NA.xml`; no NA SM configuration was available for these
+checks. The passing and failing results above describe isolated file
+transformations only and do not establish vehicle compatibility.
+
+## Related component definitions
+
+- [Android Auto components](../usb/tweaks/android-auto/components.tsv)
+- [CarPlay Display components](../usb/tweaks/carplay-display/components.tsv)
+- [CarPlay HUD components](../usb/tweaks/carplay-hud/components.tsv)
+- [CarPlay Wireless components](../usb/tweaks/carplay-wireless/components.tsv)
+- [Cluster Language components](../usb/tweaks/cluster-language/components.tsv)
+- [Fuel Consumption Ending components](../usb/tweaks/fuel-consumption-ending/components.tsv)
+- [LVDS Handshake Fix components](../usb/tweaks/lvds-handshake-fix/components.tsv)
+- [TP-Link RTL8811AU components](../usb/tweaks/tplink-rtl8811au/components.tsv)

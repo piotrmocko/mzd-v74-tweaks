@@ -1,6 +1,6 @@
 # 🖼️ Wallpaper Manager
 
-*Part of [All Tweaks](Tweaks) (Interface)* · Version **1.0.0** · Firmware **74.00.324 / 74.00.333**
+*Part of [All Tweaks](Tweaks) (Interface)* · Version **1.1.0** · Firmware **74.00.324 / 74.00.333**
 
 Manage custom backgrounds and automatic slideshows directly from **Applications > Wallpaper Manager** on your Mazda screen. Import your own PNG images from a USB drive — no images are bundled.
 
