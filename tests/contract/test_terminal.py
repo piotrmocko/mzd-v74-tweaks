@@ -220,26 +220,20 @@ def test_run_environment_and_exit_codes(cmu):
     stub_opener(0)
     cmu.run(["run"], 0, "Terminal closed.\n", LAUNCHER_ENVIRONMENT)
     assert record.read_text().splitlines() == [
-        "args: --wait --hold --font-size 20 --hint To exit: type exit + ENTER|or press HOME on controller",
+        "args: --wait --hold --hint To exit: type exit + ENTER|or press HOME on controller",
         "surface: JCI_OPERA_SECONDARY",
         "return: 10",
         "ivi: unset",
         "opera: unset",
     ]
 
-    # Explicit font_size setting
-    cmu.run(["run", "font_size=14"], 0, "Terminal closed.\n", LAUNCHER_ENVIRONMENT)
-    assert "args: --wait --hold --font-size 14 --hint " in record.read_text()
-
-    # Invalid font_size setting is refused
-    cmu.run(["run", "font_size=99"], 1, "")
-
-    # When Widescreen is installed, default font size becomes 18 and --widescreen is passed
+    # When Widescreen is installed, --widescreen is passed; non-installed states do not pass it
     cmu.set_widescreen(True)
     cmu.run(["run"], 0, "Terminal closed.\n", LAUNCHER_ENVIRONMENT)
-    assert "args: --wait --hold --font-size 18 --widescreen --hint " in record.read_text()
-    cmu.run(["run", "font_size=16"], 0, "Terminal closed.\n", LAUNCHER_ENVIRONMENT)
-    assert "args: --wait --hold --font-size 16 --widescreen --hint " in record.read_text()
+    assert "args: --wait --hold --widescreen --hint " in record.read_text()
+    write(cmu.package_store / "widescreen/state.conf", "format=1\nstate=failed\n")
+    cmu.run(["run"], 0, "Terminal closed.\n", LAUNCHER_ENVIRONMENT)
+    assert "args: --wait --hold --hint " in record.read_text()
     cmu.set_widescreen(False)
 
     # Both can be set from outside
@@ -277,21 +271,12 @@ def test_terminal_sh_refuses(cmu):
     assert not any(cmu.tmp.iterdir()), list(cmu.tmp.iterdir())
 
 
-def test_settings_and_widescreen_default(cmu):
-    cmu.run(["settings", "extra"], 1, "")
-    cmu.run(["settings"], 0, "setting.font_size.default=20\n")
-    cmu.set_widescreen(True)
-    cmu.run(["settings"], 0, "setting.font_size.default=18\n")
-    write(cmu.package_store / "widescreen/state.conf", "format=1\nstate=failed\n")
-    cmu.run(["settings"], 0, "setting.font_size.default=20\n")
-
-
 def test_terminal_sh_patches_stock_script(cmu):
     """The patched copy of the stock script: font and shell always, the transparency only if TERMINAL_ALPHA is set in
     the file. No Terminal appears (a stand-in cannot be a process named terminal on every system), so each run ends
     after its wait for the Terminal, shortened here to 1 s, with code 2; the patched copy is saved next to the log."""
 
-    def start(name, alpha, extra_args=()):
+    def start(name, alpha):
         folder = cmu.base / name
         folder.mkdir()
         text = cmu.opener().read_text()
@@ -305,7 +290,7 @@ def test_terminal_sh_patches_stock_script(cmu):
         own_tmp = cmu.base / (name + "-tmp")
         own_tmp.mkdir()
         process = subprocess.Popen(
-            [SHELL, shell_path(folder / "terminal.sh"), "--log", shell_path(folder / "log")] + list(extra_args),
+            [SHELL, shell_path(folder / "terminal.sh"), "--log", shell_path(folder / "log")],
             env=dict(cmu.environment, MZD_TMP=shell_path(own_tmp)),
             stdout=subprocess.PIPE,
             stderr=subprocess.PIPE,
@@ -313,19 +298,16 @@ def test_terminal_sh_patches_stock_script(cmu):
         )
         return process, folder, own_tmp
 
-    runs = {
-        "stock-alpha": (start("stock-alpha", ""), "20"),
-        "own-alpha": (start("own-alpha", "150", ["--font-size", "16"]), "16"),
-    }
+    runs = {"stock-alpha": start("stock-alpha", ""), "own-alpha": start("own-alpha", "150")}
     patched = {}
-    for name, ((process, folder, own_tmp), expected_font) in runs.items():
+    for name, (process, folder, own_tmp) in runs.items():
         process.communicate(timeout=60)
         assert process.returncode == 2, (name, process.returncode)
         assert not any(own_tmp.iterdir()), list(own_tmp.iterdir())
         patched[name] = (folder / "patched-run-terminal.sh").read_text()
 
         # always: the font size, and the bridge as the Terminal's shell
-        font_line = "{ echo '[terminal]'; echo 'font-size=" + expected_font + "'; } > /tmp/root/weston.ini"
+        font_line = "{ echo '[terminal]'; echo 'font-size=18'; } > /tmp/root/weston.ini"
         shell_line = "export SHELL='" + shell_path(own_tmp) + "/mzd-kbd-bridge'"
         assert font_line in patched[name], patched[name]
         assert shell_line in patched[name], patched[name]
@@ -348,10 +330,11 @@ def test_terminal_sh_configure_surface_widescreen(cmu):
 
     for mode, extra_args in (("stock", []), ("widescreen", ["--widescreen"])):
         ivi_log.write_text("")
+        run_log = cmu.base / (mode + ".log")
         up = cmu.base / (mode + "-up")
         up.write_text("")
         process = subprocess.Popen(
-            [SHELL, shell_path(cmu.opener())] + extra_args,
+            [SHELL, shell_path(cmu.opener()), "--log", shell_path(run_log)] + extra_args,
             env=dict(cmu.environment, TEST_TERMINAL_UP=shell_path(up)),
             stdout=subprocess.PIPE,
             stderr=subprocess.PIPE,
@@ -361,11 +344,16 @@ def test_terminal_sh_configure_surface_widescreen(cmu):
         up.unlink()
         assert process.returncode == 0, (mode, process.returncode)
         calls = ivi_log.read_text().splitlines()
+        log_text = run_log.read_text()
         if mode == "widescreen":
             assert "-s Wayland Terminal:1200,480" in calls, calls
             assert "-d Wayland Terminal:800,480" in calls, calls
+            assert "surface -s rc=0" in log_text, log_text
+            assert "surface -d rc=0" in log_text, log_text
         else:
             assert not any("-s Wayland Terminal:" in line or "-d Wayland Terminal:" in line for line in calls), calls
+            assert "surface -s rc=" not in log_text, log_text
+            assert "surface -d rc=" not in log_text, log_text
 
 
 def test_terminal_sh_recovers_from_a_failed_hook(cmu):
@@ -445,7 +433,6 @@ TESTS = [
     test_usage_and_arguments,
     test_status_unavailable,
     test_run_environment_and_exit_codes,
-    test_settings_and_widescreen_default,
     test_terminal_sh_refuses,
     test_terminal_sh_patches_stock_script,
     test_terminal_sh_configure_surface_widescreen,

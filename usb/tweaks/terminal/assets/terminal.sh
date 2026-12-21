@@ -13,11 +13,10 @@
 # Nothing is opened if the bridge is missing or the stock script is not the expected one: a stock Terminal would leave the
 # multicontroller dead.
 #
-# Usage: sh terminal.sh [--wait] [--hold] [--widescreen] [--font-size N] [--timeout SECONDS] [--hint TEXT] [--rc FILE] [--bridge FILE] [--log FILE]
+# Usage: sh terminal.sh [--wait] [--hold] [--widescreen] [--timeout SECONDS] [--hint TEXT] [--rc FILE] [--bridge FILE] [--log FILE]
 #   --wait       return when the Terminal is closed and the focus is back (default: return as soon as it is open)
 #   --hold       make the CMU ignore the USB keyboard
 #   --widescreen scale the Terminal surface for widescreen displays (1200,480 -> 800,480)
-#   --font-size  Terminal font size in points (default: 20)
 #   --timeout N  close the Terminal after N seconds (default: no time limit)
 #   --hint      text printed in the Terminal first; | starts a new line
 #   --rc        a file of shell commands run first in the Terminal
@@ -45,7 +44,7 @@ SCRIPT_DIR=$(dirname "$SELF")
 : "${MZD_DBUS_SEND:=/usr/bin/dbus-send}"
 : "${MZD_HMI_BUS:=unix:path=/tmp/dbus_hmi_socket}"
 
-TERMINAL_FONT_SIZE=20
+TERMINAL_FONT_SIZE=18
 WIDESCREEN=0
 TERMINAL_SRC_SIZE=1200,480
 TERMINAL_DST_SIZE=800,480
@@ -110,14 +109,6 @@ parse_options() {
       --bridge) BRIDGE_SRC=$2; [ "$#" -gt 1 ] && shift ;;
       --hold) export MZD_KBD_HOLD=194 ;;
       --widescreen) WIDESCREEN=1 ;;
-      --font-size)
-        [ "$#" -gt 1 ] || refuse "missing value for --font-size"
-        TERMINAL_FONT_SIZE=$2
-        case "$TERMINAL_FONT_SIZE" in
-          ''|*[!0-9]*|0) refuse "invalid font size: $TERMINAL_FONT_SIZE" ;;
-        esac
-        shift
-        ;;
       --log) LOG=$2; [ "$#" -gt 1 ] && shift ;;
     esac
     shift
@@ -316,8 +307,14 @@ wait_until_open() {
 
 # Adjust source and destination dimensions of the Terminal surface (e.g. aspect-ratio scaling on wider displays).
 configure_surface() {
-  [ -n "$TERMINAL_SRC_SIZE" ] && XDG_RUNTIME_DIR=/tmp "$MZD_IVI" -s "Wayland Terminal:${TERMINAL_SRC_SIZE}" > /dev/null 2>&1
-  [ -n "$TERMINAL_DST_SIZE" ] && XDG_RUNTIME_DIR=/tmp "$MZD_IVI" -d "Wayland Terminal:${TERMINAL_DST_SIZE}" > /dev/null 2>&1
+  if [ -n "$TERMINAL_SRC_SIZE" ]; then
+    XDG_RUNTIME_DIR=/tmp "$MZD_IVI" -s "Wayland Terminal:${TERMINAL_SRC_SIZE}" > /dev/null 2>&1
+    log "surface -s rc=$?"
+  fi
+  if [ -n "$TERMINAL_DST_SIZE" ]; then
+    XDG_RUNTIME_DIR=/tmp "$MZD_IVI" -d "Wayland Terminal:${TERMINAL_DST_SIZE}" > /dev/null 2>&1
+    log "surface -d rc=$?"
+  fi
   return 0
 }
 
