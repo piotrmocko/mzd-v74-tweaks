@@ -1567,8 +1567,8 @@ function viewPage(options) {
   page.respond({ main_menu_loop: true, main_menu_coins_glow: true, list_loop: false, short_delay: false, main_menu_order_custom: false, audio_order_custom: false });
   const menu = page.menu();
   assert.equal(menu.title, 'MZD Tweaks');
-  assert.deepEqual(menu.rows.map(r => r.id), ['theme_menu', 'section_main_menu', 'main_menu_loop', 'main_menu_coins_layout', 'main_menu_coins_glow', 'main_menu_coins_size_menu', 'main_menu_order_menu', 'main_menu_com_aa_cp', 'main_menu_nav_aa_cp', 'main_menu_ent_first_source', 'main_menu_icons_menu', 'section_list_menu', 'list_loop', 'list_beep', 'short_delay', 'section_status_bar', 'statusbar_date_menu', 'nav_notification', 'aa_cp_notification', 'bluetooth_notification', 'usb_reconnect_notification', 'section_others', 'audio_order_menu']);
-  assert.deepEqual(menu.rows.map(r => r.label), ['Theme', 'Main menu', 'Main menu loop', 'Main menu flat layout', 'Main menu icons glow', 'Main menu icons size', 'Main Menu icons order', 'Communication opens AA/CP phone', 'Navigation opens AA/CP maps', 'Entertainment opens first source', 'Main menu icons style', 'List menu', 'List menu loop', 'List menu beep', 'List menu shorter delay', 'Status bar', 'Date in status bar', 'Current street notification', 'AA/CP connection notification', 'Bluetooth connection notification', 'USB reconnect notification', 'Others', 'Entertainment menu order']);
+  assert.deepEqual(menu.rows.map(r => r.id), ['theme_menu', 'section_main_menu', 'main_menu_loop', 'main_menu_coins_layout', 'main_menu_coins_glow', 'main_menu_coins_size_menu', 'main_menu_icons_menu', 'main_menu_order_menu', 'main_menu_com_aa_cp', 'main_menu_nav_aa_cp', 'main_menu_ent_first_source', 'section_list_menu', 'list_loop', 'list_beep', 'short_delay', 'section_status_bar', 'statusbar_date_menu', 'nav_notification', 'aa_cp_notification', 'bluetooth_notification', 'usb_reconnect_notification', 'section_others', 'audio_order_menu']);
+  assert.deepEqual(menu.rows.map(r => r.label), ['Theme', 'Main menu', 'Main menu loop', 'Main menu flat layout', 'Main menu icons glow', 'Main menu icons size', 'Main menu icons style', 'Main Menu icons order', 'Communication opens AA/CP phone', 'Navigation opens AA/CP maps', 'Entertainment opens first source', 'List menu', 'List menu loop', 'List menu beep', 'List menu shorter delay', 'Status bar', 'Date in status bar', 'Current street notification', 'AA/CP connection notification', 'Bluetooth connection notification', 'USB reconnect notification', 'Others', 'Entertainment menu order']);
   for (const idx of [1, 11, 15, 21]) {
     assert.equal(menu.rows[idx].disabled, true, `section header at ${idx} is disabled`);
     assert.equal(menu.rows[idx].itemStyle, 'style01', `section header at ${idx} uses style01`);
@@ -1583,35 +1583,35 @@ function viewPage(options) {
   assert.equal(menu.rows[0].caret, true);
   assert.equal(menu.rows[5].detail, 'Default');
   assert.equal(menu.rows[5].caret, true);
-  assert.equal(menu.rows[6].detail, 'Default', 'main menu order detail shows Default when off');
-  assert.equal(menu.rows[6].caret, true);
-  assert.equal(menu.rows[7].checked, false, 'Communication opens AA/CP phone is off by default');
-  page.select(7);
+  assert.equal(menu.rows[7].detail, 'Default', 'main menu order detail shows Default when off');
+  assert.equal(menu.rows[7].caret, true);
+  assert.equal(menu.rows[8].checked, false, 'Communication opens AA/CP phone is off by default');
+  page.select(8);
   assert.deepEqual(page.sets().pop(), { key: 'main_menu_com_aa_cp', value: true }, 'checking Communication opens AA/CP phone saves true');
   page.respond({ main_menu_com_aa_cp: true });
-  assert.equal(page.menu().rows[7].checked, true);
-  page.select(7);
-  assert.deepEqual(page.sets().pop(), { key: 'main_menu_com_aa_cp', value: false }, 'unchecking Communication opens AA/CP phone saves false');
-  page.respond({ main_menu_com_aa_cp: false });
-  assert.equal(page.menu().rows[7].checked, false);
-  assert.equal(menu.rows[8].checked, false, 'Navigation opens AA/CP maps is off by default');
-  page.select(8);
-  assert.deepEqual(page.sets().pop(), { key: 'main_menu_nav_aa_cp', value: true }, 'checking Navigation opens AA/CP maps saves true');
-  page.respond({ main_menu_nav_aa_cp: true });
   assert.equal(page.menu().rows[8].checked, true);
   page.select(8);
-  assert.deepEqual(page.sets().pop(), { key: 'main_menu_nav_aa_cp', value: false }, 'unchecking Navigation opens AA/CP maps saves false');
-  page.respond({ main_menu_nav_aa_cp: false });
+  assert.deepEqual(page.sets().pop(), { key: 'main_menu_com_aa_cp', value: false }, 'unchecking Communication opens AA/CP phone saves false');
+  page.respond({ main_menu_com_aa_cp: false });
   assert.equal(page.menu().rows[8].checked, false);
-  assert.equal(menu.rows[9].checked, false, 'Entertainment opens first source is off by default');
+  assert.equal(menu.rows[9].checked, false, 'Navigation opens AA/CP maps is off by default');
   page.select(9);
-  assert.deepEqual(page.sets().pop(), { key: 'main_menu_ent_first_source', value: true }, 'checking Entertainment opens first source saves true');
-  page.respond({ main_menu_ent_first_source: true });
+  assert.deepEqual(page.sets().pop(), { key: 'main_menu_nav_aa_cp', value: true }, 'checking Navigation opens AA/CP maps saves true');
+  page.respond({ main_menu_nav_aa_cp: true });
   assert.equal(page.menu().rows[9].checked, true);
   page.select(9);
+  assert.deepEqual(page.sets().pop(), { key: 'main_menu_nav_aa_cp', value: false }, 'unchecking Navigation opens AA/CP maps saves false');
+  page.respond({ main_menu_nav_aa_cp: false });
+  assert.equal(page.menu().rows[9].checked, false);
+  assert.equal(menu.rows[10].checked, false, 'Entertainment opens first source is off by default');
+  page.select(10);
+  assert.deepEqual(page.sets().pop(), { key: 'main_menu_ent_first_source', value: true }, 'checking Entertainment opens first source saves true');
+  page.respond({ main_menu_ent_first_source: true });
+  assert.equal(page.menu().rows[10].checked, true);
+  page.select(10);
   assert.deepEqual(page.sets().pop(), { key: 'main_menu_ent_first_source', value: false }, 'unchecking Entertainment opens first source saves false');
   page.respond({ main_menu_ent_first_source: false });
-  assert.equal(page.menu().rows[9].checked, false);
+  assert.equal(page.menu().rows[10].checked, false);
   assert.equal(menu.rows[22].detail, 'Default', 'detail shows Default when custom order is off');
   assert.equal(menu.rows[22].caret, true);
   assert.equal(menu.rows[20].checked, true, 'the USB reconnect notification is on (shown) by default');
@@ -1648,7 +1648,7 @@ function viewPage(options) {
   page.respond({ main_menu_coins_size: 80 });
   assert.equal(page.menu().rows[5].detail, 'Small');
 
-  page.select(10);
+  page.select(6);
   const iconsMenu = page.menu();
   assert.equal(iconsMenu.title, 'Main menu icons style');
   assert.deepEqual(iconsMenu.rows.map(r => r.key), ['icons_stock', 'icons_line', 'icons_solid', 'icons_tile', 'icons_minimal']);
@@ -1656,7 +1656,7 @@ function viewPage(options) {
   page.select(2);
   assert.deepEqual(page.sets().pop(), { key: 'main_menu_icons', value: 'solid' });
   page.respond({ main_menu_icons: 'solid' });
-  assert.equal(page.menu().rows[10].detail, 'Solid');
+  assert.equal(page.menu().rows[6].detail, 'Solid');
 
   page.select(13);
   assert.deepEqual(page.sets().pop(), { key: 'list_beep', value: false });
@@ -1689,7 +1689,7 @@ function viewPage(options) {
       }
     }
   };
-  page.select(6);
+  page.select(7);
   const mmMenu = page.menu();
   assert.equal(mmMenu.title, 'Main Menu icons order');
   assert.equal(mmMenu.rows.length, 7);
@@ -1726,7 +1726,7 @@ function viewPage(options) {
     main_menu_set: 4
   });
   page.respond({ main_menu_order_custom: true, main_menu_order: mmOrderSaves[0].value });
-  assert.equal(page.menu().rows[6].detail, 'Custom', 'main menu order detail shows Custom');
+  assert.equal(page.menu().rows[7].detail, 'Custom', 'main menu order detail shows Custom');
   page.notes.length = 0;
   delete page.win.parent.framework;
 
@@ -2997,7 +2997,7 @@ function viewPage(options) {
     'main_menu_order.main_menu_nav': 2,
     'main_menu_order.main_menu_set': 3
   });
-  page.select(6);
+  page.select(7);
   const rows = page.menu().rows.slice(2).map(r => r.key);
   assert.deepEqual(rows, [
     'mm_main_menu_com',
