@@ -25,7 +25,7 @@ def main():
  mode.add_argument('--probe',action='store_true')
  mode.add_argument('--packages',action='store_true',help='Run only persistent packages with the original CMU shell')
  mode.add_argument('--touch-reader',action='store_true',help='Exercise Touch prerequisite reads using original CMU ash')
- mode.add_argument('--traffic-jam',action='store_true',help='Test Snake and Minesweeper records with original CMU Lua')
+ mode.add_argument('--traffic-jam',action='store_true',help='Test Snake, Minesweeper and Solitaire records with original CMU Lua')
  mode.add_argument('--tetris',action='store_true',help='Test Tetris high score storage using original CMU Lua modules')
  mode.add_argument('--transport',action='store_true',help='Run HTTP/process checks without repeating the saved-package roundtrip')
  args=parser.parse_args()
