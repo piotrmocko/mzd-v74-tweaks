@@ -42,7 +42,7 @@ Changes are saved to `/tmp/mnt/data_persist/mzd-tweaks/shims/android-auto/libpat
   - **External USB 5 GHz (`wlan1`, channels 36–48 / 149–165, default `36`)**: Requires **TP-Link Archer T2U Wi-Fi 5GHz RTL8811AU Driver** and a supported USB Wi-Fi network adapter (not an AAW dongle).
   - **Connecting / troubleshooting**: Unpair in MZD Bluetooth settings all phones, in all those phones unpair Mazda Bluetooth device, recommended MZD reboot (**NAV + MUTE**), then **pair again but ONLY ONE phone to Mazda** (reboot once more if AAW still does not connect). Do not use built-in AAW together with an external AAW USB dongle or wireless aftermarket hub: either disable AAW in MZD when using a dongle/hub, or unplug the dongle / disable hub wireless when using MZD AAW (built-in or with a USB 5 GHz Wi-Fi adapter).
   - **CMU CPU stability**: On lower-powered CMU units **792 MHz** CPU, the AAW connection may drop out and be less stable. Dropouts can also occur on higher-powered 996 MHz CPU units, but less likely.
-- **Enable AAW on non-AA USB hub** (`aa_hub_override`, default `true`): Reports an AA-capable USB hub to the system so cars with a legacy non-AA USB hub can use Android Auto Wireless (wired AA still requires an AA USB hub; cars with an AA USB hub are unaffected).
+- **Enable AAW on non-AA USB hub** (`aa_hub_override`, default `true`): Reports an AA-capable USB hub to the system so cars with a legacy non-AA USB hub can use Android Auto Wireless (wired AA still requires an AA USB hub; cars with an AA USB hub are unaffected). With a legacy non-AA USB hub, the CarPlay tile may show too and the USB diagnostics service may store a USB fault code.
 
 ### Navigation (HUD)
 - **Show navigation on HUD**: Forwards turn arrows and distances to the HUD.

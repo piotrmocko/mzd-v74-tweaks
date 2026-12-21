@@ -44,9 +44,9 @@ def fixture(patch, installed=False):
     return ''.join(lines)
 
 
-assert hashlib.sha256((ROOT / 'usb/tweaks/android-auto/assets/libpatch-aap_service.so').read_bytes()).hexdigest() == 'bc81fe33eef5012f259b6d695ee666830e344e482c0f8e3a28d0bd0059e66c4f'
-assert hashlib.sha256((ROOT / 'usb/tweaks/android-auto/assets/libpatch-blmjciaapa.so').read_bytes()).hexdigest() == '977f0b7d471787e97d791e258d17d5dd3919f3696fe57fcdf99cf1f06295fa68'
-assert hashlib.sha256((ROOT / 'usb/tweaks/android-auto/assets/libpatch-svcjcinavi.so').read_bytes()).hexdigest() == '4331c9581f18ee69b8b92fbf6a67c395f47386ee35ee591812fb7bfcbba77478'
+assert hashlib.sha256((ROOT / 'usb/tweaks/android-auto/assets/libpatch-aap_service.so').read_bytes()).hexdigest() == '3cfc37face1c35289bd91fbe2ad039f288abb1a7538eee6de5cf4787e630e541'
+assert hashlib.sha256((ROOT / 'usb/tweaks/android-auto/assets/libpatch-blmjciaapa.so').read_bytes()).hexdigest() == 'eab4fc5b5470b4898f2e17e1a5075f8905a6f849b8feeea9842d7eea24de07b7'
+assert hashlib.sha256((ROOT / 'usb/tweaks/android-auto/assets/libpatch-svcjcinavi.so').read_bytes()).hexdigest() == '8d836ebdffd95fb9ff21cfe9af6d8e06c0cb3aa53a4c5818bce17c0fd23acb00'
 
 checks = 0
 with tempfile.TemporaryDirectory(prefix='cmu-aa-') as temporary:
