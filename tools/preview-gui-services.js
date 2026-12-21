@@ -55,7 +55,7 @@
         if (typeof settings.force_street_name !== 'boolean') { settings.force_street_name = true; }
         if (typeof settings.roundabout_prepend_exit_number !== 'boolean') { settings.roundabout_prepend_exit_number = true; }
         if (typeof settings.compass_always_on !== 'boolean') { settings.compass_always_on = true; }
-        if (typeof settings.aa_speed_limit !== 'boolean') { settings.aa_speed_limit = true; }
+        if (typeof settings.aa_speed_limit !== 'boolean') { settings.aa_speed_limit = false; }
         function remember(name) {
             if (!applied.hasOwnProperty(name)) { applied[name] = settings[name]; }
         }
