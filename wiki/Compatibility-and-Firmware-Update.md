@@ -42,13 +42,13 @@ If you plan to use HUD navigation tweaks (**Android Auto Mod**, **CarPlay HUD Mo
 
 ## 2. 📌 Supported Firmware Versions: `74.00.324` / `74.00.324A` and `74.00.333` / `74.00.333A`
 
-All tweaks in this project are either verified on a vehicle or on a firmware update file:
+All tweaks in this project are verified on a vehicle and/or on a firmware update file:
 - **Firmware `74.00.324` / `74.00.324A`**: **`EU` (`EU N`)**, **`NA` (`NA N`)**, and **`JP` (`JP M`)**
 - **Firmware `74.00.333` / `74.00.333A`**: **`4A` / `ADR` (`4A N`)**
 
 
 > [!NOTE]
-> For other regions like **`CH`** support is **unknown / unverified**. Region **`JP`** and **`4A` / `ADR`** has **limitted** support. Because some stock files (such as `sm.conf`, `sm_WCP.conf`, or `devmgr_config_master.xml`) differ by region, uncatalogued variants trigger a System check notice and tweaks targeting differing files will refuse until verified OEM checksums are added. See *Contributing regional checksums* below.
+> For other regions like **`CH`** support is **unknown / unverified**. Region **`JP`** and **`4A` / `ADR`** has **limited** support. Because some stock files (such as `sm.conf`, `sm_WCP.conf`, or `devmgr_config_master.xml`) differ by region, uncatalogued variants trigger a System check notice and tweaks targeting differing files will refuse until verified OEM checksums are added. See *Contributing regional checksums* below.
 
 ### 🔍 How to Check Your Current Firmware Version
 1. On your Mazda screen, open **Settings**.
