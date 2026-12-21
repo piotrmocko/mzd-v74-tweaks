@@ -14,9 +14,9 @@
 ## ✅ Compatibility
 
 Works on **all Mazda vehicles equipped with MZD Connect Generation 1** (the infotainment system with **circular icons and red glow**) running:
-- **Firmware `74.00.324` / `74.00.324A`** — verified on **`EU`**, **`NA`** and **`JP`**.
-- **Firmware `74.00.333` / `74.00.333A`** — verified on **`4A` / `ADR`**.
-- **Reion `JP`** and **`4A` / `ADR`:** Limitted support.
+- **Firmware `74.00.324` / `74.00.324A`** — verified on a vehicle and/or on a firmware update file for **`EU`**, **`NA`** and **`JP`**.
+- **Firmware `74.00.333` / `74.00.333A`** — verified on a vehicle and/or on a firmware update file for **`4A` / `ADR`**.
+- **Region `JP`** and **`4A` / `ADR`:** Limited support.
 - **Other regions (such as `CH`):** Support is currently **unknown / unverified**.
 
 - **Model year is not what decides compatibility:** Transition years overlap across Mazda 2, 3, 6, CX-3, CX-5, CX-8, CX-9, and MX-5 — what matters is the **MZD Connect Gen 1 unit** (not the newer **Mazda Connect Gen 2** widescreen UI) and a supported **firmware `74.00.324` / `74.00.324A` or `74.00.333` / `74.00.333A`** build.
