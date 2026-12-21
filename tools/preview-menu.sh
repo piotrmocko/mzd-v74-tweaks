@@ -260,9 +260,9 @@ mzd_extract_settings_json() {
     fi
     if [ -f "$_tweak_dir/assets/libpatch.conf" ] && ! printf '%s' "$_settings_json" | grep -q '"aa_speed_limit"'; then
         if [ "$_settings_json" = "{}" ]; then
-            _settings_json='{"aa_speed_limit":true}'
+            _settings_json='{"aa_speed_limit":false}'
         else
-            _settings_json=$(printf '%s' "$_settings_json" | sed 's/^{/{"aa_speed_limit":true,/')
+            _settings_json=$(printf '%s' "$_settings_json" | sed 's/^{/{"aa_speed_limit":false,/')
         fi
     fi
     printf '%s' "$_settings_json"
