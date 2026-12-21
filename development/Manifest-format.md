@@ -34,7 +34,7 @@ conflicts=
   No inline comments, multiline values, tabs or other control characters.
 - LF and CRLF line endings and a missing final newline are supported.
 - Unknown, duplicate or missing required fields fail with a clear error.
-- Version and the currently supported single firmware use three numeric components.
+- Version uses three numeric components. `firmware` is `any` or space-separated three-component versions.
 - `actions` is `install uninstall status`, or `run status` for a command.
 - `requires` and `conflicts` are space-separated IDs; an empty value means none.
 - `reboot_required` is exactly `true` or `false`.

@@ -103,6 +103,8 @@ mzd_detect_firmware_full() (
 
 # Returns 0 if supported, 2 if readable but unsupported, 1 if version.ini cannot be read.
 mzd_check_firmware() (
+  # firmware=any accepts every version, even when version.ini is unreadable.
+  [ "$1" = any ] && exit 0
   [ -r /jci/version.ini ] || exit 1
   detected=$(mzd_detect_firmware) || exit 2
   case " $1 " in *" $detected "*) exit 0 ;; *) exit 2 ;; esac

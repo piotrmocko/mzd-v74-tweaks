@@ -1,6 +1,6 @@
 # 💾 Backup System
 
-*Part of [All Tweaks](Tweaks) (Tools)* · Version **1.1.0** · Firmware **74.00.324 / 74.00.333**
+*Part of [All Tweaks](Tweaks) (Tools)* · Version **1.1.0** · Firmware **any**
 
 Creates and verifies backup archives of the `/jci` and `/etc` system folders (`jci.zip` and `etc.zip`), plus copies of a few more single files, on your USB drive before you make any modifications.
 
@@ -13,7 +13,7 @@ Creates and verifies backup archives of the `/jci` and `/etc` system folders (`j
 
 - Requires at least **170 MB** of free space on your USB drive.
 - Allow **5 to 30 minutes** with vehicle power on (ACC) and the USB drive connected.
-- Note: This backs up `/jci`, `/etc`, `/usr/bin/autostart`, `/usr/bin/aap_service`, `/data/log/syslog-ng.conf`, and `/lib/modules/3.0.35/kernel/net/wireless/cfg80211.ko`; it is not a full firmware image or personal-settings backup.
+- Note: This backs up `/jci`, `/etc`, and — when present on your firmware — `/usr/bin/autostart`, `/usr/bin/aap_service`, `/data/log/syslog-ng.conf`, and `/lib/modules/3.0.35/kernel/net/wireless/cfg80211.ko` (missing extra files are skipped and noted in `run.log`). It is not a full firmware image or personal-settings backup.
 
 ## 🚀 How to Run
 
