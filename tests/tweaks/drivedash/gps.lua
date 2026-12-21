@@ -10,6 +10,19 @@ for _,accuracy in ipairs({2,3})do
 end
 local invalidHeight=gps.parse((text:gsub('int32 %-12','int32 2147483647')))
 assert(invalidHeight and invalidHeight.gpsAltitudeM==nil and invalidHeight.gpsSpeedKph==87.5)
+for _,accuracy in ipairs({1,2})do
+    for _,sentinel in ipairs({-1,999})do
+        local positionText=(text:gsub('int32 1\n','int32 '..accuracy..'\n'))
+        local noHeading=gps.parse((positionText:gsub('double 135\n','double '..sentinel..'\n')))
+        assert(noHeading and noHeading.gpsHeadingDeg==nil and noHeading.gpsSpeedKph==87.5)
+        assert(noHeading.gpsLatitudeDeg==48.1 and noHeading.gpsLongitudeDeg==11.5)
+        assert(noHeading.gpsAltitudeM==(accuracy==1 and -12 or nil))
+        local noSpeed=gps.parse((positionText:gsub('double 87.5\n','double '..sentinel..'\n')))
+        assert(noSpeed and noSpeed.gpsSpeedKph==nil and noSpeed.gpsHeadingDeg==135)
+        assert(noSpeed.gpsLatitudeDeg==48.1 and noSpeed.gpsLongitudeDeg==11.5)
+        assert(noSpeed.gpsAltitudeM==(accuracy==1 and -12 or nil))
+    end
+end
 local result={started=true,exitCode=0,stdout=text}
 local function run(program,args,timeout)
     assert(program=='/usr/bin/env' and args[2]=='/usr/bin/dbus-send' and timeout==1)

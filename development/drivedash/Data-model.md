@@ -86,6 +86,8 @@ the view is reopened. No background recording or persistent trip history exists.
   latitude, longitude, integer altitude, heading, velocity, horizontal DOP,
   vertical DOP). Unknown positions or zero UTC are rejected. Altitude is exposed
   only for a 3D fix; 2D and dead-reckoned positions retain horizontal fields.
+  Out-of-range heading and speed are omitted independently without discarding
+  valid position or altitude fields.
   Vehicle verification of the corrected parser is pending. `gpsHeadingReference` is `oem`;
   `gpsFixValid` remains `null`; driving direction uses the separate GPS-course calculation below. The legacy source used different
   heading offsets depending on Nav SD, and a coordinate alone proves no fix.
