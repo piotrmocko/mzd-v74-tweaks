@@ -54,6 +54,7 @@ const DEFAULTS = {
   main_menu_loop: false,
   main_menu_coins_layout: 'ellipse',
   main_menu_coins_size: 100,
+  main_menu_icons: 'stock',
   main_menu_coins_glow: true,
   main_menu_com_aa_cp: false,
   main_menu_nav_aa_cp: false,
@@ -357,7 +358,7 @@ function lastResponse(source) {
   assert.equal(page.ctx.requests.length, 1, 'it joins the read that is running');
   assert.equal(lastResponse(page.source), undefined, 'the inline defaults are never shown as saved values');
 
-  const expectedSettings = { main_menu_loop: true, main_menu_coins_layout: 'ellipse', main_menu_coins_size: 100, main_menu_coins_glow: true, main_menu_com_aa_cp: false, main_menu_nav_aa_cp: false, main_menu_ent_first_source: false, list_loop: true, list_beep: false, short_delay: true, statusbar_date: 'off', nav_notification: true, aa_cp_notification: true, bluetooth_notification: true, theme: 'red', audio_order_custom: false };
+  const expectedSettings = { main_menu_loop: true, main_menu_coins_layout: 'ellipse', main_menu_coins_size: 100, main_menu_icons: 'stock', main_menu_coins_glow: true, main_menu_com_aa_cp: false, main_menu_nav_aa_cp: false, main_menu_ent_first_source: false, list_loop: true, list_beep: false, short_delay: true, statusbar_date: 'off', nav_notification: true, aa_cp_notification: true, bluetooth_notification: true, theme: 'red', audio_order_custom: false };
   complete(page.ctx, 'get', null, { settings: expectedSettings });
   assert.equal(page.win.mzdTweaks.main_menu_loop, true, 'the saved settings reach the globals');
   assert.equal(page.win.mzdTweaks.list_loop, true);
@@ -376,7 +377,7 @@ function lastResponse(source) {
 {
   const page = residentPage({ list_loop: true, theme: 'blue' });
   assert.equal(lastResponse(page.source), undefined, 'boot values are not shown before the service confirmed them');
-  assert.deepEqual(plain(page.win.mzdTweaks), { main_menu_loop: false, main_menu_coins_layout: 'ellipse', main_menu_coins_size: 100, main_menu_coins_glow: true, main_menu_com_aa_cp: false, main_menu_nav_aa_cp: false, main_menu_ent_first_source: false, list_loop: true, list_beep: true, short_delay: false, statusbar_date: 'off', nav_notification: true, aa_cp_notification: true, bluetooth_notification: true, theme: 'blue', main_menu_order_custom: false, main_menu_order: DEFAULT_MAIN_MENU_ORDER, usb_reconnect_notification: true, audio_order_custom: false, fuel_ending_delay: 7, audio_order: DEFAULT_AUDIO_ORDER },
+  assert.deepEqual(plain(page.win.mzdTweaks), { main_menu_loop: false, main_menu_coins_layout: 'ellipse', main_menu_coins_size: 100, main_menu_icons: 'stock', main_menu_coins_glow: true, main_menu_com_aa_cp: false, main_menu_nav_aa_cp: false, main_menu_ent_first_source: false, list_loop: true, list_beep: true, short_delay: false, statusbar_date: 'off', nav_notification: true, aa_cp_notification: true, bluetooth_notification: true, theme: 'blue', main_menu_order_custom: false, main_menu_order: DEFAULT_MAIN_MENU_ORDER, usb_reconnect_notification: true, audio_order_custom: false, fuel_ending_delay: 7, audio_order: DEFAULT_AUDIO_ORDER },
     'existing globals are kept; a settings.js without the fuel ending time gets 7 s');
 }
 
@@ -1510,9 +1511,9 @@ function viewPage(options) {
 {
   const page = viewPage();
   page.respond({ statusbar_date: 'off' });
-  let row = page.menu().rows[15];
+  let row = page.menu().rows[16];
   assert.deepEqual([row.label, row.detail, row.caret], ['Date in status bar', 'Off', true], 'the date row shows Off and opens a page');
-  page.select(15);
+  page.select(16);
   let sub = page.menu();
   assert.equal(sub.title, 'Date in status bar');
   // The view uses the framework time (18 November 2026 in this fixture), like the status bar.
@@ -1522,41 +1523,41 @@ function viewPage(options) {
   assert.deepEqual(page.sets(), [{ key: 'statusbar_date', value: 'month_text' }], 'choosing an example saves its mode');
   assert.notEqual(page.menu().title, 'Date in status bar', 'choosing returns to the main page');
   page.respond({ statusbar_date: 'month_text' });
-  assert.equal(page.menu().rows[15].detail, 'Nov 18', 'the row shows the chosen format');
+  assert.equal(page.menu().rows[16].detail, 'Nov 18', 'the row shows the chosen format');
   page.respond({ statusbar_date: true });
-  assert.equal(page.menu().rows[15].detail, 'Wed 18', 'true from an older settings.js shows as weekday');
-  page.select(15);
+  assert.equal(page.menu().rows[16].detail, 'Wed 18', 'true from an older settings.js shows as weekday');
+  page.select(16);
   assert.deepEqual(page.menu().rows.map(r => r.checked), [false, true, false, false], 'weekday is checked for true');
   page.select(1);
   assert.equal(page.sets().length, 1, 'choosing the current mode saves nothing');
   page.respond({ statusbar_date: 'stacked' });
-  assert.equal(page.menu().rows[15].detail, 'Off', 'an unknown value shows Off');
+  assert.equal(page.menu().rows[16].detail, 'Off', 'an unknown value shows Off');
 }
 
 {
   const page = viewPage();
   page.respond({ nav_notification: true });
-  assert.equal(page.menu().rows[16].label, 'Current street notification');
-  assert.equal(page.menu().rows[16].checked, true, 'the current street notification is on by default');
-  page.select(16);
+  assert.equal(page.menu().rows[17].label, 'Current street notification');
+  assert.equal(page.menu().rows[17].checked, true, 'the current street notification is on by default');
+  page.select(17);
   assert.deepEqual(page.sets(), [{ key: 'nav_notification', value: false }], 'switching current street notification off saves false');
 }
 
 {
   const page = viewPage();
   page.respond({ aa_cp_notification: true });
-  assert.equal(page.menu().rows[17].label, 'AA/CP connection notification');
-  assert.equal(page.menu().rows[17].checked, true, 'the AA/CP connection notification is on by default');
-  page.select(17);
+  assert.equal(page.menu().rows[18].label, 'AA/CP connection notification');
+  assert.equal(page.menu().rows[18].checked, true, 'the AA/CP connection notification is on by default');
+  page.select(18);
   assert.deepEqual(page.sets(), [{ key: 'aa_cp_notification', value: false }], 'switching AA/CP connection notification off saves false');
 }
 
 {
   const page = viewPage();
   page.respond({ bluetooth_notification: true });
-  assert.equal(page.menu().rows[18].label, 'Bluetooth connection notification');
-  assert.equal(page.menu().rows[18].checked, true, 'the bluetooth notification is on by default');
-  page.select(18);
+  assert.equal(page.menu().rows[19].label, 'Bluetooth connection notification');
+  assert.equal(page.menu().rows[19].checked, true, 'the bluetooth notification is on by default');
+  page.select(19);
   assert.deepEqual(page.sets(), [{ key: 'bluetooth_notification', value: false }], 'switching bluetooth notification off saves false');
 }
 
@@ -1566,9 +1567,9 @@ function viewPage(options) {
   page.respond({ main_menu_loop: true, main_menu_coins_glow: true, list_loop: false, short_delay: false, main_menu_order_custom: false, audio_order_custom: false });
   const menu = page.menu();
   assert.equal(menu.title, 'MZD Tweaks');
-  assert.deepEqual(menu.rows.map(r => r.id), ['theme_menu', 'section_main_menu', 'main_menu_loop', 'main_menu_coins_layout', 'main_menu_coins_glow', 'main_menu_coins_size_menu', 'main_menu_order_menu', 'main_menu_com_aa_cp', 'main_menu_nav_aa_cp', 'main_menu_ent_first_source', 'section_list_menu', 'list_loop', 'list_beep', 'short_delay', 'section_status_bar', 'statusbar_date_menu', 'nav_notification', 'aa_cp_notification', 'bluetooth_notification', 'usb_reconnect_notification', 'section_others', 'audio_order_menu']);
-  assert.deepEqual(menu.rows.map(r => r.label), ['Theme', 'Main menu', 'Main menu loop', 'Main menu flat layout', 'Main menu icons glow', 'Main menu icons size', 'Main Menu icons order', 'Communication opens AA/CP phone', 'Navigation opens AA/CP maps', 'Entertainment opens first source', 'List menu', 'List menu loop', 'List menu beep', 'List menu shorter delay', 'Status bar', 'Date in status bar', 'Current street notification', 'AA/CP connection notification', 'Bluetooth connection notification', 'USB reconnect notification', 'Others', 'Entertainment menu order']);
-  for (const idx of [1, 10, 14, 20]) {
+  assert.deepEqual(menu.rows.map(r => r.id), ['theme_menu', 'section_main_menu', 'main_menu_loop', 'main_menu_coins_layout', 'main_menu_coins_glow', 'main_menu_coins_size_menu', 'main_menu_order_menu', 'main_menu_com_aa_cp', 'main_menu_nav_aa_cp', 'main_menu_ent_first_source', 'main_menu_icons_menu', 'section_list_menu', 'list_loop', 'list_beep', 'short_delay', 'section_status_bar', 'statusbar_date_menu', 'nav_notification', 'aa_cp_notification', 'bluetooth_notification', 'usb_reconnect_notification', 'section_others', 'audio_order_menu']);
+  assert.deepEqual(menu.rows.map(r => r.label), ['Theme', 'Main menu', 'Main menu loop', 'Main menu flat layout', 'Main menu icons glow', 'Main menu icons size', 'Main Menu icons order', 'Communication opens AA/CP phone', 'Navigation opens AA/CP maps', 'Entertainment opens first source', 'Main menu icons style', 'List menu', 'List menu loop', 'List menu beep', 'List menu shorter delay', 'Status bar', 'Date in status bar', 'Current street notification', 'AA/CP connection notification', 'Bluetooth connection notification', 'USB reconnect notification', 'Others', 'Entertainment menu order']);
+  for (const idx of [1, 11, 15, 21]) {
     assert.equal(menu.rows[idx].disabled, true, `section header at ${idx} is disabled`);
     assert.equal(menu.rows[idx].itemStyle, 'style01', `section header at ${idx} uses style01`);
     assert.equal(menu.rows[idx].background, 'lightGrey', `section header at ${idx} uses built-in bgLightGrey`);
@@ -1611,13 +1612,13 @@ function viewPage(options) {
   assert.deepEqual(page.sets().pop(), { key: 'main_menu_ent_first_source', value: false }, 'unchecking Entertainment opens first source saves false');
   page.respond({ main_menu_ent_first_source: false });
   assert.equal(page.menu().rows[9].checked, false);
-  assert.equal(menu.rows[21].detail, 'Default', 'detail shows Default when custom order is off');
-  assert.equal(menu.rows[21].caret, true);
-  assert.equal(menu.rows[19].checked, true, 'the USB reconnect notification is on (shown) by default');
-  page.select(19);
+  assert.equal(menu.rows[22].detail, 'Default', 'detail shows Default when custom order is off');
+  assert.equal(menu.rows[22].caret, true);
+  assert.equal(menu.rows[20].checked, true, 'the USB reconnect notification is on (shown) by default');
+  page.select(20);
   assert.deepEqual(page.sets().pop(), { key: 'usb_reconnect_notification', value: false }, 'unchecking the USB reconnect row saves false');
   page.respond({ usb_reconnect_notification: false });
-  assert.equal(page.menu().rows[19].checked, false);
+  assert.equal(page.menu().rows[20].checked, false);
 
   // Toggle flat layout
   page.select(3);
@@ -1647,11 +1648,21 @@ function viewPage(options) {
   page.respond({ main_menu_coins_size: 80 });
   assert.equal(page.menu().rows[5].detail, 'Small');
 
-  page.select(12);
+  page.select(10);
+  const iconsMenu = page.menu();
+  assert.equal(iconsMenu.title, 'Main menu icons style');
+  assert.deepEqual(iconsMenu.rows.map(r => r.key), ['icons_stock', 'icons_line', 'icons_solid', 'icons_tile', 'icons_minimal']);
+  assert.deepEqual(iconsMenu.rows.map(r => r.checked), [true, false, false, false, false]);
+  page.select(2);
+  assert.deepEqual(page.sets().pop(), { key: 'main_menu_icons', value: 'solid' });
+  page.respond({ main_menu_icons: 'solid' });
+  assert.equal(page.menu().rows[10].detail, 'Solid');
+
+  page.select(13);
   assert.deepEqual(page.sets().pop(), { key: 'list_beep', value: false });
   page.respond({ main_menu_loop: true, main_menu_coins_glow: true, list_loop: false, list_beep: false, short_delay: false });
-  assert.equal(page.menu().rows[12].checked, false);
-  page.select(12);
+  assert.equal(page.menu().rows[13].checked, false);
+  page.select(13);
   assert.deepEqual(page.sets().pop(), { key: 'list_beep', value: true });
   page.select(4);
   assert.deepEqual(page.sets().pop(), { key: 'main_menu_coins_glow', value: false });
@@ -1736,7 +1747,7 @@ function viewPage(options) {
   assert.equal(page.menu().rows[0].detail, 'Blue');
 
   // Open the Entertainment menu order subpage
-  page.select(21);
+  page.select(22);
   const subMenu = page.menu();
   assert.equal(subMenu.title, 'Entertainment menu order');
   assert.equal(subMenu.rows[0].key, 'audio_order_custom');
@@ -1854,7 +1865,7 @@ function viewPage(options) {
   // Re-enter audio order page, order is unchanged now. Leaving via Back should NOT trigger save again
   const setsCount = page.sets().length;
   const notesCount = page.notes.length;
-  page.select(21);
+  page.select(22);
   assert.equal(page.menu().page, 'audio_order');
   page.input('back', 'release');
   assert.equal(page.menu().page, 'home');
@@ -1862,7 +1873,7 @@ function viewPage(options) {
   assert.equal(page.notes.length, notesCount, 'no notification emitted when order was unchanged');
 
   // Re-enter audio order page, reorder, and leave via Home
-  page.select(21);
+  page.select(22);
   assert.equal(page.menu().page, 'audio_order');
   page.select(2);
   page.input('rotateRight', 'step');
@@ -1932,6 +1943,11 @@ function viewPage(options) {
     assert(dict.coins_size_100 && dict.coins_size_100.length > 0, 'coins_size_100 present in ' + lang);
     assert(dict.coins_size_80 && dict.coins_size_80.length > 0, 'coins_size_80 present in ' + lang);
     assert(dict.coins_size_60 && dict.coins_size_60.length > 0, 'coins_size_60 present in ' + lang);
+    assert(dict.main_menu_icons && dict.main_menu_icons.length > 0, 'main_menu_icons present in ' + lang);
+    for (const set of ['stock', 'line', 'solid', 'tile', 'minimal']) {
+      assert(dict['icons_' + set] && dict['icons_' + set].length > 0, 'icons_' + set + ' present in ' + lang);
+      assert(dict['icons_short_' + set] && dict['icons_short_' + set].length > 0, 'icons_short_' + set + ' present in ' + lang);
+    }
     assert(dict.statusbar_date && dict.statusbar_date.length > 0, 'statusbar_date present in ' + lang);
     assert(dict.theme && dict.theme.length > 0, 'theme present in ' + lang);
     for (const color of ['red', 'blue', 'green', 'orange', 'purple', 'pink', 'silver', 'gold', 'cyan']) {
@@ -2129,6 +2145,20 @@ function viewPage(options) {
   hostOptions.onConfirmed({ main_menu_coins_size: 100 });
   assert.equal(mockBody.className.indexOf('mzd-coins-80'), -1, 'mzd-coins-80 is removed when reset to 100%');
   assert.equal(mockBody.className.indexOf('mzd-coins-60'), -1, 'mzd-coins-60 is removed when reset to 100%');
+
+  hostOptions.onConfirmed({ main_menu_icons: 'tile' });
+  assert.deepEqual(mockBody.className.split(' ').filter(c => c.indexOf('mzd-icons') === 0).sort(), ['mzd-icons', 'mzd-icons-tile'], 'the chosen icon set adds its classes');
+  assert.equal(byId['mzd-tweaks-icon-sets-css'].href, '/data_persist/mzd-tweaks/gui/modules/mzd-tweaks/assets/css/icon-sets.css', 'icon-sets.css is loaded from the module assets');
+  hostOptions.onConfirmed({ main_menu_icons: 'minimal' });
+  assert.deepEqual(mockBody.className.split(' ').filter(c => c.indexOf('mzd-icons') === 0).sort(), ['mzd-icons', 'mzd-icons-minimal'], 'switching sets leaves no class of the previous set');
+  assert.equal(mockBody.className.indexOf('-tile'), -1, 'no fragment of the previous set class remains');
+  hostOptions.onConfirmed({ main_menu_icons: 'bogus' });
+  assert.equal(mockBody.className.indexOf('mzd-icons'), -1, 'an unknown icon set shows the factory icons');
+  assert.equal(byId['mzd-tweaks-icon-sets-css'], undefined, 'icon-sets.css is unloaded for the factory icons');
+  hostOptions.onConfirmed({ main_menu_icons: 'line' });
+  hostOptions.onConfirmed({ main_menu_icons: 'stock' });
+  assert.equal(mockBody.className.indexOf('mzd-icons'), -1, 'stock removes the icon set classes');
+  assert.equal(byId['mzd-tweaks-icon-sets-css'], undefined, 'icon-sets.css is unloaded for stock');
 }
 
 {

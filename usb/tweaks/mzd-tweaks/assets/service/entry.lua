@@ -67,6 +67,14 @@ local VALID_COINS_LAYOUTS = {
     flat = true
 }
 
+local VALID_ICON_SETS = {
+    stock = true,
+    line = true,
+    solid = true,
+    tile = true,
+    minimal = true
+}
+
 local AUDIO_KEYS = {
     'audio_traffic_info',
     'audio_fm_radio',
@@ -135,6 +143,7 @@ return function(context)
         settings.theme = 'red'
         settings.main_menu_coins_size = 100
         settings.main_menu_coins_layout = 'ellipse'
+        settings.main_menu_icons = 'stock'
         for _, k in ipairs(MAIN_MENU_KEYS) do
             local default_val = MAIN_MENU_DEFAULTS[k]
             settings['main_menu_order.' .. k] = default_val
@@ -196,6 +205,11 @@ return function(context)
             settings.main_menu_coins_layout = coins_layout_val
         end
 
+        local icons_val = content:match('"main_menu_icons"%s*:%s*"([a-z]+)"')
+        if icons_val and VALID_ICON_SETS[icons_val] then
+            settings.main_menu_icons = icons_val
+        end
+
         local delay = tonumber(content:match('"' .. FUEL_KEY .. '"%s*:%s*(%d+)') or '')
         if valid_delay(delay) then
             settings[FUEL_KEY] = delay
@@ -241,6 +255,10 @@ return function(context)
         local coins_size = settings.main_menu_coins_size
         if not VALID_COINS_SIZES[coins_size] then coins_size = 100 end
         lines[#lines + 1] = '    "main_menu_coins_size": ' .. tostring(coins_size) .. ','
+
+        local icons = settings.main_menu_icons
+        if not VALID_ICON_SETS[icons] then icons = 'stock' end
+        lines[#lines + 1] = '    "main_menu_icons": "' .. icons .. '",'
 
         local theme = settings.theme
         if not VALID_THEMES[theme] then theme = 'red' end
@@ -348,6 +366,15 @@ return function(context)
                     local settings, valid = read_settings()
                     if not valid then error('Cannot read saved settings.', 0) end
                     settings.main_menu_coins_layout = args.value
+                    write_settings(settings)
+                    return { settings = settings }
+                elseif args.key == 'main_menu_icons' then
+                    if type(args.value) ~= 'string' or not VALID_ICON_SETS[args.value] then
+                        error('Invalid setting value.', 0)
+                    end
+                    local settings, valid = read_settings()
+                    if not valid then error('Cannot read saved settings.', 0) end
+                    settings.main_menu_icons = args.value
                     write_settings(settings)
                     return { settings = settings }
                 elseif args.key == 'main_menu_order' then

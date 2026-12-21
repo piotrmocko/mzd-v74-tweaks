@@ -120,6 +120,29 @@
         return list;
     }
 
+    var ICON_SETS = [
+        { id: 'stock', defaultLabel: 'Default', defaultShortLabel: 'Default' },
+        { id: 'line', defaultLabel: 'Line', defaultShortLabel: 'Line' },
+        { id: 'solid', defaultLabel: 'Solid', defaultShortLabel: 'Solid' },
+        { id: 'tile', defaultLabel: 'Tile', defaultShortLabel: 'Tile' },
+        { id: 'minimal', defaultLabel: 'Minimal', defaultShortLabel: 'Minimal' }
+    ];
+
+    function iconSetOptions(state, tr) {
+        var list = [], i, set;
+        for (i = 0; i < ICON_SETS.length; i += 1) {
+            set = ICON_SETS[i];
+            list.push({
+                id: 'icons-' + set.id,
+                key: 'icons_' + set.id,
+                value: set.id,
+                label: tr('icons_' + set.id, set.defaultLabel),
+                shortLabel: tr('icons_short_' + set.id, set.defaultShortLabel)
+            });
+        }
+        return list;
+    }
+
     var AUDIO_SOURCES = [
         { id: 'audio_traffic_info', audioSourceId: 'TrafficInfo', text1Id: 'TrafficAlertsItem', defaultLabel: 'Traffic Alerts', japanOnly: true },
         { id: 'audio_fm_radio', audioSourceId: 'FMRadio', text1Id: 'FmRadio', defaultLabel: 'FM' },
@@ -484,6 +507,15 @@
                 { key: 'main_menu_com_aa_cp', type: 'bool', label: tr('main_menu_com_aa_cp', 'Communication opens AA/CP phone') },
                 { key: 'main_menu_nav_aa_cp', type: 'bool', label: tr('main_menu_nav_aa_cp', 'Navigation opens AA/CP maps') },
                 { key: 'main_menu_ent_first_source', type: 'bool', label: tr('main_menu_ent_first_source', 'Entertainment opens first source') },
+                {
+                    id: 'main_menu_icons_menu',
+                    key: 'main_menu_icons',
+                    type: 'choice',
+                    pageId: 'icons',
+                    defaultValue: 'stock',
+                    label: tr('main_menu_icons', 'Main menu icons style'),
+                    options: iconSetOptions
+                },
                 { id: 'section_list_menu', type: 'section', label: tr('section_list_menu', 'List menu') },
                 { key: 'list_loop', type: 'bool', label: tr('list_loop', 'List menu loop') },
                 { key: 'list_beep', type: 'bool', label: tr('list_beep', 'List menu beep'), defaultValue: true },

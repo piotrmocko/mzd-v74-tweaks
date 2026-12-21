@@ -109,6 +109,7 @@ local DEFAULTS = {
     main_menu_loop = false,
     main_menu_coins_layout = 'ellipse',
     main_menu_coins_size = 100,
+    main_menu_icons = 'stock',
     main_menu_coins_glow = true,
     main_menu_com_aa_cp = false,
     main_menu_nav_aa_cp = false,
@@ -139,7 +140,7 @@ for i, k in ipairs(AUDIO_KEYS) do
 end
 DEFAULTS.audio_order = DEFAULT_AUDIO_ORDER
 
-local function js(a, b, c, d, custom, audio_table, statusbar_date, theme, main_menu_coins_glow, coins_size, coins_layout, bluetooth_notification, main_menu_custom, main_menu_table, fuel_delay, nav_notification, aa_cp_notification, usb_notification, main_menu_com_aa_cp, main_menu_nav_aa_cp, main_menu_ent_first_source)
+local function js(a, b, c, d, custom, audio_table, statusbar_date, theme, main_menu_coins_glow, coins_size, coins_layout, bluetooth_notification, main_menu_custom, main_menu_table, fuel_delay, nav_notification, aa_cp_notification, usb_notification, main_menu_com_aa_cp, main_menu_nav_aa_cp, main_menu_ent_first_source, icons)
     usb_notification = usb_notification or 'true'
     main_menu_coins_glow = main_menu_coins_glow or 'true'
     main_menu_com_aa_cp = main_menu_com_aa_cp or 'false'
@@ -172,6 +173,7 @@ local function js(a, b, c, d, custom, audio_table, statusbar_date, theme, main_m
         '    "statusbar_date": "' .. (statusbar_date or 'off') .. '",',
         '    "main_menu_coins_layout": "' .. coins_layout .. '",',
         '    "main_menu_coins_size": ' .. tostring(coins_size) .. ',',
+        '    "main_menu_icons": "' .. (icons or 'stock') .. '",',
         '    "theme": "' .. theme .. '",',
         '    "fuel_ending_delay": ' .. tostring(fuel_delay or 7) .. ',',
         '    "main_menu_order": {'
@@ -212,6 +214,7 @@ do
         main_menu_loop = true,
         main_menu_coins_layout = 'ellipse',
         main_menu_coins_size = 100,
+        main_menu_icons = 'stock',
         main_menu_coins_glow = false,
         main_menu_com_aa_cp = true,
         main_menu_nav_aa_cp = true,
@@ -458,6 +461,30 @@ do
     -- Non-string refused
     ok, err = pcall(svc.request, 'set', { key = 'main_menu_coins_layout', value = true })
     assert(not ok and tostring(err):match('Invalid setting value'), 'boolean coins layout refused')
+end
+
+-- set main_menu_icons saves a valid icon set and rejects other values.
+do
+    local fs = fake_files(js('false', 'false', 'true', 'false'))
+    local svc = service(fs)
+    local expected = {}
+    for k, v in pairs(DEFAULTS) do expected[k] = v end
+    expected.main_menu_icons = 'tile'
+    same(svc.request('set', { key = 'main_menu_icons', value = 'tile' }).settings, expected, 'icon set saved')
+    assert(fs.content == js('false', 'false', 'true', 'false', 'false', nil, nil, 'red', 'true', 100, 'ellipse', nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, 'tile'), 'icon set written')
+
+    local ok, err = pcall(svc.request, 'set', { key = 'main_menu_icons', value = 'chrome' })
+    assert(not ok and tostring(err):match('Invalid setting value'), 'unknown icon set refused: ' .. tostring(err))
+
+    ok, err = pcall(svc.request, 'set', { key = 'main_menu_icons', value = 1 })
+    assert(not ok and tostring(err):match('Invalid setting value'), 'non-string icon set refused')
+end
+
+-- An unknown saved icon set reads as the factory icons.
+do
+    local saved = js('false', 'false', 'true', 'false', 'false', nil, nil, 'red', 'true', 100, 'ellipse', nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, 'chrome')
+    local svc = service(fake_files(saved))
+    assert(svc.request('get').settings.main_menu_icons == 'stock', 'unknown saved icon set falls back to stock')
 end
 
 -- A failed write of the temp file leaves the saved file untouched.

@@ -14,6 +14,7 @@ Adds interface customization options directly inside **Applications > MZD Tweaks
 - **Main menu loop**: Wrap around from the last main menu icon back to the first (and vice versa) when rotating the commander knob.
 - **Main menu icons glow**: Toggle the colored glow highlight behind the 5 main menu icons.
 - **Main menu icons size**: Resize the 5 main menu icons between **Default** (100%), **Small** (80%), and **Mini** (60%).
+- **Main menu icons style**: Replace the 5 main menu icons with a modern icon set (**Line**, **Solid**, **Tile**, or **Minimal**) that follows the selected color theme, layout, size, and order; **Default** keeps the factory icons.
 - **Main menu icons order**: Reorder the 5 main menu icons (**Applications**, **Entertainment**, **Communication**, **Navigation**, **Settings**) by pressing and rotating the commander knob.
 - **Communication opens AA/CP phone**: Open the Android Auto or Apple CarPlay phone/contacts screen instead of the factory Communication menu when AA/CP is connected (same as the steering wheel pick-up switch).
 - **Navigation opens AA/CP maps**: Open Android Auto navigation or Apple CarPlay Maps instead of the factory Navigation screen when AA/CP is connected.
@@ -48,6 +49,14 @@ Adds interface customization options directly inside **Applications > MZD Tweaks
 | Settings (Amber Orange) | Media Player (Hot Pink) |
 | --- | --- |
 | ![Settings Amber Orange](images/mzd-tweaks/mzd-settings-theme-orange.png) | ![Media Hot Pink](images/mzd-tweaks/mzd-media-theme-pink.png) |
+
+| Line Icons (Stock Red) | Solid Icons, Flat (Emerald Green) |
+| --- | --- |
+| ![Line icon set](images/mzd-tweaks/mzd-home-icons-line-red.png) | ![Solid icon set](images/mzd-tweaks/mzd-home-icons-solid-green-flat.png) |
+
+| Tile Icons (Amber Orange) | Minimal Icons, Flat No Glow (Sunset Gold) |
+| --- | --- |
+| ![Tile icon set](images/mzd-tweaks/mzd-home-icons-tile-orange.png) | ![Minimal icon set](images/mzd-tweaks/mzd-home-icons-minimal-gold-flat.png) |
 
 | Status Bar Date Options | Entertainment Menu Order |
 | --- | --- |

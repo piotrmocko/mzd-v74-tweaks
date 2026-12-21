@@ -16,6 +16,7 @@ window.mzdTweaks = {
     "statusbar_date": "off",
     "main_menu_coins_layout": "ellipse",
     "main_menu_coins_size": 100,
+    "main_menu_icons": "stock",
     "theme": "red",
     "fuel_ending_delay": 7,
     "main_menu_order": {
