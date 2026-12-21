@@ -1,6 +1,6 @@
 # 🤖 Android Auto Mod
 
-*Part of [All Tweaks](Tweaks) (System)* · Version **2.1.0** (bundles OEM AA Wireless Mod **2.0.0**) · Firmware **74.00.324 / 74.00.333**
+*Part of [All Tweaks](Tweaks) (System)* · Version **2.1.0** (bundles OEM AA Wireless Mod **2.1.0**) · Firmware **74.00.324 / 74.00.333**
 
 Unlocks touchscreen input while driving in Android Auto, forwards turn-by-turn navigation, lane guidance, and street names to the Active Driving Display (HUD), keeps factory SD-card speed limits visible, enables Android Auto Wireless, and fixes cut-off navigation voice prompts.
 
@@ -55,7 +55,7 @@ Once installed, open **Applications > Android Auto Settings** directly on your M
     3. Use MZD AAW with an external USB 5 GHz Wi-Fi network adapter (not an AAW dongle—only a Wi-Fi network card/adapter such as TP-Link Archer T2U with the RTL8811AU driver).
   - **Connecting / troubleshooting**: Unpair **all phones** in MZD's vehicle Bluetooth settings, and unpair the Mazda Bluetooth device on **all those phones**. Restart MZD (hold **NAV + MUTE**), then **pair again, but ONLY ONE phone to Mazda** (reboot once more if AAW still does not connect). Do not use built-in AAW together with an external AAW USB dongle or wireless aftermarket hub: either disable **Android Auto Wireless** in MZD when using a dongle/hub, or unplug the dongle / disable hub wireless when using MZD AAW (built-in 2.4 GHz or with an external USB 5 GHz Wi-Fi adapter), and make sure MZD Wi-Fi is disabled when using built-in 2.4 GHz.
   - **CMU CPU stability**: On lower-powered CMU units **792 MHz** CPU, the AAW connection may drop out and be less stable. Dropouts can also occur on higher-powered 996 MHz CPU units, but less likely.
-- **Enable AAW on non-AA USB hub** (`aa_hub_override`, default `true`): Reports an AA-capable USB hub to the system so cars with a legacy non-AA USB hub can use **Android Auto Wireless (AAW)**. Wired Android Auto still requires an AA USB hub; cars that already have an AA USB hub are unaffected.
+- **Enable AAW on non-AA USB hub** (`aa_hub_override`, default `true`): Reports an AA-capable USB hub to the system so cars with a legacy non-AA USB hub can use **Android Auto Wireless (AAW)**. Wired Android Auto still requires an AA USB hub; cars that already have an AA USB hub are unaffected. With a legacy non-AA USB hub, the CarPlay tile may show too and the USB diagnostics service may store a USB fault code.
 
 #### 🧭 Navigation
 - **Show navigation on HUD** (`hud`): Forwards turn-by-turn arrows and distance to the HUD. When off, navigation stays on the center display only.
@@ -166,13 +166,13 @@ If MZD Tweaks blocks installation because another Android Auto Mod shim (`libpat
 
 ## 🙏 Credits and License
 
-- Authors: [@PingusPepan](https://github.com/PingusPepan) ([OEM AA Wireless Mod](https://github.com/PingusPepan/oem-aa-mod), release [2.0.0](https://github.com/PingusPepan/oem-aa-mod/releases/tag/2.0.0)), [@VitaliyKurokhtin](https://github.com/VitaliyKurokhtin) ([OEM Android Auto Mods](https://github.com/VitaliyKurokhtin/oem-aa-mod)), [@patrikguth](https://github.com/patrikguth), [@piotrmocko](https://github.com/piotrmocko), and [@Bijan-A](https://github.com/Bijan-A) ([Bijan-A/oem-aa-mod-installer](https://github.com/Bijan-A/oem-aa-mod-installer))
+- Authors: [@PingusPepan](https://github.com/PingusPepan) ([OEM AA Wireless Mod](https://github.com/PingusPepan/oem-aa-mod), release [2.1.0](https://github.com/PingusPepan/oem-aa-mod/releases/tag/2.1.0)), [@VitaliyKurokhtin](https://github.com/VitaliyKurokhtin) ([OEM Android Auto Mods](https://github.com/VitaliyKurokhtin/oem-aa-mod)), [@patrikguth](https://github.com/patrikguth), [@piotrmocko](https://github.com/piotrmocko), and [@Bijan-A](https://github.com/Bijan-A) ([Bijan-A/oem-aa-mod-installer](https://github.com/Bijan-A/oem-aa-mod-installer))
 - Discussion & issues: [v74 OEM Android Auto mod (multi-touch, HUD, SD card speed limit) | Mazda 3 Forum](https://www.mazda3revolution.com/threads/v74-oem-android-auto-mod-multi-touch-hud-sd-card-speed-limit.257358/) · [VitaliyKurokhtin/oem-aa-mod/issues](https://github.com/VitaliyKurokhtin/oem-aa-mod/issues) · [PingusPepan/oem-aa-mod/issues](https://github.com/PingusPepan/oem-aa-mod/issues)
-- Upstream source & license: AGPL-3.0-or-later (the complete source is the upstream [`2.0.0` tag](https://github.com/PingusPepan/oem-aa-mod/tree/2.0.0), commit `a326335b`, built with `make -C mazda release tools` using the upstream CMU `m3-toolchain`; the source archive does not contain Git submodules, so the toolchain must be obtained separately. The libraries are unchanged; launcher integration, Applications menu settings view, and separate generated configuration are new).
-  - Release ZIP SHA256 (`oem-aa-mod-2.0.0.zip`): `e0700f62c999d75b938203253aa0c1ed926fe9fd8215b5ed00d9142600422aac`
-  - `libpatch-aap_service.so`: `bc81fe33eef5012f259b6d695ee666830e344e482c0f8e3a28d0bd0059e66c4f`
-  - `libpatch-blmjciaapa.so`: `977f0b7d471787e97d791e258d17d5dd3919f3696fe57fcdf99cf1f06295fa68`
-  - `libpatch-svcjcinavi.so`: `4331c9581f18ee69b8b92fbf6a67c395f47386ee35ee591812fb7bfcbba77478`
+- Upstream source & license: AGPL-3.0-or-later (the complete source is the upstream [`2.1.0` tag](https://github.com/PingusPepan/oem-aa-mod/tree/2.1.0), commit `eea61619`, built with `make -C mazda release tools` using the upstream CMU `m3-toolchain`; the source archive does not contain Git submodules, so the toolchain must be obtained separately. The libraries are unchanged; launcher integration, Applications menu settings view, and separate generated configuration are new).
+  - Release ZIP SHA256 (`oem-aa-mod-2.1.0.zip`): `48ee6c9c4e0eeb7f5c06d3623468e96133644b1f8a51501a24036de1b82cb1c8`
+  - `libpatch-aap_service.so`: `3cfc37face1c35289bd91fbe2ad039f288abb1a7538eee6de5cf4787e630e541`
+  - `libpatch-blmjciaapa.so`: `eab4fc5b5470b4898f2e17e1a5075f8905a6f849b8feeea9842d7eea24de07b7`
+  - `libpatch-svcjcinavi.so`: `8d836ebdffd95fb9ff21cfe9af6d8e06c0cb3aa53a4c5818bce17c0fd23acb00`
   - `aaw_listend`: `15eef1c1a578f6b5e0d895c39fe3eddb6f2e87efd9f5327bf2230ccabdb609de`
   - `aaw_handler`: `d87343b735c377a0ef727dd6cc13d16f7f66a71dc47cc7bb7219ed403dc881fc`
   - `start-aa-ap.sh` and the `BdsConfiguration.xml` record are upstream's `resources/wl/start-aa-ap.sh` and `resources/BdsConfiguration.xml.patch` at the same commit.
