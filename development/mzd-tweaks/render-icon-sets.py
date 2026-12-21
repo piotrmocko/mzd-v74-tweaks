@@ -160,7 +160,7 @@ def stylesheet():
  */
 ''']
     out.append('%s,\n%s {\n'
-               '    background-size: contain !important;\n'
+               '    background-size: 100%% 100%% !important;\n'
                '    background-position: center center !important;\n'
                '    background-repeat: no-repeat !important;\n'
                '}\n' % (scoped(every, COIN % 'Normal'), scoped(every, COIN % 'Focus')))
@@ -178,7 +178,7 @@ def stylesheet():
                '    left: 0;\n'
                '    width: 100%%;\n'
                '    height: 100%%;\n'
-               '    background-size: contain !important;\n'
+               '    background-size: 100%% 100%% !important;\n'
                '    background-position: center center !important;\n'
                '    background-repeat: no-repeat !important;\n'
                '}\n' % (scoped(every, COIN % 'Normal' + ':after'), scoped(every, COIN % 'Focus' + ':after')))

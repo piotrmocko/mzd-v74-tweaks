@@ -2935,6 +2935,10 @@ function viewPage(options) {
   for (const baseImg of ['HomeApps_Focus_base.png', 'HomeAudio_Focus_base.png', 'HomeCom_Focus_base.png', 'HomeNav_Focus_base.png', 'HomeSet_Focus_base.png']) {
     assert(themeCommonCss.includes(baseImg), 'theme-common.css includes :after overlay for ' + baseImg);
   }
+  const iconSetsCss = fs.readFileSync(path.join(repo, 'usb/tweaks/mzd-tweaks/assets/css/icon-sets.css'), 'utf8');
+  assert(iconSetsCss.includes('background-size: 100% 100% !important;'), 'icon-sets.css stretches the art over the coin box');
+  assert(!iconSetsCss.includes('background-size: contain'),
+    'icon-sets.css keeps the factory coin proportions that compensate for the non-square display pixels');
   const themes = ['blue', 'cyan', 'gold', 'green', 'orange', 'pink', 'purple', 'silver'];
   for (const theme of themes) {
     const css = fs.readFileSync(path.join(repo, 'usb/tweaks/mzd-tweaks/assets/css/themes/theme-' + theme + '.css'), 'utf8');
