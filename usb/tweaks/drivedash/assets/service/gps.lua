@@ -23,7 +23,10 @@ function M.parse(text)
     if #values~=9 then return nil end
     local accuracy,utc,lat,lon,alt,heading,speed=unpack(values)
     if accuracy<1 or accuracy>3 or utc<=0 then return nil end
-    if lat < -90 or lat > 90 or lon < -180 or lon > 180 or heading < 0 or heading > 360 or speed < 0 or speed > 500 then return nil end
+    if lat < -90 or lat > 90 or lon < -180 or lon > 180 then return nil end
+    -- Unavailable auxiliary readings must not discard a valid position/altitude.
+    if heading < 0 or heading > 360 then heading=nil end
+    if speed < 0 or speed > 500 then speed=nil end
     -- A 2D or dead-reckoned position does not establish a valid GPS altitude.
     if accuracy~=1 or alt < -1000 or alt > 20000 then alt=nil end
     -- OEM heading is exposed unchanged; reference direction is not yet verified.

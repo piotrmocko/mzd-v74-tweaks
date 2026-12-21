@@ -71,7 +71,7 @@
         text(ctx,m.speed,241,210,50);text(ctx,m.speedUnit,241,233,16,'center',muted);
         if(m.rpm!==null){a=PI*1.22+Math.min(7000,m.rpm)*PI*0.56/7000;line(ctx,241+Math.cos(a)*115,471+Math.sin(a)*115,241+Math.cos(a)*155,471+Math.sin(a)*155,'#ef2b17',4);}
         text(ctx,m.rpm===null?'--':String(Math.round(m.rpm)),241,402,27);text(ctx,t('rpm'),365,400,14,'center',muted);
-        rows=[['data.topSpeedKph','topSpeedKph'],['trip','tripKm'],['data.movingAvgKph','movingAvgKph'],['data.gpsAltitudeM','gpsAltitudeM'],['outside','outsideC'],['coolant','coolantC'],['average','avgL100']];
+        rows=[['data.topSpeedKph','topSpeedKph'],['trip','tripKm'],['data.movingAvgKph','movingAvgKph'],['data.gpsAltitudeM','gpsAltitudeM'],['outside','outsideC'],['coolant','coolantC'],['average','driveAvgL100']];
         for(i=0;i<rows.length;i+=1){row=rows[i];text(ctx,t(row[0]),482,51+i*48,17,'left',muted);text(ctx,m.formatted[row[1]]+' '+m.units[row[1]],778,74+i*48,24,'right');}
     }
     global.DriveDashSkins.register({id:'classic',labelKey:'design.classic',draw:draw});
