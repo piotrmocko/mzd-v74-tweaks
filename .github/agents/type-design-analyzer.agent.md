@@ -12,7 +12,7 @@ You are a Contract and Invariant Auditor for `mzd-v74-tweaks`. Your mission is t
 1. **Manifest Schema (`manifest.conf`, `tools/validate.py`)**:
    - Manifest files are pure configuration data: `contract_version=1`. They must NEVER be sourced or eval'd.
    - The `id` attribute must strictly match the tweak folder name in `usb/tweaks/<id>`.
-   - Firmware scope: must declare a single explicit firmware version (e.g., `74.00.324`) as defined in development/Manifest-format.md.
+   - Firmware scope: must declare explicit supported firmware version(s) as a space-separated list (e.g., `74.00.324, 74.00.331, 74.00.333`) as defined in development/Manifest-format.md.
    - Persistent packages (`type=files`, `type=service`, `type=gui-extension`) require `reset_entrypoint=reset.sh`.
    - GUI tweaks must declare the minimum `gui_api` required by their features according to `development/Gui-extensions.md`; do not assume one fixed level fits every helper feature.
    - Every new tweak must be registered in `tests/contract/cases.py`.

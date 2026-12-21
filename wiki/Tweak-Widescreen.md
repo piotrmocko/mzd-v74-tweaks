@@ -1,6 +1,6 @@
 # 🖥️ Widescreen
 
-*Part of [All Tweaks](Tweaks) (Interface)* · Version **1.1.0** · Firmware **74.00.324 / 74.00.333**
+*Part of [All Tweaks](Tweaks) (Interface)* · Version **1.1.0** · Firmware **74.00.324 / 74.00.331 / 74.00.333**
 
 Compensates for horizontal stretching of the Mazda Connect interface on aftermarket **10.25-inch** and **12.3-inch** widescreen displays using a condensed font (*Tipperary ExtraCondensed*) and icon scaling.
 

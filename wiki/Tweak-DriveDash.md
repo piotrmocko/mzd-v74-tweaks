@@ -1,6 +1,6 @@
 # 🏎️ DriveDash
 
-*Part of [All Tweaks](Tweaks) (Interface)* · Version **1.1.1** · Firmware **74.00.324 / 74.00.333**
+*Part of [All Tweaks](Tweaks) (Interface)* · Version **1.1.1** · Firmware **74.00.324 / 74.00.331 / 74.00.333**
 
 Adds a configurable instrument display under **Applications > DriveDash** with multiple visual themes, automatic or manual language and unit choices, and no background recording. **DriveDash** is the modern, higher-performance native alternative to the legacy **Speedometer** app from **MZD-AIO**.
 

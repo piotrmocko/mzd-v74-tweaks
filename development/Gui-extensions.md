@@ -79,7 +79,7 @@ existing provider implicitly.
 Mazda's Factory Reset wipes `/data` (and with it the developer hook) but keeps
 `/data_persist`. The first GUI consumer therefore also adds a managed two-line block
 after line 1 of `/jci/scripts/start_normal_mode.sh` (stock MD5
-`93fc2677f1d16255a918f5da2e2da513` on 74.00.324 and 74.00.333):
+`93fc2677f1d16255a918f5da2e2da513` on 74.00.324, 74.00.331 and 74.00.333):
 
 ```sh
 # MZD GUI Factory Reset recovery

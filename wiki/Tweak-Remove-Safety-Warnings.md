@@ -1,6 +1,6 @@
 # 🛡️ Remove Safety Warnings
 
-*Part of [All Tweaks](Tweaks) (Interface)* · Version **1.0.1** · Firmware **74.00.324 / 74.00.333**
+*Part of [All Tweaks](Tweaks) (Interface)* · Version **1.0.1** · Firmware **74.00.324 / 74.00.331 / 74.00.333**
 
 Automatically dismisses the startup safety disclaimer and hides the reversing-camera warning banner using transparent images, without touching native binaries or camera guidelines.
 
@@ -13,7 +13,7 @@ Automatically dismisses the startup safety disclaimer and hides the reversing-ca
 
 ## ✅ Compatibility
 
-- Requires stock `systemApp.js` and stock reversing-camera warning images on firmware **74.00.324 / 74.00.333**.
+- Requires stock `systemApp.js` and stock reversing-camera warning images on firmware **74.00.324 / 74.00.331 / 74.00.333**.
 - If you previously installed an older `no-more-disclaimer` test package, uninstall it with its saved uninstaller first.
 
 ## 💿 Installation and Removal

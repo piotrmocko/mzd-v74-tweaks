@@ -74,12 +74,12 @@ with tempfile.TemporaryDirectory(prefix='cmu-cluster-') as temporary:
     shutil.copytree(ROOT/'usb/tweaks/cluster-language',folder)
     payload_dir=persist/'mzd-tweaks/shims/cluster-language'
     module=internal/'svcjciblmsettings.so';client=internal/'libjcivbssettingsclient.so'
-    adr_module=b'synthetic adr333 settings module\n';adr_client=b'synthetic adr333 VBS client\n'
+    adr_module=b'synthetic adr333 settings module\n';adr331_module=b'synthetic adr331 settings module\n';adr_client=b'synthetic adr333 VBS client\n'
     write(module,'synthetic settings module\n');write(client,'synthetic VBS client\n')
     m=(folder/'manifest.conf').read_text().replace('/jci/sm/sm.conf',bp(config)).replace('74d9fc389b74fb01d0cfc2615a82c782',md5(stock.encode()))
     write(folder/'manifest.conf',m)
     table=(folder/'components.tsv').read_text()
-    for old,new in {'/jci/sm/sm.conf':bp(config),'/jci/sm/sm_WCP.conf':bp(second),'74d9fc389b74fb01d0cfc2615a82c782':md5(stock.encode()),'030e918f5d6edcd62d196ee37b86fe99':md5(stock.encode()),'/tmp/mnt/data_persist':bp(persist),'/jci/settings/svcjciblmsettings.so':bp(module),'/jci/lib/libjcivbssettingsclient.so':bp(client),'44c28a25cfdf2e26777e497aa6a84f80':md5(module.read_bytes()),'31d096048414f22413a836e891c3f9a1':md5(adr_module),'66dc19a8be330a8a50f919dc36f6245e':md5(client.read_bytes()),'35eafd249cbd866b876f1fd9f151e447':md5(adr_client)}.items():table=table.replace(old,new)
+    for old,new in {'/jci/sm/sm.conf':bp(config),'/jci/sm/sm_WCP.conf':bp(second),'74d9fc389b74fb01d0cfc2615a82c782':md5(stock.encode()),'030e918f5d6edcd62d196ee37b86fe99':md5(stock.encode()),'/tmp/mnt/data_persist':bp(persist),'/jci/settings/svcjciblmsettings.so':bp(module),'/jci/lib/libjcivbssettingsclient.so':bp(client),'44c28a25cfdf2e26777e497aa6a84f80':md5(module.read_bytes()),'195372bff94bfdfaceb857a374245fb8':md5(adr331_module),'31d096048414f22413a836e891c3f9a1':md5(adr_module),'66dc19a8be330a8a50f919dc36f6245e':md5(client.read_bytes()),'35eafd249cbd866b876f1fd9f151e447':md5(adr_client)}.items():table=table.replace(old,new)
     write(folder/'components.tsv',table)
     write(bins/'dbus-send', '#!/bin/sh\ncase "${TEST_HUD:-whud}:$*" in none:*byte:13*) printf "   byte 0\\n" ;; unknown:*) exit 1 ;; *byte:13*) printf "   byte 1\\n" ;; *byte:26*) printf "   byte 2\\n" ;; *) exit 1 ;; esac\n')
     def call(args,code=0):
@@ -140,12 +140,13 @@ with tempfile.TemporaryDirectory(prefix='cmu-cluster-') as temporary:
     deep(saved/'tweaks/cluster-language/run.sh',saved/'settings.conf','installed')
     call(['action','cluster-language','uninstall'])
     assert config.read_text()==stock and second.read_text()==stock and not payload_dir.exists()
-    # Multi-firmware 74.00.333 support using ADR 333 module hashes
-    write(version,'JCI_SW_VER="MAZ_CMU-150_74.00.333"\n')
-    module.write_bytes(adr_module);client.write_bytes(adr_client)
-    call(['action','cluster-language','install'])
-    assert call(['action','cluster-language','status']).stdout=='installed\n'
-    call(['action','cluster-language','uninstall'])
-    assert config.read_text()==stock and second.read_text()==stock and not payload_dir.exists()
+    # Multi-firmware 74.00.331 and 74.00.333 support using ADR module hashes
+    for fw,mod in [('74.00.331',adr331_module),('74.00.333',adr_module)]:
+        write(version,'JCI_SW_VER="MAZ_CMU-150_'+fw+'"\n')
+        module.write_bytes(mod);client.write_bytes(adr_client)
+        call(['action','cluster-language','install'])
+        assert call(['action','cluster-language','status']).stdout=='installed\n'
+        call(['action','cluster-language','uninstall'])
+        assert config.read_text()==stock and second.read_text()==stock and not payload_dir.exists()
     assert not lock.exists() and gpio.read_text()=='0\n'
     print('CLUSTER_LANGUAGE_PASSED:',checks,'real package checks; defaults, hardware warnings, foreign hook/native-module refusal, exact saved uninstall and unrelated service preservation.')

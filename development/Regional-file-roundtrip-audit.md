@@ -99,7 +99,7 @@ also round-tripped exactly in the container.
 `/usr/bin/aap_service` (`964e9af092d8ef2d0eddcd881b26c0e2`) and
 `/lib/modules/3.0.35/kernel/net/wireless/cfg80211.ko`
 (`7fc7fe6f63774b82465318ee86fd6542`) are identical across EU, NA, JP
-`74.00.324A` and ADR `74.00.333A`. The Android Auto EU XMLs
+`74.00.324A`, ADR `74.00.331A`, and ADR `74.00.333A`. The Android Auto EU XMLs
 (`aap_system_attributes.xml`, `aap_system_attributes_UCP.xml`,
 `BdsConfiguration.xml`) passed `mzd_patch_probe` on BusyBox 1.19.2 when built
 through `mzd_bundle_patch`. `carplay_config_create.xml`
@@ -112,6 +112,42 @@ The local regional source set contained one NA file, the CarPlay HUD
 `devmgr_config_master-NA.xml`; no NA SM configuration was available for these
 checks. The passing and failing results above describe isolated file
 transformations only and do not establish vehicle compatibility.
+
+## ADR 74.00.331A backup validation
+
+The local `cmu150_ADR_74.00.331A_backup.zip` archive (`JCI_SW_VER="MAZ_CMU-150_74.00.331"`,
+`JCI_SW_FLAVOR="cmu150_ADR"`, `JCI_SW_VER_PATCH="A"`, built `Wed Nov  1 01:43:58 2023 GMT`)
+was validated against [oem-catalog.tsv](../usb/tweaks/restore-system/assets/oem-catalog.tsv)
+and all 14 `.so` libraries under `private/cmu`.
+
+### Catalog and `.so` comparison summary
+
+- **65 of 69 verified `74.00.331` catalog targets** are byte-for-byte identical
+  to both `74.00.324` EU and `74.00.333` ADR, including `/usr/bin/aap_service`
+  (`964e9af092d8ef2d0eddcd881b26c0e2`) and 11 of the 14 `.so`
+  libraries in `private/cmu` (`blmjciaapa.so`, `blmjcicarplay.so`,
+  `libjcieem_client.so`, `libjcilvds_client.so`, `libjcisettings_client.so`,
+  `libjcism_service.so`, `libjcivbsbcmclient.so`, `libjcivbsnaviclient.so`,
+  `svcjcimmui.so`, `libjciuiaecoenergy.so`, and `svcjciblmsystem.so`).
+- **4 verified `74.00.331` catalog targets** differ from `74.00.324` EU
+  (matching the exact set of 4 files that also differ in `74.00.333` ADR) and
+  were saved under `private/cmu` with the `-74.00.331` suffix:
+
+| Target | `74.00.331A` MD5 | Comparison vs `74.00.324` EU and `74.00.333` ADR |
+| --- | --- | --- |
+| `/jci/gui/apps/vehsettings/js/vehsettingsApp.js` | `057ed26c9aff007d2e3279ca4d8431e4` | Differs from `74.00.324` EU (`c7efc0822bd22e2566b6cfb06dbabf0a`); byte-for-byte identical to `74.00.333` ADR. |
+| `/jci/lib/libjcivbssettingsclient.so` | `35eafd249cbd866b876f1fd9f151e447` | Differs from `74.00.324` EU (`66dc19a8be330a8a50f919dc36f6245e`); byte-for-byte identical to `74.00.333` ADR. |
+| `/jci/navi/svcjcinavi.so` | `e6a6c0e9b82372cfaac0cab164468352` | Differs from `74.00.324` EU (`100adcd8b110d4d79afe2dc5e3e769b1`); byte-for-byte identical to `74.00.333` ADR. |
+| `/jci/settings/svcjciblmsettings.so` | `195372bff94bfdfaceb857a374245fb8` | Differs from both `74.00.324` EU (`44c28a25cfdf2e26777e497aa6a84f80`) and `74.00.333` ADR (`31d096048414f22413a836e891c3f9a1`). Same length (1,385,013 bytes) as `74.00.333`; only 10 bytes differ, exclusively the embedded build timestamp (`Oct 27 2023\009:00:57` vs `Sep 18 2025\019:04:15`). |
+
+- All **69 of 69** catalog targets are now verified for `74.00.331` in
+  `oem-catalog.tsv`.
+- `/lib/modules/3.0.35/kernel/net/wireless/cfg80211.ko`
+  (`7fc7fe6f63774b82465318ee86fd6542`, 217,130 bytes; not in `oem-catalog.tsv`)
+  is also byte-for-byte identical to both `74.00.324` EU and `74.00.333` ADR.
+
+This check is an offline file and hash comparison only; no emulated-CMU or
+physical-vehicle test was performed.
 
 ## Related component definitions
 

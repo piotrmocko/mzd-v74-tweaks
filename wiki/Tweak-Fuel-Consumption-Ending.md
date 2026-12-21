@@ -1,6 +1,6 @@
 # ⛽ Fuel Consumption Ending Screen
 
-*Part of [All Tweaks](Tweaks) (Interface)* · Version **1.1.0** · Firmware **74.00.324 / 74.00.333**
+*Part of [All Tweaks](Tweaks) (Interface)* · Version **1.1.0** · Firmware **74.00.324 / 74.00.331 / 74.00.333**
 
 Shows the Fuel Consumption summary screen (with filled graphs) when you turn the ignition off, instead of the stock i-stop effectiveness screen, and keeps it visible for 7 seconds (or up to 30 seconds when paired with [MZD Tweaks](Tweak-MZD-Tweaks)).
 
@@ -16,7 +16,7 @@ Shows the Fuel Consumption summary screen (with filled graphs) when you turn the
 
 ## ✅ Compatibility
 
-- Works on Mazda vehicles running firmware **74.00.324 / 74.00.333**, with or without i-stop.
+- Works on Mazda vehicles running firmware **74.00.324 / 74.00.331 / 74.00.333**, with or without i-stop.
 - The ending screen must be enabled in the car's **Fuel Consumption** settings (just like the stock screen).
 - Turning i-stop off with the dashboard button does not affect this tweak.
 

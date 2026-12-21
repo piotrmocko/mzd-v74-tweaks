@@ -1,6 +1,6 @@
 # ⛽ Fuel Consumption Values
 
-*Part of [All Tweaks](Tweaks) (Interface)* · Version **1.1.0** · Firmware **74.00.324 / 74.00.333**
+*Part of [All Tweaks](Tweaks) (Interface)* · Version **1.1.0** · Firmware **74.00.324 / 74.00.331 / 74.00.333**
 
 Displays the numeric fuel consumption value above or inside every bar of both Fuel Consumption graphs (stock firmware only shows the value for "Current"), and merges the 1-minute bars into readable 2-minute pairs.
 

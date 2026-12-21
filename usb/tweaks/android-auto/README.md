@@ -13,7 +13,7 @@ Unlocks touchscreen input while driving in Android Auto, forwards turn-by-turn n
 
 ## Compatibility
 
-- **Firmware & USB hub**: Requires **MZD Connect 1** on firmware **74.00.324** (`74.00.324A`) or **74.00.333** (`74.00.333A`). Both cars **with** wired OEM Android Auto (AA USB hub) and cars **without** OEM Android Auto (legacy non-AA USB hub) gain **Android Auto Wireless (AAW)** functionality. A legacy non-AA USB hub will not gain a wired **Android Auto (AA)** connection.
+- **Firmware & USB hub**: Requires **MZD Connect 1** on firmware **74.00.324** (`74.00.324A`), **74.00.331** (`74.00.331A`) or **74.00.333** (`74.00.333A`). Both cars **with** wired OEM Android Auto (AA USB hub) and cars **without** OEM Android Auto (legacy non-AA USB hub) gain **Android Auto Wireless (AAW)** functionality. A legacy non-AA USB hub will not gain a wired **Android Auto (AA)** connection.
 - **Stock MZD Connect only**: Works only with stock MZD Connect (including aftermarket screens viewing the stock MZD system over LVDS), not with navigation or Android Auto running on an aftermarket Android head unit's Android OS side.
 - **Windshield Color HUD**: Fully supported (turn arrows, distances, lane guidance, street names, and SD speed limits). On some CMU languages, such as Hungarian, install **Instrument Cluster and HUD Language** with an English language for street names to appear.
 - **Combiner HUD**: Supports turn arrows and distances; street names are not supported on combiner displays, and monochrome combiner HUDs do not support SD-card speed limits.

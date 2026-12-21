@@ -13,7 +13,7 @@ description=A description of what this tweak does.
 version=1.0.0
 type=patch
 group=interface
-firmware=74.00.324
+firmware=74.00.324 74.00.331 74.00.333
 entrypoint=run.sh
 actions=install uninstall status
 target=/jci/path/to/target/file.js
@@ -34,7 +34,7 @@ conflicts=
   No inline comments, multiline values, tabs or other control characters.
 - LF and CRLF line endings and a missing final newline are supported.
 - Unknown, duplicate or missing required fields fail with a clear error.
-- Version uses three numeric components. `firmware` is `any` or space-separated three-component versions.
+- Version uses three numeric components. `firmware` is `any` or space-separated three-component versions, e.g. `74.00.324 74.00.331 74.00.333`.
 - `actions` is `install uninstall status`, or `run status` for a command.
 - `requires` and `conflicts` are space-separated IDs; an empty value means none.
 - `reboot_required` is exactly `true` or `false`.
