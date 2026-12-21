@@ -17,11 +17,7 @@ Opens an interactive root command-line terminal directly on the Mazda screen usi
 - Select **Tools > Terminal > Run** in the MZD Tweaks installer.
 - Press **HOME** on the multicontroller or type `exit` to return to the installer.
 - The Terminal itself installs and changes nothing on the USB drive or in the car's flash memory.
-
-## ⚙️ Settings
-
-- **Font size**: Choose between `14 (stock)`, `16`, `18`, and `20` (default).
-- **Widescreen integration**: When the [Widescreen](Tweak-Widescreen) tweak is installed, the default font size automatically switches to `18` and the Terminal surface is scaled (`1200,480` → `800,480`) to fit widescreen displays. When Widescreen is not installed, surface scaling is skipped to keep the stock Terminal window size.
+- **Widescreen integration**: When the [Widescreen](Tweak-Widescreen) tweak is installed, the Terminal surface is scaled (`1200,480` → `800,480`) to fit widescreen displays. When Widescreen is not installed, surface scaling is skipped to keep the stock Terminal window size.
 
 ![Terminal details screen with the Run button](images/troubleshooting/terminal.png)
 
