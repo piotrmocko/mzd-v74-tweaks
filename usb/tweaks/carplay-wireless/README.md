@@ -9,6 +9,10 @@ Enables native Wireless Apple CarPlay on compatible Mazda **CMU150** head units 
 - **Temporary kill-switch**: Creating `/data_persist/wcp_force_off` and rebooting temporarily disables wireless CarPlay without uninstalling (applies only when this tweak is installed).
 - **Built-in 2.4 GHz Android Auto Wireless (`wlan0`)**: MZD built-in CarPlay Wireless (CPW) uses the built-in `wlan0` Wi-Fi radio, so it must be disabled in MZD **Settings > Devices > Network Management (Wi-Fi)** (along with MZD Wi-Fi, or—when this tweak is installed—via `/data_persist/wcp_force_off` and a reboot) in order to use Android Auto Wireless on MZD built-in 2.4 GHz (`wlan0`).
 
+## Compatibility
+
+- **Region**: Not supported on **JP** region firmware (`sm_WCP.conf` differs on JP and does not round-trip byte-for-byte with the `GPS=UBLOX` attribute removal).
+
 ## Hardware check
 
 Before installing, the installer checks your hardware GPIO pins (`DI_TP1056` and `DI_TP1029`):

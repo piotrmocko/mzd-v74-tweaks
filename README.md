@@ -14,9 +14,10 @@
 ## ✅ Compatibility
 
 Works on **all Mazda vehicles equipped with MZD Connect Generation 1** (the infotainment system with **circular icons and red glow**) running:
-- **Firmware `74.00.324` / `74.00.324A`** — verified on **`EU`** and **`NA`** (and **`4A`** / `ADR`).
+- **Firmware `74.00.324` / `74.00.324A`** — verified on **`EU`**, **`NA`** and **`JP`**.
 - **Firmware `74.00.333` / `74.00.333A`** — verified on **`4A` / `ADR`**.
-- **Other regions (such as `JP` or `CH`):** Support is currently **unknown / unverified** — some stock files differ by region and are not yet in the OEM checksum catalog, so tweaks targeting those files may refuse to install.
+- **Reion `JP`** and **`4A` / `ADR`:** Limitted support.
+- **Other regions (such as `CH`):** Support is currently **unknown / unverified**.
 
 - **Model year is not what decides compatibility:** Transition years overlap across Mazda 2, 3, 6, CX-3, CX-5, CX-8, CX-9, and MX-5 — what matters is the **MZD Connect Gen 1 unit** (not the newer **Mazda Connect Gen 2** widescreen UI) and a supported **firmware `74.00.324` / `74.00.324A` or `74.00.333` / `74.00.333A`** build.
 - **Older/newer firmware & MZD-AIO:** Older `59.xx` / `70.xx` / `74.00.xxx` builds (`74.00.200`, `74.00.230`, `74.00.310`, `74.00.311`, `74.00.331`) are **not** compatible and should be updated to **`74.00.324`** first (cars already running `74.00.333` / `74.00.333A` do not need to downgrade). **MZD Tweaks is not compatible with MZD-AIO (AIO Tweaks)** — run AIO's Full Restore script to remove leftover files and re-flash stock `74.00.324` or `74.00.333` before installing.

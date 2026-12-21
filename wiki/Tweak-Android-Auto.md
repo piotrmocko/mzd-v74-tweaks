@@ -1,6 +1,6 @@
 # 🤖 Android Auto Mod
 
-*Part of [All Tweaks](Tweaks) (System)* · Version **2.0.0** (bundles OEM AA Wireless Mod **2.0.0**) · Firmware **74.00.324 / 74.00.333**
+*Part of [All Tweaks](Tweaks) (System)* · Version **2.1.0** (bundles OEM AA Wireless Mod **2.0.0**) · Firmware **74.00.324 / 74.00.333**
 
 Unlocks touchscreen input while driving in Android Auto, forwards turn-by-turn navigation, lane guidance, and street names to the Active Driving Display (HUD), keeps factory SD-card speed limits visible, enables Android Auto Wireless, and fixes cut-off navigation voice prompts.
 

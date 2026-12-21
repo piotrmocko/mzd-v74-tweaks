@@ -1,6 +1,6 @@
 # 💣 Minesweeper
 
-*Part of [All Tweaks](Tweaks) (Traffic Jam)* · Version **1.0.0** · Firmware **74.00.324 / 74.00.333**
+*Part of [All Tweaks](Tweaks) (Traffic Jam)* · Version **1.1.0** · Firmware **74.00.324 / 74.00.333**
 
 Adds classic Minesweeper under **Applications > Traffic Jam > Minesweeper**, playable with the Mazda commander knob while parked.
 

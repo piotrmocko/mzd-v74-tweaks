@@ -42,12 +42,13 @@ If you plan to use HUD navigation tweaks (**Android Auto Mod**, **CarPlay HUD Mo
 
 ## 2. 📌 Supported Firmware Versions: `74.00.324` / `74.00.324A` and `74.00.333` / `74.00.333A`
 
-All tweaks in this project are verified on:
-- **Firmware `74.00.324` / `74.00.324A`**: **`EU` (`EU N`)**, **`NA` (`NA N`)**, and **`4A` (`4A N` / `ADR`)**
+All tweaks in this project are either verified on a vehicle or on a firmware update file:
+- **Firmware `74.00.324` / `74.00.324A`**: **`EU` (`EU N`)**, **`NA` (`NA N`)**, and **`JP` (`JP M`)**
 - **Firmware `74.00.333` / `74.00.333A`**: **`4A` / `ADR` (`4A N`)**
 
+
 > [!NOTE]
-> **Other regions (`JP`, `CH`, etc.):** Support for other regional variants on `74.00.324` / `74.00.333` is currently **unknown / unverified**. Because some stock files (such as `sm.conf`, `sm_WCP.conf`, or `devmgr_config_master.xml`) differ by region, uncatalogued variants trigger a System check notice and tweaks targeting differing files will refuse until verified OEM checksums are added. See *Contributing regional checksums* below.
+> For other regions like **`CH`** support is **unknown / unverified**. Region **`JP`** and **`4A` / `ADR`** has **limitted** support. Because some stock files (such as `sm.conf`, `sm_WCP.conf`, or `devmgr_config_master.xml`) differ by region, uncatalogued variants trigger a System check notice and tweaks targeting differing files will refuse until verified OEM checksums are added. See *Contributing regional checksums* below.
 
 ### 🔍 How to Check Your Current Firmware Version
 1. On your Mazda screen, open **Settings**.
@@ -61,7 +62,7 @@ If it shows **`74.00.324 ...`**, **`74.00.324A ...`**, **`74.00.333 ...`**, or *
 
 > [!NOTE]
 > **What does the MZD Tweaks installer check automatically?**
-> Every tweak in the **MZD Tweaks** installer automatically reads `/jci/version.ini` on your car and checks for a supported version (`74.00.324` or `74.00.333`, which also match the `A` revision suffix builds under the hood). If your firmware does not match, the installer marks every tweak **Unavailable** (`Requires firmware 74.00.324, 74.00.333.`) and refuses to modify any files. Checking **About > Version Information** on the car screen beforehand is still important so you know your exact region code (`EU N`, `NA N`, `4A N`) and whether you need to update firmware before preparing a tweaks USB drive.
+> Every tweak in the **MZD Tweaks** installer automatically reads `/jci/version.ini` on your car and checks for a supported version (`74.00.324` or `74.00.333`, which also match the `A` revision suffix builds under the hood). If your firmware does not match, the installer marks every tweak **Unavailable** (`Requires firmware 74.00.324, 74.00.333.`) and refuses to modify any files. Checking **About > Version Information** on the car screen beforehand is still important so you know your exact region code (`EU N`, `NA N`, `4A N`, or `JP M`) and whether your region-specific target files are covered.
 
 ![Installer on unsupported firmware 74.00.300A EU N with every tweak Unavailable](images/installer/installer-unsupported-firmware.png)
 
@@ -82,7 +83,7 @@ If your car is on any firmware other than `74.00.324` / `74.00.324A` or `74.00.3
 - **Earlier v74 builds prior to `.324`** (`74.00.200`, `74.00.230`, `74.00.310`, `74.00.311`): **Not** compatible with MZD Tweaks — update to `74.00.324` first.
 
 #### Newer than `74.00.324`
-- **`74.00.324` / `74.00.324A`** is the **final official standalone update** Mazda released across all major regions (`EU`, `NA`, `4A`) for Gen 1 MZD Connect.
+- **`74.00.324` / `74.00.324A`** is the **final official standalone update** Mazda released for Gen 1 MZD Connect, with regional update images for `EU`, `NA`, `4A`, and `JP`.
 - **`74.00.333` / `74.00.333A`** (`4A N` / `ADR` market export mass update) is **also supported** by MZD Tweaks. Cars already running `74.00.333` / `74.00.333A` do **not** need to downgrade to `74.00.324`.
 - **`74.00.331`** (most often reported as `74.00.331 4A N`) is **not** supported. It was never released as a standalone `.up` update package and only appears pre-installed on late-production or replacement CMUs in `4A` markets (often tied to factory wireless CarPlay hardware).
 
@@ -102,7 +103,7 @@ A full Mazda Connect firmware identifier follows the pattern:
   - **`JP`**: Japan domestic market (supports Japan's 76–95 MHz FM band).
   - **`CH` / `HK`**: China / Hong Kong.
   - *Note:* Always install firmware matching your vehicle's region — flashing a different region's firmware can disable region-specific features like DAB or SiriusXM and misconfigure FM radio bands.
-  - *Contributing regional checksums:* Some regions (such as `JP` or `CH`) ship slightly different stock files (for example `sm.conf`, `sm_WCP.conf`, or `devmgr_config_master.xml`). To help add a region to the OEM catalog **without sharing firmware archives**, run **Tools > Backup System** on an unmodified stock CMU (or run `md5sum` on the paths listed in `usb/tweaks/restore-system/assets/oem-catalog.tsv`) and share only the resulting MD5 checksum list together with your exact **Version Information** string in an issue or discussion. Do not upload full firmware dumps, private keys, or personal logs.
+  - *Contributing regional checksums:* To add remaining regional variants **without sharing firmware archives**, run **Tools > Backup System** on an unmodified stock CMU (or run `md5sum` on the paths listed in `usb/tweaks/restore-system/assets/oem-catalog.tsv`) and share only the resulting MD5 checksum list together with your exact **Version Information** string in an issue or discussion. Do not upload full firmware dumps, private keys, or personal logs.
 - **The Trailing Letter (`N` vs `M`)**
   - Denotes the **navigation (SatNav) software vendor** built into the firmware:
   - **`N`**: **NNG** (the iGO navigation platform used globally across `EU N`, `NA N`, and `4A N`).
@@ -157,7 +158,7 @@ Follow the steps in order. Skip any step that does not apply to your CMU.
 > **Uninstall existing tweaks and modifications first!** Before flashing a new firmware version, uninstall any previously installed tweaks using their original installer (including MZD-AIO's **Full Restore** script if you ever used AIO Tweaks). Some modifications and extra files are **not** fully wiped by firmware flashing and can carry over or cause conflicts on `74.00.324`.
 
 ### ⬇️ Where to Get the Firmware Files
-Download the official `74.00.324` update package matching your region (EU, NA, or 4A) from the Mazda3Revolution community thread:
+Download the official `74.00.324` update package matching your region (EU, NA, 4A, or JP where available) from the Mazda3Revolution community thread:
 - 🔗 [Mazda3Revolution — Firmware Links Here (Read This)](https://www.mazda3revolution.com/threads/firmware-links-here-read-this.256204/?post_id=2592063#post-2592063)
 
 ### 📋 Step-by-Step Update Summary (Based on Mazda's Official Procedure)
