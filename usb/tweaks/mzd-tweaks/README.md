@@ -6,13 +6,14 @@ Adds interface customization options directly inside **Applications > MZD Tweaks
 
 ### Theme
 - **Theme**: Changes the red accent color across menus, glows, sliders, buttons, and media controls (**Stock Red**, **Cobalt Blue**, **Emerald Green**, **Amber Orange**, **Neon Violet**, **Hot Pink**, **Titanium Silver**, **Sunset Gold**, **Electric Cyan**). Covers ~95% of the UI (excludes backup camera/360° settings, FM frequency dial, and intro animation).
+- **Icons package**: Replaces the status bar Home button and the section icon shown next to the screen title with modern outline icons (**Modern**); **Default** keeps the factory icons.
 
 ### Main menu
 - **Main menu flat layout**: Switches the 5 main menu icons between the stock curved ellipse arc and a flat bottom dock.
 - **Main menu loop**: Wraps selection from the last main menu icon back to the first (and vice versa) when rotating the commander knob.
 - **Main menu icons glow**: Toggles the colored glow highlight behind the 5 main menu icons.
 - **Main menu icons size**: Resizes the 5 main menu icons between **Default** (100%), **Small** (80%), and **Mini** (60%).
-- **Main menu icons style**: Replaces the 5 main menu icons with a modern icon set (**Line**, **Solid**, **Tile**, or **Minimal**) that follows the selected color theme, layout, size, and order; **Default** keeps the factory icons.
+- **Main menu icons style**: Replaces the 5 main menu icons with a modern style (**Line**, **Solid**, **Tile**, or **Minimal**) that follows the selected color theme, layout, size, and order; **Default** keeps the factory icons. The shapes are drawn with CSS on the factory icon elements and only the glyphs are images.
 - **Main menu icons order**: Lets you reorder the 5 main menu icons (**Applications**, **Entertainment**, **Communication**, **Navigation**, **Settings**) by pressing and rotating the commander knob.
 - **Communication opens AA/CP phone**: Opens the Android Auto or Apple CarPlay phone/contacts screen instead of the factory Communication menu when AA/CP is connected (same as the steering wheel pick-up switch).
 - **Navigation opens AA/CP maps**: Opens Android Auto navigation or Apple CarPlay Maps instead of the factory Navigation screen when AA/CP is connected.

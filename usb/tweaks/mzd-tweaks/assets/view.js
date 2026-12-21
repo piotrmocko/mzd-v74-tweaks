@@ -143,6 +143,26 @@
         return list;
     }
 
+    var ICON_PACKS = [
+        { id: 'stock', defaultLabel: 'Default', defaultShortLabel: 'Default' },
+        { id: 'modern', defaultLabel: 'Modern', defaultShortLabel: 'Modern' }
+    ];
+
+    function iconPackOptions(state, tr) {
+        var list = [], i, pack;
+        for (i = 0; i < ICON_PACKS.length; i += 1) {
+            pack = ICON_PACKS[i];
+            list.push({
+                id: 'icon-pack-' + pack.id,
+                key: 'icon_pack_' + pack.id,
+                value: pack.id,
+                label: tr('icon_pack_' + pack.id, pack.defaultLabel),
+                shortLabel: tr('icon_pack_short_' + pack.id, pack.defaultShortLabel)
+            });
+        }
+        return list;
+    }
+
     var AUDIO_SOURCES = [
         { id: 'audio_traffic_info', audioSourceId: 'TrafficInfo', text1Id: 'TrafficAlertsItem', defaultLabel: 'Traffic Alerts', japanOnly: true },
         { id: 'audio_fm_radio', audioSourceId: 'FMRadio', text1Id: 'FmRadio', defaultLabel: 'FM' },
@@ -473,6 +493,15 @@
                     defaultValue: 'red',
                     label: tr('theme', 'Theme'),
                     options: themeOptions
+                },
+                {
+                    id: 'icon_pack_menu',
+                    key: 'icon_pack',
+                    type: 'choice',
+                    pageId: 'icon_pack',
+                    defaultValue: 'stock',
+                    label: tr('icon_pack', 'Icons package'),
+                    options: iconPackOptions
                 },
                 { id: 'section_main_menu', type: 'section', label: tr('section_main_menu', 'Main menu') },
                 { key: 'main_menu_loop', type: 'bool', label: tr('main_menu_loop', 'Main menu loop') },

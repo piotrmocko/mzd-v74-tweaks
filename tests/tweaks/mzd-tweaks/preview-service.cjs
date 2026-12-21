@@ -166,6 +166,10 @@ test('emulated MZD Tweaks service', async t => {
             /Invalid setting/
         );
         await assert.rejects(
+            () => request(env.services, 'set', { key: 'icon_pack', value: 'chrome' }),
+            /Invalid setting/
+        );
+        await assert.rejects(
             () => request(env.services, 'set', { key: 'main_menu_coins_size', value: 25 }),
             /Invalid setting/
         );
@@ -183,6 +187,10 @@ test('emulated MZD Tweaks service', async t => {
         const updatedIcons = await request(env.services, 'set', { key: 'main_menu_icons', value: 'solid' });
         assert.equal(updatedIcons.settings.main_menu_icons, 'solid');
         assert.equal(env.window.mzdTweaks.main_menu_icons, 'solid');
+
+        const updatedPack = await request(env.services, 'set', { key: 'icon_pack', value: 'modern' });
+        assert.equal(updatedPack.settings.icon_pack, 'modern');
+        assert.equal(env.window.mzdTweaks.icon_pack, 'modern');
 
         const updatedLayout = await request(env.services, 'set', { key: 'main_menu_coins_layout', value: 'flat' });
         assert.equal(updatedLayout.settings.main_menu_coins_layout, 'flat');

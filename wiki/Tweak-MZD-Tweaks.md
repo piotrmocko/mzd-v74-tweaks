@@ -8,13 +8,14 @@ Adds interface customization options directly inside **Applications > MZD Tweaks
 
 ### 🎨 Theme
 - **Theme**: Change the red accent color across menus, glows, sliders, buttons, and media controls (**Stock Red (default)**, **Cobalt Blue**, **Emerald Green**, **Amber Orange**, **Neon Violet**, **Hot Pink**, **Titanium Silver**, **Sunset Gold**, **Electric Cyan**). Custom themes cover about **95% of UI elements**, leaving out the **backup camera and 360° view settings**, the **FM radio frequency dial**, and the **intro animation** (on factory 7-inch and 8-inch screens, pair with [Boot Animation](Tweak-Boot-Animation) to replace the stock red-coins transition with a neutral fading Mazda logo).
+- **Icons package**: Replace the status bar Home button and the section icon shown next to the screen title with modern outline icons (**Modern**); **Default** keeps the factory icons.
 
 ### 🏠 Main Menu
 - **Main menu flat layout**: Switch between the stock curved ellipse arc and a flat bottom dock layout.
 - **Main menu loop**: Wrap around from the last main menu icon back to the first (and vice versa) when rotating the commander knob.
 - **Main menu icons glow**: Toggle the colored glow highlight behind the 5 main menu icons.
 - **Main menu icons size**: Resize the 5 main menu icons between **Default** (100%), **Small** (80%), and **Mini** (60%).
-- **Main menu icons style**: Replace the 5 main menu icons with a modern icon set (**Line**, **Solid**, **Tile**, or **Minimal**) that follows the selected color theme, layout, size, and order; **Default** keeps the factory icons.
+- **Main menu icons style**: Replace the 5 main menu icons with a modern style (**Line**, **Solid**, **Tile**, or **Minimal**) that follows the selected color theme, layout, size, and order; **Default** keeps the factory icons.
 - **Main menu icons order**: Reorder the 5 main menu icons (**Applications**, **Entertainment**, **Communication**, **Navigation**, **Settings**) by pressing and rotating the commander knob.
 - **Communication opens AA/CP phone**: Open the Android Auto or Apple CarPlay phone/contacts screen instead of the factory Communication menu when AA/CP is connected (same as the steering wheel pick-up switch).
 - **Navigation opens AA/CP maps**: Open Android Auto navigation or Apple CarPlay Maps instead of the factory Navigation screen when AA/CP is connected.
@@ -57,6 +58,10 @@ Adds interface customization options directly inside **Applications > MZD Tweaks
 | Tile Icons (Amber Orange) | Minimal Icons, Flat No Glow (Sunset Gold) |
 | --- | --- |
 | ![Tile icon set](images/mzd-tweaks/mzd-home-icons-tile-orange.png) | ![Minimal icon set](images/mzd-tweaks/mzd-home-icons-minimal-gold-flat.png) |
+
+| Icons Package: Default | Icons Package: Modern |
+| --- | --- |
+| ![Factory status bar icons](images/mzd-tweaks/mzd-icons-package-default.png) | ![Modern status bar icons](images/mzd-tweaks/mzd-icons-package-modern.png) |
 
 | Status Bar Date Options | Entertainment Menu Order |
 | --- | --- |

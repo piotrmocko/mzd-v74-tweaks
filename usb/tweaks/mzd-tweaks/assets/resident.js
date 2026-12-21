@@ -87,6 +87,7 @@
         main_menu_coins_layout: 'ellipse',
         main_menu_coins_size: 100,
         main_menu_icons: 'stock',
+        icon_pack: 'stock',
         main_menu_coins_glow: true,
         main_menu_com_aa_cp: false,
         main_menu_nav_aa_cp: false,
@@ -340,17 +341,19 @@
     var GLOW_CLASSES = ['mzd-coins-glow', 'mzd-no-coins-glow'];
     var LAYOUT_CLASSES = ['mzd-layout-flat'];
     var SIZE_CLASSES = ['mzd-coins-80', 'mzd-coins-60'];
-    var ICON_SETS = { line: 'line', solid: 'fill', tile: 'fill', minimal: 'minimal' };
+    var ICON_SETS = { line: 'line', solid: 'fill', tile: 'fill', minimal: 'line' };
     var ICON_SET_CLASSES = ['mzd-icons', 'mzd-icons-line', 'mzd-icons-solid', 'mzd-icons-tile', 'mzd-icons-minimal'];
     var ICON_SET_GLYPHS = ['app', 'ent', 'com', 'nav', 'set'];
     var ICON_SET_BASE = '/data_persist/mzd-tweaks/gui/modules/mzd-tweaks/assets/';
+    var ICON_PACKS = { modern: ['home', 'app', 'ent', 'com', 'nav', 'set'] };
+    var ICON_PACK_CLASSES = ['mzd-icon-pack-modern'];
     var iconSetImageCache = {};
     var lastAppliedThemeState = null;
     var themeDomListenerAttached = false;
 
     function themeState() {
         var t = global.mzdTweaks || {};
-        return [t.theme, t.main_menu_coins_glow, t.main_menu_coins_size, t.main_menu_coins_layout, t.main_menu_icons].join('|');
+        return [t.theme, t.main_menu_coins_glow, t.main_menu_coins_size, t.main_menu_coins_layout, t.main_menu_icons, t.icon_pack].join('|');
     }
     var COIN_BASE_IMAGE_URLS = [
         '/data_persist/mzd-tweaks/gui/modules/mzd-tweaks/assets/images/coins/HomeApps_Focus_base.png',
@@ -441,20 +444,39 @@
         return (typeof value === 'string' && Object.prototype.hasOwnProperty.call(ICON_SETS, value)) ? value : null;
     }
 
-    function preloadIconSetImages(iconSet, themeName) {
-        var key = iconSet + '|' + themeName, images = [], i, img;
-        var base = ICON_SET_BASE + 'images/icon-sets/';
+    function activeIconPack() {
+        var value = global.mzdTweaks && global.mzdTweaks.icon_pack;
+        return (typeof value === 'string' && Object.prototype.hasOwnProperty.call(ICON_PACKS, value)) ? value : null;
+    }
+
+    function preloadIconImages(key, urls) {
+        var i, img;
         if (iconSetImageCache[key] || typeof global.Image !== 'function') { return; }
-        images.push(base + iconSet + '-' + themeName + '.png');
-        for (i = 0; i < ICON_SET_GLYPHS.length; i++) {
-            images.push(base + 'glyph-' + ICON_SETS[iconSet] + '-' + ICON_SET_GLYPHS[i] + '.png');
-        }
         iconSetImageCache[key] = [];
-        for (i = 0; i < images.length; i++) {
+        for (i = 0; i < urls.length; i++) {
             img = new global.Image();
-            img.src = images[i];
+            img.src = urls[i];
             iconSetImageCache[key].push(img);
         }
+    }
+
+    function iconSetImageUrls(iconSet) {
+        var base = ICON_SET_BASE + 'images/icon-sets/' + ICON_SETS[iconSet] + '-', urls = [], i;
+        for (i = 0; i < ICON_SET_GLYPHS.length; i++) {
+            urls.push(base + ICON_SET_GLYPHS[i] + '.png');
+            if (iconSet === 'minimal') {
+                urls.push(base + ICON_SET_GLYPHS[i] + '-dim.png');
+            }
+        }
+        return urls;
+    }
+
+    function iconPackImageUrls(iconPack) {
+        var urls = [], i;
+        for (i = 0; i < ICON_PACKS[iconPack].length; i++) {
+            urls.push(ICON_SET_BASE + 'images/icon-pack/' + ICON_PACKS[iconPack][i] + '.png');
+        }
+        return urls;
     }
 
     function ensureSettingsViewStylesheet() {
@@ -481,7 +503,7 @@
 
     function applyTheme(themeName) {
         var doc = global.document, body, i, cls, newCls;
-        var commonLinkId, commonLink, colorLinkId, colorLink, glowEnabled, iconSet, iconLink;
+        var commonLinkId, commonLink, colorLinkId, colorLink, glowEnabled, iconSet, iconLink, iconPack, packLink;
         if (!doc) { return; }
         body = doc.body;
         if (!body) {
@@ -513,6 +535,9 @@
         }
         for (i = ICON_SET_CLASSES.length - 1; i >= 0; i--) {
             cls = cls.replace(new RegExp('\\b' + ICON_SET_CLASSES[i] + '\\b', 'g'), '');
+        }
+        for (i = 0; i < ICON_PACK_CLASSES.length; i++) {
+            cls = cls.replace(new RegExp('\\b' + ICON_PACK_CLASSES[i] + '\\b', 'g'), '');
         }
         cls = cls.replace(/\bmzd-coin-images-ready\b/g, '');
         cls = cls.replace(/\s+/g, ' ').replace(/^\s+|\s+$/g, '');
@@ -568,9 +593,19 @@
         if (iconSet) {
             cls += ' mzd-icons mzd-icons-' + iconSet;
             loadStylesheet('mzd-tweaks-icon-sets-css', ICON_SET_BASE + 'css/icon-sets.css');
-            preloadIconSetImages(iconSet, themeName);
+            preloadIconImages('set-' + iconSet, iconSetImageUrls(iconSet));
         } else if (iconLink && iconLink.parentNode) {
             iconLink.parentNode.removeChild(iconLink);
+        }
+
+        iconPack = activeIconPack();
+        packLink = typeof doc.getElementById === 'function' ? doc.getElementById('mzd-tweaks-icon-pack-css') : null;
+        if (iconPack) {
+            cls += ' mzd-icon-pack-' + iconPack;
+            loadStylesheet('mzd-tweaks-icon-pack-css', ICON_SET_BASE + 'css/icon-pack.css');
+            preloadIconImages('pack-' + iconPack, iconPackImageUrls(iconPack));
+        } else if (packLink && packLink.parentNode) {
+            packLink.parentNode.removeChild(packLink);
         }
 
         if (setBodyClass(body, cls)) {
