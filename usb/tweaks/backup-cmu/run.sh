@@ -12,11 +12,6 @@ EXPORT_FILES='/usr/bin/autostart /usr/bin/aap_service /data/log/syslog-ng.conf /
 EXPORT_TOOLS='zip unzip mktemp cmp'
 EXPORT_OWN_FILES='jci.zip etc.zip'  # written by this export, not copied: gets the real date
 EXPORT_MIN_KB=174080
-mzd_export_ready() {
-    for file in $EXPORT_FILES; do
-        [ -f "$file" ] && [ -r "$file" ] || { printf 'Source file is unavailable: %s\n' "$file" >&2; return 2; }
-    done
-}
 mzd_export_run() {
     for source in $EXPORT_SOURCES; do
         name=${source##*/}; archive="$EXPORT_PARTIAL/$name.zip"
@@ -31,6 +26,11 @@ mzd_export_run() {
     done
     printf 'Extra files: %s\n' "$EXPORT_FILES" >> "$EXPORT_PARTIAL/run.log"
     for file in $EXPORT_FILES; do
+        if [ ! -f "$file" ] || [ ! -r "$file" ]; then
+            printf 'Skipped unavailable extra file: %s\n' "$file" >> "$EXPORT_PARTIAL/run.log"
+            printf 'Skipped unavailable file: %s\n' "$file"
+            continue
+        fi
         target="$EXPORT_PARTIAL/${file#/}"
         mzd_export_progress 0 0 "Backing up ${file##*/}"
         mkdir -p "${target%/*}" && cp "$file" "$target" >> "$EXPORT_PARTIAL/run.log" 2>&1 || {

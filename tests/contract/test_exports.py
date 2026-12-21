@@ -136,20 +136,33 @@ else:
         else:
             assert (complete[0]/'logs/nested/second log.txt').read_text()=='second\n'
         command(id_,['run']);assert len(list((usb/'exports'/id_).glob('*-complete')))==2
-    # Regression: the supported firmware comes from the manifest, so 74.00.333 works too.
-    for fw,expected in [('74.00.333','uninstalled\n'),('74.00.999','unavailable\n')]:
+    # backup-cmu declares firmware=any: every version passes, as does an unreadable version.ini.
+    for fw in ('74.00.333','74.00.999'):
         write(version,'JCI_SW_VER="MAZ_CMU-150_'+fw+'"\n')
-        r=command('backup-cmu',['status']);assert r.stdout==expected,(fw,r.stdout)
-        assert ('Requires firmware 74.00.324 74.00.333.' in r.stderr)==(expected=='unavailable\n'),r.stderr
-    write(version,'JCI_SW_VER="MAZ_CMU-150_74.00.333"\n');command('backup-cmu',['run'])
+        r=command('backup-cmu',['status']);assert r.stdout=='uninstalled\n' and r.stderr=='',(fw,r.stdout,r.stderr)
+    # Firmware-pinned export workers still reject unsupported firmware.
+    r=command('logs-collector',['status']);assert r.stdout=='unavailable\n' and 'Requires firmware 74.00.324 74.00.333.' in r.stderr,(r.stdout,r.stderr)
+    version.rename(base/'version.away')
+    r=command('backup-cmu',['status']);assert r.stdout=='uninstalled\n' and r.stderr=='',(r.stdout,r.stderr)
+    command('backup-cmu',['run'])
     assert len(list((usb/'exports/backup-cmu').glob('*-complete')))==3
+    (base/'version.away').rename(version)
     write(version,'JCI_SW_VER="MAZ_CMU-150_74.00.324"\n')
-    # A missing /etc or extra file is a reported unavailable state, never a partial backup.
+    # A missing /etc is a reported unavailable state; missing extra files are skipped as a partial backup.
     (base/'etc').rename(base/'etc.away')
     r=command('backup-cmu',['status']);assert r.stdout=='unavailable\n' and 'Source directory is unavailable' in r.stderr
     (base/'etc.away').rename(base/'etc')
     autostart_file.rename(base/'autostart.away')
-    r=command('backup-cmu',['status']);assert r.stdout=='unavailable\n' and 'Source file is unavailable' in r.stderr
+    r=command('backup-cmu',['status']);assert r.stdout=='uninstalled\n' and r.stderr=='',(r.stdout,r.stderr)
+    before_partial=set((usb/'exports/backup-cmu').glob('*-complete'))
+    r=command('backup-cmu',['run']);assert 'Skipped unavailable file:' in r.stdout and 'Saved to USB:' in r.stdout,(r.stdout,r.stderr)
+    created_partial=set((usb/'exports/backup-cmu').glob('*-complete'))-before_partial;assert len(created_partial)==1
+    partial_dir=next(iter(created_partial))
+    assert not (partial_dir/bp(autostart_file).lstrip('/')).exists()
+    assert (partial_dir/bp(aap_file).lstrip('/')).read_text()=='aap\n'
+    assert (partial_dir/bp(syslog_conf).lstrip('/')).read_text()==oem_syslog_text
+    assert (partial_dir/bp(cfg80211_file).lstrip('/')).read_text()=='cfg80211\n'
+    assert 'Skipped unavailable extra file:' in (partial_dir/'run.log').read_text()
     (base/'autostart.away').rename(autostart_file)
     complete_count=len(list((usb/'exports/backup-cmu').glob('*-complete')))
     write(base/'fail-zip','yes');command('backup-cmu',['run'],1);(base/'fail-zip').unlink()

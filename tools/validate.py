@@ -42,7 +42,7 @@ for folder in sorted((USB / 'tweaks').iterdir()):
     require((folder / 'manifest.conf').is_file(), 'Unexpected folder under tweaks/: ' + folder.name)
     m = read_manifest(folder / 'manifest.conf')
     require(m['id'] == folder.name, 'Manifest ID/folder mismatch: ' + folder.name)
-    require(m['firmware'] and set(m['firmware']) <= SUPPORTED_FIRMWARES, 'Unsupported firmware version in manifest: ' + folder.name)
+    require((m['firmware'] == ['any'] and m['type'] == 'command') or (m['firmware'] and set(m['firmware']) <= SUPPORTED_FIRMWARES), 'Unsupported firmware version in manifest: ' + folder.name)
     require(m['id'] in CASES, 'Register entrypoint tests in tests/contract/cases.py: ' + m['id'])
     if m.get('reset_entrypoint'):
         require((folder / m['reset_entrypoint']).is_file() and not (folder / m['reset_entrypoint']).is_symlink(), 'Reset hook missing or linked: ' + folder.name)
