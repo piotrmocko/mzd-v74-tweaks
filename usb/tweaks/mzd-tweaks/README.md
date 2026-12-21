@@ -6,7 +6,7 @@ Adds interface customization options directly inside **Applications > MZD Tweaks
 
 ### Theme
 - **Theme**: Changes the red accent color across menus, glows, sliders, buttons, and media controls (**Stock Red**, **Cobalt Blue**, **Emerald Green**, **Amber Orange**, **Neon Violet**, **Hot Pink**, **Titanium Silver**, **Sunset Gold**, **Electric Cyan**). Covers ~95% of the UI (excludes backup camera/360° settings, FM frequency dial, and intro animation).
-- **Icons package**: Replaces the status bar Home button and the section icon shown next to the screen title with modern outline icons (**Modern**); **Default** keeps the factory icons.
+- **Icons package**: Replaces the status bar icons with modern ones (**Modern**): the Home button, the section icon shown next to the screen title, and the battery, phone signal and Bluetooth indicators; **Default** keeps the factory icons.
 
 ### Main menu
 - **Main menu flat layout**: Switches the 5 main menu icons between the stock curved ellipse arc and a flat bottom dock.

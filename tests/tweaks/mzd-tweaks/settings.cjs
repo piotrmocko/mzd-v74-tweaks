@@ -2993,8 +2993,20 @@ function viewPage(options) {
   for (const domain of ['IcnSbnApps.', 'IcnSbnEnt.', 'IcnSbnComm.', 'IcnSbnMap.', 'IcnSbnSettings.']) {
     assert(iconPackCss.includes('.StatusBarCtrlDomainIcon[style*="' + domain + '"]'), 'icon-pack.css replaces the section icon ' + domain);
   }
-  assert.deepEqual(cssImages(iconPackCss).map(image => path.basename(image)).sort(),
-    ['app.png', 'com.png', 'ent.png', 'home.png', 'nav.png', 'set.png'], 'icon-pack.css uses one image per icon');
+  for (const state of ['00', '01', '02', '03', '04', '05']) {
+    assert(iconPackCss.includes('.StatusBarCtrlIcon[style*="IcnSbBatt_' + state + '."] {\n    background-image: url(../images/icon-pack/batt-' + state + '.png)'),
+      'icon-pack.css replaces the battery icon for level ' + state);
+    assert(iconPackCss.includes('.StatusBarCtrlIcon[style*="IcnSbPhoneSignal_' + state + '."] {\n    background-image: url(../images/icon-pack/signal-' + state + '.png)'),
+      'icon-pack.css replaces the phone signal icon for level ' + state);
+  }
+  assert(iconPackCss.includes('.StatusBarCtrlIcon[style*="IcnSbBluetooth."]') && iconPackCss.includes('.StatusBarCtrlIcon[style*="IcnSbBluetooth_Ds."]'),
+    'icon-pack.css replaces both Bluetooth icons');
+  const iconPackImages = cssImages(iconPackCss).map(image => path.basename(image, '.png')).sort();
+  assert.equal(iconPackImages.length, 20, 'icon-pack.css uses one image per icon');
+  const residentSource = fs.readFileSync(path.join(repo, 'usb/tweaks/mzd-tweaks/assets/resident.js'), 'utf8');
+  for (const name of iconPackImages) {
+    assert(residentSource.includes("'" + name + "'"), 'the resident preloads the icons package image ' + name);
+  }
   for (const image of cssImages(iconPackCss)) {
     assert(fs.existsSync(path.join(assetsCss, image)), 'icons package image exists: ' + image);
   }

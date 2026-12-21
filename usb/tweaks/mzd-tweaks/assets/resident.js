@@ -345,7 +345,12 @@
     var ICON_SET_CLASSES = ['mzd-icons', 'mzd-icons-line', 'mzd-icons-solid', 'mzd-icons-tile', 'mzd-icons-minimal'];
     var ICON_SET_GLYPHS = ['app', 'ent', 'com', 'nav', 'set'];
     var ICON_SET_BASE = '/data_persist/mzd-tweaks/gui/modules/mzd-tweaks/assets/';
-    var ICON_PACKS = { modern: ['home', 'app', 'ent', 'com', 'nav', 'set'] };
+    var ICON_PACKS = {
+        modern: ['home', 'app', 'ent', 'com', 'nav', 'set',
+            'batt-00', 'batt-01', 'batt-02', 'batt-03', 'batt-04', 'batt-05',
+            'signal-00', 'signal-01', 'signal-02', 'signal-03', 'signal-04', 'signal-05',
+            'bluetooth', 'bluetooth-off']
+    };
     var ICON_PACK_CLASSES = ['mzd-icon-pack-modern'];
     var iconSetImageCache = {};
     var lastAppliedThemeState = null;
