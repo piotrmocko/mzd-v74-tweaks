@@ -115,6 +115,19 @@ function testBuild(base, siteUrl) {
     assert.ok(homeHtml.includes('data-lang-select'), 'Homepage should include language dropdown');
     assert.ok(homeHtml.includes('navigator.languages'), 'Root homepage should include browser language auto-detection');
 
+    // hreflang links name the same page in other languages, and only the landing page is translated
+    assert.equal(
+      (homeHtml.match(/ hreflang="/g) || []).length,
+      LOCALES.length + 1,
+      'Homepage must link every language and x-default as alternates'
+    );
+    for (const page of ['wiki/Home/index.html', '404.html']) {
+      assert.ok(
+        !fs.readFileSync(path.join(tmpOut, page), 'utf8').includes(' hreflang="'),
+        `${page} exists in English only and must not link the landing pages as its translations`
+      );
+    }
+
     // Verify all 34 locales built cleanly with proper lang & dir attributes
     assert.equal(stats.locales.length, LOCALES.length, `Expected all ${LOCALES.length} locales to be built`);
     for (const loc of LOCALES) {
