@@ -322,20 +322,29 @@ with tempfile.TemporaryDirectory(prefix='cmu-tplink-rtl8811au-') as temporary:
                 + '            <dependency type="service" value="stage_wifi"/>\n'
                 + '            <dependency type="service" value="start_wifi"/>\n')
     legacy_std = legacy(edited, patch_std); legacy_wcp = legacy(stock_wcp, patch_wcp)
-    write(config, legacy_std); write(second, legacy_wcp)
+    def without_block(text, patch):
+        block = ''.join(line[1:] + '\n' for line in patch.splitlines() if line.startswith('+') and not line.startswith('+++'))
+        assert text.count(block) == 1
+        return text.replace(block, '')
+    # Register an install, then swap in legacy-anchor configs: this is the
+    # state an old release leaves behind before upgrading to this one.
+    write(config, edited); write(second, stock_wcp)
     write(internal / 'sm.conf.org', stock_std); write(internal / 'sm_WCP.conf.org', stock_wcp)
-    for name in payload_names:
-        target = payload_dir / name
-        target.parent.mkdir(parents=True, exist_ok=True)
-        target.write_bytes((folder / 'assets' / name).read_bytes())
-        target.chmod(0o755 if name.endswith('.sh') else 0o644)
+    cfg80211.write_bytes(original_module)
+    call(['action', 'tplink-rtl8811au', 'install'])
+    write(config, legacy_std); write(second, legacy_wcp)
     deep(folder / 'run.sh', settings, 'installed')
-    env_direct = dict(env, MZD_WORKER_DIRECT='1', MZD_SETTINGS_FILE=bp(settings))
-    r = subprocess.run([SHELL, '-c', 'exec /bin/sh ' + shlex.quote(bp(folder / 'run.sh')) + ' uninstall'],
-                       env=env_direct, capture_output=True, text=True, timeout=150)
-    assert r.returncode == 0, (r.returncode, r.stdout, r.stderr); checks += 1
-    assert 'name="load_wlan1"' not in config.read_text() and 'name="load_wlan1"' not in second.read_text()
-    assert config.read_text() == legacy_std.replace(
-        ''.join(line[1:] + '\n' for line in patch_std.splitlines() if line.startswith('+') and not line.startswith('+++')), '')
+    # Real upgrade through the installer: no second load_wlan1/start_aa_ap,
+    # and the legacy block stays exactly where the old release put it.
+    call(['action', 'tplink-rtl8811au', 'install'])
+    for text in [config.read_text(), second.read_text()]:
+        assert text.count('name="load_wlan1"') == 1 and text.count('name="start_aa_ap"') == 1
+    assert config.read_text() == legacy_std and second.read_text() == legacy_wcp
+    checks += 2
+    # Uninstall removes the legacy block and restores both configs exactly.
+    call(['action', 'tplink-rtl8811au', 'uninstall'])
+    assert config.read_bytes() == without_block(legacy_std, patch_std).encode()
+    assert second.read_bytes() == without_block(legacy_wcp, patch_wcp).encode()
     assert not payload_dir.exists()
-    print('TPLINK_RTL8811AU_PASSED:', checks, 'real package checks; release asset pins, adapter info, hand-installed driver and cfg80211 refusal, unrelated sm.conf edits preserved, executable loader mode, wireless Android Auto service on wlan1 only, manual start_aa_ap refusal, exact saved uninstall, legacy pre-JP anchor status and uninstall.')
+    checks += 2
+    print('TPLINK_RTL8811AU_PASSED:', checks, 'real package checks; release asset pins, adapter info, hand-installed driver and cfg80211 refusal, unrelated sm.conf edits preserved, executable loader mode, wireless Android Auto service on wlan1 only, manual start_aa_ap refusal, exact saved uninstall, legacy pre-JP anchor status, upgrade and exact uninstall.')

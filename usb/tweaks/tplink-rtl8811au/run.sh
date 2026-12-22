@@ -17,46 +17,102 @@ MANUAL_DIR=/tmp/mnt/data_persist/wl
 # uninstall removes the legacy block exactly.
 mzd_bundle_patch() (
     patch_source=$1; patch_target=$2; before=${4:-}
-    legacy=
+    # Exact adjacency detection: the whole inserted block, in order, between
+    # its anchor neighbours. Anything else containing our service names is
+    # partial/ambiguous and fails closed instead of falling back to the
+    # current patch (which could add a second load_wlan1 entry).
+    legacy_start=
     if [ -n "$before" ] && [ -f "$before" ]; then
-        legacy=$(awk '
-            /name="load_wlan1"/ { seen=1 }
-            seen && /name="NMS_svc"/ { print "legacy"; exit }
-            seen && /name="jciUSBMGR"/ { exit }
+        detected=$(awk '
+            function is_load(s) { return s ~ /^        <service type="process" name="load_wlan1" / }
+            function is_ap(s) { return s ~ /^        <service type="process" name="start_aa_ap" / }
+            { lines[NR]=$0
+              if (is_load($0)) loads++
+              if (is_ap($0)) aps++
+            }
+            END {
+                if (!loads && !aps) { print "none"; exit }
+                if (loads != 1 || aps != 1) { print "ambiguous"; exit }
+                for (i=1; i<=NR; i++) if (is_load(lines[i])) at=i
+                # Block: load, 2 deps, close, blank, ap, 2 deps, close, blank, anchor.
+                ok = is_ap(lines[at+5]) \
+                    && lines[at+1] ~ /value="start_wifi"\/>$/ \
+                    && lines[at+2] ~ /value="stage_usb"\/>$/ \
+                    && lines[at+3] == "        </service>" \
+                    && lines[at+4] == "" \
+                    && lines[at+6] ~ /value="load_wlan1"\/>$/ \
+                    && lines[at+7] ~ /value="aap_service"\/>$/ \
+                    && lines[at+8] == "        </service>" \
+                    && lines[at+9] == ""
+                if (!ok) { print "ambiguous"; exit }
+                anchor = lines[at+10]
+                if (anchor ~ /^        <service type="jci_service" name="jciUSBMGR" / \
+                    && lines[at-1] == "" \
+                    && lines[at-2] == "        </service>" \
+                    && lines[at-3] ~ /value="stage_usb"\/>$/) {
+                    print "current"; exit
+                }
+                if (anchor ~ /^        <service type="jci_service" name="NMS_svc" / \
+                    && lines[at+11] ~ /value="stage_wifi"\/>$/ \
+                    && lines[at+12] ~ /value="start_wifi"\/>$/ \
+                    && lines[at-1] ~ /^ *$/ \
+                    && lines[at-2] == "        </service>" \
+                    && lines[at-3] ~ /value="start_network"\/>$/) {
+                    # Hunk context starts at the start_network dependency.
+                    print "legacy " (at-3); exit
+                }
+                print "ambiguous"
+            }
         ' "$before") || exit 1
-    fi
-    if [ "$legacy" != legacy ]; then
+        case "$detected" in
+            none|current) cp "$patch_source" "$patch_target" || exit 1; exit 0 ;;
+            legacy\ *) legacy_start=${detected#legacy } ;;
+            *) printf 'Ambiguous TP-Link boot service block; refusing to prepare a patch.\n' >&2; exit 1 ;;
+        esac
+    else
         cp "$patch_source" "$patch_target" || exit 1
         exit 0
     fi
-    awk '
+    # Rewrite the current-anchor patch to the legacy anchor, verifying every
+    # substitution happens exactly once and the hunk header counts match the
+    # body. The legacy hunk start comes from the target file, not a constant.
+    awk -v start="$legacy_start" '
+        /^--- / { headers++; print; next }
+        /^\+\+\+ / { headers++; print; next }
         /^@@ / {
-            if ($0 ~ /-245,/) print "@@ -605,6 +605,16 @@"
-            else print "@@ -603,6 +603,16 @@"
+            hunks++
+            if (!match($0, /^@@ -[0-9]+,[0-9]+ \+[0-9]+,[0-9]+ @@$/)) bad=1
+            split($2, old_part, ","); split($3, new_part, ",")
+            old_count = old_part[2]; new_count = new_part[2]
+            printf "@@ -%d,%d +%d,%d @@\n", start, old_count, start, new_count
             next
         }
-        /^             <dependency type="service" value="stage_usb"\/>$/ {
-            print "             <dependency type=\"service\" value=\"start_network\"/>"
-            next
+        /^             <dependency type="service" value="stage_usb"\/>$/ && !seen_dep {
+            seen_dep++; print "             <dependency type=\"service\" value=\"start_network\"/>"; body_old++; body_new++; next
         }
-        /^ $/ { print "          "; next }
+        /^ $/ && !seen_blank { seen_blank++; print "          "; body_old++; body_new++; next }
         /^         <service type="jci_service" name="jciUSBMGR"/ {
+            seen_anchor++
             print "         <service type=\"jci_service\" name=\"NMS_svc\" path=\"/jci/nms/nms.so\" autorun=\"yes\" retry_count=\"6\" reset_board=\"yes\" args=\"\" save_at_shutdown=\"yes\" save_blocking=\"no\" save_timeout=\"3500\" >"
-            tail=1
-            next
+            tail=1; body_old++; body_new++; next
         }
         /^             <dependency type="service" value="usb_drivers"\/>$/ {
-            print "             <dependency type=\"service\" value=\"stage_wifi\"/>"
-            next
+            seen_usb++; print "             <dependency type=\"service\" value=\"stage_wifi\"/>"; body_old++; body_new++; next
         }
         /^         <\/service>$/ && tail {
-            print "             <dependency type=\"service\" value=\"start_wifi\"/>"
-            next
+            seen_tail++; print "             <dependency type=\"service\" value=\"start_wifi\"/>"; body_old++; body_new++; next
         }
-        { print }
+        /^\+/ { body_new++; print; next }
+        /^-/ { body_old++; print; next }
+        /^ / { body_old++; body_new++; print; next }
+        { bad=1; print }
+        END {
+            if (bad || headers != 2 || hunks != 1 || seen_dep != 1 || seen_blank != 1 \
+                || seen_anchor != 1 || seen_usb != 1 || seen_tail != 1 \
+                || body_old != old_count || body_new != new_count) exit 1
+        }
     ' "$patch_source" > "$patch_target" || exit 1
 )
-
 mzd_bundle_prerequisites() (
     # The cmu150-rtl8811au install guide adds the same boot entry and files by
     # hand. Never add a second load_wlan1 service or adopt files this package
