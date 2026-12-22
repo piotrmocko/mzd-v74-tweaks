@@ -11,7 +11,7 @@
 # CMU_TEST_ONLY=<tweak-id> limits the worker suite to one tweak.
 # Without CMU_TEST_ONLY, the worker suite runs one case per container, MZD_WORKER_JOBS at a time (default: half
 # the CPUs Docker has, at most 8).
-# The worker suite and "busybox" use the same scripts as the CI jobs busybox and workers
+# The worker suite and "busybox" use the same scripts as the CI jobs busybox and workers-try-*
 # (tools/busybox/README.md): the BusyBox is built and checked once, then reused while its files do not change.
 # On an x86 machine or an Apple Silicon Mac the ARM BusyBox runs through qemu (Docker Desktop has it); give
 # QEMU_STATIC=/path/to/qemu-arm-static if Docker cannot start ARM programs in containers.
@@ -90,7 +90,7 @@ cmu_image() {
 }
 
 # workers: the worker suite, split into units and run in parallel by tools/busybox/image/run-workers.sh (the same
-# script the CI job workers runs; see its header for CMU_TEST_ONLY, MZD_WORKER_JOBS and how the units are chosen).
+# script the CI jobs workers-try-* run; see its header for CMU_TEST_ONLY, MZD_WORKER_JOBS and how the units are chosen).
 workers() {
     echo "=== workers: worker suite in the test image (only the CMU-like BusyBox, user cmu, 128 kB stack)"
     cmu_image && sh "$ROOT/tools/busybox/image/run-workers.sh"

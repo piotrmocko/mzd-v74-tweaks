@@ -1,8 +1,8 @@
 #!/bin/sh
 # run-workers.sh
 # Runs the worker suite (tests/contract/test_workers.py) in the test image (make-image.sh), as run.sh runs a command:
-# the way a tweak runs on the CMU. The CI job workers and tools/test-in-container.sh both use this script, so the
-# suite is split and run the same way everywhere.
+# the way a tweak runs on the CMU. The CI jobs workers-try-* and tools/test-in-container.sh both use this script, so
+# the suite is split and run the same way everywhere.
 #
 # CMU_TEST_ONLY=<tweak-id>  runs that one case in one container.
 # Without it, each case of tests/contract/cases.py runs in its own container, MZD_WORKER_JOBS at a time (default:
