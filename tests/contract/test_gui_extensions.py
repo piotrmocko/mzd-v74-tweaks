@@ -478,7 +478,10 @@ awk -v p="$3" -v mode="$2" '{$4=($2==p?(mode=="rw,remount"?"rw":"ro"):$4);print}
   score=persist/'mzd-tweaks/data/tetris/highscore.conf'
   assert score.exists() and score.read_text()==''
   write(score,'highscore=1234\n')
-  p=usb/'tweaks/tetris/manifest.conf';write(p,p.read_text().replace('version=1.1.0','version=1.1.1'))
+  p=usb/'tweaks/tetris/manifest.conf';content=p.read_text()
+  old=next(line for line in content.splitlines() if line.startswith('version='))
+  major,minor,patch=map(int,old.split('=',1)[1].split('.'))
+  write(p,content.replace(old,'version=%d.%d.%d' % (major,minor,patch+1),1))
   call('tetris','update');assert score.read_text()=='highscore=1234\n'
   call('tetris','uninstall',extra=['--preserve-config']);assert score.exists();absent()
   call('tetris','install');assert score.read_text()=='highscore=1234\n'
