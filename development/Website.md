@@ -88,6 +88,10 @@ docker run --rm --read-only --user "$(id -u):$(id -g)" \
   node site/build.mjs --out /out --base "" --site-url http://127.0.0.1:4173
 ```
 
+The build empties the `--out` folder before it writes the site. To keep a
+mistyped `--out` from deleting other files, it stops when the folder holds
+files but no `.nojekyll`, the file every build of the site leaves there.
+
 ## Translations (i18n)
 
 All landing-page copy and navigation strings live in `site/i18n/en.json`. To

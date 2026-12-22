@@ -4,12 +4,35 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { buildSite } from '../../site/build.mjs';
+import { buildSite, prepareOutputDir } from '../../site/build.mjs';
 import { LOCALES } from '../../site/src/locales.mjs';
 import { githubHeadingId, renderMarkdown } from '../../site/src/markdown.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const REPO_ROOT = path.resolve(__dirname, '../..');
+
+function testOutputDir() {
+  const out = fs.mkdtempSync(path.join(os.tmpdir(), 'mzd-site-out-'));
+  try {
+    // An empty folder is used as it is
+    prepareOutputDir(out);
+    assert.deepEqual(fs.readdirSync(out), ['.nojekyll']);
+
+    // The pages of an earlier build are removed, the folder itself stays
+    fs.mkdirSync(path.join(out, 'wiki'));
+    fs.writeFileSync(path.join(out, 'wiki', 'old-page.html'), '');
+    prepareOutputDir(out);
+    assert.deepEqual(fs.readdirSync(out), ['.nojekyll'], 'An earlier build must be emptied');
+
+    // A folder with files that no build wrote is refused and left as it was
+    fs.rmSync(path.join(out, '.nojekyll'));
+    fs.writeFileSync(path.join(out, 'notes.txt'), '');
+    assert.throws(() => prepareOutputDir(out), /is not empty/);
+    assert.deepEqual(fs.readdirSync(out), ['notes.txt'], 'A folder that is not a build must stay untouched');
+  } finally {
+    fs.rmSync(out, { recursive: true, force: true });
+  }
+}
 
 function collectHtmlFiles(dir, out = []) {
   for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
@@ -182,3 +205,4 @@ function testBuild(base, siteUrl) {
 testSectionLinks();
 testBuild('/mzd-v74-tweaks', 'https://piotrmocko.github.io/mzd-v74-tweaks');
 testBuild('', 'https://mzd-tweaks.github.io');
+testOutputDir();
