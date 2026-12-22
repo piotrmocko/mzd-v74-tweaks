@@ -73,7 +73,8 @@
     }
 
     var THEMES = [
-        { id: 'red', defaultLabel: 'Stock Red (default)', defaultShortLabel: 'Red' },
+        { id: 'red', defaultLabel: 'Stock Red (default)', defaultShortLabel: 'Default' },
+        { id: 'soul_red', defaultLabel: 'Soul Red', defaultShortLabel: 'Red' },
         { id: 'blue', defaultLabel: 'Cobalt Blue', defaultShortLabel: 'Blue' },
         { id: 'green', defaultLabel: 'Emerald Green', defaultShortLabel: 'Green' },
         { id: 'orange', defaultLabel: 'Amber Orange', defaultShortLabel: 'Orange' },
@@ -121,7 +122,6 @@
     }
 
     var ICON_SETS = [
-        { id: 'stock', defaultLabel: 'Default', defaultShortLabel: 'Default' },
         { id: 'line', defaultLabel: 'Line', defaultShortLabel: 'Line' },
         { id: 'solid', defaultLabel: 'Solid', defaultShortLabel: 'Solid' },
         { id: 'tile', defaultLabel: 'Tile', defaultShortLabel: 'Tile' },
@@ -144,7 +144,7 @@
     }
 
     var ICON_PACKS = [
-        { id: 'stock', defaultLabel: 'Default', defaultShortLabel: 'Default' },
+        { id: 'stock', defaultLabel: 'Original', defaultShortLabel: 'Original' },
         { id: 'modern', defaultLabel: 'Modern', defaultShortLabel: 'Modern' }
     ];
 
@@ -528,7 +528,8 @@
                     key: 'main_menu_icons',
                     type: 'choice',
                     pageId: 'icons',
-                    defaultValue: 'stock',
+                    defaultValue: 'line',
+                    disabled: state.icon_pack !== 'modern',
                     label: tr('main_menu_icons', 'Main menu icons style'),
                     options: iconSetOptions
                 },

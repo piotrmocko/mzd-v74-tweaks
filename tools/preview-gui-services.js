@@ -269,7 +269,7 @@
             main_menu_loop: false,
             main_menu_coins_layout: 'ellipse',
             main_menu_coins_size: 100,
-            main_menu_icons: 'stock',
+            main_menu_icons: 'line',
             icon_pack: 'stock',
             main_menu_coins_glow: true,
             main_menu_com_aa_cp: false,
@@ -297,12 +297,12 @@
         var settings = stored(key, initial);
         var name;
 
-        var validThemes = ['red', 'blue', 'green', 'orange', 'purple', 'pink', 'silver', 'gold', 'cyan'];
+        var validThemes = ['red', 'soul_red', 'blue', 'green', 'orange', 'purple', 'pink', 'silver', 'gold', 'cyan'];
         var validCoinsLayouts = ['ellipse', 'flat'];
         var validCoinsSizes = [100, 80, 60];
         function isValidTheme(v) { return typeof v === 'string' && validThemes.indexOf(v) >= 0; }
         function isValidCoinsLayout(v) { return typeof v === 'string' && validCoinsLayouts.indexOf(v) >= 0; }
-        var validIconSets = ['stock', 'line', 'solid', 'tile', 'minimal'];
+        var validIconSets = ['line', 'solid', 'tile', 'minimal'];
         function isValidIconSet(v) { return typeof v === 'string' && validIconSets.indexOf(v) >= 0; }
         var validIconPacks = ['stock', 'modern'];
         function isValidIconPack(v) { return typeof v === 'string' && validIconPacks.indexOf(v) >= 0; }

@@ -86,7 +86,7 @@
         main_menu_loop: false,
         main_menu_coins_layout: 'ellipse',
         main_menu_coins_size: 100,
-        main_menu_icons: 'stock',
+        main_menu_icons: 'line',
         icon_pack: 'stock',
         main_menu_coins_glow: true,
         main_menu_com_aa_cp: false,
@@ -328,6 +328,7 @@
 
     var VALID_THEMES = {
         red: true,
+        soul_red: true,
         blue: true,
         green: true,
         orange: true,
@@ -337,7 +338,7 @@
         gold: true,
         cyan: true
     };
-    var THEME_CLASSES = ['mzd-theme-blue', 'mzd-theme-green', 'mzd-theme-orange', 'mzd-theme-purple', 'mzd-theme-pink', 'mzd-theme-silver', 'mzd-theme-gold', 'mzd-theme-cyan'];
+    var THEME_CLASSES = ['mzd-theme-soul_red', 'mzd-theme-blue', 'mzd-theme-green', 'mzd-theme-orange', 'mzd-theme-purple', 'mzd-theme-pink', 'mzd-theme-silver', 'mzd-theme-gold', 'mzd-theme-cyan'];
     var GLOW_CLASSES = ['mzd-coins-glow', 'mzd-no-coins-glow'];
     var LAYOUT_CLASSES = ['mzd-layout-flat'];
     var SIZE_CLASSES = ['mzd-coins-80', 'mzd-coins-60'];
@@ -371,8 +372,10 @@
     var coinBaseImagesReady = false;
     var glowImageCache = {};
 
+    var FACTORY_GLOW_THEMES = { red: true, soul_red: true };
+
     function preloadGlowImage(themeName) {
-        if (typeof global.Image !== 'function' || !themeName || themeName === 'red' || glowImageCache[themeName]) {
+        if (typeof global.Image !== 'function' || !themeName || FACTORY_GLOW_THEMES[themeName] || glowImageCache[themeName]) {
             return;
         }
         var img = new global.Image();
@@ -445,8 +448,10 @@
     }
 
     function activeIconSet() {
-        var value = global.mzdTweaks && global.mzdTweaks.main_menu_icons;
-        return (typeof value === 'string' && Object.prototype.hasOwnProperty.call(ICON_SETS, value)) ? value : null;
+        var value;
+        if (!activeIconPack()) { return null; }
+        value = global.mzdTweaks.main_menu_icons;
+        return (typeof value === 'string' && Object.prototype.hasOwnProperty.call(ICON_SETS, value)) ? value : 'line';
     }
 
     function activeIconPack() {
@@ -579,7 +584,7 @@
 
         glowEnabled = !global.mzdTweaks || global.mzdTweaks.main_menu_coins_glow !== false;
         cls = cls ? (cls + ' ' + (glowEnabled ? 'mzd-coins-glow' : 'mzd-no-coins-glow')) : (glowEnabled ? 'mzd-coins-glow' : 'mzd-no-coins-glow');
-        if (themeName && themeName !== 'red' && glowEnabled) {
+        if (glowEnabled) {
             preloadGlowImage(themeName);
         }
 

@@ -109,7 +109,7 @@ local DEFAULTS = {
     main_menu_loop = false,
     main_menu_coins_layout = 'ellipse',
     main_menu_coins_size = 100,
-    main_menu_icons = 'stock',
+    main_menu_icons = 'line',
     icon_pack = 'stock',
     main_menu_coins_glow = true,
     main_menu_com_aa_cp = false,
@@ -174,7 +174,7 @@ local function js(a, b, c, d, custom, audio_table, statusbar_date, theme, main_m
         '    "statusbar_date": "' .. (statusbar_date or 'off') .. '",',
         '    "main_menu_coins_layout": "' .. coins_layout .. '",',
         '    "main_menu_coins_size": ' .. tostring(coins_size) .. ',',
-        '    "main_menu_icons": "' .. (icons or 'stock') .. '",',
+        '    "main_menu_icons": "' .. (icons or 'line') .. '",',
         '    "icon_pack": "' .. (icon_pack or 'stock') .. '",',
         '    "theme": "' .. theme .. '",',
         '    "fuel_ending_delay": ' .. tostring(fuel_delay or 7) .. ',',
@@ -216,7 +216,7 @@ do
         main_menu_loop = true,
         main_menu_coins_layout = 'ellipse',
         main_menu_coins_size = 100,
-        main_menu_icons = 'stock',
+        main_menu_icons = 'line',
         icon_pack = 'stock',
         main_menu_coins_glow = false,
         main_menu_com_aa_cp = true,
@@ -466,6 +466,15 @@ do
     assert(not ok and tostring(err):match('Invalid setting value'), 'boolean coins layout refused')
 end
 
+-- set theme saves soul_red and rejects unknown colors.
+do
+    local svc = service(fake_files(js('false', 'false', 'true', 'false')))
+    assert(svc.request('set', { key = 'theme', value = 'soul_red' }).settings.theme == 'soul_red', 'soul red saved')
+    local ok = pcall(svc.request, 'set', { key = 'theme', value = 'neon' })
+    assert(not ok, 'unknown theme rejected')
+    assert(svc.request('get').settings.theme == 'soul_red', 'a rejected theme keeps the saved one')
+end
+
 -- set main_menu_icons saves a valid icon set and rejects other values.
 do
     local fs = fake_files(js('false', 'false', 'true', 'false'))
@@ -479,15 +488,18 @@ do
     local ok, err = pcall(svc.request, 'set', { key = 'main_menu_icons', value = 'chrome' })
     assert(not ok and tostring(err):match('Invalid setting value'), 'unknown icon set refused: ' .. tostring(err))
 
+    ok, err = pcall(svc.request, 'set', { key = 'main_menu_icons', value = 'stock' })
+    assert(not ok and tostring(err):match('Invalid setting value'), 'factory coins are chosen with icon_pack, not as an icon set')
+
     ok, err = pcall(svc.request, 'set', { key = 'main_menu_icons', value = 1 })
     assert(not ok and tostring(err):match('Invalid setting value'), 'non-string icon set refused')
 end
 
--- An unknown saved icon set reads as the factory icons.
+-- An unknown saved icon set reads as the default style.
 do
     local saved = js('false', 'false', 'true', 'false', 'false', nil, nil, 'red', 'true', 100, 'ellipse', nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, 'chrome')
     local svc = service(fake_files(saved))
-    assert(svc.request('get').settings.main_menu_icons == 'stock', 'unknown saved icon set falls back to stock')
+    assert(svc.request('get').settings.main_menu_icons == 'line', 'unknown saved icon set falls back to line')
 end
 
 -- set icon_pack saves a valid icons package and rejects other values.
@@ -499,6 +511,10 @@ do
     expected.icon_pack = 'modern'
     same(svc.request('set', { key = 'icon_pack', value = 'modern' }).settings, expected, 'icons package saved')
     assert(fs.content == js('false', 'false', 'true', 'false', 'false', nil, nil, 'red', 'true', 100, 'ellipse', nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, 'modern'), 'icons package written')
+
+    svc.request('set', { key = 'main_menu_icons', value = 'tile' })
+    svc.request('set', { key = 'icon_pack', value = 'stock' })
+    assert(svc.request('set', { key = 'icon_pack', value = 'modern' }).settings.main_menu_icons == 'tile', 'the icon set survives switching the package off and on')
 
     local ok, err = pcall(svc.request, 'set', { key = 'icon_pack', value = 'chrome' })
     assert(not ok and tostring(err):match('Invalid setting value'), 'unknown icons package refused: ' .. tostring(err))

@@ -46,6 +46,7 @@ local VALID_DATE_MODES = {
 
 local VALID_THEMES = {
     red = true,
+    soul_red = true,
     blue = true,
     green = true,
     orange = true,
@@ -68,7 +69,6 @@ local VALID_COINS_LAYOUTS = {
 }
 
 local VALID_ICON_SETS = {
-    stock = true,
     line = true,
     solid = true,
     tile = true,
@@ -148,7 +148,7 @@ return function(context)
         settings.theme = 'red'
         settings.main_menu_coins_size = 100
         settings.main_menu_coins_layout = 'ellipse'
-        settings.main_menu_icons = 'stock'
+        settings.main_menu_icons = 'line'
         settings.icon_pack = 'stock'
         for _, k in ipairs(MAIN_MENU_KEYS) do
             local default_val = MAIN_MENU_DEFAULTS[k]
@@ -193,7 +193,7 @@ return function(context)
             end
         end
 
-        local theme_val = content:match('"theme"%s*:%s*"([a-z]+)"')
+        local theme_val = content:match('"theme"%s*:%s*"([a-z_]+)"')
         if theme_val and VALID_THEMES[theme_val] then
             settings.theme = theme_val
         end
@@ -268,7 +268,7 @@ return function(context)
         lines[#lines + 1] = '    "main_menu_coins_size": ' .. tostring(coins_size) .. ','
 
         local icons = settings.main_menu_icons
-        if not VALID_ICON_SETS[icons] then icons = 'stock' end
+        if not VALID_ICON_SETS[icons] then icons = 'line' end
         lines[#lines + 1] = '    "main_menu_icons": "' .. icons .. '",'
 
         local pack = settings.icon_pack
