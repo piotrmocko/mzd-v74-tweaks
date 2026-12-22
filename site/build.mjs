@@ -15,15 +15,13 @@ function parseArgs(argv) {
   const opts = {
     out: path.join(__dirname, '_site'),
     base: '/mzd-v74-tweaks',
-    siteUrl: 'https://piotrmocko.github.io/mzd-v74-tweaks',
-    lang: 'en'
+    siteUrl: 'https://piotrmocko.github.io/mzd-v74-tweaks'
   };
   for (let i = 0; i < argv.length; i++) {
     const arg = argv[i];
     if (arg === '--out' && argv[i + 1]) opts.out = path.resolve(argv[++i]);
     else if (arg === '--base' && argv[i + 1] !== undefined) opts.base = argv[++i];
     else if (arg === '--site-url' && argv[i + 1]) opts.siteUrl = argv[++i];
-    else if (arg === '--lang' && argv[i + 1]) opts.lang = argv[++i];
   }
   opts.base = opts.base.replace(/\/+$/, '');
   opts.siteUrl = opts.siteUrl.replace(/\/+$/, '');
@@ -81,9 +79,10 @@ function extractExcerpt(mdText) {
 }
 
 export function buildSite(opts) {
-  const { out, base, siteUrl, lang } = opts;
+  const { out, base, siteUrl } = opts;
   const wikiDir = path.join(REPO_ROOT, 'wiki');
-  const i18nPath = path.join(__dirname, 'i18n', `${lang}.json`);
+  // The wiki pages and the 404 page exist in English only
+  const i18nPath = path.join(__dirname, 'i18n', 'en.json');
   const i18n = JSON.parse(fs.readFileSync(i18nPath, 'utf8'));
 
   prepareOutputDir(out);
@@ -127,7 +126,7 @@ export function buildSite(opts) {
   for (const loc of availableLocales) {
     const locI18n = JSON.parse(fs.readFileSync(path.join(i18nDir, `${loc}.json`), 'utf8'));
     const html = renderHomePage({ base, siteUrl, i18n: locI18n, tweakCategories, availableLocales });
-    if (loc === lang) {
+    if (loc === 'en') {
       fs.writeFileSync(path.join(out, 'index.html'), html, 'utf8');
     } else {
       const locDir = path.join(out, loc);
