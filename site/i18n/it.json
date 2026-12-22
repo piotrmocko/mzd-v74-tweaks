@@ -3,7 +3,7 @@
     "lang": "it",
     "siteName": "MZD Tweaks",
     "title": "MZD Tweaks — Dai nuova vita al tuo Mazda Connect (Installer USB gratuito)",
-    "description": "Installer USB gratuito e pronto all'uso per Mazda Connect Gen 1 (v74.00.324, v74.00.331, v74.00.333). Sblocca la navigazione HUD per Android Auto e Apple CarPlay, il touchscreen in movimento, 9 temi personalizzati, gli strumenti DriveDash e molto altro — senza programmare."
+    "description": "Installer USB gratuito e pronto all'uso per Mazda Connect Gen 1 (v74.00.324, v74.00.331, v74.00.333). Sblocca la navigazione HUD per Android Auto e Apple CarPlay, il touchscreen in movimento, i temi personalizzati, gli strumenti DriveDash e molto altro — senza programmare."
   },
   "nav": {
     "home": "Home",
@@ -60,10 +60,10 @@
         "id": "mzd-tweaks",
         "icon": "palette",
         "label": "MZD Tweaks",
-        "title": "9 temi colore, barra piatta e personalizzazione dal vivo",
-        "description": "Sostituisci il bagliore rosso di fabbrica con 9 temi colore nitidi, passa a una schermata Home moderna con barra piatta, riordina o ridimensiona le icone, aggiungi la data nella barra di stato e imposta sfondi personalizzati — tutto configurabile dal vivo in auto.",
+        "title": "Temi colore, barra piatta e personalizzazione dal vivo",
+        "description": "Sostituisci il bagliore rosso di fabbrica con temi colore nitidi, passa a una schermata Home moderna con barra piatta, riordina o ridimensiona le icone, aggiungi la data nella barra di stato e imposta sfondi personalizzati — tutto configurabile dal vivo in auto.",
         "highlights": [
-          "9 temi colore: Rosso, Blu, Verde, Viola, Arancione, Rosa, Oro, Ciano, Argento",
+          "Temi colore: Rosso, Blu, Verde, Viola, Arancione, Rosa, Oro, Ciano, Argento",
           "Layout moderno con barra piatta, ordine icone personalizzato e data nella barra di stato",
           "Sfondi personalizzati, presentazioni e logo di avvio Mazda neutro a dissolvenza"
         ],
@@ -78,7 +78,7 @@
           {
             "src": "wiki/images/mzd-tweaks/mzd-tweaks-theme-colors.png",
             "alt": "Menu di selezione dei temi colore MZD Tweaks in auto",
-            "caption": "Scegli tra 9 temi colore integrati dal vivo in auto"
+            "caption": "Scegli tra i temi colore integrati dal vivo in auto"
           },
           {
             "src": "wiki/images/mzd-tweaks/mzd-media-theme-pink.png",

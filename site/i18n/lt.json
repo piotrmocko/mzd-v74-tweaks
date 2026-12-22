@@ -3,7 +3,7 @@
     "lang": "lt",
     "siteName": "MZD Tweaks",
     "title": "MZD Tweaks — Suteikite savo Mazda Connect naują gyvenimą (Nemokama USB diegimo programa)",
-    "description": "Nemokama, iš karto paruošta USB diegimo programa Mazda Connect Gen 1 (v74.00.324, v74.00.331, v74.00.333). Atrakinkite Android Auto ir Apple CarPlay navigaciją HUD ekrane, jutiklinį ekraną važiuojant, 9 spalvų temas, DriveDash prietaisų skydelį ir daugiau — be jokio programavimo."
+    "description": "Nemokama, iš karto paruošta USB diegimo programa Mazda Connect Gen 1 (v74.00.324, v74.00.331, v74.00.333). Atrakinkite Android Auto ir Apple CarPlay navigaciją HUD ekrane, jutiklinį ekraną važiuojant, spalvų temas, DriveDash prietaisų skydelį ir daugiau — be jokio programavimo."
   },
   "nav": {
     "home": "Pradžia",
@@ -60,10 +60,10 @@
         "id": "mzd-tweaks",
         "icon": "palette",
         "label": "MZD Tweaks",
-        "title": "9 spalvų temos, plokščia juosta ir pritaikymas gyvai",
-        "description": "Pakeiskite gamyklinį raudoną švytėjimą viena iš 9 ryškių spalvų temų, pereikite prie modernios plokščios pradžios juostos, keiskite piktogramų tvarką ar dydį, pridėkite datą būsenos juostoje ir nustatykite pasirinktinius fonus — viskas tiesiogiai automobilyje.",
+        "title": "Spalvų temos, plokščia juosta ir pritaikymas gyvai",
+        "description": "Pakeiskite gamyklinį raudoną švytėjimą viena iš ryškių spalvų temų, pereikite prie modernios plokščios pradžios juostos, keiskite piktogramų tvarką ar dydį, pridėkite datą būsenos juostoje ir nustatykite pasirinktinius fonus — viskas tiesiogiai automobilyje.",
         "highlights": [
-          "9 spalvų temos: raudona, mėlyna, žalia, violetinė, oranžinė, rožinė, auksinė, žydra, sidabrinė",
+          "Spalvų temos: raudona, mėlyna, žalia, violetinė, oranžinė, rožinė, auksinė, žydra, sidabrinė",
           "Moderni plokščia pradžios juosta, pasirinktinė piktogramų tvarka ir data būsenos juostoje",
           "Pasirinktiniai fonai, skaidrių demonstracijos ir neutralus išnykstantis Mazda paleidimo logotipas"
         ],
@@ -78,7 +78,7 @@
           {
             "src": "wiki/images/mzd-tweaks/mzd-tweaks-theme-colors.png",
             "alt": "MZD Tweaks temų spalvų pasirinkimo meniu automobilyje",
-            "caption": "Rinkitės iš 9 integruotų spalvų temų tiesiog automobilyje"
+            "caption": "Rinkitės iš integruotų spalvų temų tiesiog automobilyje"
           },
           {
             "src": "wiki/images/mzd-tweaks/mzd-media-theme-pink.png",

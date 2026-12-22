@@ -3,7 +3,7 @@
     "lang": "hu",
     "siteName": "MZD Tweaks",
     "title": "MZD Tweaks — Lehelj új életet Mazda Connect rendszeredbe (Ingyenes USB telepítő)",
-    "description": "Ingyenes, Plug & Play USB telepítő Mazda Connect Gen 1 rendszerekhez (v74.00.324, v74.00.331, v74.00.333). Aktiváld az Android Auto és Apple CarPlay HUD navigációt, az érintőképernyőt menet közben, 9 egyedi színtémát, DriveDash műszereket és még sok mást — programozás nélkül."
+    "description": "Ingyenes, Plug & Play USB telepítő Mazda Connect Gen 1 rendszerekhez (v74.00.324, v74.00.331, v74.00.333). Aktiváld az Android Auto és Apple CarPlay HUD navigációt, az érintőképernyőt menet közben, egyedi színtémákat, DriveDash műszereket és még sok mást — programozás nélkül."
   },
   "nav": {
     "home": "Kezdőlap",
@@ -60,10 +60,10 @@
         "id": "mzd-tweaks",
         "icon": "palette",
         "label": "MZD Tweaks",
-        "title": "9 egyedi színtéma, lapos dokk és élő testreszabás",
-        "description": "Cseréld le a gyári piros ragyogást 9 tiszta színtéma egyikére, válts modern lapos dokk kezdőképernyőre, rendezd át vagy méretezd át az ikonokat, jelenítsd meg a dátumot az állapotsoron, és állíts be egyedi háttérképeket — mindezt élőben az autóban.",
+        "title": "Egyedi színtémák, lapos dokk és élő testreszabás",
+        "description": "Cseréld le a gyári piros ragyogást a tiszta színtémák egyikére, válts modern lapos dokk kezdőképernyőre, rendezd át vagy méretezd át az ikonokat, jelenítsd meg a dátumot az állapotsoron, és állíts be egyedi háttérképeket — mindezt élőben az autóban.",
         "highlights": [
-          "9 színtéma: Piros, Kék, Zöld, Lila, Narancs, Rózsaszín, Arany, Cián, Ezüst",
+          "Színtémák: Piros, Kék, Zöld, Lila, Narancs, Rózsaszín, Arany, Cián, Ezüst",
           "Modern lapos dokk elrendezés, egyedi ikonsorrend és dátum az állapotsoron",
           "Egyedi háttérképek, diavetítés és semleges, finoman megjelenő Mazda indítólogó"
         ],
@@ -78,7 +78,7 @@
           {
             "src": "wiki/images/mzd-tweaks/mzd-tweaks-theme-colors.png",
             "alt": "MZD Tweaks autós színtéma-választó menü",
-            "caption": "Válassz 9 beépített színtéma közül élőben az autóban"
+            "caption": "Válassz a beépített színtémák közül élőben az autóban"
           },
           {
             "src": "wiki/images/mzd-tweaks/mzd-media-theme-pink.png",

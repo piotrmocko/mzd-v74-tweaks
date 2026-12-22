@@ -3,7 +3,7 @@
     "lang": "da",
     "siteName": "MZD Tweaks",
     "title": "MZD Tweaks — Giv dit Mazda Connect nyt liv (Gratis USB-installationsprogram)",
-    "description": "Gratis plug-and-play USB-installationsprogram til Mazda Connect Gen 1 (v74.00.324, v74.00.331, v74.00.333). Lås op for HUD-navigation i forruden til Android Auto & Apple CarPlay, touchskærm under kørsel, 9 farvetemaer, DriveDash-instrumenter og meget mere — helt uden kodning."
+    "description": "Gratis plug-and-play USB-installationsprogram til Mazda Connect Gen 1 (v74.00.324, v74.00.331, v74.00.333). Lås op for HUD-navigation i forruden til Android Auto & Apple CarPlay, touchskærm under kørsel, farvetemaer, DriveDash-instrumenter og meget mere — helt uden kodning."
   },
   "nav": {
     "home": "Forside",
@@ -60,10 +60,10 @@
         "id": "mzd-tweaks",
         "icon": "palette",
         "label": "MZD Tweaks",
-        "title": "9 farvetemaer, flad dock og live-tilpasning",
-        "description": "Erstat det fabriksmonterede røde skær med 9 skarpe farvetemaer, skift til en moderne flad dock på startskærmen, omarrangér eller tilpas størrelsen på ikoner, vis dato på statuslinjen og vælg egne baggrunde — alt sammen indstillet direkte i bilen.",
+        "title": "Farvetemaer, flad dock og live-tilpasning",
+        "description": "Erstat det fabriksmonterede røde skær med skarpe farvetemaer, skift til en moderne flad dock på startskærmen, omarrangér eller tilpas størrelsen på ikoner, vis dato på statuslinjen og vælg egne baggrunde — alt sammen indstillet direkte i bilen.",
         "highlights": [
-          "9 farvetemaer: Rød, Blå, Grøn, Lilla, Orange, Pink, Guld, Cyan, Sølv",
+          "Farvetemaer: Rød, Blå, Grøn, Lilla, Orange, Pink, Guld, Cyan, Sølv",
           "Moderne flad dock-layout, valgfri ikonrækkefølge og dato i statuslinjen",
           "Egne baggrunde, diasshow og neutralt indtonende Mazda-opstartslogo"
         ],
@@ -78,7 +78,7 @@
           {
             "src": "wiki/images/mzd-tweaks/mzd-tweaks-theme-colors.png",
             "alt": "MZD Tweaks farvetema-valgmenu i bilen",
-            "caption": "Vælg mellem 9 indbyggede farvetemaer direkte i bilen"
+            "caption": "Vælg mellem de indbyggede farvetemaer direkte i bilen"
           },
           {
             "src": "wiki/images/mzd-tweaks/mzd-media-theme-pink.png",

@@ -3,7 +3,7 @@
     "lang": "en",
     "siteName": "MZD Tweaks",
     "title": "MZD Tweaks — Give Your Mazda Connect a New Life (Free USB Installer)",
-    "description": "Free, plug-and-play USB installer for Mazda Connect Gen 1 (v74.00.324, v74.00.331, v74.00.333). Unlock windshield HUD navigation for Android Auto & Apple CarPlay, touchscreen while driving, 9 custom themes, DriveDash gauges, and more — no coding required."
+    "description": "Free, plug-and-play USB installer for Mazda Connect Gen 1 (v74.00.324, v74.00.331, v74.00.333). Unlock windshield HUD navigation for Android Auto & Apple CarPlay, touchscreen while driving, custom themes, DriveDash gauges, and more — no coding required."
   },
   "nav": {
     "home": "Home",
@@ -59,10 +59,10 @@
         "id": "mzd-tweaks",
         "icon": "palette",
         "label": "MZD Tweaks",
-        "title": "9 Custom Color Themes, Flat Dock & Live Customization",
-        "description": "Replace the factory red glow with 9 crisp color themes, switch to a modern flat dock home screen, reorder or resize icons, add the date to the status bar, and set custom wallpapers — all configured live inside your car.",
+        "title": "Custom Color Themes, Flat Dock & Live Customization",
+        "description": "Replace the factory red glow with crisp color themes, switch to a modern flat dock home screen, reorder or resize icons, add the date to the status bar, and set custom wallpapers — all configured live inside your car.",
         "highlights": [
-          "9 color themes: Red, Blue, Green, Purple, Orange, Pink, Gold, Cyan, Silver",
+          "Color themes: Red, Blue, Green, Purple, Orange, Pink, Gold, Cyan, Silver",
           "Modern flat dock layout, custom icon order, and status bar date",
           "Custom wallpapers, slideshows, and neutral fading Mazda boot logo"
         ],
@@ -77,7 +77,7 @@
           {
             "src": "wiki/images/mzd-tweaks/mzd-tweaks-theme-colors.png",
             "alt": "MZD Tweaks in-car theme color selection menu",
-            "caption": "Choose from 9 built-in color themes live in your car"
+            "caption": "Choose from the built-in color themes live in your car"
           },
           {
             "src": "wiki/images/mzd-tweaks/mzd-media-theme-pink.png",

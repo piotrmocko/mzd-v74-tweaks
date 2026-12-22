@@ -3,7 +3,7 @@
     "lang": "ro",
     "siteName": "MZD Tweaks",
     "title": "MZD Tweaks — Oferă sistemului Mazda Connect o viață nouă (Instalator USB gratuit)",
-    "description": "Instalator USB gratuit, Plug & Play pentru Mazda Connect Gen 1 (v74.00.324, v74.00.331, v74.00.333). Deblochează navigația HUD pentru Android Auto și Apple CarPlay, ecranul tactil în mers, 9 teme personalizate, ceasurile DriveDash și multe altele — fără programare."
+    "description": "Instalator USB gratuit, Plug & Play pentru Mazda Connect Gen 1 (v74.00.324, v74.00.331, v74.00.333). Deblochează navigația HUD pentru Android Auto și Apple CarPlay, ecranul tactil în mers, teme personalizate, ceasurile DriveDash și multe altele — fără programare."
   },
   "nav": {
     "home": "Acasă",
@@ -60,10 +60,10 @@
         "id": "mzd-tweaks",
         "icon": "palette",
         "label": "MZD Tweaks",
-        "title": "9 teme de culoare, dock plat și personalizare live",
-        "description": "Înlocuiește lumina roșie din fabrică cu 9 teme de culoare clare, treci la un ecran principal modern cu dock plat, reordonează sau redimensionează pictogramele, adaugă data pe bara de stare și setează fundaluri personalizate — totul direct din mașină.",
+        "title": "Teme de culoare, dock plat și personalizare live",
+        "description": "Înlocuiește lumina roșie din fabrică cu teme de culoare clare, treci la un ecran principal modern cu dock plat, reordonează sau redimensionează pictogramele, adaugă data pe bara de stare și setează fundaluri personalizate — totul direct din mașină.",
         "highlights": [
-          "9 teme de culoare: Roșu, Albastru, Verde, Violet, Portocaliu, Roz, Auriu, Cyan, Argintiu",
+          "Teme de culoare: Roșu, Albastru, Verde, Violet, Portocaliu, Roz, Auriu, Cyan, Argintiu",
           "Ecran principal modern cu dock plat, ordine personalizată a pictogramelor și data în bara de stare",
           "Fundaluri personalizate, slideshow-uri și siglă Mazda neutră cu tranziție fină la pornire"
         ],
@@ -78,7 +78,7 @@
           {
             "src": "wiki/images/mzd-tweaks/mzd-tweaks-theme-colors.png",
             "alt": "Meniu de selectare a temelor de culoare MZD Tweaks în mașină",
-            "caption": "Alege dintre 9 teme de culoare integrate, direct din mașină"
+            "caption": "Alege dintre temele de culoare integrate, direct din mașină"
           },
           {
             "src": "wiki/images/mzd-tweaks/mzd-media-theme-pink.png",

@@ -3,7 +3,7 @@
     "lang": "tr",
     "siteName": "MZD Tweaks",
     "title": "MZD Tweaks — Mazda Connect Sisteminize Yeni Bir Hayat Verin (Ücretsiz USB Yükleyici)",
-    "description": "Mazda Connect Gen 1 (v74.00.324, v74.00.331, v74.00.333) için ücretsiz, tak-çalıştır USB yükleyici. Android Auto ve Apple CarPlay için ön cam HUD navigasyonu, sürüş sırasında dokunmatik ekran, 9 özel tema, DriveDash göstergeleri ve daha fazlasını açın — kodlama gerekmez."
+    "description": "Mazda Connect Gen 1 (v74.00.324, v74.00.331, v74.00.333) için ücretsiz, tak-çalıştır USB yükleyici. Android Auto ve Apple CarPlay için ön cam HUD navigasyonu, sürüş sırasında dokunmatik ekran, özel temalar, DriveDash göstergeleri ve daha fazlasını açın — kodlama gerekmez."
   },
   "nav": {
     "home": "Ana Sayfa",
@@ -60,10 +60,10 @@
         "id": "mzd-tweaks",
         "icon": "palette",
         "label": "MZD Tweaks",
-        "title": "9 Özel Renk Teması, Düz Alt Menü ve Canlı Kişiselleştirme",
-        "description": "Fabrika çıkışı kırmızı parıltıyı 9 net renk temasıyla değiştirin, modern düz alt menülü ana ekrana geçin, simgeleri yeniden sıralayın veya boyutlandırın, durum çubuğuna tarih ekleyin ve özel duvar kağıtları ayarlayın — hepsi aracınızın içinde canlı olarak.",
+        "title": "Özel Renk Temaları, Düz Alt Menü ve Canlı Kişiselleştirme",
+        "description": "Fabrika çıkışı kırmızı parıltıyı net renk temalarıyla değiştirin, modern düz alt menülü ana ekrana geçin, simgeleri yeniden sıralayın veya boyutlandırın, durum çubuğuna tarih ekleyin ve özel duvar kağıtları ayarlayın — hepsi aracınızın içinde canlı olarak.",
         "highlights": [
-          "9 renk teması: Kırmızı, Mavi, Yeşil, Mor, Turuncu, Pembe, Altın, Camgöbeği, Gümüş",
+          "Renk temaları: Kırmızı, Mavi, Yeşil, Mor, Turuncu, Pembe, Altın, Camgöbeği, Gümüş",
           "Modern düz alt menü düzeni, özel simge sırası ve durum çubuğunda tarih",
           "Özel duvar kağıtları, slayt gösterileri ve sade açılış Mazda logosu"
         ],
@@ -78,7 +78,7 @@
           {
             "src": "wiki/images/mzd-tweaks/mzd-tweaks-theme-colors.png",
             "alt": "Araç içi MZD Tweaks tema rengi seçim menüsü",
-            "caption": "Aracınızda canlı olarak 9 dahili renk temasından birini seçin"
+            "caption": "Aracınızda canlı olarak dahili renk temalarından birini seçin"
           },
           {
             "src": "wiki/images/mzd-tweaks/mzd-media-theme-pink.png",

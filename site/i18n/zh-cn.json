@@ -3,7 +3,7 @@
     "lang": "zh-cn",
     "siteName": "MZD Tweaks",
     "title": "MZD Tweaks — 赋予 Mazda Connect 全新生命（免费 USB 安装器）",
-    "description": "适用于 Mazda Connect Gen 1（v74.00.324、v74.00.331、v74.00.333）的免费即插即用 USB 安装器。无需编写代码，即可解锁 Android Auto 与 Apple CarPlay 挡风玻璃 HUD 导航、行车触屏操作、9 款自定义主题、DriveDash 实时仪表盘等丰富功能。"
+    "description": "适用于 Mazda Connect Gen 1（v74.00.324、v74.00.331、v74.00.333）的免费即插即用 USB 安装器。无需编写代码，即可解锁 Android Auto 与 Apple CarPlay 挡风玻璃 HUD 导航、行车触屏操作、自定义主题、DriveDash 实时仪表盘等丰富功能。"
   },
   "nav": {
     "home": "首页",
@@ -60,10 +60,10 @@
         "id": "mzd-tweaks",
         "icon": "palette",
         "label": "MZD Tweaks",
-        "title": "9 款自定义配色主题、扁平底部栏与车内实时定制",
-        "description": "用 9 款清爽的配色主题替换原厂红色光晕，切换现代扁平底部栏主界面，自由调整图标顺序与大小，在状态栏显示日期并设置自定义壁纸——全部可在车内实时配置。",
+        "title": "自定义配色主题、扁平底部栏与车内实时定制",
+        "description": "用清爽的配色主题替换原厂红色光晕，切换现代扁平底部栏主界面，自由调整图标顺序与大小，在状态栏显示日期并设置自定义壁纸——全部可在车内实时配置。",
         "highlights": [
-          "9 款配色主题：Red、Blue、Green、Purple、Orange、Pink、Gold、Cyan、Silver",
+          "配色主题：Red、Blue、Green、Purple、Orange、Pink、Gold、Cyan、Silver",
           "现代扁平底部栏布局、自定义图标顺序以及状态栏日期显示",
           "自定义壁纸、幻灯片轮播以及柔和渐变的 Mazda 开机标志"
         ],
@@ -78,7 +78,7 @@
           {
             "src": "wiki/images/mzd-tweaks/mzd-tweaks-theme-colors.png",
             "alt": "车内 MZD Tweaks 主题配色选择菜单",
-            "caption": "在车内实时切换 9 款内置配色主题"
+            "caption": "在车内实时切换内置配色主题"
           },
           {
             "src": "wiki/images/mzd-tweaks/mzd-media-theme-pink.png",

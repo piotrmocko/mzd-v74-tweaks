@@ -3,7 +3,7 @@
     "lang": "et",
     "siteName": "MZD Tweaks",
     "title": "MZD Tweaks — Anna oma Mazda Connectile uus elu (Tasuta USB-paigaldaja)",
-    "description": "Tasuta kohe kasutatav USB-paigaldaja Mazda Connect Gen 1 süsteemile (v74.00.324, v74.00.331, v74.00.333). Ava esiklaasi HUD-navigatsioon Android Auto ja Apple CarPlay jaoks, puuteekraan sõidu ajal, 9 värviteemat, DriveDash näidikud ja palju muud — ilma kodeerimiseta."
+    "description": "Tasuta kohe kasutatav USB-paigaldaja Mazda Connect Gen 1 süsteemile (v74.00.324, v74.00.331, v74.00.333). Ava esiklaasi HUD-navigatsioon Android Auto ja Apple CarPlay jaoks, puuteekraan sõidu ajal, värviteemad, DriveDash näidikud ja palju muud — ilma kodeerimiseta."
   },
   "nav": {
     "home": "Avaleht",
@@ -60,10 +60,10 @@
         "id": "mzd-tweaks",
         "icon": "palette",
         "label": "MZD Tweaks",
-        "title": "9 värviteemat, lame dokk ja kohandamine otse autos",
-        "description": "Asenda tehase punane kuma 9 selge värviteemaga, lülitu kaasaegsele lamedale avaekraani dokile, muuda ikoonide järjekorda või suurust, lisa olekuribale kuupäev ja määra oma taustapildid — kõike saab seadistada otse autos.",
+        "title": "Värviteemad, lame dokk ja kohandamine otse autos",
+        "description": "Asenda tehase punane kuma selgete värviteemadega, lülitu kaasaegsele lamedale avaekraani dokile, muuda ikoonide järjekorda või suurust, lisa olekuribale kuupäev ja määra oma taustapildid — kõike saab seadistada otse autos.",
         "highlights": [
-          "9 värviteemat: Punane, Sinine, Roheline, Lilla, Oranž, Roosa, Kuldne, Tsüaan, Hõbedane",
+          "Värviteemad: Punane, Sinine, Roheline, Lilla, Oranž, Roosa, Kuldne, Tsüaan, Hõbedane",
           "Kaasaegne lame dokk, kohandatud ikoonide järjekord ja kuupäev olekuribal",
           "Kohandatud taustapildid, slaidiseansid ja neutraalne sujuvalt ilmuv Mazda käivituslogo"
         ],
@@ -78,7 +78,7 @@
           {
             "src": "wiki/images/mzd-tweaks/mzd-tweaks-theme-colors.png",
             "alt": "MZD Tweaks värviteemade valikumenüü autos",
-            "caption": "Vali 9 sisseehitatud värviteema seast otse autos"
+            "caption": "Vali sisseehitatud värviteemade seast otse autos"
           },
           {
             "src": "wiki/images/mzd-tweaks/mzd-media-theme-pink.png",

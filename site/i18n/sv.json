@@ -3,7 +3,7 @@
     "lang": "sv",
     "siteName": "MZD Tweaks",
     "title": "MZD Tweaks — Ge ditt Mazda Connect nytt liv (Gratis USB-installerare)",
-    "description": "Gratis plug-and-play USB-installerare för Mazda Connect Gen 1 (v74.00.324, v74.00.331, v74.00.333). Lås upp HUD-navigering i vindrutan för Android Auto och Apple CarPlay, pekskärm under körning, 9 färgteman, DriveDash-mätare och mer — ingen kodning krävs."
+    "description": "Gratis plug-and-play USB-installerare för Mazda Connect Gen 1 (v74.00.324, v74.00.331, v74.00.333). Lås upp HUD-navigering i vindrutan för Android Auto och Apple CarPlay, pekskärm under körning, färgteman, DriveDash-mätare och mer — ingen kodning krävs."
   },
   "nav": {
     "home": "Hem",
@@ -60,10 +60,10 @@
         "id": "mzd-tweaks",
         "icon": "palette",
         "label": "MZD Tweaks",
-        "title": "9 färgteman, platt docka och live-anpassning i bilen",
-        "description": "Ersätt det fabriksröda skenet med 9 skarpa färgteman, byt till en modern platt docka på hemskärmen, ändra ordning eller storlek på ikoner, lägg till datum i statusfältet och ställ in egna bakgrundsbilder — allt konfigurerat direkt i bilen.",
+        "title": "Färgteman, platt docka och live-anpassning i bilen",
+        "description": "Ersätt det fabriksröda skenet med skarpa färgteman, byt till en modern platt docka på hemskärmen, ändra ordning eller storlek på ikoner, lägg till datum i statusfältet och ställ in egna bakgrundsbilder — allt konfigurerat direkt i bilen.",
         "highlights": [
-          "9 färgteman: Röd, Blå, Grön, Lila, Orange, Rosa, Guld, Cyan, Silver",
+          "Färgteman: Röd, Blå, Grön, Lila, Orange, Rosa, Guld, Cyan, Silver",
           "Modern platt docka, valfri ikonordning och datum i statusfältet",
           "Egna bakgrundsbilder, bildspel och neutralt intonande Mazda-startlogga"
         ],
@@ -78,7 +78,7 @@
           {
             "src": "wiki/images/mzd-tweaks/mzd-tweaks-theme-colors.png",
             "alt": "MZD Tweaks meny för val av färgtema i bilen",
-            "caption": "Välj mellan 9 inbyggda färgteman direkt i bilen"
+            "caption": "Välj mellan de inbyggda färgtemana direkt i bilen"
           },
           {
             "src": "wiki/images/mzd-tweaks/mzd-media-theme-pink.png",
