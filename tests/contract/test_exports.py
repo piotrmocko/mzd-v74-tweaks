@@ -2,6 +2,7 @@
 from pathlib import Path
 import hashlib
 import os
+import re
 import shutil
 import shlex
 import subprocess
@@ -25,6 +26,21 @@ with tempfile.TemporaryDirectory(prefix='cmu-export-') as directory:
     base = Path(directory); usb = base/'usb'; source = base/'source'; bins = base/'bin'; state = base/'state'
     source.mkdir(); bins.mkdir(); state.mkdir()
     write(source/'first.log', 'first\n'); write(source/'nested/second log.txt', 'second\n')
+    # Log Collector's tweak logs are read from a fake CMU (DIAG_ROOT); the board type from fake GPIO values.
+    cmu = base/'cmu'
+    write(cmu/'tmp/carplay_bridge.log', 'bridge\n')
+    write(cmu/'data_persist/log/aaw-boot-1.dmesg', 'one\n')
+    write(cmu/'data_persist/log/aaw-boot-2.dmesg', 'two\n')
+    write(cmu/'data_persist/log/other.log', 'not a tweak log\n')
+    write(cmu/'tmp/wcp_board.log', 'x' * (8388608 + 1))
+    os.symlink(bp(cmu/'data_persist/log/other.log'), cmu/'tmp/aaw_listend.log')
+    gpio = base/'gpio'
+    write(gpio/'DI_TP1056/value', '0\n'); write(gpio/'DI_TP1029/value', '0\n')
+    # The HUD and the CMU language come from a fake dbus-send (below); the cluster and HUD language setting from
+    # a saved installation of cluster-language on the fake CMU.
+    cluster_language = cmu/'tmp/mnt/data_persist/mzd-tweaks/installed/cluster-language'
+    write(cluster_language/'state.conf', 'format=1\nstate=installed\n')
+    write(cluster_language/'package/settings.conf', 'hud_display_language=en-uk\nhud_display_code=0\n')
     # Backup System archives two directories, named jci and etc like the real ones.
     write(base/'jci/first.log', 'first\n'); write(base/'jci/nested/second log.txt', 'second\n'); write(base/'etc/hosts', '127.0.0.1 localhost\n')
     autostart_file = base/'autostart'
@@ -52,7 +68,7 @@ with tempfile.TemporaryDirectory(prefix='cmu-export-') as directory:
     write(dt, dt.read_text().replace('/sys/class/rtc/rtc0/since_epoch', bp(base/'rtc')))
     shutil.copyfile(ROOT/'usb/installer.sh', usb/'installer.sh')
     version = base/'version'; mounts = base/'mounts'; events = base/'events'
-    write(version, 'JCI_SW_VER="MAZ_CMU-150_74.00.324"\n')
+    write(version, 'JCI_SW_VER="MAZ_CMU-150_74.00.324"\nJCI_SW_VER_PATCH="A"\nJCI_SW_FLAVOR="cmu150_NA_N"\n')
     write(mounts, 'mock '+bp(usb)+' vfat ro 0 0\n')
     lib = usb/'lib/export.sh'
     text = lib.read_text().replace('/jci/version.ini', bp(version)).replace('/proc/mounts', bp(mounts))
@@ -60,6 +76,8 @@ with tempfile.TemporaryDirectory(prefix='cmu-export-') as directory:
     write(lib, text)
     report_lib = usb/'lib/report.sh'
     write(report_lib, report_lib.read_text().replace('/jci/version.ini', bp(version)))
+    vehicle_lib = usb/'lib/vehicle.sh'
+    write(vehicle_lib, vehicle_lib.read_text().replace('/sys/class/gpio', bp(gpio)))
     for id_ in ['backup-cmu', 'logs-collector']:
         folder = usb/'tweaks'/id_; shutil.copytree(ROOT/'usb/tweaks'/id_, folder)
         manifest = folder/'manifest.conf'
@@ -75,6 +93,7 @@ with tempfile.TemporaryDirectory(prefix='cmu-export-') as directory:
         worker_text = worker_text.replace("EXPORT_SOURCES='/jci /etc'", "EXPORT_SOURCES=" + shlex.quote(bp(base/'jci') + ' ' + bp(base/'etc')))
         worker_text = worker_text.replace("EXPORT_FILES='/usr/bin/autostart /usr/bin/aap_service /data/log/syslog-ng.conf /lib/modules/3.0.35/kernel/net/wireless/cfg80211.ko'", "EXPORT_FILES=" + shlex.quote(bp(autostart_file) + ' ' + bp(aap_file) + ' ' + bp(syslog_conf) + ' ' + bp(cfg80211_file)))
         worker_text = worker_text.replace("EXPORT_SOURCE=${LOG_ROTATION_PATH%/}", "EXPORT_SOURCE=" + shlex.quote(bp(source)))
+        worker_text = worker_text.replace("DIAG_ROOT=''", "DIAG_ROOT=" + shlex.quote(bp(cmu)))
         write(worker, worker_text)
     # Both target and mock mount paths include no fixed drive-letter assumptions.
     write(bins/'mount', '''#!/bin/sh
@@ -89,6 +108,17 @@ mv NEXT MOUNTS
     for name in ['reboot','killall','iptables','sshd']:
         write(bins/name,'#!/bin/sh\necho FORBIDDEN >> '+shlex.quote(bp(events))+'\nexit 90\n')
     write(bins/'df', '#!/bin/sh\nprintf "Filesystem 1024-blocks Used Available Capacity Mounted\\nmock 999999 1 999998 1%% usb\\n"\n')
+    # The car's services, as lib/vehicle.sh asks them: a color windshield HUD and Hungarian. With the file
+    # dbus-fail they do not answer.
+    write(bins/'dbus-send', '''#!/bin/sh
+[ ! -e FAIL ] || exit 1
+case "$*" in
+    *Get_Settings_S16*LanguageDisplay*) printf '   int16 24\\n   uint32 0\\n   uint32 100\\n' ;;
+    *GetCMUControlReq*byte:13*) printf '   byte 1\\n' ;;
+    *GetCMUControlReq*byte:26*) printf '   byte 2\\n' ;;
+    *) exit 1 ;;
+esac
+'''.replace('FAIL',shlex.quote(bp(base/'dbus-fail'))))
     # Real ZIP bytes are generated/verified using a portable stand-in, not a CMU zip binary.
     helper=base/'zip_mock.py'
     write(helper, '''import sys,os,zipfile,time
@@ -135,7 +165,23 @@ else:
             assert (complete[0]/bp(cfg80211_file).lstrip('/')).read_text()=='cfg80211\n'
         else:
             assert (complete[0]/'logs/nested/second log.txt').read_text()=='second\n'
-        command(id_,['run']);assert len(list((usb/'exports'/id_).glob('*-complete')))==2
+            tweak_logs=complete[0]/'tweak-logs'
+            copied={p.relative_to(tweak_logs).as_posix():p.read_text() for p in tweak_logs.rglob('*') if p.is_file()}
+            assert copied=={'tmp/carplay_bridge.log':'bridge\n','data_persist/log/aaw-boot-1.dmesg':'one\n','data_persist/log/aaw-boot-2.dmesg':'two\n'},copied
+            run_log=(complete[0]/'run.log').read_text()
+            assert 'Tweak log not present: /data_persist/log/aaw-boot.log\n' in run_log,run_log
+            assert 'Tweak log not present: /tmp/aaw_listend.log\n' in run_log,'a linked log is not followed'
+            assert 'Tweak log skipped: /tmp/wcp_board.log (8388609 bytes, 8388601 left for tweak logs)\n' in run_log,run_log
+            assert 'aaw-boot-*.dmesg' not in run_log and 'other.log' not in run_log,run_log
+            assert 'Copied 3 tweak log files.' in r.stdout,r.stdout
+            system='Firmware: 74.00.324A NA N\nBoard type: legacy (no native wireless CarPlay)\n'
+            assert (complete[0]/'system.txt').read_text()==system+'HUD: Windshield HUD, color (WHUD_color)\nCMU language: LANGS_HU_HUNGARIAN (code 24)\nInstrument Cluster and HUD Language: en-uk\n'
+            # The car's services do not answer and the tweak is not installed: the export still completes.
+            write(base/'dbus-fail','yes'); shutil.rmtree(cluster_language)
+        command(id_,['run']);second=set((usb/'exports'/id_).glob('*-complete'))-set(complete);assert len(second)==1
+        if id_=='logs-collector':
+            assert (second.pop()/'system.txt').read_text()==system+'HUD: unknown\nCMU language: unknown\nInstrument Cluster and HUD Language: not installed\n'
+            (base/'dbus-fail').unlink()
     # backup-cmu declares firmware=any: every version passes, as does an unreadable version.ini.
     # Firmware-pinned export workers accept their manifest firmware (including 74.00.331 and 74.00.333) and reject others.
     for fw, logs_expected in [('74.00.331','uninstalled\n'),('74.00.333','uninstalled\n'),('74.00.999','unavailable\n')]:
@@ -326,4 +372,22 @@ else:
     assert 'running_log rotation entry not found' in r.stderr
     write(syslog_conf, oem_syslog_text)
     checks += 14
+# Log Collector copies every log file a tweak names on the CMU: a new one must be added to its TWEAK_LOGS.
+listed = set(re.search(r"TWEAK_LOGS='\n(.*?)\n'", (ROOT/'usb/tweaks/logs-collector/run.sh').read_text(encoding='utf-8'), re.S).group(1).split())
+named = {}
+for file in sorted(list((ROOT/'usb/tweaks').rglob('*')) + list((ROOT/'usb/lib').rglob('*'))):
+    if not file.is_file() or 'logs-collector' in file.parts: continue
+    try: text = file.read_text(encoding='utf-8')
+    except UnicodeDecodeError: continue
+    for path in re.findall(r'(?<![\w/.$}])/(?:tmp|data_persist)/[\w./-]*\.(?:log|dmesg)(?:\.\d+)?\b', text):
+        named.setdefault(path, file.relative_to(ROOT).as_posix())
+assert len(named) >= 8, named
+missing = {path: file for path, file in named.items() if path not in listed}
+assert not missing, ('add these tweak log files to TWEAK_LOGS in usb/tweaks/logs-collector/run.sh', missing)
+checks += 1
+# Log Collector names the CMU language with the firmware's own table, which lib/vehicle.sh has: both must agree.
+table = dict((int(code), name) for code, name in re.findall(r'(?<!-)\b(\d+) LANGS_(\w+)', (ROOT/'usb/lib/vehicle.sh').read_text(encoding='utf-8')))
+names = re.search(r'set -- (US_ENGLISH.*?UK_UKRAINIAN)\n', (ROOT/'usb/tweaks/logs-collector/run.sh').read_text(encoding='utf-8'), re.S).group(1).replace('\\\n', ' ').split()
+assert len(names) == 46 and table == dict(enumerate(names)), (table, names)
+checks += 1
 print('EXPORT_COMMANDS_PASSED:',checks,'entrypoint checks, read-only sources, USB-only unique outputs, ZIP validation/failure and live jobs.')

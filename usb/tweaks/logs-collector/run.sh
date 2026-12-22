@@ -26,7 +26,30 @@ LOG_ROTATION_PATH='/var/log/running_log/'
 EXPORT_SOURCE=${LOG_ROTATION_PATH%/}
 
 EXPORT_TOOLS='wc sed mktemp'
-EXPORT_OWN_FILES='source-files.txt'
+EXPORT_OWN_FILES='source-files.txt system.txt'
+
+# Empty on the CMU; the tests point it at a fake one.
+DIAG_ROOT=''
+# The log files the tweaks of this repository write on the CMU, saved to tweak-logs/: those of CarPlay HUD Mod,
+# Wireless CarPlay, Android Auto Mod, the TP-Link driver and the GUI service. Logs that a tweak writes to the USB
+# drive (reports/) are already there. A tweak's new log file belongs in this list: tests/contract/test_exports.py
+# fails when a tweak names one that is missing here.
+TWEAK_LOGS='
+/tmp/carplay_bridge.log
+/tmp/wcp_board.log
+/tmp/aaw_listend.log
+/data_persist/log/aaw-boot.log
+/data_persist/log/aaw-boot-*.dmesg
+/data_persist/log/aaw-dongle-reset.log
+/data_persist/log/mzd-tplink-rtl8811au-boot.log
+/data_persist/log/mzd-tplink-rtl8811au-boot.log.1
+/data_persist/log/mzd-tplink-rtl8811au-dmesg.log
+/tmp/mzd-gui-service/service.log
+/tmp/mzd-gui-service/service.previous.log
+'
+# They are small. All of them together may take this much, so that the export keeps within its free-space margin
+# (lib/export.sh asks for 16 MB more than the running logs need); a file that no longer fits is skipped.
+TWEAK_LOGS_MAX_BYTES=8388608
 
 logs_collector_raw_size() {
     [ -f "$CONF" ] && [ -r "$CONF" ] || return 1
@@ -62,6 +85,106 @@ mzd_export_run() {
         mzd_export_progress "$count" "$total" 'Copying running log files'
     done < "$EXPORT_PARTIAL/source-files.txt"
     printf 'Copied %s log files.\n' "$count"
+    mzd_export_progress "$total" "$total" 'Copying tweak log files'
+    logs_collector_tweak_logs || printf 'The tweak logs are incomplete; see run.log.\n'
+    logs_collector_system || printf 'Could not save system.txt.\n'
+}
+
+# Copies the tweaks' own log files. Reads only; nothing in it can stop the export. A tweak that is not installed
+# or has not run has no log: run.log names the files that were not there.
+logs_collector_tweak_logs() {
+    out="$EXPORT_PARTIAL/tweak-logs"
+    mkdir "$out" || return 1
+    saved=0
+    left=$TWEAK_LOGS_MAX_BYTES
+    for pattern in $TWEAK_LOGS; do
+        # A pattern with * stands for all files it matches; without a match it stays as it is and is reported.
+        # shellcheck disable=SC2086
+        set -- "$DIAG_ROOT"$pattern
+        for source_file in "$@"; do
+            file=${source_file#"$DIAG_ROOT"}
+            if [ ! -f "$source_file" ] || [ -L "$source_file" ] || [ ! -r "$source_file" ]; then
+                printf 'Tweak log not present: %s\n' "$file" >> "$EXPORT_PARTIAL/run.log"
+                continue
+            fi
+            bytes=$(wc -c < "$source_file" 2>/dev/null | awk '{print $1}')
+            case "$bytes" in ''|*[!0-9]*) bytes=$((left + 1)) ;; esac
+            if [ "$bytes" -gt "$left" ]; then
+                printf 'Tweak log skipped: %s (%s bytes, %s left for tweak logs)\n' "$file" "$bytes" "$left" >> "$EXPORT_PARTIAL/run.log"
+            elif mkdir -p "$out/$(dirname "${file#/}")" && cp "$source_file" "$out/${file#/}" 2>> "$EXPORT_PARTIAL/run.log"; then
+                saved=$((saved + 1))
+                left=$((left - bytes))
+            else
+                printf 'Tweak log not copied: %s\n' "$file" >> "$EXPORT_PARTIAL/run.log"
+            fi
+        done
+    done
+    printf 'Copied %s tweak log files.\n' "$saved"
+}
+
+# The CMU display language: the firmware's name for it and its code. The names are the LANGS_language_e table of
+# lib/vehicle.sh in the order of the codes, 0 first.
+logs_collector_language() {
+    code=$(mzd_vehicle_display_language 2>/dev/null) || code=unknown
+    case "$code" in ''|*[!0-9]*) printf 'unknown\n'; return 0 ;; esac
+    set -- US_ENGLISH NA_SPANISH CN_FRENCH MN_CHINESE UK_ENGLISH JA_JAPANESE BR_PORTUGUESE SP_SPANISH FR_FRENCH \
+        IT_ITALIAN DE_GERMAN NL_DUTCH PT_PORTUGUESE AU_ENGLISH RU_RUSSIAN FI_FINNISH SW_SWEDISH DA_DANISH \
+        KO_KOREAN TW_CHINESE CN_CHINESE CH_CANTONESE GCC_ARABIC CZ_CZECH HU_HUNGARIAN NO_NORWEGIAN PL_POLISH \
+        SK_SLOVAK TR_TURKISH ADR_ENGLISH ET_ESTONIAN LV_LATVIAN LT_LITHUANIAN GR_GREEK CN_CROATIAN BG_BULGARIAN \
+        RO_ROMANIAN SE_SERBIAN HB_HEBREW BS_MALAYSIA ML_MALAY TH_THAI IN_INDONESIA HK_CANTONESE TW_MANDARIN \
+        UK_UKRAINIAN
+    [ "$code" -lt "$#" ] || { printf 'code %s\n' "$code"; return 0; }
+    shift "$code"
+    printf 'LANGS_%s (code %s)\n' "$1" "$code"
+}
+
+# What the tweak Instrument Cluster and HUD Language is set to, from its saved installation: "not installed", "off"
+# (the cluster and the HUD follow the CMU language), a language such as en-uk, or a custom code.
+logs_collector_cluster_language() (
+    . "$ROOT/lib/packages.sh" || { printf 'unknown\n'; exit 0; }
+    entry="$DIAG_ROOT$MZD_PACKAGE_STORE/cluster-language"
+    [ -d "$entry" ] && [ ! -L "$entry" ] || { printf 'not installed\n'; exit 0; }
+    state=$(mzd_package_state "$entry" 2>/dev/null) || state=unknown
+    [ "$state" = installed ] || { printf 'not installed (state: %s)\n' "$state"; exit 0; }
+    settings="$entry/package/settings.conf"
+    [ -f "$settings" ] && [ ! -L "$settings" ] && [ -r "$settings" ] || { printf 'unknown\n'; exit 0; }
+    awk '
+        { sub(/\r$/, "") }
+        /^hud_display_language=/ { lang = substr($0, 22) }
+        /^hud_display_code=/ { code = substr($0, 18) }
+        END {
+            if (code ~ /^[0-9]+$/ && code + 0 > 0) print "custom code " (code + 0)
+            else if (lang ~ /^[a-z-]+$/) print lang
+            else print "unknown"
+        }
+    ' "$settings"
+)
+
+# The details of the system, for the reader of the export: the firmware version, the board type, the HUD, the CMU
+# language and the cluster and HUD language setting. lib/vehicle.sh reads the board type from the board itself (so
+# it is the real one even when Wireless CarPlay is installed) and asks the car's own services for the HUD and the
+# language, with a time limit. A value that cannot be read is "unknown".
+logs_collector_system() {
+    . "$ROOT/lib/vehicle.sh" || return 1
+    firmware=$(mzd_detect_firmware_full 2>/dev/null) || firmware=unknown
+    case "$(mzd_vehicle_wcp_hardware 2>/dev/null)" in
+        legacy) board='legacy (no native wireless CarPlay)' ;;
+        native_wcp) board='newer revision (native wireless CarPlay)' ;;
+        *) board=unknown ;;
+    esac
+    case "$(mzd_vehicle_hud 2>/dev/null)" in
+        none) hud=none ;;
+        CHUD_mono) hud='Combiner HUD, monochrome (CHUD_mono)' ;;
+        CHUD_color) hud='Combiner HUD, color (CHUD_color)' ;;
+        WHUD_color) hud='Windshield HUD, color (WHUD_color)' ;;
+        *) hud=unknown ;;
+    esac
+    language=$(logs_collector_language) && [ -n "$language" ] || language=unknown
+    cluster=$(logs_collector_cluster_language) && [ -n "$cluster" ] || cluster=unknown
+    {
+        printf 'Firmware: %s\nBoard type: %s\nHUD: %s\n' "$firmware" "$board" "$hud"
+        printf 'CMU language: %s\nInstrument Cluster and HUD Language: %s\n' "$language" "$cluster"
+    } > "$EXPORT_PARTIAL/system.txt"
 }
 
 case "${1:-}" in
