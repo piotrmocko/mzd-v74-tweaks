@@ -79,7 +79,6 @@
         // Never composite a DOM pause menu over the accelerated playfield.
         el('court').style.display = 'none';
         el('shade').style.display = 'block'; el('dialog').style.display = 'block';
-        text('dialog-kicker', mode === 'lobby' ? tr('trafficJam','TRAFFIC JAM') : 'TETRIS');
         text('dialog-title', title); text('dialog-text', subtitle); el('menu').innerHTML = '';
         for (n = 0; n < items.length; n += 1) {
             // OEM-style ordinary elements avoid native button repainting in Presto.
@@ -105,7 +104,7 @@
         recordScore();clearHeld();
         if (exitHandler) { exitHandler(); } else { lobby(); }
     }
-    function ready() { dialog('ready', 'Tetris', tr('startHint','Select Start to begin.'), [{ label: tr('start','Start'), action: start }, { label: tr('exit','Exit'), action: exitGame }]); }
+    function ready() { dialog('ready', 'Tetris', '', [{ label: tr('start','Start'), action: start }, { label: tr('exit','Exit'), action: exitGame }]); }
     function pauseMenu() {
         dialog('pause', tr('paused','Paused'), tr('pauseHint','Continue, restart or exit this game.'), [
             { label: tr('continue','Continue'), action: resume }, { label: tr('restart','Restart'), action: confirmRestart }, { label: tr('exit','Exit'), action: exitGame }
