@@ -43,5 +43,6 @@ the paths used after copying into the USB layout.
 - [Website build and local preview](Website.md)
 - [Tweak implementation notes](tweaks/)
 - [Traffic Jam games: Snake, Minesweeper and Solitaire](traffic-jam/README.md)
+- [Picture sharpening without halos or stair-steps](picture-sharpening/README.md)
 
 Component bundles: [multiple shims, configuration and patches](examples/bundle/README.md).
