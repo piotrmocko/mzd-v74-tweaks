@@ -31,6 +31,19 @@ Unlike Gen 1 MZD Connect—which uses a horizontal row of five colorful icons ac
 
 Mazda Connect Gen 2 uses completely different hardware and software and is **not** compatible with MZD Tweaks.
 
+### ❌ China-Market Infotainment Head Units (Not Compatible)
+
+China-market Mazda vehicles (often branded *悦联系统* / Mazda Connect locally) can ship with region-specific head units and firmware branches—including **Desay SV** (*德赛西威*) hardware—that do **not** use the global MZD Connect Gen 1 (CMU150) `74.00.xxx` firmware branch. MZD Tweaks does **not** support these units, and you must **not** attempt to cross-flash global `74.00.324` / `74.00.333` firmware onto them.
+
+| Firmware / Unit Identifier | Supplier / Platform Context | Typical China-Market Models | Status |
+| --- | --- | --- | --- |
+| **`KD5J-31-042.1`** *(also seen as `KD5J-31-042` / `KD5J-31-042-M`)* | China-market Mazda Connect branch (`KD5J` prefix, typically non-Bose / non-navigation configurations) | **Mazda CX-5** (2nd gen), retrofitted **Mazda 3 Axela** units | **Unsupported** |
+| **`GW3S-41-020.1-M`** | China-market Mazda Connect branch (`GW3S` prefix; `.1-M` China-market revision/suffix pattern) | **Mazda CX-4** (China-market crossover SUV) | **Unsupported** |
+| **`GW7D-32-040-M`** *(and related `GW7D-32-039-M`)* | **Desay SV** head unit (`GW7D` prefix; includes China T-BOX / connected-services integration updates) | **Mazda 6 / Atenza** (China-market 2020–2021 era, commonly Bose-equipped) | **Unsupported** |
+
+> [!WARNING]
+> Only global MZD Connect Gen 1 (CMU150) units reporting **`74.00.324` / `74.00.324A`**, **`74.00.331` / `74.00.331A`**, or **`74.00.333` / `74.00.333A`** under **Settings > System > About > Version Information** are supported. China-market `KD5J-*`, `GW3S-*`, and `GW7D-*` firmware strings are **not** equivalent to `74.00.xxx`.
+
 ### 🛣️ Head-Up Display (Active Driving Display) & Aftermarket Android Screens
 If you plan to use HUD navigation tweaks (**Android Auto Mod**, **CarPlay HUD Mod**, or **HUD Hidden Street Name Menu**):
 - 🚘 **Windshield Color HUD (projects onto windshield):** Fully supported (arrows, distances, lane guidance, street names, and speed limits).
@@ -49,7 +62,7 @@ Supported firmware versions and their verification basis:
 
 
 > [!NOTE]
-> For other regions like **`CH`** support is **unknown / unverified**. Regions **`JP`** and **`4A` / `ADR`** have **limited** support. Because some stock files (such as `sm.conf`, `sm_WCP.conf`, or `devmgr_config_master.xml`) differ by region, uncatalogued variants trigger a System check notice and tweaks targeting differing files will refuse until verified OEM checksums are added. See *Contributing regional checksums* below.
+> For other regions like **`CH`** support is **unknown / unverified** (note that China-market head units using `KD5J-*`, `GW3S-*`, or `GW7D-*` firmware branches—including Desay SV units—are **unsupported**; see *China-Market Infotainment Head Units* in Section 1). Regions **`JP`** and **`4A` / `ADR`** have **limited** support. Because some stock files (such as `sm.conf`, `sm_WCP.conf`, or `devmgr_config_master.xml`) differ by region, uncatalogued variants trigger a System check notice and tweaks targeting differing files will refuse until verified OEM checksums are added. See *Contributing regional checksums* below.
 
 ### 🔍 How to Check Your Current Firmware Version
 1. On your Mazda screen, open **Settings**.
