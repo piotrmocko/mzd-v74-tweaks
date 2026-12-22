@@ -35,7 +35,7 @@ Works on **all Mazda vehicles equipped with MZD Connect Generation 1** (the info
 - 🎮 **Driving Convenience & Fun:** Skip startup and camera safety warnings, view **DriveDash** instrument gauges (a modern, higher-performance native alternative to MZD-AIO's legacy Speedometer app), or play **Tetris**, **Snake**, **Minesweeper**, and **Solitaire** while parked.
 - 💾 **Safe Backup, Recovery & Tools:** Create a full `/jci` backup on USB before making changes, restore stock files anytime, collect logs, or run custom `.sh` scripts from USB with **Scripts Runner**.
 
-🧩 **[See all 26 tweaks with screenshots in the Wiki](https://github.com/piotrmocko/mzd-v74-tweaks/wiki/Tweaks)**
+🧩 **[See all 27 tweaks with screenshots in the Wiki](https://github.com/piotrmocko/mzd-v74-tweaks/wiki/Tweaks)**
 
 ---
 
