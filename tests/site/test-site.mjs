@@ -136,8 +136,11 @@ function testBuild(base, siteUrl) {
         : path.join(tmpOut, loc.code, 'index.html');
       assert.ok(fs.existsSync(locHtmlPath), `Missing built page for locale: ${loc.code}`);
       const locHtml = fs.readFileSync(locHtmlPath, 'utf8');
-      assert.ok(locHtml.includes(`lang="${loc.code}"`), `Locale ${loc.code} missing lang attribute`);
-      assert.ok(locHtml.includes(`dir="${loc.dir}"`), `Locale ${loc.code} missing dir="${loc.dir}"`);
+      // hreflang="<code>" for every language is on the page too, so look at the <html> tag itself
+      assert.ok(
+        locHtml.includes(`<html lang="${loc.code}" dir="${loc.dir}">`),
+        `Locale ${loc.code} must open with <html lang="${loc.code}" dir="${loc.dir}">`
+      );
       assert.ok(locHtml.includes('MZD-AIO'), `Locale ${loc.code} missing MZD-AIO warning`);
       assert.ok(locHtml.includes('CC BY-NC-SA 4.0'), `Locale ${loc.code} missing license`);
       assert.ok(locHtml.includes('v74.00.324') && locHtml.includes('v74.00.331') && locHtml.includes('v74.00.333'), `Locale ${loc.code} missing firmware versions`);
