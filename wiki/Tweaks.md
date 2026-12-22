@@ -1,6 +1,6 @@
 # 🧩 All Tweaks
 
-All 26 tweaks below are grouped into the exact same four tabs shown in the **MZD Tweaks** installer. Click any tweak to read its full guide, screenshots, settings, and compatibility notes without leaving the Wiki.
+All 27 tweaks below are grouped into the exact same four tabs shown in the **MZD Tweaks** installer. Click any tweak to read its full guide, screenshots, settings, and compatibility notes without leaving the Wiki.
 
 ## 🎨 Interface
 
