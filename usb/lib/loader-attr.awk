@@ -111,16 +111,20 @@ END {
                     line = line " " tag_comment "removed_attr=" cur_val ":" offset " -->"
                 } else if(has_in_args) {
                     new_args = cur_args
-                    # Whitespace variants cannot round-trip byte-exactly; refuse.
-                    if(cur_args ~ /(^ |  |\t| $)/) fail("Ambiguous args whitespace.")
+                    # Only single ASCII spaces round-trip byte-exactly; refuse
+                    # tabs, CR, other control/non-ASCII bytes, and edge/double spaces.
+                    if(cur_args ~ /(^ |  | $)/ || cur_args ~ /[^ -~]/) fail("Ambiguous args whitespace.")
                     # record 1-based token index so uninstall restores exact position (JP: GPS=UBLOX before Region=JP)
-                    ntok = split(cur_args, toks, "[ \t]+")
+                    ntok = split(cur_args, toks, " ")
                     tokpos = 0; tokcount = 0
                     for (ti=1; ti<=ntok; ti++) if (toks[ti] == attr_name "=" token) { tokpos = ti; tokcount++ }
                     if(tokcount != 1) fail("Ambiguous duplicate args token.")
-                    sub("(^|[[:space:]]+)" args_token "([[:space:]]+|$)", " ", new_args)
-                    gsub(/^[[:space:]]+|[[:space:]]+$/, "", new_args)
+                    sub("(^| )" args_token "( |$)", " ", new_args)
+                    gsub(/^ +| +$/, "", new_args)
                     line = set_attr(line, "args", new_args)
+                    # Indexed marker. Older uninstallers do not understand the
+                    # :<index> suffix, so downgrade uninstall is unsupported;
+                    # uninstall with this or a newer release first.
                     line = line " " tag_comment "removed_args=" token ":" tokpos " -->"
                 } else if(match(line, "(^|[[:space:]])args=\"")) {
                     line = line " " tag_comment "removed_args=absent -->"
@@ -200,18 +204,26 @@ END {
                             # Legacy marker: removed_args=<token> (no index) appends.
                             # Indexed marker: removed_args=<token>:<1-based index>.
                             # Anything else is malformed and must fail closed.
+                            # Split at the LAST colon so token values may contain
+                            # colons (e.g. 12:34 -> marker 12:34:2). A marker equal
+                            # to the token itself is the legacy unindexed form,
+                            # even when the token ends in :<digits>.
                             tokpos = 0; tokval = orig_args; indexed = 0
-                            if (index(orig_args, ":") > 0) {
-                                if (!match(orig_args, /^[^:]+:[0-9]+$/)) fail("Malformed removed_args marker.")
-                                tokval = substr(orig_args, 1, index(orig_args, ":") - 1)
-                                tokpos = substr(orig_args, index(orig_args, ":") + 1) + 0
+                            if (orig_args != token) {
+                                last_colon = 0
+                                for (ci=1; ci<=length(orig_args); ci++) if (substr(orig_args, ci, 1) == ":") last_colon = ci
+                                if (!last_colon) fail("Malformed removed_args marker.")
+                                tokval = substr(orig_args, 1, last_colon - 1)
+                                suffix = substr(orig_args, last_colon + 1)
+                                if (suffix !~ /^[0-9]+$/) fail("Malformed removed_args marker.")
+                                tokpos = suffix + 0
                                 indexed = 1
                             }
                             if (tokval != token) fail("Malformed removed_args marker.")
                             if (match(cur_args, args_pattern)) fail("Ambiguous duplicate args token.")
                             if (indexed) {
-                                if(cur_args ~ /(^ |  |\t| $)/) fail("Ambiguous args whitespace.")
-                                ntok = (cur_args == "" ? 0 : split(cur_args, toks, "[ \t]+"))
+                                if(cur_args ~ /(^ |  | $)/ || cur_args ~ /[^ -~]/) fail("Ambiguous args whitespace.")
+                                ntok = (cur_args == "" ? 0 : split(cur_args, toks, " "))
                                 if (tokpos < 1 || tokpos > ntok + 1) fail("Removed args index out of range.")
                                 restored_args = ""
                                 for (ti=1; ti<=ntok+1; ti++) {
