@@ -24,7 +24,7 @@ test. No emulated-CMU or physical-vehicle test was performed.
 | Tweak / component | Regional input | Result |
 | --- | --- | --- |
 | Android Auto loader | `sm-JP.conf` (`86b431c01dd9adb797f11d76286dd82a`) and `sm_WCP-JP.conf` (`85ba50402228c52f44d43ab5baa15738`) | Install then uninstall returned the exact original bytes for both files in both containers. |
-| Android Auto patch | `aap_system_attributes-JP.xml` (`672706e348c4cc87e97bab49c4960643`), `aap_system_attributes_UCP-JP.xml` (`3ed8dfc3f6587a642702edf46f38d4c5`), and `BdsConfiguration-JP.xml` (`3f90a940e578b617eecf98f89056af05`) | **Fails on CMU BusyBox 1.19.2 `patch`.** All three JP files fail exact-context matching (Hunk 3 at line 77 for both `aap_system_attributes*.xml` files; Hunk 1 at line 32 for `BdsConfiguration-JP.xml`, with both `wireless=false` and `wireless=true`). GNU `patch` in the Ubuntu container accepted them only via default fuzz (2 lines). |
+| Android Auto patch | `aap_system_attributes-JP.xml` (`672706e348c4cc87e97bab49c4960643`), `aap_system_attributes_UCP-JP.xml` (`3ed8dfc3f6587a642702edf46f38d4c5`), and `BdsConfiguration-JP.xml` (`3f90a940e578b617eecf98f89056af05`) | Patch then reverse returned the exact original bytes in both containers (`mzd_patch_probe` `stock=1:0`, `inst=0:1`, GNU `patch -F 0` pass, tested with default and custom DPI/PAR and both `wireless=false` and `wireless=true`) after trimming region-specific leading context lines (previously failed on BusyBox 1.19.2 at hunk 3 line 77 where JP sets `<media_playback><subscribe>TRUE</subscribe>` and at `BdsConfiguration-JP.xml` line 32 where JP inserts `serialPort id="13"` NaviBridge). |
 | CarPlay Display patch | `carplay_config_create.xml` (`b420a8a510aa8e3de24c04430dd07638`, identical across EU/NA/JP) | Patch then reverse returned the exact original bytes in both containers. |
 | CarPlay HUD loader | `sm-JP.conf` (`86b431c01dd9adb797f11d76286dd82a`) and `sm_WCP-JP.conf` (`85ba50402228c52f44d43ab5baa15738`) | Install then uninstall returned the exact original bytes for both files in both containers. |
 | CarPlay HUD patch | `devmgr_config_master-JP.xml` (`ea7ccb8e6a0145160464f45fa2c1eaab`) and `devmgr_config_master-NA.xml` (`81eaa784acdfd8ece5b0022b58692b7a`) | Patch then reverse returned the exact original bytes for both files in both containers. |
@@ -34,18 +34,6 @@ test. No emulated-CMU or physical-vehicle test was performed.
 | LVDS Handshake Fix loader | `sm-JP.conf` (`86b431c01dd9adb797f11d76286dd82a`) and `sm_WCP-JP.conf` (`85ba50402228c52f44d43ab5baa15738`) | Install then uninstall returned the exact original bytes for both files. |
 | TP-Link RTL8811AU patch | `sm-JP.conf` (`86b431c01dd9adb797f11d76286dd82a`) | Patch then reverse returned the exact original bytes in both containers (`mzd_patch_probe` `stock=1:0`, `inst=0:1`) after re-anchoring between `start_network` and `jciUSBMGR` (previously failed at line 603 because JP has no `NMS_svc`). |
 | TP-Link RTL8811AU patch | `sm_WCP-JP.conf` (`85ba50402228c52f44d43ab5baa15738`) | Patch then reverse returned the exact original bytes in both containers (`mzd_patch_probe` `stock=1:0`, `inst=0:1`) after re-anchoring between `start_network` and `jciUSBMGR` (previously failed at line 605 because JP has no `NMS_svc`). |
-
-### Android Auto BusyBox 1.19.2 patch differences
-
-GNU `patch` bypassed two context mismatches with default fuzz, whereas CMU
-BusyBox 1.19.2 `patch` rejects them:
-
-- `aap_system_attributes-JP.xml` and `aap_system_attributes_UCP-JP.xml`: line 77
-  has `<media_playback><subscribe>TRUE</subscribe></media_playback>` in JP
-  instead of `FALSE` in EU/NA (hunk 3 context mismatch).
-- `BdsConfiguration-JP.xml`: JP inserts `<serialPort id="13" name="NaviBridge" .../>`
-  between `id="12"` and `id="14"` (hunk 1 context mismatch at line 32 for both
-  `wireless=false` and `wireless=true`).
 
 ### CarPlay Wireless difference
 

@@ -1447,6 +1447,76 @@ assert(files.read(w_conf):find("wireless = false", 1, true), "Refused change kee
         assert r.returncode == 0, (r.returncode, r.stdout, r.stderr)
         checks += 1
 
+    # Regional EU/JP zero-fuzz regression: ensure all three XML patches apply and
+    # reverse cleanly with 0 fuzz on both EU and JP surrounding contexts, so
+    # restoring 3-line default diff context (which breaks CMU BusyBox 1.19.2 on
+    # JP) is caught immediately in both Ubuntu (GNU patch -F 0) and BusyBox.
+    patch_ver = subprocess.run([SHELL, '-c', 'patch --version 2>&1 || true'], env=env, capture_output=True, text=True, timeout=15).stdout
+    patch_fuzz_flag = '-F 0' if 'GNU' in patch_ver else ''
+
+    def assert_regional_patch_roundtrip(patch_asset, variants, dpi='141', par='10670', wireless='false'):
+        global checks
+        probe_dir = base / ('regional-probe-' + str(checks))
+        probe_dir.mkdir(parents=True)
+        settings_f = probe_dir / 'settings.conf'
+        libpatch_f = probe_dir / 'libpatch.conf'
+        prepared_f = probe_dir / 'prepared.patch'
+        write(settings_f, f'resolution_dpi={dpi}\nresolution_par={par}\n')
+        write(libpatch_f, f'wireless = {wireless}\n')
+        prep_cmd = (
+            f'ROOT={shlex.quote(bp(usb))} HERE={shlex.quote(bp(folder))} '
+            f'MZD_SETTINGS_FILE={shlex.quote(bp(settings_f))} MZD_AA_LIBPATCH={shlex.quote(bp(libpatch_f))} '
+            f'. {shlex.quote(bp(usb / "lib/settings.sh"))} && '
+            f'. {shlex.quote(bp(folder / "settings-patch.sh"))} && '
+            f'mzd_bundle_patch {shlex.quote(bp(patch_asset))} {shlex.quote(bp(prepared_f))}'
+        )
+        r = subprocess.run([SHELL, '-c', prep_cmd], env=env, capture_output=True, text=True, timeout=30)
+        assert r.returncode == 0, (patch_asset.name, r.returncode, r.stdout, r.stderr)
+        for region, content in variants.items():
+            work = probe_dir / region
+            work.mkdir()
+            target_f = work / 'target.data'
+            write(target_f, content)
+            fwd = subprocess.run(
+                [SHELL, '-c', f'cd {shlex.quote(bp(work))} && patch -N {patch_fuzz_flag} -p0 -i {shlex.quote(bp(prepared_f))} < /dev/null'],
+                env=env, capture_output=True, text=True, timeout=30,
+            )
+            assert fwd.returncode == 0, (patch_asset.name, region, dpi, par, wireless, fwd.stdout, fwd.stderr)
+            patched = target_f.read_text(encoding='utf-8')
+            assert patched != content, (patch_asset.name, region, 'patch made no change')
+            rev = subprocess.run(
+                [SHELL, '-c', f'cd {shlex.quote(bp(work))} && patch -N -R {patch_fuzz_flag} -p0 -i {shlex.quote(bp(prepared_f))} < /dev/null'],
+                env=env, capture_output=True, text=True, timeout=30,
+            )
+            assert rev.returncode == 0, (patch_asset.name, region, 'reverse failed', rev.stdout, rev.stderr)
+            assert target_f.read_text(encoding='utf-8') == content, (patch_asset.name, region, 'roundtrip mismatch')
+            checks += 1
+
+    for aap_asset in [folder / 'assets/aap_system_attributes.patch', folder / 'assets/aap_system_attributes_UCP.patch']:
+        aap_lines = fixture(aap_asset.read_text(encoding='utf-8')).splitlines(keepends=True)
+        mp_end = aap_lines.index('            </media_playback>\n')
+        assert mp_end >= 2
+        aap_variants = {
+            'EU': ''.join(aap_lines[:mp_end - 2] + ['            <media_playback>\n', '                <subscribe>FALSE</subscribe>\n'] + aap_lines[mp_end:]),
+            'JP': ''.join(aap_lines[:mp_end - 2] + ['            <media_playback>\n', '                <subscribe>TRUE</subscribe>\n'] + aap_lines[mp_end:]),
+        }
+        for dpi, par in [('141', '10670'), ('122', '10871')]:
+            assert_regional_patch_roundtrip(aap_asset, aap_variants, dpi=dpi, par=par)
+
+    bds_asset = folder / 'assets/BdsConfiguration.patch'
+    bds_lines = fixture(bds_asset.read_text(encoding='utf-8')).splitlines(keepends=True)
+    vdt_idx = next(i for i, line in enumerate(bds_lines) if 'serialPort id="14"' in line)
+    assert vdt_idx >= 2
+    bds_id11 = '       <serialPort id="11" name="Stitcher" noOfInstances="1" critical="false" enabled="true" uuidServer="B3093027F77A4C37860A6502360DDA76" uuidClient="B3093027F77A4C37860A6502360DDA76" writeDelay="3"/>\n'
+    bds_id12 = '       <serialPort id="12" name="AHA Radio" noOfInstances="1" critical="false" enabled="true" uuidServer="143DD5D09C4811E090579CDF03414841" uuidClient="143DD5D09C4811E090579CDF03414841" writeDelay="3"/>\n'
+    bds_id13_jp = '       <serialPort id="13" name="NaviBridge" noOfInstances="3" critical="false" enabled="true" uuidServer="DAE3E1931DE645CC96F40BA1070B55F8" uuidClient="DAE3E1931DE645CC96F40BA1070B55F8" writeDelay="3"/>\n'
+    bds_variants = {
+        'EU': ''.join(bds_lines[:vdt_idx - 2] + [bds_id11, bds_id12] + bds_lines[vdt_idx:]),
+        'JP': ''.join(bds_lines[:vdt_idx - 2] + [bds_id11, bds_id12, bds_id13_jp] + bds_lines[vdt_idx:]),
+    }
+    for wireless in ['false', 'true']:
+        assert_regional_patch_roundtrip(bds_asset, bds_variants, wireless=wireless)
+
     print('ANDROID_AUTO_PASSED:', checks, 'real package checks; shims, XML patch hook, user settings defaults and asset overrides, saved uninstall.')
     # Test each resolution via explicit arguments
     resolutions = [

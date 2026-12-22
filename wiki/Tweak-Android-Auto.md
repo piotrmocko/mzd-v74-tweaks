@@ -87,7 +87,6 @@ You can also place a replacement `user/android-auto/libpatch.conf` on your USB d
 
 ## ✅ Compatibility
 
-- **Region**: Not supported on **JP** region firmware (`aap_system_attributes.xml`, `aap_system_attributes_UCP.xml`, and `BdsConfiguration.xml` differ on JP).
 - Requires **MZD Connect 1** on firmware **74.00.324** (`74.00.324A`), **74.00.331** (`74.00.331A`), or **74.00.333** (`74.00.333A`) (see [Compatibility & Firmware Update](Compatibility-and-Firmware-Update) for supported models).
 - **Will my car gain Android Auto (AA) or Android Auto Wireless (AAW)?**
   - **Both cars with wired OEM Android Auto (AA USB hub) and cars without OEM Android Auto (legacy non-AA USB hub) gain Android Auto Wireless (AAW) functionality. A legacy non-AA USB hub will not gain a wired Android Auto (AA) connection:**
