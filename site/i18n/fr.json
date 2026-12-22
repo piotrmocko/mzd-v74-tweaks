@@ -1,0 +1,488 @@
+{
+  "meta": {
+    "lang": "fr",
+    "siteName": "MZD Tweaks",
+    "title": "MZD Tweaks — Donnez une nouvelle vie à votre Mazda Connect (Installateur USB gratuit)",
+    "description": "Installateur USB gratuit et prêt à l'emploi pour Mazda Connect Gen 1 (v74.00.324, v74.00.331, v74.00.333). Débloquez la navigation HUD pour Android Auto et Apple CarPlay, l'écran tactile en roulant, 9 thèmes personnalisés, les compteurs DriveDash et plus encore — sans aucun codage."
+  },
+  "nav": {
+    "home": "Accueil",
+    "showcase": "Fonctionnalités",
+    "compatibility": "Compatibilité",
+    "tweaks": "Tweaks",
+    "start": "Démarrer",
+    "wiki": "Guide (EN)",
+    "download": "Télécharger",
+    "langLabel": "Changer de langue"
+  },
+  "hero": {
+    "eyebrow": "100% Gratuit · Installateur USB Plug & Play · Sans codage",
+    "title": "MZD Tweaks",
+    "subtitle": "Personnalisez votre conduite",
+    "lead": "Offrez à votre écran Mazda Connect Gen 1 une nouvelle jeunesse moderne — directement depuis le siège conducteur. Débloquez la navigation tête haute (HUD) pour Android Auto et Apple CarPlay, l'écran tactile en roulant, des thèmes personnalisés, les compteurs DriveDash en direct et bien plus.",
+    "firmwareLabel": "Firmwares & régions pris en charge",
+    "installerNote": "Installateur USB — Plug & Play",
+    "ctaPrimary": "Télécharger la dernière version",
+    "ctaSecondary": "Voir en action",
+    "ctaWiki": "Lire le guide (EN)",
+    "releaseNote": "Ouvre toujours la dernière version sur GitHub afin de consulter les nouveautés et notes de mise à jour avant de télécharger."
+  },
+  "pillars": [
+    {
+      "icon": "usb",
+      "title": "Sans PC ni codage",
+      "text": "Copiez les fichiers sur une clé USB FAT32, branchez-la dans votre Mazda et choisissez ce que vous voulez directement sur l'écran."
+    },
+    {
+      "icon": "shield-check",
+      "title": "Sauvegarde & réversible",
+      "text": "Le Backup System intégré sauvegarde d'abord vos fichiers d'origine sur USB, et Restore System remet votre véhicule d'origine à tout moment."
+    },
+    {
+      "icon": "globe",
+      "title": "41 langues en voiture",
+      "text": "L'installateur et le guide sont en anglais, tandis que les applications embarquées compatibles s'adaptent automatiquement à la langue de votre Mazda."
+    },
+    {
+      "icon": "heart",
+      "title": "100% gratuit à vie",
+      "text": "Créé par des passionnés de Mazda pour les conducteurs de Mazda. Libre d'utilisation et de partage — ne payez jamais pour ce logiciel ni pour son installation."
+    }
+  ],
+  "showcase": {
+    "eyebrow": "Découvrez l'amélioration",
+    "title": "Votre système multimédia réinventé",
+    "lead": "Utilisez les flèches latérales pour parcourir les aperçus et découvrir comment MZD Tweaks transforme vos trajets quotidiens.",
+    "prevLabel": "Aperçu précédent",
+    "nextLabel": "Aperçu suivant",
+    "tabs": [
+      {
+        "id": "mzd-tweaks",
+        "icon": "palette",
+        "label": "MZD Tweaks",
+        "title": "9 thèmes couleur, barre plate et personnalisation en direct",
+        "description": "Remplacez la lueur rouge d'origine par 9 thèmes couleur nets, passez à un écran d'accueil moderne à barre plate, réorganisez ou redimensionnez les icônes, affichez la date dans la barre d'état et ajoutez vos propres fonds d'écran — le tout réglé en direct dans la voiture.",
+        "highlights": [
+          "9 thèmes couleur : Rouge, Bleu, Vert, Violet, Orange, Rose, Or, Cyan, Argent",
+          "Écran d'accueil moderne à barre plate, ordre personnalisé des icônes et date dans la barre d'état",
+          "Fonds d'écran personnalisés, diaporamas et logo de démarrage Mazda neutre en fondu"
+        ],
+        "linkText": "Découvrir MZD Tweaks (EN)",
+        "linkSlug": "Tweak-MZD-Tweaks",
+        "images": [
+          {
+            "src": "wiki/images/mzd-tweaks/mzd-home-custom-order-pink.png",
+            "alt": "Écran d'accueil Mazda Connect avec ordre d'icônes personnalisé et thème Rose",
+            "caption": "Ordre personnalisé des icônes — thème Rose"
+          },
+          {
+            "src": "wiki/images/mzd-tweaks/mzd-tweaks-theme-colors.png",
+            "alt": "Menu de sélection des thèmes couleur MZD Tweaks en voiture",
+            "caption": "Choisissez parmi 9 thèmes couleur intégrés en direct dans votre voiture"
+          },
+          {
+            "src": "wiki/images/mzd-tweaks/mzd-media-theme-pink.png",
+            "alt": "Écran multimédia Mazda Connect avec thème Rose",
+            "caption": "Lecteur multimédia habillé du thème Rose personnalisé"
+          },
+          {
+            "src": "wiki/images/mzd-tweaks/mzd-settings-theme-orange.png",
+            "alt": "Écran des paramètres Mazda Connect avec thème Orange",
+            "caption": "Interface des paramètres habillée du thème Orange"
+          },
+          {
+            "src": "wiki/images/mzd-tweaks/mzd-tweaks-main-menu.png",
+            "alt": "Menu principal de configuration MZD Tweaks sous Applications",
+            "caption": "Menu de configuration en direct MZD Tweaks dans Applications"
+          },
+          {
+            "src": "wiki/images/mzd-tweaks/mzd-tweaks-list-menu.png",
+            "alt": "Options de mise en page des listes MZD Tweaks",
+            "caption": "Personnalisez les menus et l'interface à la volée"
+          },
+          {
+            "src": "wiki/images/mzd-tweaks/mzd-tweaks-status-bar.png",
+            "alt": "Options de personnalisation de la barre d'état MZD Tweaks",
+            "caption": "Personnalisez la barre d'état et l'affichage de la date"
+          },
+          {
+            "src": "wiki/images/mzd-tweaks/mzd-tweaks-date-format.png",
+            "alt": "Sélecteur de format de date de la barre d'état MZD Tweaks",
+            "caption": "Choisissez le format de date souhaité dans la barre d'état"
+          },
+          {
+            "src": "wiki/images/mzd-tweaks/mzd-tweaks-entertainment-order.png",
+            "alt": "Réorganisation des sources audio Divertissement dans MZD Tweaks",
+            "caption": "Réorganisez les sources audio dans Divertissement selon vos préférences"
+          },
+          {
+            "src": "wiki/images/mzd-tweaks/mzd-home-flat-purple.png",
+            "alt": "Écran d'accueil Mazda Connect à barre plate avec thème Violet",
+            "caption": "Écran d'accueil à barre plate — thème Violet"
+          }
+        ]
+      },
+      {
+        "id": "android-auto",
+        "icon": "smartphone",
+        "label": "Android Auto",
+        "title": "Navigation HUD Android Auto, sans fil et correctifs audio",
+        "description": "Affichez les flèches directionnelles, le guidage de voie, les noms de rues de Google Maps et Waze ainsi que les limitations de vitesse de la carte SD sur votre affichage tête haute (HUD), débloquez le tactile en roulant, activez Android Auto sans fil et corrigez les annonces vocales coupées.",
+        "highlights": [
+          "Flèches, voies, noms de rues et limitations de vitesse sur l'Active Driving Display",
+          "Écran tactile débloqué en roulant dans Android Auto",
+          "Android Auto sans fil en option et correctifs audio de navigation"
+        ],
+        "linkText": "Découvrir Android Auto Mod (EN)",
+        "linkSlug": "Tweak-Android-Auto",
+        "images": [
+          {
+            "src": "wiki/images/android-auto/aa-feature-hud-touch.jpg",
+            "alt": "Navigation HUD Android Auto et écran tactile débloqué en roulant dans Mazda Connect",
+            "caption": "Flèche de guidage HUD, limitation de vitesse et tactile débloqué en roulant"
+          },
+          {
+            "src": "wiki/images/android-auto/aa-feature-wireless.jpg",
+            "alt": "Android Auto sans fil fonctionnant dans Mazda Connect avec smartphone débranché",
+            "caption": "Android Auto Wireless (AAW) — oubliez le câble USB"
+          },
+          {
+            "src": "wiki/images/android-auto/aa-settings-display-wireless.png",
+            "alt": "Paramètres d'affichage et sans fil d'Android Auto Mod en voiture",
+            "caption": "Paramètres Android Auto Wireless (AAW) et affichage dans Mazda Connect"
+          },
+          {
+            "src": "wiki/images/android-auto/aa-settings-navigation.png",
+            "alt": "Menu des paramètres de navigation d'Android Auto Mod en voiture",
+            "caption": "Configurez la navigation HUD et les limitations de vitesse depuis l'écran"
+          },
+          {
+            "src": "wiki/images/android-auto/aa-settings-bluetooth-pairing.png",
+            "alt": "Instructions d'appairage Bluetooth pour Android Auto Wireless",
+            "caption": "Appairage Bluetooth simple pour Android Auto Wireless"
+          }
+        ]
+      },
+      {
+        "id": "carplay",
+        "icon": "navigation",
+        "label": "CarPlay",
+        "title": "Guidage HUD Apple CarPlay, sans fil et mise à l'échelle grand écran",
+        "description": "Améliorez Apple CarPlay avec les flèches directionnelles et noms de rues sur le HUD, activez Apple CarPlay sans fil natif sur les unités CMU150 compatibles et adaptez proprement l'affichage CarPlay aux écrans 7\", 8\", 10.25\" ou 12.3\".",
+        "highlights": [
+          "Flèches directionnelles, distances et noms de rues CarPlay sur votre HUD",
+          "Apple CarPlay sans fil natif sur matériel CMU150 compatible",
+          "Mise à l'échelle CarPlay adaptée aux écrans d'origine et grands écrans panoramiques"
+        ],
+        "linkText": "Découvrir CarPlay HUD Mod (EN)",
+        "linkSlug": "Tweak-CarPlay-HUD",
+        "images": [
+          {
+            "src": "wiki/images/hud/carplay-feature-hud.jpg",
+            "alt": "Navigation Apple CarPlay projetée sur l'affichage tête haute HUD Mazda",
+            "caption": "Flèches directionnelles et distance CarPlay projetées sur votre HUD"
+          },
+          {
+            "src": "wiki/images/hud/carplay-feature-wireless.jpg",
+            "alt": "Apple CarPlay sans fil natif dans une Mazda 3 BM 2014 avec iPhone débranché",
+            "caption": "Apple CarPlay sans fil natif sur CMU150 compatible — fonctionne même sur une Mazda 3 BM plus ancienne"
+          }
+        ]
+      },
+      {
+        "id": "drivedash",
+        "icon": "gauge",
+        "label": "DriveDash",
+        "title": "DriveDash — Compteurs numériques en direct",
+        "description": "Une application de compteurs native, fluide et moderne conçue spécialement pour Mazda Connect. Suivez votre télémétrie en direct à travers 9 thèmes visuels avec bascule automatique km/h ou mph et contrôle complet via la molette HMI.",
+        "highlights": [
+          "Performances natives rapides — alternative moderne aux anciennes apps Speedometer",
+          "9 thèmes visuels : OEM Style, Classic, Motorsport, Sakura, Midnight Rose, Venom, Original Analog, Original Digital et Original Bar",
+          "Unités métriques/impériales automatiques et 41 langues embarquées"
+        ],
+        "linkText": "Découvrir DriveDash (EN)",
+        "linkSlug": "Tweak-DriveDash",
+        "images": [
+          {
+            "src": "wiki/images/drivedash/skin-oem-style.png",
+            "alt": "Compteurs DriveDash OEM Style sur Mazda Connect",
+            "caption": "DriveDash — OEM Style (1 sur 9)"
+          },
+          {
+            "src": "wiki/images/drivedash/skin-classic.png",
+            "alt": "Compteurs DriveDash Classic sur Mazda Connect",
+            "caption": "DriveDash — Classic (2 sur 9)"
+          },
+          {
+            "src": "wiki/images/drivedash/skin-motorsport.png",
+            "alt": "Compteurs numériques DriveDash Motorsport sur Mazda Connect",
+            "caption": "DriveDash — Motorsport (3 sur 9)"
+          },
+          {
+            "src": "wiki/images/drivedash/skin-sakura.png",
+            "alt": "Compteurs DriveDash Sakura sur Mazda Connect",
+            "caption": "DriveDash — Sakura (4 sur 9)"
+          },
+          {
+            "src": "wiki/images/drivedash/skin-midnight-rose.png",
+            "alt": "Compteurs DriveDash Midnight Rose sur Mazda Connect",
+            "caption": "DriveDash — Midnight Rose (5 sur 9)"
+          },
+          {
+            "src": "wiki/images/drivedash/skin-venom.png",
+            "alt": "Compteurs DriveDash Venom sur Mazda Connect",
+            "caption": "DriveDash — Venom (6 sur 9)"
+          },
+          {
+            "src": "wiki/images/drivedash/skin-original-analog.png",
+            "alt": "Compteurs configurables DriveDash Original Analog sur Mazda Connect",
+            "caption": "DriveDash — Original Analog (7 sur 9)"
+          },
+          {
+            "src": "wiki/images/drivedash/skin-original-digital.png",
+            "alt": "Compteurs configurables DriveDash Original Digital sur Mazda Connect",
+            "caption": "DriveDash — Original Digital (8 sur 9)"
+          },
+          {
+            "src": "wiki/images/drivedash/skin-original-bar.png",
+            "alt": "Compteurs configurables DriveDash Original Bar sur Mazda Connect",
+            "caption": "DriveDash — Original Bar (9 sur 9)"
+          }
+        ]
+      },
+      {
+        "id": "touchscreen",
+        "icon": "hand",
+        "label": "Écran tactile",
+        "title": "Débloquer l'écran tactile et les menus en roulant",
+        "description": "Ne soyez plus bloqué dès que la voiture commence à avancer. Les passagers peuvent toucher les menus, parcourir les playlists et saisir une destination à tout moment pendant que le GPS et la boussole d'origine continuent de fonctionner normalement.",
+        "highlights": [
+          "Débloque l'écran tactile Mazda Connect et les menus grisés en mouvement",
+          "Préserve le GPS d'origine, la boussole et les fonctions liées à la vitesse",
+          "Fonctionne parfaitement avec Android Auto et Apple CarPlay"
+        ],
+        "linkText": "Découvrir Touchscreen While Driving (EN)",
+        "linkSlug": "Tweak-Touchscreen-While-Driving",
+        "images": [
+          {
+            "src": "wiki/images/mzd-tweaks/touchscreen-feature-driving.jpg",
+            "alt": "Utilisation de l'écran tactile Mazda Connect débloqué en roulant",
+            "caption": "Utilisez les menus et icônes Mazda Connect au toucher même lorsque le véhicule roule"
+          }
+        ]
+      },
+      {
+        "id": "safety-warnings",
+        "icon": "shield",
+        "label": "Supprimer les avertissements",
+        "title": "Passer l'avertissement de démarrage et le bandeau caméra",
+        "description": "Accédez directement à votre musique ou navigation dès le démarrage de Mazda Connect — fini l'attente de l'écran légal au démarrage et fini le bandeau noir qui gêne la vue de votre caméra de recul.",
+        "highlights": [
+          "Ignore automatiquement l'écran d'avertissement légal au démarrage",
+          "Masque le bandeau d'avertissement gênant sur la caméra de recul",
+          "Entièrement réversible à tout moment depuis l'installateur USB"
+        ],
+        "linkText": "Découvrir Remove Safety Warnings (EN)",
+        "linkSlug": "Tweak-Remove-Safety-Warnings",
+        "images": [
+          {
+            "src": "wiki/images/remove-safety-warnings/safety-warnings-feature.jpg",
+            "alt": "Avertissement de sécurité au démarrage Mazda Connect barré et supprimé",
+            "caption": "Avertissement de sécurité au démarrage ignoré automatiquement à chaque contact"
+          },
+          {
+            "src": "wiki/images/remove-safety-warnings/safety-warnings-camera.jpg",
+            "alt": "Caméra de recul Mazda Connect avec fond de bandeau transparent et lignes de guidage visibles",
+            "caption": "Caméra de recul dégagée — bandeau opaque supprimé tout en conservant les lignes de guidage"
+          }
+        ]
+      },
+      {
+        "id": "installer",
+        "icon": "usb",
+        "label": "Installateur USB MZD",
+        "title": "Installateur Plug & Play directement sur l'écran de la voiture",
+        "description": "Pas d'ordinateur sur le siège passager ni de commandes obscures. Branchez votre clé USB FAT32, parcourez les tweaks par catégorie au toucher ou à la molette, sauvegardez votre système et installez ou désinstallez en toute sécurité.",
+        "highlights": [
+          "Vérification automatique du firmware et du système avant toute modification",
+          "Onglets clairs : Interface, System, Tools et Traffic Jam",
+          "Backup System, Restore System et Log Collector intégrés"
+        ],
+        "linkText": "Voir comment utiliser l'installateur (EN)",
+        "linkSlug": "Using-the-installer",
+        "images": [
+          {
+            "src": "wiki/images/installer/installer-tab-interface.png",
+            "alt": "Onglet Interface de l'installateur USB MZD Tweaks",
+            "caption": "Onglet Interface — thèmes, DriveDash, Wallpaper Manager, Widescreen et plus"
+          },
+          {
+            "src": "wiki/images/installer/installer-tab-system.png",
+            "alt": "Onglet System de l'installateur USB MZD Tweaks",
+            "caption": "Onglet System — Android Auto, CarPlay, langue du combiné et Wi-Fi"
+          },
+          {
+            "src": "wiki/images/installer/installer-tab-tools.png",
+            "alt": "Onglet Tools de l'installateur USB MZD Tweaks",
+            "caption": "Onglet Tools — Backup System, Restore System, Log Collector et SSH"
+          },
+          {
+            "src": "wiki/images/installer/installer-tab-games.png",
+            "alt": "Onglet Traffic Jam de l'installateur USB MZD Tweaks",
+            "caption": "Onglet Traffic Jam — Démineur, Snake, Solitaire et Tetris"
+          },
+          {
+            "src": "wiki/images/installer/installer-tweak.png",
+            "alt": "Fenêtre détaillée du tweak Android Auto Mod dans MZD Tweaks",
+            "caption": "Vue détaillée avec description, options et Installation / Désinstallation en un clic"
+          }
+        ]
+      }
+    ]
+  },
+  "compatibility": {
+    "eyebrow": "Avant de commencer",
+    "title": "MZD Tweaks est-il compatible avec votre Mazda ?",
+    "lead": "L'année du véhicule ne suffit pas à déterminer la compatibilité — l'essentiel est de disposer d'un système MZD Connect Génération 1 exécutant l'une des versions de firmware v74 prises en charge.",
+    "gen1Title": "Compatible : MZD Connect Gen 1",
+    "gen1Text": "Icônes rondes disposées en arc avec une lueur rouge — présent sur Mazda 2, 3, 6, CX-3, CX-5, CX-8, CX-9 et MX-5 (ND).",
+    "gen2Title": "Non compatible : Mazda Connect Gen 2 & unités marché chinois",
+    "gen2Text": "Les nouveaux systèmes Gen 2 panoramiques (menu vertical à gauche, horloge analogique à droite) et les unités du marché chinois (KD5J, GW3S, GW7D / Desay SV) utilisent un matériel différent et ne sont pas pris en charge.",
+    "matrixTitle": "Firmwares & régions pris en charge",
+    "matrix": [
+      {
+        "firmware": "74.00.324 / 74.00.324A",
+        "regions": ["EU", "NA", "JP"],
+        "status": "Compatible",
+        "note": "Vérifié sur véhicules et sur les paquets de mise à jour firmware"
+      },
+      {
+        "firmware": "74.00.331 / 74.00.331A",
+        "regions": ["4A / ADR"],
+        "status": "Compatible",
+        "note": "Vérifié sur une sauvegarde système CMU — inutile de rétrograder"
+      },
+      {
+        "firmware": "74.00.333 / 74.00.333A",
+        "regions": ["4A / ADR"],
+        "status": "Compatible",
+        "note": "Vérifié sur véhicules et paquets de mise à jour — inutile de rétrograder"
+      },
+      {
+        "firmware": "Autres régions (ex. CH)",
+        "regions": ["CH"],
+        "status": "Non vérifié",
+        "note": "Actuellement inconnu / non vérifié — consultez le guide de compatibilité"
+      }
+    ],
+    "olderFirmwareNote": "Vous avez une ancienne version 59.xx, 70.xx ou une 74.00.xxx antérieure (comme 74.00.200, .230, .310 ou .311) ? Mettez d'abord à jour vers la version d'origine 74.00.324.",
+    "aioWarningTitle": "Critique : Incompatible avec MZD-AIO (AIO Tweaks)",
+    "aioWarningText": "Si MZD-AIO (AIO Tweaks) ou d'anciens tweaks indépendants ont déjà été installés sur votre voiture, n'installez PAS MZD Tweaks par-dessus. Des résidus d'AIO (en particulier No More Disclaimer et Order of Audio Sources) peuvent casser CarPlay sans fil et la stabilité du système. Lancez d'abord le script Full Restore de MZD-AIO et réinstallez le firmware d'origine 74.00.324 ou 74.00.333.",
+    "aioWarningLink": "Comment supprimer MZD-AIO en toute sécurité et vérifier la compatibilité (EN)",
+    "guideLink": "Guide complet de compatibilité et mise à jour firmware (EN)"
+  },
+  "tweaks": {
+    "eyebrow": "Tous les tweaks inclus",
+    "title": "Choisissez uniquement ce dont vous avez besoin",
+    "lead": "Chaque tweak est facultatif, clairement expliqué à l'écran et proprement désinstallable. Cliquez sur un tweak pour consulter son guide complet et ses captures d'écran (Wiki en anglais).",
+    "searchPlaceholder": "Filtrer les tweaks (ex. HUD, CarPlay, thème, wireless, widescreen)...",
+    "allTab": "Tous les tweaks",
+    "readMore": "Voir le détail",
+    "emptyMessage": "Aucun tweak ne correspond à votre recherche. Essayez un autre mot-clé.",
+    "categoryNames": {
+      "interface": "Interface",
+      "system": "Système",
+      "tools": "Outils",
+      "traffic-jam": "Bouchons (Jeux)"
+    }
+  },
+  "start": {
+    "eyebrow": "Prêt en quelques minutes",
+    "title": "Comment installer MZD Tweaks",
+    "lead": "Il vous suffit d'une simple clé USB (jusqu'à 32 Go, formatée en FAT32) et d'une voiture garée en sécurité.",
+    "steps": [
+      {
+        "num": "01",
+        "title": "Télécharger la dernière version",
+        "text": "Ouvrez la dernière version sur GitHub, lisez le changelog et les notes de mise à jour, puis dépliez Assets et téléchargez mzd-v74-tweaks-X.Y.Z.zip (pas le fichier Source code zip de GitHub)."
+      },
+      {
+        "num": "02",
+        "title": "Extraire directement sur une clé USB FAT32",
+        "text": "Décompressez le contenu de mzd-v74-tweaks-X.Y.Z.zip directement à la racine (dossier principal) d'une clé USB FAT32 (jusqu'à 32 Go)."
+      },
+      {
+        "num": "03",
+        "title": "Brancher dans votre Mazda stationnée",
+        "text": "Mettez le véhicule en mode ACC (appuyez une fois sur Start sans toucher au frein/embrayage), attendez que les icônes du menu principal s'affichent et que la molette réponde, puis branchez la clé USB et touchez OK."
+      },
+      {
+        "num": "04",
+        "title": "Sauvegarder d'abord, personnaliser ensuite",
+        "text": "Avant votre premier tweak, ouvrez l'onglet Tools et lancez Backup System (20–30 min) pour enregistrer une copie vérifiée de /jci et /etc sur USB. Touchez toujours Exit ou Restart dans l'installateur avant de débrancher la clé USB."
+      }
+    ],
+    "ctaPrimary": "Télécharger la dernière version",
+    "links": [
+      { "label": "Guide de démarrage pas à pas (EN)", "slug": "Getting-started" },
+      { "label": "Utiliser l'installateur (EN)", "slug": "Using-the-installer" },
+      { "label": "Guide Sauvegarde & Restauration (EN)", "slug": "Backup-and-restore" }
+    ]
+  },
+  "license": {
+    "eyebrow": "Gratuit & communautaire",
+    "title": "100% Gratuit — Usage strictement non commercial",
+    "body": "MZD Tweaks est partagé gratuitement pour les conducteurs de Mazda du monde entier sous la licence Creative Commons Attribution-NonCommercial-ShareAlike 4.0 International (CC BY-NC-SA 4.0). Vous pouvez l'utiliser et le partager librement, mais tout usage commercial est strictement interdit — y compris la vente de ce logiciel, son intégration dans des produits payants ou la prestation d'un service payant d'installation de MZD Tweaks (sauf autorisation expresse de la licence).",
+    "disclaimer": "Avertissement : La modification du système multimédia de votre véhicule se fait à vos propres risques. Créez toujours une sauvegarde vérifiée avec Backup System au préalable et n'utilisez l'installateur qu'à l'arrêt en lieu sûr.",
+    "licenseLink": "Lire la licence complète CC BY-NC-SA 4.0"
+  },
+  "community": {
+    "eyebrow": "Communauté & entraide",
+    "title": "Besoin d'aide, d'une idée ou envie de contribuer ?",
+    "cards": [
+      {
+        "icon": "message-square",
+        "title": "Poser une question dans Discussions",
+        "text": "Questions, vérifications de compatibilité, aide USB ou idées de fonctions — rejoignez d'autres propriétaires de Mazda sur GitHub Discussions.",
+        "linkText": "Ouvrir GitHub Discussions",
+        "href": "https://github.com/piotrmocko/mzd-v74-tweaks/discussions"
+      },
+      {
+        "icon": "bug",
+        "title": "Signaler un bug",
+        "text": "Vous avez trouvé un bug reproductible ? Utilisez nos modèles d'issues guidés pour fournir aux mainteneurs toutes les informations nécessaires.",
+        "linkText": "Ouvrir une Issue",
+        "href": "https://github.com/piotrmocko/mzd-v74-tweaks/issues"
+      },
+      {
+        "icon": "play",
+        "title": "Guides vidéo & mods Mazda",
+        "text": "Regardez les tutoriels d'installation étape par étape et les vidéos de modifications Mazda sur la chaîne YouTube de Piotr Moćko.",
+        "linkText": "Regarder sur YouTube",
+        "href": "https://www.youtube.com/@pmocko"
+      }
+    ],
+    "wikiGuideLabel": "Vous hésitez entre ouvrir une Issue ou une Discussion ?",
+    "wikiGuideLink": "Lire le guide Issues vs. Discussions (EN)"
+  },
+  "contributors": {
+    "eyebrow": "Créé par des passionnés",
+    "title": "Contributeurs & projets en amont",
+    "coreTitle": "Contributeurs principaux",
+    "upstreamTitle": "Contributeurs des projets d'origine",
+    "devTitle": "Développeurs & agents IA",
+    "devText": "Envie de créer un nouveau tweak, d'examiner le contrat worker ou d'exécuter les vérifications en conteneur ? Tout est documenté sur GitHub."
+  },
+  "wiki": {
+    "searchPlaceholder": "Rechercher dans le guide et les tweaks...",
+    "sidebarTitle": "Guide d'utilisation",
+    "editOnGithub": "Modifier sur GitHub",
+    "viewGithubWiki": "GitHub Wiki",
+    "backToHome": "Retour à l'aperçu",
+    "tocTitle": "Sur cette page"
+  },
+  "footer": {
+    "tagline": "Installateur USB gratuit et non commercial pour Mazda Connect Gen 1 (v74.00.324, v74.00.331, v74.00.333).",
+    "nonCommercial": "Sous licence CC BY-NC-SA 4.0 (Usage non commercial uniquement — aucun service d'installation payant sauf autorisation de la licence)."
+  }
+}

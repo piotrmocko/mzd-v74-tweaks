@@ -16,3 +16,5 @@ __pycache__/
 /mzd-emu/
 # Local CMU OEM reference files
 /src/mazda/cmu/
+# Local static website build output
+/site/_site/

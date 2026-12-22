@@ -10,6 +10,8 @@ Unlocks touchscreen input and Mazda menus while the vehicle is moving, while kee
 - **Menus stay unlocked**: Removes the `Global.AtSpeed` restriction in Mazda menus.
 - **GPS & compass preserved**: Keeps the vehicle's general speed restriction enabled by default so navigation, GPS, and the instrument cluster compass keep working.
 
+![Touchscreen Unlocked While Driving](images/mzd-tweaks/touchscreen-feature-driving.jpg)
+
 ## ⚙️ Settings
 
 Configurable in the MZD Tweaks installer before installing:

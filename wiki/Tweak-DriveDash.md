@@ -25,6 +25,10 @@ GPS altitude requires a **3D fix**. A 2D or dead-reckoned position can still sup
 | --- | --- | --- |
 | ![Sakura](images/drivedash/skin-sakura.png) | ![Midnight Rose](images/drivedash/skin-midnight-rose.png) | ![Venom](images/drivedash/skin-venom.png) |
 
+| Original Analog | Original Digital | Original Bar |
+| --- | --- | --- |
+| ![Original Analog](images/drivedash/skin-original-analog.png) | ![Original Digital](images/drivedash/skin-original-digital.png) | ![Original Bar](images/drivedash/skin-original-bar.png) |
+
 ## ⚙️ Settings
 
 Once installed, open **Applications > DriveDash** and tap the settings gear (or press the commander knob) to configure:

@@ -1,0 +1,488 @@
+{
+  "meta": {
+    "lang": "hu",
+    "siteName": "MZD Tweaks",
+    "title": "MZD Tweaks — Lehelj új életet Mazda Connect rendszeredbe (Ingyenes USB telepítő)",
+    "description": "Ingyenes, Plug & Play USB telepítő Mazda Connect Gen 1 rendszerekhez (v74.00.324, v74.00.331, v74.00.333). Aktiváld az Android Auto és Apple CarPlay HUD navigációt, az érintőképernyőt menet közben, 9 egyedi színtémát, DriveDash műszereket és még sok mást — programozás nélkül."
+  },
+  "nav": {
+    "home": "Kezdőlap",
+    "showcase": "Funkciók",
+    "compatibility": "Kompatibilitás",
+    "tweaks": "Módosítások",
+    "start": "Első lépések",
+    "wiki": "Útmutató (EN)",
+    "download": "Legújabb letöltése",
+    "langLabel": "Nyelv váltása"
+  },
+  "hero": {
+    "eyebrow": "100% Ingyenes · Plug & Play USB telepítő · Programozás nélkül",
+    "title": "MZD Tweaks",
+    "subtitle": "Szabd személyre az utazást",
+    "lead": "Adj friss, modern életet Mazda Connect Gen 1 kijelződnek — közvetlenül a vezetőülésből. Aktiváld az Android Auto és Apple CarPlay HUD navigációt, a menet közbeni érintőképernyőt, egyedi témákat, élő DriveDash műszereket és még sok mást.",
+    "firmwareLabel": "Támogatott firmware és régiók",
+    "installerNote": "USB telepítő — Plug & Play",
+    "ctaPrimary": "Legújabb kiadás letöltése",
+    "ctaSecondary": "Nézd meg működés közben",
+    "ctaWiki": "Útmutató olvasása (EN)",
+    "releaseNote": "Mindig a legújabb GitHub Release oldalt nyitja meg, hogy letöltés előtt átnézhesd a változáslistát és a frissítési tudnivalókat."
+  },
+  "pillars": [
+    {
+      "icon": "usb",
+      "title": "Laptop és kódolás nélkül",
+      "text": "Másold a fájlokat egy FAT32 pendrive-ra, csatlakoztasd a Mazdádhoz, és válaszd ki a kívánt funkciókat közvetlenül a képernyőn."
+    },
+    {
+      "icon": "shield-check",
+      "title": "Biztonsági mentés és visszaállítás",
+      "text": "A beépített Backup System először USB-re menti a gyári fájlokat, a Restore System pedig bármikor visszaállítja az eredeti állapotot."
+    },
+    {
+      "icon": "globe",
+      "title": "41 nyelv az autóban",
+      "text": "A telepítő és az útmutató angol nyelvű, a támogatott autós alkalmazások azonban automatikusan a Mazdád nyelvén jelennek meg (41 nyelv)."
+    },
+    {
+      "icon": "heart",
+      "title": "Örökre 100% ingyenes",
+      "text": "Mazda-rajongók készítették Mazda-sofőröknek. Szabadon használható és megosztható — soha ne fizess ezért a szoftverért vagy a telepítéséért."
+    }
+  ],
+  "showcase": {
+    "eyebrow": "Nézd meg a fejlesztést",
+    "title": "Újragondolt fedélzeti rendszer",
+    "lead": "Az oldalsó nyilakkal lapozhatsz az előnézetek között, és megnézheted, hogyan alakítja át az MZD Tweaks a mindennapi vezetést.",
+    "prevLabel": "Előző előnézet",
+    "nextLabel": "Következő előnézet",
+    "tabs": [
+      {
+        "id": "mzd-tweaks",
+        "icon": "palette",
+        "label": "MZD Tweaks",
+        "title": "9 egyedi színtéma, lapos dokk és élő testreszabás",
+        "description": "Cseréld le a gyári piros ragyogást 9 tiszta színtéma egyikére, válts modern lapos dokk kezdőképernyőre, rendezd át vagy méretezd át az ikonokat, jelenítsd meg a dátumot az állapotsoron, és állíts be egyedi háttérképeket — mindezt élőben az autóban.",
+        "highlights": [
+          "9 színtéma: Piros, Kék, Zöld, Lila, Narancs, Rózsaszín, Arany, Cián, Ezüst",
+          "Modern lapos dokk elrendezés, egyedi ikonsorrend és dátum az állapotsoron",
+          "Egyedi háttérképek, diavetítés és semleges, finoman megjelenő Mazda indítólogó"
+        ],
+        "linkText": "MZD Tweaks megismerése (EN)",
+        "linkSlug": "Tweak-MZD-Tweaks",
+        "images": [
+          {
+            "src": "wiki/images/mzd-tweaks/mzd-home-custom-order-pink.png",
+            "alt": "Mazda Connect kezdőképernyő egyedi ikonsorrenddel és rózsaszín témával",
+            "caption": "Egyedi ikonsorrend — Rózsaszín téma"
+          },
+          {
+            "src": "wiki/images/mzd-tweaks/mzd-tweaks-theme-colors.png",
+            "alt": "MZD Tweaks autós színtéma-választó menü",
+            "caption": "Válassz 9 beépített színtéma közül élőben az autóban"
+          },
+          {
+            "src": "wiki/images/mzd-tweaks/mzd-media-theme-pink.png",
+            "alt": "Mazda Connect médialejátszó képernyő rózsaszín témával",
+            "caption": "Médialejátszó egyedi rózsaszín témával"
+          },
+          {
+            "src": "wiki/images/mzd-tweaks/mzd-settings-theme-orange.png",
+            "alt": "Mazda Connect beállítások képernyő narancs témával",
+            "caption": "Beállítások felület egyedi narancs témával"
+          },
+          {
+            "src": "wiki/images/mzd-tweaks/mzd-tweaks-main-menu.png",
+            "alt": "MZD Tweaks fő konfigurációs menü az Alkalmazások alatt",
+            "caption": "MZD Tweaks élő beállítási menü az Alkalmazások alatt"
+          },
+          {
+            "src": "wiki/images/mzd-tweaks/mzd-tweaks-list-menu.png",
+            "alt": "MZD Tweaks listamenü-elrendezési beállítások",
+            "caption": "Szabd testre a menüket és a felületet menet közben"
+          },
+          {
+            "src": "wiki/images/mzd-tweaks/mzd-tweaks-status-bar.png",
+            "alt": "MZD Tweaks állapotsor-testreszabási beállítások",
+            "caption": "Állapotsor és dátum megjelenítésének testreszabása"
+          },
+          {
+            "src": "wiki/images/mzd-tweaks/mzd-tweaks-date-format.png",
+            "alt": "MZD Tweaks állapotsori dátumformátum-választó",
+            "caption": "Válaszd ki a kívánt dátumformátumot az állapotsoron"
+          },
+          {
+            "src": "wiki/images/mzd-tweaks/mzd-tweaks-entertainment-order.png",
+            "alt": "MZD Tweaks Szórakozás hangforrások sorrendjének módosítása",
+            "caption": "Rendezd át a Szórakozás hangforrásait kedved szerint"
+          },
+          {
+            "src": "wiki/images/mzd-tweaks/mzd-home-flat-purple.png",
+            "alt": "Mazda Connect kezdőképernyő lapos dokkal és lila témával",
+            "caption": "Lapos dokk kezdőképernyő — Lila téma"
+          }
+        ]
+      },
+      {
+        "id": "android-auto",
+        "icon": "smartphone",
+        "label": "Android Auto",
+        "title": "Android Auto HUD navigáció, vezeték nélküli mód és hangjavítások",
+        "description": "Jelenítsd meg a Google Maps és Waze kanyarodási nyilait, sávsegédjét, utcaneveit és az SD-kártyás sebességkorlátozásokat a HUD kijelzőn, oldd fel az érintőképernyőt menet közben, kapcsold be a vezeték nélküli Android Autót, és javítsd a levágott hangutasításokat.",
+        "highlights": [
+          "Kanyarodási nyilak, sávok, utcanevek és sebességkorlátozások az Active Driving Display-en",
+          "Feloldott érintőképernyő menet közben az Android Auto felületén",
+          "Opcionális vezeték nélküli Android Auto (AAW) és navigációs hangjavítások"
+        ],
+        "linkText": "Android Auto Mod megismerése (EN)",
+        "linkSlug": "Tweak-Android-Auto",
+        "images": [
+          {
+            "src": "wiki/images/android-auto/aa-feature-hud-touch.jpg",
+            "alt": "Android Auto HUD navigáció és menet közben feloldott érintőképernyő Mazda Connect rendszerben",
+            "caption": "HUD kanyarodási nyíl, sebességkorlátozás és feloldott érintőképernyő menet közben"
+          },
+          {
+            "src": "wiki/images/android-auto/aa-feature-wireless.jpg",
+            "alt": "Vezeték nélküli Android Auto Mazda Connect rendszerben, kábel nélküli telefonnal a konzolon",
+            "caption": "Android Auto Wireless (AAW) — hagyd el az USB-kábelt"
+          },
+          {
+            "src": "wiki/images/android-auto/aa-settings-display-wireless.png",
+            "alt": "Autós Android Auto Mod kijelző- és vezeték nélküli beállítások",
+            "caption": "Android Auto Wireless (AAW) és kijelzőbeállítások a Mazda Connectben"
+          },
+          {
+            "src": "wiki/images/android-auto/aa-settings-navigation.png",
+            "alt": "Autós Android Auto Mod navigációs beállítások menü",
+            "caption": "Állítsd be a HUD navigációt és a sebességkorlátozásokat közvetlenül az autó kijelzőjén"
+          },
+          {
+            "src": "wiki/images/android-auto/aa-settings-bluetooth-pairing.png",
+            "alt": "Bluetooth párosítási útmutató az Android Auto Wireless funkcióhoz",
+            "caption": "Egyszerű Bluetooth párosítás a vezeték nélküli Android Autóhoz"
+          }
+        ]
+      },
+      {
+        "id": "carplay",
+        "icon": "navigation",
+        "label": "CarPlay",
+        "title": "Apple CarPlay HUD útmutatás, vezeték nélküli mód és szélesvásznú skálázás",
+        "description": "Bővítsd az Apple CarPlay-t kanyarodási HUD nyilakkal és utcanevekkel, engedélyezd a natív vezeték nélküli Apple CarPlay-t kompatibilis CMU150 egységeken, és skálázd tisztán a CarPlay-t 7\", 8\", 10.25\" vagy 12.3\" kijelzőkhöz.",
+        "highlights": [
+          "CarPlay kanyarodási nyilak, távolságok és utcanevek a HUD kijelzőn",
+          "Natív vezeték nélküli Apple CarPlay kompatibilis CMU150 hardveren",
+          "Megfelelő CarPlay képernyőskálázás gyári és utólagos széles kijelzőkhöz"
+        ],
+        "linkText": "CarPlay HUD Mod megismerése (EN)",
+        "linkSlug": "Tweak-CarPlay-HUD",
+        "images": [
+          {
+            "src": "wiki/images/hud/carplay-feature-hud.jpg",
+            "alt": "Apple CarPlay kanyarodási navigáció a Mazda szélvédő HUD kijelzőjére vetítve",
+            "caption": "CarPlay kanyarodási nyilak és távolság a szélvédő HUD kijelzőjén"
+          },
+          {
+            "src": "wiki/images/hud/carplay-feature-wireless.jpg",
+            "alt": "Natív vezeték nélküli Apple CarPlay egy 2014-es Mazda 3 BM-ben kábel nélkül",
+            "caption": "Natív vezeték nélküli Apple CarPlay kompatibilis CMU150-en — régebbi Mazda 3 BM-ben is működik"
+          }
+        ]
+      },
+      {
+        "id": "drivedash",
+        "icon": "gauge",
+        "label": "DriveDash",
+        "title": "DriveDash — Élő digitális műszerfali órák",
+        "description": "Gördülékeny, modern, natív műszerfal-alkalmazás kifejezetten Mazda Connecthez. Kövesd az élő menetadatokat 9 látványos témában, automatikus km/h vagy mph mértékegységekkel és teljes HMI forgótárcsás vezérléssel.",
+        "highlights": [
+          "Gyors natív teljesítmény — modern alternatíva a régi Speedometer alkalmazások helyett",
+          "9 vizuális téma: OEM Style, Classic, Motorsport, Sakura, Midnight Rose, Venom, Original Analog, Original Digital és Original Bar",
+          "Automatikus metrikus/birodalmi mértékegységek és 41 autós nyelv"
+        ],
+        "linkText": "DriveDash megismerése (EN)",
+        "linkSlug": "Tweak-DriveDash",
+        "images": [
+          {
+            "src": "wiki/images/drivedash/skin-oem-style.png",
+            "alt": "DriveDash OEM Style műszerek Mazda Connecten",
+            "caption": "DriveDash — OEM Style (1 / 9)"
+          },
+          {
+            "src": "wiki/images/drivedash/skin-classic.png",
+            "alt": "DriveDash Classic műszerek Mazda Connecten",
+            "caption": "DriveDash — Classic (2 / 9)"
+          },
+          {
+            "src": "wiki/images/drivedash/skin-motorsport.png",
+            "alt": "DriveDash Motorsport digitális műszerek Mazda Connecten",
+            "caption": "DriveDash — Motorsport (3 / 9)"
+          },
+          {
+            "src": "wiki/images/drivedash/skin-sakura.png",
+            "alt": "DriveDash Sakura műszerek Mazda Connecten",
+            "caption": "DriveDash — Sakura (4 / 9)"
+          },
+          {
+            "src": "wiki/images/drivedash/skin-midnight-rose.png",
+            "alt": "DriveDash Midnight Rose műszerek Mazda Connecten",
+            "caption": "DriveDash — Midnight Rose (5 / 9)"
+          },
+          {
+            "src": "wiki/images/drivedash/skin-venom.png",
+            "alt": "DriveDash Venom műszerek Mazda Connecten",
+            "caption": "DriveDash — Venom (6 / 9)"
+          },
+          {
+            "src": "wiki/images/drivedash/skin-original-analog.png",
+            "alt": "Testreszabható DriveDash Original Analog műszerek Mazda Connecten",
+            "caption": "DriveDash — Original Analog (7 / 9)"
+          },
+          {
+            "src": "wiki/images/drivedash/skin-original-digital.png",
+            "alt": "Testreszabható DriveDash Original Digital műszerek Mazda Connecten",
+            "caption": "DriveDash — Original Digital (8 / 9)"
+          },
+          {
+            "src": "wiki/images/drivedash/skin-original-bar.png",
+            "alt": "Testreszabható DriveDash Original Bar műszerek Mazda Connecten",
+            "caption": "DriveDash — Original Bar (9 / 9)"
+          }
+        ]
+      },
+      {
+        "id": "touchscreen",
+        "icon": "hand",
+        "label": "Érintőképernyő",
+        "title": "Érintőképernyő és menük feloldása menet közben",
+        "description": "Nem zár le többé a kijelző, amint elindul az autó. Az utas bármikor lapozhat a menükben, böngészhet a lejátszási listákban és megadhat úti célokat, miközben a gyári GPS és iránytű változatlanul működik.",
+        "highlights": [
+          "Feloldja a Mazda Connect érintőképernyőjét és a kiszürkített menüket menet közben",
+          "Megőrzi a gyári GPS navigáció, az iránytű és a sebességfüggő funkciók működését",
+          "Gördülékenyen működik az Android Auto és az Apple CarPlay mellett is"
+        ],
+        "linkText": "Touchscreen While Driving megismerése (EN)",
+        "linkSlug": "Tweak-Touchscreen-While-Driving",
+        "images": [
+          {
+            "src": "wiki/images/mzd-tweaks/touchscreen-feature-driving.jpg",
+            "alt": "Feloldott Mazda Connect érintőképernyő kezelése menet közben",
+            "caption": "Kezeld kényelmesen a Mazda Connect menüit és ikonjait menet közben is"
+          }
+        ]
+      },
+      {
+        "id": "safety-warnings",
+        "icon": "shield",
+        "label": "Figyelmeztetések eltávolítása",
+        "title": "Indítási figyelmeztetés és tolatókamera-sáv kihagyása",
+        "description": "Ugorj rögtön a zenéhez vagy a navigációhoz, amint elindul a Mazda Connect — nincs több várakozás az indítási jogi képernyőre, és nincs fekete figyelmeztető sáv, amely kitakarja a tolatókamera képét.",
+        "highlights": [
+          "Automatikusan kihagyja az indítási biztonsági figyelmeztető képernyőt",
+          "Elrejti a tolatókamera képét takaró sávot a segédvonalak megtartásával",
+          "Bármikor tisztán visszaállítható az USB telepítőből"
+        ],
+        "linkText": "Remove Safety Warnings megismerése (EN)",
+        "linkSlug": "Tweak-Remove-Safety-Warnings",
+        "images": [
+          {
+            "src": "wiki/images/remove-safety-warnings/safety-warnings-feature.jpg",
+            "alt": "Áthúzott és eltávolított Mazda Connect indítási biztonsági figyelmeztetés",
+            "caption": "Az indítási biztonsági figyelmeztetés minden gyújtáskor automatikusan kimarad"
+          },
+          {
+            "src": "wiki/images/remove-safety-warnings/safety-warnings-camera.jpg",
+            "alt": "Mazda Connect tolatókamera átlátszó figyelmeztető sávval és jól látható parkolási vonalakkal",
+            "caption": "Tiszta tolatókamera — az átlátszatlan figyelmeztető sáv eltűnik, a segédvonalak megmaradnak"
+          }
+        ]
+      },
+      {
+        "id": "installer",
+        "icon": "usb",
+        "label": "USB MZD Telepítő",
+        "title": "Plug & Play telepítő közvetlenül az autó kijelzőjén",
+        "description": "Nincs szükség laptopra az anyósülésen és bonyolult parancsokra. Csatlakoztasd a FAT32 pendrive-ot, böngéssz a kategóriák között érintéssel vagy a forgótárcsával, készíts biztonsági mentést, és telepíts vagy távolíts el biztonságosan.",
+        "highlights": [
+          "Automatikus firmware- és rendszerellenőrzés bármilyen fájl módosítása előtt",
+          "Átlátható fülek: Interface, System, Tools és Traffic Jam",
+          "Beépített Backup System, Restore System és Log Collector"
+        ],
+        "linkText": "Hogyan működik a telepítő (EN)",
+        "linkSlug": "Using-the-installer",
+        "images": [
+          {
+            "src": "wiki/images/installer/installer-tab-interface.png",
+            "alt": "MZD Tweaks autós USB telepítő Interface fül",
+            "caption": "Interface fül — témák, DriveDash, Wallpaper Manager, Widescreen és több"
+          },
+          {
+            "src": "wiki/images/installer/installer-tab-system.png",
+            "alt": "MZD Tweaks USB telepítő System fül",
+            "caption": "System fül — Android Auto, CarPlay, műszerfal nyelve és Wi-Fi"
+          },
+          {
+            "src": "wiki/images/installer/installer-tab-tools.png",
+            "alt": "MZD Tweaks USB telepítő Tools fül",
+            "caption": "Tools fül — Backup System, Restore System, Log Collector és SSH"
+          },
+          {
+            "src": "wiki/images/installer/installer-tab-games.png",
+            "alt": "MZD Tweaks USB telepítő Traffic Jam fül",
+            "caption": "Traffic Jam fül — Aknakereső, Snake, Pasziánsz és Tetris"
+          },
+          {
+            "src": "wiki/images/installer/installer-tweak.png",
+            "alt": "MZD Tweaks részletes módosítási ablak az Android Auto Modhoz",
+            "caption": "Részletes nézet leírással, beállításokkal és egyérintéses Telepítés / Eltávolítás gombbal"
+          }
+        ]
+      }
+    ]
+  },
+  "compatibility": {
+    "eyebrow": "Mielőtt elkezded",
+    "title": "Működik az MZD Tweaks a Mazdádban?",
+    "lead": "Az évjárat önmagában nem dönti el a kompatibilitást — az a fontos, hogy 1. generációs MZD Connect fejegységed legyen az alábbi támogatott v74 firmware-ek egyikével.",
+    "gen1Title": "Támogatott: MZD Connect Gen 1",
+    "gen1Text": "Ívben elrendezett kerek ikonok piros ragyogással — Mazda 2, 3, 6, CX-3, CX-5, CX-8, CX-9 és MX-5 (ND) modellekben.",
+    "gen2Title": "Nem támogatott: Mazda Connect Gen 2 és kínai piaci egységek",
+    "gen2Text": "Az újabb Gen 2 szélesvásznú rendszerek (bal oldalon függőleges tárcsás menü, jobb oldalon analóg óra) és a kínai piaci egységek (KD5J, GW3S, GW7D / Desay SV) más hardvert használnak, ezért nem támogatottak.",
+    "matrixTitle": "Támogatott firmware és régiók",
+    "matrix": [
+      {
+        "firmware": "74.00.324 / 74.00.324A",
+        "regions": ["EU", "NA", "JP"],
+        "status": "Támogatott",
+        "note": "Járműveken és firmware-frissítő csomagokon ellenőrizve"
+      },
+      {
+        "firmware": "74.00.331 / 74.00.331A",
+        "regions": ["4A / ADR"],
+        "status": "Támogatott",
+        "note": "CMU rendszermentés alapján ellenőrizve — nincs szükség visszalépésre"
+      },
+      {
+        "firmware": "74.00.333 / 74.00.333A",
+        "regions": ["4A / ADR"],
+        "status": "Támogatott",
+        "note": "Járműveken és frissítő csomagokon ellenőrizve — nincs szükség visszalépésre"
+      },
+      {
+        "firmware": "Egyéb régiók (pl. CH)",
+        "regions": ["CH"],
+        "status": "Nem ellenőrzött",
+        "note": "Jelenleg ismeretlen / nem ellenőrzött — nézd meg a kompatibilitási útmutatót"
+      }
+    ],
+    "olderFirmwareNote": "Régebbi 59.xx, 70.xx vagy korábbi 74.00.xxx verziót használsz (pl. 74.00.200, .230, .310 vagy .311)? Először frissíts a gyári 74.00.324 verzióra.",
+    "aioWarningTitle": "Kritikus: Nem kompatibilis az MZD-AIO (AIO Tweaks) rendszerrel",
+    "aioWarningText": "Ha az autódra valaha telepítettek MZD-AIO (AIO Tweaks) vagy régi különálló módosításokat, NE telepítsd rájuk az MZD Tweaks csomagot. A hátramaradt AIO módosítások (különösen a No More Disclaimer és az Order of Audio Sources) tönkretehetik a vezeték nélküli CarPlay-t és a rendszer stabilitását. Először futtasd az MZD-AIO Full Restore szkriptjét, majd telepítsd újra a gyári 74.00.324 vagy 74.00.333 firmware-t.",
+    "aioWarningLink": "Az MZD-AIO biztonságos eltávolítása és kompatibilitás ellenőrzése (EN)",
+    "guideLink": "Teljes kompatibilitási és firmware-frissítési útmutató (EN)"
+  },
+  "tweaks": {
+    "eyebrow": "Minden módosítás egy helyen",
+    "title": "Csak azt válaszd, amire szükséged van",
+    "lead": "Minden módosítás opcionális, érthetően le van írva a kijelzőn, és tisztán eltávolítható. Kattints bármelyikre a teljes leírásért és képernyőképekért (angol nyelvű Wiki).",
+    "searchPlaceholder": "Módosítások szűrése (pl. HUD, CarPlay, téma, wireless, widescreen)...",
+    "allTab": "Összes módosítás",
+    "readMore": "Leírás megtekintése",
+    "emptyMessage": "Nincs a szűrésnek megfelelő módosítás. Próbálj másik kulcsszót.",
+    "categoryNames": {
+      "interface": "Felület",
+      "system": "Rendszer",
+      "tools": "Eszközök",
+      "traffic-jam": "Dugó (Játékok)"
+    }
+  },
+  "start": {
+    "eyebrow": "Percek alatt kész",
+    "title": "Hogyan telepítsd az MZD Tweaks-et",
+    "lead": "Csak egy hagyományos USB pendrive-ra (legfeljebb 32 GB, FAT32 fájlrendszerrel) és egy biztonságosan leparkolt autóra van szükséged.",
+    "steps": [
+      {
+        "num": "01",
+        "title": "Töltsd le a legújabb kiadást",
+        "text": "Nyisd meg a legújabb GitHub Release oldalt, olvasd el a változáslistát és a frissítési megjegyzéseket, majd nyisd le az Assets részt, és töltsd le az mzd-v74-tweaks-X.Y.Z.zip fájlt (ne a GitHub „Source code zip” fájlját)."
+      },
+      {
+        "num": "02",
+        "title": "Csomagold ki közvetlenül egy FAT32 pendrive-ra",
+        "text": "Csomagold ki az mzd-v74-tweaks-X.Y.Z.zip tartalmát közvetlenül egy FAT32 pendrive (max. 32 GB) gyökérkönyvtárába."
+      },
+      {
+        "num": "03",
+        "title": "Csatlakoztasd a leparkolt Mazdában",
+        "text": "Kapcsold az autót ACC módba (nyomd meg egyszer a Start gombot a fék/kuplung lenyomása nélkül), várd meg, míg a főmenü ikonjai betöltenek és a forgótárcsa reagál, majd dugd be az USB-t és koppints az OK gombra."
+      },
+      {
+        "num": "04",
+        "title": "Először biztonsági mentés, utána testreszabás",
+        "text": "Az első módosítás előtt nyisd meg a Tools fület, és futtasd a Backup System opciót (20–30 perc), hogy ellenőrzött másolat készüljön az autó /jci és /etc fájljairól az USB-re. A pendrive kihúzása előtt mindig koppints az Exit vagy a Restart gombra a telepítőben."
+      }
+    ],
+    "ctaPrimary": "Legújabb kiadás letöltése",
+    "links": [
+      { "label": "Lépésről lépésre útmutató (EN)", "slug": "Getting-started" },
+      { "label": "A telepítő használata (EN)", "slug": "Using-the-installer" },
+      { "label": "Biztonsági mentés és visszaállítás (EN)", "slug": "Backup-and-restore" }
+    ]
+  },
+  "license": {
+    "eyebrow": "Ingyenes és közösségi",
+    "title": "100% ingyenes — kizárólag nem kereskedelmi célra",
+    "body": "Az MZD Tweaks ingyenesen érhető el a Mazda-sofőrök számára világszerte a Creative Commons Attribution-NonCommercial-ShareAlike 4.0 International licenc (CC BY-NC-SA 4.0) alapján. Szabadon használhatod és megoszthatod, de minden kereskedelmi felhasználás szigorúan tilos — beleértve a szoftver értékesítését, fizetős termékekhez való csomagolását, vagy fizetős MZD Tweaks telepítési szolgáltatás nyújtását pénzért (kivéve, ha a licenc kifejezetten engedélyezi).",
+    "disclaimer": "Felelősségkizárás: A jármű infotainment rendszerének módosítása saját felelősségre történik. Mindig készíts először ellenőrzött Backup System mentést, és a telepítőt kizárólag biztonságosan leparkolt járműben használd.",
+    "licenseLink": "A teljes CC BY-NC-SA 4.0 licenc elolvasása"
+  },
+  "community": {
+    "eyebrow": "Közösség és támogatás",
+    "title": "Segítségre van szükséged, van egy ötleted, vagy hozzájárulnál?",
+    "cards": [
+      {
+        "icon": "message-square",
+        "title": "Kérdezz a Fórumban (Discussions)",
+        "text": "Kérdések, kompatibilitás-ellenőrzés, USB segítség vagy funkcióötletek — csatlakozz más Mazda-tulajdonosokhoz a GitHub Discussions oldalon.",
+        "linkText": "GitHub Discussions megnyitása",
+        "href": "https://github.com/piotrmocko/mzd-v74-tweaks/discussions"
+      },
+      {
+        "icon": "bug",
+        "title": "Hiba bejelentése",
+        "text": "Reprodukálható hibát találtál? Használd az irányított hibabejelentő sablonokat, hogy a fejlesztők minden szükséges információt megkapjanak.",
+        "linkText": "Issue megnyitása",
+        "href": "https://github.com/piotrmocko/mzd-v74-tweaks/issues"
+      },
+      {
+        "icon": "play",
+        "title": "Videós útmutatók és Mazda modok",
+        "text": "Nézz lépésről lépésre telepítési videókat és Mazda átalakításokat Piotr Moćko YouTube-csatornáján.",
+        "linkText": "Megtekintés YouTube-on",
+        "href": "https://www.youtube.com/@pmocko"
+      }
+    ],
+    "wikiGuideLabel": "Nem tudod, hogy Issue-t vagy Discussiont nyiss?",
+    "wikiGuideLink": "Issues vs. Discussions útmutató (EN)"
+  },
+  "contributors": {
+    "eyebrow": "Rajongók munkája",
+    "title": "Közreműködők és forrásprojektek",
+    "coreTitle": "Fő közreműködők",
+    "upstreamTitle": "Eredeti és forrásprojektek közreműködői",
+    "devTitle": "Fejlesztők és AI ágensek",
+    "devText": "Szeretnél új módosítást készíteni, átnézni a worker szerződést vagy konténeres ellenőrzéseket futtatni? Minden dokumentálva van a GitHubon."
+  },
+  "wiki": {
+    "searchPlaceholder": "Keresés az útmutatóban és a módosításokban...",
+    "sidebarTitle": "Útmutató",
+    "editOnGithub": "Szerkesztés GitHubon",
+    "viewGithubWiki": "GitHub Wiki",
+    "backToHome": "Vissza az áttekintéshez",
+    "tocTitle": "Ezen az oldalon"
+  },
+  "footer": {
+    "tagline": "Ingyenes, nem kereskedelmi USB telepítő Mazda Connect Gen 1 rendszerekhez (v74.00.324, v74.00.331, v74.00.333).",
+    "nonCommercial": "CC BY-NC-SA 4.0 licenc alatt (kizárólag nem kereskedelmi használatra — fizetős telepítési szolgáltatások tilosak, kivéve ha a licenc engedélyezi)."
+  }
+}

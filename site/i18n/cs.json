@@ -1,0 +1,488 @@
+{
+  "meta": {
+    "lang": "cs",
+    "siteName": "MZD Tweaks",
+    "title": "MZD Tweaks — Dejte svému Mazda Connect nový život (Bezplatný USB instalátor)",
+    "description": "Bezplatný USB instalátor Plug & Play pro Mazda Connect Gen 1 (v74.00.324, v74.00.331, v74.00.333). Odemkněte navigaci Android Auto a Apple CarPlay na průhledovém displeji HUD, dotykovou obrazovku za jízdy, 9 barevných motivů, budíky DriveDash a další — bez programování."
+  },
+  "nav": {
+    "home": "Domů",
+    "showcase": "Funkce",
+    "compatibility": "Kompatibilita",
+    "tweaks": "Úpravy",
+    "start": "Jak začít",
+    "wiki": "Průvodce (EN)",
+    "download": "Stáhnout nejnovější",
+    "langLabel": "Změnit jazyk"
+  },
+  "hero": {
+    "eyebrow": "100% Zdarma · USB instalátor Plug & Play · Bez kódování",
+    "title": "MZD Tweaks",
+    "subtitle": "Přizpůsobte si svou jízdu",
+    "lead": "Vdechněte displeji Mazda Connect Gen 1 nový, moderní život — přímo ze sedadla řidiče. Odemkněte HUD navigaci pro Android Auto a Apple CarPlay, dotykové ovládání za jízdy, vlastní motivy, živé budíky DriveDash a mnohem více.",
+    "firmwareLabel": "Podporovaný firmware a regiony",
+    "installerNote": "USB instalátor — Plug & Play",
+    "ctaPrimary": "Stáhnout nejnovější verzi",
+    "ctaSecondary": "Podívat se na funkce",
+    "ctaWiki": "Číst průvodce (EN)",
+    "releaseNote": "Vždy otevírá nejnovější vydání na GitHubu, abyste si mohli nejprve přečíst seznam změn a pokyny k aktualizaci."
+  },
+  "pillars": [
+    {
+      "icon": "usb",
+      "title": "Bez notebooku a kódování",
+      "text": "Zkopírujte soubory na FAT32 USB flash disk, zapojte jej do své Mazdy a vyberte požadované úpravy přímo na obrazovce."
+    },
+    {
+      "icon": "shield-check",
+      "title": "Záloha a plný návrat",
+      "text": "Vestavěný Backup System nejprve uloží tovární soubory na USB a Restore System umožní kdykoli vrátit auto do původního stavu."
+    },
+    {
+      "icon": "globe",
+      "title": "41 jazyků v autě",
+      "text": "Instalátor a průvodce jsou v angličtině, zatímco podporované aplikace v autě se automaticky přizpůsobí jazyku vaší Mazdy (41 jazyků)."
+    },
+    {
+      "icon": "heart",
+      "title": "100% zdarma navždy",
+      "text": "Vytvořeno nadšenci Mazdy pro řidiče Mazdy. Zdarma k používání i sdílení — nikdy za tento software ani jeho instalaci neplaťte."
+    }
+  ],
+  "showcase": {
+    "eyebrow": "Podívejte se na vylepšení",
+    "title": "Proměňte svůj infotainment",
+    "lead": "Pomocí šipek po stranách si prohlédněte náhledy a zjistěte, jak MZD Tweaks zpříjemní vaše každodenní jízdy.",
+    "prevLabel": "Předchozí náhled",
+    "nextLabel": "Další náhled",
+    "tabs": [
+      {
+        "id": "mzd-tweaks",
+        "icon": "palette",
+        "label": "MZD Tweaks",
+        "title": "9 vlastních barevných motivů, plochý dock a úpravy za provozu",
+        "description": "Nahraďte tovární červenou záři jedním z 9 čistých barevných motivů, přepněte domovskou obrazovku na moderní plochý dock, změňte pořadí nebo velikost ikon, přidejte datum na stavovou lištu a nastavte vlastní tapety — vše přímo v autě.",
+        "highlights": [
+          "9 barevných motivů: Červený, Modrý, Zelený, Fialový, Oranžový, Růžový, Zlatý, Tyrkysový, Stříbrný",
+          "Moderní plochý dock, vlastní pořadí ikon a datum na stavové liště",
+          "Vlastní tapety, prezentace a neutrální plynule se objevující logo Mazda při startu"
+        ],
+        "linkText": "Prozkoumat MZD Tweaks (EN)",
+        "linkSlug": "Tweak-MZD-Tweaks",
+        "images": [
+          {
+            "src": "wiki/images/mzd-tweaks/mzd-home-custom-order-pink.png",
+            "alt": "Domovská obrazovka Mazda Connect s vlastním pořadím ikon a růžovým motivem",
+            "caption": "Vlastní pořadí ikon — růžový motiv"
+          },
+          {
+            "src": "wiki/images/mzd-tweaks/mzd-tweaks-theme-colors.png",
+            "alt": "Nabídka výběru barevných motivů MZD Tweaks v autě",
+            "caption": "Vyberte si z 9 vestavěných barevných motivů přímo v autě"
+          },
+          {
+            "src": "wiki/images/mzd-tweaks/mzd-media-theme-pink.png",
+            "alt": "Obrazovka přehrávače médií Mazda Connect v růžovém motivu",
+            "caption": "Přehrávač médií v růžovém motivu"
+          },
+          {
+            "src": "wiki/images/mzd-tweaks/mzd-settings-theme-orange.png",
+            "alt": "Obrazovka nastavení Mazda Connect v oranžovém motivu",
+            "caption": "Rozhraní nastavení v oranžovém motivu"
+          },
+          {
+            "src": "wiki/images/mzd-tweaks/mzd-tweaks-main-menu.png",
+            "alt": "Hlavní nabídka nastavení MZD Tweaks v sekci Aplikace",
+            "caption": "Nabídka živého nastavení MZD Tweaks v sekci Aplikace"
+          },
+          {
+            "src": "wiki/images/mzd-tweaks/mzd-tweaks-list-menu.png",
+            "alt": "Možnosti rozložení seznamového menu v MZD Tweaks",
+            "caption": "Přizpůsobte si nabídky a rozhraní kdykoli podle sebe"
+          },
+          {
+            "src": "wiki/images/mzd-tweaks/mzd-tweaks-status-bar.png",
+            "alt": "Nastavení stavové lišty v MZD Tweaks",
+            "caption": "Úprava stavové lišty a zobrazení data"
+          },
+          {
+            "src": "wiki/images/mzd-tweaks/mzd-tweaks-date-format.png",
+            "alt": "Výběr formátu data na stavové liště v MZD Tweaks",
+            "caption": "Zvolte preferovaný formát data na stavové liště"
+          },
+          {
+            "src": "wiki/images/mzd-tweaks/mzd-tweaks-entertainment-order.png",
+            "alt": "Změna pořadí zdrojů zvuku Zábava v MZD Tweaks",
+            "caption": "Seřaďte si zdroje zvuku v sekci Zábava podle svých představ"
+          },
+          {
+            "src": "wiki/images/mzd-tweaks/mzd-home-flat-purple.png",
+            "alt": "Domovská obrazovka Mazda Connect s plochým dockem a fialovým motivem",
+            "caption": "Domovská obrazovka s plochým dockem — fialový motiv"
+          }
+        ]
+      },
+      {
+        "id": "android-auto",
+        "icon": "smartphone",
+        "label": "Android Auto",
+        "title": "Android Auto na HUD, bezdrátové připojení a opravy zvuku",
+        "description": "Přeneste šipky odbočování, řazení do pruhů, názvy ulic z Google Maps a Waze i rychlostní limity z SD karty na průhledový displej HUD, odemkněte dotyk za jízdy, zapněte bezdrátové Android Auto a opravte useknuté hlasové pokyny.",
+        "highlights": [
+          "Šipky odbočování, pruhy, názvy ulic a rychlostní limity na Active Driving Display",
+          "Odemčený dotykový displej za jízdy v Android Auto",
+          "Volitelné bezdrátové Android Auto (AAW) a opravy zvuku navigace"
+        ],
+        "linkText": "Prozkoumat Android Auto Mod (EN)",
+        "linkSlug": "Tweak-Android-Auto",
+        "images": [
+          {
+            "src": "wiki/images/android-auto/aa-feature-hud-touch.jpg",
+            "alt": "Navigace Android Auto na HUD a odemčený dotykový displej za jízdy v Mazda Connect",
+            "caption": "Šipka odbočování na HUD, rychlostní limit a odemčený dotyk za jízdy"
+          },
+          {
+            "src": "wiki/images/android-auto/aa-feature-wireless.jpg",
+            "alt": "Bezdrátové Android Auto v Mazda Connect s odpojeným telefonem na konzoli",
+            "caption": "Android Auto Wireless (AAW) — nechte USB kabel doma"
+          },
+          {
+            "src": "wiki/images/android-auto/aa-settings-display-wireless.png",
+            "alt": "Nastavení displeje a bezdrátového Android Auto Mod v autě",
+            "caption": "Nastavení Android Auto Wireless (AAW) a displeje v Mazda Connect"
+          },
+          {
+            "src": "wiki/images/android-auto/aa-settings-navigation.png",
+            "alt": "Nabídka nastavení navigace Android Auto Mod v autě",
+            "caption": "Nastavte HUD navigaci a rychlostní limity přímo na displeji auta"
+          },
+          {
+            "src": "wiki/images/android-auto/aa-settings-bluetooth-pairing.png",
+            "alt": "Pokyny pro párování Bluetooth pro Android Auto Wireless",
+            "caption": "Jednoduché párování přes Bluetooth pro bezdrátové Android Auto"
+          }
+        ]
+      },
+      {
+        "id": "carplay",
+        "icon": "navigation",
+        "label": "CarPlay",
+        "title": "Apple CarPlay na HUD, bezdrátový CarPlay a škálování displeje",
+        "description": "Vylepšete Apple CarPlay o šipky odbočování a názvy ulic na HUD, povolte nativní bezdrátový Apple CarPlay na kompatibilních jednotkách CMU150 a správně naškálujte obraz CarPlay pro displeje 7\", 8\", 10.25\" nebo 12.3\".",
+        "highlights": [
+          "Šipky odbočování, vzdálenosti a názvy ulic z CarPlay na vašem HUD",
+          "Nativní bezdrátový Apple CarPlay na kompatibilním hardwaru CMU150",
+          "Správné škálování CarPlay pro tovární i širokoúhlé aftermarket displeje"
+        ],
+        "linkText": "Prozkoumat CarPlay HUD Mod (EN)",
+        "linkSlug": "Tweak-CarPlay-HUD",
+        "images": [
+          {
+            "src": "wiki/images/hud/carplay-feature-hud.jpg",
+            "alt": "Navigace Apple CarPlay promítaná na čelní HUD displej Mazdy",
+            "caption": "Šipky odbočování a vzdálenost z CarPlay promítané přímo na váš HUD"
+          },
+          {
+            "src": "wiki/images/hud/carplay-feature-wireless.jpg",
+            "alt": "Nativní bezdrátový Apple CarPlay v Mazdě 3 BM z roku 2014 bez kabelu",
+            "caption": "Nativní bezdrátový Apple CarPlay na kompatibilním CMU150 — funguje i ve starší Mazdě 3 BM"
+          }
+        ]
+      },
+      {
+        "id": "drivedash",
+        "icon": "gauge",
+        "label": "DriveDash",
+        "title": "DriveDash — Živé digitální přístrojové budíky",
+        "description": "Plynulá, moderní nativní aplikace budíků vytvořená speciálně pro Mazda Connect. Sledujte živou telemetrii jízdy v 9 vizuálních motivech s automatickými jednotkami km/h nebo mph a plným ovládáním otočným ovladačem HMI.",
+        "highlights": [
+          "Rychlý nativní výkon — moderní alternativa ke starším aplikacím Speedometer",
+          "9 vizuálních motivů: OEM Style, Classic, Motorsport, Sakura, Midnight Rose, Venom, Original Analog, Original Digital a Original Bar",
+          "Automatické metrické/imperiální jednotky a 41 jazyků v autě"
+        ],
+        "linkText": "Prozkoumat DriveDash (EN)",
+        "linkSlug": "Tweak-DriveDash",
+        "images": [
+          {
+            "src": "wiki/images/drivedash/skin-oem-style.png",
+            "alt": "Budíky DriveDash OEM Style v Mazda Connect",
+            "caption": "DriveDash — OEM Style (1 z 9)"
+          },
+          {
+            "src": "wiki/images/drivedash/skin-classic.png",
+            "alt": "Budíky DriveDash Classic v Mazda Connect",
+            "caption": "DriveDash — Classic (2 z 9)"
+          },
+          {
+            "src": "wiki/images/drivedash/skin-motorsport.png",
+            "alt": "Digitální budíky DriveDash Motorsport v Mazda Connect",
+            "caption": "DriveDash — Motorsport (3 z 9)"
+          },
+          {
+            "src": "wiki/images/drivedash/skin-sakura.png",
+            "alt": "Budíky DriveDash Sakura v Mazda Connect",
+            "caption": "DriveDash — Sakura (4 z 9)"
+          },
+          {
+            "src": "wiki/images/drivedash/skin-midnight-rose.png",
+            "alt": "Budíky DriveDash Midnight Rose v Mazda Connect",
+            "caption": "DriveDash — Midnight Rose (5 z 9)"
+          },
+          {
+            "src": "wiki/images/drivedash/skin-venom.png",
+            "alt": "Budíky DriveDash Venom v Mazda Connect",
+            "caption": "DriveDash — Venom (6 z 9)"
+          },
+          {
+            "src": "wiki/images/drivedash/skin-original-analog.png",
+            "alt": "Konfigurovatelné budíky DriveDash Original Analog v Mazda Connect",
+            "caption": "DriveDash — Original Analog (7 z 9)"
+          },
+          {
+            "src": "wiki/images/drivedash/skin-original-digital.png",
+            "alt": "Konfigurovatelné budíky DriveDash Original Digital v Mazda Connect",
+            "caption": "DriveDash — Original Digital (8 z 9)"
+          },
+          {
+            "src": "wiki/images/drivedash/skin-original-bar.png",
+            "alt": "Konfigurovatelné budíky DriveDash Original Bar v Mazda Connect",
+            "caption": "DriveDash — Original Bar (9 z 9)"
+          }
+        ]
+      },
+      {
+        "id": "touchscreen",
+        "icon": "hand",
+        "label": "Dotykový displej",
+        "title": "Odemkněte dotykový displej a menu za jízdy",
+        "description": "Konec blokování obrazovky v okamžiku rozjezdu. Spolujezdec může kdykoli procházet nabídky, vybírat playlisty a zadávat cíle, zatímco tovární GPS a kompas fungují dál bez omezení.",
+        "highlights": [
+          "Odemyká dotykový displej Mazda Connect a zešedlé nabídky za jízdy",
+          "Zachovává plnou funkčnost tovární GPS navigace, kompasu a funkcí závislých na rychlosti",
+          "Bezproblémově spolupracuje s Android Auto i Apple CarPlay"
+        ],
+        "linkText": "Prozkoumat Touchscreen While Driving (EN)",
+        "linkSlug": "Tweak-Touchscreen-While-Driving",
+        "images": [
+          {
+            "src": "wiki/images/mzd-tweaks/touchscreen-feature-driving.jpg",
+            "alt": "Ovládání odemčeného dotykového displeje Mazda Connect během jízdy",
+            "caption": "Plynule klepejte na nabídky a ikony Mazda Connect i během jízdy"
+          }
+        ]
+      },
+      {
+        "id": "safety-warnings",
+        "icon": "shield",
+        "label": "Odstranit varování",
+        "title": "Přeskočte úvodní varování a pruh na couvací kameře",
+        "description": "Přejděte rovnou k hudbě nebo navigaci hned po spuštění Mazda Connect — už žádné čekání na zmizení právního upozornění při startu ani černý varovný pruh zakrývající výhled z couvací kamery.",
+        "highlights": [
+          "Automaticky přeskakuje úvodní bezpečnostní varování při startu",
+          "Skrývá neprůhledný varovný pruh na couvací kameře při zachování naváděcích čar",
+          "Kdykoli čistě vratné zpět přes USB instalátor"
+        ],
+        "linkText": "Prozkoumat Remove Safety Warnings (EN)",
+        "linkSlug": "Tweak-Remove-Safety-Warnings",
+        "images": [
+          {
+            "src": "wiki/images/remove-safety-warnings/safety-warnings-feature.jpg",
+            "alt": "Přeškrtnutá úvodní bezpečnostní obrazovka Mazda Connect",
+            "caption": "Úvodní bezpečnostní upozornění je při každém zapnutí zapalování automaticky přeskočeno"
+          },
+          {
+            "src": "wiki/images/remove-safety-warnings/safety-warnings-camera.jpg",
+            "alt": "Couvací kamera Mazda Connect s průhledným pozadím varování a jasnými parkovacími čarami",
+            "caption": "Čistá couvací kamera — neprůhledný pruh odstraněn, naváděcí čáry zachovány"
+          }
+        ]
+      },
+      {
+        "id": "installer",
+        "icon": "usb",
+        "label": "USB MZD Instalátor",
+        "title": "Instalátor Plug & Play přímo na displeji vašeho vozu",
+        "description": "Žádný notebook na sedadle spolujezdce a žádné složité příkazy. Zapojte FAT32 USB flash disk, procházejte úpravy po kategoriích dotykem nebo otočným ovladačem, zálohujte systém a bezpečně instalujte či odinstalovávejte.",
+        "highlights": [
+          "Automatická kontrola firmwaru a systému před úpravou jakéhokoli souboru",
+          "Přehledné záložky: Interface, System, Tools a Traffic Jam",
+          "Vestavěný Backup System, Restore System a Log Collector"
+        ],
+        "linkText": "Jak instalátor funguje (EN)",
+        "linkSlug": "Using-the-installer",
+        "images": [
+          {
+            "src": "wiki/images/installer/installer-tab-interface.png",
+            "alt": "Záložka Interface v USB instalátoru MZD Tweaks",
+            "caption": "Záložka Interface — motivy, DriveDash, Wallpaper Manager, Widescreen a další"
+          },
+          {
+            "src": "wiki/images/installer/installer-tab-system.png",
+            "alt": "Záložka System v USB instalátoru MZD Tweaks",
+            "caption": "Záložka System — Android Auto, CarPlay, jazyk přístrojového štítu a Wi-Fi"
+          },
+          {
+            "src": "wiki/images/installer/installer-tab-tools.png",
+            "alt": "Záložka Tools v USB instalátoru MZD Tweaks",
+            "caption": "Záložka Tools — Backup System, Restore System, Log Collector a SSH"
+          },
+          {
+            "src": "wiki/images/installer/installer-tab-games.png",
+            "alt": "Záložka Traffic Jam v USB instalátoru MZD Tweaks",
+            "caption": "Záložka Traffic Jam — Hledání min, Had, Solitaire a Tetris"
+          },
+          {
+            "src": "wiki/images/installer/installer-tweak.png",
+            "alt": "Detailní zobrazení úpravy Android Auto Mod v instalátoru",
+            "caption": "Detail úpravy s popisem, nastavením a instalací či odinstalací jedním klepnutím"
+          }
+        ]
+      }
+    ]
+  },
+  "compatibility": {
+    "eyebrow": "Než začnete",
+    "title": "Bude MZD Tweaks fungovat ve vaší Mazdě?",
+    "lead": "Samotný rok výroby o kompatibilitě nerozhoduje — důležité je mít jednotku MZD Connect 1. generace s jednou z podporovaných verzí firmwaru v74.",
+    "gen1Title": "Podporováno: MZD Connect Gen 1",
+    "gen1Text": "Kruhové ikony do oblouku s červenou září — v modelech Mazda 2, 3, 6, CX-3, CX-5, CX-8, CX-9 a MX-5 (ND).",
+    "gen2Title": "Nepodporováno: Mazda Connect Gen 2 a jednotky pro čínský trh",
+    "gen2Text": "Novější širokoúhlé systémy Gen 2 (svislé otočné menu vlevo, analogové hodiny vpravo) a jednotky pro čínský trh (KD5J, GW3S, GW7D / Desay SV) používají jiný hardware a nejsou podporovány.",
+    "matrixTitle": "Podporovaný firmware a regiony",
+    "matrix": [
+      {
+        "firmware": "74.00.324 / 74.00.324A",
+        "regions": ["EU", "NA", "JP"],
+        "status": "Podporováno",
+        "note": "Ověřeno na vozidlech i v aktualizačních balíčcích firmwaru"
+      },
+      {
+        "firmware": "74.00.331 / 74.00.331A",
+        "regions": ["4A / ADR"],
+        "status": "Podporováno",
+        "note": "Ověřeno podle zálohy systému CMU — není třeba downgrade"
+      },
+      {
+        "firmware": "74.00.333 / 74.00.333A",
+        "regions": ["4A / ADR"],
+        "status": "Podporováno",
+        "note": "Ověřeno na vozidlech i v aktualizačních balíčcích — není třeba downgrade"
+      },
+      {
+        "firmware": "Další regiony (např. CH)",
+        "regions": ["CH"],
+        "status": "Neověřeno",
+        "note": "Momentálně neznámé / neověřeno — podívejte se do průvodce kompatibilitou"
+      }
+    ],
+    "olderFirmwareNote": "Máte starší verzi 59.xx, 70.xx nebo dřívější 74.00.xxx (např. 74.00.200, .230, .310 nebo .311)? Nejprve aktualizujte na tovární 74.00.324.",
+    "aioWarningTitle": "Kritické upozornění: Nekompatibilní s MZD-AIO (AIO Tweaks)",
+    "aioWarningText": "Pokud byly na vašem voze někdy nainstalovány MZD-AIO (AIO Tweaks) nebo starší samostatné úpravy, NEINSTALUJTE MZD Tweaks přes ně. Zbytky úprav AIO (zejména No More Disclaimer a Order of Audio Sources) mohou rozbít bezdrátový CarPlay i stabilitu systému. Nejprve spusťte skript Full Restore z MZD-AIO a znovu nahrajte tovární firmware 74.00.324 nebo 74.00.333.",
+    "aioWarningLink": "Jak bezpečně odstranit MZD-AIO a ověřit kompatibilitu (EN)",
+    "guideLink": "Kompletní průvodce kompatibilitou a aktualizací firmwaru (EN)"
+  },
+  "tweaks": {
+    "eyebrow": "Všechny úpravy v jednom balíčku",
+    "title": "Vyberte si jen to, co chcete",
+    "lead": "Každá úprava je volitelná, srozumitelně popsaná na obrazovce a snadno odstranitelná. Kliknutím na libovolnou úpravu zobrazíte její kompletní návod a snímky obrazovky (Wiki v angličtině).",
+    "searchPlaceholder": "Filtrovat úpravy (např. HUD, CarPlay, motiv, wireless, widescreen)...",
+    "allTab": "Všechny úpravy",
+    "readMore": "Zobrazit popis",
+    "emptyMessage": "Žádná úprava neodpovídá vašemu filtru. Zkuste jiné klíčové slovo.",
+    "categoryNames": {
+      "interface": "Rozhraní",
+      "system": "Systém",
+      "tools": "Nástroje",
+      "traffic-jam": "Kolona (Hry)"
+    }
+  },
+  "start": {
+    "eyebrow": "Hotovo během pár minut",
+    "title": "Jak nainstalovat MZD Tweaks",
+    "lead": "Potřebujete jen běžný USB flash disk (do 32 GB, naformátovaný jako FAT32) a bezpečně zaparkované auto.",
+    "steps": [
+      {
+        "num": "01",
+        "title": "Stáhněte nejnovější vydání",
+        "text": "Otevřete nejnovější vydání na GitHubu, přečtěte si seznam změn a případná upozornění k aktualizaci, rozbalte sekci Assets a stáhněte mzd-v74-tweaks-X.Y.Z.zip (nikoli „Source code zip“)."
+      },
+      {
+        "num": "02",
+        "title": "Rozbalte přímo na FAT32 USB disk",
+        "text": "Rozbalte obsah archivu mzd-v74-tweaks-X.Y.Z.zip přímo do kořenové (hlavní) složky FAT32 USB disku (do 32 GB)."
+      },
+      {
+        "num": "03",
+        "title": "Zapojte v zaparkované Mazdě",
+        "text": "Přepněte auto do režimu ACC (stiskněte jednou Start bez sešlápnutí brzdy/spojky), počkejte, až se načtou ikony hlavní nabídky a bude reagovat otočný ovladač, poté připojte USB disk a klepněte na OK."
+      },
+      {
+        "num": "04",
+        "title": "Nejprve zálohujte, pak upravujte",
+        "text": "Před první úpravou otevřete záložku Tools a spusťte Backup System (20–30 min), čímž uložíte ověřenou kopii souborů /jci a /etc na USB. Před odpojením USB disku vždy klepněte v instalátoru na Exit nebo Restart."
+      }
+    ],
+    "ctaPrimary": "Stáhnout nejnovější verzi",
+    "links": [
+      { "label": "Průvodce krok za krokem (EN)", "slug": "Getting-started" },
+      { "label": "Používání instalátoru (EN)", "slug": "Using-the-installer" },
+      { "label": "Průvodce zálohou a obnovou (EN)", "slug": "Backup-and-restore" }
+    ]
+  },
+  "license": {
+    "eyebrow": "Zdarma a komunitně",
+    "title": "100% zdarma — výhradně pro nekomerční použití",
+    "body": "MZD Tweaks je sdílen bezplatně pro řidiče Mazdy po celém světě pod licencí Creative Commons Attribution-NonCommercial-ShareAlike 4.0 International (CC BY-NC-SA 4.0). Můžete jej volně používat a sdílet, ale jakékoli komerční využití je přísně zakázáno — včetně prodeje tohoto softwaru, jeho přibalování k placeným produktům nebo nabízení placené služby instalace MZD Tweaks za peníze (pokud to licence výslovně nepovoluje).",
+    "disclaimer": "Upozornění: Úpravy infotainmentu vozidla provádíte na vlastní odpovědnost. Vždy nejprve vytvořte ověřenou zálohu pomocí Backup System a instalátor používejte pouze na bezpečně zaparkovaném vozidle.",
+    "licenseLink": "Přečíst plné znění licence CC BY-NC-SA 4.0"
+  },
+  "community": {
+    "eyebrow": "Komunita a podpora",
+    "title": "Potřebujete pomoc, máte nápad nebo chcete přispět?",
+    "cards": [
+      {
+        "icon": "message-square",
+        "title": "Zeptejte se v Diskusích",
+        "text": "Otázky, kontrola kompatibility, pomoc s USB nebo nápady na funkce — připojte se k ostatním majitelům Mazdy na GitHub Discussions.",
+        "linkText": "Otevřít GitHub Discussions",
+        "href": "https://github.com/piotrmocko/mzd-v74-tweaks/discussions"
+      },
+      {
+        "icon": "bug",
+        "title": "Nahlásit chybu",
+        "text": "Našli jste opakovatelnou chybu? Použijte naše šablony hlášení, aby měli správci vše potřebné k její opravě.",
+        "linkText": "Otevřít Issue",
+        "href": "https://github.com/piotrmocko/mzd-v74-tweaks/issues"
+      },
+      {
+        "icon": "play",
+        "title": "Videonávody a úpravy Mazdy",
+        "text": "Sledujte podrobné videonávody k instalaci a úpravám Mazdy na YouTube kanálu Piotra Moćko.",
+        "linkText": "Sledovat na YouTube",
+        "href": "https://www.youtube.com/@pmocko"
+      }
+    ],
+    "wikiGuideLabel": "Nevíte, zda založit Issue nebo Discussion?",
+    "wikiGuideLink": "Přečíst průvodce Issues vs. Discussions (EN)"
+  },
+  "contributors": {
+    "eyebrow": "Vytvořeno nadšenci",
+    "title": "Přispěvatelé a výchozí projekty",
+    "coreTitle": "Hlavní přispěvatelé",
+    "upstreamTitle": "Autoři výchozích a původních projektů",
+    "devTitle": "Vývojáři a AI agenti",
+    "devText": "Chcete vytvořit novou úpravu, prozkoumat kontrakt workerů nebo spustit testy v kontejnerech? Vše je zdokumentováno na GitHubu."
+  },
+  "wiki": {
+    "searchPlaceholder": "Hledat v průvodci a úpravách...",
+    "sidebarTitle": "Průvodce",
+    "editOnGithub": "Upravit na GitHubu",
+    "viewGithubWiki": "GitHub Wiki",
+    "backToHome": "Zpět na přehled",
+    "tocTitle": "Na této stránce"
+  },
+  "footer": {
+    "tagline": "Bezplatný, nekomerční USB instalátor pro Mazda Connect Gen 1 (v74.00.324, v74.00.331, v74.00.333).",
+    "nonCommercial": "Licencováno pod CC BY-NC-SA 4.0 (výhradně nekomerční použití — žádné placené instalační služby, pokud to licence výslovně nepovoluje)."
+  }
+}

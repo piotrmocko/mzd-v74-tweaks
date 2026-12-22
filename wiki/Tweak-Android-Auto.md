@@ -14,6 +14,10 @@ Unlocks touchscreen input while driving in Android Auto, forwards turn-by-turn n
 - **Display scaling**: Supports factory 7-inch and 8-inch screens as well as aftermarket 10.25-inch and 12.3-inch displays.
 - **Google Automotive Link (GAL) v1.6 support**: Protocol negotiation for modern Android Auto capabilities.
 
+| HUD Navigation & Touchscreen | Android Auto Wireless |
+| --- | --- |
+| ![Android Auto HUD Navigation and Touchscreen](images/android-auto/aa-feature-hud-touch.jpg) | ![Wireless Android Auto](images/android-auto/aa-feature-wireless.jpg) |
+
 ## ⚙️ Settings
 
 ### 💿 Installer Settings

@@ -9,6 +9,8 @@ Enables native Wireless Apple CarPlay on compatible Mazda **CMU150** head units 
 - **Native Wireless CarPlay**: Unlocks factory wireless CarPlay mode without external wireless dongles.
 - **GPS & fault protection**: Tunes `sm_WCP.conf` and `/usr/bin/autostart` to avoid u-blox GPS conflicts and DTC fault `B119F`.
 
+![Native Wireless Apple CarPlay](images/hud/carplay-feature-wireless.jpg)
+
 ## ✅ Compatibility
 
 - **Region**: Not supported on **JP** region firmware (`sm_WCP.conf` differs on JP and does not round-trip byte-for-byte with the `GPS=UBLOX` attribute removal).
