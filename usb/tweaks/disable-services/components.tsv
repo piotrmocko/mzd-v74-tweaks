@@ -1,0 +1,4 @@
+# kind	target	source	service	oem-md5
+patch	/jci/sm/sm.conf	assets/sm.conf.patch	-	74d9fc389b74fb01d0cfc2615a82c782
+patch	/jci/sm/sm_WCP.conf	assets/sm_WCP.conf.patch	-	030e918f5d6edcd62d196ee37b86fe99
+patch	/jci/gui/apps/system/js/systemApp.js	assets/systemApp.js.patch	-	383d7e688256e09b825ced9e3eb69ee9
