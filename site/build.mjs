@@ -138,13 +138,19 @@ export function buildSite(opts) {
 
   // 2. Render every Wiki Page into /wiki/<Slug>/index.html
   const searchIndex = [];
-  const mdCtx = { base, wikiSlugs };
+  const pages = mdFiles.map((file) => ({
+    slug: file.replace(/\.md$/, ''),
+    rawMd: fs.readFileSync(path.join(wikiDir, file), 'utf8')
+  }));
 
-  for (const file of mdFiles) {
-    const slug = file.replace(/\.md$/, '');
-    const rawMd = fs.readFileSync(path.join(wikiDir, file), 'utf8');
+  // A section link can point into any page, so collect every page's heading ids before writing links
+  const anchors = new Map(pages.map(({ slug, rawMd }) => [slug, renderMarkdown(rawMd, { base, wikiSlugs }).anchors]));
+  const unknownFragments = [];
+  const mdCtx = { base, wikiSlugs, anchors, unknownFragments };
+
+  for (const { slug, rawMd } of pages) {
     const pageTitle = extractTitle(rawMd, slug);
-    const { html: bodyHtml, headings } = renderMarkdown(rawMd, mdCtx);
+    const { html: bodyHtml, headings } = renderMarkdown(rawMd, { ...mdCtx, slug });
 
     const pageHtml = renderWikiPage({
       slug,
@@ -168,6 +174,13 @@ export function buildSite(opts) {
       url: `${base}/wiki/${slug}/`,
       excerpt: extractExcerpt(rawMd)
     });
+  }
+
+  if (unknownFragments.length > 0) {
+    throw new Error(
+      'Section links in wiki/*.md that match no heading (use the id GitHub gives the heading, ' +
+      `see development/Website.md):\n  ${unknownFragments.join('\n  ')}`
+    );
   }
 
   // 3. /wiki/index.html mirrors /wiki/Home/

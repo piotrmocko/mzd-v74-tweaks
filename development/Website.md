@@ -27,7 +27,25 @@ sh tools/test-in-container.sh run node tests/site/test-site.mjs
 This builds the site into a temporary directory inside the container for both
 `/mzd-v74-tweaks` and root (`""`) base paths and checks that every `wiki/*.md`
 page, all tweaks, `search-index.json`, required firmware/region/MZD-AIO
-content, and every internal link and image resolve without errors.
+content, and every internal link and image resolve without errors. A link must
+also start with the base path, and its `#section` must exist on the page it
+points to.
+
+## Section links in the wiki
+
+`wiki/` is published twice, as the GitHub Wiki and as the website's `/wiki/`
+pages, and the two give headings different ids. Write a section link with the
+id GitHub gives the heading (copy it from the heading's link on GitHub), for
+example `Tweak-Restore-System#-what-survives-restore-system--reinstall`. The
+build replaces it with the shorter id the website uses, so the link works in
+both places. The build stops when a section link matches no heading, and names
+the link.
+
+GitHub drops emoji and punctuation from the heading but keeps the spaces around
+them as hyphens, which is where the leading `-` and the `--` come from. A few
+emoji (such as ⚠️ and ⚙️) also leave an invisible character in the id, which a
+copied link shows as `%EF%B8%8F`. Copy such a link from GitHub instead of typing
+it.
 
 ## Preview locally in a browser
 
