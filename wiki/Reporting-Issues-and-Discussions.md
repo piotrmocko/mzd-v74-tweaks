@@ -40,7 +40,7 @@ When you open an issue, GitHub will load a form asking for the details below. Pr
   - Navigation app used (Google Maps, Waze, Apple Maps, Yanosik, etc.)
   - Screen size (7", 8", 10.25", 12.3")
   - For **Android Auto Mod**: current settings in `libpatch.conf` (or photo of **Applications > Android Auto Settings**) and **Log Collector** output if reproducible
-  - For **CarPlay HUD Mod**: `/tmp/carplay_bridge.log` if available
+  - For **CarPlay HUD Mod**: **Log Collector** output (its `tweak-logs/` folder has `/tmp/carplay_bridge.log`)
 - **Interface Tweaks (Boot Animation, MZD Tweaks, DriveDash, Wallpaper Manager, Fuel Consumption, HUD Street Name, Widescreen, Remove Safety Warnings, Touchscreen While Driving):**
   - Selected **CMU language** and units (km/h vs mph, L/100km vs mpg)
   - A **photo or screenshot** of the car screen showing the problem (see 📸 [Taking Screenshots](Taking-Screenshots))
