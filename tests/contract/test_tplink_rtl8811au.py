@@ -311,4 +311,31 @@ with tempfile.TemporaryDirectory(prefix='cmu-tplink-rtl8811au-') as temporary:
     assert not lock.exists() and gpio.read_text() == '0\n'
     assert all(not Path(diagnostic_prefix+suffix).exists() for suffix in ['-boot.log','-boot.log.1','-dmesg.log'])
     assert not reset_log.exists()
-    print('TPLINK_RTL8811AU_PASSED:', checks, 'real package checks; release asset pins, adapter info, hand-installed driver and cfg80211 refusal, unrelated sm.conf edits preserved, executable loader mode, wireless Android Auto service on wlan1 only, manual start_aa_ap refusal, exact saved uninstall.')
+    # A legacy install (boot services before NMS_svc, the pre-JP anchor) is
+    # reported installed by the current worker, so an upgrade adds no second
+    # load_wlan1 entry and uninstall removes the legacy block exactly.
+    def legacy(stock, patch):
+        block = ''.join(line[1:] + '\n' for line in patch.splitlines() if line.startswith('+') and not line.startswith('+++'))
+        return (stock + '            <dependency type="service" value="start_network"/>\n        </service>\n         \n'
+                + block
+                + '        <service type="jci_service" name="NMS_svc" path="/jci/nms/nms.so" autorun="yes" retry_count="6" reset_board="yes" args="" save_at_shutdown="yes" save_blocking="no" save_timeout="3500" >\n'
+                + '            <dependency type="service" value="stage_wifi"/>\n'
+                + '            <dependency type="service" value="start_wifi"/>\n')
+    legacy_std = legacy(edited, patch_std); legacy_wcp = legacy(stock_wcp, patch_wcp)
+    write(config, legacy_std); write(second, legacy_wcp)
+    write(internal / 'sm.conf.org', stock_std); write(internal / 'sm_WCP.conf.org', stock_wcp)
+    for name in payload_names:
+        target = payload_dir / name
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_bytes((folder / 'assets' / name).read_bytes())
+        target.chmod(0o755 if name.endswith('.sh') else 0o644)
+    deep(folder / 'run.sh', settings, 'installed')
+    env_direct = dict(env, MZD_WORKER_DIRECT='1', MZD_SETTINGS_FILE=bp(settings))
+    r = subprocess.run([SHELL, '-c', 'exec /bin/sh ' + shlex.quote(bp(folder / 'run.sh')) + ' uninstall'],
+                       env=env_direct, capture_output=True, text=True, timeout=150)
+    assert r.returncode == 0, (r.returncode, r.stdout, r.stderr); checks += 1
+    assert 'name="load_wlan1"' not in config.read_text() and 'name="load_wlan1"' not in second.read_text()
+    assert config.read_text() == legacy_std.replace(
+        ''.join(line[1:] + '\n' for line in patch_std.splitlines() if line.startswith('+') and not line.startswith('+++')), '')
+    assert not payload_dir.exists()
+    print('TPLINK_RTL8811AU_PASSED:', checks, 'real package checks; release asset pins, adapter info, hand-installed driver and cfg80211 refusal, unrelated sm.conf edits preserved, executable loader mode, wireless Android Auto service on wlan1 only, manual start_aa_ap refusal, exact saved uninstall, legacy pre-JP anchor status and uninstall.')

@@ -9,6 +9,54 @@ MANUAL_DIR=/tmp/mnt/data_persist/wl
 . "$ROOT/lib/bundle.sh" || exit 1
 . "$HERE/diagnostics.sh" || exit 1
 
+# Releases before the JP re-anchor inserted the boot services before NMS_svc
+# (sm.conf line 603, sm_WCP.conf line 605); current releases insert them
+# before jciUSBMGR so one patch applies to EU and JP. When the target still
+# holds the legacy insertion, prepare the legacy patch instead: status then
+# reports installed, an upgrade adds no second load_wlan1 entry, and
+# uninstall removes the legacy block exactly.
+mzd_bundle_patch() (
+    patch_source=$1; patch_target=$2; before=${4:-}
+    legacy=
+    if [ -n "$before" ] && [ -f "$before" ]; then
+        legacy=$(awk '
+            /name="load_wlan1"/ { seen=1 }
+            seen && /name="NMS_svc"/ { print "legacy"; exit }
+            seen && /name="jciUSBMGR"/ { exit }
+        ' "$before") || exit 1
+    fi
+    if [ "$legacy" != legacy ]; then
+        cp "$patch_source" "$patch_target" || exit 1
+        exit 0
+    fi
+    awk '
+        /^@@ / {
+            if ($0 ~ /-245,/) print "@@ -605,6 +605,16 @@"
+            else print "@@ -603,6 +603,16 @@"
+            next
+        }
+        /^             <dependency type="service" value="stage_usb"\/>$/ {
+            print "             <dependency type=\"service\" value=\"start_network\"/>"
+            next
+        }
+        /^ $/ { print "          "; next }
+        /^         <service type="jci_service" name="jciUSBMGR"/ {
+            print "         <service type=\"jci_service\" name=\"NMS_svc\" path=\"/jci/nms/nms.so\" autorun=\"yes\" retry_count=\"6\" reset_board=\"yes\" args=\"\" save_at_shutdown=\"yes\" save_blocking=\"no\" save_timeout=\"3500\" >"
+            tail=1
+            next
+        }
+        /^             <dependency type="service" value="usb_drivers"\/>$/ {
+            print "             <dependency type=\"service\" value=\"stage_wifi\"/>"
+            next
+        }
+        /^         <\/service>$/ && tail {
+            print "             <dependency type=\"service\" value=\"start_wifi\"/>"
+            next
+        }
+        { print }
+    ' "$patch_source" > "$patch_target" || exit 1
+)
+
 mzd_bundle_prerequisites() (
     # The cmu150-rtl8811au install guide adds the same boot entry and files by
     # hand. Never add a second load_wlan1 service or adopt files this package
