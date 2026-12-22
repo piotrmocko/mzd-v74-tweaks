@@ -6,6 +6,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { buildSite } from '../../site/build.mjs';
 import { LOCALES } from '../../site/src/locales.mjs';
+import { githubHeadingId, renderMarkdown } from '../../site/src/markdown.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const REPO_ROOT = path.resolve(__dirname, '../..');
@@ -17,6 +18,40 @@ function collectHtmlFiles(dir, out = []) {
     else if (entry.name.endsWith('.html')) out.push(p);
   }
   return out;
+}
+
+function testSectionLinks() {
+  // Headings of the published wiki with the ids GitHub gave them
+  for (const [heading, id] of [
+    ['🧭 Quick Navigation', '-quick-navigation'],
+    ['MZD Tweaks — Personalize Your Drive', 'mzd-tweaks--personalize-your-drive'],
+    ['✅ Compatibility & Firmware Update', '-compatibility--firmware-update'],
+    ['2. 📌 Required Firmware Version: `74.00.324`', '2--required-firmware-version-7400324'],
+    ['💬 Use [GitHub Discussions](https://github.com/piotrmocko/mzd-v74-tweaks/discussions) for:', '-use-github-discussions-for'],
+    // GitHub drops this emoji but keeps its invisible variation selector (U+FE0F)
+    [
+      '\u26A0\uFE0F MZD-AIO (AIO Tweaks) & Other Tweak Projects Compatibility',
+      '\uFE0F-mzd-aio-aio-tweaks--other-tweak-projects-compatibility'
+    ]
+  ]) {
+    assert.equal(githubHeadingId(heading), id, `GitHub id of "${heading}"`);
+  }
+
+  // A link written with GitHub's id comes out with the site's id; one that matches no heading is reported.
+  // A link copied from GitHub holds the variation selector either percent-encoded or as the character itself.
+  const md = [
+    '## 💾 Backup & Restore',
+    '## \u2699\uFE0F Settings',
+    '[right](#-backup--restore), [encoded](#%EF%B8%8F-settings), [typed](#\uFE0F-settings), [wrong](#backup-restore-x)'
+  ].join('\n\n');
+  const ctx = { base: '', wikiSlugs: new Set(['Page']), slug: 'Page', unknownFragments: [] };
+  ctx.anchors = new Map([['Page', renderMarkdown(md, ctx).anchors]]);
+  const { html } = renderMarkdown(md, ctx);
+  assert.ok(html.includes('<a href="#backup-restore">right</a>'), 'A GitHub heading id must become the site heading id');
+  assert.ok(html.includes('<a href="#settings">encoded</a>'), 'A percent-encoded GitHub heading id must be recognised');
+  assert.ok(html.includes('<a href="#settings">typed</a>'), 'A GitHub heading id must be recognised with its variation selector');
+  assert.ok(html.includes('<a href="#backup-restore-x">wrong</a>'), 'An unknown fragment must stay as written');
+  assert.deepEqual(ctx.unknownFragments, ['Page -> Page#backup-restore-x']);
 }
 
 function testBuild(base, siteUrl) {
@@ -127,5 +162,6 @@ function testBuild(base, siteUrl) {
   }
 }
 
+testSectionLinks();
 testBuild('/mzd-v74-tweaks', 'https://piotrmocko.github.io/mzd-v74-tweaks');
 testBuild('', 'https://mzd-tweaks.github.io');

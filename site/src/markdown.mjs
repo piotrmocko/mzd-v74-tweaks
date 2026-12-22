@@ -20,6 +20,27 @@ export function slugifyHeading(text) {
     .replace(/^-|-$/g, '');
 }
 
+// The id GitHub gives a heading: its text in lower case with everything but letters, combining marks,
+// digits, "_", "-" and spaces dropped, then every space as "-". An emoji goes but the space after it
+// stays, hence "-settings"; the variation selector of an emoji such as "⚙️" is a mark, so it stays too.
+// Of a link or an image only the label counts. Backticks and "*" need no rule, they are dropped like
+// any punctuation. Emphasis written as _text_ is not handled, the wiki has no such heading.
+export function githubHeadingId(text) {
+  return String(text)
+    .replace(/!\[([^\]]*)\]\([^)]*\)/g, '$1')
+    .replace(/\[([^\]]+)\]\([^)]*\)/g, '$1')
+    .toLowerCase()
+    .replace(/[^\p{L}\p{M}\p{Nd}\p{Pc}\- ]/gu, '')
+    .replace(/ /g, '-');
+}
+
+// The first heading with an id keeps it; the next ones get "-1", "-2", as on GitHub.
+function numberedId(counts, id) {
+  const count = counts.get(id) || 0;
+  counts.set(id, count + 1);
+  return count === 0 ? id : `${id}-${count}`;
+}
+
 const ALERT_META = {
   NOTE: { cls: 'alert-note', label: 'Note', ic: 'info' },
   TIP: { cls: 'alert-tip', label: 'Tip', ic: 'check-circle' },
@@ -28,16 +49,41 @@ const ALERT_META = {
   CAUTION: { cls: 'alert-caution', label: 'Caution', ic: 'alert-triangle' }
 };
 
+// Section links in wiki/*.md carry the id GitHub gives the heading, so they work on the GitHub wiki.
+// The site's headings have shorter ids: swap one for the other. A fragment that matches no heading
+// of the page is kept as written and listed in ctx.unknownFragments.
+function siteFragment(pageSlug, fragment, ctx) {
+  if (!fragment) return '';
+  const anchors = ctx.anchors && ctx.anchors.get(pageSlug);
+  if (!anchors) return `#${fragment}`;
+  let githubId = fragment;
+  try {
+    githubId = decodeURIComponent(fragment);
+  } catch (_) {
+    // Not percent-encoded: compare it as written
+  }
+  if (anchors.has(githubId)) return `#${anchors.get(githubId)}`;
+  // renderInline has already stripped a variation selector typed in the link, so match without it too
+  for (const [id, siteId] of anchors) {
+    if (id.replace(/\uFE0F/g, '') === githubId) return `#${siteId}`;
+  }
+  if (ctx.unknownFragments) ctx.unknownFragments.push(`${ctx.slug} -> ${pageSlug}#${fragment}`);
+  return `#${fragment}`;
+}
+
 function resolveWikiHref(rawHref, ctx) {
   const href = rawHref.trim();
-  if (/^(https?:|mailto:|#)/i.test(href)) {
+  if (href.startsWith('#')) {
+    return siteFragment(ctx.slug, href.slice(1), ctx) || href;
+  }
+  if (/^(https?:|mailto:)/i.test(href)) {
     // Rewrite internal GitHub wiki URLs pointing to this repo into local /wiki/ links
     const ghWikiMatch = href.match(/^https:\/\/github\.com\/piotrmocko\/mzd-v74-tweaks\/wiki(?:\/([^#?]*))?(#.*)?$/i);
     if (ghWikiMatch) {
       const slug = ghWikiMatch[1] ? ghWikiMatch[1].replace(/\/$/, '') : 'Home';
       const hash = ghWikiMatch[2] || '';
       if (!slug || ctx.wikiSlugs.has(slug)) {
-        return `${ctx.base}/wiki/${slug || 'Home'}/${hash}`;
+        return `${ctx.base}/wiki/${slug || 'Home'}/${siteFragment(slug || 'Home', hash.slice(1), ctx)}`;
       }
     }
     return href;
@@ -54,7 +100,7 @@ function resolveWikiHref(rawHref, ctx) {
   const hash = hashPart ? `#${hashPart}` : '';
 
   if (cleanPage && ctx.wikiSlugs.has(cleanPage)) {
-    return `${ctx.base}/wiki/${cleanPage}/${hash}`;
+    return `${ctx.base}/wiki/${cleanPage}/${siteFragment(cleanPage, hashPart, ctx)}`;
   }
 
   // Repo file links (e.g. LICENSE, CONTRIBUTING.md, development/README.md)
@@ -156,19 +202,14 @@ function isTableSeparator(line) {
   return /^\s*\|?\s*:?-{3,}:?\s*(\|\s*:?-{3,}:?\s*)+\|?\s*$/.test(line);
 }
 
-export function renderMarkdown(mdText, ctx) {
+// `page` is shared with the quotes, alerts and list items of the same page, so that heading ids stay
+// unique across them. Its `anchors` map each heading's GitHub id to the id used on the site.
+export function renderMarkdown(mdText, ctx, page = { ids: new Map(), githubIds: new Map(), anchors: new Map() }) {
   const lines = String(mdText || '').replace(/\r\n/g, '\n').split('\n');
   const out = [];
   const headings = [];
-  const slugCounts = new Map();
 
   let i = 0;
-  const uniqueSlug = (raw) => {
-    const base = slugifyHeading(raw) || 'section';
-    const count = slugCounts.get(base) || 0;
-    slugCounts.set(base, count + 1);
-    return count === 0 ? base : `${base}-${count}`;
-  };
 
   while (i < lines.length) {
     const line = lines[i];
@@ -208,7 +249,8 @@ export function renderMarkdown(mdText, ctx) {
       const level = headingMatch[1].length;
       const rawText = headingMatch[2];
       const detectedIcon = detectIconFromText(rawText);
-      const id = uniqueSlug(rawText);
+      const id = numberedId(page.ids, slugifyHeading(rawText) || 'section');
+      page.anchors.set(numberedId(page.githubIds, githubHeadingId(rawText)), id);
       const cleanPlain = stripEmojis(rawText).replace(/[`*_~]/g, '');
       if (level >= 2 && level <= 3) {
         headings.push({ level, id, text: cleanPlain });
@@ -232,10 +274,10 @@ export function renderMarkdown(mdText, ctx) {
         const key = alertMatch[1].toUpperCase();
         const meta = ALERT_META[key] || ALERT_META.NOTE;
         const innerMd = bqLines.slice(1).join('\n');
-        const innerHtml = renderMarkdown(innerMd, ctx).html;
+        const innerHtml = renderMarkdown(innerMd, ctx, page).html;
         out.push(`<div class="md-alert ${meta.cls}"><div class="md-alert-title">${icon(meta.ic, 'ic')}<span>${meta.label}</span></div><div class="md-alert-body">${innerHtml}</div></div>`);
       } else {
-        const innerHtml = renderMarkdown(bqLines.join('\n'), ctx).html;
+        const innerHtml = renderMarkdown(bqLines.join('\n'), ctx, page).html;
         out.push(`<blockquote>${innerHtml}</blockquote>`);
       }
       continue;
@@ -259,7 +301,7 @@ export function renderMarkdown(mdText, ctx) {
     // Unordered or ordered list
     const listMatch = line.match(/^(\s*)([-*+]|\d+\.)\s+(.*)$/);
     if (listMatch) {
-      const { html, nextIndex } = renderList(lines, i, ctx);
+      const { html, nextIndex } = renderList(lines, i, ctx, page);
       out.push(html);
       i = nextIndex;
       continue;
@@ -290,10 +332,10 @@ export function renderMarkdown(mdText, ctx) {
     }
   }
 
-  return { html: out.join('\n'), headings };
+  return { html: out.join('\n'), headings, anchors: page.anchors };
 }
 
-function renderList(lines, startIndex, ctx) {
+function renderList(lines, startIndex, ctx, page) {
   const firstMatch = lines[startIndex].match(/^(\s*)([-*+]|\d+\.)\s+(.*)$/);
   const baseIndent = firstMatch[1].length;
   const ordered = /^\d+\./.test(firstMatch[2]);
@@ -352,7 +394,7 @@ function renderList(lines, startIndex, ctx) {
       // Check if item contains block constructs (nested list, alert, code fence)
       const joined = contentLines.join('\n');
       if (contentLines.length > 1 || /^\s*>/.test(joined)) {
-        const inner = renderMarkdown(joined, ctx).html;
+        const inner = renderMarkdown(joined, ctx, page).html;
         // Strip single wrapping <p> for clean list item
         const unwrapped = inner.replace(/^<p>([\s\S]*?)<\/p>\n?/, '$1');
         items.push(`<li>${unwrapped}</li>`);
