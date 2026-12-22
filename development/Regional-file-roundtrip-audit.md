@@ -28,7 +28,7 @@ test. No emulated-CMU or physical-vehicle test was performed.
 | CarPlay Display patch | `carplay_config_create.xml` (`b420a8a510aa8e3de24c04430dd07638`, identical across EU/NA/JP) | Patch then reverse returned the exact original bytes in both containers. |
 | CarPlay HUD loader | `sm-JP.conf` (`86b431c01dd9adb797f11d76286dd82a`) and `sm_WCP-JP.conf` (`85ba50402228c52f44d43ab5baa15738`) | Install then uninstall returned the exact original bytes for both files in both containers. |
 | CarPlay HUD patch | `devmgr_config_master-JP.xml` (`ea7ccb8e6a0145160464f45fa2c1eaab`) and `devmgr_config_master-NA.xml` (`81eaa784acdfd8ece5b0022b58692b7a`) | Patch then reverse returned the exact original bytes for both files in both containers. |
-| CarPlay Wireless loader | `sm_WCP-JP.conf` (`85ba50402228c52f44d43ab5baa15738`) | **Not byte-equivalent after uninstall** in either container. The original MD5 was `85ba50402228c52f44d43ab5baa15738`; the restored output MD5 was `73847ca70ef3ecf04771e069fef11700`. Both files were 41,978 bytes. |
+| CarPlay Wireless loader | `sm_WCP-JP.conf` (`85ba50402228c52f44d43ab5baa15738`) | Was **not byte-equivalent after uninstall** in either container (restored MD5 `73847ca70ef3ecf04771e069fef11700`, both files 41,978 bytes). Fixed by the indexed removal marker (`removed_args=UBLOX:<index>`): the JP argument layout now round-trips byte-exactly in `tests/contract/test_loader_attr.py` and `tests/contract/test_carplay_wireless.py`, which run in CI including under BusyBox. This audit's container run has not been repeated since the fix. |
 | Cluster Language loader | `sm-JP.conf` (`86b431c01dd9adb797f11d76286dd82a`) and `sm_WCP-JP.conf` (`85ba50402228c52f44d43ab5baa15738`) | Install then uninstall returned the exact original bytes for both files. |
 | Fuel Consumption Ending loader | `sm-JP.conf` (`86b431c01dd9adb797f11d76286dd82a`) and `sm_WCP-JP.conf` (`85ba50402228c52f44d43ab5baa15738`) | Install then uninstall returned the exact original bytes for both files. |
 | LVDS Handshake Fix loader | `sm-JP.conf` (`86b431c01dd9adb797f11d76286dd82a`) and `sm_WCP-JP.conf` (`85ba50402228c52f44d43ab5baa15738`) | Install then uninstall returned the exact original bytes for both files. |
@@ -66,6 +66,12 @@ Uninstall restores that token at the end, producing:
 
 All tokens are present after uninstall, but `GPS=UBLOX` has moved after
 `Region=JP`; this order change causes the byte-level mismatch.
+
+This is fixed: install now records the token's 1-based argument index in the
+removal marker (`removed_args=UBLOX:3` for the JP layout) and uninstall
+restores the token at that index, so the JP layout round-trips byte-exactly.
+Older releases do not understand the indexed marker, so uninstall with the
+release that installed it (or a newer one) before downgrading.
 
 ### EU controls
 

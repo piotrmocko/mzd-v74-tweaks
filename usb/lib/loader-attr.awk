@@ -1,5 +1,16 @@
 # Stock sm.conf / sm_WCP.conf service blocks only. Manage service attributes safely.
 function fail(text) { print "LoaderAttr: " text; bad=1; exit 1 }
+# Token values are data, not patterns: escape regex metacharacters before
+# interpolating a token into a match/sub pattern.
+function regex_escape(s,   out,i,c) {
+    out=""
+    for(i=1;i<=length(s);i++) {
+        c=substr(s,i,1)
+        if(index(".^$*+?()[]{}|\\",c))out=out "\\"
+        out=out c
+    }
+    return out
+}
 function set_attr(line,name,new_val,   pattern,tail,q,before,after) {
     pattern="(^|[[:space:]])" name "=\""
     if(!match(line,pattern))return line
@@ -61,7 +72,7 @@ END {
 
     cur_args = attr(line, "args")
     args_token = attr_name "=" token
-    args_pattern = "(^|[[:space:]])" args_token "([[:space:]]|$)"
+    args_pattern = "(^|[[:space:]])" regex_escape(args_token) "([[:space:]]|$)"
     has_in_args = match(cur_args, args_pattern)
     has_args_comment = (index(line, tag_comment "removed_args=") > 0)
     has_attr_comment = (index(line, tag_comment "removed_attr=") > 0)
@@ -119,7 +130,7 @@ END {
                     tokpos = 0; tokcount = 0
                     for (ti=1; ti<=ntok; ti++) if (toks[ti] == attr_name "=" token) { tokpos = ti; tokcount++ }
                     if(tokcount != 1) fail("Ambiguous duplicate args token.")
-                    sub("(^| )" args_token "( |$)", " ", new_args)
+                    sub("(^| )" regex_escape(args_token) "( |$)", " ", new_args)
                     gsub(/^ +| +$/, "", new_args)
                     line = set_attr(line, "args", new_args)
                     # Indexed marker. Older uninstallers do not understand the
@@ -137,7 +148,7 @@ END {
                     line = line " " tag_comment "removed=" cur_val " -->"
                 } else {
                     new_val = cur_val
-                    sub("(^|[[:space:]]+)" token "([[:space:]]+|$)", " ", new_val)
+                    sub("(^|[[:space:]]+)" regex_escape(token) "([[:space:]]+|$)", " ", new_val)
                     gsub(/^[[:space:]]+|[[:space:]]+$/, "", new_val)
                     line = set_attr(line, attr_name, new_val)
                     line = line " " tag_comment "removed=" token " -->"
@@ -196,7 +207,7 @@ END {
                         if(orig_args == "absent") {
                             if(match(cur_args, args_pattern)) {
                                 new_args = cur_args
-                                sub("(^|[[:space:]]+)" args_token "([[:space:]]+|$)", " ", new_args)
+                                sub("(^|[[:space:]]+)" regex_escape(args_token) "([[:space:]]+|$)", " ", new_args)
                                 gsub(/^[[:space:]]+|[[:space:]]+$/, "", new_args)
                                 line = set_attr(line, "args", new_args)
                             }
