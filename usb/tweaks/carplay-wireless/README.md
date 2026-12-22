@@ -11,7 +11,6 @@ Enables native Wireless Apple CarPlay on compatible Mazda **CMU150** head units 
 
 ## Compatibility
 
-- **Region**: Not supported on **JP** region firmware (`sm_WCP.conf` differs on JP and does not round-trip byte-for-byte with the `GPS=UBLOX` attribute removal).
 
 ## Hardware check
 
