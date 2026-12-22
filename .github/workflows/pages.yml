@@ -32,6 +32,9 @@ jobs:
         with:
           node-version: '22'
 
+      - name: Check the website before publishing it
+        run: node tests/site/test-site.mjs
+
       - name: Setup Pages
         id: pages
         uses: actions/configure-pages@v5
