@@ -15,6 +15,7 @@ CASES = {
     'carplay-display': 'component-bundle',
     'carplay-hud': 'component-bundle',
     'carplay-wireless': 'component-bundle',
+    'disable-services': 'component-bundle',
     'cluster-language': 'component-bundle',
     'fuel-consumption-ending': 'component-bundle',
     'mzd-tweaks': 'component-bundle',
