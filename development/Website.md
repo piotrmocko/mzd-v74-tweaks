@@ -27,7 +27,9 @@ sh tools/test-in-container.sh run node tests/site/test-site.mjs
 This builds the site into a temporary directory inside the container for both
 `/mzd-v74-tweaks` and root (`""`) base paths and checks that every `wiki/*.md`
 page, all tweaks, `search-index.json`, required firmware/region/MZD-AIO
-content, and every internal link and image resolve without errors.
+content, and every internal link and image resolve without errors. A link must
+also start with the base path, and its `#section` must exist on the page it
+points to.
 
 ## Section links in the wiki
 
