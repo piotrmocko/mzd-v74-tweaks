@@ -11,6 +11,9 @@ Enables native Wireless Apple CarPlay on compatible Mazda **CMU150** head units 
 
 ## Compatibility
 
+Supports EU/NA and JP region firmware 74.00.324. The JP `sm_WCP.conf` fingerprint is accepted, and uninstall restores `GPS=UBLOX` at its original argument position.
+
+Downgrade note: installs made by this release record an indexed removal marker (`removed_args=UBLOX:<index>`). Older releases do not understand that marker, so uninstall with this or a newer release before downgrading.
 
 ## Hardware check
 

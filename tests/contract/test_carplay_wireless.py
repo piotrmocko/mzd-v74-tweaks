@@ -344,6 +344,20 @@ with tempfile.TemporaryDirectory(prefix='cmu-carplay-wireless-') as temporary:
     assert inverse_file.read_text() == shared_stock, (inverse_file.read_text(), shared_stock)
     checks += 2
 
+    # EU/NA layout (GPS=UBLOX last, no Region=JP) round-trips exactly too;
+    # the JP layout above must not replace EU/NA coverage.
+    eu_stock = stock_sm.replace(' GPS=UBLOX Region=JP', ' Region=EU GPS=UBLOX')
+    eu_in = base / 'eu-in.xml'; eu_added = base / 'eu-added.xml'; eu_inverse = base / 'eu-inverse.xml'
+    write(eu_in, eu_stock)
+    r = subprocess.run([SHELL, bp(runner), 'install', bp(eu_in), bp(eu_added), bp(tab_file), bp(eu_in)], capture_output=True, text=True)
+    assert r.returncode == 0, (r.stdout, r.stderr)
+    assert 'GPS=UBLOX' not in eu_added.read_text()
+    assert '<!-- mzd-attr-GPS:removed_args=UBLOX:4 -->' in eu_added.read_text()
+    r = subprocess.run([SHELL, bp(runner), 'uninstall', bp(eu_added), bp(eu_inverse), bp(tab_file), bp(eu_in)], capture_output=True, text=True)
+    assert r.returncode == 0, (r.stdout, r.stderr)
+    assert eu_inverse.read_bytes() == eu_stock.encode()
+    checks += 2
+
     attr_runner = base / 'attr-runner.sh'
     write(attr_runner, (
         f'. {shlex.quote(bp(usb / "lib/shim.sh"))}\n'
