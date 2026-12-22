@@ -80,7 +80,7 @@ function testSectionLinks() {
 function testBuild(base, siteUrl) {
   const tmpOut = fs.mkdtempSync(path.join(os.tmpdir(), 'mzd-site-test-'));
   try {
-    const stats = buildSite({ out: tmpOut, base, siteUrl, lang: 'en' });
+    const stats = buildSite({ out: tmpOut, base, siteUrl });
 
     const wikiMdCount = fs.readdirSync(path.join(REPO_ROOT, 'wiki'))
       .filter((f) => f.endsWith('.md') && !f.startsWith('_')).length;
