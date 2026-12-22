@@ -71,7 +71,7 @@
             if (usb.status === 'ready') {
                 for (i = 0; i < usb.items.length; i += 1) { row = usb.items[i]; result.push({id:'usb-file',name:row.name,label:stripExt(row.label),caret:true}); }
             } else {
-                result.push({id:'hint',label:usb.status === 'missing' ? tr('folderHint','Create wallpapers in USB root') : usb.status === 'empty' ? tr('noImages','No PNG images found') : usb.status === 'loading' ? tr('readingUsb','Reading USB...') : tr('connectUsb','Connect USB with wallpapers folder'),disabled:true});
+                result.push({id:'hint',label:usb.status === 'missing' ? tr('folderHint','Create wallpapers folder in USB root') : usb.status === 'empty' ? tr('noImages','No PNG images found') : usb.status === 'loading' ? tr('readingUsb','Reading USB...') : tr('connectUsb','Connect USB with wallpapers folder'),disabled:true});
                 result.push({id: 'hint', label: tr('limits', 'PNG: 800 x 480, max. 1 MiB'), image1: 'common/images/icons/IcnUmpInfo_Ds.png', disabled: true});
             }
             result.push({id:'retry',label:tr('refresh','Refresh USB'),image1:'common/images/icons/IcnListSynchronize_En.png',itemStyle:'style02'}); return result;
