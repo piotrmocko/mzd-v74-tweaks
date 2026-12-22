@@ -1,6 +1,6 @@
 # 🃏 Solitaire
 
-*Part of [All Tweaks](Tweaks) (Traffic Jam)* · Version **1.0.0** · Firmware **74.00.324 / 74.00.333**
+*Part of [All Tweaks](Tweaks) (Traffic Jam)* · Version **1.0.0** · Firmware **74.00.324 / 74.00.331 / 74.00.333**
 
 Adds Klondike Solitaire under **Applications > Traffic Jam > Solitaire**, playable with the Mazda commander knob while parked.
 
