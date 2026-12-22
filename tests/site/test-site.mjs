@@ -132,26 +132,43 @@ function testBuild(base, siteUrl) {
     assert.ok(htmlFiles.length >= wikiMdCount + 2, 'Expected homepage, 404, and all wiki pages');
 
     const attrRe = /\b(?:href|src)="([^"]+)"/g;
+    const idsByFile = new Map();
+    const idsIn = (file) => {
+      if (!idsByFile.has(file)) {
+        const ids = Array.from(fs.readFileSync(file, 'utf8').matchAll(/\sid="([^"]+)"/g), (found) => found[1]);
+        idsByFile.set(file, new Set(ids));
+      }
+      return idsByFile.get(file);
+    };
     const broken = [];
     for (const file of htmlFiles) {
       const html = fs.readFileSync(file, 'utf8');
       let m;
       while ((m = attrRe.exec(html)) !== null) {
         const raw = m[1];
-        if (!raw || raw.startsWith('#') || /^(https?:|mailto:|data:)/i.test(raw)) continue;
+        if (!raw || /^(https?:|mailto:|data:)/i.test(raw)) continue;
 
-        let relPath = raw.split('#')[0].split('?')[0];
+        const [urlPath, fragment = ''] = raw.split('#');
+        let relPath = urlPath.split('?')[0];
+        // GitHub Pages serves the site under the base path, so a link from the domain root misses it
+        if (base && relPath.startsWith('/') && !relPath.startsWith(`${base}/`)) {
+          broken.push(`${path.relative(tmpOut, file)} -> ${raw} (not under the base path ${base})`);
+          continue;
+        }
         if (base && relPath.startsWith(base)) {
           relPath = relPath.slice(base.length);
         }
         relPath = relPath.replace(/^\/+/, '');
 
-        let target = path.join(tmpOut, relPath);
-        if (relPath === '' || relPath.endsWith('/')) {
+        // A bare "#fragment" points into the page it is on
+        let target = urlPath ? path.join(tmpOut, relPath) : file;
+        if (urlPath && (relPath === '' || relPath.endsWith('/'))) {
           target = path.join(tmpOut, relPath, 'index.html');
         }
         if (!fs.existsSync(target)) {
           broken.push(`${path.relative(tmpOut, file)} -> ${raw} (expected ${path.relative(tmpOut, target)})`);
+        } else if (fragment && !idsIn(target).has(fragment)) {
+          broken.push(`${path.relative(tmpOut, file)} -> ${raw} (no id "${fragment}" in ${path.relative(tmpOut, target)})`);
         }
       }
     }
