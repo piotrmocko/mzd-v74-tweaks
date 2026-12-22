@@ -43,6 +43,24 @@ function copyDir(src, dest) {
   }
 }
 
+// Empties the output folder for a new build. The folder itself stays: it can be a mounted folder
+// (see "Export static files" in development/Website.md), and a mounted folder cannot be removed.
+// A folder that holds files but no .nojekyll was not written by this build, so it is refused:
+// a mistyped --out must not delete someone's files.
+export function prepareOutputDir(out) {
+  fs.mkdirSync(out, { recursive: true });
+  const entries = fs.readdirSync(out);
+  if (entries.length > 0 && !entries.includes('.nojekyll')) {
+    throw new Error(`${out} is not empty and is not an earlier build of the site (it has no .nojekyll). Empty it or pass another --out folder.`);
+  }
+  for (const entry of entries) {
+    fs.rmSync(path.join(out, entry), { recursive: true, force: true });
+  }
+  // GitHub Pages serves the files as they are when it finds .nojekyll. Written first, it also marks
+  // the folder as a build, so a build that failed halfway can be run again.
+  fs.writeFileSync(path.join(out, '.nojekyll'), '', 'utf8');
+}
+
 function extractTitle(mdText, fallbackSlug) {
   const m = mdText.match(/^#\s+(.+)$/m);
   if (m) return stripEmojis(m[1]).replace(/[`*_~]/g, '').trim();
@@ -68,9 +86,7 @@ export function buildSite(opts) {
   const i18nPath = path.join(__dirname, 'i18n', `${lang}.json`);
   const i18n = JSON.parse(fs.readFileSync(i18nPath, 'utf8'));
 
-  // Clean output directory
-  fs.rmSync(out, { recursive: true, force: true });
-  fs.mkdirSync(out, { recursive: true });
+  prepareOutputDir(out);
 
   // Copy static assets (hero image, styles, js, wiki images)
   const assetsOut = path.join(out, 'assets');
@@ -185,9 +201,6 @@ export function buildSite(opts) {
     </div></section>`
   });
   fs.writeFileSync(path.join(out, '404.html'), notFoundHtml, 'utf8');
-
-  // 6. Add .nojekyll so GitHub Pages serves everything verbatim
-  fs.writeFileSync(path.join(out, '.nojekyll'), '', 'utf8');
 
   return { pageCount: mdFiles.length, tweakCount: tweakCategories.reduce((a, c) => a + c.items.length, 0), locales: availableLocales };
 }
