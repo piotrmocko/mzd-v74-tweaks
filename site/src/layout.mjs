@@ -25,10 +25,15 @@ export function renderShell({
   const ogImage = `${siteUrl}/wiki/images/MZD-Tweaks-intro-social-gh.jpeg`;
   const logoSrc = `${base}/assets/mzd-tweaks-logo.png`;
 
-  const hreflangLinks = availableLocales.map((code) => {
-    const href = code === 'en' ? `${siteUrl}/` : `${siteUrl}/${code}/`;
-    return `  <link rel="alternate" hreflang="${escapeHtml(code)}" href="${escapeHtml(href)}">`;
-  }).join('\n');
+  // hreflang names the same page in another language. Only the landing page is translated: the wiki
+  // pages and the 404 page are English only, so they must not point at the landing pages.
+  const hreflangLinks = bodyClass !== 'page-home' ? '' : [
+    ...availableLocales.map((code) => {
+      const href = code === 'en' ? `${siteUrl}/` : `${siteUrl}/${code}/`;
+      return `\n  <link rel="alternate" hreflang="${escapeHtml(code)}" href="${escapeHtml(href)}">`;
+    }),
+    `\n  <link rel="alternate" hreflang="x-default" href="${escapeHtml(siteUrl)}/">`
+  ].join('');
 
   const langItems = availableLocales.map((code) => {
     const meta = getLocaleMeta(code);
@@ -50,9 +55,7 @@ export function renderShell({
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>${escapeHtml(title)}</title>
   <meta name="description" content="${escapeHtml(description)}">
-  <link rel="canonical" href="${escapeHtml(canonicalUrl)}">
-${hreflangLinks}
-  <link rel="alternate" hreflang="x-default" href="${escapeHtml(siteUrl)}/">
+  <link rel="canonical" href="${escapeHtml(canonicalUrl)}">${hreflangLinks}
   <link rel="icon" type="image/png" href="${escapeHtml(logoSrc)}">
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="${escapeHtml(i18n.meta.siteName)}">
