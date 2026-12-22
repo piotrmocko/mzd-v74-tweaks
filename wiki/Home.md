@@ -12,7 +12,7 @@ Welcome to the **MZD Tweaks** user guide!
 > **Safety & Language:** Use the installer only while parked. Keep vehicle power on (ACC) and leave the USB drive plugged in until you tap **Exit** or **Restart**. The project documentation and **MZD Tweaks USB Installer** are in **English only** (supported in-car interface tweaks follow Mazda Connect's 41 languages).
 
 > [!WARNING]
-> **Not Compatible with MZD-AIO (AIO Tweaks):** If you ever installed MZD-AIO / AIO Tweaks on your car, run AIO's **Full Restore** and re-flash stock `74.00.324` or `74.00.333` before installing MZD Tweaks. See [MZD-AIO Compatibility & Full Restore](Compatibility-and-Firmware-Update#mzd-aio-aio-tweaks-other-tweak-projects-compatibility).
+> **Not Compatible with MZD-AIO (AIO Tweaks):** If you ever installed MZD-AIO / AIO Tweaks on your car, run AIO's **Full Restore** and re-flash stock `74.00.324` or `74.00.333` before installing MZD Tweaks. See [MZD-AIO Compatibility & Full Restore](Compatibility-and-Firmware-Update#%EF%B8%8F-mzd-aio-aio-tweaks--other-tweak-projects-compatibility).
 
 ## 🧭 Quick Navigation
 
