@@ -40,6 +40,7 @@ the paths used after copying into the USB layout.
 - [Vehicle test procedure](Vehicle-testing.md)
 - [Reviewed test runs and template](test-runs/README.md)
 - [Wiki publishing](Wiki-publishing.md)
+- [Website build and local preview](Website.md)
 - [Tweak implementation notes](tweaks/)
 - [Traffic Jam games: Snake, Minesweeper and Solitaire](traffic-jam/README.md)
 

@@ -1,0 +1,488 @@
+{
+  "meta": {
+    "lang": "ja",
+    "siteName": "MZD Tweaks",
+    "title": "MZD Tweaks — Mazda Connect に新しい命を（無料 USB インストーラー）",
+    "description": "Mazda Connect Gen 1（v74.00.324、v74.00.331、v74.00.333）向けの無料プラグ＆プレイ USB インストーラー。Android Auto や Apple CarPlay のフロントガラス HUD ナビ表示、走行中のタッチ操作解除、9種類のカスタムテーマ、DriveDash メーターなどをプログラミング不要で導入できます。"
+  },
+  "nav": {
+    "home": "ホーム",
+    "showcase": "機能一覧",
+    "compatibility": "対応状況",
+    "tweaks": "機能一覧",
+    "start": "導入手順",
+    "wiki": "ユーザーガイド (EN)",
+    "download": "最新版をダウンロード",
+    "langLabel": "言語を切り替え"
+  },
+  "hero": {
+    "eyebrow": "完全無料 · プラグ＆プレイ USB インストーラー · コーディング不要",
+    "title": "MZD Tweaks",
+    "subtitle": "あなたのドライブを自分好みに",
+    "lead": "運転席にいながら、Mazda Connect Gen 1 の画面をモダンで快適にアップグレード。Android Auto・Apple CarPlay の HUD ナビ表示、走行中のタッチパネル操作、カスタムテーマ、リアルタイム DriveDash メーターなどを解放できます。",
+    "firmwareLabel": "対応ファームウェアおよび地域",
+    "installerNote": "USB インストーラー — プラグ＆プレイ",
+    "ctaPrimary": "最新リリースをダウンロード",
+    "ctaSecondary": "機能を見る",
+    "ctaWiki": "ユーザーガイドを読む (EN)",
+    "releaseNote": "常に最新の GitHub リリースページが開くため、ダウンロード前に変更履歴やアップグレード時の注意点を確認できます。"
+  },
+  "pillars": [
+    {
+      "icon": "usb",
+      "title": "PC・コーディング不要",
+      "text": "FAT32 形式の USB メモリにファイルをコピーしてマツダ車に挿すだけ。車内画面をタップして欲しい機能を選べます。"
+    },
+    {
+      "icon": "shield-check",
+      "title": "バックアップ＆純正復元",
+      "text": "内蔵の Backup System で純正ファイルを最初に USB へ保存。Restore System でいつでも純正状態へ戻せます。"
+    },
+    {
+      "icon": "globe",
+      "title": "車内アプリ41言語対応",
+      "text": "インストーラーとガイドは英語ですが、対応する車内アプリは車両の言語設定に合わせて自動的に日本語などで表示されます。"
+    },
+    {
+      "icon": "heart",
+      "title": "ずっと完全無料",
+      "text": "マツダ愛好家がマツダオーナーのために制作。無料で利用・共有できます。このソフトや導入作業にお金を払わないでください。"
+    }
+  ],
+  "showcase": {
+    "eyebrow": "アップグレードを見る",
+    "title": "インフォテインメントを新しく生まれ変わらせる",
+    "lead": "左右の矢印でプレビューを切り替え、MZD Tweaks が毎日のドライブをどう変えるかご覧ください。",
+    "prevLabel": "前のプレビュー",
+    "nextLabel": "次のプレビュー",
+    "tabs": [
+      {
+        "id": "mzd-tweaks",
+        "icon": "palette",
+        "label": "MZD Tweaks",
+        "title": "9種類のカラーテーマ、フラットドック、リアルタイム設定",
+        "description": "純正の赤いグロー表示を9種類の鮮やかなカラーテーマに変更。モダンなフラットドックのホーム画面、アイコンの並び替えやサイズ変更、ステータスバーの日付表示、カスタム壁紙まで、すべて車内で即座に設定できます。",
+        "highlights": [
+          "9種類のカラーテーマ：Red、Blue、Green、Purple、Orange、Pink、Gold、Cyan、Silver",
+          "モダンなフラットドック、アイコン順序のカスタム、ステータスバーの日付表示",
+          "カスタム壁紙、スライドショー、シンプルなフェード表示の Mazda 起動ロゴ"
+        ],
+        "linkText": "MZD Tweaks の詳細を見る (EN)",
+        "linkSlug": "Tweak-MZD-Tweaks",
+        "images": [
+          {
+            "src": "wiki/images/mzd-tweaks/mzd-home-custom-order-pink.png",
+            "alt": "カスタムアイコン順序と Pink テーマを適用した Mazda Connect ホーム画面",
+            "caption": "カスタムアイコン順序 — Pink テーマ"
+          },
+          {
+            "src": "wiki/images/mzd-tweaks/mzd-tweaks-theme-colors.png",
+            "alt": "車内の MZD Tweaks テーマカラー選択メニュー",
+            "caption": "9種類の内蔵カラーテーマを車内で即座に切り替え"
+          },
+          {
+            "src": "wiki/images/mzd-tweaks/mzd-media-theme-pink.png",
+            "alt": "Pink テーマを適用した Mazda Connect メディア画面",
+            "caption": "Pink テーマで統一されたメディアプレーヤー"
+          },
+          {
+            "src": "wiki/images/mzd-tweaks/mzd-settings-theme-orange.png",
+            "alt": "Orange テーマを適用した Mazda Connect 設定画面",
+            "caption": "Orange テーマでスタイル変更された設定画面"
+          },
+          {
+            "src": "wiki/images/mzd-tweaks/mzd-tweaks-main-menu.png",
+            "alt": "アプリケーション内の MZD Tweaks メイン設定メニュー",
+            "caption": "アプリケーション内から開ける MZD Tweaks リアルタイム設定メニュー"
+          },
+          {
+            "src": "wiki/images/mzd-tweaks/mzd-tweaks-list-menu.png",
+            "alt": "MZD Tweaks のリストメニューレイアウト設定",
+            "caption": "メニューやインターフェースの表示をその場で調整"
+          },
+          {
+            "src": "wiki/images/mzd-tweaks/mzd-tweaks-status-bar.png",
+            "alt": "MZD Tweaks のステータスバーカスタマイズ設定",
+            "caption": "ステータスバーと日付表示のカスタマイズ"
+          },
+          {
+            "src": "wiki/images/mzd-tweaks/mzd-tweaks-date-format.png",
+            "alt": "MZD Tweaks のステータスバー日付形式選択",
+            "caption": "ステータスバーのお好みの日付形式を選択"
+          },
+          {
+            "src": "wiki/images/mzd-tweaks/mzd-tweaks-entertainment-order.png",
+            "alt": "MZD Tweaks のエンターテインメント音源並び替え設定",
+            "caption": "エンターテインメントのオーディオソース順を自由に並び替え"
+          },
+          {
+            "src": "wiki/images/mzd-tweaks/mzd-home-flat-purple.png",
+            "alt": "フラットドックと Purple テーマを適用した Mazda Connect ホーム画面",
+            "caption": "フラットドックのホーム画面 — Purple テーマ"
+          }
+        ]
+      },
+      {
+        "id": "android-auto",
+        "icon": "smartphone",
+        "label": "Android Auto",
+        "title": "Android Auto HUD ナビ表示、ワイヤレス接続、音声修正",
+        "description": "Google マップや Waze のターンバイターン矢印、車線案内、通り名、SD カードの制限速度をフロントガラス HUD に表示。さらに走行中のタッチ操作解除、Wireless Android Auto の有効化、音声案内の途切れ修正も行えます。",
+        "highlights": [
+          "Active Driving Display に進行矢印、車線、通り名、制限速度を表示",
+          "Android Auto での走行中タッチスクリーン操作を解除",
+          "オプションの Wireless Android Auto（AAW）およびナビ音声の途切れ修正"
+        ],
+        "linkText": "Android Auto Mod の詳細を見る (EN)",
+        "linkSlug": "Tweak-Android-Auto",
+        "images": [
+          {
+            "src": "wiki/images/android-auto/aa-feature-hud-touch.jpg",
+            "alt": "Mazda Connect での Android Auto HUD ナビ案内と走行中タッチ操作解除",
+            "caption": "HUD の進行矢印・制限速度表示と走行中タッチ操作解除"
+          },
+          {
+            "src": "wiki/images/android-auto/aa-feature-wireless.jpg",
+            "alt": "USB ケーブルなしで動作する Mazda Connect の Wireless Android Auto",
+            "caption": "Android Auto Wireless（AAW）— USB ケーブル不要で接続"
+          },
+          {
+            "src": "wiki/images/android-auto/aa-settings-display-wireless.png",
+            "alt": "車内の Android Auto Mod ディスプレイおよびワイヤレス設定",
+            "caption": "Mazda Connect 内の Android Auto Wireless（AAW）・表示設定"
+          },
+          {
+            "src": "wiki/images/android-auto/aa-settings-navigation.png",
+            "alt": "車内の Android Auto Mod ナビゲーション設定メニュー",
+            "caption": "HUD ナビ表示や制限速度表示を車内画面から直接設定"
+          },
+          {
+            "src": "wiki/images/android-auto/aa-settings-bluetooth-pairing.png",
+            "alt": "車内の Android Auto Wireless Bluetooth ペアリング案内",
+            "caption": "Android Auto Wireless 用のシンプルな Bluetooth ペアリング手順"
+          }
+        ]
+      },
+      {
+        "id": "carplay",
+        "icon": "navigation",
+        "label": "CarPlay",
+        "title": "Apple CarPlay HUD 案内、ワイヤレス接続、ワイド画面スケーリング",
+        "description": "Apple CarPlay のターンバイターン矢印と通り名を HUD に表示。対応する CMU150 ユニットではネイティブ Wireless Apple CarPlay を有効化でき、7\"、8\"、10.25\"、12.3\" の各ディスプレイに合わせて美しくスケーリングします。",
+        "highlights": [
+          "CarPlay の進行矢印、残距離、通り名を HUD に投影",
+          "対応する CMU150 ハードウェアでネイティブ Wireless Apple CarPlay を有効化",
+          "純正および社外ワイドスクリーン向けの適切な CarPlay 画面スケーリング"
+        ],
+        "linkText": "CarPlay HUD Mod の詳細を見る (EN)",
+        "linkSlug": "Tweak-CarPlay-HUD",
+        "images": [
+          {
+            "src": "wiki/images/hud/carplay-feature-hud.jpg",
+            "alt": "マツダのフロントガラス HUD に投影された Apple CarPlay ターンバイターン案内",
+            "caption": "CarPlay の進行矢印と距離をフロントガラス HUD に直接表示"
+          },
+          {
+            "src": "wiki/images/hud/carplay-feature-wireless.jpg",
+            "alt": "2014年式アクセラ（Mazda 3 BM）で動作するネイティブ Wireless Apple CarPlay",
+            "caption": "対応 CMU150 でのネイティブ Wireless Apple CarPlay — 初期の Mazda 3 BM でも動作"
+          }
+        ]
+      },
+      {
+        "id": "drivedash",
+        "icon": "gauge",
+        "label": "DriveDash",
+        "title": "DriveDash — リアルタイム・デジタル計器メーター",
+        "description": "Mazda Connect 専用に開発された滑らかでモダンなネイティブメーターアプリ。9種類のビジュアルテーマでリアルタイム走行データを表示し、km/h・mph の自動切替とコマンダーコントロールのフル操作に対応しています。",
+        "highlights": [
+          "高速なネイティブ動作 — 旧式 Speedometer アプリに代わるモダンな選択肢",
+          "9種類のテーマ：OEM Style、Classic、Motorsport、Sakura、Midnight Rose、Venom、Original Analog、Original Digital、Original Bar",
+          "メートル法・ヤードポンド法の自動切替と車内41言語に対応"
+        ],
+        "linkText": "DriveDash の詳細を見る (EN)",
+        "linkSlug": "Tweak-DriveDash",
+        "images": [
+          {
+            "src": "wiki/images/drivedash/skin-oem-style.png",
+            "alt": "Mazda Connect 上の DriveDash OEM Style メーター",
+            "caption": "DriveDash — OEM Style (1 / 9)"
+          },
+          {
+            "src": "wiki/images/drivedash/skin-classic.png",
+            "alt": "Mazda Connect 上の DriveDash Classic メーター",
+            "caption": "DriveDash — Classic (2 / 9)"
+          },
+          {
+            "src": "wiki/images/drivedash/skin-motorsport.png",
+            "alt": "Mazda Connect 上の DriveDash Motorsport デジタル計器メーター",
+            "caption": "DriveDash — Motorsport (3 / 9)"
+          },
+          {
+            "src": "wiki/images/drivedash/skin-sakura.png",
+            "alt": "Mazda Connect 上の DriveDash Sakura メーター",
+            "caption": "DriveDash — Sakura (4 / 9)"
+          },
+          {
+            "src": "wiki/images/drivedash/skin-midnight-rose.png",
+            "alt": "Mazda Connect 上の DriveDash Midnight Rose メーター",
+            "caption": "DriveDash — Midnight Rose (5 / 9)"
+          },
+          {
+            "src": "wiki/images/drivedash/skin-venom.png",
+            "alt": "Mazda Connect 上の DriveDash Venom メーター",
+            "caption": "DriveDash — Venom (6 / 9)"
+          },
+          {
+            "src": "wiki/images/drivedash/skin-original-analog.png",
+            "alt": "Mazda Connect 上の DriveDash Original Analog カスタムメーター",
+            "caption": "DriveDash — Original Analog (7 / 9)"
+          },
+          {
+            "src": "wiki/images/drivedash/skin-original-digital.png",
+            "alt": "Mazda Connect 上の DriveDash Original Digital カスタムメーター",
+            "caption": "DriveDash — Original Digital (8 / 9)"
+          },
+          {
+            "src": "wiki/images/drivedash/skin-original-bar.png",
+            "alt": "Mazda Connect 上の DriveDash Original Bar カスタムメーター",
+            "caption": "DriveDash — Original Bar (9 / 9)"
+          }
+        ]
+      },
+      {
+        "id": "touchscreen",
+        "icon": "hand",
+        "label": "タッチ操作解除",
+        "title": "走行中のタッチパネルとメニューロックを解除",
+        "description": "車が動き出した瞬間に画面操作がロックされるストレスから解放されます。純正 GPS やコンパスを正常に保ったまま、同乗者がいつでもメニュー操作やプレイリスト選択、目的地入力を行えます。",
+        "highlights": [
+          "走行中の Mazda Connect タッチ操作とグレーアウトしたメニューを解除",
+          "純正 GPS ナビ、コンパス、車速連動機能はそのまま正常動作",
+          "Android Auto や Apple CarPlay とも違和感なく連携"
+        ],
+        "linkText": "Touchscreen While Driving の詳細を見る (EN)",
+        "linkSlug": "Tweak-Touchscreen-While-Driving",
+        "images": [
+          {
+            "src": "wiki/images/mzd-tweaks/touchscreen-feature-driving.jpg",
+            "alt": "走行中に解除された Mazda Connect タッチスクリーンを操作する様子",
+            "caption": "走行中でも Mazda Connect のメニューやアイコンをスムーズにタッチ操作"
+          }
+        ]
+      },
+      {
+        "id": "safety-warnings",
+        "icon": "shield",
+        "label": "警告表示の削除",
+        "title": "起動時の注意画面とバックカメラの警告帯を非表示に",
+        "description": "Mazda Connect が起動した瞬間からすぐに音楽やナビへアクセス。毎回の起動時免責画面を待つ必要がなくなり、バックカメラ映像を遮る黒い警告バーも消せます。",
+        "highlights": [
+          "起動時の安全・免責警告画面を自動でスキップ",
+          "バックカメラ映像を遮る警告バナーを非表示（ガイドラインは維持）",
+          "USB インストーラーからいつでもきれいに元へ戻せます"
+        ],
+        "linkText": "Remove Safety Warnings の詳細を見る (EN)",
+        "linkSlug": "Tweak-Remove-Safety-Warnings",
+        "images": [
+          {
+            "src": "wiki/images/remove-safety-warnings/safety-warnings-feature.jpg",
+            "alt": "非表示化された Mazda Connect 起動時の安全警告画面",
+            "caption": "エンジン始動時の安全警告画面を毎回自動でスキップ"
+          },
+          {
+            "src": "wiki/images/remove-safety-warnings/safety-warnings-camera.jpg",
+            "alt": "警告バナー背景を透過し駐車ガイドラインを維持した Mazda Connect バックカメラ",
+            "caption": "すっきりしたバックカメラ表示 — ガイドラインを残しつつ黒い警告帯を削除"
+          }
+        ]
+      },
+      {
+        "id": "installer",
+        "icon": "usb",
+        "label": "USB インストーラー",
+        "title": "車内画面で完結するプラグ＆プレイ インストーラー",
+        "description": "助手席にノート PC を持ち込む必要も、難解なコマンド入力も不要。FAT32 の USB メモリを挿し、タッチまたはコマンダーコントロールでカテゴリ別に機能を選び、バックアップや安全なインストール・アンインストールを行えます。",
+        "highlights": [
+          "ファイル変更前にファームウェアとシステム状態を自動チェック",
+          "見やすい4つのタブ：Interface、System、Tools、Traffic Jam",
+          "Backup System、Restore System、Log Collector を標準内蔵"
+        ],
+        "linkText": "インストーラーの使い方を見る (EN)",
+        "linkSlug": "Using-the-installer",
+        "images": [
+          {
+            "src": "wiki/images/installer/installer-tab-interface.png",
+            "alt": "MZD Tweaks 車内 USB インストーラーの Interface タブ",
+            "caption": "Interface タブ — テーマ、DriveDash、Wallpaper Manager、Widescreen など"
+          },
+          {
+            "src": "wiki/images/installer/installer-tab-system.png",
+            "alt": "MZD Tweaks USB インストーラーの System タブ",
+            "caption": "System タブ — Android Auto、CarPlay、メーター言語、Wi-Fi など"
+          },
+          {
+            "src": "wiki/images/installer/installer-tab-tools.png",
+            "alt": "MZD Tweaks USB インストーラーの Tools タブ",
+            "caption": "Tools タブ — Backup System、Restore System、Log Collector、SSH"
+          },
+          {
+            "src": "wiki/images/installer/installer-tab-games.png",
+            "alt": "MZD Tweaks USB インストーラーの Traffic Jam タブ",
+            "caption": "Traffic Jam タブ — マインスイーパー、スネーク、ソリティア、テトリス"
+          },
+          {
+            "src": "wiki/images/installer/installer-tweak.png",
+            "alt": "Android Auto Mod の詳細モーダル画面",
+            "caption": "説明・設定・ワンタップでのインストール／アンインストール画面"
+          }
+        ]
+      }
+    ]
+  },
+  "compatibility": {
+    "eyebrow": "はじめる前に",
+    "title": "あなたのマツダ車で MZD Tweaks は使えますか？",
+    "lead": "対応可否は年式だけでは決まりません。第1世代（Gen 1）の MZD Connect 本体と、対応する v74 ファームウェアが搭載されているかが条件です。",
+    "gen1Title": "対応：MZD Connect Gen 1",
+    "gen1Text": "赤い光彩とともに円弧状に丸いアイコンが並ぶ画面です。Mazda 2（デミオ）、Mazda 3（アクセラ）、Mazda 6（アテンザ）、CX-3、CX-5、CX-8、CX-9、MX-5（ND ロードスター）などに搭載されています。",
+    "gen2Title": "非対応：Mazda Connect Gen 2 および中国市場向けユニット",
+    "gen2Text": "新しい Gen 2 ワイドスクリーン（左側に縦型ホイールメニュー、右側にアナログ時計）や中国市場向けユニット（KD5J, GW3S, GW7D / Desay SV）はハードウェアが異なるため非対応です。",
+    "matrixTitle": "対応ファームウェアおよび地域",
+    "matrix": [
+      {
+        "firmware": "74.00.324 / 74.00.324A",
+        "regions": ["EU", "NA", "JP"],
+        "status": "対応済み",
+        "note": "実車およびファームウェア更新パッケージで検証済み"
+      },
+      {
+        "firmware": "74.00.331 / 74.00.331A",
+        "regions": ["4A / ADR"],
+        "status": "対応済み",
+        "note": "CMU システムバックアップで検証済み — ダウングレード不要"
+      },
+      {
+        "firmware": "74.00.333 / 74.00.333A",
+        "regions": ["4A / ADR"],
+        "status": "対応済み",
+        "note": "実車およびファームウェア更新パッケージで検証済み — ダウングレード不要"
+      },
+      {
+        "firmware": "その他の地域（例：CH）",
+        "regions": ["CH"],
+        "status": "未検証",
+        "note": "現在不明・未検証 — 互換性ガイドをご確認ください"
+      }
+    ],
+    "olderFirmwareNote": "旧バージョンの 59.xx、70.xx、または初期の 74.00.xxx（74.00.200、.230、.310、.311 など）をお使いの場合は、先に純正の 74.00.324 へアップデートしてください。",
+    "aioWarningTitle": "重要：MZD-AIO（AIO Tweaks）とは互換性がありません",
+    "aioWarningText": "これまで車両に MZD-AIO（AIO Tweaks）や従来の単体 tweak を導入したことがある場合、その上から MZD Tweaks を絶対にインストールしないでください。AIO の残留変更（特に No More Disclaimer や Order of Audio Sources）により、Wireless CarPlay の不具合やシステム不安定を引き起こす恐れがあります。必ず先に MZD-AIO の Full Restore スクリプトを実行し、純正の 74.00.324 または 74.00.333 ファームウェアを再インストールしてください。",
+    "aioWarningLink": "MZD-AIO の安全な削除方法と互換性確認を見る (EN)",
+    "guideLink": "詳細な互換性・ファームウェア更新ガイド (EN)"
+  },
+  "tweaks": {
+    "eyebrow": "すべての機能を収録",
+    "title": "欲しい機能だけを選べる",
+    "lead": "すべての機能は任意で選択でき、画面上でわかりやすく説明され、きれいに削除することも可能です。各項目をクリックすると詳細ガイドとスクリーンショット（英語 Wiki）を確認できます。",
+    "searchPlaceholder": "機能を絞り込む（例：HUD, CarPlay, theme, wireless, widescreen）...",
+    "allTab": "すべて",
+    "readMore": "詳細を見る",
+    "emptyMessage": "条件に一致する機能が見つかりませんでした。別のキーワードをお試しください。",
+    "categoryNames": {
+      "interface": "インターフェース",
+      "system": "システム",
+      "tools": "ツール",
+      "traffic-jam": "渋滞時（ゲーム）"
+    }
+  },
+  "start": {
+    "eyebrow": "数分で準備完了",
+    "title": "MZD Tweaks のインストール手順",
+    "lead": "必要なのは一般的な USB メモリ（32 GB 以下、FAT32 フォーマット）と、安全に駐車した車両だけです。",
+    "steps": [
+      {
+        "num": "01",
+        "title": "最新リリースをダウンロード",
+        "text": "最新の GitHub リリースを開いて変更履歴とアップグレード時の注意点を確認し、Assets を展開して mzd-v74-tweaks-X.Y.Z.zip をダウンロードします（GitHub の Source code zip ではありません）。"
+      },
+      {
+        "num": "02",
+        "title": "FAT32 USB メモリへ直接展開",
+        "text": "mzd-v74-tweaks-X.Y.Z.zip の中身を、FAT32 形式でフォーマットした USB メモリ（32 GB 以下）のルート（最上位）フォルダへ直接解凍します。"
+      },
+      {
+        "num": "03",
+        "title": "駐車したマツダ車へ接続",
+        "text": "車両を ACC モードにし（ブレーキ／クラッチを踏まずにスタートボタンを1回押す）、メインメニューのアイコン表示が完了してコマンダーコントロールが反応するのを待ってから USB メモリを挿し、OK をタップします。"
+      },
+      {
+        "num": "04",
+        "title": "先にバックアップ、それからカスタマイズ",
+        "text": "最初の機能を入れる前に、Tools タブから Backup System（20〜30分）を実行し、車両の /jci と /etc ファイルの検証済みコピーを USB に保存してください。USB を抜く前には必ずインストーラーの Exit または Restart をタップしてください。"
+      }
+    ],
+    "ctaPrimary": "最新リリースをダウンロード",
+    "links": [
+      { "label": "ステップ別スタートガイド (EN)", "slug": "Getting-started" },
+      { "label": "インストーラーの使い方 (EN)", "slug": "Using-the-installer" },
+      { "label": "バックアップと復元ガイド (EN)", "slug": "Backup-and-restore" }
+    ]
+  },
+  "license": {
+    "eyebrow": "無料・コミュニティ主導",
+    "title": "完全無料 — 非商用利用限定",
+    "body": "MZD Tweaks は、Creative Commons Attribution-NonCommercial-ShareAlike 4.0 International ライセンス（CC BY-NC-SA 4.0）のもと、世界中のマツダドライバーへ無償で提供されています。自由に利用・共有できますが、商用利用は固く禁じられています。本ソフトウェアの販売、有料製品への同梱、金銭を受け取って MZD Tweaks を代行インストールする有料サービスの提供なども禁止されています（ライセンスで明示的に許可された場合を除く）。",
+    "disclaimer": "免責事項：車両インフォテインメントシステムの変更は自己責任で行ってください。必ず最初に検証済みの Backup System コピーを作成し、インストーラーは安全に駐車した状態でのみ操作してください。",
+    "licenseLink": "CC BY-NC-SA 4.0 ライセンス全文を読む"
+  },
+  "community": {
+    "eyebrow": "コミュニティ＆サポート",
+    "title": "質問・アイデア・貢献はこちらから",
+    "cards": [
+      {
+        "icon": "message-square",
+        "title": "Discussions で質問する",
+        "text": "使い方や互換性の確認、USB の相談、機能のアイデアなど、GitHub Discussions でマツダオーナー仲間と交流しましょう。",
+        "linkText": "GitHub Discussions を開く",
+        "href": "https://github.com/piotrmocko/mzd-v74-tweaks/discussions"
+      },
+      {
+        "icon": "bug",
+        "title": "不具合を報告する",
+        "text": "再現性のあるバグを見つけましたか？修正に必要な情報を過不足なく伝えられる専用テンプレートからご報告ください。",
+        "linkText": "Issue を作成",
+        "href": "https://github.com/piotrmocko/mzd-v74-tweaks/issues"
+      },
+      {
+        "icon": "play",
+        "title": "動画ガイド＆マツダカスタム",
+        "text": "Piotr Moćko の YouTube チャンネルで、手順解説動画やマツダのレトロフィット動画をご覧いただけます。",
+        "linkText": "YouTube で視聴する",
+        "href": "https://www.youtube.com/@pmocko"
+      }
+    ],
+    "wikiGuideLabel": "Issue と Discussion のどちらを開くべきか迷ったら？",
+    "wikiGuideLink": "Issues と Discussions の使い分けガイドを読む (EN)"
+  },
+  "contributors": {
+    "eyebrow": "愛好家による開発",
+    "title": "貢献者とベースプロジェクト",
+    "coreTitle": "コア貢献者",
+    "upstreamTitle": "アップストリーム・元プロジェクトの貢献者",
+    "devTitle": "開発者・AI エージェント向け",
+    "devText": "新しい tweak の開発、ワーカー契約の確認、コンテナ化された検証の実行方法は、すべて GitHub にドキュメント化されています。"
+  },
+  "wiki": {
+    "searchPlaceholder": "ユーザーガイドと機能を検索...",
+    "sidebarTitle": "ユーザーガイド",
+    "editOnGithub": "GitHub で編集",
+    "viewGithubWiki": "GitHub Wiki",
+    "backToHome": "トップページへ戻る",
+    "tocTitle": "このページの内容"
+  },
+  "footer": {
+    "tagline": "Mazda Connect Gen 1（v74.00.324、v74.00.331、v74.00.333）向けの無料・非商用 USB インストーラー。",
+    "nonCommercial": "CC BY-NC-SA 4.0 ライセンス（非商用利用限定 — ライセンスで許可された場合を除き、有料インストール代行サービスは禁止）。"
+  }
+}

@@ -9,6 +9,10 @@ Automatically dismisses the startup safety disclaimer and hides the reversing-ca
 - **Skip startup disclaimer**: Automatically acknowledges the MZD Connect startup warning screen.
 - **Clean reversing camera**: Replaces the 46 reversing-camera warning overlay images with transparent PNGs of the exact same dimensions while keeping camera guidelines intact.
 
+| Startup Disclaimer Removed | Clean Reversing Camera |
+| --- | --- |
+| ![Safety Warnings Removed](images/remove-safety-warnings/safety-warnings-feature.jpg) | ![Clean Reversing Camera](images/remove-safety-warnings/safety-warnings-camera.jpg) |
+
 ![MZD Connect startup disclaimer](images/remove-safety-warnings/mzd-disclaimer.jpg)
 
 ## ✅ Compatibility

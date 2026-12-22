@@ -1,0 +1,488 @@
+{
+  "meta": {
+    "lang": "lt",
+    "siteName": "MZD Tweaks",
+    "title": "MZD Tweaks — Suteikite savo Mazda Connect naują gyvenimą (Nemokama USB diegimo programa)",
+    "description": "Nemokama, iš karto paruošta USB diegimo programa Mazda Connect Gen 1 (v74.00.324, v74.00.331, v74.00.333). Atrakinkite Android Auto ir Apple CarPlay navigaciją HUD ekrane, jutiklinį ekraną važiuojant, 9 spalvų temas, DriveDash prietaisų skydelį ir daugiau — be jokio programavimo."
+  },
+  "nav": {
+    "home": "Pradžia",
+    "showcase": "Funkcijos",
+    "compatibility": "Suderinamumas",
+    "tweaks": "Patobulinimai",
+    "start": "Kaip pradėti",
+    "wiki": "Naudojimo vadovas (EN)",
+    "download": "Atsisiųsti naujausią",
+    "langLabel": "Keisti kalbą"
+  },
+  "hero": {
+    "eyebrow": "100% Nemokama · Plug & Play USB diegimas · Be programavimo",
+    "title": "MZD Tweaks",
+    "subtitle": "Pritaikykite kelionę sau",
+    "lead": "Suteikite savo Mazda Connect Gen 1 ekranui šiuolaikišką gyvenimą — tiesiai iš vairuotojo vietos. Atrakinkite Android Auto ir Apple CarPlay HUD navigaciją, jutiklinį ekraną važiuojant, pasirinktines temas, gyvus DriveDash rodiklius ir dar daugiau.",
+    "firmwareLabel": "Palaikomos programinės įrangos versijos ir regionai",
+    "installerNote": "USB diegimo programa — prijunk ir naudok",
+    "ctaPrimary": "Atsisiųsti naujausią versiją",
+    "ctaSecondary": "Peržiūrėti funkcijas",
+    "ctaWiki": "Skaityti vadovą (EN)",
+    "releaseNote": "Visada atidaro naujausią GitHub leidimą, kad prieš atsisiųsdami galėtumėte peržiūrėti pakeitimų sąrašą ir atnaujinimo pastabas."
+  },
+  "pillars": [
+    {
+      "icon": "usb",
+      "title": "Be kompiuterio ir kodo",
+      "text": "Nukopijuokite failus į FAT32 USB atmintinę, prijunkite ją savo Mazda automobilyje ir pasirinkite norimas funkcijas tiesiai ekrane."
+    },
+    {
+      "icon": "shield-check",
+      "title": "Atsarginė kopija ir grįžimas",
+      "text": "Integruota Backup System pirmiausia išsaugo gamyklinius failus į USB, o Restore System leidžia bet kada grąžinti automobilį į pradinę būseną."
+    },
+    {
+      "icon": "globe",
+      "title": "41 kalba automobilyje",
+      "text": "Diegimo programa ir vadovas yra anglų kalba, tačiau palaikomos automobilio programėlės automatiškai prisitaiko prie jūsų Mazda kalbos (41 kalba)."
+    },
+    {
+      "icon": "heart",
+      "title": "100% nemokama visam laikui",
+      "text": "Sukurta Mazda entuziastų Mazda vairuotojams. Nemokama naudoti ir dalintis — niekada nemokėkite už šią programinę įrangą ar jos įdiegimą."
+    }
+  ],
+  "showcase": {
+    "eyebrow": "Pamatykite atnaujinimą",
+    "title": "Atnaujinta jūsų multimedijos sistema",
+    "lead": "Naudokite šonines rodykles peržiūroms naršyti ir pamatykite, kaip MZD Tweaks pakeičia kasdienes keliones.",
+    "prevLabel": "Ankstesnė peržiūra",
+    "nextLabel": "Kita peržiūra",
+    "tabs": [
+      {
+        "id": "mzd-tweaks",
+        "icon": "palette",
+        "label": "MZD Tweaks",
+        "title": "9 spalvų temos, plokščia juosta ir pritaikymas gyvai",
+        "description": "Pakeiskite gamyklinį raudoną švytėjimą viena iš 9 ryškių spalvų temų, pereikite prie modernios plokščios pradžios juostos, keiskite piktogramų tvarką ar dydį, pridėkite datą būsenos juostoje ir nustatykite pasirinktinius fonus — viskas tiesiogiai automobilyje.",
+        "highlights": [
+          "9 spalvų temos: raudona, mėlyna, žalia, violetinė, oranžinė, rožinė, auksinė, žydra, sidabrinė",
+          "Moderni plokščia pradžios juosta, pasirinktinė piktogramų tvarka ir data būsenos juostoje",
+          "Pasirinktiniai fonai, skaidrių demonstracijos ir neutralus išnykstantis Mazda paleidimo logotipas"
+        ],
+        "linkText": "Peržiūrėti MZD Tweaks (EN)",
+        "linkSlug": "Tweak-MZD-Tweaks",
+        "images": [
+          {
+            "src": "wiki/images/mzd-tweaks/mzd-home-custom-order-pink.png",
+            "alt": "Mazda Connect pradžios ekranas su pasirinktine piktogramų tvarka ir rožine tema",
+            "caption": "Pasirinktinė piktogramų tvarka — rožinė tema"
+          },
+          {
+            "src": "wiki/images/mzd-tweaks/mzd-tweaks-theme-colors.png",
+            "alt": "MZD Tweaks temų spalvų pasirinkimo meniu automobilyje",
+            "caption": "Rinkitės iš 9 integruotų spalvų temų tiesiog automobilyje"
+          },
+          {
+            "src": "wiki/images/mzd-tweaks/mzd-media-theme-pink.png",
+            "alt": "Mazda Connect medijos grotuvo ekranas su rožine tema",
+            "caption": "Medijos grotuvas su pasirinktine rožine tema"
+          },
+          {
+            "src": "wiki/images/mzd-tweaks/mzd-settings-theme-orange.png",
+            "alt": "Mazda Connect nustatymų ekranas su oranžine tema",
+            "caption": "Nustatymų sąsaja su pasirinktine oranžine tema"
+          },
+          {
+            "src": "wiki/images/mzd-tweaks/mzd-tweaks-main-menu.png",
+            "alt": "MZD Tweaks pagrindinis nustatymų meniu skiltyje Programos",
+            "caption": "MZD Tweaks gyvų nustatymų meniu skiltyje Programos"
+          },
+          {
+            "src": "wiki/images/mzd-tweaks/mzd-tweaks-list-menu.png",
+            "alt": "MZD Tweaks sąrašo meniu išdėstymo parinktys",
+            "caption": "Pritaikykite meniu ir sąsajos parinktis bet kuriuo metu"
+          },
+          {
+            "src": "wiki/images/mzd-tweaks/mzd-tweaks-status-bar.png",
+            "alt": "MZD Tweaks būsenos juostos pritaikymo parinktys",
+            "caption": "Pritaikykite būsenos juostą ir datos rodymą"
+          },
+          {
+            "src": "wiki/images/mzd-tweaks/mzd-tweaks-date-format.png",
+            "alt": "MZD Tweaks būsenos juostos datos formato pasirinkimas",
+            "caption": "Pasirinkite norimą datos formatą būsenos juostoje"
+          },
+          {
+            "src": "wiki/images/mzd-tweaks/mzd-tweaks-entertainment-order.png",
+            "alt": "MZD Tweaks pramogų garso šaltinių rikiavimas",
+            "caption": "Surikiuokite Pramogų garso šaltinius pagal savo poreikius"
+          },
+          {
+            "src": "wiki/images/mzd-tweaks/mzd-home-flat-purple.png",
+            "alt": "Mazda Connect pradžios ekranas su plokščia juosta ir violetine tema",
+            "caption": "Pradžios ekranas su plokščia juosta — violetinė tema"
+          }
+        ]
+      },
+      {
+        "id": "android-auto",
+        "icon": "smartphone",
+        "label": "Android Auto",
+        "title": "Android Auto HUD navigacija, belaidis ryšys ir garso pataisymai",
+        "description": "Perkelkite Google Maps ir Waze posūkių rodykles, eismo juostų nuorodas, gatvių pavadinimus ir greičio ribojimus iš SD kortelės į HUD ekraną, atrakinkite jutiklinį ekraną važiuojant, įjunkite belaidį Android Auto ir ištaisykite nukerpamus balso pranešimus.",
+        "highlights": [
+          "Posūkių rodyklės, juostos, gatvių pavadinimai ir greičio ribojimai Active Driving Display ekrane",
+          "Atrakintas jutiklinis ekranas važiuojant Android Auto režime",
+          "Pasirenkamas belaidis Android Auto (AAW) ir navigacijos garso pataisymai"
+        ],
+        "linkText": "Peržiūrėti Android Auto Mod (EN)",
+        "linkSlug": "Tweak-Android-Auto",
+        "images": [
+          {
+            "src": "wiki/images/android-auto/aa-feature-hud-touch.jpg",
+            "alt": "Android Auto HUD navigacija ir atrakintas jutiklinis ekranas važiuojant Mazda Connect",
+            "caption": "HUD posūkio rodyklė, greičio ribojimas ir atrakintas jutiklinis ekranas važiuojant"
+          },
+          {
+            "src": "wiki/images/android-auto/aa-feature-wireless.jpg",
+            "alt": "Belaidis Android Auto veikiantis Mazda Connect be USB laido",
+            "caption": "Android Auto Wireless (AAW) — pamirškite USB laidą"
+          },
+          {
+            "src": "wiki/images/android-auto/aa-settings-display-wireless.png",
+            "alt": "Android Auto Mod ekrano ir belaidžio ryšio nustatymai automobilyje",
+            "caption": "Android Auto Wireless (AAW) ir ekrano nustatymai Mazda Connect"
+          },
+          {
+            "src": "wiki/images/android-auto/aa-settings-navigation.png",
+            "alt": "Android Auto Mod navigacijos nustatymų meniu automobilyje",
+            "caption": "Konfigūruokite HUD navigaciją ir greičio ribojimus tiesiai automobilio ekrane"
+          },
+          {
+            "src": "wiki/images/android-auto/aa-settings-bluetooth-pairing.png",
+            "alt": "Android Auto Wireless Bluetooth susiejimo instrukcijos automobilyje",
+            "caption": "Paprastas Bluetooth susiejimas belaidžiam Android Auto"
+          }
+        ]
+      },
+      {
+        "id": "carplay",
+        "icon": "navigation",
+        "label": "CarPlay",
+        "title": "Apple CarPlay HUD nuorodos, belaidis ryšys ir plačiaekranis mastelis",
+        "description": "Papildykite Apple CarPlay posūkių rodyklėmis ir gatvių pavadinimais HUD ekrane, įjunkite originalų belaidį Apple CarPlay suderinamuose CMU150 blokuose ir tiksliai pritaikykite CarPlay mastelį 7\", 8\", 10.25\" arba 12.3\" ekranams.",
+        "highlights": [
+          "CarPlay posūkių rodyklės, atstumai ir gatvių pavadinimai jūsų HUD ekrane",
+          "Originalus belaidis Apple CarPlay suderinamoje CMU150 įrangoje",
+          "Tikslus CarPlay vaizdo mastelis gamykliniams ir platesniems ekranams"
+        ],
+        "linkText": "Peržiūrėti CarPlay HUD Mod (EN)",
+        "linkSlug": "Tweak-CarPlay-HUD",
+        "images": [
+          {
+            "src": "wiki/images/hud/carplay-feature-hud.jpg",
+            "alt": "Apple CarPlay navigacijos nuorodos rodomos Mazda priekinio stiklo HUD ekrane",
+            "caption": "CarPlay posūkių rodyklės ir atstumas tiesiai jūsų HUD ekrane"
+          },
+          {
+            "src": "wiki/images/hud/carplay-feature-wireless.jpg",
+            "alt": "Originalus belaidis Apple CarPlay veikiantis 2014 m. Mazda 3 BM be prijungto iPhone",
+            "caption": "Originalus belaidis Apple CarPlay su suderinamu CMU150 — veikia net senesnėje Mazda 3 BM"
+          }
+        ]
+      },
+      {
+        "id": "drivedash",
+        "icon": "gauge",
+        "label": "DriveDash",
+        "title": "DriveDash — gyvas skaitmeninis prietaisų skydelis",
+        "description": "Sklandi, moderni ir speciali Mazda Connect skirta prietaisų programėlė. Stebėkite gyvus važiavimo duomenis 9 vizualinėse temose su automatiniais km/h arba mph vienetais ir pilnu valdymu ratuku.",
+        "highlights": [
+          "Greitas natyvus veikimas — moderni alternatyva pasenusioms Speedometer programėlėms",
+          "9 temos: OEM Style, Classic, Motorsport, Sakura, Midnight Rose, Venom, Original Analog, Original Digital ir Original Bar",
+          "Automatiniai metriniai / imperiniai vienetai ir 41 kalba automobilyje"
+        ],
+        "linkText": "Peržiūrėti DriveDash (EN)",
+        "linkSlug": "Tweak-DriveDash",
+        "images": [
+          {
+            "src": "wiki/images/drivedash/skin-oem-style.png",
+            "alt": "DriveDash OEM Style rodikliai Mazda Connect ekrane",
+            "caption": "DriveDash — OEM Style (1 iš 9)"
+          },
+          {
+            "src": "wiki/images/drivedash/skin-classic.png",
+            "alt": "DriveDash Classic rodikliai Mazda Connect ekrane",
+            "caption": "DriveDash — Classic (2 iš 9)"
+          },
+          {
+            "src": "wiki/images/drivedash/skin-motorsport.png",
+            "alt": "DriveDash Motorsport skaitmeniniai rodikliai Mazda Connect ekrane",
+            "caption": "DriveDash — Motorsport (3 iš 9)"
+          },
+          {
+            "src": "wiki/images/drivedash/skin-sakura.png",
+            "alt": "DriveDash Sakura rodikliai Mazda Connect ekrane",
+            "caption": "DriveDash — Sakura (4 iš 9)"
+          },
+          {
+            "src": "wiki/images/drivedash/skin-midnight-rose.png",
+            "alt": "DriveDash Midnight Rose rodikliai Mazda Connect ekrane",
+            "caption": "DriveDash — Midnight Rose (5 iš 9)"
+          },
+          {
+            "src": "wiki/images/drivedash/skin-venom.png",
+            "alt": "DriveDash Venom rodikliai Mazda Connect ekrane",
+            "caption": "DriveDash — Venom (6 iš 9)"
+          },
+          {
+            "src": "wiki/images/drivedash/skin-original-analog.png",
+            "alt": "Konfigūruojami DriveDash Original Analog rodikliai Mazda Connect ekrane",
+            "caption": "DriveDash — Original Analog (7 iš 9)"
+          },
+          {
+            "src": "wiki/images/drivedash/skin-original-digital.png",
+            "alt": "Konfigūruojami DriveDash Original Digital rodikliai Mazda Connect ekrane",
+            "caption": "DriveDash — Original Digital (8 iš 9)"
+          },
+          {
+            "src": "wiki/images/drivedash/skin-original-bar.png",
+            "alt": "Konfigūruojami DriveDash Original Bar rodikliai Mazda Connect ekrane",
+            "caption": "DriveDash — Original Bar (9 iš 9)"
+          }
+        ]
+      },
+      {
+        "id": "touchscreen",
+        "icon": "hand",
+        "label": "Jutiklinis ekranas",
+        "title": "Atrakinkite jutiklinį ekraną ir meniu važiuojant",
+        "description": "Nebūkite užrakinti nuo savo ekrano vos automobiliui pajudėjus. Keleiviai gali bet kada liesti meniu, naršyti grojaraščius ir įvesti kelionės tikslus, o gamyklinis GPS ir kompasas veikia įprastai.",
+        "highlights": [
+          "Atrakina Mazda Connect jutiklinį ekraną ir pilkus meniu važiuojant",
+          "Išsaugo gamyklinę GPS navigaciją, kompasą ir nuo greičio priklausomas funkcijas",
+          "Sklandžiai veikia kartu su Android Auto ir Apple CarPlay"
+        ],
+        "linkText": "Peržiūrėti Touchscreen While Driving (EN)",
+        "linkSlug": "Tweak-Touchscreen-While-Driving",
+        "images": [
+          {
+            "src": "wiki/images/mzd-tweaks/touchscreen-feature-driving.jpg",
+            "alt": "Vairuotojas arba keleivis liečia atrakintą Mazda Connect jutiklinį ekraną važiuojant",
+            "caption": "Sklandžiai naudokite Mazda Connect meniu ir piktogramas net automobiliui judant"
+          }
+        ]
+      },
+      {
+        "id": "safety-warnings",
+        "icon": "shield",
+        "label": "Pašalinti saugos įspėjimus",
+        "title": "Praleiskite paleidimo įspėjimus ir kameros juostą",
+        "description": "Vos įsijungus Mazda Connect iškart pereikite prie muzikos ar navigacijos — nebereikia laukti, kol dings paleidimo įspėjimas, ir nebėra juodos juostos, užstojančios galinio vaizdo kamerą.",
+        "highlights": [
+          "Automatiškai praleidžia teisinio įspėjimo ekraną paleidimo metu",
+          "Paslepia vaizdą užstojančią įspėjimo juostą galinio vaizdo kameroje, išlaikant parkavimo linijas",
+          "Bet kada lengvai pašalinama per USB diegimo programą"
+        ],
+        "linkText": "Peržiūrėti Remove Safety Warnings (EN)",
+        "linkSlug": "Tweak-Remove-Safety-Warnings",
+        "images": [
+          {
+            "src": "wiki/images/remove-safety-warnings/safety-warnings-feature.jpg",
+            "alt": "Perbrauktas ir pašalintas Mazda Connect paleidimo saugos įspėjimas",
+            "caption": "Paleidimo saugos įspėjimas automatiškai praleidžiamas kiekvieną kartą užvedus"
+          },
+          {
+            "src": "wiki/images/remove-safety-warnings/safety-warnings-camera.jpg",
+            "alt": "Mazda Connect galinio vaizdo kamera su skaidriu įspėjimo fonu ir aiškiomis parkavimo linijomis",
+            "caption": "Švari galinio vaizdo kamera — pašalinta nepermatoma juosta, išsaugotos parkavimo linijos"
+          }
+        ]
+      },
+      {
+        "id": "installer",
+        "icon": "usb",
+        "label": "USB MZD diegimo programa",
+        "title": "Plug & Play diegimo programa tiesiai jūsų automobilio ekrane",
+        "description": "Jokio nešiojamojo kompiuterio ant keleivio sėdynės ir jokių sudėtingų komandų. Prijunkite FAT32 USB atmintinę, naršykite patobulinimus pagal kategoriją jutikliniu ekranu arba valdymo ratuku, sukurkite atsarginę kopiją ir saugiai įdiekite ar pašalinkite.",
+        "highlights": [
+          "Automatinė programinės įrangos ir sistemos patikra prieš keičiant bet kokį failą",
+          "Aiškūs skirtukai: Interface, System, Tools ir Traffic Jam",
+          "Integruotos priemonės: Backup System, Restore System ir Log Collector"
+        ],
+        "linkText": "Kaip veikia diegimo programa (EN)",
+        "linkSlug": "Using-the-installer",
+        "images": [
+          {
+            "src": "wiki/images/installer/installer-tab-interface.png",
+            "alt": "MZD Tweaks automobilio USB diegimo programos skirtukas Interface",
+            "caption": "Interface skirtukas — temos, DriveDash, Wallpaper Manager, Widescreen ir kt."
+          },
+          {
+            "src": "wiki/images/installer/installer-tab-system.png",
+            "alt": "MZD Tweaks USB diegimo programos skirtukas System",
+            "caption": "System skirtukas — Android Auto, CarPlay, prietaisų skydelio kalba ir Wi-Fi"
+          },
+          {
+            "src": "wiki/images/installer/installer-tab-tools.png",
+            "alt": "MZD Tweaks USB diegimo programos skirtukas Tools",
+            "caption": "Tools skirtukas — Backup System, Restore System, Log Collector ir SSH"
+          },
+          {
+            "src": "wiki/images/installer/installer-tab-games.png",
+            "alt": "MZD Tweaks USB diegimo programos skirtukas Traffic Jam",
+            "caption": "Traffic Jam skirtukas — Minesweeper, Snake, Solitaire ir Tetris"
+          },
+          {
+            "src": "wiki/images/installer/installer-tweak.png",
+            "alt": "Išsamus Android Auto Mod patobulinimo langas MZD Tweaks programoje",
+            "caption": "Išsamus patobulinimo vaizdas su aprašymu, nustatymais ir vieno paspaudimo diegimu / šalinimu"
+          }
+        ]
+      }
+    ]
+  },
+  "compatibility": {
+    "eyebrow": "Prieš pradedant",
+    "title": "Ar MZD Tweaks veiks jūsų Mazda automobilyje?",
+    "lead": "Vien pagaminimo metai nenulemia suderinamumo — svarbiausia turėti 1 kartos (Gen 1) MZD Connect sistemą su viena iš palaikomų v74 programinės įrangos versijų.",
+    "gen1Title": "Palaikoma: MZD Connect Gen 1",
+    "gen1Text": "Apvalios piktogramos lanku su raudonu švytėjimu — montuojama Mazda 2, 3, 6, CX-3, CX-5, CX-8, CX-9 ir MX-5 (ND) modeliuose.",
+    "gen2Title": "Nepalaikoma: Mazda Connect Gen 2 ir Kinijos rinkos blokai",
+    "gen2Text": "Naujesnės Gen 2 plačiaekranės sistemos (vertikalus meniu kairėje, analoginis laikrodis dešinėje) ir Kinijos rinkos blokai (KD5J, GW3S, GW7D / Desay SV) naudoja kitą aparatinę įrangą ir nėra palaikomi.",
+    "matrixTitle": "Palaikomos programinės įrangos versijos ir regionai",
+    "matrix": [
+      {
+        "firmware": "74.00.324 / 74.00.324A",
+        "regions": ["EU", "NA", "JP"],
+        "status": "Palaikoma",
+        "note": "Patikrinta automobiliuose ir programinės įrangos atnaujinimo paketuose"
+      },
+      {
+        "firmware": "74.00.331 / 74.00.331A",
+        "regions": ["4A / ADR"],
+        "status": "Palaikoma",
+        "note": "Patikrinta pagal CMU sistemos kopiją — versijos žeminti nereikia"
+      },
+      {
+        "firmware": "74.00.333 / 74.00.333A",
+        "regions": ["4A / ADR"],
+        "status": "Palaikoma",
+        "note": "Patikrinta automobiliuose ir atnaujinimo paketuose — versijos žeminti nereikia"
+      },
+      {
+        "firmware": "Kiti regionai (pvz., CH)",
+        "regions": ["CH"],
+        "status": "Nepatikrinta",
+        "note": "Šiuo metu nežinoma / nepatikrinta — žr. suderinamumo vadovą"
+      }
+    ],
+    "olderFirmwareNote": "Naudojate senesnę 59.xx, 70.xx ar ankstesnę 74.00.xxx versiją (pvz., 74.00.200, .230, .310 arba .311)? Pirmiausia atnaujinkite į gamyklinę 74.00.324 versiją.",
+    "aioWarningTitle": "Kritinis įspėjimas: nesuderinama su MZD-AIO (AIO Tweaks)",
+    "aioWarningText": "Jei jūsų automobilyje kada nors buvo įdiegta MZD-AIO (AIO Tweaks) ar senesni atskiri patobulinimai, NEDIEKITE MZD Tweaks ant jų viršaus. Likę AIO pakeitimai (ypač No More Disclaimer ir Order of Audio Sources) gali sugadinti belaidį CarPlay ir sistemos stabilumą. Pirmiausia paleiskite MZD-AIO Full Restore scenarijų ir iš naujo įrašykite gamyklinę 74.00.324 arba 74.00.333 programinę įrangą.",
+    "aioWarningLink": "Sužinokite, kaip saugiai pašalinti MZD-AIO ir patikrinti suderinamumą (EN)",
+    "guideLink": "Išsamus suderinamumo ir programinės įrangos atnaujinimo vadovas (EN)"
+  },
+  "tweaks": {
+    "eyebrow": "Visi patobulinimai viename pakete",
+    "title": "Pasirinkite tik tai, ko reikia",
+    "lead": "Kiekvienas patobulinimas yra pasirenkamas, aiškiai aprašytas ekrane ir švariai pašalinamas. Spustelėkite bet kurį patobulinimą, kad perskaitytumėte išsamų vadovą ir peržiūrėtumėte ekrano kopijas (anglų k.).",
+    "searchPlaceholder": "Filtruoti patobulinimus (pvz., HUD, CarPlay, tema, wireless, widescreen)...",
+    "allTab": "Visi patobulinimai",
+    "readMore": "Skaityti vadovą",
+    "emptyMessage": "Pagal jūsų paiešką patobulinimų nerasta. Pabandykite kitą raktažodį.",
+    "categoryNames": {
+      "interface": "Sąsaja",
+      "system": "Sistema",
+      "tools": "Įrankiai",
+      "traffic-jam": "Kamštis (Žaidimai)"
+    }
+  },
+  "start": {
+    "eyebrow": "Paruošta per kelias minutes",
+    "title": "Kaip įdiegti MZD Tweaks",
+    "lead": "Viskas, ko reikia — paprasta USB atmintinė (iki 32 GB, suformatuota FAT32) ir saugiai pastatytas automobilis.",
+    "steps": [
+      {
+        "num": "01",
+        "title": "Atsisiųskite naujausią leidimą",
+        "text": "Atidarykite naujausią GitHub leidimą, perskaitykite pakeitimų sąrašą ir atnaujinimo pastabas, tada išskleiskite Assets ir atsisiųskite mzd-v74-tweaks-X.Y.Z.zip (ne GitHub Source code zip)."
+      },
+      {
+        "num": "02",
+        "title": "Išskleiskite tiesiai į FAT32 USB atmintinę",
+        "text": "Išskleiskite mzd-v74-tweaks-X.Y.Z.zip turinį tiesiai į pagrindinį (šakninį) FAT32 USB atmintinės (iki 32 GB) katalogą."
+      },
+      {
+        "num": "03",
+        "title": "Prijunkite pastatytame Mazda automobilyje",
+        "text": "Įjunkite ACC režimą (vieną kartą paspauskite Start nespausdami stabdžio/sankabos), palaukite, kol pilnai užsikraus pagrindinio meniu piktogramos ir reaguos valdymo ratukas, tada prijunkite USB atmintinę ir paspauskite OK."
+      },
+      {
+        "num": "04",
+        "title": "Pirmiausia atsarginė kopija, tada pritaikymas",
+        "text": "Prieš pirmą pakeitimą atidarykite Tools skirtuką ir paleiskite Backup System (20–30 min.), kad į USB išsaugotumėte patikrintą automobilio /jci ir /etc failų kopiją. Prieš ištraukdami USB atmintinę diegimo programoje visada paspauskite Exit arba Restart."
+      }
+    ],
+    "ctaPrimary": "Atsisiųsti naujausią versiją",
+    "links": [
+      { "label": "Žingsnis po žingsnio pradžios vadovas (EN)", "slug": "Getting-started" },
+      { "label": "Diegimo programos naudojimas (EN)", "slug": "Using-the-installer" },
+      { "label": "Atsarginės kopijos ir atkūrimo vadovas (EN)", "slug": "Backup-and-restore" }
+    ]
+  },
+  "license": {
+    "eyebrow": "Nemokama ir bendruomenės kuriama",
+    "title": "100% nemokama — tik nekomerciniam naudojimui",
+    "body": "MZD Tweaks nemokamai dalijamasi su Mazda vairuotojais visame pasaulyje pagal Creative Commons Attribution-NonCommercial-ShareAlike 4.0 International licenciją (CC BY-NC-SA 4.0). Galite laisvai naudoti ir dalintis, tačiau komercinis naudojimas yra griežtai draudžiamas — įskaitant šios programinės įrangos pardavimą, jos įtraukimą į mokamus produktus arba mokamos MZD Tweaks diegimo paslaugos teikimą už pinigus (nebent tai aiškiai leidžia licencija).",
+    "disclaimer": "Atsakomybės ribojimas: automobilio multimedijos sistemą modifikuojate savo rizika. Pirmiausia visada sukurkite patikrintą Backup System kopiją ir diegimo programą naudokite tik saugiai stovėdami.",
+    "licenseLink": "Skaityti visą CC BY-NC-SA 4.0 licenciją"
+  },
+  "community": {
+    "eyebrow": "Bendruomenė ir pagalba",
+    "title": "Reikia pagalbos, turite idėją ar norite prisidėti?",
+    "cards": [
+      {
+        "icon": "message-square",
+        "title": "Klauskite diskusijose",
+        "text": "Klausimai, suderinamumo patikra, pagalba su USB ar funkcijų idėjos — prisijunkite prie kitų Mazda savininkų GitHub Discussions.",
+        "linkText": "Atidaryti GitHub Discussions",
+        "href": "https://github.com/piotrmocko/mzd-v74-tweaks/discussions"
+      },
+      {
+        "icon": "bug",
+        "title": "Praneškite apie klaidą",
+        "text": "Radote atkartojamą klaidą? Naudokite paruoštus pranešimų šablonus, kad kūrėjai turėtų visą reikiamą informaciją jai ištaisyti.",
+        "linkText": "Sukurti Issue",
+        "href": "https://github.com/piotrmocko/mzd-v74-tweaks/issues"
+      },
+      {
+        "icon": "play",
+        "title": "Vaizdo gidai ir Mazda modifikacijos",
+        "text": "Žiūrėkite išsamius diegimo vaizdo įrašus ir Mazda modernizavimo gidus Piotr Moćko YouTube kanale.",
+        "linkText": "Žiūrėti YouTube",
+        "href": "https://www.youtube.com/@pmocko"
+      }
+    ],
+    "wikiGuideLabel": "Nežinote, ar atidaryti Issue, ar Discussion?",
+    "wikiGuideLink": "Skaityti Issues ir Discussions vadovą (EN)"
+  },
+  "contributors": {
+    "eyebrow": "Sukurta entuziastų",
+    "title": "Autoriai ir pirminiai projektai",
+    "coreTitle": "Pagrindiniai autoriai",
+    "upstreamTitle": "Pirminių ir originalių projektų autoriai",
+    "devTitle": "Kūrėjams ir DI agentams",
+    "devText": "Norite sukurti naują patobulinimą, peržiūrėti worker kontraktą ar paleisti patikras konteineriuose? Viskas dokumentuota GitHub."
+  },
+  "wiki": {
+    "searchPlaceholder": "Ieškoti vadove ir patobulinimuose...",
+    "sidebarTitle": "Naudojimo vadovas",
+    "editOnGithub": "Redaguoti GitHub",
+    "viewGithubWiki": "GitHub Wiki",
+    "backToHome": "Grįžti į apžvalgą",
+    "tocTitle": "Šiame puslapyje"
+  },
+  "footer": {
+    "tagline": "Nemokama, nekomercinė USB diegimo programa Mazda Connect Gen 1 (v74.00.324, v74.00.331, v74.00.333).",
+    "nonCommercial": "Licencijuota pagal CC BY-NC-SA 4.0 (tik nekomerciniam naudojimui — jokios mokamos diegimo paslaugos, nebent tai leidžia licencija)."
+  }
+}

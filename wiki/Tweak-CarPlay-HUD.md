@@ -10,6 +10,8 @@ Displays turn-by-turn navigation directions, maneuver arrows, and street names f
 - **Wired & wireless support**: Works with both standard wired CarPlay and factory/tweaked wireless CarPlay (`sm.conf` and `sm_WCP.conf`).
 - **Safe execution**: Configures `jciCARPLAY` with `reset_board="no"` to prevent reboot loops.
 
+![Apple CarPlay Turn-by-Turn HUD Navigation](images/hud/carplay-feature-hud.jpg)
+
 ## ✅ Compatibility
 
 - **Stock MZD Connect only (not Android head units):** Works only with **stock MZD Connect** (`jciCARPLAY`) running native wired or wireless Apple CarPlay (including aftermarket 10.25" / 12.3" replacement screens when viewing the stock MZD system over LVDS). It does **not** work with navigation apps or CarPlay emulators/apps running inside an aftermarket Android head unit's Android OS side.

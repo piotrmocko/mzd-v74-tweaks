@@ -1,0 +1,488 @@
+{
+  "meta": {
+    "lang": "da",
+    "siteName": "MZD Tweaks",
+    "title": "MZD Tweaks — Giv dit Mazda Connect nyt liv (Gratis USB-installationsprogram)",
+    "description": "Gratis plug-and-play USB-installationsprogram til Mazda Connect Gen 1 (v74.00.324, v74.00.331, v74.00.333). Lås op for HUD-navigation i forruden til Android Auto & Apple CarPlay, touchskærm under kørsel, 9 farvetemaer, DriveDash-instrumenter og meget mere — helt uden kodning."
+  },
+  "nav": {
+    "home": "Forside",
+    "showcase": "Funktioner",
+    "compatibility": "Kompatibilitet",
+    "tweaks": "Tweaks",
+    "start": "Kom i gang",
+    "wiki": "Brugervejledning (EN)",
+    "download": "Hent nyeste",
+    "langLabel": "Skift sprog"
+  },
+  "hero": {
+    "eyebrow": "100% Gratis · Plug & Play USB-installationsprogram · Ingen kodning nødvendig",
+    "title": "MZD Tweaks",
+    "subtitle": "Tilpas din køreoplevelse",
+    "lead": "Giv din Mazda Connect Gen 1-skærm et friskt, moderne liv — direkte fra førersædet. Lås op for HUD-navigation til Android Auto & Apple CarPlay, touchskærm under kørsel, brugerdefinerede temaer, live DriveDash-instrumenter og meget mere.",
+    "firmwareLabel": "Understøttet firmware og regioner",
+    "installerNote": "USB-installationsprogram — Plug & Play",
+    "ctaPrimary": "Hent nyeste udgivelse",
+    "ctaSecondary": "Se det i aktion",
+    "ctaWiki": "Læs brugervejledning (EN)",
+    "releaseNote": "Åbner altid den nyeste GitHub Release, så du først kan læse ændringsloggen og opgraderingsnoter."
+  },
+  "pillars": [
+    {
+      "icon": "usb",
+      "title": "Ingen bærbar eller kodning",
+      "text": "Kopiér filerne til en FAT32 USB-nøgle, sæt den i din Mazda, og tryk på det, du vil have, direkte på bilens skærm."
+    },
+    {
+      "icon": "shield-check",
+      "title": "Backup og fuldt reversibel",
+      "text": "Indbygget Backup System gemmer først dine fabriksfiler på USB, og Restore System gendanner bilen til fabriksindstillinger når som helst."
+    },
+    {
+      "icon": "globe",
+      "title": "41 sprog i bilen",
+      "text": "Installationsprogrammet og guiden er på engelsk, mens understøttede apps i bilen automatisk følger din Mazdas sprog."
+    },
+    {
+      "icon": "heart",
+      "title": "100% gratis for altid",
+      "text": "Skabt af Mazda-entusiaster til Mazda-bilister. Gratis at bruge og dele — betal aldrig for denne software eller installationen."
+    }
+  ],
+  "showcase": {
+    "eyebrow": "Se opgraderingen",
+    "title": "Giv dit infotainmentsystem et nyt look",
+    "lead": "Brug pilene i siderne til at bladre gennem forhåndsvisninger og se, hvordan MZD Tweaks forvandler din daglige kørsel.",
+    "prevLabel": "Forrige forhåndsvisning",
+    "nextLabel": "Næste forhåndsvisning",
+    "tabs": [
+      {
+        "id": "mzd-tweaks",
+        "icon": "palette",
+        "label": "MZD Tweaks",
+        "title": "9 farvetemaer, flad dock og live-tilpasning",
+        "description": "Erstat det fabriksmonterede røde skær med 9 skarpe farvetemaer, skift til en moderne flad dock på startskærmen, omarrangér eller tilpas størrelsen på ikoner, vis dato på statuslinjen og vælg egne baggrunde — alt sammen indstillet direkte i bilen.",
+        "highlights": [
+          "9 farvetemaer: Rød, Blå, Grøn, Lilla, Orange, Pink, Guld, Cyan, Sølv",
+          "Moderne flad dock-layout, valgfri ikonrækkefølge og dato i statuslinjen",
+          "Egne baggrunde, diasshow og neutralt indtonende Mazda-opstartslogo"
+        ],
+        "linkText": "Udforsk MZD Tweaks (EN)",
+        "linkSlug": "Tweak-MZD-Tweaks",
+        "images": [
+          {
+            "src": "wiki/images/mzd-tweaks/mzd-home-custom-order-pink.png",
+            "alt": "Mazda Connect-startskærm med brugerdefineret ikonrækkefølge og Pink-tema",
+            "caption": "Brugerdefineret ikonrækkefølge — Pink-tema"
+          },
+          {
+            "src": "wiki/images/mzd-tweaks/mzd-tweaks-theme-colors.png",
+            "alt": "MZD Tweaks farvetema-valgmenu i bilen",
+            "caption": "Vælg mellem 9 indbyggede farvetemaer direkte i bilen"
+          },
+          {
+            "src": "wiki/images/mzd-tweaks/mzd-media-theme-pink.png",
+            "alt": "Mazda Connect-medieskærm i Pink-tema",
+            "caption": "Medieafspiller stylet med brugerdefineret Pink-tema"
+          },
+          {
+            "src": "wiki/images/mzd-tweaks/mzd-settings-theme-orange.png",
+            "alt": "Mazda Connect-indstillingsskærm i Orange-tema",
+            "caption": "Indstillingsmenu stylet med brugerdefineret Orange-tema"
+          },
+          {
+            "src": "wiki/images/mzd-tweaks/mzd-tweaks-main-menu.png",
+            "alt": "MZD Tweaks hovedkonfigurationsmenu under Applikationer",
+            "caption": "MZD Tweaks live-konfigurationsmenu under Applikationer"
+          },
+          {
+            "src": "wiki/images/mzd-tweaks/mzd-tweaks-list-menu.png",
+            "alt": "MZD Tweaks layoutmuligheder for listemenu",
+            "caption": "Tilpas menuer og brugerflade løbende"
+          },
+          {
+            "src": "wiki/images/mzd-tweaks/mzd-tweaks-status-bar.png",
+            "alt": "MZD Tweaks indstillinger til tilpasning af statuslinje",
+            "caption": "Tilpas statuslinjen og visning af dato"
+          },
+          {
+            "src": "wiki/images/mzd-tweaks/mzd-tweaks-date-format.png",
+            "alt": "MZD Tweaks valg af datoformat i statuslinjen",
+            "caption": "Vælg dit foretrukne datoformat i statuslinjen"
+          },
+          {
+            "src": "wiki/images/mzd-tweaks/mzd-tweaks-entertainment-order.png",
+            "alt": "MZD Tweaks rækkefølge for lydkilder i Underholdning",
+            "caption": "Omarrangér lydkilder i Underholdning efter dit behov"
+          },
+          {
+            "src": "wiki/images/mzd-tweaks/mzd-home-flat-purple.png",
+            "alt": "Mazda Connect-startskærm med flad dock og Lilla-tema",
+            "caption": "Flad dock på startskærmen — Lilla-tema"
+          }
+        ]
+      },
+      {
+        "id": "android-auto",
+        "icon": "smartphone",
+        "label": "Android Auto",
+        "title": "Android Auto HUD-navigation, trådløst og lydrettelser",
+        "description": "Få sving-for-sving-pile fra Google Maps og Waze, vognbanevejledning, vejnavne og hastighedsgrænser fra SD-kort op i forrudens HUD, lås touchskærmen op under kørsel, aktivér trådløs Android Auto og ret afbrudte stemmevejledninger.",
+        "highlights": [
+          "Svingpile, vognbaner, vejnavne og hastighedsgrænser på Active Driving Display",
+          "Touchskærm låst op under kørsel i Android Auto",
+          "Valgfri trådløs Android Auto (AAW) og lydrettelser til navigation"
+        ],
+        "linkText": "Udforsk Android Auto Mod (EN)",
+        "linkSlug": "Tweak-Android-Auto",
+        "images": [
+          {
+            "src": "wiki/images/android-auto/aa-feature-hud-touch.jpg",
+            "alt": "Android Auto sving-for-sving HUD-navigation og oplåst touchskærm under kørsel i Mazda Connect",
+            "caption": "HUD sving-for-sving-pil, hastighedsgrænse og oplåst touchskærm under kørsel"
+          },
+          {
+            "src": "wiki/images/android-auto/aa-feature-wireless.jpg",
+            "alt": "Trådløs Android Auto kørende i Mazda Connect uden USB-kabel",
+            "caption": "Android Auto Wireless (AAW) — lad USB-kablet blive i lommen"
+          },
+          {
+            "src": "wiki/images/android-auto/aa-settings-display-wireless.png",
+            "alt": "Skærm- og trådløse indstillinger for Android Auto Mod i bilen",
+            "caption": "Indstillinger til Android Auto Wireless (AAW) og skærm i Mazda Connect"
+          },
+          {
+            "src": "wiki/images/android-auto/aa-settings-navigation.png",
+            "alt": "Navigationsindstillinger for Android Auto Mod i bilen",
+            "caption": "Konfigurér HUD-navigation og hastighedsgrænser direkte på bilens skærm"
+          },
+          {
+            "src": "wiki/images/android-auto/aa-settings-bluetooth-pairing.png",
+            "alt": "Bluetooth-parringsvejledning til Android Auto Wireless i bilen",
+            "caption": "Enkel Bluetooth-parring til Android Auto Wireless"
+          }
+        ]
+      },
+      {
+        "id": "carplay",
+        "icon": "navigation",
+        "label": "CarPlay",
+        "title": "Apple CarPlay HUD-vejledning, trådløs og bredskærmsskalering",
+        "description": "Opgradér Apple CarPlay med sving-for-sving HUD-pile og vejnavne, aktivér indbygget trådløs Apple CarPlay på kompatible CMU150-enheder, og skalér CarPlay skarpt til 7\", 8\", 10.25\" eller 12.3\" skærme.",
+        "highlights": [
+          "CarPlay sving-for-sving-pile, afstande og vejnavne på din HUD",
+          "Indbygget trådløs Apple CarPlay på kompatibel CMU150-hardware",
+          "Korrekt CarPlay-skalering til fabriks- og eftermonterede bredskærme"
+        ],
+        "linkText": "Udforsk CarPlay HUD Mod (EN)",
+        "linkSlug": "Tweak-CarPlay-HUD",
+        "images": [
+          {
+            "src": "wiki/images/hud/carplay-feature-hud.jpg",
+            "alt": "Apple CarPlay sving-for-sving-navigation projiceret på Mazda forrude-HUD",
+            "caption": "CarPlay sving-for-sving-pile og afstand projiceret på din forrude-HUD"
+          },
+          {
+            "src": "wiki/images/hud/carplay-feature-wireless.jpg",
+            "alt": "Indbygget trådløs Apple CarPlay i 2014 Mazda 3 BM uden kabel til iPhone",
+            "caption": "Indbygget trådløs Apple CarPlay på kompatibel CMU150 — virker selv på ældre Mazda 3 BM"
+          }
+        ]
+      },
+      {
+        "id": "drivedash",
+        "icon": "gauge",
+        "label": "DriveDash",
+        "title": "DriveDash — Live digitale instrumenter",
+        "description": "En hurtig, moderne og indbygget instrument-app skabt specielt til Mazda Connect. Følg live køredata i 9 visuelle temaer med automatisk km/h eller mph og fuld styring med drejeknappen.",
+        "highlights": [
+          "Hurtig indbygget ydeevne — moderne alternativ til ældre Speedometer-apps",
+          "9 visuelle temaer: OEM Style, Classic, Motorsport, Sakura, Midnight Rose, Venom, Original Analog, Original Digital og Original Bar",
+          "Automatiske metriske/imperiale enheder og 41 sprog i bilen"
+        ],
+        "linkText": "Udforsk DriveDash (EN)",
+        "linkSlug": "Tweak-DriveDash",
+        "images": [
+          {
+            "src": "wiki/images/drivedash/skin-oem-style.png",
+            "alt": "DriveDash OEM Style-instrumenter på Mazda Connect",
+            "caption": "DriveDash — OEM Style (1 af 9)"
+          },
+          {
+            "src": "wiki/images/drivedash/skin-classic.png",
+            "alt": "DriveDash Classic-instrumenter på Mazda Connect",
+            "caption": "DriveDash — Classic (2 af 9)"
+          },
+          {
+            "src": "wiki/images/drivedash/skin-motorsport.png",
+            "alt": "DriveDash Motorsport digitale instrumenter på Mazda Connect",
+            "caption": "DriveDash — Motorsport (3 af 9)"
+          },
+          {
+            "src": "wiki/images/drivedash/skin-sakura.png",
+            "alt": "DriveDash Sakura-instrumenter på Mazda Connect",
+            "caption": "DriveDash — Sakura (4 af 9)"
+          },
+          {
+            "src": "wiki/images/drivedash/skin-midnight-rose.png",
+            "alt": "DriveDash Midnight Rose-instrumenter på Mazda Connect",
+            "caption": "DriveDash — Midnight Rose (5 af 9)"
+          },
+          {
+            "src": "wiki/images/drivedash/skin-venom.png",
+            "alt": "DriveDash Venom-instrumenter på Mazda Connect",
+            "caption": "DriveDash — Venom (6 af 9)"
+          },
+          {
+            "src": "wiki/images/drivedash/skin-original-analog.png",
+            "alt": "DriveDash Original Analog konfigurerbare instrumenter på Mazda Connect",
+            "caption": "DriveDash — Original Analog (7 af 9)"
+          },
+          {
+            "src": "wiki/images/drivedash/skin-original-digital.png",
+            "alt": "DriveDash Original Digital konfigurerbare instrumenter på Mazda Connect",
+            "caption": "DriveDash — Original Digital (8 af 9)"
+          },
+          {
+            "src": "wiki/images/drivedash/skin-original-bar.png",
+            "alt": "DriveDash Original Bar konfigurerbare instrumenter på Mazda Connect",
+            "caption": "DriveDash — Original Bar (9 af 9)"
+          }
+        ]
+      },
+      {
+        "id": "touchscreen",
+        "icon": "hand",
+        "label": "Touchskærm",
+        "title": "Lås touchskærm og menuer op under kørsel",
+        "description": "Slut med at blive låst ude af din egen skærm, så snart bilen begynder at rulle. Passagerer kan trykke i menuer, bladre i playlister og indtaste destinationer når som helst, mens fabriks-GPS og kompas fortsat virker helt normalt.",
+        "highlights": [
+          "Låser Mazda Connect-touchskærmen og nedtonede menuer op under kørsel",
+          "Bevarer fabriks-GPS, kompas og hastighedsafhængige funktioner intakte",
+          "Fungerer problemfrit sammen med Android Auto og Apple CarPlay"
+        ],
+        "linkText": "Udforsk Touchscreen While Driving (EN)",
+        "linkSlug": "Tweak-Touchscreen-While-Driving",
+        "images": [
+          {
+            "src": "wiki/images/mzd-tweaks/touchscreen-feature-driving.jpg",
+            "alt": "Fører eller passager betjener den oplåste Mazda Connect-touchskærm under kørsel",
+            "caption": "Betjen Mazda Connect-menuer og ikoner let med touch, selv mens bilen kører"
+          }
+        ]
+      },
+      {
+        "id": "safety-warnings",
+        "icon": "shield",
+        "label": "Fjern advarsler",
+        "title": "Spring opstartsadvarsel og kamerabanner over",
+        "description": "Gå direkte til din musik eller navigation i det sekund Mazda Connect starter — ingen ventetid på advarselsskærmen ved opstart og ingen sort advarselsbjælke, der dækker dit bakkamera.",
+        "highlights": [
+          "Springer automatisk den juridiske opstartsadvarsel over",
+          "Skjuler det forstyrrende advarselsbanner på bakkameraet",
+          "Kan nemt gendannes når som helst fra USB-installationsprogrammet"
+        ],
+        "linkText": "Udforsk Remove Safety Warnings (EN)",
+        "linkSlug": "Tweak-Remove-Safety-Warnings",
+        "images": [
+          {
+            "src": "wiki/images/remove-safety-warnings/safety-warnings-feature.jpg",
+            "alt": "Mazda Connect sikkerhedsadvarsel ved opstart overstreget og fjernet",
+            "caption": "Sikkerhedsadvarslen ved opstart springes automatisk over ved hver tænding"
+          },
+          {
+            "src": "wiki/images/remove-safety-warnings/safety-warnings-camera.jpg",
+            "alt": "Mazda Connect bakkamera med gennemsigtig bannerbaggrund og tydelige hjælpelinjer",
+            "caption": "Rent bakkamera — sort advarselsbjælke fjernet, mens hjælpelinjer bevares"
+          }
+        ]
+      },
+      {
+        "id": "installer",
+        "icon": "usb",
+        "label": "USB MZD Installer",
+        "title": "Plug & Play-installationsprogram direkte på bilens skærm",
+        "description": "Ingen bærbar på passagersædet og ingen kryptiske kommandoer. Sæt din FAT32 USB-nøgle i, gennemse tweaks efter kategori med touchskærm eller drejeknap, tag backup af systemet, og installér eller afinstallér sikkert.",
+        "highlights": [
+          "Automatisk kontrol af firmware og system før nogen fil ændres",
+          "Overskuelige faner: Interface, System, Tools og Traffic Jam",
+          "Indbygget Backup System, Restore System og Log Collector"
+        ],
+        "linkText": "Se hvordan installationsprogrammet virker (EN)",
+        "linkSlug": "Using-the-installer",
+        "images": [
+          {
+            "src": "wiki/images/installer/installer-tab-interface.png",
+            "alt": "Fanen Interface i MZD Tweaks USB-installationsprogrammet i bilen",
+            "caption": "Interface-fanen — temaer, DriveDash, Wallpaper Manager, Widescreen m.m."
+          },
+          {
+            "src": "wiki/images/installer/installer-tab-system.png",
+            "alt": "Fanen System i MZD Tweaks USB-installationsprogrammet",
+            "caption": "System-fanen — Android Auto, CarPlay, instrumentsprog og Wi-Fi"
+          },
+          {
+            "src": "wiki/images/installer/installer-tab-tools.png",
+            "alt": "Fanen Tools i MZD Tweaks USB-installationsprogrammet",
+            "caption": "Tools-fanen — Backup System, Restore System, Log Collector og SSH"
+          },
+          {
+            "src": "wiki/images/installer/installer-tab-games.png",
+            "alt": "Fanen Traffic Jam i MZD Tweaks USB-installationsprogrammet",
+            "caption": "Traffic Jam-fanen — Minestryger, Snake, Kabale og Tetris"
+          },
+          {
+            "src": "wiki/images/installer/installer-tweak.png",
+            "alt": "Detaljeret tweak-vindue for Android Auto Mod i MZD Tweaks",
+            "caption": "Detaljeret visning med beskrivelse, indstillinger og ét-tryks Install / Uninstall"
+          }
+        ]
+      }
+    ]
+  },
+  "compatibility": {
+    "eyebrow": "Før du går i gang",
+    "title": "Virker MZD Tweaks i din Mazda?",
+    "lead": "Årgangen alene afgør ikke kompatibiliteten — det afgørende er, at bilen har en MZD Connect Generation 1-enhed med en af de understøttede v74-firmwareversioner.",
+    "gen1Title": "Understøttet: MZD Connect Gen 1",
+    "gen1Text": "Runde ikoner i en bue med rødt skær — findes i Mazda 2, 3, 6, CX-3, CX-5, CX-8, CX-9 og MX-5 (ND).",
+    "gen2Title": "Ikke understøttet: Mazda Connect Gen 2 og enheder til det kinesiske marked",
+    "gen2Text": "Nyere Gen 2 bredskærmssystemer (lodret hjulmenu til venstre, analogt ur til højre) samt enheder til det kinesiske marked (KD5J, GW3S, GW7D / Desay SV) bruger anden hardware og understøttes ikke.",
+    "matrixTitle": "Understøttet firmware og regioner",
+    "matrix": [
+      {
+        "firmware": "74.00.324 / 74.00.324A",
+        "regions": ["EU", "NA", "JP"],
+        "status": "Understøttet",
+        "note": "Verificeret på biler og firmwareopdateringspakker"
+      },
+      {
+        "firmware": "74.00.331 / 74.00.331A",
+        "regions": ["4A / ADR"],
+        "status": "Understøttet",
+        "note": "Verificeret mod en CMU-systembackup — ingen grund til at nedgradere"
+      },
+      {
+        "firmware": "74.00.333 / 74.00.333A",
+        "regions": ["4A / ADR"],
+        "status": "Understøttet",
+        "note": "Verificeret på biler og firmwareopdateringspakker — ingen grund til at nedgradere"
+      },
+      {
+        "firmware": "Andre regioner (f.eks. CH)",
+        "regions": ["CH"],
+        "status": "Uverificeret",
+        "note": "Aktuelt ukendt / uverificeret — se kompatibilitetsguiden"
+      }
+    ],
+    "olderFirmwareNote": "Kører du en ældre 59.xx, 70.xx eller tidligere 74.00.xxx-version (såsom 74.00.200, .230, .310 eller .311)? Opdatér først til original 74.00.324.",
+    "aioWarningTitle": "Kritisk: Ikke kompatibel med MZD-AIO (AIO Tweaks)",
+    "aioWarningText": "Hvis MZD-AIO (AIO Tweaks) eller ældre enkeltstående tweaks nogensinde har været installeret i din bil, må du IKKE installere MZD Tweaks ovenpå. Rester fra AIO (især No More Disclaimer og Order of Audio Sources) kan ødelægge trådløs CarPlay og systemets stabilitet. Kør først MZD-AIO's Full Restore-script og geninstallér derefter original 74.00.324 eller 74.00.333 firmware.",
+    "aioWarningLink": "Lær hvordan du sikkert fjerner MZD-AIO og tjekker kompatibilitet (EN)",
+    "guideLink": "Fuld guide til kompatibilitet og firmwareopdatering (EN)"
+  },
+  "tweaks": {
+    "eyebrow": "Alle tweaks inkluderet",
+    "title": "Vælg kun det, du ønsker",
+    "lead": "Hver tweak er valgfri, tydeligt forklaret på skærmen og kan fjernes rent igen. Klik på en tweak for at læse den fulde guide og se skærmbilleder (Wiki på engelsk).",
+    "searchPlaceholder": "Filtrér tweaks (f.eks. HUD, CarPlay, tema, wireless, widescreen)...",
+    "allTab": "Alle tweaks",
+    "readMore": "Læs guide",
+    "emptyMessage": "Ingen tweaks matcher din søgning. Prøv et andet søgeord.",
+    "categoryNames": {
+      "interface": "Brugerflade",
+      "system": "System",
+      "tools": "Værktøjer",
+      "traffic-jam": "Kø (Spil)"
+    }
+  },
+  "start": {
+    "eyebrow": "Klar på få minutter",
+    "title": "Sådan installerer du MZD Tweaks",
+    "lead": "Alt du skal bruge er en almindelig USB-nøgle (op til 32 GB, formateret i FAT32) og en sikkert parkeret bil.",
+    "steps": [
+      {
+        "num": "01",
+        "title": "Hent nyeste udgivelse",
+        "text": "Åbn den nyeste GitHub Release, læs ændringsloggen og eventuelle opgraderingsnoter, fold derefter Assets ud og hent mzd-v74-tweaks-X.Y.Z.zip (ikke GitHubs Source code zip)."
+      },
+      {
+        "num": "02",
+        "title": "Udpak direkte på en FAT32 USB-nøgle",
+        "text": "Udpak indholdet af mzd-v74-tweaks-X.Y.Z.zip direkte i rodmappen (hovedmappen) på en FAT32 USB-nøgle (op til 32 GB)."
+      },
+      {
+        "num": "03",
+        "title": "Sæt i din parkerede Mazda",
+        "text": "Sæt bilen i ACC-tilstand (tryk én gang på Start uden bremse/kobling), vent til hovedmenuens ikoner er færdigindlæst og drejeknappen reagerer, sæt derefter USB-nøglen i og tryk OK."
+      },
+      {
+        "num": "04",
+        "title": "Tag backup først, tilpas bagefter",
+        "text": "Før din første tweak skal du åbne fanen Tools og køre Backup System (20–30 min) for at gemme en verificeret kopi af bilens /jci- og /etc-filer på USB. Tryk altid på Exit eller Restart i installationsprogrammet, før du tager USB-nøglen ud."
+      }
+    ],
+    "ctaPrimary": "Hent nyeste udgivelse",
+    "links": [
+      { "label": "Trin-for-trin kom godt i gang-guide (EN)", "slug": "Getting-started" },
+      { "label": "Sådan bruger du installationsprogrammet (EN)", "slug": "Using-the-installer" },
+      { "label": "Guide til backup og gendannelse (EN)", "slug": "Backup-and-restore" }
+    ]
+  },
+  "license": {
+    "eyebrow": "Gratis og fællesskabsdrevet",
+    "title": "100% gratis — udelukkende til ikke-kommerciel brug",
+    "body": "MZD Tweaks deles gratis til Mazda-bilister i hele verden under Creative Commons Attribution-NonCommercial-ShareAlike 4.0 International-licensen (CC BY-NC-SA 4.0). Du må frit bruge og dele det, men enhver kommerciel brug er strengt forbudt — herunder salg af denne software, bundtning med betalte produkter eller tilbud om en betalt tjeneste til at installere MZD Tweaks for penge (medmindre licensen udtrykkeligt tillader det).",
+    "disclaimer": "Ansvarsfraskrivelse: Ændring af bilens infotainmentsystem sker på eget ansvar. Opret altid først en verificeret Backup System-kopi, og brug kun installationsprogrammet, når bilen holder sikkert parkeret.",
+    "licenseLink": "Læs den fulde CC BY-NC-SA 4.0-licens"
+  },
+  "community": {
+    "eyebrow": "Fællesskab og support",
+    "title": "Brug for hjælp, har du en idé, eller vil du bidrage?",
+    "cards": [
+      {
+        "icon": "message-square",
+        "title": "Spørg i Discussions",
+        "text": "Spørgsmål, kompatibilitetstjek, USB-hjælp eller funktionsidéer — mød andre Mazda-ejere i GitHub Discussions.",
+        "linkText": "Åbn GitHub Discussions",
+        "href": "https://github.com/piotrmocko/mzd-v74-tweaks/discussions"
+      },
+      {
+        "icon": "bug",
+        "title": "Rapportér en fejl",
+        "text": "Har du fundet en reproducerbar fejl? Brug vores fejlskabeloner, så udviklerne får alt, de skal bruge for at rette den.",
+        "linkText": "Opret en Issue",
+        "href": "https://github.com/piotrmocko/mzd-v74-tweaks/issues"
+      },
+      {
+        "icon": "play",
+        "title": "Videoguides og Mazda-mods",
+        "text": "Se trin-for-trin installationsvideoer og Mazda-opgraderinger på Piotr Moćkos YouTube-kanal.",
+        "linkText": "Se på YouTube",
+        "href": "https://www.youtube.com/@pmocko"
+      }
+    ],
+    "wikiGuideLabel": "Usikker på, om du skal åbne en Issue eller Discussion?",
+    "wikiGuideLink": "Læs guide til Issues vs. Discussions (EN)"
+  },
+  "contributors": {
+    "eyebrow": "Skabt af entusiaster",
+    "title": "Bidragydere og oprindelige projekter",
+    "coreTitle": "Kernebidragydere",
+    "upstreamTitle": "Upstream- og oprindelige projektbidragydere",
+    "devTitle": "Udviklere og AI-agenter",
+    "devText": "Vil du bygge en ny tweak, gennemgå worker-kontrakten eller køre container-tests? Alt er dokumenteret på GitHub."
+  },
+  "wiki": {
+    "searchPlaceholder": "Søg i brugervejledning og tweaks...",
+    "sidebarTitle": "Brugervejledning",
+    "editOnGithub": "Redigér på GitHub",
+    "viewGithubWiki": "GitHub Wiki",
+    "backToHome": "Tilbage til oversigten",
+    "tocTitle": "På denne side"
+  },
+  "footer": {
+    "tagline": "Gratis, ikke-kommercielt USB-installationsprogram til Mazda Connect Gen 1 (v74.00.324, v74.00.331, v74.00.333).",
+    "nonCommercial": "Licenseret under CC BY-NC-SA 4.0 (Kun ikke-kommerciel brug — ingen betalte installationstjenester, medmindre licensen tillader det)."
+  }
+}

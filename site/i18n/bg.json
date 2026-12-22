@@ -1,0 +1,488 @@
+{
+  "meta": {
+    "lang": "bg",
+    "siteName": "MZD Tweaks",
+    "title": "MZD Tweaks — Вдъхнете нов живот на вашия Mazda Connect (Безплатен USB инсталатор)",
+    "description": "Безплатен Plug & Play USB инсталатор за Mazda Connect Gen 1 (v74.00.324, v74.00.331, v74.00.333). Отключете HUD навигация на предното стъкло за Android Auto и Apple CarPlay, сензорен екран по време на шофиране, 9 цветови теми, уреди DriveDash и още — без програмиране."
+  },
+  "nav": {
+    "home": "Начало",
+    "showcase": "Функции",
+    "compatibility": "Съвместимост",
+    "tweaks": "Модификации",
+    "start": "Първи стъпки",
+    "wiki": "Ръководство (EN)",
+    "download": "Изтегли последната",
+    "langLabel": "Смяна на езика"
+  },
+  "hero": {
+    "eyebrow": "100% Безплатно · Plug & Play USB инсталатор · Без програмиране",
+    "title": "MZD Tweaks",
+    "subtitle": "Персонализирайте шофирането си",
+    "lead": "Вдъхнете свеж, модерен живот на вашия екран Mazda Connect Gen 1 — директно от шофьорската седалка. Отключете HUD навигация за Android Auto и Apple CarPlay, сензорен екран в движение, персонални теми, живи уреди DriveDash и много други.",
+    "firmwareLabel": "Поддържан фърмуер и региони",
+    "installerNote": "USB инсталатор — Plug & Play",
+    "ctaPrimary": "Изтегли последната версия",
+    "ctaSecondary": "Виж в действие",
+    "ctaWiki": "Чети ръководството (EN)",
+    "releaseNote": "Винаги отваря последното издание в GitHub, за да прегледате списъка с промени и бележките за обновяване преди изтегляне."
+  },
+  "pillars": [
+    {
+      "icon": "usb",
+      "title": "Без лаптоп и програмиране",
+      "text": "Копирайте файловете на FAT32 USB флашка, включете я във вашата Mazda и изберете желаните функции директно от екрана."
+    },
+    {
+      "icon": "shield-check",
+      "title": "Архивиране и пълно възстановяване",
+      "text": "Вграденият Backup System запазва фабричните ви файлове на USB, а Restore System връща автомобила към заводско състояние по всяко време."
+    },
+    {
+      "icon": "globe",
+      "title": "41 езика в автомобила",
+      "text": "Инсталаторът и ръководството са на английски, а поддържаните приложения в колата автоматично следват езика на вашата Mazda."
+    },
+    {
+      "icon": "heart",
+      "title": "100% безплатно завинаги",
+      "text": "Създадено от ентусиасти на Mazda за шофьори на Mazda. Безплатно за ползване и споделяне — никога не плащайте за този софтуер или инсталацията му."
+    }
+  ],
+  "showcase": {
+    "eyebrow": "Вижте надграждането",
+    "title": "Преобразете инфотейнмънт системата си",
+    "lead": "Използвайте страничните стрелки, за да разгледате снимките и да видите как MZD Tweaks променя ежедневното шофиране.",
+    "prevLabel": "Предишен преглед",
+    "nextLabel": "Следващ преглед",
+    "tabs": [
+      {
+        "id": "mzd-tweaks",
+        "icon": "palette",
+        "label": "MZD Tweaks",
+        "title": "9 цветови теми, плосък док и персонализация на живо",
+        "description": "Заменете фабричното червено сияние с 9 изчистени цветови теми, превключете към модерен начален екран с плосък док, пренаредете или оразмерете иконите, добавете дата в лентата на състоянието и задайте собствени тапети — всичко директно в колата.",
+        "highlights": [
+          "9 цветови теми: Червена, Синя, Зелена, Лилава, Оранжева, Розова, Златна, Циан, Сребърна",
+          "Модерен плосък док, собствен ред на иконите и дата в лентата на състоянието",
+          "Собствени тапети, слайдшоу и неутрално избледняващо лого на Mazda при стартиране"
+        ],
+        "linkText": "Разгледай MZD Tweaks (EN)",
+        "linkSlug": "Tweak-MZD-Tweaks",
+        "images": [
+          {
+            "src": "wiki/images/mzd-tweaks/mzd-home-custom-order-pink.png",
+            "alt": "Начален екран на Mazda Connect със собствен ред на иконите и розова тема",
+            "caption": "Собствен ред на иконите — розова тема"
+          },
+          {
+            "src": "wiki/images/mzd-tweaks/mzd-tweaks-theme-colors.png",
+            "alt": "Меню за избор на цветови теми MZD Tweaks в автомобила",
+            "caption": "Изберете измежду 9 вградени цветови теми на живо в автомобила"
+          },
+          {
+            "src": "wiki/images/mzd-tweaks/mzd-media-theme-pink.png",
+            "alt": "Екран на медийния плейър на Mazda Connect в розова тема",
+            "caption": "Медиен плейър в розова тема"
+          },
+          {
+            "src": "wiki/images/mzd-tweaks/mzd-settings-theme-orange.png",
+            "alt": "Екран с настройки на Mazda Connect в оранжева тема",
+            "caption": "Интерфейс на настройките в оранжева тема"
+          },
+          {
+            "src": "wiki/images/mzd-tweaks/mzd-tweaks-main-menu.png",
+            "alt": "Главно меню за конфигурация на MZD Tweaks в Приложения",
+            "caption": "Меню за настройка на MZD Tweaks на живо в Приложения"
+          },
+          {
+            "src": "wiki/images/mzd-tweaks/mzd-tweaks-list-menu.png",
+            "alt": "Опции за оформление на списъчните менюта в MZD Tweaks",
+            "caption": "Персонализирайте менютата и интерфейса в движение"
+          },
+          {
+            "src": "wiki/images/mzd-tweaks/mzd-tweaks-status-bar.png",
+            "alt": "Опции за персонализация на лентата на състоянието в MZD Tweaks",
+            "caption": "Персонализирайте лентата на състоянието и показването на датата"
+          },
+          {
+            "src": "wiki/images/mzd-tweaks/mzd-tweaks-date-format.png",
+            "alt": "Избор на формат за датата в лентата на състоянието в MZD Tweaks",
+            "caption": "Изберете предпочитан формат на датата в лентата на състоянието"
+          },
+          {
+            "src": "wiki/images/mzd-tweaks/mzd-tweaks-entertainment-order.png",
+            "alt": "Пренареждане на аудио източниците в Развлечения с MZD Tweaks",
+            "caption": "Подредете аудио източниците в Развлечения по ваш вкус"
+          },
+          {
+            "src": "wiki/images/mzd-tweaks/mzd-home-flat-purple.png",
+            "alt": "Начален екран на Mazda Connect с плосък док и лилава тема",
+            "caption": "Начален екран с плосък док — лилава тема"
+          }
+        ]
+      },
+      {
+        "id": "android-auto",
+        "icon": "smartphone",
+        "label": "Android Auto",
+        "title": "Android Auto HUD навигация, безжична връзка и аудио подобрения",
+        "description": "Пренесете стрелките за завой от Google Maps и Waze, насоките за ленти, имената на улиците и ограниченията на скоростта от SD картата върху HUD дисплея, отключете сензорния екран в движение, активирайте Wireless Android Auto и отстранете прекъсващите гласови указания.",
+        "highlights": [
+          "Стрелки за завой, ленти, имена на улици и ограничения на скоростта на Active Driving Display",
+          "Отключен сензорен екран по време на шофиране в Android Auto",
+          "Опционален Wireless Android Auto и корекции на звука при навигация"
+        ],
+        "linkText": "Разгледай Android Auto Mod (EN)",
+        "linkSlug": "Tweak-Android-Auto",
+        "images": [
+          {
+            "src": "wiki/images/android-auto/aa-feature-hud-touch.jpg",
+            "alt": "Android Auto HUD навигация и отключен сензорен екран в движение в Mazda Connect",
+            "caption": "HUD стрелка за завой, ограничение на скоростта и отключен сензорен екран в движение"
+          },
+          {
+            "src": "wiki/images/android-auto/aa-feature-wireless.jpg",
+            "alt": "Безжичен Android Auto в Mazda Connect със смартфон без кабел на конзолата",
+            "caption": "Android Auto Wireless (AAW) — забравете за USB кабела"
+          },
+          {
+            "src": "wiki/images/android-auto/aa-settings-display-wireless.png",
+            "alt": "Настройки на дисплея и безжичната връзка на Android Auto Mod в автомобила",
+            "caption": "Настройки за Android Auto Wireless (AAW) и дисплей в Mazda Connect"
+          },
+          {
+            "src": "wiki/images/android-auto/aa-settings-navigation.png",
+            "alt": "Меню с навигационни настройки на Android Auto Mod в автомобила",
+            "caption": "Настройте HUD навигацията и ограниченията на скоростта директно от екрана"
+          },
+          {
+            "src": "wiki/images/android-auto/aa-settings-bluetooth-pairing.png",
+            "alt": "Инструкции за Bluetooth сдвояване за Android Auto Wireless",
+            "caption": "Лесно Bluetooth сдвояване за Android Auto Wireless"
+          }
+        ]
+      },
+      {
+        "id": "carplay",
+        "icon": "navigation",
+        "label": "CarPlay",
+        "title": "Apple CarPlay HUD насоки, безжична връзка и широкоекранно мащабиране",
+        "description": "Надградете Apple CarPlay със стрелки за завой и имена на улици на HUD дисплея, включете вградения безжичен Apple CarPlay на съвместими CMU150 модули и мащабирайте CarPlay чисто за 7\", 8\", 10.25\" или 12.3\" дисплеи.",
+        "highlights": [
+          "CarPlay стрелки за завой, разстояния и имена на улици върху вашия HUD",
+          "Вграден безжичен Apple CarPlay на съвместим хардуер CMU150",
+          "Правилно мащабиране на CarPlay за фабрични и широкоекранни дисплеи"
+        ],
+        "linkText": "Разгледай CarPlay HUD Mod (EN)",
+        "linkSlug": "Tweak-CarPlay-HUD",
+        "images": [
+          {
+            "src": "wiki/images/hud/carplay-feature-hud.jpg",
+            "alt": "Навигация завой по завой от Apple CarPlay, прожектирана на HUD в Mazda",
+            "caption": "Стрелки и разстояние от CarPlay, прожектирани директно върху HUD"
+          },
+          {
+            "src": "wiki/images/hud/carplay-feature-wireless.jpg",
+            "alt": "Вграден безжичен Apple CarPlay в Mazda 3 BM от 2014 г. с iPhone без кабел",
+            "caption": "Вграден безжичен Apple CarPlay на съвместим CMU150 — работи дори на по-стара Mazda 3 BM"
+          }
+        ]
+      },
+      {
+        "id": "drivedash",
+        "icon": "gauge",
+        "label": "DriveDash",
+        "title": "DriveDash — Живи цифрови контролни уреди",
+        "description": "Плавно, модерно нативно приложение за уреди, създадено специално за Mazda Connect. Следете телеметрията на шофирането в реално време в 9 визуални теми с автоматични единици km/h или mph и пълен контрол чрез въртящия се контролер.",
+        "highlights": [
+          "Бърза нативна работа — модерна алтернатива на старите Speedometer приложения",
+          "9 визуални теми: OEM Style, Classic, Motorsport, Sakura, Midnight Rose, Venom, Original Analog, Original Digital и Original Bar",
+          "Автоматични метрични/имперски единици и 41 езика в автомобила"
+        ],
+        "linkText": "Разгледай DriveDash (EN)",
+        "linkSlug": "Tweak-DriveDash",
+        "images": [
+          {
+            "src": "wiki/images/drivedash/skin-oem-style.png",
+            "alt": "Уреди DriveDash OEM Style на Mazda Connect",
+            "caption": "DriveDash — OEM Style (1 от 9)"
+          },
+          {
+            "src": "wiki/images/drivedash/skin-classic.png",
+            "alt": "Уреди DriveDash Classic на Mazda Connect",
+            "caption": "DriveDash — Classic (2 от 9)"
+          },
+          {
+            "src": "wiki/images/drivedash/skin-motorsport.png",
+            "alt": "Цифрови уреди DriveDash Motorsport на Mazda Connect",
+            "caption": "DriveDash — Motorsport (3 от 9)"
+          },
+          {
+            "src": "wiki/images/drivedash/skin-sakura.png",
+            "alt": "Уреди DriveDash Sakura на Mazda Connect",
+            "caption": "DriveDash — Sakura (4 от 9)"
+          },
+          {
+            "src": "wiki/images/drivedash/skin-midnight-rose.png",
+            "alt": "Уреди DriveDash Midnight Rose на Mazda Connect",
+            "caption": "DriveDash — Midnight Rose (5 от 9)"
+          },
+          {
+            "src": "wiki/images/drivedash/skin-venom.png",
+            "alt": "Уреди DriveDash Venom на Mazda Connect",
+            "caption": "DriveDash — Venom (6 от 9)"
+          },
+          {
+            "src": "wiki/images/drivedash/skin-original-analog.png",
+            "alt": "Конфигурируеми уреди DriveDash Original Analog на Mazda Connect",
+            "caption": "DriveDash — Original Analog (7 от 9)"
+          },
+          {
+            "src": "wiki/images/drivedash/skin-original-digital.png",
+            "alt": "Конфигурируеми уреди DriveDash Original Digital на Mazda Connect",
+            "caption": "DriveDash — Original Digital (8 от 9)"
+          },
+          {
+            "src": "wiki/images/drivedash/skin-original-bar.png",
+            "alt": "Конфигурируеми уреди DriveDash Original Bar на Mazda Connect",
+            "caption": "DriveDash — Original Bar (9 от 9)"
+          }
+        ]
+      },
+      {
+        "id": "touchscreen",
+        "icon": "hand",
+        "label": "Сензорен екран",
+        "title": "Отключете сензорния екран и менютата по време на шофиране",
+        "description": "Край на заключването на екрана в мига, в който колата потегли. Пътниците могат да докосват менюта, да разглеждат плейлисти и да въвеждат адреси по всяко време, докато фабричният GPS и компасът продължават да работят нормално.",
+        "highlights": [
+          "Отключва сензорния екран на Mazda Connect и неактивните менюта в движение",
+          "Запазва фабричната GPS навигация, компаса и функциите, зависещи от скоростта",
+          "Работи безпроблемно заедно с Android Auto и Apple CarPlay"
+        ],
+        "linkText": "Разгледай Touchscreen While Driving (EN)",
+        "linkSlug": "Tweak-Touchscreen-While-Driving",
+        "images": [
+          {
+            "src": "wiki/images/mzd-tweaks/touchscreen-feature-driving.jpg",
+            "alt": "Използване на отключения сензорен екран на Mazda Connect по време на шофиране",
+            "caption": "Управлявайте менютата и иконите на Mazda Connect плавно с докосване дори в движение"
+          }
+        ]
+      },
+      {
+        "id": "safety-warnings",
+        "icon": "shield",
+        "label": "Премахване на предупреждения",
+        "title": "Пропуснете началните предупреждения и лентата на камерата",
+        "description": "Преминете веднага към музиката или навигацията в секундата, в която Mazda Connect стартира — без да чакате началния правен екран и без черна предупредителна лента, закриваща камерата за заден ход.",
+        "highlights": [
+          "Автоматично пропуска началния екран с правното предупреждение",
+          "Скрива пречещата предупредителна лента върху камерата за заден ход",
+          "Чисто обратимо по всяко време чрез USB инсталатора"
+        ],
+        "linkText": "Разгледай Remove Safety Warnings (EN)",
+        "linkSlug": "Tweak-Remove-Safety-Warnings",
+        "images": [
+          {
+            "src": "wiki/images/remove-safety-warnings/safety-warnings-feature.jpg",
+            "alt": "Начално предупреждение за безопасност на Mazda Connect, зачеркнато и премахнато",
+            "caption": "Началното предупреждение за безопасност се пропуска автоматично при всяко запалване"
+          },
+          {
+            "src": "wiki/images/remove-safety-warnings/safety-warnings-camera.jpg",
+            "alt": "Камера за заден ход на Mazda Connect с прозрачен фон на лентата и ясни насочващи линии",
+            "caption": "Изчистена камера за заден ход — непрозрачната лента е премахната, а линиите остават"
+          }
+        ]
+      },
+      {
+        "id": "installer",
+        "icon": "usb",
+        "label": "USB MZD инсталатор",
+        "title": "Plug & Play инсталатор директно на екрана на автомобила",
+        "description": "Без лаптоп на пътническата седалка и без сложни команди. Включете вашата FAT32 USB флашка, разгледайте модификациите по категории чрез сензорния екран или контролера, направете резервно копие и инсталирайте или деинсталирайте безопасно.",
+        "highlights": [
+          "Автоматична проверка на фърмуера и системата преди промяна на какъвто и да е файл",
+          "Ясни раздели: Interface, System, Tools и Traffic Jam",
+          "Вградени Backup System, Restore System и Log Collector"
+        ],
+        "linkText": "Виж как работи инсталаторът (EN)",
+        "linkSlug": "Using-the-installer",
+        "images": [
+          {
+            "src": "wiki/images/installer/installer-tab-interface.png",
+            "alt": "Раздел Interface в USB инсталатора MZD Tweaks",
+            "caption": "Раздел Interface — теми, DriveDash, Wallpaper Manager, Widescreen и още"
+          },
+          {
+            "src": "wiki/images/installer/installer-tab-system.png",
+            "alt": "Раздел System в USB инсталатора MZD Tweaks",
+            "caption": "Раздел System — Android Auto, CarPlay, Cluster Language и Wi-Fi"
+          },
+          {
+            "src": "wiki/images/installer/installer-tab-tools.png",
+            "alt": "Раздел Tools в USB инсталатора MZD Tweaks",
+            "caption": "Раздел Tools — Backup System, Restore System, Log Collector и SSH"
+          },
+          {
+            "src": "wiki/images/installer/installer-tab-games.png",
+            "alt": "Раздел Traffic Jam в USB инсталатора MZD Tweaks",
+            "caption": "Раздел Traffic Jam — Minesweeper, Snake, Solitaire и Tetris"
+          },
+          {
+            "src": "wiki/images/installer/installer-tweak.png",
+            "alt": "Подробен прозорец за модификацията Android Auto Mod в MZD Tweaks",
+            "caption": "Подробен изглед с описание, настройки и инсталиране / деинсталиране с едно докосване"
+          }
+        ]
+      }
+    ]
+  },
+  "compatibility": {
+    "eyebrow": "Преди да започнете",
+    "title": "Ще работи ли MZD Tweaks във вашата Mazda?",
+    "lead": "Само годината на производство не определя съвместимостта — важно е да имате мултимедия MZD Connect поколение 1 с някоя от поддържаните версии на фърмуера v74.",
+    "gen1Title": "Поддържано: MZD Connect Gen 1",
+    "gen1Text": "Кръгли икони по извита дъга с червено сияние — среща се при Mazda 2, 3, 6, CX-3, CX-5, CX-8, CX-9 и MX-5 (ND).",
+    "gen2Title": "Неподдържано: Mazda Connect Gen 2 и устройства за китайския пазар",
+    "gen2Text": "По-новите широкоекранни системи Gen 2 (вертикално меню вляво, аналогов часовник вдясно) и устройствата за китайския пазар (KD5J, GW3S, GW7D / Desay SV) използват различен хардуер и не се поддържат.",
+    "matrixTitle": "Поддържан фърмуер и региони",
+    "matrix": [
+      {
+        "firmware": "74.00.324 / 74.00.324A",
+        "regions": ["EU", "NA", "JP"],
+        "status": "Поддържан",
+        "note": "Проверено на автомобили и пакети за обновяване на фърмуера"
+      },
+      {
+        "firmware": "74.00.331 / 74.00.331A",
+        "regions": ["4A / ADR"],
+        "status": "Поддържан",
+        "note": "Проверено спрямо системен архив на CMU — не е нужно връщане към по-стара версия"
+      },
+      {
+        "firmware": "74.00.333 / 74.00.333A",
+        "regions": ["4A / ADR"],
+        "status": "Поддържан",
+        "note": "Проверено на автомобили и пакети за обновяване — не е нужно връщане към по-стара версия"
+      },
+      {
+        "firmware": "Други региони (напр. CH)",
+        "regions": ["CH"],
+        "status": "Непроверен",
+        "note": "Към момента неизвестно / непроверено — вижте ръководството за съвместимост"
+      }
+    ],
+    "olderFirmwareNote": "Използвате по-стара версия 59.xx, 70.xx или по-ранна 74.00.xxx (като 74.00.200, .230, .310 или .311)? Първо обновете до фабричната 74.00.324.",
+    "aioWarningTitle": "Критично: Несъвместимо с MZD-AIO (AIO Tweaks)",
+    "aioWarningText": "Ако някога в автомобила ви са били инсталирани MZD-AIO (AIO Tweaks) или стари самостоятелни модификации, НЕ инсталирайте MZD Tweaks върху тях. Остатъци от AIO (особено No More Disclaimer и Order of Audio Sources) могат да повредят CarPlay Wireless и стабилността на системата. Първо изпълнете скрипта Full Restore на MZD-AIO и преинсталирайте фабричния фърмуер 74.00.324 или 74.00.333.",
+    "aioWarningLink": "Научете как безопасно да премахнете MZD-AIO и да проверите съвместимостта (EN)",
+    "guideLink": "Пълно ръководство за съвместимост и обновяване на фърмуера (EN)"
+  },
+  "tweaks": {
+    "eyebrow": "Всички включени модификации",
+    "title": "Изберете само това, което искате",
+    "lead": "Всяка модификация е по избор, ясно обяснена на екрана и може да бъде премахната чисто. Кликнете върху някоя карта, за да прочетете пълното ръководство и да видите снимки.",
+    "searchPlaceholder": "Филтриране на модификации (напр. HUD, CarPlay, тема, wireless, widescreen)...",
+    "allTab": "Всички",
+    "readMore": "Виж описание",
+    "emptyMessage": "Няма модификации, отговарящи на филтъра. Опитайте с друга ключова дума.",
+    "categoryNames": {
+      "interface": "Интерфейс",
+      "system": "Система",
+      "tools": "Инструменти",
+      "traffic-jam": "Задръстване (Игри)"
+    }
+  },
+  "start": {
+    "eyebrow": "Готово за минути",
+    "title": "Как да инсталирате MZD Tweaks",
+    "lead": "Необходими са ви само обикновена USB флашка (до 32 GB, форматирана като FAT32) и безопасно паркиран автомобил.",
+    "steps": [
+      {
+        "num": "01",
+        "title": "Изтеглете последното издание",
+        "text": "Отворете последното издание в GitHub, прочетете списъка с промени и бележките за обновяване, след което разгънете Assets и изтеглете mzd-v74-tweaks-X.Y.Z.zip (не Source code zip на GitHub)."
+      },
+      {
+        "num": "02",
+        "title": "Разархивирайте директно на FAT32 USB флашка",
+        "text": "Разархивирайте съдържанието на mzd-v74-tweaks-X.Y.Z.zip директно в основната (главната) папка на FAT32 USB флашка (до 32 GB)."
+      },
+      {
+        "num": "03",
+        "title": "Включете в паркираната си Mazda",
+        "text": "Поставете колата в режим ACC (натиснете Start веднъж без спирачка/съединител), изчакайте иконите на главното меню да се заредят напълно и контролерът да реагира, след това включете USB флашката и натиснете OK."
+      },
+      {
+        "num": "04",
+        "title": "Първо архивирайте, после персонализирайте",
+        "text": "Преди първата модификация отворете раздела Tools и стартирайте Backup System (20–30 мин), за да запазите проверено копие на файловете /jci и /etc на USB. Винаги натискайте Exit или Restart в инсталатора, преди да извадите флашката."
+      }
+    ],
+    "ctaPrimary": "Изтегли последната версия",
+    "links": [
+      { "label": "Ръководство стъпка по стъпка (EN)", "slug": "Getting-started" },
+      { "label": "Използване на инсталатора (EN)", "slug": "Using-the-installer" },
+      { "label": "Архивиране и възстановяване (EN)", "slug": "Backup-and-restore" }
+    ]
+  },
+  "license": {
+    "eyebrow": "Безплатно и създадено от общността",
+    "title": "100% Безплатно — Строго само за некомерсиална употреба",
+    "body": "MZD Tweaks се разпространява безплатно за шофьорите на Mazda по целия свят под международния лиценз Creative Commons Attribution-NonCommercial-ShareAlike 4.0 (CC BY-NC-SA 4.0). Можете да го използвате и споделяте свободно, но всякаква комерсиална употреба е строго забранена — включително продажба на този софтуер, включването му в платени продукти или предлагане на платена услуга за инсталиране на MZD Tweaks срещу заплащане (освен ако не е изрично разрешено от лиценза).",
+    "disclaimer": "Отказ от отговорност: Модифицирането на инфотейнмънт системата на вашия автомобил е на ваша собствена отговорност. Винаги първо създавайте проверено копие с Backup System и използвайте инсталатора само когато сте паркирали безопасно.",
+    "licenseLink": "Прочетете пълния лиценз CC BY-NC-SA 4.0"
+  },
+  "community": {
+    "eyebrow": "Общност и поддръжка",
+    "title": "Нуждаете се от помощ, имате идея или искате да допринесете?",
+    "cards": [
+      {
+        "icon": "message-square",
+        "title": "Попитайте в Discussions",
+        "text": "Въпроси, проверки за съвместимост, помощ с USB или идеи за функции — присъединете се към други собственици на Mazda в GitHub Discussions.",
+        "linkText": "Отвори GitHub Discussions",
+        "href": "https://github.com/piotrmocko/mzd-v74-tweaks/discussions"
+      },
+      {
+        "icon": "bug",
+        "title": "Докладвайте грешка",
+        "text": "Открихте възпроизводима грешка? Използвайте нашите шаблони за докладване, за да имат разработчиците всичко нужно за отстраняването ѝ.",
+        "linkText": "Отвори Issue",
+        "href": "https://github.com/piotrmocko/mzd-v74-tweaks/issues"
+      },
+      {
+        "icon": "play",
+        "title": "Видео ръководства и Mazda модификации",
+        "text": "Гледайте подробни видеа за инсталация и дооборудване на Mazda в YouTube канала на Piotr Moćko.",
+        "linkText": "Гледай в YouTube",
+        "href": "https://www.youtube.com/@pmocko"
+      }
+    ],
+    "wikiGuideLabel": "Не сте сигурни дали да отворите Issue или Discussion?",
+    "wikiGuideLink": "Прочетете ръководството Issues vs. Discussions (EN)"
+  },
+  "contributors": {
+    "eyebrow": "Създадено от ентусиасти",
+    "title": "Автори и изходни проекти",
+    "coreTitle": "Основни автори",
+    "upstreamTitle": "Автори на изходни и оригинални проекти",
+    "devTitle": "Разработчици и AI агенти",
+    "devText": "Искате да създадете нова модификация, да разгледате договора за worker-и или да стартирате тестове в контейнери? Всичко е документирано в GitHub."
+  },
+  "wiki": {
+    "searchPlaceholder": "Търсене в ръководството и модификациите...",
+    "sidebarTitle": "Ръководство",
+    "editOnGithub": "Редактирай в GitHub",
+    "viewGithubWiki": "GitHub Wiki",
+    "backToHome": "Обратно към началото",
+    "tocTitle": "На тази страница"
+  },
+  "footer": {
+    "tagline": "Безплатен, некомерсиален USB инсталатор за Mazda Connect Gen 1 (v74.00.324, v74.00.331, v74.00.333).",
+    "nonCommercial": "Лицензирано под CC BY-NC-SA 4.0 (Само за некомерсиална употреба — без платени услуги за инсталиране, освен ако не е разрешено от лиценза)."
+  }
+}

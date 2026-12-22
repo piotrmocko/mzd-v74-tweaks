@@ -1,0 +1,131 @@
+#!/usr/bin/env node
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { buildSite } from '../../site/build.mjs';
+import { LOCALES } from '../../site/src/locales.mjs';
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const REPO_ROOT = path.resolve(__dirname, '../..');
+
+function collectHtmlFiles(dir, out = []) {
+  for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+    const p = path.join(dir, entry.name);
+    if (entry.isDirectory()) collectHtmlFiles(p, out);
+    else if (entry.name.endsWith('.html')) out.push(p);
+  }
+  return out;
+}
+
+function testBuild(base, siteUrl) {
+  const tmpOut = fs.mkdtempSync(path.join(os.tmpdir(), 'mzd-site-test-'));
+  try {
+    const stats = buildSite({ out: tmpOut, base, siteUrl, lang: 'en' });
+
+    const wikiMdCount = fs.readdirSync(path.join(REPO_ROOT, 'wiki'))
+      .filter((f) => f.endsWith('.md') && !f.startsWith('_')).length;
+    assert.equal(stats.pageCount, wikiMdCount, 'Every non-underscore wiki .md must be rendered');
+    assert.ok(stats.tweakCount >= 1, 'Tweaks from wiki/Tweaks.md must be rendered');
+
+    // Check landing page core requirements
+    const homeHtml = fs.readFileSync(path.join(tmpOut, 'index.html'), 'utf8');
+    for (const required of [
+      'MZD Tweaks',
+      'Personalize Your Drive',
+      'v74.00.324',
+      'v74.00.331',
+      'v74.00.333',
+      'EU',
+      'NA',
+      '4A / ADR',
+      'JP',
+      'https://github.com/piotrmocko/mzd-v74-tweaks/releases/latest',
+      'MZD-AIO',
+      'CC BY-NC-SA 4.0',
+      'paid service to install',
+      'data-carousel',
+      'data-carousel-prev',
+      'data-carousel-next',
+      'USB MZD Installer'
+    ]) {
+      assert.ok(homeHtml.includes(required), `Homepage missing required content: ${required}`);
+    }
+    assert.ok(!homeHtml.includes('class="brand-logo"'), 'Navbar/footer should not render brand-logo img');
+    assert.ok(homeHtml.includes('hreflang="pl"'), 'Homepage should advertise Polish alternate link');
+    assert.ok(homeHtml.includes('data-lang-select'), 'Homepage should include language dropdown');
+    assert.ok(homeHtml.includes('navigator.languages'), 'Root homepage should include browser language auto-detection');
+
+    // Verify all 34 locales built cleanly with proper lang & dir attributes
+    assert.equal(stats.locales.length, LOCALES.length, `Expected all ${LOCALES.length} locales to be built`);
+    for (const loc of LOCALES) {
+      const locHtmlPath = loc.code === 'en'
+        ? path.join(tmpOut, 'index.html')
+        : path.join(tmpOut, loc.code, 'index.html');
+      assert.ok(fs.existsSync(locHtmlPath), `Missing built page for locale: ${loc.code}`);
+      const locHtml = fs.readFileSync(locHtmlPath, 'utf8');
+      assert.ok(locHtml.includes(`lang="${loc.code}"`), `Locale ${loc.code} missing lang attribute`);
+      assert.ok(locHtml.includes(`dir="${loc.dir}"`), `Locale ${loc.code} missing dir="${loc.dir}"`);
+      assert.ok(locHtml.includes('MZD-AIO'), `Locale ${loc.code} missing MZD-AIO warning`);
+      assert.ok(locHtml.includes('CC BY-NC-SA 4.0'), `Locale ${loc.code} missing license`);
+      assert.ok(locHtml.includes('v74.00.324') && locHtml.includes('v74.00.331') && locHtml.includes('v74.00.333'), `Locale ${loc.code} missing firmware versions`);
+      assert.ok(locHtml.includes('data-lang-select'), `Locale ${loc.code} missing language dropdown`);
+    }
+
+    // Spot-check Polish localized strings
+    const plHtml = fs.readFileSync(path.join(tmpOut, 'pl', 'index.html'), 'utf8');
+    assert.ok(plHtml.includes('Spersonalizuj swoją jazdę'), 'Polish homepage missing subtitle');
+    assert.ok(plHtml.includes('Odmień swój system multimedialny'), 'Polish homepage missing showcase title');
+
+    // Check MZD-AIO target anchor exists in rendered compatibility wiki page
+    const compatHtml = fs.readFileSync(
+      path.join(tmpOut, 'wiki', 'Compatibility-and-Firmware-Update', 'index.html'),
+      'utf8'
+    );
+    assert.ok(
+      compatHtml.includes('id="mzd-aio-aio-tweaks-other-tweak-projects-compatibility"'),
+      'Compatibility page must expose the MZD-AIO heading anchor linked from the homepage'
+    );
+
+    // Check search index
+    const searchIndex = JSON.parse(fs.readFileSync(path.join(tmpOut, 'search-index.json'), 'utf8'));
+    assert.equal(searchIndex.length, wikiMdCount, 'search-index.json must cover all wiki pages');
+
+    // Verify zero broken internal links & zero missing local assets across ALL generated HTML files
+    const htmlFiles = collectHtmlFiles(tmpOut);
+    assert.ok(htmlFiles.length >= wikiMdCount + 2, 'Expected homepage, 404, and all wiki pages');
+
+    const attrRe = /\b(?:href|src)="([^"]+)"/g;
+    const broken = [];
+    for (const file of htmlFiles) {
+      const html = fs.readFileSync(file, 'utf8');
+      let m;
+      while ((m = attrRe.exec(html)) !== null) {
+        const raw = m[1];
+        if (!raw || raw.startsWith('#') || /^(https?:|mailto:|data:)/i.test(raw)) continue;
+
+        let relPath = raw.split('#')[0].split('?')[0];
+        if (base && relPath.startsWith(base)) {
+          relPath = relPath.slice(base.length);
+        }
+        relPath = relPath.replace(/^\/+/, '');
+
+        let target = path.join(tmpOut, relPath);
+        if (relPath === '' || relPath.endsWith('/')) {
+          target = path.join(tmpOut, relPath, 'index.html');
+        }
+        if (!fs.existsSync(target)) {
+          broken.push(`${path.relative(tmpOut, file)} -> ${raw} (expected ${path.relative(tmpOut, target)})`);
+        }
+      }
+    }
+    assert.deepEqual(broken, [], `Broken internal links/assets found:\n${broken.join('\n')}`);
+    console.log(`PASS base="${base}" (${htmlFiles.length} HTML files, ${stats.tweakCount} tweaks, 0 broken links)`);
+  } finally {
+    fs.rmSync(tmpOut, { recursive: true, force: true });
+  }
+}
+
+testBuild('/mzd-v74-tweaks', 'https://piotrmocko.github.io/mzd-v74-tweaks');
+testBuild('', 'https://mzd-tweaks.github.io');
