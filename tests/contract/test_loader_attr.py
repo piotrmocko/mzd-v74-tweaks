@@ -54,6 +54,9 @@ with tempfile.TemporaryDirectory(prefix='cmu-loader-attr-') as temporary:
         r = subprocess.run([SHELL, bp(runner), bp(src), mode, 'jciLDS', spec, 'remove_attr'],
                            capture_output=True)
         assert r.returncode != 0, (r.stdout, r.stderr, mode)
+        # Fail closed: nothing on stdout, diagnostic on stderr.
+        assert r.stdout == b'', (r.stdout, r.stderr, mode)
+        assert b'LoaderAttr:' in r.stderr, (r.stdout, r.stderr, mode)
         return r
 
     # Token at end (EU/NA layout): install removes it, uninstall restores byte-identical.
@@ -131,6 +134,18 @@ with tempfile.TemporaryDirectory(prefix='cmu-loader-attr-') as temporary:
     legacy_colon = stock('/jci/lds/lds Region=JP').replace(
         '">\n', '"> <!-- mzd-attr-GPS:removed_args=12:34 -->\n', 1)
     assert b'Region=JP GPS=12:34' in transform(legacy_colon, 'uninstall', 'GPS=12:34')
+    checks += 3
+
+    # Token values are data, not regex patterns: metacharacters in the
+    # token must match literally and must not match a look-alike token.
+    meta = stock('/jci/lds/lds GPS=U.B+LOX Region=JP')
+    installed = transform(meta, 'install', 'GPS=U.B+LOX')
+    assert b'GPS=U.B+LOX' not in installed.split(b'<!--')[0]
+    assert transform(installed, 'uninstall', 'GPS=U.B+LOX') == meta.encode()
+    lookalike = stock('/jci/lds/lds GPS=UXBLOX Region=JP')
+    installed = transform(lookalike, 'install', 'GPS=U.B+LOX')
+    assert b'removed_args=absent' in installed
+    assert b'GPS=UXBLOX' in installed
     checks += 3
 
 print('LOADER_ATTR_PASSED:', checks, 'token-position reversibility checks.')
