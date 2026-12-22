@@ -5,7 +5,7 @@ Adds interface customization options directly inside **Applications > MZD Tweaks
 ## Features
 
 ### Theme
-- **Theme**: Changes the red accent color across menus, glows, sliders, buttons, and media controls (**Stock Red**, **Cobalt Blue**, **Emerald Green**, **Amber Orange**, **Neon Violet**, **Hot Pink**, **Titanium Silver**, **Sunset Gold**, **Electric Cyan**). Covers ~95% of the UI (excludes backup camera/360° settings, FM frequency dial, and intro animation).
+- **Theme**: Changes the red accent color across menus, glows, sliders, buttons, and media controls (**Stock Red**, **Cobalt Blue**, **Emerald Green**, **Amber Orange**, **Amethyst Purple**, **Hot Pink**, **Titanium Silver**, **Sunset Gold**, **Electric Cyan**). Covers ~95% of the UI (excludes backup camera/360° settings, FM frequency dial, and intro animation).
 
 ### Main menu
 - **Main menu flat layout**: Switches the 5 main menu icons between the stock curved ellipse arc and a flat bottom dock.

@@ -3669,4 +3669,29 @@ function viewPage(options) {
   }
 }
 
+// Every theme offered in the view has its stylesheet and settings swatch, and every
+// picture a theme stylesheet points to ships with the tweak.
+{
+  const assetsDir = path.join(repo, 'usb/tweaks/mzd-tweaks/assets');
+  const themesDir = path.join(assetsDir, 'css/themes');
+  const swatchCss = fs.readFileSync(path.join(assetsDir, 'css/settings-view.css'), 'utf8');
+  const viewThemes = [];
+  const idRe = /\{ id: '([a-z]+)', defaultLabel: /g;
+  let m;
+  while ((m = idRe.exec(viewSource))) viewThemes.push(m[1]);
+  assert(viewThemes.indexOf('purple') !== -1, 'view offers the purple theme');
+  for (const theme of viewThemes) {
+    assert(swatchCss.includes('.mzd-theme-row-' + theme + ' .line1:before'), 'settings swatch for ' + theme);
+    if (theme === 'red') continue;
+    assert(fs.existsSync(path.join(themesDir, 'theme-' + theme + '.css')), 'theme-' + theme + '.css exists');
+  }
+  for (const file of fs.readdirSync(themesDir)) {
+    const css = fs.readFileSync(path.join(themesDir, file), 'utf8');
+    const urlRe = /url\((\.\.\/\.\.\/images\/[^)]+)\)/g;
+    while ((m = urlRe.exec(css))) {
+      assert(fs.existsSync(path.join(themesDir, m[1])), file + ' points to ' + m[1] + ', which must exist');
+    }
+  }
+}
+
 console.log('MZD_TWEAKS_SETTINGS_PASSED: boot globals, runtime status-bar formats and AA/CarPlay fallback, date modes and sub-page, month names and orders, weekday translations without Intl, no unconfirmed state, failed save restored, USB reconnect message suppressed only when its notification is off and only for USB sources (also when already open), Home Communication/Navigation/Entertainment coins override when enabled, audio order subpage with deferred save, resort confirmation.');
