@@ -3,7 +3,7 @@
     "lang": "nl",
     "siteName": "MZD Tweaks",
     "title": "MZD Tweaks — Geef je Mazda Connect een nieuw leven (Gratis USB-installer)",
-    "description": "Gratis, plug-and-play USB-installer voor Mazda Connect Gen 1 (v74.00.324, v74.00.331, v74.00.333). Ontgrendel HUD-navigatie voor Android Auto & Apple CarPlay, touchscreen tijdens het rijden, 9 eigen kleurthema's, DriveDash-meters en meer — zonder programmeren."
+    "description": "Gratis, plug-and-play USB-installer voor Mazda Connect Gen 1 (v74.00.324, v74.00.331, v74.00.333). Ontgrendel HUD-navigatie voor Android Auto & Apple CarPlay, touchscreen tijdens het rijden, eigen kleurthema's, DriveDash-meters en meer — zonder programmeren."
   },
   "nav": {
     "home": "Home",
@@ -60,10 +60,10 @@
         "id": "mzd-tweaks",
         "icon": "palette",
         "label": "MZD Tweaks",
-        "title": "9 eigen kleurthema's, platte balk & live aanpassing",
-        "description": "Vervang de standaard rode gloed door 9 strakke kleurthema's, schakel over op een modern startscherm met platte balk, wijzig de volgorde of grootte van iconen, zet de datum in de statusbalk en kies eigen achtergronden — allemaal live in de auto in te stellen.",
+        "title": "Eigen kleurthema's, platte balk & live aanpassing",
+        "description": "Vervang de standaard rode gloed door strakke kleurthema's, schakel over op een modern startscherm met platte balk, wijzig de volgorde of grootte van iconen, zet de datum in de statusbalk en kies eigen achtergronden — allemaal live in de auto in te stellen.",
         "highlights": [
-          "9 kleurthema's: Rood, Blauw, Groen, Paars, Oranje, Roze, Goud, Cyaan, Zilver",
+          "Kleurthema's: Rood, Blauw, Groen, Paars, Oranje, Roze, Goud, Cyaan, Zilver",
           "Modern startscherm met platte balk, eigen icoonvolgorde en datum in de statusbalk",
           "Eigen achtergronden, diavoorstellingen en neutraal vervagend Mazda-opstartlogo"
         ],
@@ -78,7 +78,7 @@
           {
             "src": "wiki/images/mzd-tweaks/mzd-tweaks-theme-colors.png",
             "alt": "MZD Tweaks kleurthema-keuzemenu in de auto",
-            "caption": "Kies live in je auto uit 9 ingebouwde kleurthema's"
+            "caption": "Kies live in je auto uit de ingebouwde kleurthema's"
           },
           {
             "src": "wiki/images/mzd-tweaks/mzd-media-theme-pink.png",

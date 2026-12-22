@@ -3,7 +3,7 @@
     "lang": "hr",
     "siteName": "MZD Tweaks",
     "title": "MZD Tweaks — Udahnite novi život svom Mazda Connectu (Besplatni USB instalater)",
-    "description": "Besplatni Plug & Play USB instalater za Mazda Connect Gen 1 (v74.00.324, v74.00.331, v74.00.333). Otključajte HUD navigaciju za Android Auto i Apple CarPlay, zaslon osjetljiv na dodir u vožnji, 9 tema boja, DriveDash mjerače i još mnogo toga — bez programiranja."
+    "description": "Besplatni Plug & Play USB instalater za Mazda Connect Gen 1 (v74.00.324, v74.00.331, v74.00.333). Otključajte HUD navigaciju za Android Auto i Apple CarPlay, zaslon osjetljiv na dodir u vožnji, teme boja, DriveDash mjerače i još mnogo toga — bez programiranja."
   },
   "nav": {
     "home": "Početna",
@@ -60,10 +60,10 @@
         "id": "mzd-tweaks",
         "icon": "palette",
         "label": "MZD Tweaks",
-        "title": "9 prilagođenih tema boja, ravni dock i prilagodba uživo",
-        "description": "Zamijenite tvornički crveni sjaj jednom od 9 čistih tema boja, prebacite početni zaslon na moderni ravni dock, promijenite redoslijed ili veličinu ikona, dodajte datum na statusnu traku i postavite vlastite pozadine — sve izravno u automobilu.",
+        "title": "Prilagođene teme boja, ravni dock i prilagodba uživo",
+        "description": "Zamijenite tvornički crveni sjaj jednom od čistih tema boja, prebacite početni zaslon na moderni ravni dock, promijenite redoslijed ili veličinu ikona, dodajte datum na statusnu traku i postavite vlastite pozadine — sve izravno u automobilu.",
         "highlights": [
-          "9 tema boja: Crvena, Plava, Zelena, Ljubičasta, Narančasta, Ružičasta, Zlatna, Cijan, Srebrna",
+          "Teme boja: Crvena, Plava, Zelena, Ljubičasta, Narančasta, Ružičasta, Zlatna, Cijan, Srebrna",
           "Moderni ravni dock, vlastiti redoslijed ikona i datum na statusnoj traci",
           "Vlastite pozadine, prikazi slajdova i neutralni animirani Mazda logotip pri pokretanju"
         ],
@@ -78,7 +78,7 @@
           {
             "src": "wiki/images/mzd-tweaks/mzd-tweaks-theme-colors.png",
             "alt": "Izbornik za odabir tema boja MZD Tweaks u automobilu",
-            "caption": "Odaberite jednu od 9 ugrađenih tema boja uživo u automobilu"
+            "caption": "Odaberite jednu od ugrađenih tema boja uživo u automobilu"
           },
           {
             "src": "wiki/images/mzd-tweaks/mzd-media-theme-pink.png",

@@ -3,7 +3,7 @@
     "lang": "fr",
     "siteName": "MZD Tweaks",
     "title": "MZD Tweaks — Donnez une nouvelle vie à votre Mazda Connect (Installateur USB gratuit)",
-    "description": "Installateur USB gratuit et prêt à l'emploi pour Mazda Connect Gen 1 (v74.00.324, v74.00.331, v74.00.333). Débloquez la navigation HUD pour Android Auto et Apple CarPlay, l'écran tactile en roulant, 9 thèmes personnalisés, les compteurs DriveDash et plus encore — sans aucun codage."
+    "description": "Installateur USB gratuit et prêt à l'emploi pour Mazda Connect Gen 1 (v74.00.324, v74.00.331, v74.00.333). Débloquez la navigation HUD pour Android Auto et Apple CarPlay, l'écran tactile en roulant, des thèmes personnalisés, les compteurs DriveDash et plus encore — sans aucun codage."
   },
   "nav": {
     "home": "Accueil",
@@ -60,10 +60,10 @@
         "id": "mzd-tweaks",
         "icon": "palette",
         "label": "MZD Tweaks",
-        "title": "9 thèmes couleur, barre plate et personnalisation en direct",
-        "description": "Remplacez la lueur rouge d'origine par 9 thèmes couleur nets, passez à un écran d'accueil moderne à barre plate, réorganisez ou redimensionnez les icônes, affichez la date dans la barre d'état et ajoutez vos propres fonds d'écran — le tout réglé en direct dans la voiture.",
+        "title": "Thèmes couleur, barre plate et personnalisation en direct",
+        "description": "Remplacez la lueur rouge d'origine par des thèmes couleur nets, passez à un écran d'accueil moderne à barre plate, réorganisez ou redimensionnez les icônes, affichez la date dans la barre d'état et ajoutez vos propres fonds d'écran — le tout réglé en direct dans la voiture.",
         "highlights": [
-          "9 thèmes couleur : Rouge, Bleu, Vert, Violet, Orange, Rose, Or, Cyan, Argent",
+          "Thèmes couleur : Rouge, Bleu, Vert, Violet, Orange, Rose, Or, Cyan, Argent",
           "Écran d'accueil moderne à barre plate, ordre personnalisé des icônes et date dans la barre d'état",
           "Fonds d'écran personnalisés, diaporamas et logo de démarrage Mazda neutre en fondu"
         ],
@@ -78,7 +78,7 @@
           {
             "src": "wiki/images/mzd-tweaks/mzd-tweaks-theme-colors.png",
             "alt": "Menu de sélection des thèmes couleur MZD Tweaks en voiture",
-            "caption": "Choisissez parmi 9 thèmes couleur intégrés en direct dans votre voiture"
+            "caption": "Choisissez parmi les thèmes couleur intégrés en direct dans votre voiture"
           },
           {
             "src": "wiki/images/mzd-tweaks/mzd-media-theme-pink.png",

@@ -3,7 +3,7 @@
     "lang": "lv",
     "siteName": "MZD Tweaks",
     "title": "MZD Tweaks — Piešķir savam Mazda Connect jaunu dzīvi (Bezmaksas USB instalētājs)",
-    "description": "Bezmaksas Plug & Play USB instalētājs Mazda Connect Gen 1 (v74.00.324, v74.00.331, v74.00.333). Atbloķē vējstikla HUD navigāciju Android Auto un Apple CarPlay, skārienekrānu braukšanas laikā, 9 krāsu tēmas, DriveDash mērinstrumentus un vēl vairāk — bez programmēšanas."
+    "description": "Bezmaksas Plug & Play USB instalētājs Mazda Connect Gen 1 (v74.00.324, v74.00.331, v74.00.333). Atbloķē vējstikla HUD navigāciju Android Auto un Apple CarPlay, skārienekrānu braukšanas laikā, krāsu tēmas, DriveDash mērinstrumentus un vēl vairāk — bez programmēšanas."
   },
   "nav": {
     "home": "Sākums",
@@ -60,10 +60,10 @@
         "id": "mzd-tweaks",
         "icon": "palette",
         "label": "MZD Tweaks",
-        "title": "9 krāsu tēmas, plakans doks un pielāgošana tiešraidē",
-        "description": "Nomaini rūpnīcas sarkano mirdzumu pret 9 skaidrām krāsu tēmām, pārslēdzies uz modernu sākuma ekrānu ar plakanu doku, maini ikonu secību vai izmēru, pievieno datumu statusa joslā un iestati savus fona attēlus — visu tieši automašīnā.",
+        "title": "Krāsu tēmas, plakans doks un pielāgošana tiešraidē",
+        "description": "Nomaini rūpnīcas sarkano mirdzumu pret skaidrām krāsu tēmām, pārslēdzies uz modernu sākuma ekrānu ar plakanu doku, maini ikonu secību vai izmēru, pievieno datumu statusa joslā un iestati savus fona attēlus — visu tieši automašīnā.",
         "highlights": [
-          "9 krāsu tēmas: Sarkana, Zila, Zaļa, Violeta, Oranža, Rozā, Zelta, Ciāna, Sudraba",
+          "Krāsu tēmas: Sarkana, Zila, Zaļa, Violeta, Oranža, Rozā, Zelta, Ciāna, Sudraba",
           "Moderns plakans doks, pielāgota ikonu secība un datums statusa joslā",
           "Pielāgoti fona attēli, slaidrādes un neitrāls plūstoši gaistošs Mazda starta logotips"
         ],
@@ -78,7 +78,7 @@
           {
             "src": "wiki/images/mzd-tweaks/mzd-tweaks-theme-colors.png",
             "alt": "MZD Tweaks krāsu tēmu izvēlne automašīnā",
-            "caption": "Izvēlies kādu no 9 iebūvētajām krāsu tēmām tiešraidē automašīnā"
+            "caption": "Izvēlies kādu no iebūvētajām krāsu tēmām tiešraidē automašīnā"
           },
           {
             "src": "wiki/images/mzd-tweaks/mzd-media-theme-pink.png",

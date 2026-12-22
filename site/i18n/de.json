@@ -3,7 +3,7 @@
     "lang": "de",
     "siteName": "MZD Tweaks",
     "title": "MZD Tweaks — Hauche deinem Mazda Connect neues Leben ein (Kostenloser USB-Installer)",
-    "description": "Kostenloser Plug-and-Play-USB-Installer für Mazda Connect Gen 1 (v74.00.324, v74.00.331, v74.00.333). Schalte HUD-Navigation für Android Auto & Apple CarPlay, Touchscreen während der Fahrt, 9 eigene Farbthemen, DriveDash-Instrumente und mehr frei — ganz ohne Programmieren."
+    "description": "Kostenloser Plug-and-Play-USB-Installer für Mazda Connect Gen 1 (v74.00.324, v74.00.331, v74.00.333). Schalte HUD-Navigation für Android Auto & Apple CarPlay, Touchscreen während der Fahrt, eigene Farbthemen, DriveDash-Instrumente und mehr frei — ganz ohne Programmieren."
   },
   "nav": {
     "home": "Start",
@@ -60,10 +60,10 @@
         "id": "mzd-tweaks",
         "icon": "palette",
         "label": "MZD Tweaks",
-        "title": "9 eigene Farbthemen, Flat Dock & Live-Anpassung",
-        "description": "Ersetze das rote Werksthema durch 9 klare Farbthemen, wechsle zu einem modernen Flat-Dock-Startbildschirm, sortiere oder skaliere Symbole, zeige das Datum in der Statusleiste an und nutze eigene Hintergrundbilder — alles live im Fahrzeug konfigurierbar.",
+        "title": "Eigene Farbthemen, Flat Dock & Live-Anpassung",
+        "description": "Ersetze das rote Werksthema durch klare Farbthemen, wechsle zu einem modernen Flat-Dock-Startbildschirm, sortiere oder skaliere Symbole, zeige das Datum in der Statusleiste an und nutze eigene Hintergrundbilder — alles live im Fahrzeug konfigurierbar.",
         "highlights": [
-          "9 Farbthemen: Rot, Blau, Grün, Lila, Orange, Pink, Gold, Cyan, Silber",
+          "Farbthemen: Rot, Blau, Grün, Lila, Orange, Pink, Gold, Cyan, Silber",
           "Modernes Flat-Dock-Layout, eigene Symbolreihenfolge und Datum in der Statusleiste",
           "Eigene Hintergrundbilder, Diashows und neutral einblendendes Mazda-Startlogo"
         ],
@@ -78,7 +78,7 @@
           {
             "src": "wiki/images/mzd-tweaks/mzd-tweaks-theme-colors.png",
             "alt": "MZD Tweaks Farbthemen-Auswahlmenü im Fahrzeug",
-            "caption": "Wähle live im Auto aus 9 integrierten Farbthemen"
+            "caption": "Wähle live im Auto aus den integrierten Farbthemen"
           },
           {
             "src": "wiki/images/mzd-tweaks/mzd-media-theme-pink.png",

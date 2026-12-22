@@ -3,7 +3,7 @@
     "lang": "ja",
     "siteName": "MZD Tweaks",
     "title": "MZD Tweaks — Mazda Connect に新しい命を（無料 USB インストーラー）",
-    "description": "Mazda Connect Gen 1（v74.00.324、v74.00.331、v74.00.333）向けの無料プラグ＆プレイ USB インストーラー。Android Auto や Apple CarPlay のフロントガラス HUD ナビ表示、走行中のタッチ操作解除、9種類のカスタムテーマ、DriveDash メーターなどをプログラミング不要で導入できます。"
+    "description": "Mazda Connect Gen 1（v74.00.324、v74.00.331、v74.00.333）向けの無料プラグ＆プレイ USB インストーラー。Android Auto や Apple CarPlay のフロントガラス HUD ナビ表示、走行中のタッチ操作解除、カスタムテーマ、DriveDash メーターなどをプログラミング不要で導入できます。"
   },
   "nav": {
     "home": "ホーム",
@@ -60,10 +60,10 @@
         "id": "mzd-tweaks",
         "icon": "palette",
         "label": "MZD Tweaks",
-        "title": "9種類のカラーテーマ、フラットドック、リアルタイム設定",
-        "description": "純正の赤いグロー表示を9種類の鮮やかなカラーテーマに変更。モダンなフラットドックのホーム画面、アイコンの並び替えやサイズ変更、ステータスバーの日付表示、カスタム壁紙まで、すべて車内で即座に設定できます。",
+        "title": "カラーテーマ、フラットドック、リアルタイム設定",
+        "description": "純正の赤いグロー表示を鮮やかなカラーテーマに変更。モダンなフラットドックのホーム画面、アイコンの並び替えやサイズ変更、ステータスバーの日付表示、カスタム壁紙まで、すべて車内で即座に設定できます。",
         "highlights": [
-          "9種類のカラーテーマ：Red、Blue、Green、Purple、Orange、Pink、Gold、Cyan、Silver",
+          "カラーテーマ：Red、Blue、Green、Purple、Orange、Pink、Gold、Cyan、Silver",
           "モダンなフラットドック、アイコン順序のカスタム、ステータスバーの日付表示",
           "カスタム壁紙、スライドショー、シンプルなフェード表示の Mazda 起動ロゴ"
         ],
@@ -78,7 +78,7 @@
           {
             "src": "wiki/images/mzd-tweaks/mzd-tweaks-theme-colors.png",
             "alt": "車内の MZD Tweaks テーマカラー選択メニュー",
-            "caption": "9種類の内蔵カラーテーマを車内で即座に切り替え"
+            "caption": "内蔵カラーテーマを車内で即座に切り替え"
           },
           {
             "src": "wiki/images/mzd-tweaks/mzd-media-theme-pink.png",

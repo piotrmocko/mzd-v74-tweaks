@@ -3,7 +3,7 @@
     "lang": "pl",
     "siteName": "MZD Tweaks",
     "title": "MZD Tweaks — Daj swojemu Mazda Connect nowe życie (Darmowy instalator USB)",
-    "description": "Darmowy, gotowy do użycia instalator USB dla Mazda Connect Gen 1 (v74.00.324, v74.00.331, v74.00.333). Odblokuj nawigację Android Auto i Apple CarPlay na wyświetlaczu HUD, dotyk podczas jazdy, 9 motywów kolorystycznych, zegary DriveDash i wiele więcej — bez programowania."
+    "description": "Darmowy, gotowy do użycia instalator USB dla Mazda Connect Gen 1 (v74.00.324, v74.00.331, v74.00.333). Odblokuj nawigację Android Auto i Apple CarPlay na wyświetlaczu HUD, dotyk podczas jazdy, motywy kolorystyczne, zegary DriveDash i wiele więcej — bez programowania."
   },
   "nav": {
     "home": "Start",
@@ -60,10 +60,10 @@
         "id": "mzd-tweaks",
         "icon": "palette",
         "label": "MZD Tweaks",
-        "title": "9 własnych motywów, płaski pasek i personalizacja na żywo",
-        "description": "Zmień fabryczną czerwoną poświatę na jeden z 9 wyrazistych motywów kolorystycznych, przełącz menu główne na nowoczesny płaski pasek, zmień kolejność lub rozmiar ikon, dodaj datę na pasku stanu i ustaw własne tapety — wszystko na żywo w samochodzie.",
+        "title": "Własne motywy, płaski pasek i personalizacja na żywo",
+        "description": "Zmień fabryczną czerwoną poświatę na jeden z wyrazistych motywów kolorystycznych, przełącz menu główne na nowoczesny płaski pasek, zmień kolejność lub rozmiar ikon, dodaj datę na pasku stanu i ustaw własne tapety — wszystko na żywo w samochodzie.",
         "highlights": [
-          "9 motywów: Czerwony, Niebieski, Zielony, Fioletowy, Pomarańczowy, Różowy, Złoty, Cyjan, Srebrny",
+          "Motywy: Czerwony, Niebieski, Zielony, Fioletowy, Pomarańczowy, Różowy, Złoty, Cyjan, Srebrny",
           "Płaski pasek menu głównego, własna kolejność ikon i data na pasku stanu",
           "Własne tapety, pokazy slajdów i neutralne animowane logo Mazdy przy starcie"
         ],
@@ -78,7 +78,7 @@
           {
             "src": "wiki/images/mzd-tweaks/mzd-tweaks-theme-colors.png",
             "alt": "Menu wyboru motywów kolorystycznych MZD Tweaks w aucie",
-            "caption": "Wybierz jeden z 9 wbudowanych motywów na żywo w aucie"
+            "caption": "Wybierz jeden z wbudowanych motywów na żywo w aucie"
           },
           {
             "src": "wiki/images/mzd-tweaks/mzd-media-theme-pink.png",

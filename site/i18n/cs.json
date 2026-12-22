@@ -3,7 +3,7 @@
     "lang": "cs",
     "siteName": "MZD Tweaks",
     "title": "MZD Tweaks — Dejte svému Mazda Connect nový život (Bezplatný USB instalátor)",
-    "description": "Bezplatný USB instalátor Plug & Play pro Mazda Connect Gen 1 (v74.00.324, v74.00.331, v74.00.333). Odemkněte navigaci Android Auto a Apple CarPlay na průhledovém displeji HUD, dotykovou obrazovku za jízdy, 9 barevných motivů, budíky DriveDash a další — bez programování."
+    "description": "Bezplatný USB instalátor Plug & Play pro Mazda Connect Gen 1 (v74.00.324, v74.00.331, v74.00.333). Odemkněte navigaci Android Auto a Apple CarPlay na průhledovém displeji HUD, dotykovou obrazovku za jízdy, barevné motivy, budíky DriveDash a další — bez programování."
   },
   "nav": {
     "home": "Domů",
@@ -60,10 +60,10 @@
         "id": "mzd-tweaks",
         "icon": "palette",
         "label": "MZD Tweaks",
-        "title": "9 vlastních barevných motivů, plochý dock a úpravy za provozu",
-        "description": "Nahraďte tovární červenou záři jedním z 9 čistých barevných motivů, přepněte domovskou obrazovku na moderní plochý dock, změňte pořadí nebo velikost ikon, přidejte datum na stavovou lištu a nastavte vlastní tapety — vše přímo v autě.",
+        "title": "Vlastní barevné motivy, plochý dock a úpravy za provozu",
+        "description": "Nahraďte tovární červenou záři jedním z čistých barevných motivů, přepněte domovskou obrazovku na moderní plochý dock, změňte pořadí nebo velikost ikon, přidejte datum na stavovou lištu a nastavte vlastní tapety — vše přímo v autě.",
         "highlights": [
-          "9 barevných motivů: Červený, Modrý, Zelený, Fialový, Oranžový, Růžový, Zlatý, Tyrkysový, Stříbrný",
+          "Barevné motivy: Červený, Modrý, Zelený, Fialový, Oranžový, Růžový, Zlatý, Tyrkysový, Stříbrný",
           "Moderní plochý dock, vlastní pořadí ikon a datum na stavové liště",
           "Vlastní tapety, prezentace a neutrální plynule se objevující logo Mazda při startu"
         ],
@@ -78,7 +78,7 @@
           {
             "src": "wiki/images/mzd-tweaks/mzd-tweaks-theme-colors.png",
             "alt": "Nabídka výběru barevných motivů MZD Tweaks v autě",
-            "caption": "Vyberte si z 9 vestavěných barevných motivů přímo v autě"
+            "caption": "Vyberte si z vestavěných barevných motivů přímo v autě"
           },
           {
             "src": "wiki/images/mzd-tweaks/mzd-media-theme-pink.png",

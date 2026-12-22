@@ -3,7 +3,7 @@
     "lang": "fi",
     "siteName": "MZD Tweaks",
     "title": "MZD Tweaks — Anna Mazda Connectillesi uusi elämä (Ilmainen USB-asennusohjelma)",
-    "description": "Ilmainen, helppokäyttöinen USB-asennusohjelma Mazda Connect Gen 1 -järjestelmälle (v74.00.324, v74.00.331, v74.00.333). Ota käyttöön tuulilasin HUD-navigointi Android Autolle ja Apple CarPlaylle, kosketusnäyttö ajon aikana, 9 väriteemaa, DriveDash-mittarit ja paljon muuta — ilman koodaamista."
+    "description": "Ilmainen, helppokäyttöinen USB-asennusohjelma Mazda Connect Gen 1 -järjestelmälle (v74.00.324, v74.00.331, v74.00.333). Ota käyttöön tuulilasin HUD-navigointi Android Autolle ja Apple CarPlaylle, kosketusnäyttö ajon aikana, väriteemat, DriveDash-mittarit ja paljon muuta — ilman koodaamista."
   },
   "nav": {
     "home": "Etusivu",
@@ -60,10 +60,10 @@
         "id": "mzd-tweaks",
         "icon": "palette",
         "label": "MZD Tweaks",
-        "title": "9 väriteemaa, litteä telakka ja suora mukautus autossa",
-        "description": "Korvaa tehtaan punainen hehku 9 selkeällä väriteemalla, vaihda moderniin litteään aloitusnäytön telakkaan, järjestä tai muuta kuvakkeiden kokoa, lisää päivämäärä tilapalkkiin ja aseta omat taustakuvat — kaikki suoraan auton näytöltä.",
+        "title": "Väriteemat, litteä telakka ja suora mukautus autossa",
+        "description": "Korvaa tehtaan punainen hehku selkeillä väriteemoilla, vaihda moderniin litteään aloitusnäytön telakkaan, järjestä tai muuta kuvakkeiden kokoa, lisää päivämäärä tilapalkkiin ja aseta omat taustakuvat — kaikki suoraan auton näytöltä.",
         "highlights": [
-          "9 väriteemaa: Punainen, Sininen, Vihreä, Violetti, Oranssi, Pinkki, Kulta, Syaani, Hopea",
+          "Väriteemat: Punainen, Sininen, Vihreä, Violetti, Oranssi, Pinkki, Kulta, Syaani, Hopea",
           "Moderni litteä telakka-asettelu, oma kuvakejärjestys ja päivämäärä tilapalkissa",
           "Omat taustakuvat, diaesitykset ja neutraali häivyttyvä Mazda-käynnistyslogo"
         ],
@@ -78,7 +78,7 @@
           {
             "src": "wiki/images/mzd-tweaks/mzd-tweaks-theme-colors.png",
             "alt": "MZD Tweaksin väriteemavalikko autossa",
-            "caption": "Valitse 9 sisäänrakennetusta väriteemasta suoraan autossa"
+            "caption": "Valitse sisäänrakennetuista väriteemoista suoraan autossa"
           },
           {
             "src": "wiki/images/mzd-tweaks/mzd-media-theme-pink.png",
