@@ -251,3 +251,15 @@ jobs:
       - run: node tests/tweaks/remove-safety-warnings/behavior.cjs
       - run: node tests/tweaks/fuel-consumption-ending/behavior.cjs
       - run: node tests/tweaks/fuel-consumption-values/behavior.cjs
+  website:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.ref }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Build the website and check its pages, languages and links
+        run: node tests/site/test-site.mjs

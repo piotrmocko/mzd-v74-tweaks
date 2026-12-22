@@ -68,7 +68,7 @@ appropriate to the change; a green check does not replace review or vehicle test
 
 ## Tests in CI
 
-The [validation workflow](../.github/workflows/validate-tweaks.yml) runs four jobs:
+The [validation workflow](../.github/workflows/validate-tweaks.yml) runs these jobs:
 
 | Job | Runner | What it checks |
 | --- | --- | --- |
@@ -76,6 +76,7 @@ The [validation workflow](../.github/workflows/validate-tweaks.yml) runs four jo
 | `busybox` | ARM | builds the CMU-like BusyBox 1.19.2 and checks it against the CMU's BusyBox; only when its files change, otherwise it comes from the cache |
 | `workers` | ARM | `tests/contract/test_workers.py` in an image that holds only that BusyBox, as user 0 (`cmu`) with the CMU's 128 kB stack |
 | `launcher` | Ubuntu | the launcher UI tests (Node) |
+| `website` | Ubuntu | builds the website and checks its pages, languages and links (Node), see [Website](Website.md) |
 
 If `workers` fails on a command that works on your PC, the CMU most likely lacks it or answers differently; see
 [CMU BusyBox](CMU-BusyBox.md). The BusyBox, its checks and the image are described in

@@ -119,7 +119,9 @@ language's page, and a missing group of texts stops the build.
 `.github/workflows/pages.yml` builds and deploys the website automatically via
 GitHub Actions (`actions/deploy-pages`) on pushes to `main` touching `site/**`,
 `wiki/**`, `README.md`, `usb/VERSION`, or `.github/workflows/pages.yml`, as well
-as on manual `workflow_dispatch`.
+as on manual `workflow_dispatch`. It runs the website checks first and publishes
+nothing when they fail. The same checks run on every pull request to
+`development`, in the `website` job of `.github/workflows/validate-tweaks.yml`.
 
 One-time repository setup: in GitHub, open **Settings > Pages > Build and
 deployment > Source** and choose **GitHub Actions**. Because `pages.yml` reads
