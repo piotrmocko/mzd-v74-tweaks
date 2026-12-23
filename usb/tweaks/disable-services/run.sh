@@ -9,68 +9,50 @@ ROOT=$(CDPATH= cd "$HERE/../.." && pwd) || exit 1
 # Disable Services: stops the chosen services from starting.
 #
 # Reading guide:
-#   assets/units.tsv            the units: hunk tag, setting, Entertainment row, required units
 #   assets/sm*.conf.patch       the tagged hunks of every unit for the two service lists
 #   assets/systemApp.js.patch   the Entertainment filter line listing the rows of every unit
-#   Units                       reading the unit table and the chosen units
+#   Units                       the unit table (hunk tag, setting, Entertainment row) and the chosen units
 #   Prerequisites               hook of lib/bundle.sh: firmware, target files, selection, new waits
 #   Patch                       hook of lib/bundle.sh: reduce an asset to the chosen units, then validate
 #   Service list validation     refuse an sm.conf / sm_WCP.conf image that is not provably consistent
 #   systemApp.js validation     refuse a systemApp.js image that is not provably consistent
 
-UNITS="$HERE/assets/units.tsv"
-
 # ---------------------------------------------------------------------------- Units
 
-# Check the shape of the unit table: four TAB-separated columns per line, unique tags, and
-# either a setting or a list of required units (which must be tags).
-disable_services_units_check() {
-    awk -F "$(printf '\t')" '
-        /^#/ { next }
-        NF != 4 || $1 !~ /^[a-z0-9_]+$/ || ($1 in tag) { bad = 1; exit }
-        $2 !~ /^(-|[a-z0-9_]+)$/ || $3 !~ /^(-|[a-z0-9_]+)$/ || $4 !~ /^(-|[a-z0-9_]+(,[a-z0-9_]+)*)$/ { bad = 1; exit }
-        ($2 == "-") == ($4 == "-") { bad = 1; exit }
-        { tag[$1] = 1; needs[$1] = $4; n++ }
-        END {
-            if (bad || !n) exit 1
-            for (t in needs) if (needs[t] != "-") {
-                k = split(needs[t], list, ",")
-                for (i = 1; i <= k; i++) if (!(list[i] in tag)) exit 1
-            }
-        }' "$UNITS" || { printf 'Invalid unit table: %s\n' "$UNITS" >&2; return 1; }
+# A unit is one hunk tag of assets/sm*.conf.patch. Per unit: the setting that chooses it and the
+# Entertainment row it hides (listed in the filter line of assets/systemApp.js.patch); "-" = none.
+# offboard has no setting: offboard_service serves Aha and Stitcher, so it stops when both do.
+disable_services_units() {
+    printf '%s\n' \
+        'aha       disable_aha       aharadio' \
+        'pandora   disable_pandora   pandora' \
+        'stitcher  disable_stitcher  stitcher' \
+        'offboard  -                 -'
 }
 
-# The chosen units as ",tag,tag,": units whose setting is true, then units whose
-# required units are all chosen (offboard_service serves Aha and Stitcher).
+# The chosen units as ",tag,tag,".
 disable_services_chosen() (
-    disable_services_units_check || exit 1
-    tab=$(printf '\t')
+    units=$(disable_services_units)
     chosen=,
-    while IFS="$tab" read -r tag setting _ _; do
-        case "$tag" in '#'*) continue ;; esac
+    while read -r tag setting _; do
         [ "$setting" != - ] || continue
-        value=$(mzd_setting "$setting") || exit 1
+        value=$(mzd_setting "$setting") || {
+            printf 'Unknown setting in the unit table: %s.\n' "$setting" >&2; exit 1;
+        }
         [ "$value" != true ] || chosen="$chosen$tag,"
-    done < "$UNITS"
-    while IFS="$tab" read -r tag _ _ needs; do
-        case "$tag" in '#'*) continue ;; esac
-        [ "$needs" != - ] || continue
-        all=yes; rest=$needs,
-        while [ -n "$rest" ]; do
-            case "$chosen" in *",${rest%%,*},"*) ;; *) all=no ;; esac
-            rest=${rest#*,}
-        done
-        [ "$all" = no ] || chosen="$chosen$tag,"
-    done < "$UNITS"
+    done <<EOF
+$units
+EOF
+    case "$chosen" in *,aha,*) case "$chosen" in *,stitcher,*) chosen="${chosen}offboard," ;; esac ;; esac
     printf '%s\n' "$chosen"
 )
 
 # Column 1 (tags) or 3 (Entertainment rows) of the units in $2 (",tag,"; "all" = every unit), joined by "|".
 disable_services_column() {
-    awk -F "$(printf '\t')" -v col="$1" -v chosen="$2" '
-        /^#/ { next }
-        $col != "-" && (chosen == "all" || index(chosen, "," $1 ",")) { r = r (r == "" ? "" : "|") $col }
-        END { print r }' "$UNITS"
+    disable_services_units | awk -v col="$1" -v chosen="$2" '
+        $col == "-" || (chosen != "all" && !index(chosen, "," $1 ",")) { next }
+        { if (r != "") r = r "|"; r = r $col }
+        END { print r }'
 }
 
 # ---------------------------------------------------------------------------- Prerequisites
