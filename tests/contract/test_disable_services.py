@@ -124,16 +124,19 @@ SM_HUNKS = own_hunks(SM_PATCH)
 JS_HUNKS = own_hunks(JS_PATCH)
 JS_MINUS = [line[1:] for line in JS_HUNKS[0][1] if line[0] == '-']
 JS_PLUS = [line[1:] for line in JS_HUNKS[0][1] if line[0] == '+']
-# The unit table: the hunk tags of the SM assets, the settings, and the rows the filter lists.
-UNITS_HEADER = '# tag\tsetting\tentertainment-row\tneeds\n'
-UNITS_TSV = (TWEAK / 'assets/units.tsv').read_text(encoding='utf-8')
-UNITS = [line.split('\t') for line in UNITS_TSV.splitlines()[1:]]
+# The unit table in run.sh (disable_services_units): the hunk tags of the SM assets, the settings,
+# and the rows the filter lists.
+RUN_SH = (TWEAK / 'run.sh').read_text(encoding='utf-8')
+UNITS_BLOCK = re.search(r'^disable_services_units\(\) \{\n(.*?)^\}\n', RUN_SH, re.M | re.S).group(1)
+UNIT_LINES = re.findall(r"^ +'([^']*)'", UNITS_BLOCK, re.M)
+UNITS = [line.split() for line in UNIT_LINES]
 EXPECTED_UNITS = [
-    ['aha', 'disable_aha', 'aharadio', '-'],
-    ['pandora', 'disable_pandora', 'pandora', '-'],
-    ['stitcher', 'disable_stitcher', 'stitcher', '-'],
-    ['offboard', '-', '-', 'aha,stitcher'],
+    ['aha', 'disable_aha', 'aharadio'],
+    ['pandora', 'disable_pandora', 'pandora'],
+    ['stitcher', 'disable_stitcher', 'stitcher'],
+    ['offboard', '-', '-'],
 ]
+MANIFEST_SETTINGS = re.search(r'^settings=(.*)$', (TWEAK / 'manifest.conf').read_text(encoding='utf-8'), re.M)
 
 
 # --- The stock files ----------------------------------------------------------------------------------------
@@ -248,8 +251,8 @@ def check_assets():
     assert len(JS_MINUS) == len(JS_PLUS) == 1 and '(aharadio|pandora|stitcher)' in JS_PLUS[0]
     assert JS_PLUS[0].startswith(JS_MINUS[0][:-2]) and JS_PLUS[0] != JS_MINUS[0]
     # The unit table matches the hunk tags and the filter list.
-    assert UNITS_TSV.startswith(UNITS_HEADER) and UNITS_TSV.endswith('\n') and '\r' not in UNITS_TSV
     assert UNITS == EXPECTED_UNITS, UNITS
+    assert [unit[1] for unit in UNITS if unit[1] != '-'] == MANIFEST_SETTINGS.group(1).split()
     assert sorted(unit[0] for unit in UNITS) == sorted(set(TAGS))
     assert '(%s)' % '|'.join(unit[2] for unit in UNITS if unit[2] != '-') in JS_PLUS[0]
     # T6(j): the stock duplicates that a whole-file anchor count would trip on.
@@ -573,7 +576,7 @@ mzd_bundle_reset_main "$1"
         return (report / 'run.log').read_text()
 
 
-# --- T1, T3, T4, T5 -----------------------------------------------------------------------------------------
+# --- T1, T3, T4, T5: manifest, every selection, empty selection, firmware blocks ----------------------------
 
 
 def test_t1_manifest_settings_components(box):
@@ -658,7 +661,7 @@ def test_t5_detail_view_and_firmware(box):
         box.preflight_info()
 
 
-# --- T6 -----------------------------------------------------------------------------------------------------
+# --- T6: foreign and broken states (blocks, validator refusals, waits, unit table) --------------------------
 
 
 def test_t6_blocked_files_and_preflight(box):
@@ -844,27 +847,26 @@ def test_t6_late_foreign_edits(box):
     box.restore_stock()
 
 
-BrokenTable = namedtuple('BrokenTable', 'id text')
+BrokenTable = namedtuple('BrokenTable', 'id old new reason')
 BROKEN_TABLES = [
-    BrokenTable('v-hunk-tag-without-unit', UNITS_TSV.replace('offboard\t-\t-\taha,stitcher\n', '')),
-    BrokenTable('v-row-not-in-filter-list', UNITS_TSV.replace('\tpandora\t-\n', '\tpandoraone\t-\n')),
-    BrokenTable('v-unknown-required-unit', UNITS_TSV.replace('aha,stitcher', 'aha,tv')),
-    BrokenTable('v-spaces-not-tabs', UNITS_TSV.replace('stitcher\tdisable_stitcher\tstitcher\t-',
-                                                       'stitcher disable_stitcher stitcher -')),
+    BrokenTable('v-hunk-tag-without-unit', "'offboard  -", "'offboardx -", 'The unit table does not match'),
+    BrokenTable('v-row-not-in-filter-list', "disable_pandora   pandora'", "disable_pandora   pandoraone'",
+                'The unit table does not match'),
+    BrokenTable('v-unknown-setting', "'pandora   disable_pandora ", "'pandora   disable_pandorax", 'disable_pandorax'),
 ]
 
 
 def test_t6_unit_table(box):
-    """T6(v) the unit table must be well-formed and match the assets; otherwise nothing is written."""
-    table = box.folder / 'assets/units.tsv'
+    """T6(v) the unit table in run.sh must match the assets and the settings; otherwise nothing is written."""
+    worker = box.folder / 'run.sh'
     for case in BROKEN_TABLES:
-        write(table, case.text)
+        assert RUN_SH.count(case.old) == 1, case.id
+        write(worker, RUN_SH.replace(case.old, case.new))
         result = box.install(AHA_STITCHER, code=None)
         box.assert_stock()
         assert not box.has_receipt(), case.id
-        refused = 'Invalid unit table' in result.stderr or 'The unit table does not match' in result.stderr
-        assert refused, (case.id, result.stderr)
-    write(table, UNITS_TSV)
+        assert case.reason in result.stdout + result.stderr, (case.id, result.stdout, result.stderr)
+    write(worker, RUN_SH)
 
 
 def test_t6_stale_settings_uninstall(box):
@@ -879,7 +881,7 @@ def test_t6_stale_settings_uninstall(box):
     box.assert_stock()
 
 
-# --- T9, T10 ------------------------------------------------------------------------------------------------
+# --- T9, T10: reflash and Restore hooks, rollback and partial state -----------------------------------------
 
 
 def test_t9_reflash_and_restore_hooks(box):
@@ -928,7 +930,7 @@ def test_t10_rollback_and_partial_state(box):
     box.assert_stock()
 
 
-# --- T7 -----------------------------------------------------------------------------------------------------
+# --- T7: neighbour tweaks that patch the same files ---------------------------------------------------------
 
 NEIGHBOURS = ['tplink-rtl8811au', 'lvds-handshake-fix']
 CFG80211_PATH = '/lib/modules/3.0.35/kernel/net/wireless/cfg80211.ko'

@@ -1,5 +1,0 @@
-# tag	setting	entertainment-row	needs
-aha	disable_aha	aharadio	-
-pandora	disable_pandora	pandora	-
-stitcher	disable_stitcher	stitcher	-
-offboard	-	-	aha,stitcher
