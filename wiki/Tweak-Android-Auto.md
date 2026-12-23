@@ -112,6 +112,8 @@ You can also place a replacement `user/android-auto/libpatch.conf` on your USB d
   - Turn on **Fix accented HUD letters** (`hud_fold_latin = true`) if diacritics appear as blank spaces.
 - **Wrong roundabout exit arrow in Waze**: Waze omits exact exit angles over the AA protocol, so the HUD shows a best-guess arrow. Turn on **Show roundabout exit number** (`roundabout_prepend_exit_number = true`) to prepend the exit number before the street name (e.g. `"(2) Main St"`).
 - **Stretched image on aftermarket 10.25-inch displays**: Because 1920×720 screens stretch the stock 800×480 CMU output at the default `10670` PAR, set `resolution_par` to `15880` and `resolution_dpi` to `153`.
+
+  ![Android Auto on a 10.25-inch widescreen display with corrected aspect ratio](images/widescreen/widescreen-android-auto-real-picture.jpg)
 - **UI elements too small or crowded in divided screen mode**: Very low DPI values (such as `103`) can hide turn details or shrink touch targets. Use `122` for split screen (or adjust in the AAWireless companion app), and `153` on 10.25-inch displays with corrected PAR.
 - **Wireless AA adapters, dongles & AI boxes (Carlinkit, P3.2, AAWireless)**:
   - Do not run MZD's built-in AAW at the same time as an external AAW USB dongle or aftermarket wireless hub: disable **Android Auto Wireless** in MZD when using a dongle/hub, or unplug the dongle / disable hub wireless when using MZD AAW (built-in 2.4 GHz or an external USB 5 GHz Wi-Fi network adapter like TP-Link Archer T2U).

@@ -22,7 +22,11 @@ Compensates for horizontal stretching of the Mazda Connect interface on aftermar
 
 ### 🚗 Real 10.25-inch Widescreen Display with Installed Tweak
 
-![Widescreen Tweak Real In-Car Photo](images/widescreen/widescreen-real-picture.jpg)
+![Widescreen Tweak Real In-Car Photo — Home Screen](images/widescreen/widescreen-real-picture.jpg)
+
+| Fuel Economy Monitor (i-ELOOP) | Android Auto Split-Screen |
+| --- | --- |
+| ![Widescreen Tweak Real In-Car Photo — Fuel Economy Monitor](images/widescreen/widescreen-fuel-economy-real-picture.jpg) | ![Widescreen Tweak Real In-Car Photo — Android Auto](images/widescreen/widescreen-android-auto-real-picture.jpg) |
 
 ## 🖼️ Preparing Custom Wallpapers for Widescreen Displays
 
@@ -41,10 +45,26 @@ To create a properly proportioned wallpaper (for example to import with [Wallpap
 
 ## ✅ Compatibility
 
-- Designed for aftermarket **10.25-inch** and **12.3-inch** widescreen displays (not needed on factory 7-inch or 8-inch 16:9 screens). See [Replacing the 7" and 8" factory display with 10.25" high-resolution 1920x720 aftermarket display | Mazda 6 Forums](https://www.mazda6club.com/threads/replacing-the-7-and-8-factory-display-with-10-25-high-resolution-1920x720-aftermarket-display.453289/).
+- Designed for aftermarket **10.25-inch** and **12.3-inch** widescreen displays (not needed on factory 7-inch or 8-inch 16:9 screens).
+- Also applies to **dual-system Android head units** that display MZD Connect inside Android on a split screen (MZD Connect on the left and a Mazda logo or static image on the right).
 - Widescreen already installs its own widescreen-scaled boot and transition animations and conflicts with [Boot Animation](Tweak-Boot-Animation) (which is intended for factory 7-inch and 8-inch screens). The installer blocks installing one while the other is installed; uninstall one before installing the other.
 - For Android Auto or Apple CarPlay scaling on widescreen displays, also configure [Android Auto Mod](Tweak-Android-Auto) (`resolution_par`) or [CarPlay Display](Tweak-CarPlay-Display).
 - If your aftermarket display experiences 2-minute boot animation hangs (`TranLogoEnd` stuck on screen) or 15-second `ACC OFF` delays, also install [LVDS Handshake Fix](Tweak-LVDS-Handshake-Fix).
+
+## 🔄 Replacing the Stock Display with a Bigger Screen
+
+You can replace the factory **7-inch** or **8-inch** display with an aftermarket **10.25-inch** or **12.3-inch** dual-system Android head unit and use it simply as a larger, higher-resolution screen for stock MZD Connect — keeping the original CMU, controls, and HUD integration.
+
+How to set it up:
+1. **Choose a unit**: Pick an aftermarket **10.25-inch** or **12.3-inch** **2K** (`1920 × 720` class) Android head unit with a **UIS7xxx** CPU and at least **4 GB RAM + 64 GB storage**.
+2. **Autostart MZD Connect**: In Android settings, set the **Car UI** app as an autostart app so the MZD Connect interface launches automatically on boot.
+3. **Switch to full-screen MZD UI**: Open the **Car Settings** app in Android and enable the option to display the MZD Connect UI in full screen without the Mazda logo/static image on the side.
+4. **Optional backup camera**: If your car does not have a factory backup camera (or lacks dynamic steering lines), you can install an **AHD 1080p** camera connected to the unit.
+5. **Fix Android Auto aspect ratio**: Install [Android Auto Mod](Tweak-Android-Auto) and adjust the Pixel Aspect Ratio (`resolution_par = 15880`). Android Auto from MZD will display at the proper aspect ratio and keep turn-by-turn navigation on the HUD.
+6. **Fix Apple CarPlay aspect ratio**: Use [CarPlay Display](Tweak-CarPlay-Display) to adjust `/jci/carplay/carplay_config_create.xml` (e.g. `heightPhysical="88" widthPhysical="240"`).
+7. **Keep using MZD Bluetooth**: Do **not** pair your phone to the Android unit's Bluetooth. Continue using stock MZD Connect and ignore the Android OS side.
+
+Reference: [Replacing the 7" and 8" factory display with 10.25" high-resolution 1920x720 aftermarket display | Mazda 6 Forums (post #5141063)](https://www.mazda6club.com/threads/replacing-the-7-and-8-factory-display-with-10-25-high-resolution-1920x720-aftermarket-display.453289/?post_id=5141063&nested_view=1#post-5141063).
 
 ## 💿 Installation and Removal
 
