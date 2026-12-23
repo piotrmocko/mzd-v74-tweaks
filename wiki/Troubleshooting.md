@@ -1,7 +1,7 @@
 # 🔧 Troubleshooting
 
 ## ❌ The Installer Does Not Open
-- Check that your firmware version is **`74.00.324`** / **`74.00.324A`** or **`74.00.333`** / **`74.00.333A`** (✅ [Compatibility & Firmware Update](Compatibility-and-Firmware-Update)).
+- Check that your firmware version is **`74.00.324`** / **`74.00.324A`**, **`74.00.331`** / **`74.00.331A`**, or **`74.00.333`** / **`74.00.333A`** (✅ [Compatibility & Firmware Update](Compatibility-and-Firmware-Update)).
 - Make sure you downloaded **`mzd-v74-tweaks-X.Y.Z.zip`** from **Assets** on Releases — **not** GitHub's *"Source code (zip)"*.
 - Make sure your USB drive is formatted as **FAT32** (32 GB or smaller recommended).
 - Make sure you copied the **contents** of `mzd-v74-tweaks-X.Y.Z.zip` (or `usb/` folder) directly to the **root** of the USB drive — not inside another subfolder. Both `jci-autoupdate` and the long `.up` file must be in the root folder.
@@ -34,7 +34,7 @@ The installer checks the CMU before you install anything:
   - If the message says **Restore System cannot remove them**, a system file that could still start the old files (`sm.conf`, `sm_WCP.conf`, `stage_wifi.sh` or `start_normal_mode.sh`) differs from stock and has no matching backup. Uninstall the mod that changed it with its own installer, or flash the stock firmware, then run **Restore System** with **All MZD Tweaks**. Running Restore System before that ends with **incomplete legacy cleanup**.
 - **Tweaks with an in-car app or menu are from an older version**: select **Go to Restore** and run it with **Apps and menus only**, then install them again. Their saved app data and settings are kept. Other tweaks can still be installed. This is also the message after an upgrade from MZD Tweaks 2.0.0, when its in-car apps and menus are the only old files: their own uninstallers remove the old files in `/data/integration`, and your other tweaks stay installed.
 - **MZD-AIO was found**: remove it with the **Full Restore** of the MZD-AIO desktop app, then run **Restore System** with **Everything, including other mods**.
-- **Other mods changed system files / System files differ from catalogued stock**: if another mod changed them, uninstall it with its own installer or run **Restore System** with **Everything, including other mods** (without a backup, flash the stock firmware instead). On an otherwise unmodified CMU from an uncatalogued regional firmware variant (for example `JP`), a hash mismatch without a foreign `LD_PRELOAD` library does not mean your unit is modified — installs are not blocked, though tweaks targeting a differing file will refuse until that region's OEM hash is added.
+- **Other mods changed system files / System files differ from catalogued stock**: if another mod changed them, uninstall it with its own installer or run **Restore System** with **Everything, including other mods** (without a backup, flash the stock firmware instead). On an otherwise unmodified CMU from an uncatalogued regional firmware variant, a hash mismatch without a foreign `LD_PRELOAD` library does not mean your unit is modified — installs are not blocked, though tweaks targeting a differing file will refuse until that region's OEM hash is added.
 
 Examples of the message:
 

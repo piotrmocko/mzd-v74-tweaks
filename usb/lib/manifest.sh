@@ -6,6 +6,7 @@ mzd_manifest_id() {
 }
 mzd_firmware_contains() {
     case "$2" in ''|*' '*) return 1 ;; esac
+    [ "$1" = any ] && return 0
     case " $1 " in *" $2 "*) return 0 ;; *) return 1 ;; esac
 }
 mzd_manifest_load() {
@@ -52,8 +53,8 @@ mzd_manifest_load() {
           if("version" in field && field["version"]!~/^[0-9]+\.[0-9]+\.[0-9]+$/)
               fail("Version must have three numeric components.")
           if("firmware" in field) {
-              if(field["firmware"]!~/^[0-9]+\.[0-9]+\.[0-9]+( [0-9]+\.[0-9]+\.[0-9]+)*$/)
-                  fail("Firmware must be one or more space-separated three-component versions.")
+              if(field["firmware"]!="any" && field["firmware"]!~/^[0-9]+\.[0-9]+\.[0-9]+( [0-9]+\.[0-9]+\.[0-9]+)*$/)
+                  fail("Firmware must be any or one or more space-separated three-component versions.")
               fw_count=split(field["firmware"],fw_list," ")
               if(fw_count<1 || fw_count>16)
                   fail("Too many firmware versions.")

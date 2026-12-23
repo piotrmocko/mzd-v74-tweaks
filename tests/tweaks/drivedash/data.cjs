@@ -30,6 +30,18 @@ const display=window.DriveDashModel.display({intakeC:20,gpsAltitudeM:100,gpsSpee
 assert.equal(display.data.intakeC,20);assert.equal(display.formatted.intakeC,'68');assert.equal(display.formatted.gpsAltitudeM,'328');
 assert.equal(display.formatted.gpsSpeedKph,'100');assert.equal(display.formatted.driveAvgL100,'23.5');assert.equal(display.formatted.elapsedSeconds,'1:01:01');
 assert.equal(display.data.gearNumber,3);assert.equal(display.data.leverPosition,4);
+// Dashboard average follows this drive, independently of the stored average.
+const metric=window.DriveDashModel.settings({speedUnit:'kmh'},['oem-style']);
+const tr=k=>({decimal:','}[k]||k);
+let economy=window.DriveDashModel.display({avgL100:14.1,driveAvgL100:6.7},metric,tr);
+assert.equal(economy.average,'6,7');assert.equal(economy.averageUnit,'l100');
+assert.equal(economy.formatted.avgL100,'14,1','Stored average remains available to configurable skins.');
+economy=window.DriveDashModel.display({avgL100:14.1,driveAvgL100:10},config,k=>({decimal:'.'}[k]||k));
+assert.equal(economy.average,'23.5');assert.equal(economy.averageUnit,'mpg');
+for(const driveAvgL100 of [undefined,null,NaN]){
+ assert.equal(window.DriveDashModel.display({avgL100:14.1,driveAvgL100},metric,tr).average,'--','Do not substitute a different fuel counter.');
+}
+assert.equal(window.DriveDashModel.display({driveAvgL100:0},metric,tr).average,'0,0');
 console.log('DRIVEDASH_DATA_PASSED: canonical nullable fields, SI values, common formatting, weighted statistics, fresh-only integration, pause and gap handling.');
 // GPS course uses position changes, independently of the OEM angle reference.
 function courseBetween(lat,lon,lat2,lon2){

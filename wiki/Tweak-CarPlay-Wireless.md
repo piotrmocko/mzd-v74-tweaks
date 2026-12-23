@@ -1,6 +1,6 @@
 # 📶 CarPlay Wireless
 
-*Part of [All Tweaks](Tweaks) (System)* · Version **1.0.0** · Firmware **74.00.324 / 74.00.333**
+*Part of [All Tweaks](Tweaks) (System)* · Version **1.0.0** · Firmware **74.00.324 / 74.00.331 / 74.00.333**
 
 Enables native Wireless Apple CarPlay on compatible Mazda **CMU150** head units that originally only supported wired CarPlay.
 
@@ -9,7 +9,9 @@ Enables native Wireless Apple CarPlay on compatible Mazda **CMU150** head units 
 - **Native Wireless CarPlay**: Unlocks factory wireless CarPlay mode without external wireless dongles.
 - **GPS & fault protection**: Tunes `sm_WCP.conf` and `/usr/bin/autostart` to avoid u-blox GPS conflicts and DTC fault `B119F`.
 
-## ✅ Compatibility
+![Native Wireless Apple CarPlay](images/hud/carplay-feature-wireless.jpg)
+
+## ✅ Hardware check
 
 Before installing, the installer checks your hardware GPIO pins (`DI_TP1056` and `DI_TP1029`):
 - **Legacy CMU150 (GPIO 0/0)**: Compatible; installation proceeds.

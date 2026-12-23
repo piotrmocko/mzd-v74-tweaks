@@ -85,9 +85,10 @@ assert.equal(f.nodes.stage.style.top,'0px');assert.equal(f.nodes.stage.style.tra
 assert.ok(!f.texts.some(value=>/^\d{2}:\d{2}$/.test(String(value))),'Only the original Mazda bar displays the clock');
 const tr = key => f.window.DriveDashLanguages.en_US[key] || key;
 let config = model.settings({speedUnit:'mph',tempUnit:'F'}, ['oem-style']);
-let value = model.display({speedKph:88,rpm:2400,outsideC:22,coolantC:90,tripKm:123.4,avgL100:6.7},config,tr);
+let value = model.display({speedKph:88,rpm:2400,outsideC:22,coolantC:90,tripKm:123.4,avgL100:14.1,driveAvgL100:6.7},config,tr);
 assert.equal(value.speed,'55'); assert.equal(value.outside,'72'); assert.equal(value.coolant,'194');
 assert.equal(value.averageUnit,'mpg');
+assert.equal(value.average,'35.1');
 let auto = model.settings({},['oem-style']);
 let automatic = model.display({speedKph:88,outsideC:22,speedUnit:'kmh',tempUnit:'C'},auto,tr,{speedUnit:'mph',tempUnit:'F'});
 assert.equal(automatic.speed,'55');assert.equal(automatic.outside,'72');
@@ -263,6 +264,14 @@ const classic=fixture(false,false,{design:'classic'});
 assert.ok(classic.texts.includes(classic.window.DriveDashLanguages.de_DE['data.topSpeedKph']));
 assert.equal(classic.window.DriveDashSkins.get('classic').labelKey,'design.classic');
 for (const digit of ['0','7']) assert.ok(classic.labels.some(label=>String(label.value)===digit && label.y>300 && label.y<=405),'Classic RPM '+digit+' remains inside the view.');
+const classicSkin=classic.window.DriveDashSkins.get('classic');
+const classicConfig=model.settings({speedUnit:'kmh'},['classic']);
+let averageMark=classic.labels.length;
+classicSkin.draw(classic.nodes.gauge.getContext('2d'),model.display({avgL100:14.1,driveAvgL100:6.7},classicConfig,tr),tr);
+assert.ok(classic.labels.slice(averageMark).some(label=>label.x===778 && label.y===362 && label.value==='6.7 '+tr('l100')),'Classic shows the current-drive average, not the stored total.');
+averageMark=classic.labels.length;
+classicSkin.draw(classic.nodes.gauge.getContext('2d'),model.display({avgL100:14.1},classicConfig,tr),tr);
+assert.ok(classic.labels.slice(averageMark).some(label=>label.x===778 && label.y===362 && label.value==='-- '+tr('l100')),'An unavailable current-drive average does not fall back to the stored total.');
 classic.dispose();
 console.log('DRIVEDASH_CLASSIC_PASSED: registered renderer, shared labels/model, ES5 and missing-data rendering.');
 
@@ -360,8 +369,8 @@ for(const lang of Object.values(dictionaries)) {
  for(const field of suite.window.DriveDashData.fields) assert.ok(lang['data.'+field.key],'Missing field label: '+field.key);
  for(const skin of suite.window.DriveDashSkins.list()) assert.ok(lang[skin.labelKey],'Missing design label: '+skin.id);
 }
-const full={source:'cmu',available:true,speedKph:88,rpm:2400,outsideC:22,coolantC:90,tripKm:123.4,avgL100:6.7,fuelPercent:50,engineLoadPercent:43,batteryPercent:81,gear:'3',gpsCourseDeg:90};
-const extreme={source:'cmu',available:true,speedKph:400,rpm:16000,outsideC:-39,coolantC:214,tripKm:42949672.92,avgL100:10000,fuelPercent:100,engineLoadPercent:100,batteryPercent:100,gear:'6',gpsCourseDeg:359};
+const full={source:'cmu',available:true,speedKph:88,rpm:2400,outsideC:22,coolantC:90,tripKm:123.4,avgL100:14.1,driveAvgL100:6.7,fuelPercent:50,engineLoadPercent:43,batteryPercent:81,gear:'3',gpsCourseDeg:90};
+const extreme={source:'cmu',available:true,speedKph:400,rpm:16000,outsideC:-39,coolantC:214,tripKm:42949672.92,avgL100:10000,driveAvgL100:10000,fuelPercent:100,engineLoadPercent:100,batteryPercent:100,gear:'6',gpsCourseDeg:359};
 for(const skin of suite.window.DriveDashSkins.list()) {
  const check=fixture(false,false,{design:skin.id},false,true);
  for(const raw of [full,{},extreme]) {

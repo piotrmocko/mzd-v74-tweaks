@@ -1,0 +1,509 @@
+{
+  "meta": {
+    "lang": "th",
+    "siteName": "MZD Tweaks",
+    "title": "MZD Tweaks — เติมชีวิตใหม่ให้ Mazda Connect ของคุณ (ตัวติดตั้งผ่าน USB ฟรี)",
+    "description": "ตัวติดตั้งผ่าน USB แบบเสียบแล้วใช้งานได้ทันทีฟรีสำหรับ Mazda Connect Gen 1 (v74.00.324, v74.00.331, v74.00.333) ปลดล็อกระบบนำทางบนกระจก HUD สำหรับ Android Auto และ Apple CarPlay, ทัชสกรีนขณะขับขี่, ธีมสี, มาตรวัด DriveDash และอีกมากมาย โดยไม่ต้องเขียนโค้ด"
+  },
+  "nav": {
+    "home": "หน้าแรก",
+    "showcase": "ฟีเจอร์เด่น",
+    "compatibility": "ความเข้ากันได้",
+    "tweaks": "ฟีเจอร์เสริม",
+    "start": "วิธีติดตั้ง",
+    "wiki": "คู่มือผู้ใช้ (EN)",
+    "download": "ดาวน์โหลดเวอร์ชันล่าสุด",
+    "langLabel": "เปลี่ยนภาษา"
+  },
+  "hero": {
+    "eyebrow": "ฟรี 100% · ตัวติดตั้ง USB แบบเสียบใช้งานทันที · ไม่ต้องเขียนโค้ด",
+    "title": "MZD Tweaks",
+    "subtitle": "ปรับแต่งการขับขี่ในแบบของคุณ",
+    "lead": "ชุบชีวิตหน้าจอ Mazda Connect Gen 1 ให้ทันสมัยขึ้นได้ทันทีจากที่นั่งคนขับ ปลดล็อกการนำทางบน HUD สำหรับ Android Auto และ Apple CarPlay, ทัชสกรีนขณะขับขี่, ธีมสีปรับแต่งเอง, มาตรวัด DriveDash แบบเรียลไทม์ และอีกมากมาย",
+    "firmwareLabel": "เฟิร์มแวร์และภูมิภาคที่รองรับ",
+    "installerNote": "ตัวติดตั้ง USB — เสียบแล้วใช้งานได้ทันที",
+    "ctaPrimary": "ดาวน์โหลดเวอร์ชันล่าสุด",
+    "ctaSecondary": "ดูตัวอย่างการใช้งาน",
+    "ctaWiki": "อ่านคู่มือผู้ใช้ (EN)",
+    "releaseNote": "เปิดหน้า GitHub Release ล่าสุดเสมอ เพื่อให้คุณอ่านรายการเปลี่ยนแปลงและข้อควรระวังก่อนอัปเกรดได้ก่อนดาวน์โหลด"
+  },
+  "pillars": [
+    {
+      "icon": "usb",
+      "title": "ไม่ต้องใช้โน้ตบุ๊กหรือโค้ด",
+      "text": "คัดลอกไฟล์ลงแฟลชไดรฟ์ USB แบบ FAT32 เสียบเข้ากับรถ Mazda แล้วแตะเลือกสิ่งที่ต้องการบนหน้าจอรถได้เลย"
+    },
+    {
+      "icon": "shield-check",
+      "title": "สำรองข้อมูลและคืนค่าได้",
+      "text": "มี Backup System ในตัวสำหรับสำรองไฟล์เดิมจากโรงงานลง USB ก่อน และใช้ Restore System คืนค่าเดิมได้ทุกเมื่อ"
+    },
+    {
+      "icon": "globe",
+      "title": "รองรับ 41 ภาษาในรถ",
+      "text": "ตัวติดตั้งและคู่มือเป็นภาษาอังกฤษ ส่วนแอปในรถที่รองรับจะปรับตามภาษาของระบบ Mazda ของคุณโดยอัตโนมัติ"
+    },
+    {
+      "icon": "heart",
+      "title": "ฟรี 100% ตลอดไป",
+      "text": "พัฒนาโดยคนรัก Mazda เพื่อผู้ใช้รถ Mazda ใช้งานและแบ่งปันได้ฟรี ห้ามจ่ายเงินเพื่อซื้อซอฟต์แวร์หรือจ้างติดตั้ง"
+    }
+  ],
+  "showcase": {
+    "eyebrow": "ชมการอัปเกรด",
+    "title": "ยกระดับระบบอินโฟเทนเมนต์ของคุณใหม่ทั้งหมด",
+    "lead": "ใช้ลูกศรด้านข้างเพื่อเลื่อนดูภาพตัวอย่าง และดูว่า MZD Tweaks ช่วยเปลี่ยนการขับขี่ในทุกวันของคุณได้อย่างไร",
+    "prevLabel": "ตัวอย่างก่อนหน้า",
+    "nextLabel": "ตัวอย่างถัดไป",
+    "tabs": [
+      {
+        "id": "mzd-tweaks",
+        "icon": "palette",
+        "label": "MZD Tweaks",
+        "title": "ธีมสีปรับแต่งเอง, แถบด็อกแบบเรียบ และปรับแต่งสดในรถ",
+        "description": "เปลี่ยนแสงสีแดงเดิมจากโรงงานเป็นธีมสีคมชัด สลับไปใช้หน้าจอหลักแบบแถบด็อกเรียบทันสมัย จัดเรียงหรือปรับขนาดไอคอน เพิ่มวันที่บนแถบสถานะ และตั้งวอลเปเปอร์เองได้ทั้งหมดจากในรถแบบเรียลไทม์",
+        "highlights": [
+          "ธีมสี: Red, Blue, Green, Purple, Orange, Pink, Gold, Cyan, Silver",
+          "หน้าจอหลักแบบแถบด็อกเรียบทันสมัย จัดเรียงไอคอนเองได้ และแสดงวันที่บนแถบสถานะ",
+          "วอลเปเปอร์ปรับแต่งเอง สไลด์โชว์ และโลโก้เปิดเครื่อง Mazda แบบเฟดเรียบหรู"
+        ],
+        "linkText": "ดูรายละเอียด MZD Tweaks (EN)",
+        "linkSlug": "Tweak-MZD-Tweaks",
+        "images": [
+          {
+            "src": "wiki/images/mzd-tweaks/mzd-home-custom-order-pink.png",
+            "alt": "หน้าจอหลัก Mazda Connect ที่จัดเรียงไอคอนเองพร้อมธีม Pink",
+            "caption": "จัดเรียงไอคอนเอง — ธีม Pink"
+          },
+          {
+            "src": "wiki/images/mzd-tweaks/mzd-tweaks-theme-colors.png",
+            "alt": "เมนูเลือกสีธีม MZD Tweaks ภายในรถ",
+            "caption": "เลือกเปลี่ยนจากธีมสีในตัวได้ทันทีภายในรถ"
+          },
+          {
+            "src": "wiki/images/mzd-tweaks/mzd-media-theme-pink.png",
+            "alt": "หน้าจอเล่นสื่อ Mazda Connect ในธีม Pink",
+            "caption": "เครื่องเล่นสื่อในสไตล์ธีม Pink"
+          },
+          {
+            "src": "wiki/images/mzd-tweaks/mzd-settings-theme-orange.png",
+            "alt": "หน้าจอการตั้งค่า Mazda Connect ในธีม Orange",
+            "caption": "หน้าจอการตั้งค่าในสไตล์ธีม Orange"
+          },
+          {
+            "src": "wiki/images/mzd-tweaks/mzd-tweaks-main-menu.png",
+            "alt": "เมนูตั้งค่าหลักของ MZD Tweaks ภายใต้เมนูแอปพลิเคชัน",
+            "caption": "เมนูตั้งค่าสดของ MZD Tweaks ภายใต้แอปพลิเคชัน"
+          },
+          {
+            "src": "wiki/images/mzd-tweaks/mzd-tweaks-list-menu.png",
+            "alt": "ตัวเลือกการจัดวางเมนูรายการใน MZD Tweaks",
+            "caption": "ปรับแต่งเมนูและตัวเลือกอินเทอร์เฟซได้ทันที"
+          },
+          {
+            "src": "wiki/images/mzd-tweaks/mzd-tweaks-status-bar.png",
+            "alt": "ตัวเลือกการปรับแต่งแถบสถานะใน MZD Tweaks",
+            "caption": "ปรับแต่งแถบสถานะและการแสดงวันที่"
+          },
+          {
+            "src": "wiki/images/mzd-tweaks/mzd-tweaks-date-format.png",
+            "alt": "ตัวเลือกรูปแบบวันที่บนแถบสถานะใน MZD Tweaks",
+            "caption": "เลือกรูปแบบวันที่บนแถบสถานะที่คุณต้องการ"
+          },
+          {
+            "src": "wiki/images/mzd-tweaks/mzd-tweaks-entertainment-order.png",
+            "alt": "การจัดเรียงแหล่งเสียงความบันเทิงใน MZD Tweaks",
+            "caption": "จัดเรียงลำดับแหล่งเสียงในเมนูความบันเทิงได้ตามใจ"
+          },
+          {
+            "src": "wiki/images/mzd-tweaks/mzd-home-flat-purple.png",
+            "alt": "หน้าจอหลัก Mazda Connect แบบแถบด็อกเรียบพร้อมธีม Purple",
+            "caption": "หน้าจอหลักแบบแถบด็อกเรียบ — ธีม Purple"
+          }
+        ]
+      },
+      {
+        "id": "android-auto",
+        "icon": "smartphone",
+        "label": "Android Auto",
+        "title": "นำทาง Android Auto บน HUD, เชื่อมต่อไร้สาย และแก้ไขเสียง",
+        "description": "แสดงลูกศรนำทางแบบเลี้ยวต่อเลี้ยวจาก Google Maps และ Waze ช่องทางเดินรถ ชื่อถนน และป้ายจำกัดความเร็วจาก SD Card บนหน้าจอ HUD ปลดล็อกทัชสกรีนขณะขับขี่ เปิดใช้ Wireless Android Auto และแก้ปัญหาเสียงนำทางขาดช่วง",
+        "highlights": [
+          "แสดงลูกศรเลี้ยว ช่องทาง ชื่อถนน และจำกัดความเร็วบน Active Driving Display",
+          "ปลดล็อกหน้าจอสัมผัสขณะขับขี่ภายใน Android Auto",
+          "รองรับ Wireless Android Auto และแก้ไขปัญหาเสียงนำทาง"
+        ],
+        "linkText": "ดูรายละเอียด Android Auto Mod (EN)",
+        "linkSlug": "Tweak-Android-Auto",
+        "images": [
+          {
+            "src": "wiki/images/android-auto/aa-feature-hud-touch.jpg",
+            "alt": "ระบบนำทาง Android Auto บน HUD และทัชสกรีนที่ปลดล็อกขณะขับขี่ใน Mazda Connect",
+            "caption": "ลูกศรนำทางบน HUD ป้ายจำกัดความเร็ว และปลดล็อกทัชสกรีนขณะขับขี่"
+          },
+          {
+            "src": "wiki/images/android-auto/aa-feature-wireless.jpg",
+            "alt": "Wireless Android Auto ที่ทำงานบน Mazda Connect โดยไม่ต้องเสียบสาย USB",
+            "caption": "Android Auto Wireless (AAW) — ใช้งานได้โดยไม่ต้องต่อสาย USB"
+          },
+          {
+            "src": "wiki/images/android-auto/aa-settings-display-wireless.png",
+            "alt": "การตั้งค่าหน้าจอและไร้สายของ Android Auto Mod ในรถ",
+            "caption": "การตั้งค่า Android Auto Wireless (AAW) และหน้าจอใน Mazda Connect"
+          },
+          {
+            "src": "wiki/images/android-auto/aa-settings-navigation.png",
+            "alt": "เมนูการตั้งค่าการนำทางของ Android Auto Mod ในรถ",
+            "caption": "ตั้งค่าการนำทางบน HUD และการแสดงจำกัดความเร็วได้จากหน้าจอรถโดยตรง"
+          },
+          {
+            "src": "wiki/images/android-auto/aa-settings-bluetooth-pairing.png",
+            "alt": "คำแนะนำการจับคู่ Bluetooth สำหรับ Android Auto Wireless ในรถ",
+            "caption": "ขั้นตอนการจับคู่ Bluetooth ที่เรียบง่ายสำหรับ Android Auto Wireless"
+          }
+        ]
+      },
+      {
+        "id": "carplay",
+        "icon": "navigation",
+        "label": "CarPlay",
+        "title": "นำทาง Apple CarPlay บน HUD, ไร้สาย และปรับสเกลจอไวด์สกรีน",
+        "description": "อัปเกรด Apple CarPlay ให้แสดงลูกศรนำทางและชื่อถนนบน HUD เปิดใช้งาน Wireless Apple CarPlay แบบเนทีฟบนเครื่อง CMU150 ที่รองรับ และปรับสเกลภาพ CarPlay อย่างคมชัดสำหรับจอขนาด 7\", 8\", 10.25\" หรือ 12.3\"",
+        "highlights": [
+          "แสดงลูกศรนำทาง ระยะทาง และชื่อถนนจาก CarPlay บน HUD ของคุณ",
+          "ใช้งาน Wireless Apple CarPlay แบบเนทีฟบนฮาร์ดแวร์ CMU150 ที่รองรับ",
+          "ปรับสเกลหน้าจอ CarPlay อย่างเหมาะสมทั้งจอเดิมและจอไวด์สกรีนแต่ง"
+        ],
+        "linkText": "ดูรายละเอียด CarPlay HUD Mod (EN)",
+        "linkSlug": "Tweak-CarPlay-HUD",
+        "images": [
+          {
+            "src": "wiki/images/hud/carplay-feature-hud.jpg",
+            "alt": "ระบบนำทางแบบเลี้ยวต่อเลี้ยวของ Apple CarPlay ที่ฉายขึ้นกระจก HUD ของ Mazda",
+            "caption": "ลูกศรนำทางและระยะทางจาก CarPlay ฉายขึ้นกระจก HUD ของคุณโดยตรง"
+          },
+          {
+            "src": "wiki/images/hud/carplay-feature-wireless.jpg",
+            "alt": "Wireless Apple CarPlay แบบเนทีฟทำงานบน Mazda 3 BM ปี 2014 โดยไม่เสียบสาย iPhone",
+            "caption": "Wireless Apple CarPlay แบบเนทีฟบน CMU150 ที่รองรับ — ใช้ได้แม้บน Mazda 3 BM รุ่นเก่า"
+          }
+        ]
+      },
+      {
+        "id": "drivedash",
+        "icon": "gauge",
+        "label": "DriveDash",
+        "title": "DriveDash — มาตรวัดดิจิทัลแบบเรียลไทม์",
+        "description": "แอปมาตรวัดแบบเนทีฟที่ลื่นไหลและทันสมัย สร้างมาเพื่อ Mazda Connect โดยเฉพาะ ติดตามข้อมูลการขับขี่แบบเรียลไทม์ผ่าน 9 ธีมภาพ พร้อมปรับหน่วย km/h หรือ mph อัตโนมัติและควบคุมด้วยปุ่มหมุน Commander ได้เต็มรูปแบบ",
+        "highlights": [
+          "ทำงานเร็วและลื่นไหลแบบเนทีฟ — ทางเลือกยุคใหม่แทนแอป Speedometer แบบเดิม",
+          "9 ธีมภาพ: OEM Style, Classic, Motorsport, Sakura, Midnight Rose, Venom, Original Analog, Original Digital และ Original Bar",
+          "สลับหน่วยเมตริก/อิมพีเรียลอัตโนมัติ และรองรับ 41 ภาษาในรถ"
+        ],
+        "linkText": "ดูรายละเอียด DriveDash (EN)",
+        "linkSlug": "Tweak-DriveDash",
+        "images": [
+          {
+            "src": "wiki/images/drivedash/skin-oem-style.png",
+            "alt": "มาตรวัด DriveDash OEM Style บน Mazda Connect",
+            "caption": "DriveDash — OEM Style (1 จาก 9)"
+          },
+          {
+            "src": "wiki/images/drivedash/skin-classic.png",
+            "alt": "มาตรวัด DriveDash Classic บน Mazda Connect",
+            "caption": "DriveDash — Classic (2 จาก 9)"
+          },
+          {
+            "src": "wiki/images/drivedash/skin-motorsport.png",
+            "alt": "มาตรวัดดิจิทัล DriveDash Motorsport บน Mazda Connect",
+            "caption": "DriveDash — Motorsport (3 จาก 9)"
+          },
+          {
+            "src": "wiki/images/drivedash/skin-sakura.png",
+            "alt": "มาตรวัด DriveDash Sakura บน Mazda Connect",
+            "caption": "DriveDash — Sakura (4 จาก 9)"
+          },
+          {
+            "src": "wiki/images/drivedash/skin-midnight-rose.png",
+            "alt": "มาตรวัด DriveDash Midnight Rose บน Mazda Connect",
+            "caption": "DriveDash — Midnight Rose (5 จาก 9)"
+          },
+          {
+            "src": "wiki/images/drivedash/skin-venom.png",
+            "alt": "มาตรวัด DriveDash Venom บน Mazda Connect",
+            "caption": "DriveDash — Venom (6 จาก 9)"
+          },
+          {
+            "src": "wiki/images/drivedash/skin-original-analog.png",
+            "alt": "มาตรวัดปรับแต่งได้ DriveDash Original Analog บน Mazda Connect",
+            "caption": "DriveDash — Original Analog (7 จาก 9)"
+          },
+          {
+            "src": "wiki/images/drivedash/skin-original-digital.png",
+            "alt": "มาตรวัดปรับแต่งได้ DriveDash Original Digital บน Mazda Connect",
+            "caption": "DriveDash — Original Digital (8 จาก 9)"
+          },
+          {
+            "src": "wiki/images/drivedash/skin-original-bar.png",
+            "alt": "มาตรวัดปรับแต่งได้ DriveDash Original Bar บน Mazda Connect",
+            "caption": "DriveDash — Original Bar (9 จาก 9)"
+          }
+        ]
+      },
+      {
+        "id": "touchscreen",
+        "icon": "hand",
+        "label": "ทัชสกรีนขณะขับขี่",
+        "title": "ปลดล็อกทัชสกรีนและเมนูขณะรถเคลื่อนที่",
+        "description": "หมดปัญหาหน้าจอล็อกทันทีที่รถออกตัว ผู้โดยสารสามารถแตะเลือกเมนู เลื่อนดูเพลย์ลิสต์ และพิมพ์จุดหมายปลายทางได้ตลอดเวลา โดยที่ระบบ GPS และเข็มทิศเดิมจากโรงงานยังคงทำงานตามปกติ",
+        "highlights": [
+          "ปลดล็อกทัชสกรีน Mazda Connect และเมนูที่ถูกล็อกขณะรถเคลื่อนที่",
+          "ระบบนำทาง GPS โรงงาน เข็มทิศ และฟีเจอร์ที่อิงความเร็วยังทำงานครบถ้วน",
+          "ใช้งานร่วมกับ Android Auto และ Apple CarPlay ได้อย่างราบรื่น"
+        ],
+        "linkText": "ดูรายละเอียด Touchscreen While Driving (EN)",
+        "linkSlug": "Tweak-Touchscreen-While-Driving",
+        "images": [
+          {
+            "src": "wiki/images/mzd-tweaks/touchscreen-feature-driving.jpg",
+            "alt": "ผู้ขับหรือผู้โดยสารแตะหน้าจอสัมผัส Mazda Connect ที่ปลดล็อกแล้วขณะขับขี่",
+            "caption": "แตะใช้งานเมนูและไอคอน Mazda Connect ได้อย่างลื่นไหลแม้ขณะรถเคลื่อนที่"
+          }
+        ]
+      },
+      {
+        "id": "safety-warnings",
+        "icon": "shield",
+        "label": "ลบคำเตือนความปลอดภัย",
+        "title": "ข้ามหน้าจอคำเตือนตอนเปิดเครื่องและแถบดำกล้องถอย",
+        "description": "เข้าสู่หน้าจอเพลงหรือระบบนำทางได้ทันทีที่ Mazda Connect บูตเสร็จ ไม่ต้องรอหน้าจอคำเตือนด้านกฎหมายตอนเปิดเครื่อง และไม่มีแถบคำเตือนสีดำมาบังภาพจากกล้องมองหลัง",
+        "highlights": [
+          "ข้ามหน้าจอคำเตือนด้านกฎหมายตอนเปิดเครื่องโดยอัตโนมัติ",
+          "ซ่อนแถบคำเตือนสีทึบที่บดบังภาพกล้องมองหลัง",
+          "สามารถคืนค่าเดิมได้อย่างสมบูรณ์ทุกเมื่อผ่านตัวติดตั้ง USB"
+        ],
+        "linkText": "ดูรายละเอียด Remove Safety Warnings (EN)",
+        "linkSlug": "Tweak-Remove-Safety-Warnings",
+        "images": [
+          {
+            "src": "wiki/images/remove-safety-warnings/safety-warnings-feature.jpg",
+            "alt": "หน้าจอคำเตือนความปลอดภัยตอนเปิดเครื่องของ Mazda Connect ที่ถูกยกเลิกแล้ว",
+            "caption": "ข้ามหน้าจอคำเตือนความปลอดภัยตอนสตาร์ทรถโดยอัตโนมัติทุกครั้ง"
+          },
+          {
+            "src": "wiki/images/remove-safety-warnings/safety-warnings-camera.jpg",
+            "alt": "กล้องมองหลัง Mazda Connect ที่ลบพื้นหลังแถบคำเตือนออกโดยยังเห็นเส้นกะระยะชัดเจน",
+            "caption": "กล้องมองหลังใสสะอาด — ลบแถบคำเตือนสีทึบออกโดยยังคงเส้นกะระยะครบถ้วน"
+          }
+        ]
+      },
+      {
+        "id": "installer",
+        "icon": "usb",
+        "label": "ตัวติดตั้ง USB",
+        "title": "ตัวติดตั้งแบบเสียบใช้งานทันทีบนหน้าจอรถของคุณ",
+        "description": "ไม่ต้องยกโน้ตบุ๊กมานั่งข้างคนขับและไม่ต้องพิมพ์คำสั่งยุ่งยาก แค่เสียบแฟลชไดรฟ์ FAT32 เลือกดูฟีเจอร์ตามหมวดหมู่ด้วยทัชสกรีนหรือปุ่มหมุน Commander สำรองข้อมูล แล้วติดตั้งหรือถอนการติดตั้งได้อย่างปลอดภัย",
+        "highlights": [
+          "ตรวจสอบเฟิร์มแวร์และระบบอัตโนมัติก่อนแก้ไขไฟล์ใดๆ",
+          "แบ่งแท็บชัดเจน: Interface, System, Tools และ Traffic Jam",
+          "มี Backup System, Restore System และ Log Collector ในตัว"
+        ],
+        "linkText": "ดูวิธีใช้งานตัวติดตั้ง (EN)",
+        "linkSlug": "Using-the-installer",
+        "images": [
+          {
+            "src": "wiki/images/installer/installer-tab-interface.png",
+            "alt": "แท็บ Interface ในตัวติดตั้ง USB MZD Tweaks บนรถ",
+            "caption": "แท็บ Interface — ธีมสี, DriveDash, Wallpaper Manager, Widescreen และอื่นๆ"
+          },
+          {
+            "src": "wiki/images/installer/installer-tab-system.png",
+            "alt": "แท็บ System ในตัวติดตั้ง USB MZD Tweaks",
+            "caption": "แท็บ System — Android Auto, CarPlay, ภาษาเรือนไมล์ และ Wi-Fi"
+          },
+          {
+            "src": "wiki/images/installer/installer-tab-tools.png",
+            "alt": "แท็บ Tools ในตัวติดตั้ง USB MZD Tweaks",
+            "caption": "แท็บ Tools — Backup System, Restore System, Log Collector และ SSH"
+          },
+          {
+            "src": "wiki/images/installer/installer-tab-games.png",
+            "alt": "แท็บ Traffic Jam ในตัวติดตั้ง USB MZD Tweaks",
+            "caption": "แท็บ Traffic Jam — Minesweeper, Snake, Solitaire และ Tetris"
+          },
+          {
+            "src": "wiki/images/installer/installer-tweak.png",
+            "alt": "หน้าต่างรายละเอียดของ Android Auto Mod ในตัวติดตั้ง",
+            "caption": "หน้ารายละเอียดพร้อมคำอธิบาย การตั้งค่า และปุ่มติดตั้ง / ถอนการติดตั้งในแตะเดียว"
+          }
+        ]
+      }
+    ]
+  },
+  "compatibility": {
+    "eyebrow": "ก่อนเริ่มต้น",
+    "title": "MZD Tweaks ใช้กับรถ Mazda ของคุณได้หรือไม่?",
+    "lead": "ปีรุ่นรถอย่างเดียวไม่สามารถตัดสินความเข้ากันได้ สิ่งสำคัญคือรถต้องใช้จอ MZD Connect Generation 1 และรันเฟิร์มแวร์ v74 รุ่นที่รองรับ",
+    "gen1Title": "รองรับ: MZD Connect Gen 1",
+    "gen1Text": "หน้าจอไอคอนทรงกลมเรียงเป็นแนวโค้งพร้อมแสงเรืองสีแดง พบได้ใน Mazda 2, 3, 6, CX-3, CX-5, CX-8, CX-9 และ MX-5 (ND)",
+    "gen2Title": "ไม่รองรับ: Mazda Connect Gen 2 และเครื่องตลาดจีน",
+    "gen2Text": "ระบบจอไวด์สกรีน Gen 2 รุ่นใหม่ (เมนูวงล้อแนวตั้งด้านซ้าย นาฬิกาเข็มด้านขวา) และเครื่องสำหรับตลาดจีน (KD5J, GW3S, GW7D / Desay SV) ใช้ฮาร์ดแวร์ต่างกันและไม่รองรับ",
+    "matrixTitle": "เฟิร์มแวร์และภูมิภาคที่รองรับ",
+    "matrix": [
+      {
+        "firmware": "74.00.324 / 74.00.324A",
+        "regions": ["EU", "NA", "JP"],
+        "status": "รองรับ",
+        "note": "ผ่านการทดสอบบนรถจริงและแพ็กเกจอัปเดตเฟิร์มแวร์แล้ว"
+      },
+      {
+        "firmware": "74.00.331 / 74.00.331A",
+        "regions": ["4A / ADR"],
+        "status": "รองรับ",
+        "note": "ผ่านการตรวจสอบจากไฟล์สำรองระบบ CMU แล้ว — ไม่ต้องดาวน์เกรด"
+      },
+      {
+        "firmware": "74.00.333 / 74.00.333A",
+        "regions": ["4A / ADR"],
+        "status": "รองรับ",
+        "note": "ผ่านการทดสอบบนรถจริงและแพ็กเกจอัปเดตเฟิร์มแวร์แล้ว — ไม่ต้องดาวน์เกรด"
+      },
+      {
+        "firmware": "ภูมิภาค CH",
+        "regions": ["CH"],
+        "status": "ไม่รองรับ",
+        "note": "ไม่รองรับ — โปรดตรวจสอบคู่มือความเข้ากันได้"
+      }
+    ],
+    "olderFirmwareNote": "หากใช้เวอร์ชันเก่าอย่าง 59.xx, 70.xx หรือ 74.00.xxx รุ่นก่อนหน้า (เช่น 74.00.200, .230, .310 หรือ .311) กรุณาอัปเดตเป็นเฟิร์มแวร์เดิม 74.00.324 ก่อน",
+    "aioWarningTitle": "คำเตือนสำคัญ: ไม่รองรับการใช้งานร่วมกับ MZD-AIO (AIO Tweaks)",
+    "aioWarningText": "หากรถของคุณเคยติดตั้ง MZD-AIO (AIO Tweaks) หรือ tweak แบบแยกเดิมมาก่อน ห้ามติดตั้ง MZD Tweaks ทับลงไปโดยเด็ดขาด ส่วนที่หลงเหลือจาก AIO (โดยเฉพาะ No More Disclaimer และ Order of Audio Sources) อาจทำให้ Wireless CarPlay ใช้งานไม่ได้และระบบไม่เสถียร กรุณารันสคริปต์ Full Restore ของ MZD-AIO และแฟลชเฟิร์มแวร์เดิม 74.00.324 หรือ 74.00.333 ใหม่ก่อน",
+    "aioWarningLink": "ดูวิธีลบ MZD-AIO อย่างปลอดภัยและตรวจสอบความเข้ากันได้ (EN)",
+    "guideLink": "คู่มือความเข้ากันได้และการอัปเดตเฟิร์มแวร์ฉบับเต็ม (EN)"
+  },
+  "tweaks": {
+    "eyebrow": "รวมฟีเจอร์เสริมทั้งหมด",
+    "title": "เลือกเฉพาะสิ่งที่คุณต้องการ",
+    "lead": "ทุกฟีเจอร์เป็นทางเลือก มีคำอธิบายชัดเจนบนหน้าจอ และถอนการติดตั้งได้สะอาดหมดจด คลิกที่ฟีเจอร์ใดก็ได้เพื่ออ่านคู่มือฉบับเต็มและดูภาพหน้าจอ (Wiki ภาษาอังกฤษ)",
+    "searchPlaceholder": "กรองฟีเจอร์ (เช่น HUD, CarPlay, theme, wireless, widescreen)...",
+    "allTab": "ทั้งหมด",
+    "readMore": "อ่านเพิ่มเติม",
+    "emptyMessage": "ไม่พบฟีเจอร์ที่ตรงกับคำค้นหา กรุณาลองคำอื่น",
+    "categoryNames": {
+      "interface": "อินเทอร์เฟซ",
+      "system": "ระบบ",
+      "tools": "เครื่องมือ",
+      "traffic-jam": "รถติด (เกม)"
+    }
+  },
+  "start": {
+    "eyebrow": "พร้อมใช้งานในไม่กี่นาที",
+    "title": "วิธีติดตั้ง MZD Tweaks",
+    "lead": "สิ่งที่ต้องใช้มีเพียงแฟลชไดรฟ์ USB ทั่วไป (ขนาดไม่เกิน 32 GB ฟอร์แมตแบบ FAT32) และจอดรถในที่ปลอดภัย",
+    "steps": [
+      {
+        "num": "01",
+        "title": "ดาวน์โหลดเวอร์ชันล่าสุด",
+        "text": "เปิดหน้า GitHub Release ล่าสุด อ่านรายการเปลี่ยนแปลงและประกาศอัปเกรด จากนั้นขยายส่วน Assets แล้วดาวน์โหลดไฟล์ mzd-v74-tweaks-X.Y.Z.zip (ไม่ใช่ไฟล์ Source code zip ของ GitHub)"
+      },
+      {
+        "num": "02",
+        "title": "แตกไฟล์ลงแฟลชไดรฟ์ FAT32 โดยตรง",
+        "text": "แตกไฟล์ทั้งหมดจาก mzd-v74-tweaks-X.Y.Z.zip ลงในโฟลเดอร์หลัก (Root) ของแฟลชไดรฟ์ USB แบบ FAT32 (ขนาดไม่เกิน 32 GB) โดยตรง"
+      },
+      {
+        "num": "03",
+        "title": "เสียบเข้ากับรถ Mazda ที่จอดสนิท",
+        "text": "เปิดโหมด ACC (กดปุ่ม Start หนึ่งครั้งโดยไม่เหยียบเบรก/คลัตช์) รอจนไอคอนหน้าจอหลักโหลดครบและปุ่มหมุน Commander ตอบสนอง แล้วจึงเสียบแฟลชไดรฟ์ USB และแตะ OK"
+      },
+      {
+        "num": "04",
+        "title": "สำรองข้อมูลก่อน แล้วค่อยปรับแต่ง",
+        "text": "ก่อนติดตั้งฟีเจอร์แรก ให้เปิดแท็บ Tools แล้วรัน Backup System (ใช้เวลา 20–30 นาที) เพื่อบันทึกสำเนาไฟล์ /jci และ /etc ที่ผ่านการตรวจสอบลงใน USB และก่อนถอดแฟลชไดรฟ์ USB ทุกครั้ง ให้แตะ Exit หรือ Restart ในตัวติดตั้งเสมอ"
+      }
+    ],
+    "ctaPrimary": "ดาวน์โหลดเวอร์ชันล่าสุด",
+    "links": [
+      { "label": "คู่มือเริ่มต้นทีละขั้นตอน (EN)", "slug": "Getting-started" },
+      { "label": "การใช้งานตัวติดตั้ง (EN)", "slug": "Using-the-installer" },
+      { "label": "คู่มือการสำรองและคืนค่าข้อมูล (EN)", "slug": "Backup-and-restore" }
+    ]
+  },
+  "license": {
+    "eyebrow": "ฟรีและขับเคลื่อนโดยชุมชน",
+    "title": "ฟรี 100% — สำหรับการใช้งานที่ไม่ใช่เชิงพาณิชย์เท่านั้น",
+    "body": "MZD Tweaks แบ่งปันให้ผู้ใช้รถ Mazda ทั่วโลกใช้งานได้ฟรีภายใต้สัญญาอนุญาต Creative Commons Attribution-NonCommercial-ShareAlike 4.0 International (CC BY-NC-SA 4.0) คุณสามารถใช้งานและแบ่งปันได้อย่างอิสระ แต่ห้ามนำไปใช้ในเชิงพาณิชย์โดยเด็ดขาด รวมถึงการจำหน่ายซอฟต์แวร์นี้ การนำไปพ่วงกับสินค้าแบบเสียเงิน หรือการเปิดบริการรับติดตั้ง MZD Tweaks แบบคิดค่าบริการ (เว้นแต่สัญญาอนุญาตจะอนุญาตไว้อย่างชัดแจ้ง)",
+    "disclaimer": "ข้อจำกัดความรับผิดชอบ: การปรับแต่งระบบอินโฟเทนเมนต์ของรถยนต์ถือเป็นความรับผิดชอบของคุณเอง โปรดสร้างสำเนา Backup System ที่ผ่านการตรวจสอบก่อนเสมอ และใช้งานตัวติดตั้งขณะจอดรถอย่างปลอดภัยเท่านั้น",
+    "licenseLink": "อ่านสัญญาอนุญาต CC BY-NC-SA 4.0 ฉบับเต็ม"
+  },
+  "community": {
+    "eyebrow": "ชุมชนและความช่วยเหลือ",
+    "title": "ต้องการความช่วยเหลือ มีไอเดีย หรืออยากร่วมพัฒนา?",
+    "cards": [
+      {
+        "icon": "message-square",
+        "title": "สอบถามใน Discussions",
+        "text": "คำถาม การตรวจสอบความเข้ากันได้ ปัญหา USB หรือไอเดียฟีเจอร์ใหม่ๆ ร่วมพูดคุยกับเจ้าของรถ Mazda คนอื่นได้ใน GitHub Discussions",
+        "linkText": "เปิด GitHub Discussions",
+        "href": "https://github.com/piotrmocko/mzd-v74-tweaks/discussions"
+      },
+      {
+        "icon": "bug",
+        "title": "แจ้งปัญหา (Bug)",
+        "text": "พบข้อผิดพลาดที่สามารถทำซ้ำได้หรือไม่? ใช้แบบฟอร์มแจ้งปัญหาของเราเพื่อให้ผู้ดูแลระบบได้รับข้อมูลครบถ้วนสำหรับการแก้ไข",
+        "linkText": "เปิด Issue",
+        "href": "https://github.com/piotrmocko/mzd-v74-tweaks/issues"
+      },
+      {
+        "icon": "play",
+        "title": "วิดีโอแนะนำและการอัปเกรด Mazda",
+        "text": "รับชมวิดีโอแนะนำการติดตั้งทีละขั้นตอนและคลิปการอัปเกรดอุปกรณ์เสริม Mazda ได้ที่ช่อง YouTube ของ Piotr Moćko",
+        "linkText": "รับชมบน YouTube",
+        "href": "https://www.youtube.com/@pmocko"
+      }
+    ],
+    "wikiGuideLabel": "ไม่แน่ใจว่าควรเปิด Issue หรือ Discussion?",
+    "wikiGuideLink": "อ่านคู่มือ Issues vs. Discussions (EN)"
+  },
+  "contributors": {
+    "eyebrow": "สร้างโดยผู้หลงใหลใน Mazda",
+    "title": "ผู้ร่วมพัฒนาและโปรเจกต์ต้นน้ำ",
+    "coreTitle": "ผู้ร่วมพัฒนาหลัก",
+    "upstreamTitle": "ผู้ร่วมพัฒนาโปรเจกต์ต้นน้ำและต้นฉบับ",
+    "devTitle": "นักพัฒนาและ AI Agents",
+    "devText": "ต้องการสร้าง tweak ใหม่ ตรวจสอบ worker contract หรือรันการตรวจสอบในคอนเทนเนอร์? เอกสารทั้งหมดมีให้ครบถ้วนบน GitHub"
+  },
+  "wiki": {
+    "searchPlaceholder": "ค้นหาคู่มือผู้ใช้และฟีเจอร์เสริม...",
+    "sidebarTitle": "คู่มือผู้ใช้",
+    "editOnGithub": "แก้ไขบน GitHub",
+    "viewGithubWiki": "GitHub Wiki",
+    "backToHome": "กลับสู่หน้าภาพรวม",
+    "tocTitle": "ในหน้านี้"
+  },
+  "footer": {
+    "tagline": "ตัวติดตั้ง USB ฟรีแบบไม่ใช่เชิงพาณิชย์สำหรับ Mazda Connect Gen 1 (v74.00.324, v74.00.331, v74.00.333)",
+    "nonCommercial": "เผยแพร่ภายใต้สัญญาอนุญาต CC BY-NC-SA 4.0 (สำหรับการใช้งานที่ไม่ใช่เชิงพาณิชย์เท่านั้น — ห้ามให้บริการติดตั้งแบบเสียค่าใช้จ่าย เว้นแต่สัญญาอนุญาตจะอนุญาตไว้)"
+  },
+  "consent": {
+    "title": "ความเป็นส่วนตัวและคุกกี้การวิเคราะห์",
+    "summary": "เว็บไซต์นี้ใช้ Google Analytics แบบเลือกได้ (ผ่าน Google Tag Manager) เฉพาะเมื่อคุณยินยอมเท่านั้น จะไม่มีการโหลดสคริปต์วิเคราะห์ ไม่มีการตั้งค่าคุกกี้ และไม่มีการส่งข้อมูลใดๆ ไปยัง Google จนกว่าคุณจะกดยอมรับ การโฆษณาและการทำรีมาร์เก็ตติ้งยังคงถูกปิดไว้",
+    "detailsToggle": "รายละเอียดความเป็นส่วนตัว",
+    "detailsProviderLabel": "ผู้ให้บริการ:",
+    "detailsProvider": "Google Ireland Limited / Google LLC (Google Tag Manager และ Google Analytics) ข้อมูลอาจถูกส่งออกนอกเขต EEA ภายใต้มาตรการคุ้มครองมาตรฐานของ Google",
+    "detailsPurposeLabel": "วัตถุประสงค์:",
+    "detailsPurpose": "สถิติผู้เข้าชมแบบภาพรวม เพื่อทำความเข้าใจว่าคู่มือและฟีเจอร์เสริมใดมีประโยชน์มากที่สุด",
+    "detailsStorageLabel": "การจัดเก็บ:",
+    "detailsStorage": "mzd_analytics_consent ใน localStorage ของเบราว์เซอร์จะบันทึกตัวเลือกของคุณ คุกกี้การวิเคราะห์ (_ga, _ga_*) จะถูกตั้งค่าหลังจากที่คุณยอมรับเท่านั้น",
+    "detailsBasisLabel": "ฐานกฎหมาย:",
+    "detailsBasis": "ความยินยอมโดยชัดแจ้งของคุณ (GDPR Art. 6(1)(a)) คุณสามารถเพิกถอนหรือเปลี่ยนแปลงได้ทุกเมื่อผ่านเมนู การตั้งค่าคุกกี้ ที่ส่วนท้ายของหน้า",
+    "privacyPolicyLink": "นโยบายความเป็นส่วนตัวของ Google",
+    "accept": "ยอมรับการวิเคราะห์",
+    "decline": "ปฏิเสธ",
+    "manageLink": "การตั้งค่าคุกกี้",
+    "statusLabel": "ตัวเลือกปัจจุบัน:",
+    "statusNotSet": "ยังไม่ได้เลือก (ปิดการวิเคราะห์)",
+    "statusGranted": "ยอมรับแล้ว (เปิดการวิเคราะห์)",
+    "statusDenied": "ปฏิเสธแล้ว (ปิดการวิเคราะห์)"
+  }
+}

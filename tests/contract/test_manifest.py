@@ -55,6 +55,8 @@ with tempfile.TemporaryDirectory(prefix='cmu-manifest-') as temporary:
         ('bad contract', original.replace('contract_version=1', 'contract_version=2'), False),
         ('bad ID', original.replace('id=patch-example', 'id=../escape'), False),
         ('bad firmware', original.replace('firmware=74.00.324', 'firmware=unknown'), False),
+        ('any firmware', original.replace('firmware=74.00.324', 'firmware=any'), True),
+        ('any with version firmware', original.replace('firmware=74.00.324', 'firmware=any 74.00.324'), False),
         ('multi firmware', original.replace('firmware=74.00.324', 'firmware=74.00.324 74.00.333'), True),
         ('duplicate firmware', original.replace('firmware=74.00.324', 'firmware=74.00.324 74.00.324'), False),
         ('empty firmware', original.replace('firmware=74.00.324', 'firmware='), False),
@@ -177,6 +179,21 @@ with tempfile.TemporaryDirectory(prefix='cmu-manifest-') as temporary:
                           'mzd_manifest_load "$2" || exit 1\n[ -z "$PAYLOAD_DIR" ] || exit 1\n',
                           encoding='utf-8', newline='\n')
     r = subprocess.run([SHELL, bp(seq_driver), bp(manifest_a), bp(manifest_b)], capture_output=True, text=True, timeout=15)
+    assert r.returncode == 0, (r.stdout, r.stderr)
+    checks += 1
+    # Direct mzd_firmware_contains checks for any and explicit version lists.
+    fw_driver = base / 'fw.sh'
+    fw_driver.write_text(
+        '. ' + shlex.quote(bp(ROOT / 'usb/lib/manifest.sh')) + '\n'
+        'mzd_firmware_contains any 74.00.324 || exit 1\n'
+        'mzd_firmware_contains any 59.00.502 || exit 1\n'
+        '! mzd_firmware_contains any "" || exit 1\n'
+        '! mzd_firmware_contains any "74.00.324 74.00.333" || exit 1\n'
+        'mzd_firmware_contains "74.00.324 74.00.333" 74.00.333 || exit 1\n'
+        '! mzd_firmware_contains "74.00.324 74.00.333" 74.00.999 || exit 1\n',
+        encoding='utf-8', newline='\n',
+    )
+    r = subprocess.run([SHELL, bp(fw_driver)], capture_output=True, text=True, timeout=15)
     assert r.returncode == 0, (r.stdout, r.stderr)
     checks += 1
     # Test the real installer adapter; it validates and forwards the same raw data.

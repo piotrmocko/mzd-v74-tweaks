@@ -242,18 +242,8 @@ mzd_restore_cleanup_orphan_gui() (
     # A provider below the data_persist layout (GUI API 5, MZD Tweaks 2.0.0) kept its runtime,
     # modules, registry and services in /data/integration and started the services from there.
     # A Factory Reset may have wiped those files while stage_wifi.sh still has its block.
-    provider_api=$(mzd_gui_api_level "$MZD_GUI_PROVIDER/package/lib/gui-runtime/api.conf" 2>/dev/null) || provider_api=''
     old_layout=0
-    if [ -n "$provider_api" ] && [ "$provider_api" -lt "$MZD_GUI_MIN_API" ]; then
-        old_layout=1
-        MZD_GUI_DATA=$MZD_GUI_INTEGRATION
-        MZD_GUI_MODULES="$MZD_GUI_DATA/mzd-gui-modules"
-        MZD_GUI_RUNTIME="$MZD_GUI_DATA/mzd-gui-runtime"
-        MZD_GUI_REGISTRY="$MZD_GUI_DATA/mzd-gui-registry.js"
-        MZD_GUI_SERVICES="$MZD_GUI_DATA/mzd-gui-services.tsv"
-        MZD_GUI_STARTUP_COMMAND='sh /data/integration/mzd-gui-runtime/service/supervisor.sh boot >/dev/null 2>&1 &'
-        MZD_GUI_STARTUP_SCRIPT=/mzd-gui-runtime/service/supervisor.sh
-    fi
+    if mzd_gui_use_legacy_layout; then old_layout=1; fi
     mzd_gui_locations remove && mzd_gui_support remove && mzd_gui_services_preflight remove || exit 1
     if [ -d "$MZD_GUI_MODULES" ]; then
         for path in "$MZD_GUI_MODULES"/* "$MZD_GUI_MODULES"/.[!.]* "$MZD_GUI_MODULES"/..?*; do

@@ -93,6 +93,7 @@ tools/busybox/
   image/
     make-image.sh        makes the Docker image for the tweak tests
     run.sh               runs a command in that image as on the CMU
+    run-workers.sh       runs the worker suite in that image, one case per container, several at a time
     links.txt            where the CMU has its links to BusyBox (267 paths)
 ```
 

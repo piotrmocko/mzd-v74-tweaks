@@ -21,17 +21,29 @@ checks=0
 catalog_rows=[l.split('\t') for l in (ROOT/'usb/tweaks/restore-system/assets/oem-catalog.tsv').read_text(encoding='utf-8').splitlines() if l and not l.startswith('#')]
 assert catalog_rows
 for row in catalog_rows:
-  assert len(row) in (3,4) and row[0] in ('74.00.324','74.00.333') and row[1].startswith('/') and len(row[2])==32 and all(c in '0123456789abcdef' for c in row[2]),row
+  assert len(row) in (3,4) and row[0] in ('74.00.324','74.00.331','74.00.333') and row[1].startswith('/') and len(row[2])==32 and all(c in '0123456789abcdef' for c in row[2]),row
   if len(row)==4:
     assert row[3] and all(c in 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789/,-' for c in row[3]),row
 # One row per fingerprint: a target may list several (regional) fingerprints per firmware, never twice the same.
 assert len({tuple(row[:3]) for row in catalog_rows})==len(catalog_rows)
 catalog_hashes={}
 for row in catalog_rows:catalog_hashes.setdefault((row[0],row[1]),set()).add(row[2])
-# Regional OEM files, verified against the EU/NA 74.00.324 and ADR 74.00.333 images.
-assert catalog_hashes[('74.00.324','/etc/devmgr_config_master.xml')]=={'ee189da9e09388adb7cec4f49563cdbb','81eaa784acdfd8ece5b0022b58692b7a'}
+jp_targets={row[1] for row in catalog_rows if row[0]=='74.00.324' and len(row)==4 and 'JP' in row[3].split(',')}
+assert jp_targets=={row[1] for row in catalog_rows if row[0]=='74.00.324'}
+# Regional OEM files, verified against EU/NA/JP 74.00.324 and ADR 74.00.333 images and an ADR 74.00.331 backup.
+assert catalog_hashes[('74.00.324','/etc/devmgr_config_master.xml')]=={'ee189da9e09388adb7cec4f49563cdbb','81eaa784acdfd8ece5b0022b58692b7a','ea7ccb8e6a0145160464f45fa2c1eaab'}
+assert catalog_hashes[('74.00.324','/etc/aap_system_attributes.xml')]=={'58e287b8fb677d41307178f3b425d09a','672706e348c4cc87e97bab49c4960643'}
+assert catalog_hashes[('74.00.324','/etc/aap_system_attributes_UCP.xml')]=={'357c4fe93baf5a948cf3a70157a4607e','3ed8dfc3f6587a642702edf46f38d4c5'}
+assert catalog_hashes[('74.00.324','/jci/bds/BdsConfiguration.xml')]=={'71bfe3f3c22e5857ceb4226d01f8800d','3f90a940e578b617eecf98f89056af05'}
+assert catalog_hashes[('74.00.324','/jci/sm/sm.conf')]=={'74d9fc389b74fb01d0cfc2615a82c782','86b431c01dd9adb797f11d76286dd82a'}
+assert catalog_hashes[('74.00.324','/jci/sm/sm_WCP.conf')]=={'030e918f5d6edcd62d196ee37b86fe99','85ba50402228c52f44d43ab5baa15738'}
 assert catalog_hashes[('74.00.333','/etc/devmgr_config_master.xml')]=={'ee189da9e09388adb7cec4f49563cdbb'}
 assert catalog_hashes[('74.00.324','/jci/gui/apps/vehsettings/js/vehsettingsApp.js')]=={'c7efc0822bd22e2566b6cfb06dbabf0a'}
+assert catalog_hashes[('74.00.331','/jci/gui/apps/vehsettings/js/vehsettingsApp.js')]=={'057ed26c9aff007d2e3279ca4d8431e4'}
+assert catalog_hashes[('74.00.331','/jci/scripts/get_board_type.sh')]=={'89e4842bc3911d360d1b89ff3001e5ec'}
+assert catalog_hashes[('74.00.331','/jci/settings/svcjciblmsettings.so')]=={'195372bff94bfdfaceb857a374245fb8'}
+assert catalog_hashes[('74.00.331','/jci/sm/sm.conf')]=={'74d9fc389b74fb01d0cfc2615a82c782'}
+assert catalog_hashes[('74.00.331','/jci/sm/sm_WCP.conf')]=={'030e918f5d6edcd62d196ee37b86fe99'}
 assert catalog_hashes[('74.00.333','/jci/gui/apps/vehsettings/js/vehsettingsApp.js')]=={'057ed26c9aff007d2e3279ca4d8431e4'}
 checks+=1
 for scenario in ['success','invalid-path','hook-stop-failure','bad-oem','unknown-extra','altered-ssh-config','changed-payload','missing-payload-file','missing-target','write-failure','rollback-failure','delete-failure','archive-failure','no-backups','unsupported','success-managed']:

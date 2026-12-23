@@ -1,6 +1,6 @@
 # 🎬 Boot Animation
 
-*Part of [All Tweaks](Tweaks) (Interface)* · Version **1.0.1** · Firmware **74.00.324 / 74.00.333**
+*Part of [All Tweaks](Tweaks) (Interface)* · Version **1.0.1** · Firmware **74.00.324 / 74.00.331 / 74.00.333**
 
 Replaces the stock Mazda Connect boot transition (`TranLogo.ivf` and `TranLogoEnd.ivf`) — which transitions from the Mazda logo into the red-coins ellipse main menu — with a continued, neutral Mazda logo animation that fades out smoothly into the main screen.
 
@@ -23,7 +23,7 @@ With **Boot Animation**, the neutral fading Mazda logo blends cleanly with **eve
 
 ## ✅ Compatibility
 
-- Designed for factory **7-inch** and **8-inch** displays running firmware **74.00.324 / 74.00.333**.
+- Designed for factory **7-inch** and **8-inch** displays running firmware **74.00.324 / 74.00.331 / 74.00.333**.
 - **Conflicts with [Widescreen](Tweak-Widescreen)**: **Widescreen** already replaces the startup, loop, transition, and exit animations and the Mazda logo with widescreen-scaled versions for aftermarket 10.25-inch and 12.3-inch displays. The installer blocks installing one while the other is installed; uninstall one before installing the other.
 
 ## 💿 Installation and Removal

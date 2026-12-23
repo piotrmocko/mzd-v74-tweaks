@@ -1,6 +1,6 @@
 # 🏎️ DriveDash
 
-*Part of [All Tweaks](Tweaks) (Interface)* · Version **1.1.0** · Firmware **74.00.324 / 74.00.333**
+*Part of [All Tweaks](Tweaks) (Interface)* · Version **1.1.1** · Firmware **74.00.324 / 74.00.331 / 74.00.333**
 
 Adds a configurable instrument display under **Applications > DriveDash** with multiple visual themes, automatic or manual language and unit choices, and no background recording. **DriveDash** is the modern, higher-performance native alternative to the legacy **Speedometer** app from **MZD-AIO**.
 
@@ -11,6 +11,10 @@ Adds a configurable instrument display under **Applications > DriveDash** with m
 - **Automatic or manual units and language**: Uses Mazda's language, speed, and temperature settings automatically, or lets you override them manually. Supports all 41 Mazda Connect languages.
 - **Native integration**: No stock Mazda files are patched; DriveDash opens directly from the **Applications** menu.
 
+The dashboard average consumption shows **this drive**, matching the Mazda Fuel Economy Monitor. It stays `--` until that counter has a valid reading. The stored average remains available as a separate field in configurable Original designs.
+
+GPS altitude requires a **3D fix**. A 2D or dead-reckoned position can still supply horizontal position and speed without altitude. An unavailable heading or speed does not discard other valid GPS readings.
+
 ### 🎨 Visual Themes
 
 | OEM Style | Classic | Motorsport |
@@ -20,6 +24,10 @@ Adds a configurable instrument display under **Applications > DriveDash** with m
 | Sakura | Midnight Rose | Venom |
 | --- | --- | --- |
 | ![Sakura](images/drivedash/skin-sakura.png) | ![Midnight Rose](images/drivedash/skin-midnight-rose.png) | ![Venom](images/drivedash/skin-venom.png) |
+
+| Original Analog | Original Digital | Original Bar |
+| --- | --- | --- |
+| ![Original Analog](images/drivedash/skin-original-analog.png) | ![Original Digital](images/drivedash/skin-original-digital.png) | ![Original Bar](images/drivedash/skin-original-bar.png) |
 
 ## ⚙️ Settings
 

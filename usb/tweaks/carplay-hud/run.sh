@@ -22,7 +22,7 @@ mzd_bundle_prerequisites() (
           }
           index($0,"libpatch-") {
             n=split($0,tokens,/[" :<>\t=]+/)
-            for(i=1;i<=n;i++)if(tokens[i] ~ /(^|\/)libpatch-blmjcicarplay\.so$/ && !(tokens[i] in own_set))bad=1
+            for(i=1;i<=n;i++)if(tokens[i] ~ /(^|\/)cp-hud-mod\/libpatch-blmjcicarplay\.so$/ && !(tokens[i] in own_set))bad=1
           }
           END{exit bad}
         ' "$config"; then

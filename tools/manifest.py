@@ -44,8 +44,8 @@ def parse(text):
         raise ValueError('Expected one numeric version with three components.')
     fw_raw = values['firmware']
     fw_list = fw_raw.split(' ') if fw_raw else []
-    if not fw_list or len(fw_list) > 16 or any(not VERSION.fullmatch(v) for v in fw_list) or len(set(fw_list)) != len(fw_list):
-        raise ValueError('Expected one or more unique space-separated numeric firmware versions with three components.')
+    if fw_raw != 'any' and (not fw_list or len(fw_list) > 16 or any(not VERSION.fullmatch(v) for v in fw_list) or len(set(fw_list)) != len(fw_list)):
+        raise ValueError('Expected any or one or more unique space-separated numeric firmware versions with three components.')
     configs=sorted({key.split('.')[1] for key in values if key.startswith('config.') and len(key.split('.'))==3})
     if len(configs)>32 or any(not re.fullmatch(r'[a-z][a-z0-9_]{0,31}', k) for k in configs):
         raise ValueError('Invalid config names.')

@@ -2,10 +2,10 @@
 
 ![MZD Tweaks — Personalize Your Drive](wiki/images/MZD-Tweaks-intro-social-gh.jpeg)
 
-**Make your Mazda Connect screen truly yours.**
-**MZD Tweaks** is a free, ready-to-run USB installer that lets Mazda drivers customize colors and menus, unlock touchscreen while driving, bring Android Auto & Apple CarPlay navigation to the Head-Up Display (HUD), and much more — right from the car screen, with no coding or command line needed.
+**Give your Mazda Connect Gen 1 screen a fresh, modern life — for free.**
+**MZD Tweaks** is a free, plug-and-play USB installer that lets Mazda drivers customize colors and menus, unlock touchscreen while driving, bring Android Auto & Apple CarPlay turn-by-turn navigation to the Head-Up Display (HUD), view live DriveDash gauges, and much more — right from the car screen, with no laptop, coding, or command line needed.
 
-> 📖 **[Read the Full User Guide in the Wiki](https://github.com/piotrmocko/mzd-v74-tweaks/wiki)** · 🧩 **[Browse All 27 Tweaks](https://github.com/piotrmocko/mzd-v74-tweaks/wiki/Tweaks)** · 💬 **[Ask a Question in Discussions](https://github.com/piotrmocko/mzd-v74-tweaks/discussions)**
+> 🌐 **[Visit the Website & Interactive Feature Showcase](https://mzdtweaks.com/)** · 📖 **[Read the Full User Guide](https://mzdtweaks.com/wiki/Home/)** · 🧩 **[Browse All Tweaks](https://mzdtweaks.com/wiki/Tweaks/)** · 📚 **[GitHub Wiki](https://github.com/piotrmocko/mzd-v74-tweaks/wiki)** · 💬 **[Ask a Question in Discussions](https://github.com/piotrmocko/mzd-v74-tweaks/discussions)**
 
 ![MZD Tweaks UI Installer and In-Car Settings Showcase](wiki/images/installer/mzd-tweaks-showcase.png)
 
@@ -14,37 +14,41 @@
 ## ✅ Compatibility
 
 Works on **all Mazda vehicles equipped with MZD Connect Generation 1** (the infotainment system with **circular icons and red glow**) running:
-- **Firmware `74.00.324` / `74.00.324A`** — verified on **`EU`** and **`NA`** (and **`4A`** / `ADR`).
-- **Firmware `74.00.333` / `74.00.333A`** — verified on **`4A` / `ADR`**.
-- **Other regions (such as `JP` or `CH`):** Support is currently **unknown / unverified** — some stock files differ by region and are not yet in the OEM checksum catalog, so tweaks targeting those files may refuse to install.
+- **Firmware `74.00.324` / `74.00.324A`** — **`EU`**, **`NA`**, and **`JP`**
+- **Firmware `74.00.331` / `74.00.331A`** — **`4A` / `ADR`** (verified against a CMU system backup — no need to downgrade)
+- **Firmware `74.00.333` / `74.00.333A`** — **`4A` / `ADR`** (no need to downgrade)
+- **`CH` region:** **Unsupported**.
 
-- **Model year is not what decides compatibility:** Transition years overlap across Mazda 2, 3, 6, CX-3, CX-5, CX-8, CX-9, and MX-5 — what matters is the **MZD Connect Gen 1 unit** (not the newer **Mazda Connect Gen 2** widescreen UI) and a supported **firmware `74.00.324` / `74.00.324A` or `74.00.333` / `74.00.333A`** build.
-- **Older/newer firmware & MZD-AIO:** Older `59.xx` / `70.xx` / `74.00.xxx` builds (`74.00.200`, `74.00.230`, `74.00.310`, `74.00.311`, `74.00.331`) are **not** compatible and should be updated to **`74.00.324`** first (cars already running `74.00.333` / `74.00.333A` do not need to downgrade). **MZD Tweaks is not compatible with MZD-AIO (AIO Tweaks)** — run AIO's Full Restore script to remove leftover files and re-flash stock `74.00.324` or `74.00.333` before installing.
+> [!WARNING]
+> **⚠️ Critical — Not Compatible with MZD-AIO (AIO Tweaks):** If MZD-AIO (AIO Tweaks) or legacy standalone tweaks were ever installed on your car, **do not** install MZD Tweaks on top of them. Run MZD-AIO's **Full Restore** script and re-flash stock `74.00.324` or `74.00.333` first. **[Learn how to safely remove MZD-AIO and check compatibility](https://github.com/piotrmocko/mzd-v74-tweaks/wiki/Compatibility-and-Firmware-Update#%EF%B8%8F-mzd-aio-aio-tweaks--other-tweak-projects-compatibility)**.
+
+- **Model year is not what decides compatibility:** Transition years overlap across Mazda 2, 3, 6, CX-3, CX-5, CX-8, CX-9, and MX-5 — what matters is having an **MZD Connect Gen 1 unit** (not the newer **Mazda Connect Gen 2** widescreen UI or China-market `KD5J` / `GW3S` / `GW7D` units) and a supported **`74.00.324`**, **`74.00.331`**, or **`74.00.333`** build.
+- **Older firmware:** Older `59.xx` / `70.xx` / earlier `74.00.xxx` builds (`74.00.200`, `74.00.230`, `74.00.310`, `74.00.311`) are **not** compatible and should be updated to **`74.00.324`** first.
 - **Language support:** The project documentation and **MZD Tweaks USB Installer** are in **English only**. Supported in-car interface tweaks (such as **MZD Tweaks**, **DriveDash**, **Wallpaper Manager**, **Android Auto Settings**, and **Tetris**) follow your car's Mazda Connect language (41 languages).
-- Not sure if your car is compatible or need to update from an older firmware?
+- Not sure if your car is compatible or need regional details?
   **[Check Compatibility & How to Update Firmware](https://github.com/piotrmocko/mzd-v74-tweaks/wiki/Compatibility-and-Firmware-Update)**
 
 ---
 
 ## ✨ What You Can Customize
 
-- 🎨 **Interface & Look:** Change the red accent color to 9 custom themes (Blue, Green, Purple, Orange, Pink, Gold, Cyan, Silver), switch to a flat dock home screen, replace the red-coins boot transition with a neutral fading Mazda logo that matches any theme, resize or reorder icons, add the date to the status bar, set custom wallpapers & slideshows, show numeric values on Fuel Consumption graphs or the fuel used on the current trip, and fix widescreen stretching on 10.25"/12.3" displays.
-- 📱 **Android Auto & Apple CarPlay:** Unlock touchscreen while driving, show turn-by-turn arrows, lanes, street names, and SD-card speed limits on the HUD, enable Wireless Android Auto or Wireless CarPlay (on compatible CMU150), and fix cut-off navigation voice prompts.
-- 🎮 **Driving Convenience & Fun:** Skip startup and camera safety warnings, view **DriveDash** instrument gauges (a modern, higher-performance native alternative to MZD-AIO's legacy Speedometer app), or play **Tetris**, **Snake**, and **Minesweeper** while parked.
-- 💾 **Safe Backup, Recovery & Tools:** Create a full `/jci` backup on USB before making changes, restore stock files anytime, collect logs, or run custom `.sh` scripts from USB with **Scripts Runner**.
+- **Interface & Look:** Change the red accent color to custom themes (Blue, Green, Purple, Orange, Pink, Gold, Cyan, Silver), switch to a flat dock home screen, replace the red-coins boot transition with a neutral fading Mazda logo that matches any theme, resize or reorder icons, add the date to the status bar, set custom wallpapers & slideshows, show numeric values on Fuel Consumption graphs and the fuel used on the current trip, and fix widescreen stretching on 10.25"/12.3" displays.
+- **Android Auto & Apple CarPlay:** Unlock touchscreen while driving, show turn-by-turn arrows, lanes, street names, and SD-card speed limits on the HUD, enable Wireless Android Auto or Wireless CarPlay (on compatible CMU150), and fix cut-off navigation voice prompts.
+- **Driving Convenience & Fun:** Skip startup and camera safety warnings, view **DriveDash** instrument gauges (a modern, higher-performance native alternative to MZD-AIO's legacy Speedometer app), or play **Tetris**, **Snake**, **Minesweeper**, and **Solitaire** while parked.
+- **Safe Backup, Recovery & Tools:** Create a full `/jci` and `/etc` backup on USB before making changes, restore stock files anytime, collect logs, or run custom `.sh` scripts from USB with **Scripts Runner**.
 
-🧩 **[See all 27 tweaks with screenshots in the Wiki](https://github.com/piotrmocko/mzd-v74-tweaks/wiki/Tweaks)**
+🧩 **[See all tweaks with screenshots on the Website](https://mzdtweaks.com/#tweaks)** · 📖 **[Wiki Tweak List](https://github.com/piotrmocko/mzd-v74-tweaks/wiki/Tweaks)**
 
 ---
 
 ## 🚀 How to Start Using It
 
-1. ⬇️ **Download:** On the **[Releases page](https://github.com/piotrmocko/mzd-v74-tweaks/releases)**, open **Assets** and download **`mzd-v74-tweaks-X.Y.Z.zip`** (for example, `mzd-v74-tweaks-2.0.0.zip`) — **do not** download GitHub's *"Source code (zip)"*.
-2. 📁 **Copy to USB:** Extract the files from `mzd-v74-tweaks-X.Y.Z.zip` directly onto the main (root) folder of a **FAT32** USB drive (up to 32 GB).
-3. 🚗 **Plug Into Your Car:** Park safely, put the car in **ACC** mode (Start button once without pressing brake/clutch), wait for Mazda Connect to finish loading until Main Menu icons (coins) are displayed and the rotary knob is working, then plug in the USB drive and tap **OK** when **MZD Tweaks** appears.
-4. 💾 **Before Using It for the First Time:** Go to the **Tools** tab and run **Backup System** (takes 20–30 minutes) to save a verified copy of your car's `/jci` and `/etc` system files onto your USB drive. Then install the tweaks you want and **tap Exit or Restart in the installer before unplugging the USB drive** (unplugging it early stops the **Exit** button from working).
+1. **Download:** Open the **[Latest Release](https://github.com/piotrmocko/mzd-v74-tweaks/releases/latest)**, read the changelog and any upgrade notices, then expand **Assets** and download **`mzd-v74-tweaks-X.Y.Z.zip`** — **do not** download GitHub's *"Source code (zip)"*.
+2. **Copy to USB:** Extract the files from `mzd-v74-tweaks-X.Y.Z.zip` directly onto the main (root) folder of a **FAT32** USB drive (up to 32 GB).
+3. **Plug Into Your Car:** Park safely, put the car in **ACC** mode (Start button once without pressing brake/clutch), wait for Mazda Connect to finish loading until Main Menu icons (coins) are displayed and the rotary knob is working, then plug in the USB drive and tap **OK** when **MZD Tweaks** appears.
+4. **Before Using It for the First Time:** Go to the **Tools** tab and run **Backup System** (takes 20–30 minutes) to save a verified copy of your car's `/jci` and `/etc` system files onto your USB drive. Then install the tweaks you want and **tap Exit or Restart in the installer before unplugging the USB drive** (unplugging it early stops the **Exit** button from working).
 
-[![Download MZD Tweaks](wiki/images/download-button.png)](https://github.com/piotrmocko/mzd-v74-tweaks/releases/latest)
+[![Download Latest Release](wiki/images/download-button.png)](https://github.com/piotrmocko/mzd-v74-tweaks/releases/latest)
 
 🚀 **[Step-by-Step Getting Started Guide](https://github.com/piotrmocko/mzd-v74-tweaks/wiki/Getting-started)** · 💿 **[Using the Installer](https://github.com/piotrmocko/mzd-v74-tweaks/wiki/Using-the-installer)** · 💾 **[Backup and Restore](https://github.com/piotrmocko/mzd-v74-tweaks/wiki/Backup-and-restore)**
 
@@ -52,9 +56,9 @@ Works on **all Mazda vehicles equipped with MZD Connect Generation 1** (the info
 
 ## 💬 Need Help or Found a Bug?
 
-- 💬 **Questions, compatibility checks, USB help, or ideas?** Post in **[GitHub Discussions](https://github.com/piotrmocko/mzd-v74-tweaks/discussions)**.
-- 🐛 **Found a reproducible bug?** Open an **[Issue](https://github.com/piotrmocko/mzd-v74-tweaks/issues)** using our guided templates — they walk you through what to include so the tweak author can test and fix it.
-- 🎬 **Video guides & Mazda mods:** Check out **[Piotr Moćko - YouTube](https://www.youtube.com/@pmocko)** and the **[Mazda Mods & Guides](https://github.com/piotrmocko/mzd-v74-tweaks/wiki/Mazda-Mods-and-Guides)** wiki page.
+- **Questions, compatibility checks, USB help, or ideas?** Post in **[GitHub Discussions](https://github.com/piotrmocko/mzd-v74-tweaks/discussions)**.
+- **Found a reproducible bug?** Open an **[Issue](https://github.com/piotrmocko/mzd-v74-tweaks/issues)** using our guided templates — they walk you through what to include so the tweak author can test and fix it.
+- **Video guides & Mazda mods:** Check out **[Piotr Moćko - YouTube](https://www.youtube.com/@pmocko)** and the **[Mazda Mods & Guides](https://github.com/piotrmocko/mzd-v74-tweaks/wiki/Mazda-Mods-and-Guides)** wiki page.
 
 📖 **[Issues vs. Discussions Guide](https://github.com/piotrmocko/mzd-v74-tweaks/wiki/Reporting-Issues-and-Discussions)**
 
@@ -91,6 +95,6 @@ Start with **[CONTRIBUTING.md](CONTRIBUTING.md)**, **[development/README.md](dev
 
 ## 📜 License & Disclaimer
 
-- 📜 **Non-Commercial Use Only:** Project-authored material is licensed under the **[Creative Commons Attribution-NonCommercial-ShareAlike 4.0 International License (CC BY-NC-SA 4.0)](LICENSE)**. You may use and share it freely, **but you may not sell it or use it for commercial purposes**.
+- 📜 **100% Free — Strictly Non-Commercial Use Only:** Project-authored material is licensed under the **[Creative Commons Attribution-NonCommercial-ShareAlike 4.0 International License (CC BY-NC-SA 4.0)](LICENSE)**. You may use and share it freely, **but commercial use is strictly prohibited — including selling this software, bundling it with paid products, or offering a paid service to install MZD Tweaks for money** (unless explicitly permitted by the license).
 - Third-party components (such as AGPL-3.0-or-later and MIT-licensed upstream mods) retain their own licenses and copyright notices.
 - ⚠️ **Disclaimer:** Modifying your vehicle's infotainment system is done at your own risk. Always create a backup first and use the installer only while parked.

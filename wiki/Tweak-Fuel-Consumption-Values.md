@@ -1,6 +1,6 @@
 # ⛽ Fuel Consumption Values
 
-*Part of [All Tweaks](Tweaks) (Interface)* · Version **2.0.10** · Firmware **74.00.324 / 74.00.333**
+*Part of [All Tweaks](Tweaks) (Interface)* · Version **2.0.10** · Firmware **74.00.324 / 74.00.331 / 74.00.333**
 
 Redesigned **Fuel Consumption** and **i-stop / i-ELOOP** screens: a value on every point of both graphs, the **fuel used**, **distance** and **average since the engine start**, and the buttons on the driver's side.
 

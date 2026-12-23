@@ -7,7 +7,7 @@ Before installing any tweaks, check two things: **which Mazda Connect unit** you
 
 ## 1. 🚗 Does My Mazda Have MZD Connect 1?
 
-**Model year, trim, or model badge alone does not determine compatibility.** Transition years overlap across models and regions (for example, 2019+ Mazda 3 BP switched to Gen 2, while 2019–2023+ Mazda 6, Mazda 2, CX-3, and MX-5 in many markets continued shipping with MZD Connect 1). What matters is having the **MZD Connect Generation 1 (CMU150) head unit** and **firmware `74.00.324` / `74.00.324A` or `74.00.333` / `74.00.333A`**.
+**Model year, trim, or model badge alone does not determine compatibility.** Transition years overlap across models and regions (for example, 2019+ Mazda 3 BP switched to Gen 2, while 2019–2023+ Mazda 6, Mazda 2, CX-3, and MX-5 in many markets continued shipping with MZD Connect 1). What matters is having the **MZD Connect Generation 1 (CMU150) head unit** and **firmware `74.00.324` / `74.00.324A`, `74.00.331` / `74.00.331A`, or `74.00.333` / `74.00.333A`**.
 
 **MZD Tweaks** works on **all Mazda vehicles equipped with MZD Connect Generation 1** — the infotainment system whose home screen has **circular icons on a curved arc with a red glow**:
 
@@ -31,6 +31,19 @@ Unlike Gen 1 MZD Connect—which uses a horizontal row of five colorful icons ac
 
 Mazda Connect Gen 2 uses completely different hardware and software and is **not** compatible with MZD Tweaks.
 
+### ❌ China-Market Infotainment Head Units (Not Compatible)
+
+China-market Mazda vehicles (often branded *悦联系统* / Mazda Connect locally) can ship with region-specific head units and firmware branches—including **Desay SV** (*德赛西威*) hardware—that do **not** use the global MZD Connect Gen 1 (CMU150) `74.00.xxx` firmware branch. MZD Tweaks does **not** support these units, and you must **not** attempt to cross-flash global `74.00.324` / `74.00.333` firmware onto them.
+
+| Firmware / Unit Identifier | Supplier / Platform Context | Typical China-Market Models | Status |
+| --- | --- | --- | --- |
+| **`KD5J-31-042.1`** *(also seen as `KD5J-31-042` / `KD5J-31-042-M`)* | China-market Mazda Connect branch (`KD5J` prefix, typically non-Bose / non-navigation configurations) | **Mazda CX-5** (2nd gen), retrofitted **Mazda 3 Axela** units | **Unsupported** |
+| **`GW3S-41-020.1-M`** | China-market Mazda Connect branch (`GW3S` prefix; `.1-M` China-market revision/suffix pattern) | **Mazda CX-4** (China-market crossover SUV) | **Unsupported** |
+| **`GW7D-32-040-M`** *(and related `GW7D-32-039-M`)* | **Desay SV** head unit (`GW7D` prefix; includes China T-BOX / connected-services integration updates) | **Mazda 6 / Atenza** (China-market 2020–2021 era, commonly Bose-equipped) | **Unsupported** |
+
+> [!WARNING]
+> Only global MZD Connect Gen 1 (CMU150) units reporting **`74.00.324` / `74.00.324A`**, **`74.00.331` / `74.00.331A`**, or **`74.00.333` / `74.00.333A`** under **Settings > System > About > Version Information** are supported. China-market `KD5J-*`, `GW3S-*`, and `GW7D-*` firmware strings are **not** equivalent to `74.00.xxx`.
+
 ### 🛣️ Head-Up Display (Active Driving Display) & Aftermarket Android Screens
 If you plan to use HUD navigation tweaks (**Android Auto Mod**, **CarPlay HUD Mod**, or **HUD Hidden Street Name Menu**):
 - 🚘 **Windshield Color HUD (projects onto windshield):** Fully supported (arrows, distances, lane guidance, street names, and speed limits).
@@ -40,14 +53,16 @@ If you plan to use HUD navigation tweaks (**Android Auto Mod**, **CarPlay HUD Mo
 
 ---
 
-## 2. 📌 Supported Firmware Versions: `74.00.324` / `74.00.324A` and `74.00.333` / `74.00.333A`
+## 2. 📌 Supported Firmware Versions: `74.00.324` / `74.00.324A`, `74.00.331` / `74.00.331A`, and `74.00.333` / `74.00.333A`
 
-All tweaks in this project are verified on:
-- **Firmware `74.00.324` / `74.00.324A`**: **`EU` (`EU N`)**, **`NA` (`NA N`)**, and **`4A` (`4A N` / `ADR`)**
-- **Firmware `74.00.333` / `74.00.333A`**: **`4A` / `ADR` (`4A N`)**
+Supported firmware versions and their verification basis:
+- **Firmware `74.00.324` / `74.00.324A`**: **`EU` (`EU N`)**, **`NA` (`NA N`)**, and **`JP` (`JP M`)** — verified on a vehicle and/or on a firmware update file
+- **Firmware `74.00.331` / `74.00.331A`**: **`4A` / `ADR` (`4A N`)** — verified against a CMU system backup
+- **Firmware `74.00.333` / `74.00.333A`**: **`4A` / `ADR` (`4A N`)** — verified on a vehicle and/or on a firmware update file
+
 
 > [!NOTE]
-> **Other regions (`JP`, `CH`, etc.):** Support for other regional variants on `74.00.324` / `74.00.333` is currently **unknown / unverified**. Because some stock files (such as `sm.conf`, `sm_WCP.conf`, or `devmgr_config_master.xml`) differ by region, uncatalogued variants trigger a System check notice and tweaks targeting differing files will refuse until verified OEM checksums are added. See *Contributing regional checksums* below.
+> Region **`CH`** is **unsupported** (China-market head units using `KD5J-*`, `GW3S-*`, or `GW7D-*` firmware branches—including Desay SV units—are **unsupported**; see *China-Market Infotainment Head Units* in Section 1). Regions **`EU`**, **`NA`**, **`JP`**, and **`4A` / `ADR`** are covered by the verified OEM fingerprint catalog (`74.00.324` EU/NA/JP and `74.00.331` / `74.00.333` 4A/ADR). If your unit still has a regional variant whose stock file differs from the catalog, you can submit its checksums as described under *Contributing regional checksums* below.
 
 ### 🔍 How to Check Your Current Firmware Version
 1. On your Mazda screen, open **Settings**.
@@ -57,17 +72,17 @@ All tweaks in this project are verified on:
 
 ![Checking OS Version in Mazda Connect Version Information](images/mzd-connect/mzd-version.png)
 
-If it shows **`74.00.324 ...`**, **`74.00.324A ...`**, **`74.00.333 ...`**, or **`74.00.333A ...`**, you are ready to go!
+If it shows **`74.00.324 ...`**, **`74.00.324A ...`**, **`74.00.331 ...`**, **`74.00.331A ...`**, **`74.00.333 ...`**, or **`74.00.333A ...`**, you are ready to go!
 
 > [!NOTE]
 > **What does the MZD Tweaks installer check automatically?**
-> Every tweak in the **MZD Tweaks** installer automatically reads `/jci/version.ini` on your car and checks for a supported version (`74.00.324` or `74.00.333`, which also match the `A` revision suffix builds under the hood). If your firmware does not match, the installer marks every tweak **Unavailable** (`Requires firmware 74.00.324, 74.00.333.`) and refuses to modify any files. Checking **About > Version Information** on the car screen beforehand is still important so you know your exact region code (`EU N`, `NA N`, `4A N`) and whether you need to update firmware before preparing a tweaks USB drive.
+> Firmware-specific tweaks in the **MZD Tweaks** installer automatically read `/jci/version.ini` on your car and check for a supported version (`74.00.324`, `74.00.331` or `74.00.333`, which also match the `A` revision suffix builds under the hood). If your firmware does not match, those tweaks are marked **Unavailable** (`Requires firmware 74.00.324, 74.00.331, 74.00.333.`) and refuse to modify any files, while firmware-independent tools (**Backup System** and **Scripts Runner**) remain available on any firmware. Checking **About > Version Information** on the car screen beforehand is still important so you know your exact region code (`EU N`, `NA N`, `4A N`, or `JP M`) and whether your region-specific target files are covered.
 
 ![Installer on unsupported firmware 74.00.300A EU N with every tweak Unavailable](images/installer/installer-unsupported-firmware.png)
 
 ### 📜 Other Firmware Versions
 
-If your car is on any firmware other than `74.00.324` / `74.00.324A` or `74.00.333` / `74.00.333A`, update to **`74.00.324`** (or stock **`74.00.333`** on `4A`/`ADR` units where provided) first:
+If your car is on any firmware other than `74.00.324` / `74.00.324A`, `74.00.331` / `74.00.331A`, or `74.00.333` / `74.00.333A`, update to **`74.00.324`** (or stock **`74.00.333`** on `4A` / `ADR` units where provided) first:
 
 #### Older than v74
 - **v31 / v33 / v51 era** (`31.00.100`, `33.00.500`, `51.00.351`): Early 2014–2015 factory builds. Units this old cannot jump straight to v70/v74 and require an intermediate update (typically to v55/v59 or `70.00.100`) first.
@@ -82,19 +97,19 @@ If your car is on any firmware other than `74.00.324` / `74.00.324A` or `74.00.3
 - **Earlier v74 builds prior to `.324`** (`74.00.200`, `74.00.230`, `74.00.310`, `74.00.311`): **Not** compatible with MZD Tweaks — update to `74.00.324` first.
 
 #### Newer than `74.00.324`
-- **`74.00.324` / `74.00.324A`** is the **final official standalone update** Mazda released across all major regions (`EU`, `NA`, `4A`) for Gen 1 MZD Connect.
-- **`74.00.333` / `74.00.333A`** (`4A N` / `ADR` market export mass update) is **also supported** by MZD Tweaks. Cars already running `74.00.333` / `74.00.333A` do **not** need to downgrade to `74.00.324`.
-- **`74.00.331`** (most often reported as `74.00.331 4A N`) is **not** supported. It was never released as a standalone `.up` update package and only appears pre-installed on late-production or replacement CMUs in `4A` markets (often tied to factory wireless CarPlay hardware).
+- **`74.00.324` / `74.00.324A`** is the **final official standalone update** Mazda released for Gen 1 MZD Connect, with regional update images for `EU`, `NA`, `4A`, and `JP`.
+- **`74.00.331` / `74.00.331A`** (most often reported as `74.00.331 4A N`) is **also supported** by MZD Tweaks. It was never released as a standalone `.up` update package and appears pre-installed on late-production or replacement CMUs in `4A` markets (often tied to factory wireless CarPlay hardware). Cars already running `74.00.331` / `74.00.331A` do **not** need to downgrade to `74.00.324`.
+- **`74.00.333` / `74.00.333A`** (`4A` / `ADR` (`4A N`) market export mass update) is **also supported** by MZD Tweaks. Cars already running `74.00.333` / `74.00.333A` do **not** need to downgrade to `74.00.324`.
 
 ### 🏷️ Naming Convention Explained (`74.00.324A` vs `74.00.324` vs `EU` vs `N`)
 
 A full Mazda Connect firmware identifier follows the pattern:
 
-**`[Major].[Minor].[Build][Revision]` `[Region]` `[Nav Suffix]`** (for example, `74.00.324A EU N` or `74.00.333A 4A N`).
+**`[Major].[Minor].[Build][Revision]` `[Region]` `[Nav Suffix]`** (for example, `74.00.324A EU N`, `74.00.331A 4A N`, or `74.00.333A 4A N`).
 
 - **`A` vs no letter (The Revision Letter)**
   - The trailing letter (`A`, `B`, etc.) indicates a minor **build revision/iteration** of the package.
-  - For `.324` and `.333`, **`74.00.324` / `74.00.324A` and `74.00.333` / `74.00.333A` match the same underlying version check** (`74.00.324` or `74.00.333`) and **work with MZD Tweaks**. The difference you see is mostly a regional display quirk on the car's *About → Version Information* screen: North American (`NA N`) units usually display the letter (`74.00.324A`), while European (`EU N`) and `4A N` units typically omit the patch letter on screen (`74.00.324` or `74.00.333`), even when flashed from a `.324A` or `.333A` update file.
+  - For `.324`, `.331`, and `.333`, **`74.00.324` / `74.00.324A`, `74.00.331` / `74.00.331A`, and `74.00.333` / `74.00.333A` match the same underlying version check** (`74.00.324`, `74.00.331`, or `74.00.333`) and **work with MZD Tweaks**. The difference you see is mostly a regional display quirk on the car's *About → Version Information* screen: North American (`NA N`) units usually display the letter (`74.00.324A`), while European (`EU N`) and `4A N` units typically omit the patch letter on screen (`74.00.324`, `74.00.331`, or `74.00.333`), even when flashed from a `.324A` or `.333A` update file, or factory-installed as `.331A`.
 - **Region Codes (`EU`, `NA`, `4A`, `JP`, `CH`)**
   - **`EU`**: Europe and the UK (includes European language packs and DAB/DAB+ digital radio support).
   - **`NA`**: North America — US, Canada, Mexico, Puerto Rico (includes SiriusXM satellite radio and North American FM tuning steps).
@@ -102,7 +117,7 @@ A full Mazda Connect firmware identifier follows the pattern:
   - **`JP`**: Japan domestic market (supports Japan's 76–95 MHz FM band).
   - **`CH` / `HK`**: China / Hong Kong.
   - *Note:* Always install firmware matching your vehicle's region — flashing a different region's firmware can disable region-specific features like DAB or SiriusXM and misconfigure FM radio bands.
-  - *Contributing regional checksums:* Some regions (such as `JP` or `CH`) ship slightly different stock files (for example `sm.conf`, `sm_WCP.conf`, or `devmgr_config_master.xml`). To help add a region to the OEM catalog **without sharing firmware archives**, run **Tools > Backup System** on an unmodified stock CMU (or run `md5sum` on the paths listed in `usb/tweaks/restore-system/assets/oem-catalog.tsv`) and share only the resulting MD5 checksum list together with your exact **Version Information** string in an issue or discussion. Do not upload full firmware dumps, private keys, or personal logs.
+  - *Contributing regional checksums:* If your unit has a regional stock file variant that is not yet in the catalog, you can help add it **without sharing firmware archives** by running **Tools > Backup System** on an unmodified stock CMU (or running `md5sum` on the paths listed in `usb/tweaks/restore-system/assets/oem-catalog.tsv`) and sharing only the resulting MD5 checksum list together with your exact **Version Information** string in an issue or discussion. Do not upload full firmware dumps, private keys, or personal logs.
 - **The Trailing Letter (`N` vs `M`)**
   - Denotes the **navigation (SatNav) software vendor** built into the firmware:
   - **`N`**: **NNG** (the iGO navigation platform used globally across `EU N`, `NA N`, and `4A N`).
@@ -119,7 +134,7 @@ A full Mazda Connect firmware identifier follows the pattern:
 Follow the steps in order. Skip any step that does not apply to your CMU.
 
 1. **MZD-AIO Full Restore, only if MZD-AIO was ever installed on this CMU.** Run the Full Restore from the MZD-AIO desktop app as described in *How to Run MZD-AIO (AIO Tweaks) Full Restore* below. Skip this step if you never used AIO Tweaks.
-2. **Tools > Restore System, for `74.00.324` and `74.00.333` alike.** Choose **All MZD Tweaks** (default). Choose **Everything, including other mods** only when the System check or a blocked tweak names another mod, such as an upstream OEM AA Mod or CarPlay HUD Mod. Restart the CMU when prompted. See [Restore System](Tweak-Restore-System).
+2. **Tools > Restore System, for `74.00.324`, `74.00.331`, and `74.00.333` alike.** Choose **All MZD Tweaks** (default). Choose **Everything, including other mods** only when the System check or a blocked tweak names another mod, such as an upstream OEM AA Mod or CarPlay HUD Mod. Restart the CMU when prompted. See [Restore System](Tweak-Restore-System).
 3. **Re-flash `74.00.324` or `74.00.333`, only if the CMU is not already on stock firmware.** If the CMU already runs the stock firmware for your region, and the System check after step 2 is clean, skip the re-flash. Otherwise re-flash the firmware that matches your region and version, as described in *How to Update Your CMU to `74.00.324`* (Section 3).
 4. **Install your MZD Tweaks again** from the USB drive, after the restart.
 
@@ -157,7 +172,7 @@ Follow the steps in order. Skip any step that does not apply to your CMU.
 > **Uninstall existing tweaks and modifications first!** Before flashing a new firmware version, uninstall any previously installed tweaks using their original installer (including MZD-AIO's **Full Restore** script if you ever used AIO Tweaks). Some modifications and extra files are **not** fully wiped by firmware flashing and can carry over or cause conflicts on `74.00.324`.
 
 ### ⬇️ Where to Get the Firmware Files
-Download the official `74.00.324` update package matching your region (EU, NA, or 4A) from the Mazda3Revolution community thread:
+Download the official `74.00.324` update package matching your region (EU, NA, 4A, or JP where available) from the Mazda3Revolution community thread:
 - 🔗 [Mazda3Revolution — Firmware Links Here (Read This)](https://www.mazda3revolution.com/threads/firmware-links-here-read-this.256204/?post_id=2592063#post-2592063)
 
 ### 📋 Step-by-Step Update Summary (Based on Mazda's Official Procedure)
@@ -186,4 +201,4 @@ Download the official `74.00.324` update package matching your region (EU, NA, o
     - Unplug the USB stick, close all doors, lock the car, and keep keys 5+ meters away for **3 minutes**.
 11. **Verify:** Unlock, enter **ACC mode**, wait 1 minute without touching anything, then check **Settings > System > About > Version Information** to confirm `74.00.324`. Turn the car **OFF** and reinsert your Navigation SD card.
 
-Once your CMU shows **`74.00.324`** (or **`74.00.333`** on `4A`/`ADR` units), head to 🚀 [Getting Started](Getting-started)!
+Once your CMU shows **`74.00.324`** (or **`74.00.331`** / **`74.00.333`** on `4A` / `ADR` units), head to 🚀 [Getting Started](Getting-started)!

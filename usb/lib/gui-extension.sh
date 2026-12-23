@@ -12,6 +12,7 @@ MZD_GUI_HOOK="$MZD_GUI_INTEGRATION/developer_mode_GuiConfig.js"
 MZD_GUI_REGISTRY="$MZD_GUI_DATA/registry.js"
 # Browser URL of MZD_GUI_DATA (the factory /data_persist link to /tmp/mnt/data_persist).
 MZD_GUI_URL=/data_persist/mzd-tweaks/gui
+MZD_GUI_MODULES_URL="$MZD_GUI_URL/modules"
 # Lowest GUI API level of this storage layout; older saved GUI tweaks must be uninstalled first.
 MZD_GUI_MIN_API=6
 # Factory Reset recovery: one marker/command pair after the first line of the stock
@@ -26,6 +27,27 @@ mzd_gui_error() { printf 'GUI: %s\n' "$*" >&2; exit 1; }
 mzd_gui_api_level() (
     awk -F= '$1=="api" && $2 ~ /^[1-9][0-9]*$/ && !found {print $2; found=1} END {exit !found}' "$1"
 )
+# Switch GUI paths and startup hook to the GUI API 5 (/data/integration, MZD Tweaks 2.0.0)
+# layout during Restore System reset and orphan cleanup. Returns 0 when applied.
+mzd_gui_use_legacy_layout() {
+    legacy_api=''
+    if [ -e "$MZD_GUI_PROVIDER" ] || [ -L "$MZD_GUI_PROVIDER" ]; then
+        legacy_api=$(mzd_gui_api_level "$MZD_GUI_PROVIDER/package/lib/gui-runtime/api.conf" 2>/dev/null) || legacy_api=''
+    elif [ -n "${1:-}" ] && [ -f "$1" ] && [ ! -L "$1" ]; then
+        legacy_api=$(mzd_gui_api_level "$1" 2>/dev/null) || legacy_api=''
+    fi
+    [ -n "$legacy_api" ] && [ "$legacy_api" -lt "$MZD_GUI_MIN_API" ] || return 1
+    MZD_GUI_DATA=$MZD_GUI_INTEGRATION
+    MZD_GUI_MODULES="$MZD_GUI_DATA/mzd-gui-modules"
+    MZD_GUI_RUNTIME="$MZD_GUI_DATA/mzd-gui-runtime"
+    MZD_GUI_REGISTRY="$MZD_GUI_DATA/mzd-gui-registry.js"
+    MZD_GUI_SERVICES="$MZD_GUI_DATA/mzd-gui-services.tsv"
+    MZD_GUI_URL=/data/integration
+    MZD_GUI_MODULES_URL="$MZD_GUI_URL/mzd-gui-modules"
+    MZD_GUI_STARTUP_COMMAND='sh /data/integration/mzd-gui-runtime/service/supervisor.sh boot >/dev/null 2>&1 &'
+    MZD_GUI_STARTUP_SCRIPT=/mzd-gui-runtime/service/supervisor.sh
+    return 0
+}
 mzd_gui_assets() (
     folder=$1
     [ -d "$folder/assets" ] && [ ! -L "$folder/assets" ] && mzd_package_tree_ok "$folder/assets" || exit 1
@@ -249,10 +271,10 @@ mzd_gui_support() (
 # Caller has loaded this exact manifest; verification helpers use subshells.
 mzd_gui_record_loaded() (
     resident=-; service=-; translations=-
-    [ -z "$GUI_RESIDENT" ] || resident="$MZD_GUI_URL/modules/$ID/$GUI_RESIDENT"
+    [ -z "$GUI_RESIDENT" ] || resident="$MZD_GUI_MODULES_URL/$ID/$GUI_RESIDENT"
     [ -z "$GUI_SERVICE" ] || service=$GUI_SERVICE
-    [ -z "$GUI_TRANSLATIONS" ] || translations="$MZD_GUI_URL/modules/$ID/$GUI_TRANSLATIONS"
-    printf '%s\t%s\t%s\t%s/modules/%s/%s\t%s\t%s\t%s\n' "$ID" "$GUI_MENU_PATH" "$GUI_LABEL" "$MZD_GUI_URL" "$ID" "$GUI_ENTRYPOINT" "$resident" "$service" "$translations"
+    [ -z "$GUI_TRANSLATIONS" ] || translations="$MZD_GUI_MODULES_URL/$ID/$GUI_TRANSLATIONS"
+    printf '%s\t%s\t%s\t%s/%s/%s\t%s\t%s\t%s\n' "$ID" "$GUI_MENU_PATH" "$GUI_LABEL" "$MZD_GUI_MODULES_URL" "$ID" "$GUI_ENTRYPOINT" "$resident" "$service" "$translations"
 )
 # Caller/candidate is excluded; all other consumers come from verified receipts.
 mzd_gui_collect() (
@@ -413,7 +435,7 @@ mzd_gui_rollback() {
     if ! mzd_gui_undo; then rollback_failed=1; fi
     rm -f "$MZD_GUI_DATA/.mzd-gui-registry-$$"
     if [ ! -f "$GUI_TX/had-modules-root" ]; then rmdir "$MZD_GUI_MODULES" 2>/dev/null || :; fi
-    if [ ! -f "$GUI_TX/had-gui-data" ]; then rmdir "$MZD_GUI_DATA" 2>/dev/null || :; fi
+    if [ "$MZD_GUI_DATA" != "$MZD_GUI_INTEGRATION" ] && [ ! -f "$GUI_TX/had-gui-data" ]; then rmdir "$MZD_GUI_DATA" 2>/dev/null || :; fi
     sync
     if [ "$rollback_failed" = 0 ]; then mzd_gui_services_start || rollback_failed=1; fi
     [ "$rollback_failed" = 0 ] || return 1
@@ -499,7 +521,7 @@ mzd_gui_mutate() (
             # No consumer remains; remove only the verified support we own.
             for key in hook registry services runtime provider; do mzd_gui_remove "$key" || exit 1; done
             if [ "$owned_root" = 1 ] && [ -d "$MZD_GUI_MODULES" ]; then rmdir "$MZD_GUI_MODULES" || exit 1; fi
-            rmdir "$MZD_GUI_DATA" 2>/dev/null || :
+            [ "$MZD_GUI_DATA" = "$MZD_GUI_INTEGRATION" ] || rmdir "$MZD_GUI_DATA" 2>/dev/null || :
         else
             if [ -e "$MZD_GUI_PROVIDER" ] && [ -d "$MZD_GUI_DATA" ]; then mzd_gui_write_registry || exit 1; fi
             mzd_gui_services_write uninstall || exit 1
@@ -563,11 +585,12 @@ mzd_gui_reset() {
     for library in manifest report system packages gui-services; do . "$ROOT/lib/$library.sh" || exit 1; done
     mzd_manifest_load "$HERE/manifest.conf" || exit 1
     case "$1" in check|prepare|finish) ;; *) exit 1 ;; esac
+    mzd_gui_use_legacy_layout "$HERE/../../lib/gui-runtime/api.conf" || :
     # Restore also visits uninstalled USB tweaks. Retained user data alone is not
     # an installation: do not initialize its service or rewrite shared support.
     if [ ! -e "$MZD_GUI_MODULES/$ID" ] && [ ! -L "$MZD_GUI_MODULES/$ID" ] &&
         [ ! -e "$MZD_PACKAGE_STORE/$ID" ] && [ ! -L "$MZD_PACKAGE_STORE/$ID" ]; then exit 0; fi
-    mzd_gui_locations remove && mzd_gui_support remove && mzd_gui_module_owned "$HERE" "$MZD_GUI_MODULES/$ID" || exit 1
+    mzd_gui_locations remove && mzd_gui_support remove && mzd_gui_module_owned "$HERE" "$MZD_GUI_MODULES/$ID" && mzd_gui_services_preflight remove || exit 1
     [ "$1" != check ] || exit 0
     [ "${ACTION:-}" = run ] && [ -d "${MZD_SYSTEM:-}" ] && [ -d "${MZD_RESET_DIR:-}" ] || exit 1
     if [ "$1" = prepare ]; then

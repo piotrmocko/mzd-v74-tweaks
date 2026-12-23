@@ -4,7 +4,7 @@ When you plug in the prepared USB drive, the **MZD Tweaks** installer opens auto
 
 ![MZD Tweaks Welcome Notice](images/installer/installer-welcome.png)
 
-Tap **OK** to load the tweak menu, or **Exit** to return to Mazda Connect without changing anything. Every tweak automatically verifies `/jci/version.ini` for supported firmware (**`74.00.324`** / `74.00.324A` or **`74.00.333`** / `74.00.333A`) and marks tweaks **Unavailable** if your firmware does not match.
+Tap **OK** to load the tweak menu, or **Exit** to return to Mazda Connect without changing anything. Firmware-specific tweaks automatically verify `/jci/version.ini` for supported firmware (**`74.00.324`** / `74.00.324A`, **`74.00.331`** / `74.00.331A` or **`74.00.333`** / `74.00.333A`) and show **Unavailable** if your firmware does not match; firmware-independent tools (**Backup System** and **Scripts Runner**) remain available on any firmware.
 
 ## 🗂️ Browsing Tabs & Tweaks
 
@@ -30,11 +30,11 @@ Tweaks are organized into four tabs matching their purpose: 🎨 **Interface**, 
 | 🟡 **Amber — Unavailable** | A requirement is not met (for example, your car has no HUD). Open the tweak to read why. |
 | 🔴 **Red — Broken installation / Error** | A saved installation is incomplete or a check failed. Open the tweak to read details. |
 
-For example, on an unsupported firmware such as `74.00.300A EU N`, every tweak shows **Unavailable**. Open a tweak to read the required firmware:
+For example, on an unsupported firmware such as `74.00.300A EU N`, firmware-specific tweaks show **Unavailable** (while **Backup System** and **Scripts Runner** stay available under **Tools**). Open a tweak to read the required firmware:
 
 ![MZD Tweaks showing every tweak as Unavailable on unsupported firmware](images/installer/installer-unsupported-firmware.png)
 
-![Tweak details showing Requires firmware 74.00.324, 74.00.333](images/installer/installer-unsupported-firmware-details.png)
+![Tweak details showing Requires firmware 74.00.324, 74.00.331, 74.00.333](images/installer/installer-unsupported-firmware-details.png)
 
 ## ⚙️ Installing, Updating, and Uninstalling
 

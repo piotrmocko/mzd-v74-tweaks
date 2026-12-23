@@ -70,6 +70,7 @@ const DEFAULTS = {
   main_menu_order: DEFAULT_MAIN_MENU_ORDER,
   usb_reconnect_notification: true,
   audio_order_custom: false,
+  sharper_text: false,
   fuel_ending_delay: 7,
   audio_order: DEFAULT_AUDIO_ORDER
 };
@@ -376,7 +377,7 @@ function lastResponse(source) {
 {
   const page = residentPage({ list_loop: true, theme: 'blue' });
   assert.equal(lastResponse(page.source), undefined, 'boot values are not shown before the service confirmed them');
-  assert.deepEqual(plain(page.win.mzdTweaks), { main_menu_loop: false, main_menu_coins_layout: 'ellipse', main_menu_coins_size: 100, main_menu_coins_glow: true, main_menu_com_aa_cp: false, main_menu_nav_aa_cp: false, main_menu_ent_first_source: false, list_loop: true, list_beep: true, short_delay: false, statusbar_date: 'off', nav_notification: true, aa_cp_notification: true, bluetooth_notification: true, theme: 'blue', main_menu_order_custom: false, main_menu_order: DEFAULT_MAIN_MENU_ORDER, usb_reconnect_notification: true, audio_order_custom: false, fuel_ending_delay: 7, audio_order: DEFAULT_AUDIO_ORDER },
+  assert.deepEqual(plain(page.win.mzdTweaks), { main_menu_loop: false, main_menu_coins_layout: 'ellipse', main_menu_coins_size: 100, main_menu_coins_glow: true, main_menu_com_aa_cp: false, main_menu_nav_aa_cp: false, main_menu_ent_first_source: false, list_loop: true, list_beep: true, short_delay: false, statusbar_date: 'off', nav_notification: true, aa_cp_notification: true, bluetooth_notification: true, theme: 'blue', main_menu_order_custom: false, main_menu_order: DEFAULT_MAIN_MENU_ORDER, usb_reconnect_notification: true, audio_order_custom: false, sharper_text: false, fuel_ending_delay: 7, audio_order: DEFAULT_AUDIO_ORDER },
     'existing globals are kept; a settings.js without the fuel ending time gets 7 s');
 }
 
@@ -1566,8 +1567,8 @@ function viewPage(options) {
   page.respond({ main_menu_loop: true, main_menu_coins_glow: true, list_loop: false, short_delay: false, main_menu_order_custom: false, audio_order_custom: false });
   const menu = page.menu();
   assert.equal(menu.title, 'MZD Tweaks');
-  assert.deepEqual(menu.rows.map(r => r.id), ['theme_menu', 'section_main_menu', 'main_menu_loop', 'main_menu_coins_layout', 'main_menu_coins_glow', 'main_menu_coins_size_menu', 'main_menu_order_menu', 'main_menu_com_aa_cp', 'main_menu_nav_aa_cp', 'main_menu_ent_first_source', 'section_list_menu', 'list_loop', 'list_beep', 'short_delay', 'section_status_bar', 'statusbar_date_menu', 'nav_notification', 'aa_cp_notification', 'bluetooth_notification', 'usb_reconnect_notification', 'section_others', 'audio_order_menu']);
-  assert.deepEqual(menu.rows.map(r => r.label), ['Theme', 'Main menu', 'Main menu loop', 'Main menu flat layout', 'Main menu icons glow', 'Main menu icons size', 'Main Menu icons order', 'Communication opens AA/CP phone', 'Navigation opens AA/CP maps', 'Entertainment opens first source', 'List menu', 'List menu loop', 'List menu beep', 'List menu shorter delay', 'Status bar', 'Date in status bar', 'Current street notification', 'AA/CP connection notification', 'Bluetooth connection notification', 'USB reconnect notification', 'Others', 'Entertainment menu order']);
+  assert.deepEqual(menu.rows.map(r => r.id), ['theme_menu', 'section_main_menu', 'main_menu_loop', 'main_menu_coins_layout', 'main_menu_coins_glow', 'main_menu_coins_size_menu', 'main_menu_order_menu', 'main_menu_com_aa_cp', 'main_menu_nav_aa_cp', 'main_menu_ent_first_source', 'section_list_menu', 'list_loop', 'list_beep', 'short_delay', 'section_status_bar', 'statusbar_date_menu', 'nav_notification', 'aa_cp_notification', 'bluetooth_notification', 'usb_reconnect_notification', 'section_others', 'audio_order_menu', 'sharper_text']);
+  assert.deepEqual(menu.rows.map(r => r.label), ['Theme', 'Main menu', 'Main menu loop', 'Main menu flat layout', 'Main menu icons glow', 'Main menu icons size', 'Main Menu icons order', 'Communication opens AA/CP phone', 'Navigation opens AA/CP maps', 'Entertainment opens first source', 'List menu', 'List menu loop', 'List menu beep', 'List menu shorter delay', 'Status bar', 'Date in status bar', 'Current street notification', 'AA/CP connection notification', 'Bluetooth connection notification', 'USB reconnect notification', 'Others', 'Entertainment menu order', 'Sharper text']);
   for (const idx of [1, 10, 14, 20]) {
     assert.equal(menu.rows[idx].disabled, true, `section header at ${idx} is disabled`);
     assert.equal(menu.rows[idx].itemStyle, 'style01', `section header at ${idx} uses style01`);
@@ -1942,6 +1943,7 @@ function viewPage(options) {
     assert(dict.aa_cp_notification && dict.aa_cp_notification.length > 0, 'aa_cp_notification present in ' + lang);
     assert(dict.bluetooth_notification && dict.bluetooth_notification.length > 0, 'bluetooth_notification present in ' + lang);
     assert(dict.usb_reconnect_notification && dict.usb_reconnect_notification.length > 0, 'usb_reconnect_notification present in ' + lang);
+    assert(dict.sharper_text && dict.sharper_text.length > 0, 'sharper_text present in ' + lang);
     for (const day of ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat']) {
       assert(dict['weekday_' + day] && dict['weekday_' + day].length > 0, 'weekday_' + day + ' present in ' + lang);
     }
@@ -2185,6 +2187,80 @@ function viewPage(options) {
   domListeners[0]();
   assert.equal(deferDoc.body.className.indexOf('mzd-theme-cyan') !== -1, true, 'deferred DOMContentLoaded applies latest theme');
   assert.equal(byId['mzd-tweaks-theme-color-css'].getAttribute('data-theme'), 'cyan');
+}
+
+{
+  // Sharper text: body class and its stylesheet only while the option is on
+  const byId = {};
+  const head = {
+    appendChild(el) {
+      if (el.id) byId[el.id] = el;
+      el.parentNode = head;
+      return el;
+    },
+    removeChild(el) {
+      if (el.id) delete byId[el.id];
+      el.parentNode = null;
+      return el;
+    }
+  };
+  const doc = {
+    head: head,
+    documentElement: head,
+    body: { className: 'mzdCommon' },
+    addEventListener() {},
+    createElement(tag) {
+      return { tagName: tag, setAttribute(k, v) { this[k] = v; }, getAttribute(k) { return this[k]; } };
+    },
+    getElementById(id) { return byId[id] || null; },
+    getElementsByClassName() { return []; }
+  };
+  const win = {
+    setInterval: () => 1, clearInterval() {}, setTimeout: () => 1, clearTimeout() {}, addEventListener() {},
+    document: doc,
+    mzdTweaks: { theme: 'red', sharper_text: true },
+    MzdGuiResidents: { register(id, factory) { win.factory = factory; }, log() {} }
+  };
+  let hostOptions = null;
+  vm.runInNewContext(settingsHostSource, { window: win });
+  const origCreate = win.MzdSettingsHost.create;
+  win.MzdSettingsHost.create = (c, opts) => { hostOptions = opts; return origCreate(c, opts); };
+  vm.runInNewContext(residentSource, { window: win, document: doc });
+  win.factory({
+    view: () => null, onMessage() {}, onViewClose() {}, onDispose() {}, loadLanguage() {},
+    onServiceReady() {}, createNativeMenu() { return { close() {}, check() {}, owns: () => false }; },
+    log() {}, notify() {}, service: { request() {} }
+  });
+  const sharperCss = 'mzd-tweaks-sharper-text-css';
+  assert(/\bmzd-sharper-text\b/.test(doc.body.className), 'sharper text on at boot adds mzd-sharper-text');
+  assert(byId[sharperCss] && /\/css\/sharper-text\.css$/.test(byId[sharperCss].href), 'sharper text on at boot loads sharper-text.css');
+  assert(/\bmzdCommon\b/.test(doc.body.className), 'other body classes are kept');
+
+  hostOptions.onConfirmed({ sharper_text: false });
+  assert(!/\bmzd-sharper-text\b/.test(doc.body.className), 'sharper text off removes mzd-sharper-text');
+  assert.equal(byId[sharperCss], undefined, 'sharper text off removes sharper-text.css');
+  assert(/\bmzdCommon\b/.test(doc.body.className), 'other body classes are kept when it is turned off');
+
+  hostOptions.onConfirmed({ sharper_text: true, theme: 'blue' });
+  assert(/\bmzd-sharper-text\b/.test(doc.body.className) && /\bmzd-theme-blue\b/.test(doc.body.className),
+    'sharper text works together with a theme');
+  assert(byId[sharperCss], 'sharper text on again loads sharper-text.css');
+
+  // Every rule of sharper-text.css applies only under body.mzd-sharper-text, and list grey is brightened.
+  const sharperSource = fs.readFileSync(path.join(repo, 'usb/tweaks/mzd-tweaks/assets/css/sharper-text.css'), 'utf8')
+    .replace(/\/\*[\s\S]*?\*\//g, '');
+  const selectorRe = /([^{}]+)\{[^{}]*\}/g;
+  let rule, selectors = 0;
+  while ((rule = selectorRe.exec(sharperSource))) {
+    for (const sel of rule[1].split(',')) {
+      assert(/^body\.mzd-sharper-text\b/.test(sel.trim()), 'sharper-text.css rule is scoped: ' + sel.trim());
+      selectors += 1;
+    }
+  }
+  assert(selectors > 200, 'sharper-text.css has the List2 color rules');
+  assert(!/#c8c8c8/i.test(sharperSource), 'sharper-text.css leaves no #c8c8c8 grey');
+  assert(/text-shadow:\s*0px 1px 0px #000/.test(sharperSource), 'sharper-text.css adds the text shadow');
+  assert(!/!important/.test(sharperSource), 'sharper-text.css does not use !important');
 }
 
 {
@@ -3666,6 +3742,31 @@ function viewPage(options) {
       { uiaId: 'system', eventId: 'SelectCommunication', params: undefined },
       { uiaId: 'system', eventId: 'SelectNavigation', params: undefined }
     ], 'late-bound Entertainment override works without affecting com/nav when their flags are off');
+  }
+}
+
+// Every theme offered in the view has its stylesheet and settings swatch, and every
+// picture a theme stylesheet points to ships with the tweak.
+{
+  const assetsDir = path.join(repo, 'usb/tweaks/mzd-tweaks/assets');
+  const themesDir = path.join(assetsDir, 'css/themes');
+  const swatchCss = fs.readFileSync(path.join(assetsDir, 'css/settings-view.css'), 'utf8');
+  const viewThemes = [];
+  const idRe = /\{ id: '([a-z]+)', defaultLabel: /g;
+  let m;
+  while ((m = idRe.exec(viewSource))) viewThemes.push(m[1]);
+  assert(viewThemes.indexOf('purple') !== -1, 'view offers the purple theme');
+  for (const theme of viewThemes) {
+    assert(swatchCss.includes('.mzd-theme-row-' + theme + ' .line1:before'), 'settings swatch for ' + theme);
+    if (theme === 'red') continue;
+    assert(fs.existsSync(path.join(themesDir, 'theme-' + theme + '.css')), 'theme-' + theme + '.css exists');
+  }
+  for (const file of fs.readdirSync(themesDir)) {
+    const css = fs.readFileSync(path.join(themesDir, file), 'utf8');
+    const urlRe = /url\((\.\.\/\.\.\/images\/[^)]+)\)/g;
+    while ((m = urlRe.exec(css))) {
+      assert(fs.existsSync(path.join(themesDir, m[1])), file + ' points to ' + m[1] + ', which must exist');
+    }
   }
 }
 

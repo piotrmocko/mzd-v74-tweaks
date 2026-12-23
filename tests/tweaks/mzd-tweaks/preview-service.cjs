@@ -37,6 +37,7 @@ test('emulated MZD Tweaks service', async t => {
             main_menu_com_aa_cp: false,
             main_menu_nav_aa_cp: false,
             main_menu_ent_first_source: false,
+            sharper_text: false,
             list_loop: false,
             list_beep: true,
             short_delay: false,
@@ -56,6 +57,7 @@ test('emulated MZD Tweaks service', async t => {
         assert.equal(env.window.mzdTweaks.main_menu_com_aa_cp, false);
         assert.equal(env.window.mzdTweaks.main_menu_nav_aa_cp, false);
         assert.equal(env.window.mzdTweaks.main_menu_ent_first_source, false);
+        assert.equal(env.window.mzdTweaks.sharper_text, false);
         assert.equal(env.window.mzdTweaks.list_loop, false);
         assert.equal(env.window.mzdTweaks.list_beep, true);
         assert.equal(env.window.mzdTweaks.short_delay, false);
@@ -73,6 +75,7 @@ test('emulated MZD Tweaks service', async t => {
         assert.equal(res.settings.main_menu_com_aa_cp, false);
         assert.equal(res.settings.main_menu_nav_aa_cp, false);
         assert.equal(res.settings.main_menu_ent_first_source, false);
+        assert.equal(res.settings.sharper_text, false);
         assert.equal(res.settings.list_loop, false);
         assert.equal(res.settings.list_beep, true);
         assert.equal(res.settings.short_delay, false);
@@ -112,17 +115,23 @@ test('emulated MZD Tweaks service', async t => {
         assert.equal(updatedMainMenuEnt.settings.main_menu_ent_first_source, true);
         assert.equal(env.window.mzdTweaks.main_menu_ent_first_source, true);
 
+        const updatedSharperText = await request(env.services, 'set', { key: 'sharper_text', value: true });
+        assert.equal(updatedSharperText.settings.sharper_text, true);
+        assert.equal(env.window.mzdTweaks.sharper_text, true);
+
         // Verify persistence across reload
         const reloaded = fixture(storage);
         assert.equal(reloaded.window.mzdTweaks.main_menu_loop, true);
         assert.equal(reloaded.window.mzdTweaks.main_menu_com_aa_cp, true);
         assert.equal(reloaded.window.mzdTweaks.main_menu_nav_aa_cp, true);
         assert.equal(reloaded.window.mzdTweaks.main_menu_ent_first_source, true);
+        assert.equal(reloaded.window.mzdTweaks.sharper_text, true);
         const fetched = await request(reloaded.services, 'get', {});
         assert.equal(fetched.settings.main_menu_loop, true);
         assert.equal(fetched.settings.main_menu_com_aa_cp, true);
         assert.equal(fetched.settings.main_menu_nav_aa_cp, true);
         assert.equal(fetched.settings.main_menu_ent_first_source, true);
+        assert.equal(fetched.settings.sharper_text, true);
     });
 
     await t.test('status bar date is one of four modes', async () => {

@@ -1,13 +1,13 @@
 # 🎨 MZD Tweaks
 
-*Part of [All Tweaks](Tweaks) (Interface)* · Version **1.3.0** · Firmware **74.00.324 / 74.00.333**
+*Part of [All Tweaks](Tweaks) (Interface)* · Version **1.3.0** · Firmware **74.00.324 / 74.00.331 / 74.00.333**
 
 Adds interface customization options directly inside **Applications > MZD Tweaks** on your car screen — including custom color themes, flat main menu layout, icon sizing and ordering, list behavior, status bar date, and notification controls. Changes apply immediately in memory without modifying stock system files.
 
 ## ✨ Features
 
 ### 🎨 Theme
-- **Theme**: Change the red accent color across menus, glows, sliders, buttons, and media controls (**Stock Red (default)**, **Cobalt Blue**, **Emerald Green**, **Amber Orange**, **Neon Violet**, **Hot Pink**, **Titanium Silver**, **Sunset Gold**, **Electric Cyan**). Custom themes cover about **95% of UI elements**, leaving out the **backup camera and 360° view settings**, the **FM radio frequency dial**, and the **intro animation** (on factory 7-inch and 8-inch screens, pair with [Boot Animation](Tweak-Boot-Animation) to replace the stock red-coins transition with a neutral fading Mazda logo).
+- **Theme**: Change the red accent color across menus, glows, sliders, buttons, and media controls (**Stock Red (default)**, **Cobalt Blue**, **Emerald Green**, **Amber Orange**, **Amethyst Purple**, **Hot Pink**, **Titanium Silver**, **Sunset Gold**, **Electric Cyan**). Custom themes cover about **95% of UI elements**, leaving out the **backup camera and 360° view settings**, the **FM radio frequency dial**, and the **intro animation** (on factory 7-inch and 8-inch screens, pair with [Boot Animation](Tweak-Boot-Animation) to replace the stock red-coins transition with a neutral fading Mazda logo).
 
 ### 🏠 Main Menu
 - **Main menu flat layout**: Switch between the stock curved ellipse arc and a flat bottom dock layout.
@@ -33,6 +33,7 @@ Adds interface customization options directly inside **Applications > MZD Tweaks
 
 ### 🔧 Others
 - **Entertainment menu order**: Reorder audio sources in the factory Entertainment menu.
+- **Sharper text**: Add a thin dark shadow under all text and brighten the grey second lines and details in lists, so text stands out from the background.
 - **Fuel ending time (s)**: Adjust the [Fuel Consumption Ending Screen](Tweak-Fuel-Consumption-Ending) duration from **5 to 30 seconds** (appears when that tweak is installed).
 
 ## 📸 Screenshots

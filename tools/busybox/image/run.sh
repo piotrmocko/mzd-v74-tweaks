@@ -7,7 +7,7 @@
 #   sh tools/busybox/image/run.sh /usr/local/bin/python3 tests/contract/test_workers.py
 #   sh tools/busybox/image/run.sh sh -c 'grep -x a /dev/null; echo $?'
 #
-# Settings: IMAGE (default cmu-tweak-test:local), CMU_TEST_ONLY (passed on to the test), QEMU_STATIC (a static
+# Settings: IMAGE (default cmu-tweak-test:local), CMU_TEST_ONLY and MZD_TEST_SHARD (passed on to the test), QEMU_STATIC (a static
 # qemu-arm, for an x86 machine whose binfmt registration cannot start ARM programs in containers).
 # Docker's default capabilities are kept, not dropped: a tweak has all capabilities on the CMU, and without any,
 # user 0 would be an ordinary user.
@@ -32,6 +32,6 @@ if (cd "$repo" && pwd -W) >/dev/null 2>&1; then host_repo=$(cd "$repo" && pwd -W
 exec docker run --rm --network none --read-only --security-opt no-new-privileges \
     --user 0:0 --ulimit stack=131072:131072 --tmpfs /tmp:rw,exec,nosuid,size=128m \
     -e PATH=/sbin:/usr/sbin:/bin:/usr/bin -e HOME=/tmp -e PYTHONDONTWRITEBYTECODE=1 -e CMU_TEST_BUSYBOX=1 \
-    -e CMU_TEST_ONLY="${CMU_TEST_ONLY:-}" -v "$host_repo:/repo:ro" -w /repo \
+    -e CMU_TEST_ONLY="${CMU_TEST_ONLY:-}" -e MZD_TEST_SHARD="${MZD_TEST_SHARD:-}" -v "$host_repo:/repo:ro" -w /repo \
     ${QEMU_STATIC:+-v} ${QEMU_STATIC:+"$QEMU_STATIC:/usr/libexec/qemu-binfmt/arm-binfmt-P:ro"} \
     "$image" "$@"

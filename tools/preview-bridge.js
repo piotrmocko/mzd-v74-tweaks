@@ -14,6 +14,9 @@
         var match = /^firmware=(.*)$/m.exec(manifests[id] || "");
         return match ? match[1].trim() : "";
     }
+    function unsupportedFirmware(id) {
+        return window.previewUnsupportedFirmware && requiredFirmware(id) !== "any";
+    }
     function unsupportedReason(id) {
         return "Requires firmware " + requiredFirmware(id) + ".";
     }
@@ -187,14 +190,14 @@
         if (args[0] === "manifest") return manifests[id] ? ok(manifests[id]) : ok("",1,"Missing preview manifest.");
         if (args[0] === "statuses") return ok(args[1].split(" ").map(function (entry) {
             var value = states[entry] || "uninstalled";
-            if (window.previewUnsupportedFirmware) return entry + "\tunavailable\t" + unsupportedReason(entry) + "\n";
+            if (unsupportedFirmware(entry)) return entry + "\tunavailable\t" + unsupportedReason(entry) + "\n";
             var reason = value === "broken" ? (entry === "patch-example-two" ? "an old unmanaged modification was detected." : "incomplete installation detected.") : value === "unavailable" ? "target file does not match this patch." : "";
             if (window.previewRecoveryDeniedDemo && entry === "patch-example") reason = "installation blocked because the .org backup has an unexpected MD5.";
             return entry + "\t" + value + "\t" + reason + "\n";
         }).join(""));
         if (args[0] === "action") {
             if (action === "status") {
-                if (window.previewUnsupportedFirmware) return ok("unavailable\n",0,unsupportedReason(id));
+                if (unsupportedFirmware(id)) return ok("unavailable\n",0,unsupportedReason(id));
                 state = states[id] || "uninstalled";
                 if (window.previewRecoveryDeniedDemo && id === "patch-example")
                     return ok("unavailable\n",0,"installation blocked because the .org backup has an unexpected MD5.");

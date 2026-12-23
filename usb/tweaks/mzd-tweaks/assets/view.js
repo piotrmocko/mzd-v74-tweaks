@@ -77,7 +77,7 @@
         { id: 'blue', defaultLabel: 'Cobalt Blue', defaultShortLabel: 'Blue' },
         { id: 'green', defaultLabel: 'Emerald Green', defaultShortLabel: 'Green' },
         { id: 'orange', defaultLabel: 'Amber Orange', defaultShortLabel: 'Orange' },
-        { id: 'purple', defaultLabel: 'Neon Violet', defaultShortLabel: 'Purple' },
+        { id: 'purple', defaultLabel: 'Amethyst Purple', defaultShortLabel: 'Purple' },
         { id: 'pink', defaultLabel: 'Hot Pink', defaultShortLabel: 'Pink' },
         { id: 'silver', defaultLabel: 'Titanium Silver', defaultShortLabel: 'Silver' },
         { id: 'gold', defaultLabel: 'Sunset Gold', defaultShortLabel: 'Gold' },
@@ -513,7 +513,8 @@
                         audioOrderCtrl.reset();
                         api.openPage(audioOrderCtrl.page);
                     }
-                }
+                },
+                { key: 'sharper_text', type: 'bool', label: tr('sharper_text', 'Sharper text') }
             ];
             // The service gives limits for this row only while a Fuel
             // Consumption Ending Screen version that reads the value is installed.

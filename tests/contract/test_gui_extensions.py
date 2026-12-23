@@ -23,7 +23,8 @@ def real_command(name):
  return shlex.quote(command)
 copy_command=real_command('cp');remove_command=real_command('rm');awk_command=real_command('awk')
 checks=0
-traffic_profile=any(flag in sys.argv for flag in ['--traffic-jam-only','--snake-only','--minesweeper-only'])
+TRAFFIC_GAMES=['snake','minesweeper','solitaire']
+traffic_profile=any(flag in sys.argv for flag in ['--traffic-jam-only']+['--'+game_id+'-only' for game_id in TRAFFIC_GAMES])
 with tempfile.TemporaryDirectory(prefix='cmu-gui-') as folder:
  b=Path(folder);usb=b/'usb';data=b/'data';base=data/'integration';persist=b/'persist';gui=persist/'mzd-tweaks/gui';provider=persist/'mzd-tweaks/gui-provider';bins=b/'bin';version=b/'version';mounts=b/'mounts';events=b/'events'
  # Sandboxed copy of the stock boot script that receives the Factory Reset recovery hook.
@@ -45,7 +46,7 @@ with tempfile.TemporaryDirectory(prefix='cmu-gui-') as folder:
  shutil.copytree(ROOT/'usb/tweaks/tetris',usb/'tweaks/tetris')
  shutil.copytree(ROOT/'usb/tweaks/drivedash',usb/'tweaks/drivedash')
  shutil.copytree(ROOT/'usb/tweaks/fuel-consumption-values',usb/'tweaks/fuel-consumption-values')
- for game_id in ['snake','minesweeper']:shutil.copytree(ROOT/'usb/tweaks'/game_id,usb/'tweaks'/game_id)
+ for game_id in TRAFFIC_GAMES:shutil.copytree(ROOT/'usb/tweaks'/game_id,usb/'tweaks'/game_id)
  shutil.copytree(ROOT/'usb/tweaks/wallpaper-manager',usb/'tweaks/wallpaper-manager')
  shutil.copytree(ROOT/'development/examples/gui-hello-world',usb/'tweaks/gui-hello-world')
  shutil.copytree(ROOT/'development/examples/config-data',usb/'tweaks/config-example')
@@ -79,7 +80,7 @@ with tempfile.TemporaryDirectory(prefix='cmu-gui-') as folder:
   p=usb/'tweaks/ssh/manifest.conf';write(p,p.read_text().replace('/jci/scripts/stage_wifi.sh',bp(b/'startup')))
   p=usb/'tweaks/ssh/managed-paths.tsv';write(p,p.read_text().replace('/tmp/mnt/data_persist',bp(persist)))
   with mounts.open('a') as f:f.write('root / relfs rw 0 0\n')
-  write(usb/'tweaks/ssh/assets/service.sh',"#!/bin/sh\ncase \"$1\" in check|check-auth) exit 0;;boot) touch "+shlex.quote(bp(b/'ssh-running'))+";;status) [ -f "+shlex.quote(bp(b/'ssh-running'))+" ];;stop) rm -f "+shlex.quote(bp(b/'ssh-running'))+";;*) exit 1;;esac\n")
+  write(usb/'tweaks/ssh/assets/service.sh',"#!/bin/sh\ncase \"$1\" in check|check-auth) exit 0;;boot) echo $$ > "+shlex.quote(bp(b/'ssh-running'))+"; while read -r pid 2>/dev/null < "+shlex.quote(bp(b/'ssh-running'))+" && [ \"$pid\" = $$ ]; do sleep 1; done;;status) [ -f "+shlex.quote(bp(b/'ssh-running'))+" ];;stop) rm -f "+shlex.quote(bp(b/'ssh-running'))+";;*) exit 1;;esac\n")
  for name in ['mount','sync']:write(bins/name,'#!/bin/sh\nprintf "'+name+'\\n" >> '+shlex.quote(bp(events))+'\n')
  write(bins/'df','#!/bin/sh\nprintf "Filesystem 1024-blocks Used Available Capacity Mounted\\nmock 1000000 1000 999000 1%% persist\\n"\n')
  # Simulate an install-time boot-hook copy failure without touching any real CMU file.
@@ -389,15 +390,16 @@ awk -v p="$3" -v mode="$2" '{$4=($2==p?(mode=="rw,remount"?"rw":"ro"):$4);print}
   raise SystemExit(0)
  if traffic_profile:
   startup=b/'startup';original=startup.read_bytes()
-  call('tetris','install');call('snake','install');call('minesweeper','install')
-  assert registry.read_text().count('menuPath:"Traffic Jam"')==3
-  selected=['snake','minesweeper'] if '--traffic-jam-only' in sys.argv else ['snake' if '--snake-only' in sys.argv else 'minesweeper']
+  call('tetris','install')
+  for game_id in TRAFFIC_GAMES:call(game_id,'install')
+  assert registry.read_text().count('menuPath:"Traffic Jam"')==1+len(TRAFFIC_GAMES)
+  selected=TRAFFIC_GAMES if '--traffic-jam-only' in sys.argv else [game_id for game_id in TRAFFIC_GAMES if '--'+game_id+'-only' in sys.argv]
   for game_id in selected:
    deep(game_id,'installed')
    user_data=persist/'mzd-tweaks/gui-data'/game_id
    owner=(user_data/'owner').read_bytes();write(user_data/'record.conf','best=42\n')
    assert (user_data/'record.conf').read_text()=='best=42\n'
-   p=usb/'tweaks'/game_id/'manifest.conf';write(p,p.read_text().replace('version=1.1.0','version=1.1.1'))
+   p=usb/'tweaks'/game_id/'manifest.conf';manifest=p.read_text();assert manifest.count('\nversion=1.')==1;write(p,manifest.replace('\nversion=1.','\nversion=2.'))
    call(game_id,'update');assert (user_data/'record.conf').read_text()=='best=42\n' and (user_data/'owner').read_bytes()==owner
    call(game_id,'uninstall',extra=['--preserve-config']);assert (user_data/'record.conf').exists() and hook.exists()
    call(game_id,'install');assert (user_data/'record.conf').read_text()=='best=42\n'
@@ -405,11 +407,11 @@ awk -v p="$3" -v mode="$2" '{$4=($2==p?(mode=="rw,remount"?"rw":"ro"):$4);print}
    assert not (persist/'mzd-tweaks/config-owners'/(game_id+'.tsv')).exists()
    call(game_id,'install');assert not (user_data/'record.conf').exists()
    call(game_id,'uninstall');assert not user_data.exists()
-  for game_id in ['snake','minesweeper']:
+  for game_id in TRAFFIC_GAMES:
    if game_id not in selected:call(game_id,'uninstall')
   assert registry.read_text().count('menuPath:"Traffic Jam"')==1
   call('tetris','uninstall');absent();assert startup.read_bytes()==original
-  print('TRAFFIC_JAM_PACKAGES_PASSED:',checks,'real actions; three Games consumers, separate records, Update, keep/reinstall, full data removal and original startup.')
+  print('TRAFFIC_JAM_PACKAGES_PASSED:',checks,'real actions; all Traffic Jam consumers, separate records, Update, keep/reinstall, full data removal and original startup.')
   raise SystemExit(0)
  if '--wallpaper-only' in sys.argv:
   startup=b/'startup';original=startup.read_bytes()
@@ -477,7 +479,10 @@ awk -v p="$3" -v mode="$2" '{$4=($2==p?(mode=="rw,remount"?"rw":"ro"):$4);print}
   score=persist/'mzd-tweaks/data/tetris/highscore.conf'
   assert score.exists() and score.read_text()==''
   write(score,'highscore=1234\n')
-  p=usb/'tweaks/tetris/manifest.conf';write(p,p.read_text().replace('version=1.1.0','version=1.1.1'))
+  p=usb/'tweaks/tetris/manifest.conf';content=p.read_text()
+  old=next(line for line in content.splitlines() if line.startswith('version='))
+  major,minor,patch=map(int,old.split('=',1)[1].split('.'))
+  write(p,content.replace(old,'version=%d.%d.%d' % (major,minor,patch+1),1))
   call('tetris','update');assert score.read_text()=='highscore=1234\n'
   call('tetris','uninstall',extra=['--preserve-config']);assert score.exists();absent()
   call('tetris','install');assert score.read_text()=='highscore=1234\n'
@@ -512,7 +517,10 @@ awk -v p="$3" -v mode="$2" '{$4=($2==p?(mode=="rw,remount"?"rw":"ro"):$4);print}
   assert 'drivedash' in services.read_text()
   edited='version=1\ndesign=oem-style\nlanguage=de_DE\nspeedUnit=mph\ntempUnit=F\nanimated=true\n'
   write(settings,edited);deep('drivedash','installed')
-  manifest=usb/'tweaks/drivedash/manifest.conf';write(manifest,manifest.read_text().replace('version=1.1.0','version=1.1.1'))
+  manifest=usb/'tweaks/drivedash/manifest.conf';content=manifest.read_text()
+  old=next(line for line in content.splitlines() if line.startswith('version='))
+  major,minor,patch=map(int,old.split('=',1)[1].split('.'))
+  write(manifest,content.replace(old,'version=%d.%d.%d' % (major,minor,patch+1),1))
   call('drivedash','update');assert settings.read_text()==edited
   call('tetris','install');call('drivedash','uninstall',extra=['--preserve-config']);assert settings.read_text()==edited and hook.exists()
   call('tetris','uninstall');absent();assert startup.read_bytes()==original and settings.read_text()==edited

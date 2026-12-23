@@ -35,6 +35,7 @@ body:
         - Remove Safety Warnings (remove-safety-warnings)
         - Scripts Runner (scripts-runner)
         - Snake (snake)
+        - Solitaire (solitaire)
         - SSH Access (ssh)
         - Restore System (restore-system)
         - Terminal (terminal)
