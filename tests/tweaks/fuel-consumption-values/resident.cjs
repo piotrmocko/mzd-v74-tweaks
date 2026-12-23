@@ -404,6 +404,14 @@ assert.equal(c._screen.out, stands, 'measuring again leaves the car where it sta
 // Fuel screen without Switch View: the selection starts on the first button that works.
 c = p.open({ umpButtonConfig: { ApplicationsMenu: {}, Reset: {}, SelectSettings: {} } }); assert.equal(c._screen.buttons.focus, 0, 'first working button'); c.cleanUp();
 
+// Widescreen tweak: the fuel screen follows its content area (x 35), the round things are narrower; without it nothing changes.
+for (const wide of [false, true]) {
+    p = page({ loaded: true }); if (wide) { p.win.document.body = Object.assign(node(), { className: 'mzd-coins-glow widescreen' }); } p.load(); c = p.open();
+    assert(c._screen.root.style.cssText.includes(wide ? 'left:-35px;' : 'left:-60px;'), c._screen.root.style.cssText);
+    for (const pic of c._screen.buttons.pics) { assert.equal(pic.style.transform, wide ? 'scaleX(0.67)' : undefined); }
+    c.cleanUp();
+}
+
 // A fault while drawing gives the stock screen back.
 p = page({ broken: true }); p.load(); c = p.open(); assert.equal(c._screen, null); assert.equal(c.divElt.style.display, ''); assert.equal(c.parentDiv.children.length, 0);
 assert.equal(p.logs.length, 1); assert.equal(c.setFuelEfficiency(), 'stock');

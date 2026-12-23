@@ -177,6 +177,17 @@
     function remove(e) { if (e && e.parentNode) { e.parentNode.removeChild(e); } }
     function num(v) { v = parseFloat(v); return isFinite(v) && v > 0 ? v : 0; }
     function rect(e) { return e.getBoundingClientRect(); }
+    // The Widescreen tweak (body.widescreen, set at boot): the display stretches the 800 px picture to about 1.49 times its
+    // width. Round and drawn things are made narrower by its factor; text needs nothing, that tweak sets a narrow font.
+    // Without that tweak across() is 1 and nothing changes.
+    var WIDE = 0.67;
+    function wide() { return !!document.body && /(^|\s)widescreen(\s|$)/.test(String(document.body.className)); }
+    function across() { return wide() ? WIDE : 1; }
+    function squeeze(e) {
+        if (wide()) { e.style.OTransform = e.style.transform = 'scaleX(' + WIDE + ')'; }
+        return e;
+    }
+    function radius(px) { return px * across() + 'px / ' + px + 'px'; }
     function canvas(w, h) { var c = document.createElement('canvas'); c.width = w; c.height = h; return c; }
     function later(fn, ms) { return global.setTimeout(fn, ms); }
 
@@ -271,7 +282,7 @@
         var i = icon(name, size, colour, glow, units), c = canvas(i.canvas.width, i.canvas.height);
         c.getContext('2d').drawImage(i.canvas, 0, 0);
         c.style.cssText = 'position:absolute;left:' + Math.round(cx - size / 2 - i.pad) + 'px;top:' + Math.round(cy - size / 2 - i.pad) + 'px;';
-        parent.appendChild(c);
+        parent.appendChild(squeeze(c));
         return c;
     }
 
@@ -346,7 +357,7 @@
                     'px;height:' + c.h + 'px;cursor:pointer;');
                 var pic = canvas(size, size);
                 pic.style.cssText = 'position:absolute;left:' + Math.round(x - size / 2) + 'px;top:' + Math.round(c.y - self.offsetTop - size / 2) + 'px;';
-                self.root.appendChild(pic);
+                self.root.appendChild(squeeze(pic));
                 // the icon lies over its cell: a touch on the icon must press the button too
                 pic.style.pointerEvents = 'none';
                 var press = function () { self.focus = i; self.draw(); self.press(); };
@@ -511,7 +522,8 @@
         this.timer = null;
         // the whole screen from the page's top: the value column starts up in the header; the body keeps the content
         // area's coordinates (y 0 = the header line)
-        this.root = el(null, 'left:-60px;top:-' + LAYOUT.top + 'px;width:800px;height:' + LAYOUT.height + 'px;overflow:hidden;color:#fff;direction:ltr;text-align:left;' + FONT);
+        // the content area starts at x 60, with the Widescreen tweak at x 35 (its .TemplateWithStatusLeft rule)
+        this.root = el(null, 'left:' + (wide() ? -35 : -60) + 'px;top:-' + LAYOUT.top + 'px;width:800px;height:' + LAYOUT.height + 'px;overflow:hidden;color:#fff;direction:ltr;text-align:left;' + FONT);
         this.root.className = 'FuelScreen';
         ctrl.parentDiv.insertBefore(this.root, ctrl.umpPanelDiv);
         ctrl.divElt.style.display = 'none';
@@ -604,7 +616,7 @@
         if (this.charts.length === 0) { cT = -LAYOUT.top - OFF; } else { cB = LAYOUT.height - LAYOUT.top + OFF; }
         el(this.body, 'left:' + Math.round(cL) + 'px;top:' + Math.round(cT) + 'px;width:' + Math.round(cR - cL) + 'px;height:' +
             Math.round(cB - cT) + 'px;box-sizing:border-box;background:' + CARD.fill + ';border:1px solid ' + CARD.edge +
-            ';border-radius:' + CARD.radius + 'px;');
+            ';border-radius:' + (wide() ? radius(CARD.radius) : CARD.radius + 'px') + ';');
         // title
         // the upper card's title on the "This drive" line at the screen's top, the lower one at its card's top; both as big
         // as "This drive" (HEAD)
@@ -656,7 +668,7 @@
     };
     // Draws the charts at animation time t (ms since opening; Infinity = finished).
     FuelScreen.prototype.paint = function (t) {
-        var LINE_D = 150, LINE_T = 900;
+        var LINE_D = 150, LINE_T = 900, sx = across();
         for (var c = 0; c < this.charts.length; c++) {
             var g = this.charts[c], x = g.canvas.getContext('2d'), p = g.pts, n = p.length, tt = t === 1 || t === true ? Infinity : t - g.delay, i;
             x.clearRect(0, 0, g.canvas.width, g.canvas.height);
@@ -692,8 +704,10 @@
                 var at = LINE_D + LINE_T * i / (n - 1), pt = tt - at, s = pt < 0 ? 0 : (pt < 156 ? 1.3 * pt / 156 : (pt < 260 ? 1.3 - 0.3 * (pt - 156) / 104 : 1));
                 if (s > 0) {
                     var last = i === n - 1;
-                    x.beginPath(); x.arc(p[i].x, p[i].y - g.top, (last ? 6 : 4.5) * s, 0, 2 * Math.PI, false);
+                    x.save(); x.scale(sx, 1);
+                    x.beginPath(); x.arc(p[i].x / sx, p[i].y - g.top, (last ? 6 : 4.5) * s, 0, 2 * Math.PI, false);
                     x.fillStyle = last ? '#ffffff' : THEME.point; x.fill(); x.lineWidth = 2; x.strokeStyle = accent(1); x.stroke();
+                    x.restore();
                 }
                 if (g.labels[i]) {
                     var lt = Math.max(0, Math.min(1, (pt - 80) / 260));
@@ -868,7 +882,9 @@
         if (!this.style) { this.style = document.createElement('style'); document.getElementsByTagName('head')[0].appendChild(this.style); }
         this.style.textContent = '';
         // relative to the control: the screen may still be sliding in
-        var r = rect(car), centre = r.left - rect(this.div).left + r.width / 2;
+        // (the widescreen preview scales the whole page, rects included: back to the page's own px)
+        var r = rect(car), d = rect(this.div), zoom = wide() && d.width && this.div.offsetWidth ? d.width / this.div.offsetWidth : 1;
+        var centre = (r.left - d.left + r.width / 2) / zoom;
         var free = this.side === 'right' ? (0 + LAYOUT.width - LAYOUT.inkEdge) / 2 : (LAYOUT.inkEdge + LAYOUT.width) / 2;
         this.dx = Math.round(free - centre);
         // measured again at the same place (600 ms after opening): the distance place() found stays, as update() draws
@@ -1024,7 +1040,7 @@
         var G = LAYOUT.control.gauge, right = this.side === 'right', need = 0, i, b, far = null;
         if (gauges) {
             var reach = right ? LAYOUT.width - gauges.l : gauges.r;          // gauges' ink, counted from the button side
-            var near = (right ? LAYOUT.width - this.baseX : this.baseX) - LAYOUT.control.carHalf;
+            var near = (right ? LAYOUT.width - this.baseX : this.baseX) - LAYOUT.control.carHalf * across();
             need = Math.max(need, reach + G.gap - near);
             for (i = 0; i < tyres.length; i++) {
                 b = tyres[i];
@@ -1094,7 +1110,7 @@
         // down: from the header line to the icon labels' bottom, three places in equal gaps (an empty place stays empty)
         var up = G.r + G.line / 2, unitH = up + G.labelTop + G.labelH, n = places.length;
         var bottom = R.y + R.label + R.labelH, gap = (bottom - LAYOUT.top - n * unitH) / n;
-        var size = 2 * (G.r + G.line), out = { l: cx - up, r: cx + up }, labels = [];
+        var size = 2 * (G.r + G.line), out = { l: cx - up * across(), r: cx + up * across() }, labels = [];
         for (i = 0; i < n; i++) {
             var g = places[i];
             if (!g) { continue; }
@@ -1109,6 +1125,7 @@
             var number = span(val, 'font-size:' + vs + 'px;' + BOLD + (g.below ? 'display:block;' : ''), '');
             if (g.below) { span(val, 'display:block;font-size:' + G.unit + 'px;line-height:' + G.unit + 'px;', g.unit); }
             else { span(val, 'font-size:' + G.unit + 'px;', ' ' + g.unit); }
+            squeeze(c);
             this.gaugeTo(i, c, number, ok ? v : null, g);
             var lab = el(this.layer, 'top:' + (cy + G.labelTop) + 'px;font-size:' + G.label + 'px;line-height:' + G.labelH + 'px;', tr(g.text, g.fallback));
             labels.push(lab);
@@ -1161,7 +1178,7 @@
     // side (the cylinder item alone on cars without i-ELOOP), in the bottom outer corner.
     ControlScreen.prototype.bottomRow = function () {
         var c = this.ctrl, L = LAYOUT.control, y = L.iconRow.y - this.top, cyl = cylinders(c), lab = null, w = 0;
-        var logoW = this.ieloop ? 159 : 0, gap = logoW ? 34 : 0, x0;
+        var logoW = this.ieloop ? Math.round(159 * across()) : 0, gap = logoW ? 34 : 0, x0;
         if (cyl >= 0) {
             hide(c.CylinderDeactText, this.hidden); hide(c.OutsideCylinderImage, this.hidden); hide(c.InsideCylinderImage, this.hidden);
             lab = el(this.layer, 'top:' + (y + LABEL_DY) + 'px;white-space:nowrap;font-size:17px;line-height:20px;color:' + THEME.text + ';', cylinderTitle(c));
@@ -1169,7 +1186,8 @@
         }
         if (!lab) { gap = 0; }                                   // the gap only between the logo and the cylinder item
         x0 = this.rowAt((logoW + gap + w) / 2, (logoW + gap + w) / 2) - (logoW + gap + w) / 2;   // in the outer corner
-        if (logoW) { el(this.layer, 'left:' + Math.round(x0) + 'px;top:' + Math.round(L.ieloopLogo.y - this.top - 13) + 'px;width:159px;height:27px;background:url(' + ECO_IMG + 'iEloopLogo.png) no-repeat;'); }
+        if (logoW) { el(this.layer, 'left:' + Math.round(x0) + 'px;top:' + Math.round(L.ieloopLogo.y - this.top - 13) + 'px;width:' + logoW + 'px;height:27px;background:url(' + ECO_IMG + 'iEloopLogo.png) no-repeat;' +
+            (wide() ? 'background-size:' + logoW + 'px 27px;' : '')); }
         if (lab) { cylinderItem(this.layer, lab, x0 + logoW + gap + w / 2, y, cyl); }
     };
     // Engine, battery and A/C: the stock pictures (the stock glow when it allows i-stop), hidden as stock.
@@ -1182,17 +1200,17 @@
         var soc = settings.battery_soc === 'demo' ? 82 : (engine && reading(engine.battery) ? engine.battery : null);
         var label = [tr('engine', 'Engine'), tr('battery', 'Battery') + (soc === null ? '' : ': ' + Math.round(soc) + ' %'), 'A/C'];
         var mode = c._iStopMode === undefined ? 'Status' : c._iStopMode;
-        var cyl = cylinders(c), lab = null, step = R.step, x0;
+        var cyl = cylinders(c), lab = null, step = R.step, x0, sx = across();
         if (cyl >= 0) {
             hide(c.CylinderDeactText, this.hidden); hide(c.OutsideCylinderImage, this.hidden); hide(c.InsideCylinderImage, this.hidden);
             lab = el(this.layer, 'top:' + (y + LABEL_DY) + 'px;white-space:nowrap;font-size:17px;line-height:20px;color:' + THEME.text + ';', cylinderTitle(c));
             // the cylinder title must not reach the A/C picture
             step = Math.max(step, Math.ceil(Math.max(lab.offsetWidth, 137 * CYL_SCALE) / 2 + 102 * S / 2 + R.gap));
-            this.rowAt(1.5 * step + 102 * S / 2, 1.5 * step + Math.max(lab.offsetWidth, 137 * CYL_SCALE) / 2);
+            this.rowAt(1.5 * step + 102 * S * sx / 2, 1.5 * step + Math.max(lab.offsetWidth, 137 * CYL_SCALE) / 2);
             x0 = this.rowX - 1.5 * step;
             cylinderItem(this.layer, lab, this.rowX + 1.5 * step, y, cyl);
         } else {
-            this.rowAt(step + 102 * S / 2, step + 102 * S / 2);
+            this.rowAt(step + 102 * S * sx / 2, step + 102 * S * sx / 2);
             x0 = this.rowX - step;
         }
         for (i = 0; i < 3; i++) {
@@ -1206,8 +1224,8 @@
             // so the row and the layout around it stay as they are; the titles are always white (readable at night brightness)
             var good = /_Glow/.test(cls || ''), x = x0 + i * step, k = STOCK_ICON[keys[i]];
             // the picture's ink centre 14 px above the title line (its glow ends just above the title)
-            var pic = stockPicture(this.layer, ECO_IMG + k.img + (good ? '_Glow' : '') + '.png', Math.round(x - k.ink[0] * S), Math.round(y - 14 - k.ink[1] * S),
-                Math.round(k.w * S), Math.round(88 * S), cls ? '' : 'unknown');
+            var pic = stockPicture(this.layer, ECO_IMG + k.img + (good ? '_Glow' : '') + '.png', Math.round(x - k.ink[0] * S * sx), Math.round(y - 14 - k.ink[1] * S),
+                Math.round(k.w * S * sx), Math.round(88 * S), cls ? '' : 'unknown');
             if (pic && !cls) { pic.style.opacity = UNKNOWN_OPACITY; }
             var t = el(this.layer, 'left:' + (x - 38) + 'px;top:' + (y + LABEL_DY) + 'px;width:76px;white-space:nowrap;text-align:center;font-size:17px;line-height:20px;color:' + THEME.text + ';', label[i]);
             // a title wider than its box (the battery with its charge) is centred on its own width
@@ -1237,10 +1255,10 @@
     // The cylinder item: the stock picture at 0.44x centred over its title (title top y + 11, centre cx).
     var CYL_SCALE = 0.44;
     function cylinderItem(layer, lab, cx, y, cyl) {
-        var CS = CYL_SCALE, iw = Math.round(185 * CS), ih = Math.round(139 * CS);
+        var CS = CYL_SCALE, sx = across(), iw = Math.round(185 * CS * sx), ih = Math.round(139 * CS);
         lab.style.left = Math.round(cx - lab.offsetWidth / 2) + 'px';
         // the picture's ink ends at y 110 of 139: 2 px above the stock title line (y + 11), as the i-stop pictures
-        el(layer, 'left:' + Math.round(cx - 92.5 * CS) + 'px;top:' + Math.round(y + 11 - 2 - 110 * CS) + 'px;width:' + iw + 'px;height:' + ih +
+        el(layer, 'left:' + Math.round(cx - 92.5 * CS * sx) + 'px;top:' + Math.round(y + 11 - 2 - 110 * CS) + 'px;width:' + iw + 'px;height:' + ih +
             'px;background:url(' + ECO_IMG + 'Cylinder_PNGs/OutsideCar/Cylinder_' + cyl + '_4.png) no-repeat;background-size:' + iw + 'px ' + ih + 'px;');
     }
     // Active cylinders out of 4 from the stock state (Cylinder_Act_4_4 / _2i_4 / _0_4), -1 without the feature.
@@ -1279,7 +1297,7 @@
             var p = el(d, 'position:static;font-size:30px;line-height:30px;color:' + (w.warn ? THEME.warn : THEME.text) + ';' + BOLD, w.bar === null ? '– –' : w.bar.toFixed(1));
             span(p, 'font-size:18px;', ' bar');
             if (w.temp !== undefined) { el(d, 'position:static;font-size:18px;line-height:23px;color:' + THEME.grey + ';', w.temp === null ? '– – °C' : w.temp + ' °C'); }
-            var x = this.carX + s.edge, l = Math.round(s.edge < 0 ? x - d.offsetWidth : x);
+            var x = this.carX + s.edge * across(), l = Math.round(s.edge < 0 ? x - d.offsetWidth : x);
             d.style.left = l + 'px';
             out.push({ edge: s.edge, l: l, r: l + d.offsetWidth, div: d });
         }
@@ -1440,7 +1458,7 @@
         this.root = el(parent, 'left:0px;top:0px;width:800px;height:416px;z-index:90;background:rgba(0,0,0,0.62);' + FONT);
         var w = 540, h = 250, cx = (LAYOUT.inkEdge + LAYOUT.width) / 2;
         var p = el(this.root, 'left:' + Math.round(cx - w / 2) + 'px;top:' + Math.round((416 - h) / 2) + 'px;width:' + w + 'px;height:' + h + 'px;' +
-            'background:#0e1012;border:1px solid rgba(255,255,255,0.22);border-radius:8px;');
+            'background:#0e1012;border:1px solid rgba(255,255,255,0.22);border-radius:' + (wide() ? radius(8) : '8px') + ';');
         placeIcon(p, 'reset', 38, THEME.text, false, w / 2, 41);
         var q = el(p, 'left:10px;top:72px;width:' + (w - 20) + 'px;text-align:center;font-size:28px;line-height:34px;white-space:normal;', question);
         fit([q], w - 20, 28, 18);
