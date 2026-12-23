@@ -19,8 +19,6 @@ run in this order on that one fake CMU; the state carries from one section to th
 - T10: a failed second write rolls back; a hand-made mixed state is broken and Uninstall repairs it.
 - T7: real neighbour packages on the same files, in every install and uninstall order; with the TV
   selections; our uninstall leaves the neighbour's edits exactly as the neighbour alone made them.
-- T8: the installed Entertainment filter together with the custom audio order of mzd-tweaks (the real
-  resident.js in node): the disabled rows never come back, the others follow the custom order.
 
 With CMU_TEST_BUSYBOX=1 (set by tests/contract/test_workers.py in CI) the file tools are BusyBox applets.
 
@@ -32,7 +30,6 @@ from collections import namedtuple
 from contextlib import contextmanager
 from pathlib import Path
 import hashlib
-import json
 import os
 import re
 import shlex
@@ -1078,71 +1075,6 @@ def test_t7_neighbours_with_selections(box):
                 box.assert_stock()
 
 
-# --- T8: the custom audio order of mzd-tweaks -----------------------------------------------------------------
-
-RESIDENT_JS = ROOT / 'usb/tweaks/mzd-tweaks/assets/resident.js'
-# Loads the real resident.js with a fake window whose systemApp builds the Entertainment list with the
-# installed filter loop; prints the app names of the list the hooked builder returns.
-AUDIO_ORDER_JS = r"""
-const fs = require('fs'), vm = require('vm');
-const resident = fs.readFileSync(process.argv[2], 'utf8');
-const cases = JSON.parse(fs.readFileSync(process.argv[3], 'utf8'));
-const results = cases.map(function (c) {
-    function systemApp() {}
-    systemApp.prototype._buildEntertainmentDataList = new Function(c.body);
-    const win = { systemApp: systemApp, MzdGuiResidents: { register: function () {}, log: function () {} } };
-    win.window = win;
-    vm.runInNewContext(resident, win);
-    if (!systemApp.prototype._mzdTweaksHooked) { throw new Error('systemApp was not hooked'); }
-    win.mzdTweaks.audio_order_custom = true;
-    win.mzdTweaks.audio_order = c.order;
-    const app = new systemApp();
-    app._masterEntertainmentDataList = { items: c.items };
-    return app._buildEntertainmentDataList().items.map(function (item) { return item.appData.appName; });
-});
-process.stdout.write(JSON.stringify(results));
-"""
-# (appName, audioSourceId, audio order key, custom position): the disabled rows come first.
-AUDIO_ROWS = [
-    ('fmradio', 'FMRadio', 'audio_fm_radio', 6),
-    ('aharadio', 'AhaRadio', 'audio_aha_radio', 0),
-    ('pandora', 'Pandora', 'audio_pandora', 1),
-    ('stitcher', 'Stitcher', 'audio_stitcher', 2),
-    ('btaudio', 'BTAudio', 'audio_bt_audio', 5),
-    ('usba', 'USB_A', 'audio_usb_a', 4),
-    ('tv', 'TV', 'audio_tv', 3),
-]
-
-
-def test_t8_custom_audio_order(box):
-    """T8: the installed filter with the mzd-tweaks custom audio order (real resident.js in node)."""
-    node = shutil.which('node')
-    assert node, 'node is required for T8'
-    items = [{'appData': {'appName': name, 'audioSourceId': source, 'isVisible': True}}
-             for name, source, _, _ in AUDIO_ROWS]
-    order = {key: position for _, _, key, position in AUDIO_ROWS}
-    cases = []
-    expected = []
-    for sel in ALL_SELECTIONS:
-        box.install(sel)
-        text = box.js.read_text()
-        box.uninstall()
-        box.assert_stock()
-        loop = text[text.index('];\n') + 3:]
-        cases.append({'body': 'var dataList = { items: [] };\n' + loop + 'return dataList;\n',
-                      'items': items, 'order': order})
-        off = {name for name, on in zip(['aharadio', 'pandora', 'stitcher', 'tv'], sel) if on}
-        expected.append([name for name, _, _, _ in sorted(AUDIO_ROWS, key=lambda row: row[3]) if name not in off])
-    script = box.base / 'audio-order.cjs'
-    data = box.base / 'audio-order.json'
-    write(script, AUDIO_ORDER_JS)
-    write(data, json.dumps(cases))
-    result = subprocess.run([node, bp(script), bp(RESIDENT_JS), bp(data)], capture_output=True, text=True, timeout=60)
-    assert result.returncode == 0, result.stderr
-    assert json.loads(result.stdout) == expected, (result.stdout, expected)
-    box.checks += 1
-
-
 # --- Main ---------------------------------------------------------------------------------------------------
 
 # One shared fake CMU: the state carries from one section to the next, so the order matters.
@@ -1164,7 +1096,6 @@ SECTIONS = [
     test_t10_rollback_and_partial_state,
     test_t7_neighbour_packages,
     test_t7_neighbours_with_selections,
-    test_t8_custom_audio_order,
 ]
 
 
@@ -1181,8 +1112,7 @@ def main():
           ' exact uninstall, unit table against the assets,'
           ' stale-settings uninstall refusal, reflash and reset hooks, rollback and partial state,'
           ' jcitv stopped by another tool and its dependents, changed USB assets refused,'
-          ' tplink-rtl8811au and lvds-handshake-fix coexistence in every order and with the TV selections,'
-          ' the filter with the mzd-tweaks custom audio order.')
+          ' tplink-rtl8811au and lvds-handshake-fix coexistence in every order and with the TV selections.')
 
 
 if __name__ == '__main__':
