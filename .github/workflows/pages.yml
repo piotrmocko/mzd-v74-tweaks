@@ -43,6 +43,7 @@ jobs:
         env:
           BASE_PATH: ${{ steps.pages.outputs.base_path }}
           SITE_URL: ${{ steps.pages.outputs.origin }}${{ steps.pages.outputs.base_path }}
+          GOOGLE_TAG_ID: ${{ vars.GOOGLE_TAG_ID }}
         run: |
           node site/build.mjs --out site/_site --base "$BASE_PATH" --site-url "$SITE_URL"
 

@@ -7,6 +7,22 @@ export const RELEASES_LATEST_URL = `${REPO_URL}/releases/latest`;
 export const DISCUSSIONS_URL = `${REPO_URL}/discussions`;
 export const ISSUES_URL = `${REPO_URL}/issues`;
 
+const GOOGLE_TAG_ID_RE = /^(?:GTM|G|AW|DC)-[A-Z0-9]+$/i;
+
+function renderGoogleTag(rawId) {
+  const id = (rawId || '').trim();
+  if (!id) return '';
+  if (!GOOGLE_TAG_ID_RE.test(id)) {
+    throw new Error(`Invalid GOOGLE_TAG_ID "${id}" (expected format like GTM-XXXXXXX or G-XXXXXXXXXX)`);
+  }
+  return `\n  <script async src="https://www.googletagmanager.com/gtm.js?id=${encodeURIComponent(id)}"></script>
+  <script>
+    window.dataLayer = window.dataLayer || [];
+    function gtag(){dataLayer.push(arguments);}
+    gtag('js', new Date());
+  </script>`;
+}
+
 export function renderShell({
   title,
   description,
@@ -15,6 +31,7 @@ export function renderShell({
   siteUrl,
   i18n,
   availableLocales = ['en'],
+  googleTagId = '',
   activeNav = 'home',
   bodyClass = '',
   content
@@ -44,7 +61,7 @@ export function renderShell({
 
   return `<!doctype html>
 <html lang="${escapeHtml(lang)}" dir="${escapeHtml(localeMeta.dir)}">
-<head>
+<head>${renderGoogleTag(googleTagId)}
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>${escapeHtml(title)}</title>
@@ -227,7 +244,8 @@ export function renderWikiPage({
   base,
   siteUrl,
   i18n,
-  availableLocales = ['en']
+  availableLocales = ['en'],
+  googleTagId = ''
 }) {
   const renderSidebarHtml = () => sidebarSections.map((sec) => {
     const itemsHtml = sec.items.map((item) => {
@@ -317,6 +335,7 @@ export function renderWikiPage({
     siteUrl,
     i18n,
     availableLocales,
+    googleTagId,
     activeNav: 'wiki',
     bodyClass: 'page-wiki',
     content
