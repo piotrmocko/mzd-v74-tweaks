@@ -233,10 +233,11 @@
     });
   }
 
-  // 8. GDPR Consent & Opt-In Google Tag Loader (only active when data-google-tag-id is present)
+  // 8. GDPR Consent & Opt-In Google Tag Loader
+  // Renders when data-google-tag-id is set, or automatically on local preview builds without loading GTM.
   const googleTagId = (document.body.getAttribute('data-google-tag-id') || '').trim();
   const consentBanner = document.querySelector('[data-consent-banner]');
-  if (googleTagId && consentBanner) {
+  if (consentBanner) {
     const STORAGE_KEY = 'mzd_analytics_consent';
     const statusEl = consentBanner.querySelector('[data-consent-status]');
     const acceptBtn = consentBanner.querySelector('[data-consent-accept]');
@@ -304,6 +305,7 @@
     };
 
     const loadGoogleTag = () => {
+      if (!googleTagId) return;
       ensureGtag();
       if (!tagLoaded) {
         window.gtag('consent', 'default', {
