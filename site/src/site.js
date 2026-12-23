@@ -4,6 +4,10 @@
   const base = document.body.getAttribute('data-base') || '';
 
   // 0. Custom Language Dropdown (MZD installer scrollbar + hash preservation)
+  const LANG_HINT_DISMISS_KEY = 'mzd_lang_hint_dismissed';
+  const dismissLangHint = () => {
+    try { window.localStorage.setItem(LANG_HINT_DISMISS_KEY, '1'); } catch (_) {}
+  };
   const langWraps = document.querySelectorAll('[data-lang-select]');
   const closeAllLangMenus = () => {
     langWraps.forEach((wrap) => {
@@ -28,6 +32,7 @@
     });
     menu.querySelectorAll('[data-lang-option]').forEach((opt) => {
       opt.addEventListener('click', (e) => {
+        dismissLangHint();
         if (window.location.hash && document.body.classList.contains('page-home')) {
           e.preventDefault();
           window.location.href = `${opt.getAttribute('href')}${window.location.hash}`;
@@ -43,6 +48,71 @@
   document.addEventListener('keydown', (e) => {
     if (e.key === 'Escape') closeAllLangMenus();
   });
+
+  // 0b. Non-redirecting Browser Language Suggestion Pill
+  const langHint = document.querySelector('[data-lang-hint]');
+  if (langHint && document.body.classList.contains('page-home')) {
+    let dismissed = false;
+    try { dismissed = window.localStorage.getItem(LANG_HINT_DISMISS_KEY) === '1'; } catch (_) {}
+
+    if (!dismissed) {
+      const currentLang = (document.body.getAttribute('data-lang') || 'en').toLowerCase();
+      const optionMap = new Map();
+      document.querySelectorAll('[data-lang-menu] [data-lang-option]').forEach((opt) => {
+        const code = (opt.getAttribute('data-lang-option') || '').toLowerCase();
+        const href = opt.getAttribute('href') || '';
+        const name = (opt.textContent || '').trim();
+        if (code && href && !optionMap.has(code)) {
+          optionMap.set(code, { code, href, name });
+        }
+      });
+
+      const matchLocale = (raw) => {
+        if (!raw) return null;
+        const l = String(raw).toLowerCase().replace(/_/g, '-');
+        if (optionMap.has(l)) return l;
+        if (l === 'zh-hk' || l === 'zh-mo' || l === 'zh-hant' || l.startsWith('zh-tw')) {
+          return optionMap.has('zh-tw') ? 'zh-tw' : null;
+        }
+        if (l.startsWith('zh')) return optionMap.has('zh-cn') ? 'zh-cn' : null;
+        if (l.startsWith('nb') || l.startsWith('nn')) return optionMap.has('no') ? 'no' : null;
+        if (l.startsWith('iw')) return optionMap.has('he') ? 'he' : null;
+        const primary = l.split('-')[0];
+        return optionMap.has(primary) ? primary : null;
+      };
+
+      const preferred = (navigator.languages && navigator.languages.length)
+        ? navigator.languages
+        : [navigator.language];
+      let matched = null;
+      for (let i = 0; i < preferred.length; i++) {
+        const code = matchLocale(preferred[i]);
+        if (code) {
+          matched = code;
+          break;
+        }
+      }
+
+      if (matched && matched !== currentLang) {
+        const target = optionMap.get(matched);
+        const linkEl = langHint.querySelector('[data-lang-hint-link]');
+        const textEl = langHint.querySelector('[data-lang-hint-text]');
+        const dismissBtn = langHint.querySelector('[data-lang-hint-dismiss]');
+        if (target && linkEl && textEl) {
+          linkEl.setAttribute('href', `${target.href}${window.location.hash || ''}`);
+          textEl.textContent = `Available in ${target.name}`;
+          langHint.removeAttribute('hidden');
+          linkEl.addEventListener('click', dismissLangHint);
+          if (dismissBtn) {
+            dismissBtn.addEventListener('click', () => {
+              dismissLangHint();
+              langHint.setAttribute('hidden', '');
+            });
+          }
+        }
+      }
+    }
+  }
 
   // 1. Mobile Header Nav Toggle
   const navToggle = document.querySelector('[data-mobile-nav-toggle]');

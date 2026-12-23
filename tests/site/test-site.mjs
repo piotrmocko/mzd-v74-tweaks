@@ -113,6 +113,10 @@ function testBuild(base, siteUrl, { googleTagId = '' } = {}) {
     assert.ok(!homeHtml.includes('class="brand-logo"'), 'Navbar/footer should not render brand-logo img');
     assert.ok(homeHtml.includes('hreflang="pl"'), 'Homepage should advertise Polish alternate link');
     assert.ok(homeHtml.includes('data-lang-select'), 'Homepage should include language dropdown');
+    assert.ok(homeHtml.includes('data-lang-hint'), 'Homepage should include non-redirecting language suggestion container');
+    const siteJs = fs.readFileSync(path.join(tmpOut, 'assets', 'site.js'), 'utf8');
+    assert.ok(!siteJs.includes('location.replace'), 'site.js must not auto-redirect with location.replace');
+    assert.ok(siteJs.includes('data-lang-hint'), 'site.js must wire up the non-redirecting language suggestion');
     // Verify inline scripts, structured data, & optional GDPR-gated Google tag configuration
     const scriptTags = Array.from(homeHtml.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi));
     const jsonLdScripts = scriptTags.filter((m) => /type="application\/ld\+json"/i.test(m[1]));
@@ -194,9 +198,14 @@ function testBuild(base, siteUrl, { googleTagId = '' } = {}) {
       'Homepage must link every language and x-default as alternates'
     );
     for (const page of ['wiki/Home/index.html', '404.html']) {
+      const pageHtml = fs.readFileSync(path.join(tmpOut, page), 'utf8');
       assert.ok(
-        !fs.readFileSync(path.join(tmpOut, page), 'utf8').includes(' hreflang="'),
+        !pageHtml.includes(' hreflang="'),
         `${page} exists in English only and must not link the landing pages as its translations`
+      );
+      assert.ok(
+        !pageHtml.includes('data-lang-hint'),
+        `${page} exists in English only and must not render the language suggestion bar`
       );
     }
 

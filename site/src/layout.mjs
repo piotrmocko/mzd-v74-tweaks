@@ -220,6 +220,19 @@ export function renderShell({
       <a href="${REPO_URL}" target="_blank" rel="noopener noreferrer">GitHub</a>
     </div>
   </header>
+${bodyClass === 'page-home' && availableLocales.length > 1 ? `
+  <div class="lang-hint" hidden role="region" aria-label="Language suggestion" data-lang-hint>
+    <div class="container lang-hint-inner">
+      <a class="lang-hint-link" href="${escapeHtml(homePath)}" data-lang-hint-link>
+        ${icon('globe', 'ic ic-xs')}
+        <span data-lang-hint-text></span>
+        ${icon('arrow-right', 'ic ic-xs')}
+      </a>
+      <button type="button" class="lang-hint-close" aria-label="Dismiss" data-lang-hint-dismiss>
+        ${icon('x', 'ic ic-xs')}
+      </button>
+    </div>
+  </div>` : ''}
 
   <main id="main-content">
     ${content}
