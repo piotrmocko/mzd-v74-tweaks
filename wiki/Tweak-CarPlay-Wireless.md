@@ -11,7 +11,7 @@ Enables native Wireless Apple CarPlay on compatible Mazda **CMU150** head units 
 
 ![Native Wireless Apple CarPlay](images/hud/carplay-feature-wireless.jpg)
 
-## 🔍 Hardware check
+## ✅ Hardware check
 
 Before installing, the installer checks your hardware GPIO pins (`DI_TP1056` and `DI_TP1029`):
 - **Legacy CMU150 (GPIO 0/0)**: Compatible; installation proceeds.
