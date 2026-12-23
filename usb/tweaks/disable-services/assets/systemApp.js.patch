@@ -5,7 +5,7 @@
      for (var i = 0; i < this._masterEntertainmentDataList.items.length; ++i)
      {
 -        if (this._masterEntertainmentDataList.items[i].appData.isVisible)
-+        if (this._masterEntertainmentDataList.items[i].appData.isVisible && !/^(aharadio|pandora|stitcher|tv)$/.test(this._masterEntertainmentDataList.items[i].appData.appName))
++        if (this._masterEntertainmentDataList.items[i].appData.isVisible && !/^(aharadio|pandora|stitcher|dvd|tv)$/.test(this._masterEntertainmentDataList.items[i].appData.appName))
          {
              dataList.items.push(this._masterEntertainmentDataList.items[i]);
          }

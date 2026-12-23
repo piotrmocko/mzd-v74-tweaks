@@ -28,6 +28,7 @@ disable_services_units() {
         'pandora   disable_pandora   pandora' \
         'stitcher  disable_stitcher  stitcher' \
         'offboard  -                 -' \
+        'dvd       disable_dvd       dvd' \
         'tv        disable_tv        tv'
 }
 

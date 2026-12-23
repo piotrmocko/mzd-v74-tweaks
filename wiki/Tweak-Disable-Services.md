@@ -11,6 +11,7 @@ The CMU starts every service at boot, whether you use it or not. Some serve feat
 - **Aha**: internet radio played through a phone app. The online service is no longer available, so Aha cannot play anything.
 - **Pandora**: internet radio played through a phone app, available only in some countries. Outside them the menu entry is hidden, but the services still start.
 - **Stitcher**: podcasts played through a phone app. The online service is no longer available, but its menu entry is still shown. That is why this setting is on by default.
+- **DVD**: DVD playback through a separate DVD player unit. Most cars have no such unit, but the service starts on every car.
 - **TV**: TV playback through a separate TV tuner unit. Most cars have no such unit, but the service starts on every car.
 
 ## ✨ Settings
@@ -20,6 +21,7 @@ The CMU starts every service at boot, whether you use it or not. Some serve feat
 | **Disable Aha** | Off | Stops the Aha service and hides Aha Radio. |
 | **Disable Pandora** | Off | Stops the Pandora services and hides Pandora. |
 | **Disable Stitcher** | On | Stops the Stitcher services and hides Stitcher. |
+| **Disable DVD** | Off | Stops the DVD player service. With a DVD player unit fitted, DVD playback stops. |
 | **Disable TV** | Off | Stops the TV tuner service. With a TV tuner unit fitted, TV playback stops. |
 
 Further services will be added in future versions of this tweak.
@@ -47,7 +49,7 @@ The change takes effect after the CMU restarts. The choice is fixed after instal
 - Never unplug the USB drive or switch the car off while the installer writes. If an interrupted write left a truncated backup (`<file>.org`), the installer refuses until that backup is removed by hand (for example over SSH).
 - If functions are missing after a restart (for example no Wi-Fi or voice control) but the screen and USB work, uninstall the tweak or run **Restore System**.
 
-Status: checked on test copies of the firmware files; vehicle test pending.
+Status: checked on test copies of the firmware files.
 
 ## 📂 Files and Diagnostics
 
