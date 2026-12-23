@@ -16,26 +16,26 @@ assert(forks==0 and next(data)==nil,'Service startup must not start or write any
 -- Settings: defaults, damaged file, 0.1.x migration, saving one value keeps the others.
 local function get()return service.request('get',{}).settings end
 local d=get()
-assert(d.animation==true and d.button_side=='auto' and d.ending_delay==7 and d.page_control==true and d.page_effect==true
-    and d.page_fuel==true and d.tyre_data=='obd' and d.battery_soc=='off' and d.tyre_target==23 and d.tyre_map=='3412')
-data['/s']='animation=maybe\nbutton_side=up\nending_delay=8\ntyre_data=on\ntyre_target=40\ntyre_map=1123\nnoise\n'
-d=get();assert(d.animation==true and d.button_side=='auto' and d.ending_delay==7 and d.tyre_data=='obd' and d.tyre_target==23 and d.tyre_map=='3412')
--- tyre_data=off from before 2.0.8 (no tyre keys yet: no source then) shows the tyres; with them it stays off
-data['/s']='tyre_data=off\n';assert(get().tyre_data=='obd')
+assert(d.animation==nil and d.button_side=='auto' and d.ending_delay==7 and d.page_control==true and d.page_effect==true
+    and d.page_fuel==true and d.tyre_data=='off' and d.battery_soc=='off' and d.tyre_target==23 and d.tyre_map=='3412')
+data['/s']='animation=false\nbutton_side=up\nending_delay=8\ntyre_data=on\ntyre_target=40\ntyre_map=1123\nnoise\n'
+d=get();assert(d.animation==nil and d.button_side=='auto' and d.ending_delay==7 and d.tyre_data=='off' and d.tyre_target==23 and d.tyre_map=='3412')
+-- off (no tyre pressure sensors) stays off, also from before 2.0.8; a saved obd (2.0.8, sensors) stays on
+data['/s']='tyre_data=off\n';assert(get().tyre_data=='off')
+data['/s']='tyre_data=obd\n';assert(get().tyre_data=='obd')
 data['/s']='tyre_data=off\ntyre_target=26\n';d=get();assert(d.tyre_data=='off' and d.tyre_target==26)
 data['/s']='tyre_map=0412\n';assert(get().tyre_map=='3412','a map without sensor 3 is refused')
 data['/s']='tyre_map=1234\n';d=get();assert(d.tyre_map=='1234' and type(d.tyre_map)=='string','the map stays a text')
 data['/s']='bar_animation=false\ndata_side=right\n';d=get()
-assert(d.animation==false and d.button_side=='auto' and d.data_side==nil,'0.1.x bar_animation becomes animation.')
-data['/s']='animation=true\nbar_animation=false\n';assert(get().animation==true,'A new value wins over the old one.')
+assert(d.animation==nil and d.bar_animation==nil and d.button_side=='auto' and d.data_side==nil,'Keys of older versions are ignored.')
 data['/s']=nil
 service.request('set',{key='button_side',value='right'});service.request('set',{key='ending_delay',value=10})
 service.request('set',{key='page_effect',value=false});service.request('set',{key='tyre_data',value='demo'})
-assert(data['/s']=='animation=true\nbutton_side=right\nending_delay=10\npage_control=true\npage_effect=false\npage_fuel=true\ntyre_data=demo\nbattery_soc=off\ngauge_1=coolant\ngauge_2=pedal\ngauge_3=intake\ntyre_target=23\ntyre_map=3412\n')
+assert(data['/s']=='button_side=right\nending_delay=10\npage_control=true\npage_effect=false\npage_fuel=true\ntyre_data=demo\nbattery_soc=off\ngauge_1=coolant\ngauge_2=pedal\ngauge_3=intake\ntyre_target=23\ntyre_map=3412\n')
 service.request('set',{key='tyre_target',value=26});service.request('set',{key='tyre_map',value='2143'})
 d=get();assert(d.tyre_target==26 and d.tyre_map=='2143');service.request('set',{key='tyre_target',value=23});service.request('set',{key='tyre_map',value='3412'})
 d=get();assert(d.button_side=='right' and d.ending_delay==10 and d.page_effect==false and d.tyre_data=='demo')
-for _,bad in ipairs({{key='button_side',value='up'},{key='animation',value='true'},{key='ending_delay',value=8},
+for _,bad in ipairs({{key='button_side',value='up'},{key='animation',value=false},{key='ending_delay',value=8},
     {key='ending_delay',value='10'},{key='battery_soc',value='on'},{key='tyre_target',value=17},{key='tyre_target',value=36},
     {key='tyre_target',value=2.5},{key='tyre_map',value=3412},{key='tyre_map',value='3312'},{key='tyre_map',value='34125'},{key='tyre_data',value='on'},{key='data_side',value='left'},{key='other',value=true},{}})do
     assert(not pcall(service.request,'set',bad))
@@ -84,14 +84,14 @@ e=reader.read();assert(e.coolant==88 and e.pedal==50,'a failed fast read keeps t
 t=12;out={started=true,stdout='1\t0\t130\n2\t0\t0\n'}
 e=reader.read();assert(e.coolant==90 and e.pedal==0 and cmds[4]:find('EngClnt_Te_Actl',1,true),'all fields again after 2 s')
 assert(next(engine.create({now=function()return 0 end,run=function()error('x')end}).read())==nil,'a failing runner gives no values')
--- Engine speed: field 5, 1:1 rpm, at most 10000
-e=engine.parse('5\t0\t2150\n');assert(e.rpm==2150)
-e=engine.parse('5\t0\t10001\n');assert(e.rpm==nil,'above 10000 is no reading')
+-- Engine speed: field 5, raw * 2 = rpm, raw at most 4000
+e=engine.parse('5\t0\t338\n');assert(e.rpm==676,'idle')
+e=engine.parse('5\t0\t4001\n');assert(e.rpm==nil,'above 8000 rpm is no reading')
 -- want: only the fast fields a gauge shows are read; none shown means no fast reads between the slow ones
-t,cmds,out=0,{},'1\t0\t128\n2\t0\t300\n5\t0\t800\n'
+t,cmds,out=0,{},'1\t0\t128\n2\t0\t300\n5\t0\t400\n'
 reader=engine.create({now=function()return t end,run=function(program,args)cmds[#cmds+1]=args[2];return {started=true,stdout=out} end})
 e=reader.read({rpm=true});assert(e.rpm==800 and e.coolant==88 and not cmds[1]:find('AccelPedalPosition',1,true) and cmds[1]:find('EngineSpeed',1,true),'full read: the shown fast field only')
-t=0.5;out='5\t0\t2500\n';e=reader.read({rpm=true})
+t=0.5;out='5\t0\t1250\n';e=reader.read({rpm=true})
 assert(e.rpm==2500 and e.coolant==88 and cmds[2]:find('EngineSpeed',1,true) and not cmds[2]:find('AccelPedalPosition',1,true) and not cmds[2]:find('EngClnt',1,true),'fast read: rpm only')
 t=1;e=reader.read({});assert(#cmds==2 and e.coolant==88,'no fast gauge: no read before 2 s')
 t=2.1;out='1\t0\t130\n';e=reader.read({});assert(#cmds==3 and e.coolant==90 and not cmds[3]:find('EngineSpeed',1,true),'slow read without the fast fields')
@@ -114,7 +114,18 @@ local open=function(path,mode)opened=path..' '..mode;return {write=function(f,t)
 assert(obd.refresh(fake,open)==true and opened=='/tmp/bt-obd/refresh w 1\n')
 opened=nil;assert(obd.refresh({exists=function()return false end},open)==false and opened==nil,'no bt-obd: nothing written')
 assert(obd.refresh(fake,function()error('x')end)==false,'a failing write is no answer')
-assert(next(obd.parse('uptime=100\noil=96\n',281))==nil,'older than 180 s: none')
+assert(obd.parse('uptime=100\noil=96\n',200).oil==96 and next(obd.parse('uptime=100\noil=96\n',201))==nil,'older than 100 s: none')
+-- adapter unplugged: car.txt stays, the reader's state says it; a menu job only borrows the connection
+do
+    local function with(state)
+        local files={['/tmp/bt-obd/car.txt']='uptime=100\noil=96\np1=2.3\n',['/tmp/bt-obd/reader.state']=state}
+        return obd.read({exists=function(p)return files[p]~=nil end,read=function(p)return files[p] end,now=function()return 110 end}).oil
+    end
+    assert(with('status=running\nreason=\n')==96 and with(nil)==96 and with('status=waiting\nreason=menu-job\n')==96)
+    for _,s in ipairs({'status=waiting\nreason=failed\n','status=backoff\nreason=\n','status=stopped\nreason=disabled\n','status=waiting\nreason=aa\n'})do
+        assert(with(s)==nil,'no connection: none, '..s)
+    end
+end
 assert(next(obd.parse('uptime=100\noil=96\n',50))==nil,'from before a restart: none')
 assert(next(obd.parse('oil=96\n',50))==nil,'no time: none')
 o=obd.parse('uptime=1\noil=250\natf=x\n',2);assert(o.oil==nil and o.atf==nil,'out of range or not a number')

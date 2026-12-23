@@ -1,5 +1,5 @@
 -- Engine values for the control screen from the car's own data store (SMDB), read only on request:
--- coolant and intake air temperature (raw - 40 = degrees C), accelerator pedal (raw / 10 = %), engine speed (rpm) and the 12 V battery charge (raw / 2 = %).
+-- coolant and intake air temperature (raw - 40 = degrees C), accelerator pedal (raw / 10 = %), engine speed (raw * 2 = rpm) and the 12 V battery charge (raw / 2 = %).
 -- Temperatures and battery: same fields and valid ranges as DriveDash. One short shell call reads the fields in parallel; a missing or out-of-range
 -- field is left out. The pedal is read on every request (at most every 0.4 s), the others every 2 s; answers in between
 -- come from the cache, so several screens cannot multiply the reads.
@@ -16,9 +16,9 @@ M.FIELDS={
     {'intake','DR_IntakeAirTemp',1,254,-40},
     -- 12 V battery charge in half-percent steps; 254/255 are not readings (as DriveDash)
     {'battery','Battery_StateOfCharge',0,200,0,2},
-    -- engine speed in rpm. Scale NOT measured in the SMDB: the D-Bus signal EngAout_N_Actl gave 292..1752 on a drive
-    -- (median 704 = idle), so 1:1 is assumed; checked against the rev counter on the car.
-    {'rpm','EngineSpeed',0,10000,0},
+    -- engine speed in steps of 2 rpm (as DriveDash). The same signal on the D-Bus (EngAout_N_Actl) on the 12. 09. drive:
+    -- median 338 at a standstill and 701 at 60-70 km/h, so 676 and 1402 rpm; 1:1 would be below idle.
+    {'rpm','EngineSpeed',0,4000,0,0.5},
 }
 M.TTL=0.4                 -- seconds between two reads
 M.SLOW=2                  -- seconds between two reads of all fields

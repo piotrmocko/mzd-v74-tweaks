@@ -8,10 +8,12 @@
 --   oil=<engine oil, degrees C>
 --   atf=<transmission oil, degrees C>
 -- Values older than M.MAX_AGE (or from the future: a restart) are not shown; a missing file or line leaves the value out.
+-- bt-obd leaves the file there when the adapter goes away, so its reader's state counts too: see M.lost.
 local M={}
 M.PATH='/tmp/bt-obd/car.txt'
 M.DIR='/tmp/bt-obd'
-M.MAX_AGE=180
+M.STATE='/tmp/bt-obd/reader.state'
+M.MAX_AGE=100   -- seconds: one round (30 or 60 s) and its retry
 M.LIMIT=4096
 -- key -> lowest and highest real reading
 M.RANGE={oil={-40,200},atf={-40,200},volt={0,20},
@@ -36,11 +38,20 @@ function M.parse(text,now)
     return out
 end
 
+-- Text of the reader's state file -> true when it has no connection any more (adapter unplugged, reader switched off).
+-- A menu job only borrows the connection for a moment; no state file (an older bt-obd): only the age counts.
+function M.lost(text)
+    text='\n'..tostring(text or '')
+    local status=text:match('\nstatus=([%w-]+)')
+    return status~=nil and status~='running' and text:match('\nreason=([%w-]+)')~='menu-job'
+end
+
 -- fs: the service's files (exists, read, now); any failure gives no values
 function M.read(fs,path)
     path=path or M.PATH
     local ok,result=pcall(function()
         if not fs.exists(path)then return {} end
+        if fs.exists(M.STATE) and M.lost(fs.read(M.STATE,M.LIMIT))then return {} end
         return M.parse(fs.read(path,M.LIMIT),fs.now())
     end)
     return ok and result or {}

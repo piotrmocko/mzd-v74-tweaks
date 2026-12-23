@@ -28,6 +28,10 @@
     var SELECT_GLOW = [118, 132, 194];
     function selectGlow(alpha) { return 'rgba(' + SELECT_GLOW.join(',') + ',' + alpha + ')'; }
     var SELECT_RADIUS = 27;                            // the selected button's round spot: inside the 59 px column
+    // Fuel screen cards (value column, the two charts) and button tiles
+    var TILE = { size: 50, radius: 10, fill: '#24272e', edge: '#474b55' };
+    var HEAD = { size: 20, h: 24 };                    // "This drive" and the two chart titles: one size
+    var CARD = { fill: '#15171b', edge: '#2c2f36', radius: 10, gap: 8, axis: '#3a3d45', drop: '#353840', label: '#9a9ea8' };
 
     // ===== Places: ONE place, from measured anchors (800 x 480 screen, header 0-64). =====
     var LAYOUT = {
@@ -38,7 +42,7 @@
         icon: 37,                                       // icon size (the home icon's size)
         // Fuel screen: four cells between the header line and the bottom; text column and chart anchors are
         // measured from the content's edge on the button side.
-        fuel: { cellTop: 62, text: 13, firstPoint: 203, lastPoint: 677.5, cellHalf: 45.5, pad: 6, axisGap: 14,
+        fuel: { cellTop: 62, text: 13, firstPoint: 217, lastPoint: 677.5, cellHalf: 45.5, pad: 6, axisGap: 14,
             titleGap: 6, labelGap: 12, labelSize: 22, minSpan: 3 },
         // Control screen: icon centres from the home icon centre down in equal steps, the last one as far from
         // the bottom as the home icon is from the top.
@@ -62,6 +66,9 @@
     var REFRESH = 10000;                               // ms between two trip requests while the screen is open
     var ENGINE_REFRESH = 500;                          // ms between two engine-value requests while the control screen is open
                                                        // (the service reads the pedal each time, the other values every 2 s)
+    var OBD_REFRESH = 5000;                            // ms between two reads of bt-obd's file (tyres, oil, transmission oil;
+                                                       // bt-obd writes it every 30-60 s): the requests between ask only the fast values
+    var OBD_KEYS = { oil: 1, atf: 1, volt: 1, p1: 1, p2: 1, p3: 1, p4: 1, t1: 1, t2: 1, t3: 1, t4: 1, obd_age: 1 };   // bt-obd's values in an answer
     var IMG = 'apps/ecoenergy/controls/FuelConsumption/images/';
     var ECO_IMG = 'apps/ecoenergy/controls/EcoStatus/images/';
     var FONT = 'font-family:"Tipperary ExtraCondensed", Tipperary, Arial, Helvetica, sans-serif;';
@@ -70,13 +77,14 @@
     var MINUTES = [60, 50, 40, 30, 20, 10];
     var PAGES = { ControlStatus: 'page_control', Effectiveness: 'page_effect', FuelConsumption: 'page_fuel' };
 
-    var DEFAULTS = { animation: true, button_side: 'auto', ending_delay: 7, page_control: true, page_effect: true,
-        page_fuel: true, tyre_data: 'obd', battery_soc: 'off', gauge_1: 'coolant', gauge_2: 'pedal', gauge_3: 'intake',
+    var DEFAULTS = { button_side: 'auto', ending_delay: 7, page_control: true, page_effect: true,
+        page_fuel: true, tyre_data: 'off', battery_soc: 'off', gauge_1: 'coolant', gauge_2: 'pedal', gauge_3: 'intake',
         tyre_target: 23, tyre_map: '3412' };
     var settings = copy(DEFAULTS);
     var trip = null;                                   // {litres, km, seconds, minutes: [[litres, km], ...]}, null without a counter
     var engine;                                        // {coolant, pedal, intake, battery} from the car's data store: undefined before
                                                        // the first answer, null when the car gives none
+    var obdGot = 0;                                    // when the last answer with bt-obd's values came (its obd_age is that old)
     var waiting = false, stopped = false, current = null, refresh = null, host = null, steering = null;
     var request = function () {}, ask = function () {}, report = function () {}, save = function () {};
 
@@ -86,9 +94,9 @@
     // since | avg | fuel | l | gal | dist | menu | t1 | t2 (Sync Average and Trip A on) | t2b (off) | prev | cur | min
     var WORDS = (function () {
         var rows = {
-            en_US: 'Since start|Average|Fuel used|liters|gallons|Distance|Menu|Fuel economy on this trip|Average per TRIP A reset|Average per reset|Previous|Current|min',
-            en_UK: 'Since start|Average|Fuel used|litres|gallons|Distance|Menu|Fuel economy on this trip|Average per TRIP A reset|Average per reset|Previous|Current|min',
-            en_AU: 'Since start|Average|Fuel used|litres|gallons|Distance|Menu|Fuel economy on this trip|Average per TRIP A reset|Average per reset|Previous|Current|min',
+            en_US: 'This drive|Average|Fuel used|liters|gallons|Distance|Menu|Fuel economy on this trip|Average per TRIP A reset|Average per reset|Previous|Current|min',
+            en_UK: 'This drive|Average|Fuel used|litres|gallons|Distance|Menu|Fuel economy on this trip|Average per TRIP A reset|Average per reset|Previous|Current|min',
+            en_AU: 'This drive|Average|Fuel used|litres|gallons|Distance|Menu|Fuel economy on this trip|Average per TRIP A reset|Average per reset|Previous|Current|min',
             hu_HU: 'Indulás óta|Átlag|Üzemanyag|liter|gallon|Megtett út|Menü|Fogyasztás az aktuális úton|Átlagfogyasztás TRIP A nullázásonként|Átlagfogyasztás nullázásonként|Előző|Aktuális|perc',
             de_DE: 'Seit Start|Durchschnitt|Kraftstoff|Liter|Gallonen|Strecke|Menü|Verbrauch auf dieser Fahrt|Durchschnitt je TRIP A-Rückstellung|Durchschnitt je Rückstellung|Letzte|Aktuell|Min.',
             fr_FR: 'Depuis départ|Moyenne|Carburant|litres|gallons|Distance|Menu|Consommation sur ce trajet|Moyenne par remise à zéro TRIP A|Moyenne par remise à zéro|Précédent|Actuel|min',
@@ -304,6 +312,19 @@
         for (var i = 0; this.disabled(KEYS[this.focus]) && i < KEYS.length; i++) { this.focus = i; }
         this.root = el(parent, 'left:0px;top:0px;width:1px;height:1px;z-index:70;');
         this.root.className = 'FuelButtons';
+        // a thin vertical line between the button column and the screen, over the whole screen height (page y 0-480): the
+        // values beside the buttons do not belong to them (Piotr / user, 12. 20.); on every Vehicle Monitor screen
+        // buttons on the right beside a stock header (control, effectiveness screens): the clock sits above the column,
+        // the line starts below the header
+        var lineTop = side === 'right' && kind !== 'fuel' ? LAYOUT.top : 0;
+        // control, effectiveness screens: the column below the header on a plain dark ground, as on the fuel screen (the
+        // stock road picture behind the buttons, user 12. 20.)
+        if (kind !== 'fuel') {
+            el(this.root, 'left:' + (side === 'right' ? LAYOUT.width - LAYOUT.column - 3 : 0) + 'px;top:' + (LAYOUT.top - offsetTop) + 'px;width:' +
+                (LAYOUT.column + 3) + 'px;height:' + (LAYOUT.height - LAYOUT.top) + 'px;background:' + THEME.dark + ';pointer-events:none;');
+        }
+        el(this.root, 'left:' + (side === 'right' ? LAYOUT.width - LAYOUT.column - 4 : LAYOUT.column + 3) + 'px;top:' + (lineTop - offsetTop) +
+            'px;width:1px;height:' + (LAYOUT.height - lineTop) + 'px;background:' + CARD.edge + ';');
         this.pics = []; this.shown = [];
         this.build();
         this.draw();
@@ -340,8 +361,15 @@
         for (var i = 0; i < KEYS.length; i++) {
             var k = KEYS[i], off = this.disabled(k), glow = i === this.focus && !off, look = (off ? 'off' : 'on') + (glow ? '+glow' : '');
             if (this.shown[i] === look) { continue; }
-            var ic = icon(k, LAYOUT.icon, off ? THEME.dim : THEME.text, glow), pic = this.pics[i], x = pic.getContext('2d');
+            var ic = icon(k, LAYOUT.icon, off ? THEME.dim : THEME.text, false), pic = this.pics[i], x = pic.getContext('2d');
             x.clearRect(0, 0, pic.width, pic.height);
+            // every screen: the selected button on a tile filled with the selection blue, the others icon only, so a
+            // button reads as a button and the values beside it do not (Piotr, 12. 20.)
+            if (glow) {
+                var ts = TILE.size, tl = (pic.width - ts) / 2;
+                x.beginPath(); rounded(x, tl + 0.5, tl + 0.5, ts - 1, ts - 1, TILE.radius);
+                x.fillStyle = selectGlow(0.85); x.fill(); x.lineWidth = 1; x.strokeStyle = selectGlow(1); x.stroke();
+            }
             x.drawImage(ic.canvas, GLOW_PAD - ic.pad, GLOW_PAD - ic.pad);
             this.shown[i] = look;
         }
@@ -364,19 +392,32 @@
     // ===== Header on our screens: outline home icon, no app icon and lines, optional plain dark background =====
     var header = { on: false };
     // owner: the screen that changed the header; a screen that closes after the next one opened leaves it alone
-    function headerOn(dark, owner) {
+    // titleCenter (optional, the fuel screen): hides the title, the clock and the stock status icons (phone battery,
+    // signal), so the screen's cards can fill the whole height.
+    function headerOn(dark, owner, titleCenter) {
         var home = document.querySelector('.StatusBarCtrlHomeBtn'), dom = document.querySelector('.StatusBarCtrlDomainIcon');
         var name = document.querySelector('.StatusBarCtrlAppName'), bar = document.querySelector('.StatusBarCtrl');
         var line = document.querySelector('.StatusBarCtrlDivider'), bg = document.querySelector('.CommonBgImg');
+        var icons = titleCenter && document.querySelectorAll ? document.querySelectorAll('.StatusBarCtrlIconContainer') : [];   // two rows
+        var clock = document.querySelector('.StatusBarCtrlClock');   // the time's text (the Btn above it stays: long press = diagnostics)
         headerOff();
-        header = { on: true, owner: owner, home: home, dom: dom, name: name, bar: bar, line: line, saved: {} };
+        header = { on: true, owner: owner, home: home, dom: dom, name: name, bar: bar, line: line, icons: icons, saved: {} };
         if (home) { header.saved.home = home.style.backgroundImage; var u = iconUrl('home', 37, THEME.text); if (u) { home.style.backgroundImage = 'url(' + u + ')'; } }
         if (dom) { dom.style.visibility = 'hidden'; }
         if (line) { line.style.visibility = 'hidden'; }
+        for (var i = 0; i < icons.length; i++) { icons[i].style.visibility = 'hidden'; }
         if (bar) { header.saved.bar = bar.style.height; bar.style.height = '60px'; }
-        // the title moves into the app icon's place: 10 px after the home button, counted from the button, not from the
-        // title's present place (a second call without the stock place in between pushed it onto the home icon, car 12. 14.)
-        if (name && dom && home && home.offsetWidth) { name.style.left = (home.offsetLeft + home.offsetWidth + 10) + 'px'; }
+        // the value column reaches up into the header: the bar's picture (above the screen) would dim it
+        if (bar && titleCenter) { header.saved.barBg = bar.style.background; bar.style.background = 'none'; }
+        if (titleCenter) {
+            // the fuel screen's cards fill the whole height: no title and no clock above them (Piotr / user, 12. 20.)
+            if (name) { name.style.visibility = 'hidden'; }
+            if (clock) { header.clock = clock; clock.style.visibility = 'hidden'; }
+        } else if (name && dom && home && home.offsetWidth) {
+            // the title moves into the app icon's place: 10 px after the home button, counted from the button, not from the
+            // title's present place (a second call without the stock place in between pushed it onto the home icon, car 12. 14.)
+            name.style.left = (home.offsetLeft + home.offsetWidth + 10) + 'px';
+        }
         if (dark && bg) { header.dark = el(bg, 'left:0px;top:' + LAYOUT.top + 'px;width:' + LAYOUT.width + 'px;height:' + (LAYOUT.height - LAYOUT.top) + 'px;background:' + THEME.dark + ';'); }
     }
     function headerOff(owner) {
@@ -386,8 +427,12 @@
         if (h.home) { h.home.style.backgroundImage = h.saved.home || ''; }
         if (h.dom) { h.dom.style.visibility = ''; }
         if (h.line) { h.line.style.visibility = ''; }
+        for (var i = 0; h.icons && i < h.icons.length; i++) { h.icons[i].style.visibility = ''; }
         if (h.bar) { h.bar.style.height = h.saved.bar || ''; }
-        if (h.name) { h.name.style.left = ''; }            // the stock status bar never sets it: its CSS place
+        if (h.bar && 'barBg' in h.saved) { h.bar.style.background = h.saved.barBg || ''; }
+        // the stock status bar never sets these: its CSS place
+        if (h.name) { h.name.style.left = ''; h.name.style.width = ''; h.name.style.textAlign = ''; h.name.style.visibility = ''; }
+        if (h.clock) { h.clock.style.visibility = ''; }
         remove(h.dark);
     }
 
@@ -464,21 +509,24 @@
         this.side = driverSide();
         this.shown = false;
         this.timer = null;
-        this.root = el(null, 'left:-60px;top:0px;width:800px;height:416px;overflow:hidden;color:#fff;direction:ltr;text-align:left;' + FONT);
+        // the whole screen from the page's top: the value column starts up in the header; the body keeps the content
+        // area's coordinates (y 0 = the header line)
+        this.root = el(null, 'left:-60px;top:-' + LAYOUT.top + 'px;width:800px;height:' + LAYOUT.height + 'px;overflow:hidden;color:#fff;direction:ltr;text-align:left;' + FONT);
         this.root.className = 'FuelScreen';
         ctrl.parentDiv.insertBefore(this.root, ctrl.umpPanelDiv);
         ctrl.divElt.style.display = 'none';
-        this.body = el(this.root, 'left:0px;top:0px;width:800px;height:416px;');
+        this.body = el(this.root, 'left:0px;top:' + LAYOUT.top + 'px;width:800px;height:' + (LAYOUT.height - LAYOUT.top) + 'px;');
         // content edge on the button side; the ending screen has no buttons and is centred
         this.cl = this.ending ? LAYOUT.column / 2 : (this.side === 'right' ? 0 : LAYOUT.column);
     }
     FuelScreen.prototype.open = function () {
         if (this.app) { this.app._isUmpPanelOpen = false; }
-        headerOn(true, this);
+        // title centred over the charts
+        headerOn(true, this, this.cl + (LAYOUT.fuel.firstPoint + LAYOUT.fuel.lastPoint) / 2);
         if (!this.ending) {
             // cars without i-stop, i-ELOOP and cylinder deactivation: the stock screen has no Switch View (no control screen)
             var stockButtons = this.ctrl.properties.umpButtonConfig, noSwitch = !!(stockButtons && !stockButtons.SwitchView);
-            this.buttons = new Buttons(this.root, 'fuel', this.side, LAYOUT.top, this.app, '_umpButtonConfigFuel', noSwitch);
+            this.buttons = new Buttons(this.root, 'fuel', this.side, 0, this.app, '_umpButtonConfigFuel', noSwitch);
             swipe(this.root, this.buttons);
         }
         this.draw();
@@ -523,9 +571,11 @@
         var upper = d.tripMinutes ? tenMinutes(d.tripMinutes, d.unit, d.rawUnit) : d.tens.concat([average(d.minutes, reciprocal)]);
         var lower = d.resets.concat([num(d.current)]);
         var avgUp = num(d.average) || average(upper, reciprocal), avgLo = average(lower, reciprocal);
-        var mid = (LAYOUT.fuel.cellTop + LAYOUT.height) / 2 - LAYOUT.top;   // the button column's middle
-        this.chart(0, mid, w.t1, unit, upper.map(num), avgUp, 'min', w);
-        this.chart(mid, LAYOUT.height - LAYOUT.top, d.syncTripA ? w.t2 : w.t2b, unit, lower.map(num), avgLo, 'reset', w);
+        // two equal cards from the screen's top to its bottom (no title or clock above them), a clear gap between them,
+        // level with the value card (the body's y 0 is the header line)
+        var cTop = CARD.gap - LAYOUT.top, cBot = LAYOUT.height - LAYOUT.top - CARD.gap, mid = (cTop + cBot) / 2;
+        this.chart(cTop, mid - CARD.gap, w.t1, unit, upper.map(num), avgUp, 'min', w);
+        this.chart(mid + CARD.gap, cBot, d.syncTripA ? w.t2 : w.t2b, unit, lower.map(num), avgLo, 'reset', w);
         this.column(d, w, unit);
         this.paint(this.shown ? 1 : 0);
     };
@@ -546,19 +596,32 @@
     FuelScreen.prototype.chart = function (sTop, sBot, title, unit, values, avg, axis, w) {
         var f = LAYOUT.fuel, n = values.length, i;
         var left = this.pointX(0, n) - f.cellHalf, right = this.pointX(n - 1, n) + f.cellHalf + 1, mid = (left + right) / 2;
+        // the chart's card: title, line and axis labels on one surface, so the title clearly belongs to its chart
+        // its outer sides run off the screen's edges (top of the upper card, bottom of the lower one, the side away from the
+        // buttons): their corners fall outside, only the gaps toward the values and between the two cards stay
+        var OFF = CARD.radius + 2, cL = left, cR = right, cT = sTop, cB = sBot;
+        if (!this.ending) { if (this.side === 'right') { cL = -OFF; } else { cR = LAYOUT.width + OFF; } }
+        if (this.charts.length === 0) { cT = -LAYOUT.top - OFF; } else { cB = LAYOUT.height - LAYOUT.top + OFF; }
+        el(this.body, 'left:' + Math.round(cL) + 'px;top:' + Math.round(cT) + 'px;width:' + Math.round(cR - cL) + 'px;height:' +
+            Math.round(cB - cT) + 'px;box-sizing:border-box;background:' + CARD.fill + ';border:1px solid ' + CARD.edge +
+            ';border-radius:' + CARD.radius + 'px;');
         // title
-        var t = el(this.body, 'left:' + (mid - 300) + 'px;top:' + (sTop + f.pad) + 'px;width:600px;height:26px;line-height:26px;text-align:center;');
-        var s = span(t, 'display:inline-block;direction:' + (this.rtl ? 'rtl' : 'ltr') + ';font-size:23px;', title);
+        // the upper card's title on the "This drive" line at the screen's top, the lower one at its card's top; both as big
+        // as "This drive" (HEAD)
+        var tTop = this.charts.length === 0 ? sTop : sTop + f.pad;
+        var t = el(this.body, 'left:' + (mid - 300) + 'px;top:' + tTop + 'px;width:600px;height:' + HEAD.h + 'px;line-height:' + HEAD.h + 'px;text-align:center;');
+        var s = span(t, 'display:inline-block;direction:' + (this.rtl ? 'rtl' : 'ltr') + ';font-size:' + HEAD.size + 'px;', title);
         span(s, 'display:inline-block;font-size:0.78em;margin:0 0.6em;', unit);
         s.lastChild.style[this.rtl ? 'marginLeft' : 'marginRight'] = '0';
-        fit([s], right - left, 23, 13);
-        var titleBottom = sTop + f.pad + 26;
+        fit([s], right - left, HEAD.size, 13);
+        var titleBottom = tTop + HEAD.h;
         // axis labels
         var xlTop = sBot - f.pad - 24, labels = [], units = [];
         for (i = 0; i < n; i++) {
             var c = el(this.body, 'left:' + (this.pointX(i, n) - f.cellHalf) + 'px;top:' + xlTop + 'px;width:' + (2 * f.cellHalf) +
                 'px;height:24px;line-height:24px;text-align:center;font-size:21px;');
             var text = axis === 'min' ? String(MINUTES[i]) : (i < n - 2 ? String(n - i) : (i === n - 2 ? w.prev : w.cur));
+            if (i < n - 1) { c.style.color = CARD.label; }   // the latest one stays white like its point
             var l = span(c, 'display:inline-block;direction:' + (this.rtl ? 'rtl' : 'ltr') + ';', text);
             if (axis === 'min') { units.push(span(l, 'font-size:15px;margin-' + (this.rtl ? 'right' : 'left') + ':3px;', w.min)); }
             else if (i >= n - 2) { labels.push(l); }
@@ -588,7 +651,8 @@
                 'px;line-height:' + (f.labelSize + 4) + 'px;text-align:center;font-size:' + f.labelSize + 'px;text-shadow:' + SHADOW + ';' + BOLD, barText(values[i]));
             vals.push(lab);
         }
-        this.charts.push({ canvas: cv, top: sTop, pts: pts, ya: ya, mark: mark, labels: vals, delay: this.charts.length * 150 });
+        this.charts.push({ canvas: cv, top: sTop, pts: pts, ya: ya, mark: mark, labels: vals, delay: this.charts.length * 150,
+            axis: base + f.axisGap / 2, left: left, right: right });
     };
     // Draws the charts at animation time t (ms since opening; Infinity = finished).
     FuelScreen.prototype.paint = function (t) {
@@ -597,6 +661,16 @@
             var g = this.charts[c], x = g.canvas.getContext('2d'), p = g.pts, n = p.length, tt = t === 1 || t === true ? Infinity : t - g.delay, i;
             x.clearRect(0, 0, g.canvas.width, g.canvas.height);
             var fade = Math.max(0, Math.min(1, tt / 300));
+            // axis line, and a dotted drop line from each point to its axis label: the label belongs to the point
+            x.globalAlpha = fade; x.lineWidth = 1;
+            var ay = Math.round(g.axis - g.top) + 0.5;
+            x.strokeStyle = CARD.axis; x.beginPath(); x.moveTo(g.left + 12, ay); x.lineTo(g.right - 12, ay); x.stroke();
+            x.strokeStyle = CARD.drop; x.beginPath();
+            for (i = 0; i < n; i++) {
+                var px = Math.round(p[i].x) + 0.5;
+                for (var dy = p[i].y - g.top + 8; dy < ay - 1; dy += 5) { x.moveTo(px, dy); x.lineTo(px, Math.min(dy + 2, ay - 1)); }
+            }
+            x.stroke();
             // average line, dashed (no setLineDash on the CMU)
             x.globalAlpha = fade; x.strokeStyle = THEME.avgLine; x.lineWidth = 1.5;
             var ya = g.ya - g.top, x0 = p[0].x - 20, x1 = p[n - 1].x + 20;
@@ -635,24 +709,56 @@
         // The US buys fuel in gallons; the UK drives in mpg but buys litres.
         var fuel = (mpg && us && litres !== null) ? litres / 3.785412 : litres;
         var dist = (mpg && km !== null) ? km / 1.609344 : km;
-        var x = this.cl + LAYOUT.fuel.text, width = LAYOUT.fuel.firstPoint - LAYOUT.fuel.cellHalf - LAYOUT.fuel.text - 8;
-        var col = el(this.body, 'left:' + x + 'px;top:0px;width:' + width + 'px;height:416px;');
-        var labels = [];
-        function row(y, h, size, text, group) {
-            var r = el(col, 'left:0px;top:' + y + 'px;width:' + width + 'px;height:' + h + 'px;line-height:' + h + 'px;text-align:' + (self.rtl ? 'right' : 'left') + ';font-size:' + size + 'px;');
+        var x = this.cl + LAYOUT.fuel.text, width = LAYOUT.fuel.firstPoint - LAYOUT.fuel.cellHalf - LAYOUT.fuel.text - 16;
+        // From the screen's top to its bottom, level with the chart cards (the body's y 0 is the header line); no card:
+        // only the charts have one.
+        var top = -LAYOUT.top, cardTop = CARD.gap, cardBottom = LAYOUT.height - CARD.gap;
+        var colTop = cardTop + 10, colBottom = cardBottom - 8;
+        // the thin line beside the button column: Buttons draws it
+        var col = el(this.body, 'left:' + x + 'px;top:' + top + 'px;width:' + width + 'px;height:' + LAYOUT.height + 'px;');
+        var labels = [], values = [], align = 'text-align:center;';   // centred on the card
+        function row(y, h, size, text, group, skip) {
+            var w2 = width - (skip || 0);
+            var r = el(col, 'left:' + (skip || 0) + 'px;top:' + y + 'px;width:' + w2 + 'px;height:' + h + 'px;line-height:' + h + 'px;' + align + 'font-size:' + size + 'px;');
             var s = span(r, 'display:inline-block;direction:' + (self.rtl && group ? 'rtl' : 'ltr') + ';', text);
-            if (group) { labels.push(s); } else { fit([s], width, size, 12); }
+            if (group) { labels.push(s); } else { fit([s], w2, size, 12); }
         }
-        function group(top, label, value, unitText) {
-            row(top, 24, 20, label, true); row(top + 24, 38, 36, value); row(top + 62, 21, 18, unitText);
+        // label, then the value with its unit beside it on one line
+        // label, the value, and its unit on its own line below it in the same colour: every value sits on the column's
+        // centre, however long its unit (L / 100 km pushed the value aside, user 12. 20.)
+        // compact groups (smaller sizes, close lines): more air between the four groups
+        var GROUP = 22 + 34 + 18;
+        function group(y, label, value, unitText) {
+            row(y, 22, 18, label, true);
+            var r = el(col, 'left:0px;top:' + (y + 22) + 'px;width:' + width + 'px;height:34px;line-height:34px;' + align);
+            var v = span(r, 'display:inline-block;direction:ltr;', value);
+            var r2 = el(col, 'left:0px;top:' + (y + 22 + 34) + 'px;width:' + width + 'px;height:18px;line-height:18px;' + align);
+            var u = span(r2, 'display:inline-block;direction:' + (self.rtl ? 'rtl' : 'ltr') + ';', unitText);
+            values.push({ box: v, v: v, u: u });
         }
-        // "Since start" in line with the upper chart's title; the four values share the height below it.
-        row(5, 26, 23, w.since);
-        group(38, w.avg, avg, unit);
-        group(131, w.fuel, amount(fuel), mpg && us ? w.gal : w.l);
-        group(224, w.dist, distance(dist), this.unitText(mpg ? 'Miles' : 'Km'));
-        group(317, tr('drive_time', 'Driving time'), duration(d.tripSeconds), tr('time_unit', 'h:min'));
-        fit(labels, width, 20, 12);
+        // "This drive" at the card's top; the four groups spread evenly over the height below it.
+        // small, at the very top (as big as the labels): it names the column without taking its room
+        // buttons on the right: the stock home button (header, left, 59 px) stays above the column's top, so the heading
+        // starts after it
+        row(cardTop, HEAD.h, HEAD.size, w.since, false, this.side === 'right' ? Math.max(0, LAYOUT.column + 2 - x) : 0);
+        var first = cardTop + HEAD.h, gap = (colBottom - first - 4 * GROUP) / 4;
+        group(Math.round(first + gap), w.avg, avg, unit);
+        group(Math.round(first + 2 * gap + GROUP), w.fuel, amount(fuel), mpg && us ? w.gal : w.l);
+        group(Math.round(first + 3 * gap + 2 * GROUP), w.dist, distance(dist), this.unitText(mpg ? 'Miles' : 'Km'));
+        group(Math.round(first + 4 * gap + 3 * GROUP), tr('drive_time', 'Driving time'), duration(d.tripSeconds), tr('time_unit', 'h:min'));
+        fit(labels, width, 18, 12);
+        // one value size and one unit size for all four, the largest at which every line fits: the unit gets smaller
+        // first (18 -> 14 px), the value only after it
+        var sizes = [];
+        for (var f = 34; f >= 20; f -= 2) { for (var uf = 15; uf >= 12; uf -= 1) { sizes.push([f, uf]); } }
+        for (var k = 0; k < sizes.length; k++) {
+            var ok = true;
+            for (var i = 0; i < values.length; i++) {
+                values[i].v.style.fontSize = sizes[k][0] + 'px'; values[i].u.style.fontSize = sizes[k][1] + 'px';
+                if (values[i].v.offsetWidth > width || values[i].u.offsetWidth > width) { ok = false; }
+            }
+            if (ok) { break; }
+        }
     };
     // The lines draw once, when the screen becomes visible. Later updates are drawn at once.
     FuelScreen.prototype.start = function () {
@@ -662,7 +768,6 @@
             if ((!self.root.offsetWidth && tries < 100) || (waiting && tries < 30)) { return; }
             global.clearInterval(self.timer);
             self.timer = null;
-            if (settings.animation === false) { self.shown = true; self.paint(1); return; }
             var t0 = new Date().getTime();
             (function frame() {
                 var t = new Date().getTime() - t0;
@@ -724,13 +829,26 @@
         this.shift();
         this.update();
         this.retry = later(function () { self.retry = null; try { self.shift(); self.update(); } catch (e) { self.fail(e); } }, 600);
-        // engine values while the screen is open; a changed answer redraws
+        // engine values while the screen is open; a changed answer redraws. bt-obd's values (tyres, oils) only every
+        // OBD_REFRESH (the first request at once), and on every request while a double tap waits for a new reading
+        this.obdAt = null;
         var poll = function () {
-            ask('engine', { want: wantedFast() }, function (error, result) {
+            var now = new Date().getTime();
+            var obd = !!self.refreshing || self.obdAt === null || now - self.obdAt >= OBD_REFRESH || now < self.obdAt;
+            if (obd) { self.obdAt = now; }
+            ask('engine', { want: wantedFast(obd) }, function (error, result) {
                 if (error || self.stopped) { return; }
                 var e = result && result.engine, before = JSON.stringify(engine);
-                var any = false, k;
+                var any = false, k, kept;
                 if (e && typeof e === 'object') { for (k in e) { if (e.hasOwnProperty(k) && reading(e[k])) { any = true; } } }
+                // an answer without bt-obd's values (not asked for) keeps the last ones from the car's last answer
+                if (any && !obd) {
+                    kept = {};
+                    for (k in e) { if (e.hasOwnProperty(k) && !OBD_KEYS[k]) { kept[k] = e[k]; } }
+                    for (k in engine || {}) { if (engine.hasOwnProperty(k) && OBD_KEYS[k]) { kept[k] = engine[k]; } }
+                    e = kept;
+                }
+                if (any && obd) { obdGot = new Date().getTime(); }
                 // an answer without values keeps the last values (a missed read must not move the car); with none
                 // so far the car gives none: no gauges
                 if (any) { engine = e; } else if (!engine) { engine = null; }
@@ -745,6 +863,7 @@
     // place() moves it further out when the engine gauges need the room.
     ControlScreen.prototype.shift = function () {
         var car = this.div.querySelector('[class*=CarTopLayer]') || this.div.querySelector('[class*=CarBottomLayer]');
+        dropLeftover();                                 // a closed screen's car place gives way (in the same step: no jump)
         if (!car || !car.offsetWidth) { return; }
         if (!this.style) { this.style = document.createElement('style'); document.getElementsByTagName('head')[0].appendChild(this.style); }
         this.style.textContent = '';
@@ -761,7 +880,30 @@
     ControlScreen.prototype.moveCar = function (d) {
         this.out = d;
         this.carX = this.baseX + (this.side === 'right' ? -d : d);
-        if (this.style) { this.style.textContent = '.EcoStatusCtrl_iEloop_Container > div { margin-left: ' + Math.round(this.dx + this.carX - this.baseX) + 'px; }'; }
+        // the stock road picture (the control's background, 800 px wide) moves with the car: the car stays in the middle
+        // of its lanes (user 12. 20.)
+        var m = Math.round(this.dx + this.carX - this.baseX);
+        if (this.style) { this.style.textContent = '.EcoStatusCtrl_iEloop_Container > div { margin-left: ' + m + 'px; } div.EcoStatusCtrl, div.EcoStatusCtrl_iEloop_Container { background-position: ' + m + 'px 0px !important; background-repeat: no-repeat !important; }'; }
+        this.fadeEdge(m);
+    };
+    // The moved road picture leaves a strip on the button side: plain dark, fading into the picture over FADE px (a
+    // canvas: the CMU's Opera may lack CSS gradients). Redrawn in place, one canvas per screen.
+    var FADE = 40;
+    ControlScreen.prototype.fadeEdge = function (m) {
+        var w = Math.abs(m) + FADE, h = LAYOUT.height - LAYOUT.top;
+        if (!m || !this.div) { if (this.fade) { this.fade.style.display = 'none'; } return; }
+        if (!this.fade) {
+            this.fade = canvas(LAYOUT.width, h);
+            this.fade.style.cssText = 'position:absolute;top:0px;left:0px;z-index:1;pointer-events:none;';
+            this.div.appendChild(this.fade);
+        }
+        var f = this.fade, x = f.getContext('2d'), left = m > 0;
+        f.style.display = '';
+        x.clearRect(0, 0, f.width, f.height);
+        var g = x.createLinearGradient(left ? Math.abs(m) : LAYOUT.width - Math.abs(m), 0, left ? w : LAYOUT.width - w, 0);
+        g.addColorStop(0, THEME.dark); g.addColorStop(1, 'rgba(4,7,7,0)');
+        x.fillStyle = THEME.dark; x.fillRect(left ? 0 : LAYOUT.width - Math.abs(m), 0, Math.abs(m), h);
+        x.fillStyle = g; x.fillRect(left ? Math.abs(m) : LAYOUT.width - w, 0, FADE, h);
     };
     ControlScreen.prototype.outer = function (x) { return this.side === 'right' ? x : LAYOUT.width - x; };
     // list (optional): remembers each element's own visibility once, so a fault can give it back
@@ -931,11 +1073,11 @@
         for (i = 0; i < places.length; i++) { if (places[i]) { out.push(places[i]); } }
         return out;
     }
-    // the fast-changing values (read twice a second) and the OBD values a shown gauge needs: only these are read
-    function wantedFast() {
+    // the fast-changing values (read twice a second) and, with obd, the OBD values a shown gauge needs: only these are read
+    function wantedFast(obd) {
         var out = [], list = shownGauges(), i, k;
-        for (i = 0; i < list.length; i++) { k = list[i].key; if (k === 'pedal' || k === 'rpm' || k === 'oil' || k === 'atf') { out.push(k); } }
-        if (settings.tyre_data === 'obd') { out.push('tyres'); }
+        for (i = 0; i < list.length; i++) { k = list[i].key; if (k === 'pedal' || k === 'rpm' || (obd && (k === 'oil' || k === 'atf'))) { out.push(k); } }
+        if (obd && settings.tyre_data === 'obd') { out.push('tyres'); }
         return out;
     }
     function reading(v) { return typeof v === 'number' && isFinite(v); }
@@ -1022,7 +1164,7 @@
         var logoW = this.ieloop ? 159 : 0, gap = logoW ? 34 : 0, x0;
         if (cyl >= 0) {
             hide(c.CylinderDeactText, this.hidden); hide(c.OutsideCylinderImage, this.hidden); hide(c.InsideCylinderImage, this.hidden);
-            lab = el(this.layer, 'top:' + (y + LABEL_DY) + 'px;white-space:nowrap;font-size:17px;line-height:20px;color:' + (cyl ? THEME.text : THEME.dim) + ';', cylinderTitle(c));
+            lab = el(this.layer, 'top:' + (y + LABEL_DY) + 'px;white-space:nowrap;font-size:17px;line-height:20px;color:' + THEME.text + ';', cylinderTitle(c));
             w = Math.max(lab.offsetWidth, 137 * CYL_SCALE);
         }
         if (!lab) { gap = 0; }                                   // the gap only between the logo and the cylinder item
@@ -1043,7 +1185,7 @@
         var cyl = cylinders(c), lab = null, step = R.step, x0;
         if (cyl >= 0) {
             hide(c.CylinderDeactText, this.hidden); hide(c.OutsideCylinderImage, this.hidden); hide(c.InsideCylinderImage, this.hidden);
-            lab = el(this.layer, 'top:' + (y + LABEL_DY) + 'px;white-space:nowrap;font-size:17px;line-height:20px;color:' + (cyl ? THEME.text : THEME.dim) + ';', cylinderTitle(c));
+            lab = el(this.layer, 'top:' + (y + LABEL_DY) + 'px;white-space:nowrap;font-size:17px;line-height:20px;color:' + THEME.text + ';', cylinderTitle(c));
             // the cylinder title must not reach the A/C picture
             step = Math.max(step, Math.ceil(Math.max(lab.offsetWidth, 137 * CYL_SCALE) / 2 + 102 * S / 2 + R.gap));
             this.rowAt(1.5 * step + 102 * S / 2, 1.5 * step + Math.max(lab.offsetWidth, 137 * CYL_SCALE) / 2);
@@ -1061,16 +1203,15 @@
             if (mode === 'Status') { this.last[keys[i]] = stockEl && cls && !/Hidden/.test(cls) && stockEl.offsetWidth ? cls : ''; }
             cls = this.last[keys[i]];
             // no state (the stock hides the icon, e.g. after reopening with the engine off): the plain picture, faint,
-            // so the row and the layout around it stay as they are
+            // so the row and the layout around it stay as they are; the titles are always white (readable at night brightness)
             var good = /_Glow/.test(cls || ''), x = x0 + i * step, k = STOCK_ICON[keys[i]];
             // the picture's ink centre 14 px above the title line (its glow ends just above the title)
             var pic = stockPicture(this.layer, ECO_IMG + k.img + (good ? '_Glow' : '') + '.png', Math.round(x - k.ink[0] * S), Math.round(y - 14 - k.ink[1] * S),
                 Math.round(k.w * S), Math.round(88 * S), cls ? '' : 'unknown');
             if (pic && !cls) { pic.style.opacity = UNKNOWN_OPACITY; }
-            var t = el(this.layer, 'left:' + (x - 38) + 'px;top:' + (y + LABEL_DY) + 'px;width:76px;white-space:nowrap;text-align:center;font-size:17px;line-height:20px;color:' + (good ? THEME.text : THEME.dim) + ';', label[i]);
+            var t = el(this.layer, 'left:' + (x - 38) + 'px;top:' + (y + LABEL_DY) + 'px;width:76px;white-space:nowrap;text-align:center;font-size:17px;line-height:20px;color:' + THEME.text + ';', label[i]);
             // a title wider than its box (the battery with its charge) is centred on its own width
             if (t.scrollWidth > 76) { t.style.width = 'auto'; t.style.left = Math.round(x - t.offsetWidth / 2) + 'px'; }
-            if (!cls) { t.style.opacity = UNKNOWN_OPACITY; }
         }
     };
     // A stock i-stop picture on a canvas. The stock glow pictures are cut at their top and bottom edge
@@ -1177,7 +1318,8 @@
             try { self.dim(); } catch (x) { self.fail(x); }
         });
     };
-    function obdAge() { return engine && reading(engine.obd_age) ? engine.obd_age : null; }
+    // the age of bt-obd's last reading now (its obd_age came with an answer up to OBD_REFRESH ago)
+    function obdAge() { return engine && reading(engine.obd_age) ? engine.obd_age + Math.max(0, new Date().getTime() - obdGot) / 1000 : null; }
     ControlScreen.prototype.dim = function () {
         var r = this.refreshing, age = obdAge(), i, list = this.tyreDivs || [];
         if (r && (new Date().getTime() > r.until || (age !== null && (r.age === null || age < r.age)))) { r = this.refreshing = null; }
@@ -1192,13 +1334,22 @@
         this.pending = null;
         if (this.buttons) { this.buttons.stop(); }
         for (var k in this.anim || {}) { if (this.anim.hasOwnProperty(k)) { global.clearTimeout(this.anim[k].timer); } }
-        remove(this.style);
+        // The stock Reset dialog opens over this screen, which stays in view under it after closing: the car keeps
+        // its place until the next control screen draws its own (emulator 12. 20.: it jumped to the stock place and back)
+        if (this.style && this.div && this.div.offsetWidth) { leftover.push(this.style); if (this.fade) { leftover.push(this.fade); } } else { remove(this.style); remove(this.fade); }
+        this.fade = null;
+        // under the dialog (its template is at z-index 11): the tyre values and buttons must not show through it
+        if (this.layer) { this.layer.style.zIndex = '10'; }
+        if (this.buttons && this.buttons.root) { this.buttons.root.style.zIndex = '10'; }
         this.style = null;
         headerOff(this);
     };
+    var leftover = [];                                  // car places of closed control screens still in view
+    function dropLeftover() { while (leftover.length) { remove(leftover.pop()); } }
     ControlScreen.prototype.fail = function (error) {
         report(error);
         this.stop();
+        dropLeftover();
         remove(this.layer);
         if (this.buttons) { remove(this.buttons.root); }
         // the stock elements this screen hid come back, so the stock screen is whole again
@@ -1289,7 +1440,7 @@
         this.root = el(parent, 'left:0px;top:0px;width:800px;height:416px;z-index:90;background:rgba(0,0,0,0.62);' + FONT);
         var w = 540, h = 250, cx = (LAYOUT.inkEdge + LAYOUT.width) / 2;
         var p = el(this.root, 'left:' + Math.round(cx - w / 2) + 'px;top:' + Math.round((416 - h) / 2) + 'px;width:' + w + 'px;height:' + h + 'px;' +
-            'background:rgba(14,16,18,0.94);border:1px solid rgba(255,255,255,0.22);border-radius:8px;');
+            'background:#0e1012;border:1px solid rgba(255,255,255,0.22);border-radius:8px;');
         placeIcon(p, 'reset', 38, THEME.text, false, w / 2, 41);
         var q = el(p, 'left:10px;top:72px;width:' + (w - 20) + 'px;text-align:center;font-size:28px;line-height:34px;white-space:normal;', question);
         fit([q], w - 20, 28, 18);
@@ -1342,15 +1493,64 @@
     function gaugeText(v) { var g = GAUGE_KINDS[v]; return g ? tr(g.text, g.fallback) : tr('off', 'Off'); }
     function gaugePlace(i) { return tr('gauge', 'Gauge') + ' ' + (i + 1); }
     function gaugesText() { return shownGauges().length + ' / 3'; }
+    // The menu of the Bluetooth OBD tweak (bt-obd) opens from the first settings row; grey when it is not installed.
+    var OBD = 'bt-obd', MENU = 'Vehicle', obdBack = null;
+    function registered() { var r = global.mzdGuiRegistry; return r && Array.isArray(r.modules) ? r.modules : []; }
+    function obdModule() { return registered().filter(function (m) { return m && m.id === OBD; })[0] || null; }
+    function obdRow(app) {
+        var there = !!obdModule(), i = global.MzdGuiI18n, name = 'OBD Adapter';
+        try { if (there && i) { name = i.text(OBD, 'gui.label', name); } } catch (e) { name = 'OBD Adapter'; }
+        return { appData: 'fuel:obd', text1: there ? name : name + ' – ' + tr('obd_missing', 'install OBD Tweak'),
+            itemStyle: 'style01', hasCaret: there, disabled: !there || !!app._atSpeedVal };
+    }
+    // The shared runtime opens a module only over Applications, so go there with the events of the stock menus, and
+    // come back to the settings when the module closes there (Back). Home or any other way out cancels the return.
+    function goSteps(steps, done) {
+        var n = 0, tries = 0, timer = global.setInterval(function () {
+            try {
+                if (stopped || ++tries > 100) { global.clearInterval(timer); return; }
+                if (!steps[n][0]()) { return; }
+                steps[n][1](); n++; tries = 0;
+                if (n === steps.length) { global.clearInterval(timer); if (done) { done(); } }
+            } catch (error) { global.clearInterval(timer); report(error); }
+        }, 100);
+    }
+    function at(app, ctxt) { return function () { return framework.getCurrentApp() === app && (!ctxt || framework.getCurrCtxtId() === ctxt); }; }
+    function sender(app, event) { return function () { framework.sendEventToMmui(app, event, null); }; }
+    function obdOpen() {
+        var frames = global.document.getElementsByTagName('iframe'), n;
+        for (n = 0; n < frames.length; n++) { if (String(frames[n].src).indexOf('/' + OBD + '/assets/') >= 0) { return true; } }
+        return false;
+    }
+    function launchObd() {
+        var m = obdModule(), path = m && m.menuPath;
+        if (!m) { return; }
+        m.menuPath = '';                    // the runtime opens only top-level modules by event
+        try { framework.sendEventToMmui('system', 'MzdGui.Open.module.' + OBD); } finally { m.menuPath = path; }
+    }
+    function openObd() {
+        if (!obdModule()) { return; }
+        framework.sendEventToMmui('common', 'Global.IntentHome');
+        goSteps([[at('system', 'HomeScreen'), sender('system', 'SelectApplications')], [at('system', 'Applications'), launchObd]], function () {
+            if (!obdOpen()) { return; }
+            global.clearInterval(obdBack);
+            obdBack = global.setInterval(function () {
+                if (!stopped && obdOpen()) { return; }
+                global.clearInterval(obdBack); obdBack = null;
+                if (stopped || !at('system', 'Applications')()) { return; }
+                framework.sendEventToMmui('system', 'SelectEcoEnergy', null);
+                goSteps([[at('ecoenergy'), sender('ecoenergy', 'SelectSettings')]]);
+            }, 200);
+        });
+    }
     function ownRows() {
         return [
             { appData: 'fuel:sub:ending', text1: tr('ending_delay', 'Ending screen time'), itemStyle: 'style06', label1: seconds(settings.ending_delay), labelWidth: 'wide', hasCaret: true },
             { appData: 'fuel:sub:side', text1: tr('button_side', 'Button side'), itemStyle: 'style06', label1: sideText(settings.button_side), labelWidth: 'wide', hasCaret: true },
-            { appData: 'fuel:animation', text1: tr('animation', 'Opening animation'), itemStyle: 'styleOnOff', hasCaret: false, value: settings.animation ? 1 : 2 },
             { appData: 'fuel:sub:pages', text1: tr('pages', 'Screens to page'), itemStyle: 'style06', label1: pagesText(), labelWidth: 'wide', hasCaret: true },
             { appData: 'fuel:sub:gauges', text1: tr('gauges', 'Gauges'), itemStyle: 'style06', label1: gaugesText(), labelWidth: 'wide', hasCaret: true },
-            { appData: 'fuel:sub:tyres', text1: tr('tyres', 'Tyre pressure'), itemStyle: 'style06', label1: tyresText(), labelWidth: 'wide', hasCaret: true }
-        ];
+            { appData: 'fuel:tyre_sensor', text1: tr('tyre_sensor', 'Tyre pressure sensors'), itemStyle: 'styleOnOff', hasCaret: false, value: tyresOn() ? 1 : 2 }
+        ].concat(tyresOn() ? [{ appData: 'fuel:sub:tyres', text1: tr('tyres', 'Tyre pressure'), itemStyle: 'style06', label1: targetText(settings.tyre_target), labelWidth: 'wide', hasCaret: true }] : []);
     }
     // Tyre pressure: shown or not, the target, which sensor is on which wheel (by hand, or found by changing each
     // tyre's pressure in turn: front left, rear left, rear right; the front right gets the sensor left over).
@@ -1360,7 +1560,8 @@
     function targetText(v) { return (v / 10).toFixed(1) + ' bar'; }
     function wheelText(w) { return tr('wheel_' + w, WHEEL_NAMES[w]); }
     function sensorText(n) { return tr('sensor', 'Sensor') + ' ' + n; }
-    function tyresText() { return settings.tyre_data === 'off' ? tr('off', 'Off') : targetText(settings.tyre_target); }
+    // Without tyre pressure sensors (the default) nothing of the tyres is shown or read.
+    function tyresOn() { return settings.tyre_data !== 'off'; }
     function liveBar(n) { var v = live.values && live.values[n]; return reading(v) ? v.toFixed(1) + ' bar' : '– –'; }
     // the wheel a sensor is on: in the guide its finding so far, else the settings' map
     function wheelOf(n, map) { var i = map.indexOf(String(n)); return i >= 0 ? WHEELS[i] : null; }
@@ -1376,22 +1577,22 @@
         if (done) { note(out, tr('learn_done', 'Done: the wheels are assigned and saved.')); }
         else {
             out.push(info((learn.step + 1) + '/3 \u00b7 ' + wheelText(LEARN[learn.step])));
-            note(out, tr('learn_step', 'Change this tyre\'s pressure by at least 0.1 bar (release or add air).'));
+            note(out, tr('learn_step', 'Change this tyre\'s pressure by at least 0.2 bar (release or add air).'));
         }
         for (n = 1; n <= 4; n++) {
             var w = done || learnMap().indexOf(String(n)) >= 0 ? wheelOf(n, map) : null;
-            // pressable (it does nothing): the knob can go through the values
-            out.push({ appData: 'fuel:learn:sensor', text1: sensorText(n) + (w ? ' \u2192 ' + wheelText(w) : ''), itemStyle: 'style06', label1: liveBar(n), labelWidth: 'wide', hasCaret: false });
+            // pressable (it does nothing): the knob can go through the values. The pressure right after the name, not
+            // at the row's far end (user, 12. 20.)
+            out.push({ appData: 'fuel:learn:sensor', text1: sensorText(n) + ' \u2013 ' + liveBar(n) + (w ? ' \u2192 ' + wheelText(w) : ''), itemStyle: 'style01', hasCaret: false });
         }
         out.push({ appData: 'fuel:learn:again', text1: tr('learn_again', 'Start again'), itemStyle: 'style01', hasCaret: false });
-        var none = !v || (!reading(v[1]) && !reading(v[2]) && !reading(v[3]) && !reading(v[4]));
-        if (none) { note(out, tr('learn_none', 'No tyre values: is the Bluetooth OBD tweak reading?')); }
-        else { out.push(info(tr('last_reading', 'Last reading') + ': ' + (reading(v.age) ? Math.round(v.age) + ' ' + tr('seconds', 's') : '– –'))); }
+        var any = v && (reading(v[1]) || reading(v[2]) || reading(v[3]) || reading(v[4]));
+        if (any) { out.push(info(tr('last_reading', 'Last reading') + ': ' + (reading(v.age) ? Math.round(v.age) + ' ' + tr('seconds', 's') : '– –'))); }
         return out;
     }
     var learn = { step: 0, base: null, found: {} };
     function learnStart() { learn = { step: 0, base: null, found: {} }; }
-    // A new reading in the guide: the sensor not found yet whose pressure moved most (at least 0.1 bar) since the step began.
+    // A new reading in the guide: the sensor not found yet whose pressure moved most (at least 0.2 bar) since the step began.
     function learnSee(v) {
         if (learn.step >= LEARN.length) { return; }
         var used = learnMap(), best = null, most = 0, n;
@@ -1400,7 +1601,7 @@
             if (used.indexOf(String(n)) >= 0 || !reading(v[n])) { continue; }
             if (!reading(learn.base[n])) { learn.base[n] = v[n]; continue; }
             var d = Math.round(Math.abs(v[n] - learn.base[n]) * 100);
-            if (d >= 10 && d > most) { most = d; best = String(n); }
+            if (d >= 20 && d > most) { most = d; best = String(n); }
         }
         if (!best) { return; }
         learn.found[LEARN[learn.step]] = best;
@@ -1468,7 +1669,8 @@
         var h = noteRows(text), n = Math.max(1, Math.ceil((h + 16) / ROW_H)), i;
         out.push({ text1: text, itemStyle: 'style01', hasCaret: false, disabled: true, styleMod: 'hint', image1: 'common/images/icons/IcnUmpInfo_En.png',
             background: 'lightGrey', disabledStyleMod: 'white', _fuelRows: n, _fuelTextH: h });
-        for (i = 1; i < n; i++) { out.push({ text1: '', itemStyle: 'style01', hasCaret: false, disabled: true, _fuelHide: true }); }
+        // text1 ' ', not '': List2 takes a row with empty text for one not yet loaded and shows its Loading overlay
+        for (i = 1; i < n; i++) { out.push({ text1: ' ', itemStyle: 'style01', hasCaret: false, disabled: true, _fuelHide: true }); }
     }
     // the list draws its rows from a pool: each row it takes gets our tall/hidden look set or taken back
     function tallItems(list) {
@@ -1513,7 +1715,6 @@
                 out.push({ appData: 'fuel:sub:' + GAUGE_KEYS[i], text1: gaugePlace(i), itemStyle: 'style06', label1: gaugeText(settings[GAUGE_KEYS[i]]), labelWidth: 'wide', hasCaret: true });
             }
         } else if (name === 'tyres') {
-            out.push({ appData: 'fuel:tyre_show', text1: tr('tyre_show', 'Show on the control screen'), itemStyle: 'styleOnOff', hasCaret: false, value: settings.tyre_data !== 'off' ? 1 : 2 });
             out.push({ appData: 'fuel:sub:tyre_target', text1: tr('tyre_target', 'Target pressure'), itemStyle: 'style06', label1: targetText(settings.tyre_target), labelWidth: 'wide', hasCaret: true });
             out.push({ appData: 'fuel:sub:tyre_wheels', text1: tr('tyre_wheels', 'Wheel assignment'), itemStyle: 'style06', label1: '', labelWidth: 'wide', hasCaret: true });
             out.push({ appData: 'fuel:sub:tyre_learn', text1: tr('tyre_learn', 'Assign by inflating'), itemStyle: 'style06', label1: '', labelWidth: 'wide', hasCaret: true });
@@ -1529,9 +1730,8 @@
         } else if (name.indexOf('wheel_') === 0) {
             var place = WHEELS.indexOf(name.slice(6));
             for (i = 1; i <= 4; i++) {
-                var row = check(sensorText(i), settings.tyre_map.charAt(place) === String(i), 'fuel:wheel:' + WHEELS[place] + ':' + i);
-                row.itemStyle = 'style06'; row.label1 = liveBar(i); row.labelWidth = 'wide';
-                out.push(row);
+                // the pressure right after the name, as in the guide (user, 12. 20.)
+                out.push(check(sensorText(i) + ' \u2013 ' + liveBar(i), settings.tyre_map.charAt(place) === String(i), 'fuel:wheel:' + WHEELS[place] + ':' + i));
             }
         } else if (name === 'tyre_learn') {
             return learnRows();
@@ -1547,9 +1747,9 @@
         }
         return out;
     }
-    var SUBROW = { ending: 2, side: 3, pages: 5, gauges: 6, tyres: 7 };
+    var SUBROW = { ending: 3, side: 4, pages: 5, gauges: 6, tyre_sensor: 7, tyres: 8 };
     // a list one level down: its parent and the row there
-    var PARENT = { tyre_target: ['tyres', 1], tyre_wheels: ['tyres', 2], tyre_learn: ['tyres', 3] };
+    var PARENT = { tyre_target: ['tyres', 0], tyre_wheels: ['tyres', 1], tyre_learn: ['tyres', 2] };
     function showList(app, items, title, focus) {
         var t = app._currentContextTemplate, list = t && t.list2Ctrl;
         if (!list) { return; }
@@ -1598,8 +1798,14 @@
     function listClick(app, appData, params) {
         var a = String(appData || ''), parts = a.split(':');
         if (parts[0] !== 'fuel') { return false; }
-        if (parts[1] === 'sub') { if (parts[2] === 'tyre_learn') { learnStart(); } openSub(app, parts[2]); }
-        else if (parts[1] === 'tyre_show') { set('tyre_data', params && params.additionalData === 1 ? 'obd' : 'off'); }
+        if (parts[1] === 'obd') { openObd(); }
+        else if (parts[1] === 'sub') { if (parts[2] === 'tyre_learn') { learnStart(); } openSub(app, parts[2]); }
+        else if (parts[1] === 'tyre_sensor') {
+            // the Tyre pressure row comes or goes under the switch
+            set('tyre_data', params && params.additionalData === 1 ? 'obd' : 'off');
+            app._populateSettingList();
+            showList(app, app._ecoenergySettingList.items, stock('Settings', 'Settings'), SUBROW.tyre_sensor);
+        }
         else if (parts[1] === 'target' && TYRE_TARGETS.indexOf(parseInt(parts[2], 10)) >= 0) { set('tyre_target', parseInt(parts[2], 10)); closeSub(app); }
         else if (parts[1] === 'wheel' && WHEELS.indexOf(parts[2]) >= 0 && /^[1-4]$/.test(parts[3])) {
             // the wheel that had this sensor gets the one this wheel had
@@ -1609,7 +1815,6 @@
         }
         else if (parts[1] === 'learn' && parts[2] === 'again') { learnStart(); openSub(app, 'tyre_learn', 0); }
         else if (parts[1] === 'learn') { /* a sensor row: nothing to do */ }
-        else if (parts[1] === 'animation') { set('animation', !!(params && params.additionalData === 1)); }
         else if (parts[1] === 'ending') { set('ending_delay', parseInt(parts[2], 10)); closeSub(app); }
         else if (parts[1] === 'side') { set('button_side', parts[2]); closeSub(app); }
         else if (parts[1] === 'gauge' && GAUGE_KEYS.indexOf(parts[2]) >= 0 && GAUGE_CHOICES.indexOf(parts[3]) >= 0) {
@@ -1723,9 +1928,19 @@
         var p = app ? app.constructor.prototype : (global.ecoenergyApp && global.ecoenergyApp.prototype);
         if (!p || p._fuelScreen) { return; }
         p._fuelScreen = true;
-        // Settings list: the stock two rows, then ours; a sub-list replaces it until Back.
-        wrap(p, '_populateSettingList', null, function () {
+        // Settings list: OBD Adapter, the stock two rows, then ours; a sub-list replaces it until Back. The stock code
+        // writes its rows by index (0 and 1), so ours goes to the front only after it ran.
+        wrap(p, '_populateSettingList', function () {
+            var items = this._ecoenergySettingList.items, t = this._currentContextTemplate, list = t && t.list2Ctrl;
+            items.unshift(obdRow(this));
+            this._ecoenergySettingList.itemCount = items.length;
+            if (list) {
+                list.setDataList({ itemCountKnown: true, itemCount: items.length, items: items });
+                list.updateItems(0, items.length - 1);
+            }
+        }, function () {
             var items = this._ecoenergySettingList.items;
+            if (items[0] && items[0].appData === 'fuel:obd') { items.shift(); }
             items.length = Math.min(items.length, 2);
             var own = ownRows();
             for (var i = 0; i < own.length; i++) { items.push(own[i]); }
@@ -1798,6 +2013,7 @@
         if (!send._fuelWrapped) {
             framework.sendEventToMmui = function (uiaId, eventId) {
                 try {
+                    if (obdBack && String(eventId).indexOf('Global.Intent') === 0) { global.clearInterval(obdBack); obdBack = null; }
                     if (uiaId === 'ecoenergy' && eventId === 'SelectSwitchView' && !paging) { skipped = {}; }
                     var app = framework.getAppInstance('ecoenergy');
                     if (eventId === 'Global.GoBack' && settingsView.sub && app && framework.getCurrentApp() === 'ecoenergy' && framework.getCurrCtxtId() === 'Settings') {
@@ -1951,12 +2167,29 @@
     // the stock Fuel Economy settings, so hide that row with the stock isVisible flag
     // (shown again when the resident is disposed).
     var APPS_ROW = 'mzd-gui-module-' + ID;
+    // The Applications > Vehicle menu has only this tweak's entry and the OBD menu, both in the settings now. It stays
+    // when another tweak has an entry there. The runtime numbers its menus in the order of the registry.
+    function menuRow() {
+        var paths = [], other = false;
+        registered().forEach(function (m) {
+            var path = '';
+            String(m.menuPath || '').split('/').forEach(function (part) {
+                if (!part) { return; }
+                path += (path ? '/' : '') + part;
+                if (paths.indexOf(path) < 0) { paths.push(path); }
+            });
+            if (path.split('/')[0] === MENU && (path !== MENU || (m.id !== ID && m.id !== OBD))) { other = true; }
+        });
+        return other || paths.indexOf(MENU) < 0 ? null : 'mzd-gui-menu-' + paths.indexOf(MENU);
+    }
     function appsRow(visible) {
+        var menu = menuRow();
         var sys = framework.getAppInstance && framework.getAppInstance('system');
         var list = sys && sys._masterApplicationDataList, n, done = false;
         if (!list || !list.items) { return false; }
         for (n = 0; n < list.items.length; n++) {
-            if (list.items[n] && list.items[n].appData && list.items[n].appData.appName === APPS_ROW) {
+            if (list.items[n] && list.items[n].appData && (list.items[n].appData.appName === APPS_ROW ||
+                    (menu && list.items[n].appData.appName === menu))) {
                 list.items[n].appData.isVisible = visible; done = true;
             }
         }
@@ -1974,11 +2207,10 @@
     function accept(state) {
         var s = copy(DEFAULTS);
         if (state) {
-            s.animation = state.animation === undefined ? state.bar_animation !== false : state.animation !== false;
             if (SIDES.indexOf(state.button_side) >= 0) { s.button_side = state.button_side; }
             if (ENDING.indexOf(state.ending_delay) >= 0) { s.ending_delay = state.ending_delay; }
             s.page_control = state.page_control !== false; s.page_effect = state.page_effect !== false; s.page_fuel = state.page_fuel !== false;
-            s.tyre_data = state.tyre_data === 'demo' || state.tyre_data === 'off' ? state.tyre_data : 'obd';
+            s.tyre_data = state.tyre_data === 'demo' || state.tyre_data === 'obd' ? state.tyre_data : 'off';
             if (state.tyre_target % 1 === 0 && state.tyre_target >= 18 && state.tyre_target <= 35) { s.tyre_target = state.tyre_target; }
             if (tyreMapOk(String(state.tyre_map))) { s.tyre_map = String(state.tyre_map); }
             s.battery_soc = state.battery_soc === 'demo' ? 'demo' : 'off';
@@ -2000,6 +2232,7 @@
         report = function (error) { context.log('Screen failed: ' + String(error && error.message || error)); };
         context.onDispose(function () {
             stopped = true;
+            dropLeftover();
             closed();
             headerOff();
             try { appsRow(true); } catch (error) { report(error); }

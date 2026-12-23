@@ -104,8 +104,8 @@ assert.equal(c.toggleUmpPanel('showPanel'), false); assert.equal(c.toggleUmpPane
 const before = c._screen.buttons.focus; c.handleControllerEvent('cw'); assert.notEqual(c._screen.buttons.focus, before, 'cw moves the focus');
 c.cleanUp(); assert.equal(c.toggleUmpPanel('showPanel'), 'stock panel', 'stock again after closing');
 
-// Button side and the ending time for Fuel Consumption Ending Screen; the old 0.1.x setting is read once.
-p = page({ loaded: true }); p.set({ button_side: 'right', animation: true, ending_delay: 10 }); c = p.open(); assert.equal(c._screen.cl, 0);
+// Button side and the ending time for Fuel Consumption Ending Screen; an old animation setting is ignored.
+p = page({ loaded: true }); p.set({ button_side: 'right', ending_delay: 10 }); c = p.open(); assert.equal(c._screen.cl, 0);
 assert.equal(p.win.mzdFuelScreen.ending_delay, 10); c.cleanUp();
 p.set({ button_side: 'left', ending_delay: 8 }); c = p.open(); assert.equal(c._screen.cl, 59); assert.equal(p.win.mzdFuelScreen.ending_delay, 7, 'invalid time: default');
 p.run(); assert.equal(p.appsRow(1), false, 'Applications row hidden'); assert.equal(p.appsRow(0), true, 'Other rows stay');
@@ -178,7 +178,9 @@ p.set({ gauge_1: 'off', gauge_2: 'off', gauge_3: 'off' }); p.engine[p.engine.len
 assert(!/Coolant/.test(text()) && !/Engine speed/.test(text()) && /Battery: 64 %/.test(text()), 'all places off: no gauges, the charge stays: ' + text());
 // a screen opened with engine speed and no pedal asks only for the engine speed fast
 p = page({ loaded: true }); p.set({ gauge_2: 'rpm' }); p.load('EcoStatusCtrl'); c = p.control('iEloopiStop');
-assert.equal(JSON.stringify(p.want[p.want.length - 1]), '["rpm","tyres"]', 'only rpm asked for fast, and the tyres (on by default)');
+assert.equal(JSON.stringify(p.want[p.want.length - 1]), '["rpm"]', 'only rpm asked for fast; no tyre sensors by default: the tyres are not read');
+c.cleanUp(); p.set({ gauge_2: 'rpm', tyre_data: 'obd' }); c = p.control('iEloopiStop');
+assert.equal(JSON.stringify(p.want[p.want.length - 1]), '["rpm","tyres"]', 'with tyre sensors the tyres are read too');
 // Tyres from bt-obd: sensors on the wheels by tyre_map (FL FR RL RR), orange when more than 0.3 bar off the target (below or above)
 let age = 1;
 const tyreEngine = extra => { p.engine[p.engine.length - 1]('', { engine: Object.assign({ coolant: 88, rpm: 900, obd_age: age++ }, extra) }); p.run(); };
@@ -189,7 +191,7 @@ const tyres = () => { const out = {}; c._screen.layer.children.filter(e => / bar
 const fourTyres = { p1: 1.99, t1: 9, p2: 2.6, t2: 9, p3: 2.5, t3: 10.4, p4: 2.26, t4: 10 };
 tyreEngine(fourTyres);
 assert.deepEqual(tyres(), { FL: '2.5|10 °C', FR: '2.3|10 °C', RL: '2.0|9 °C !', RR: '2.6|9 °C' }, 'default map 3412, target 2.3: 0.31 off is orange, 0.30 is not');
-p.set({ gauge_2: 'rpm', tyre_map: '1234', tyre_target: 20 }); tyreEngine(fourTyres);
+p.set({ gauge_2: 'rpm', tyre_data: 'obd', tyre_map: '1234', tyre_target: 20 }); tyreEngine(fourTyres);
 assert.deepEqual(tyres(), { FL: '2.0|9 °C', FR: '2.6|9 °C !', RL: '2.5|10 °C !', RR: '2.3|10 °C' }, 'map 1234 and target 2.0');
 tyreEngine({ p1: 2.0, p2: 2.0, p3: 2.0 });
 assert.deepEqual(tyres(), { FL: '2.0', FR: '2.0', RL: '2.0', RR: '– –' }, 'no temperatures: pressure only; a sensor missing: dashes');
@@ -197,7 +199,7 @@ tyreEngine({ p1: 2.0, t1: 8, p2: 2.0, p3: 2.0 }); assert.equal(tyres().FR, '2.0|
 tyreEngine({ oil: 90 }); assert.deepEqual(tyres(), {}, 'no pressure at all: no tyre values');
 p.set({ gauge_2: 'rpm', tyre_data: 'off' }); tyreEngine(fourTyres); assert.deepEqual(tyres(), {}, 'off: none');
 c.cleanUp(); c = p.control('iEloopiStop'); assert.equal(JSON.stringify(p.want[p.want.length - 1]), '["rpm"]', 'off: the tyres are not asked for');
-p.set({ gauge_2: 'rpm', tyre_map: '1123', tyre_target: 40 }); tyreEngine(fourTyres);
+p.set({ gauge_2: 'rpm', tyre_data: 'obd', tyre_map: '1123', tyre_target: 40 }); tyreEngine(fourTyres);
 assert.deepEqual(tyres(), { FL: '2.5|10 °C', FR: '2.3|10 °C', RL: '2.0|9 °C !', RR: '2.6|9 °C' }, 'a bad map or target: the defaults');
 // Double tap on the tyre values asks bt-obd for an early reading; dimmed until a newer one (smaller obd_age)
 const tap = (x, y) => ['mousedown', 'mouseup'].forEach(t => (c.controlDiv.on[t] || []).forEach(f => f({ clientX: x, clientY: y })));
@@ -206,22 +208,49 @@ tap(500, 300); tap(500, 300); assert.equal(p.refresh.length, 0, 'double tap away
 tap(5, 70); assert.equal(p.refresh.length, 0, 'one tap: nothing'); tap(5, 70); assert.equal(p.refresh.length, 1, 'double tap on a tyre value asks');
 p.refresh[0]('', { asked: true }); assert(dimmed(), 'dimmed while asked');
 tap(5, 70); tap(5, 70); assert.equal(p.refresh.length, 1, 'not asked again while waiting');
+const poll = () => [...p.timers.values()].find(f => /wantedFast/.test(String(f)))();
+poll(); assert.equal(JSON.stringify(p.want[p.want.length - 1]), '["rpm","tyres"]', 'while dimmed every request reads the file');
 tyreEngine(fourTyres); assert(dimmed(), 'an older reading keeps it dimmed');
 age = 0; tyreEngine(fourTyres); assert(!dimmed() && !c._screen.refreshing, 'a new reading ends it');
 tap(5, 70); tap(5, 70); p.refresh[1]('', { asked: false }); assert(!dimmed(), 'without bt-obd nothing is dimmed');
+// bt-obd's file only every 5 s (the first request at once): the requests between ask the fast values alone and keep
+// the last tyres and oils
+const lastTyres = tyres();
+poll(); assert.equal(JSON.stringify(p.want[p.want.length - 1]), '["rpm"]', 'within 5 s: the file is not read');
+c._screen.layer.offsetWidth = 0; p.engine[p.engine.length - 1]('', { engine: { coolant: 90, rpm: 1500 } }); p.run(); c._screen.layer.offsetWidth = 10;
+assert.deepEqual(tyres(), lastTyres, 'an answer between keeps the last tyres'); assert(/1500/.test(text()), 'the new engine speed: ' + text());
+c._screen.obdAt -= 5000; poll(); assert.equal(JSON.stringify(p.want[p.want.length - 1]), '["rpm","tyres"]', '5 s later the file again');
+p.engine[p.engine.length - 1]('', { engine: { coolant: 90, rpm: 1500 } }); p.run(); assert.deepEqual(tyres(), {}, 'a read without tyres: none');
+p.set({ gauge_1: 'oil', gauge_2: 'rpm', tyre_data: 'off' }); c.cleanUp(); c = p.control('iEloopiStop');
+assert.equal(JSON.stringify(p.want[p.want.length - 1]), '["oil","rpm"]', 'a new screen reads the file at once');
+poll(); assert.equal(JSON.stringify(p.want[p.want.length - 1]), '["rpm"]', 'the oil gauge: not within 5 s either');
 
 // Settings: the tyre lists (target, wheels by hand, the inflating guide)
 p = page({ loaded: true }); p.load(); p.ctxt = 'Settings';
 const list = p.list, click = (a, d) => p.app._listItemClickCallback(null, a, { additionalData: d });
 const rows = () => Array.from(list.dataList.items, r => r.text1 + (r.label1 ? '=' + r.label1 : '') + (r.checked ? ' ✓' : ''));
-click('fuel:sub:tyres'); assert.equal(list.title, 'Tyre pressure'); assert.equal(rows()[1], 'Target pressure=2.3 bar');
-click('fuel:tyre_show', 2); assert(p.sent.includes('tyre_data=off')); click('fuel:tyre_show', 1); assert(p.sent.includes('tyre_data=obd'));
+// the Tyre pressure row only after the sensor switch is turned on (off by default)
+p.app._ecoenergySettingList = { items: [{ text1: 'stock 1' }, { text1: 'stock 2' }] }; p.app._populateSettingList();
+const own = () => p.app._ecoenergySettingList.items.map(r => r.appData).filter(Boolean);
+// OBD Adapter comes first, once, however often the list is filled; the stock rows follow in their own order
+p.app._populateSettingList();
+assert.deepEqual(p.app._ecoenergySettingList.items.slice(0, 3).map(r => r.text1), ['OBD Adapter – install OBD Tweak', 'stock 1', 'stock 2']);
+assert.equal(p.app._ecoenergySettingList.items[0].disabled, true, 'grey without the OBD tweak');
+assert.equal(own().filter(a => a === 'fuel:obd').length, 1, 'one OBD row');
+assert.deepEqual(own().slice(-2), ['fuel:sub:gauges', 'fuel:tyre_sensor'], 'no sensors: no Tyre pressure row');
+assert.equal(p.app._ecoenergySettingList.items[7].value, 2, 'the switch is off');
+click('fuel:tyre_sensor', 1); assert(p.sent.includes('tyre_data=obd')); assert.equal(own()[own().length - 1], 'fuel:sub:tyres', 'switched on: the row comes');
+assert.equal(list.focus, 7, 'the switch keeps the focus'); assert.equal(rows()[8], 'Tyre pressure=2.3 bar');
+click('fuel:tyre_sensor', 2); assert(p.sent.includes('tyre_data=off')); assert.equal(own()[own().length - 1], 'fuel:tyre_sensor', 'switched off: the row goes');
+click('fuel:tyre_sensor', 1);
+click('fuel:sub:tyres'); assert.equal(list.title, 'Tyre pressure'); assert.equal(rows()[0], 'Target pressure=2.3 bar');
+assert(!rows().some(r => /Show on the control screen/.test(r)), 'the switch is in the settings list, not here');
 click('fuel:sub:tyre_target'); assert.equal(list.focus, 5); assert.equal(rows()[5], '2.3 bar (default) ✓'); assert.equal(rows().length, 18);
-click('fuel:target:25'); assert(p.sent.includes('tyre_target=25')); assert.equal(list.focus, 1); assert.equal(rows()[1], 'Target pressure=2.5 bar');
+click('fuel:target:25'); assert(p.sent.includes('tyre_target=25')); assert.equal(list.focus, 0); assert.equal(rows()[0], 'Target pressure=2.5 bar');
 click('fuel:sub:tyre_wheels'); assert.deepEqual(rows(), ['Front left=Sensor 3', 'Front right=Sensor 4', 'Rear left=Sensor 1', 'Rear right=Sensor 2']);
 click('fuel:sub:wheel_FL'); assert.equal(list.title, 'Front left'); assert.equal(list.focus, 2);
 p.engine[p.engine.length - 1]('', { engine: { p1: 2.1, p2: 2.2, p3: 2.3, p4: 2.4, obd_age: 3 } });
-assert.deepEqual(rows(), ['Sensor 1=2.1 bar', 'Sensor 2=2.2 bar', 'Sensor 3=2.3 bar ✓', 'Sensor 4=2.4 bar'], 'live values in place');
+assert.deepEqual(rows(), ['Sensor 1 – 2.1 bar', 'Sensor 2 – 2.2 bar', 'Sensor 3 – 2.3 bar ✓', 'Sensor 4 – 2.4 bar'], 'live values in place');
 click('fuel:wheel:FL:1'); assert(p.sent.includes('tyre_map=1432'), 'the wheel that had sensor 1 gets sensor 3');
 assert.equal(list.focus, 0); assert.deepEqual(rows(), ['Front left=Sensor 1', 'Front right=Sensor 4', 'Rear left=Sensor 3', 'Rear right=Sensor 2']);
 const refreshes = p.refresh.length;
@@ -230,13 +259,73 @@ const see = v => p.engine[p.engine.length - 1]('', { engine: Object.assign({ p1:
 see({}); assert.equal(rows()[0], '1/3 · Front left'); assert.equal(list.focus, 2, 'the guide focuses its first sensor row: the step and its text stay in sight');
 click('fuel:learn:sensor'); assert.equal(rows()[0], '1/3 · Front left', 'a sensor row does nothing');
 see({ p3: 2.25 }); assert.equal(rows()[0], '1/3 · Front left', 'less than 0.1 bar: no change');
-see({ p3: 2.1 }); assert.equal(rows()[0], '2/3 · Rear left'); assert.equal(rows()[4], 'Sensor 3 → Front left=2.1 bar');
+see({ p3: 2.1 }); assert.equal(rows()[0], '2/3 · Rear left'); assert.equal(rows()[4], 'Sensor 3 – 2.1 bar → Front left');
 see({ p1: 2.0, p3: 2.6 }); assert.equal(rows()[0], '3/3 · Rear right', 'sensor 3 is found already');
-assert.equal(rows()[2], 'Sensor 1 → Rear left=2.0 bar', 'a wheel found after a gap keeps its own name');
+assert.equal(rows()[2], 'Sensor 1 – 2.0 bar → Rear left', 'a wheel found after a gap keeps its own name');
 see({ p1: 2.0, p2: 2.7, p3: 2.6 }); assert(p.sent.includes('tyre_map=3412'), 'front right: the sensor left over');
-assert.equal(rows()[0], 'Done: the wheels are assigned and saved.'); assert.equal(rows()[4], 'Sensor 4 → Front right=2.3 bar');
+assert.equal(rows()[0], 'Done: the wheels are assigned and saved.'); assert.equal(rows()[4], 'Sensor 4 – 2.3 bar → Front right');
 assert.equal(list.focus, 1, 'done: the first sensor row');
 click('fuel:learn:again'); assert.equal(rows()[0], '1/3 · Front left');
+
+// OBD Adapter row: opens the OBD tweak's menu over Applications and comes back to the settings on Back. A small MMUI
+// moves the screens; at = where it is, holdHome keeps it from arriving.
+function obdPage(frameRoot, registry) {
+    const q = page({ loaded: true }); q.load(); q.ctxt = 'Settings';
+    q.at = ['ecoenergy', 'Settings']; q.frames = []; q.events = [];
+    const fw = q.win.framework, obd = { id: 'bt-obd', menuPath: 'Vehicle' };
+    q.obd = obd; q.win.mzdGuiRegistry = { modules: registry || [{ id: 'fuel-consumption-values', menuPath: 'Vehicle' }, obd] };
+    fw.getCurrentApp = () => q.at[0]; fw.getCurrCtxtId = () => q.at[1];
+    q.win.document.getElementsByTagName = tag => (tag === 'iframe' ? q.frames : [node()]);
+    q.sent = { push(id) {
+        q.events.push(id);
+        if (id === 'Global.IntentHome' && !q.holdHome) { q.at = ['system', 'HomeScreen']; }
+        if (id === 'SelectApplications') { q.at = ['system', 'Applications']; }
+        if (id === 'SelectEcoEnergy') { q.at = ['ecoenergy', 'FuelConsumption']; }
+        if (id === 'SelectSettings') { q.at = ['ecoenergy', 'Settings']; }
+        // the shared runtime: only a module without a menu path opens, only over Applications
+        if (id === 'MzdGui.Open.module.bt-obd' && obd.menuPath === '' && q.at[1] === 'Applications' && !q.refuse) { q.frames = [{ src: 'http://localhost' + frameRoot + 'bt-obd/assets/view.html#mzdgui=1' }]; }
+    } };
+    q.steps = n => { while (n-- > 0) { q.run(); } };
+    q.click = () => q.app._listItemClickCallback(null, 'fuel:obd', {});
+    return q;
+}
+const WAY = ['Global.IntentHome', 'SelectApplications', 'MzdGui.Open.module.bt-obd'], RETURN = ['SelectEcoEnergy', 'SelectSettings'];
+// where the runtime keeps the modules: GUI API 5, GUI API 6
+for (const root of ['/data/integration/mzd-gui-modules/', '/data_persist/mzd-tweaks/gui/modules/']) {
+    p = obdPage(root); p.click(); p.steps(5);
+    assert.deepEqual(p.events, WAY, 'the way to the OBD menu ' + root); assert.equal(p.obd.menuPath, 'Vehicle', 'the menu path is put back');
+    p.steps(5); assert.deepEqual(p.events, WAY, 'open: it waits');
+    p.frames = []; p.steps(5); assert.deepEqual(p.events, WAY.concat(RETURN), 'Back: the settings again ' + root);
+    p.steps(5); assert.equal(p.events.length, 5, 'only once');
+}
+// Any other way out: no return, also not when Applications is opened later
+p = obdPage('/data/integration/mzd-gui-modules/'); p.click(); p.steps(5); p.at = ['system', 'HomeScreen']; p.frames = []; p.steps(3);
+p.at = ['system', 'Applications']; p.steps(3); assert.deepEqual(p.events, WAY, 'Home by the car');
+p = obdPage('/data/integration/mzd-gui-modules/'); p.click(); p.steps(5); p.win.framework.sendEventToMmui('common', 'Global.IntentHome', null);
+p.frames = []; p.at = ['system', 'Applications']; p.steps(5); assert.deepEqual(p.events, WAY.concat('Global.IntentHome'), 'Home by an event');
+// The menu does not open: no return; the MMUI does not follow: it gives up; the tweak is stopped: nothing more
+p = obdPage('/data/integration/mzd-gui-modules/'); p.refuse = true; p.click(); p.steps(8); assert.deepEqual(p.events, WAY, 'not opened: stays in Applications');
+p = obdPage('/data/integration/mzd-gui-modules/'); p.holdHome = true; p.click(); p.steps(105); p.at = ['system', 'HomeScreen']; p.steps(5);
+assert.deepEqual(p.events, WAY.slice(0, 1), 'gives up after 100 tries');
+p = obdPage('/data/integration/mzd-gui-modules/'); p.click(); p.steps(5); p.dispose(); p.frames = []; p.steps(5); assert.deepEqual(p.events, WAY, 'stopped: no return');
+// The row: open with the OBD tweak, grey while driving; without the tweak a click does nothing
+p = obdPage('/data/integration/mzd-gui-modules/'); p.app._ecoenergySettingList = { items: [{ text1: 'stock 1' }, { text1: 'stock 2' }] };
+const obdRow = () => { p.app._populateSettingList(); const r = p.app._ecoenergySettingList.items[0]; return [r.text1, r.disabled, r.hasCaret]; };
+assert.deepEqual(obdRow(), ['OBD Adapter', false, true]); p.app._atSpeedVal = true; assert.deepEqual(obdRow(), ['OBD Adapter', true, true], 'grey while driving');
+p.win.mzdGuiRegistry = undefined; p.click(); p.steps(3); assert.deepEqual(p.events, [], 'no OBD tweak: nothing opens');
+// Applications > Vehicle: hidden while only these two tweaks are in it; the runtime numbers its menus by the registry
+const vehicle = (modules, menu) => {
+    const q = obdPage('/', modules), items = q.win.framework.getAppInstance('system')._masterApplicationDataList.items;
+    items.push({ appData: { appName: 'mzd-gui-menu-' + menu, isVisible: true } }); q.run();
+    const hidden = !items[2].appData.isVisible; q.dispose(); assert.equal(items[2].appData.isVisible, true, 'shown again when stopped');
+    return hidden;
+};
+const own2 = [{ id: 'fuel-consumption-values', menuPath: 'Vehicle' }, { id: 'bt-obd', menuPath: 'Vehicle' }];
+assert.equal(vehicle(own2, 0), true, 'both: hidden'); assert.equal(vehicle(own2.slice(0, 1), 0), true, 'this tweak alone: hidden');
+assert.equal(vehicle([{ id: 'x', menuPath: '' }, { id: 'y', menuPath: 'Tools/More' }].concat(own2), 2), true, 'after another menu and its submenu: number 2');
+assert.equal(vehicle([{ id: 'y', menuPath: 'Tools/More' }].concat(own2), 0), false, 'the other menu stays');
+assert.equal(vehicle(own2.concat({ id: 'z', menuPath: 'Vehicle' }), 0), false, 'another tweak in it: it stays');
+assert.equal(vehicle(own2.concat({ id: 'z', menuPath: 'Vehicle/Sub' }), 0), false, 'another tweak below it: it stays');
 
 // a car that gives no values at all: no gauges, no charge
 p = page({ loaded: true }); p.set({ tyre_data: 'off', battery_soc: 'off' }); p.load('EcoStatusCtrl'); c = p.control('iEloopiStop');
@@ -297,6 +386,14 @@ change('Effectiveness'); change('Effectiveness'); assert.deepEqual(routed, [], '
 p.run(); assert.deepEqual(routed, ['FuelConsumption', 'FuelConsumption'], 'only the next screen');
 press(); routed.length = 0; change('Effectiveness'); p.run(); assert.deepEqual(routed, ['transition', 'Effectiveness', 'transition'], 'shown when nothing follows');
 press(); routed.length = 0; at = 'Loading'; change('Effectiveness'); assert.deepEqual(routed, ['Effectiveness'], 'built when opened from elsewhere'); p.run();
+// The i-stop titles stay readable at night brightness: always white, never faint.
+p = page({ loaded: true }); p.set({ tyre_data: 'off', battery_soc: 'demo' }); p.load('EcoStatusCtrl');
+for (const glow of [true, false]) {
+    c = p.control('iEloopiStop', [glow, glow, glow]);
+    const title = c._screen.layer.children.find(e => /^Battery: 82 %$/.test(e.text()));
+    assert(title.style.cssText.includes('color:#ffffff'), title.style.cssText); assert(!title.style.opacity, 'not faint');
+    c.cleanUp();
+}
 // The car stands at the same place with and without tyre values.
 const carAt = tyre_data => { const q = page({ loaded: true }); q.set({ tyre_data, battery_soc: 'off' }); q.load('EcoStatusCtrl'); const e = q.control('iEloopiStop'); q.engine.forEach(cb => cb(null, { engine: { coolant: 88, pedal: 10, intake: 12 } })); return [e._screen.carX, e._screen.out]; };
 assert.deepEqual(carAt('off'), carAt('demo'), 'the car does not depend on the tyre values'); assert(carAt('off')[1] > 0);
