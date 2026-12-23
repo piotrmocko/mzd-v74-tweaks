@@ -38,8 +38,11 @@ Before anything is written, the installer checks the prepared edit:
 
 - **Supported**: 74.00.324 EU, 74.00.324 NA, 74.00.331 ADR and 74.00.333 ADR. Other versions and flavours are
   refused before anything is written.
+- **Region**: Not supported on **JP** region firmware: its service lists differ (no Pandora services; a different `stage_vr`
+  line). More research is required; contributions are welcome.
 - **Refused if** one of these files is missing, or was changed by another tool without the installer's own
-  backup. Remove that change, or run **Restore System** with **Everything**, first.
+  backup. Uninstall that tool with its original installer, or run **Restore System** with **Everything,
+  including other mods**, first.
 - **Refused if** the chosen edit would leave a service waiting for one that does not start (for example when
   another tool already stopped `stage_ir`); the message names both services.
 - Other tweaks that edit the service start lists can be installed before or after this one.
@@ -48,7 +51,7 @@ Before anything is written, the installer checks the prepared edit:
 
 - **Uninstall** restores these files exactly as they were before this tweak; edits of other tweaks are kept.
   Restart the CMU afterwards.
-- **Restore System** with **All MZD Tweaks** or **Everything** restores these files from the verified
+- **Restore System** with **All MZD Tweaks** or **Everything, including other mods** restores these files from the verified
   backups.
 - After a firmware reinstall, the startup system check asks you to run Restore System with **All MZD Tweaks**.
 - Never unplug the USB drive or switch the car off while the installer writes. If an interrupted write left a

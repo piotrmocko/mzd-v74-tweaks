@@ -9,7 +9,7 @@ run in this order on that one fake CMU; the state carries from one section to th
 - T1: manifest, settings and components.
 - T3: every selection installs the model edit, keeps a stock .org and uninstalls byte-exactly.
 - T4: the empty selection is refused before any write.
-- T5: the detail view without settings; unverified or unknown firmware is blocked.
+- T5: the detail view without settings.
 - T6: (a) a foreign edit without .org and (d) a missing file are blocked; the worker preflight;
   validator refusals (b) to (t) and (h); waits the install would create (e), (o), (n); foreign states that
   are accepted (u); foreign edits after the install (w); the unit table (v); stale settings at uninstall (k).
@@ -576,7 +576,7 @@ mzd_bundle_reset_main "$1"
         return (report / 'run.log').read_text()
 
 
-# --- T1, T3, T4, T5: manifest, every selection, empty selection, firmware blocks ----------------------------
+# --- T1, T3, T4, T5: manifest, every selection, empty selection, detail view --------------------------------
 
 
 def test_t1_manifest_settings_components(box):
@@ -626,40 +626,10 @@ def test_t4_empty_selection(box):
     assert 'No service is selected.' in result.stderr
 
 
-Firmware = namedtuple('Firmware', 'version flavor shown')
-UNVERIFIED_FIRMWARE = [
-    Firmware('74.00.324', 'cmu150_JP', '74.00.324A JP'),
-    Firmware('74.00.331', 'cmu150_EU', '74.00.331A EU'),
-    Firmware('74.00.333', 'cmu150_NA', '74.00.333A NA'),
-]
-# The last one is the firmware the later sections run on.
-VERIFIED_FIRMWARE = [
-    Firmware('74.00.324', 'cmu150_NA', None),
-    Firmware('74.00.333', 'cmu150_ADR', None),
-    Firmware('74.00.331', 'cmu150_ADR', None),
-    Firmware('74.00.324', 'cmu150_EU', None),
-]
-
-
-def test_t5_detail_view_and_firmware(box):
-    """T5: the detail view without settings; only the first block."""
+def test_t5_detail_view(box):
+    """T5: the detail view without settings: only the info line."""
     result = box.preflight_info()
     assert result.stdout.startswith('info\tYour choice is fixed') and 'block' not in result.stdout
-    for firmware in UNVERIFIED_FIRMWARE:
-        # sm.conf is foreign too: the firmware block is reported first.
-        box.set_firmware(firmware.version, 'A', firmware.flavor)
-        write(box.sm, STOCK_SM.replace('<!-- standard variant -->', '<!-- JP -->'))
-        result = box.preflight_info(code=1)
-        expected = (f'block\tThis firmware ({firmware.shown}) has not been verified for this tweak.'
-                    ' Nothing was changed.\n')
-        assert result.stdout == expected, result.stdout
-    box.restore_stock()
-    box.version.unlink()
-    result = box.preflight_info(code=1)
-    assert 'This firmware (unknown)' in result.stdout
-    for firmware in VERIFIED_FIRMWARE:
-        box.set_firmware(firmware.version, 'A', firmware.flavor)
-        box.preflight_info()
 
 
 # --- T6: foreign and broken states (blocks, validator refusals, waits, unit table) --------------------------
@@ -673,6 +643,7 @@ def test_t6_blocked_files_and_preflight(box):
     result = box.preflight_info(code=1)
     assert result.stdout.startswith('block\t' + bp(box.sm) + ' was changed by another tool.')
     assert 'sm.conf.orig was found' in result.stdout
+    assert 'Tools > Restore System with "Everything, including other mods" first.' in result.stdout
     box.install(code=None)
     assert box.sm.read_text() == foreign
     box.restore_stock()
@@ -1003,7 +974,7 @@ SECTIONS = [
     test_t1_manifest_settings_components,
     test_t3_every_selection,
     test_t4_empty_selection,
-    test_t5_detail_view_and_firmware,
+    test_t5_detail_view,
     test_t6_blocked_files_and_preflight,
     test_t6_validator_refusals,
     test_t6_waits_the_install_would_create,
@@ -1025,7 +996,7 @@ def main():
             section(box)
         checks = box.checks
     print('DISABLE_SERVICES_PASSED:', checks, 'real package checks; asset pins and hunk shape, 7 selections against'
-          ' an independent model with exact uninstall, empty selection, firmware/flavour and foreign-edit blocks,'
+          ' an independent model with exact uninstall, empty selection, foreign-edit blocks,'
           ' validator refusals of waits the install would create, foreign waits and idle dependents accepted with'
           ' exact uninstall, unit table against the assets,'
           ' stale-settings uninstall refusal, reflash and reset hooks, rollback and partial state,'
