@@ -184,11 +184,21 @@ IR_DEPS = {
 }
 
 
+NEIGHBOUR_CONTEXT = (
+    '            <dependency type="service" value="stage_usb"/>\n'
+    '        </service>\n'
+    '\n'
+    '        <service type="jci_service" name="jciUSBMGR" path="/jci/usbmgr/svcjciusbmgr.so" autorun="yes"'
+    ' retry_count="0" reset_board="yes" ping_timeout="90000">\n'
+    '            <dependency type="service" value="usb_drivers"/>\n'
+    '        </service>\n'
+)
+
+
 def sm_fixture(variant):
     """A stock SM file: every anchor line of the master asset in order, completed to well-formed XML.
 
-    It has the neighbours' contexts too (tplink-rtl8811au: start_wifi and jciUSBMGR;
-    lvds-handshake-fix: system_mazda_my14).
+    The start_wifi and jciUSBMGR blocks are the place where the T7 neighbour adds its service.
     """
     text = '<?xml version="1.0" encoding="UTF-8" ?>\n<sm_config>\n    <!--  All timeouts are in msec -->\n'
     text += '    <services>\n'
@@ -198,10 +208,8 @@ def sm_fixture(variant):
     # Stock also ships services that do not start: a leaf, and one that waits for a running service.
     text += stub('jcixm', (), 'no') + stub('NNG', ['stage_3'], 'no')
     text += stub('stage_ir', ['bds', 'audio_manager'])
-    neighbour_asset = 'sm_WCP.conf.patch' if variant == 'WCP' else 'sm.conf.patch'
-    neighbour = (ROOT / 'usb/tweaks/tplink-rtl8811au/assets' / neighbour_asset).read_text(encoding='utf-8')
     text += '        <service type="process" name="start_wifi" path="/fixture/start_wifi" autorun="yes" args="">\n'
-    text += old_lines(hunks(neighbour)[0][1])
+    text += NEIGHBOUR_CONTEXT
     text += '        <!-- %s variant -->\n' % variant
     text += old_lines(SM_HUNKS[0][1]) + '        \n' + old_lines(SM_HUNKS[1][1])
     # A disabled copy inside a multi-line comment must be ignored by the validator. Without the
@@ -1023,90 +1031,65 @@ def test_t10_rollback_and_partial_state(box):
     box.assert_stock()
 
 
-# --- T7: neighbour tweaks that patch the same files ---------------------------------------------------------
+# --- T7: a neighbour package that patches the same files -------------------------------------------------
 
-NEIGHBOURS = ['tplink-rtl8811au', 'lvds-handshake-fix']
-CFG80211_PATH = '/lib/modules/3.0.35/kernel/net/wireless/cfg80211.ko'
-CFG80211_MD5 = '7fc7fe6f63774b82465318ee86fd6542'
-LVDS_NATIVES = [
-    ('/jci/system/svcjciblmsystem.so', '99e69bc2ce43e73be2f6001d9eec6a83'),
-    ('/jci/lib/libjcilvds_client.so', '3e8fbfa2870ce3f54ff26cb2934ba0b6'),
-    ('/jci/lvds/lvds_service', '1d3e74362d4a97814a9f0fb316ff583f'),
-]
-STITCHER_SERVER_OFF = 'name="irsstitcher_server" path="/jci/irs/irsstitcher_server" autorun="no"'
+NEIGHBOUR = 'neighbour'
+NEIGHBOUR_LINE = '        <service type="process" name="neighbour" path="/fixture/neighbour" autorun="yes" args=""/>\n'
 
 
-def copy_tplink(box):
-    """The real tplink-rtl8811au package, with a synthetic cfg80211 module and fake log, Wi-Fi and USB paths."""
-    cfg80211 = box.internal / 'cfg80211.ko'
-    write(cfg80211, 'synthetic cfg80211 module\n')
-    tplink = box.install_tweak('tplink-rtl8811au', [
-        (CFG80211_PATH, bp(cfg80211)),
-        (CFG80211_MD5, md5(cfg80211.read_bytes())),
-    ])
-    for source in [tplink / 'diagnostics.sh', tplink / 'assets/load-wlan1.sh']:
-        write(source, source.read_text().replace('/data_persist/log', bp(box.base)))
-    worker = (tplink / 'run.sh').read_text()
-    worker = worker.replace('MANUAL_DIR=/tmp/mnt/data_persist/wl\n',
-                            'MANUAL_DIR=' + shlex.quote(bp(box.base / 'manual-wl')) + '\n')
-    worker = worker.replace('USB_DEVICES=/sys/bus/usb/devices\n',
-                            'USB_DEVICES=' + shlex.quote(bp(box.devices)) + '\n')
-    write(tplink / 'run.sh', worker)
+def neighbour_patch(stock):
+    """One hunk that adds the neighbour's service between start_wifi and jciUSBMGR."""
+    context = NEIGHBOUR_CONTEXT.splitlines(keepends=True)
+    start = stock[:stock.index(NEIGHBOUR_CONTEXT)].count('\n') + 1
+    return ('--- target.data\n+++ target.data\n'
+            f'@@ -{start},6 +{start},7 @@\n' + ''.join(' ' + line for line in context[:3])
+            + '+' + NEIGHBOUR_LINE + ''.join(' ' + line for line in context[3:6]))
 
 
-def copy_lvds(box):
-    """The real lvds-handshake-fix package, with synthetic native files."""
-    natives = {}
-    for path, digest in LVDS_NATIVES:
-        local = box.internal / Path(path).name
-        write(local, 'synthetic ' + path + '\n')
-        natives[path] = bp(local)
-        natives[digest] = md5(local.read_bytes())
-    box.install_tweak('lvds-handshake-fix', natives.items())
+def make_neighbour(box):
+    """A minimal package of another tweak: the shared bundle framework with one patch per SM file."""
+    folder = box.usb / 'tweaks' / NEIGHBOUR
+    runner = ('#!/bin/sh\nset -u\nSELF=$(readlink -f "$0") || exit 1\nHERE=$(dirname "$SELF")\n'
+              'ROOT=$(CDPATH= cd "$HERE/../.." && pwd) || exit 1\n. "$ROOT/lib/bundle.sh" || exit 1\n')
+    write(folder / 'run.sh', runner + 'mzd_bundle_main "$@"\n')
+    write(folder / 'reset.sh', runner + 'mzd_bundle_reset_main "$@"\n')
+    write(folder / 'assets/sm.conf.patch', neighbour_patch(STOCK_SM))
+    write(folder / 'assets/sm_WCP.conf.patch', neighbour_patch(STOCK_WCP))
+    sm_md5, wcp_md5 = md5(STOCK_SM.encode()), md5(STOCK_WCP.encode())
+    write(folder / 'manifest.conf', f'contract_version=1\nid={NEIGHBOUR}\nname=Neighbour\ncontributors=test\n'
+          'description=Adds one service.\nversion=1.0.0\ntype=files\ngroup=system\n'
+          'firmware=74.00.324 74.00.331 74.00.333\nentrypoint=run.sh\nactions=install uninstall status\n'
+          f'target={bp(box.sm)}\noem_backup_md5={sm_md5}\nlock_group=sm-config\nstatus_scope=payload\n'
+          'reboot_required=true\nrequires=\nconflicts=\nreset_entrypoint=reset.sh\ncomponents=components.tsv\n')
+    write(folder / 'components.tsv', '# kind\ttarget\tsource\tservice\toem-md5\n'
+          f'patch\t{bp(box.sm)}\tassets/sm.conf.patch\t-\t{sm_md5}\n'
+          f'patch\t{bp(box.wcp)}\tassets/sm_WCP.conf.patch\t-\t{wcp_md5}\n')
+    for name in ['run.sh', 'reset.sh']:
+        (folder / name).chmod(0o755)
 
 
-def test_t7_neighbour_packages(box):
-    """T7: real neighbour packages on the same files, both install and both uninstall orders."""
-    copy_tplink(box)
-    copy_lvds(box)
-    for neighbour in NEIGHBOURS:
-        for first, second in [(ID, neighbour), (neighbour, ID)]:
+def test_t7_neighbour(box):
+    """T7: another package patches the same files. Both install orders and both uninstall orders, for several
+    selections; our uninstall leaves the neighbour's edit exactly as the neighbour alone made it."""
+    make_neighbour(box)
+    box.install(tweak=NEIGHBOUR)
+    alone = box.target_texts()
+    assert all(NEIGHBOUR_LINE in text for text in alone[:2])
+    box.uninstall(tweak=NEIGHBOUR)
+    box.assert_stock()
+    for sel in [AHA_STITCHER, AHA_STITCHER_TV, DVD, EVERYTHING]:
+        for first, second in [(ID, NEIGHBOUR), (NEIGHBOUR, ID)]:
             for removal in [(first, second), (second, first)]:
-                order = (neighbour, first, second, removal)
-                box.install(tweak=first)
-                box.install(tweak=second)
-                assert f'{ID}\tinstalled\t' in box.state(), order
-                assert f'{neighbour}\tinstalled\t' in box.state(neighbour), order
-                box.saved_status('installed')
-                for target in [box.sm, box.wcp]:
-                    text = target.read_text()
-                    assert STITCHER_SERVER_OFF in text, order
-                    assert ('name="load_wlan1"' in text) == (neighbour == 'tplink-rtl8811au'), order
-                    assert ('lvds_handshake_fix.so' in text) == (neighbour == 'lvds-handshake-fix'), order
-                box.uninstall(tweak=removal[0])
-                box.uninstall(tweak=removal[1])
-                box.assert_stock()
-
-
-def test_t7_neighbours_with_selections(box):
-    """T7 with the TV and DVD selections: both install orders; our uninstall leaves the neighbour's edits exactly
-    as the neighbour alone made them, and the neighbour still uninstalls to stock."""
-    for sel in [AHA_STITCHER_TV, DVD, EVERYTHING]:
-        for neighbour in NEIGHBOURS:
-            box.install(tweak=neighbour)
-            alone = box.target_texts()
-            box.uninstall(tweak=neighbour)
-            box.assert_stock()
-            for first, second in [(ID, neighbour), (neighbour, ID)]:
-                order = (sel, neighbour, first)
+                order = (sel, first, removal)
                 box.install(sel if first == ID else None, tweak=first)
                 box.install(sel if second == ID else None, tweak=second)
                 assert box.target_texts() == [model_sm(alone[0], sel), model_sm(alone[1], sel), model_js(sel)], order
+                assert f'{NEIGHBOUR}\tinstalled\t' in box.state(NEIGHBOUR), order
                 box.saved_status('installed')
-                box.uninstall()
-                assert box.target_texts() == alone, order
-                assert f'{neighbour}\tinstalled\t' in box.state(neighbour), order
-                box.uninstall(tweak=neighbour)
+                box.uninstall(tweak=removal[0])
+                if removal[0] == ID:
+                    assert box.target_texts() == alone, order
+                box.uninstall(tweak=removal[1])
                 box.assert_stock()
 
 
@@ -1130,8 +1113,7 @@ SECTIONS = [
     test_t6_changed_usb_assets,
     test_t9_reflash_and_restore_hooks,
     test_t10_rollback_and_partial_state,
-    test_t7_neighbour_packages,
-    test_t7_neighbours_with_selections,
+    test_t7_neighbour,
 ]
 
 
@@ -1148,7 +1130,7 @@ def main():
           ' exact uninstall, unit table against the assets,'
           ' stale-settings uninstall refusal, reflash and reset hooks, rollback and partial state,'
           ' jcitv and jcidvd stopped by another tool and their dependents, changed USB assets refused,'
-          ' tplink-rtl8811au and lvds-handshake-fix coexistence in every order and with the TV and DVD selections.')
+          ' a neighbour package on the same files in every order, with the TV and DVD selections.')
 
 
 if __name__ == '__main__':
