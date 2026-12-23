@@ -12,7 +12,7 @@ ROOT=$(CDPATH= cd "$HERE/../.." && pwd) || exit 1
 #   assets/sm*.conf.patch       the tagged hunks of every unit for the two service lists
 #   assets/systemApp.js.patch   the Entertainment filter line listing the rows of every unit
 #   Units                       the unit table (hunk tag, setting, Entertainment row) and the chosen units
-#   Prerequisites               hook of lib/bundle.sh: firmware, target files, selection, new waits
+#   Prerequisites               hook of lib/bundle.sh: target files, selection, new waits
 #   Patch                       hook of lib/bundle.sh: reduce an asset to the chosen units, then validate
 #   Service list validation     refuse an sm.conf / sm_WCP.conf image that is not provably consistent
 #   systemApp.js validation     refuse a systemApp.js image that is not provably consistent
@@ -58,13 +58,6 @@ disable_services_column() {
 # ---------------------------------------------------------------------------- Prerequisites
 
 # Each check prints the reason that blocks the installation, or nothing.
-disable_services_block_firmware() {
-    firmware=$(mzd_detect_firmware_full 2>/dev/null) || firmware=unknown
-    case "$firmware" in
-        '74.00.324A EU'|'74.00.324A NA'|'74.00.331A ADR'|'74.00.333A ADR') ;;
-        *) printf 'This firmware (%s) has not been verified for this tweak. Nothing was changed.\n' "$firmware" ;;
-    esac
-}
 
 # A missing target is reported before a changed one. A target with an OEM backup (.org)
 # is checked later by the validation.
@@ -84,8 +77,9 @@ EOF
         mzd_hash_matches "$(mzd_hash "$target")" "$original" && continue
         backup=
         [ ! -e "$target.orig" ] || backup=" Its backup $target.orig was found."
-        printf '%s was changed by another tool.%s Remove that change or run Restore System with "Everything" first.\n' \
-            "$target" "$backup"
+        printf '%s was changed by another tool.%s %s %s\n' "$target" "$backup" \
+            'Uninstall that tool with its original installer, or run Tools > Restore System' \
+            'with "Everything, including other mods" first.'
         exit 0
     done <<EOF
 $records
@@ -119,7 +113,7 @@ EOF
 )
 
 mzd_bundle_prerequisites() (
-    for check in disable_services_block_firmware disable_services_block_targets disable_services_block_selection \
+    for check in disable_services_block_targets disable_services_block_selection \
         disable_services_block_waits; do
         reason=$("$check") || exit 1
         [ -z "$reason" ] || { printf 'block\t%s\n' "$reason"; exit 0; }
