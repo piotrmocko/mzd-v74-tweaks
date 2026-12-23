@@ -484,5 +484,26 @@
   "footer": {
     "tagline": "Ingyenes, nem kereskedelmi USB telepítő Mazda Connect Gen 1 rendszerekhez (v74.00.324, v74.00.331, v74.00.333).",
     "nonCommercial": "CC BY-NC-SA 4.0 licenc alatt (kizárólag nem kereskedelmi használatra — fizetős telepítési szolgáltatások tilosak, kivéve ha a licenc engedélyezi)."
+  },
+  "consent": {
+    "title": "Adatvédelem és elemzési sütik",
+    "summary": "Ez az oldal kizárólag akkor használ opcionális Google Analytics szolgáltatást (Google Tag Manager segítségével), ha elfogadod. Amíg nem járulsz hozzá, nem töltődnek be elemzési szkriptek, nem jönnek létre sütik, és nem továbbítunk adatokat a Google-nak. A hirdetések és a remarketing továbbra is ki vannak kapcsolva.",
+    "detailsToggle": "Adatvédelmi részletek",
+    "detailsProviderLabel": "Szolgáltató:",
+    "detailsProvider": "Google Ireland Limited / Google LLC (Google Tag Manager és Google Analytics). Az adatok a Google szabványos garanciái mellett az EGT-n kívülre is továbbíthatók.",
+    "detailsPurposeLabel": "Cél:",
+    "detailsPurpose": "Összesített látogatói statisztikák annak megértéséhez, hogy mely útmutatók és módosítások a leghasznosabbak.",
+    "detailsStorageLabel": "Tárolás:",
+    "detailsStorage": "A böngésző localStorage tárhelyén található mzd_analytics_consent menti a választásodat. Az elemzési sütik (_ga, _ga_*) csak az elfogadás után kerülnek beállításra.",
+    "detailsBasisLabel": "Jogalap:",
+    "detailsBasis": "A kifejezett hozzájárulásod (GDPR Art. 6(1)(a)). Bármikor visszavonhatod vagy módosíthatod a láblécben található Sütibeállítások hivatkozáson.",
+    "privacyPolicyLink": "Google adatvédelmi irányelvek",
+    "accept": "Elemzés elfogadása",
+    "decline": "Elutasítás",
+    "manageLink": "Sütibeállítások",
+    "statusLabel": "Jelenlegi választás:",
+    "statusNotSet": "Nincs megadva (elemzés ki)",
+    "statusGranted": "Elfogadva (elemzés be)",
+    "statusDenied": "Elutasítva (elemzés ki)"
   }
 }

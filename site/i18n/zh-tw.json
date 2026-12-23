@@ -484,5 +484,26 @@
   "footer": {
     "tagline": "專為 Mazda Connect Gen 1（v74.00.324、v74.00.331、v74.00.333）打造的免費非商用 USB 安裝程式。",
     "nonCommercial": "採用 CC BY-NC-SA 4.0 授權條款（僅限非商業用途 — 除非授權條款允許，嚴禁提供收費安裝服務）。"
+  },
+  "consent": {
+    "title": "隱私權與分析 Cookie",
+    "summary": "本網站僅在您同意後才會使用選用的 Google Analytics（透過 Google Tag Manager）。在您選擇同意之前，不會載入任何分析指令碼，不會設定 Cookie，也不會向 Google 傳送任何資料。廣告與再行銷維持停用狀態。",
+    "detailsToggle": "隱私權詳細資訊",
+    "detailsProviderLabel": "服務供應商：",
+    "detailsProvider": "Google Ireland Limited / Google LLC（Google Tag Manager 與 Google Analytics）。資料可能會依據 Google 的標準防護措施傳輸至歐洲經濟區以外。",
+    "detailsPurposeLabel": "目的：",
+    "detailsPurpose": "彙總訪客統計資料，以了解哪些指南與功能最有幫助。",
+    "detailsStorageLabel": "儲存方式：",
+    "detailsStorage": "瀏覽器 localStorage 中的 mzd_analytics_consent 用於儲存您的選擇。分析 Cookie（_ga、_ga_*）僅在您同意後才會設定。",
+    "detailsBasisLabel": "法律依據：",
+    "detailsBasis": "您的明確同意（GDPR Art. 6(1)(a)）。您隨時可透過頁尾的 Cookie 設定撤回或變更選擇。",
+    "privacyPolicyLink": "Google 隱私權政策",
+    "accept": "接受分析",
+    "decline": "拒絕",
+    "manageLink": "Cookie 設定",
+    "statusLabel": "目前選擇：",
+    "statusNotSet": "尚未選擇（分析已關閉）",
+    "statusGranted": "已接受（分析已開啟）",
+    "statusDenied": "已拒絕（分析已關閉）"
   }
 }

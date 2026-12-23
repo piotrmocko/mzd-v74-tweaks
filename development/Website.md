@@ -134,4 +134,10 @@ with no code changes.
 To enable Google Analytics / Google Tag without hardcoding the ID in the
 repository, open **Settings > Secrets and variables > Actions > Variables**
 and add a repository variable named `GOOGLE_TAG_ID` (for example
-`GTM-XXXXXXX`). When unset, no tracking script is emitted.
+`GTM-XXXXXXX`). When set, the site displays a prominent sticky GDPR/cookie
+banner at the bottom until the visitor chooses **Accept analytics** or
+**Decline**, keeps the non-sticky consent controls at the bottom of the page
+(plus a footer **Cookie settings** button) so consent can be withdrawn anytime,
+and only loads `googletagmanager.com/gtm.js` after opt-in (keeping advertising
+consent permanently denied). When unset, no tracking script and no cookie
+notice are emitted.

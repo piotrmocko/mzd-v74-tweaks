@@ -484,5 +484,26 @@
   "footer": {
     "tagline": "Bezplatný, nekomerční USB instalátor pro Mazda Connect Gen 1 (v74.00.324, v74.00.331, v74.00.333).",
     "nonCommercial": "Licencováno pod CC BY-NC-SA 4.0 (výhradně nekomerční použití — žádné placené instalační služby, pokud to licence výslovně nepovoluje)."
+  },
+  "consent": {
+    "title": "Soukromí a analytické soubory cookie",
+    "summary": "Tento web používá volitelný Google Analytics (prostřednictvím Google Tag Manager) pouze pokud s tím souhlasíte. Dokud souhlas neudělíte, nenačítají se žádné analytické skripty, nenastavují se žádné soubory cookie a neodesílají se žádná data společnosti Google. Reklama a remarketing zůstávají vypnuté.",
+    "detailsToggle": "Podrobnosti o ochraně soukromí",
+    "detailsProviderLabel": "Poskytovatel:",
+    "detailsProvider": "Google Ireland Limited / Google LLC (Google Tag Manager a Google Analytics). Údaje mohou být předávány mimo EHP v souladu se standardními zárukami společnosti Google.",
+    "detailsPurposeLabel": "Účel:",
+    "detailsPurpose": "Souhrnné statistiky návštěvnosti, abychom věděli, které návody a úpravy jsou nejužitečnější.",
+    "detailsStorageLabel": "Úložiště:",
+    "detailsStorage": "Klíč mzd_analytics_consent v localStorage prohlížeče ukládá vaši volbu. Analytické soubory cookie (_ga, _ga_*) se nastaví až po vašem souhlasu.",
+    "detailsBasisLabel": "Právní základ:",
+    "detailsBasis": "Váš výslovný souhlas (GDPR Art. 6(1)(a)). Souhlas můžete kdykoli odvolat nebo změnit přes Nastavení cookies v patičce.",
+    "privacyPolicyLink": "Zásady ochrany soukromí Google",
+    "accept": "Přijmout analytiku",
+    "decline": "Odmítnout",
+    "manageLink": "Nastavení cookies",
+    "statusLabel": "Aktuální volba:",
+    "statusNotSet": "Nevybráno (analytika vypnuta)",
+    "statusGranted": "Přijato (analytika zapnuta)",
+    "statusDenied": "Odmítnuto (analytika vypnuta)"
   }
 }

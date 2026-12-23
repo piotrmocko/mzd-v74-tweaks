@@ -484,5 +484,26 @@
   "footer": {
     "tagline": "מתקין USB חינמי ולא מסחרי עבור Mazda Connect Gen 1 (v74.00.324, v74.00.331, v74.00.333).",
     "nonCommercial": "ברישיון CC BY-NC-SA 4.0 (שימוש לא מסחרי בלבד — אין להציע שירותי התקנה בתשלום אלא אם הרישיון מתיר זאת)."
+  },
+  "consent": {
+    "title": "פרטיות וקובצי Cookie לניתוח נתונים",
+    "summary": "אתר זה משתמש ב-Google Analytics באופן אופציונלי (באמצעות Google Tag Manager) רק אם תאשר. שום סקריפט ניתוח לא נטען, שום קובץ Cookie לא מוגדר ושום מידע לא נשלח ל-Google עד שתאשר זאת. פרסום ושיווק מחדש נותרים מושבתים.",
+    "detailsToggle": "פרטי פרטיות",
+    "detailsProviderLabel": "ספק:",
+    "detailsProvider": "Google Ireland Limited / Google LLC (Google Tag Manager ו-Google Analytics). הנתונים עשויים לעבור אל מחוץ ל-EEA בהתאם לאמצעי ההגנה הסטנדרטיים של Google.",
+    "detailsPurposeLabel": "מטרה:",
+    "detailsPurpose": "סטטיסטיקת מבקרים מצטברת כדי להבין אילו מדריכים ושיפורים הם השימושיים ביותר.",
+    "detailsStorageLabel": "אחסון:",
+    "detailsStorage": "mzd_analytics_consent ב-localStorage של הדפדפן שומר את בחירתך. קובצי Cookie לניתוח (_ga, _ga_*) מוגדרים רק לאחר שתאשר.",
+    "detailsBasisLabel": "בסיס משפטי:",
+    "detailsBasis": "הסכמתך המפורשת (GDPR Art. 6(1)(a)). תוכל לבטל או לשנות אותה בכל עת דרך הגדרות Cookies בכותרת התחתונה.",
+    "privacyPolicyLink": "מדיניות הפרטיות של Google",
+    "accept": "אשר ניתוח נתונים",
+    "decline": "דחה",
+    "manageLink": "הגדרות Cookies",
+    "statusLabel": "בחירה נוכחית:",
+    "statusNotSet": "לא נבחר (ניתוח כבוי)",
+    "statusGranted": "אושר (ניתוח פעיל)",
+    "statusDenied": "נדחה (ניתוח כבוי)"
   }
 }

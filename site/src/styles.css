@@ -701,8 +701,135 @@ tbody tr:hover { background: rgba(255, 255, 255, 0.025); }
 .footer-license { margin: 0; color: var(--text-dim); font-size: 0.82rem; }
 .footer-links { display: flex; gap: 3rem; flex-wrap: wrap; }
 .footer-links h4 { margin: 0 0 0.65rem; font-size: 0.84rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--text-muted); }
-.footer-links a { display: block; color: var(--text-dim); font-size: 0.9rem; padding: 0.2rem 0; }
-.footer-links a:hover { color: #fff; text-decoration: none; }
+.footer-links a,
+.footer-link-btn { display: block; color: var(--text-dim); font-size: 0.9rem; padding: 0.2rem 0; }
+.footer-link-btn {
+  background: none; border: 0; font-family: inherit; cursor: pointer; text-align: start;
+}
+.footer-links a:hover,
+.footer-link-btn:hover { color: #fff; text-decoration: none; }
+
+/* GDPR / Cookie Notice:
+ * - Default (.consent-banner): non-sticky at the bottom of the page so visitors can
+ *   always review or withdraw their consent.
+ * - Undecided (.consent-banner.is-floating): high-contrast detached floating card
+ *   fixed near the bottom edge so it stands out clearly from page content.
+ */
+.consent-banner {
+  background: #141822;
+  border-top: 2px solid var(--crimson);
+  padding: 1.75rem 0;
+}
+.consent-banner.is-floating {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 1.25rem;
+  z-index: 120;
+  width: min(calc(100% - 2rem), 1160px);
+  margin-inline: auto;
+  border-radius: 14px;
+  background: #f4f6f9;
+  color: #111827;
+  border: 2px solid var(--crimson);
+  box-shadow:
+    0 24px 64px rgba(0, 0, 0, 0.82),
+    0 0 0 1px rgba(255, 255, 255, 0.16),
+    0 0 32px rgba(225, 29, 56, 0.24);
+  padding: 1.25rem 0;
+  max-height: calc(100vh - 2.5rem);
+  overflow-y: auto;
+  animation: consent-slide-up 0.24s ease-out;
+}
+.consent-banner.is-floating .consent-inner {
+  padding-inline: 1.5rem;
+}
+@keyframes consent-slide-up {
+  from { transform: translateY(115%); opacity: 0; }
+  to { transform: translateY(0); opacity: 1; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .consent-banner.is-floating { animation: none; }
+}
+.consent-banner:focus { outline: 2px solid var(--crimson-bright); outline-offset: -2px; }
+.consent-inner {
+  display: flex; align-items: flex-start; justify-content: space-between; gap: 1.5rem;
+}
+.consent-banner.is-floating .consent-inner { align-items: center; }
+.consent-copy { flex: 1; min-width: 0; }
+.consent-title {
+  display: flex; align-items: center; gap: 0.5rem;
+  margin: 0 0 0.45rem; font-size: 1rem; font-weight: 700; color: #fff;
+}
+.consent-banner.is-floating .consent-title {
+  font-size: 1.08rem;
+  color: #0f172a;
+}
+.consent-banner.is-floating .consent-title .ic-h {
+  color: var(--crimson);
+}
+.consent-summary {
+  margin: 0 0 0.55rem; font-size: 0.88rem; color: var(--text-muted); line-height: 1.55; max-width: 72ch;
+}
+.consent-banner.is-floating .consent-summary {
+  color: #334155;
+  font-weight: 500;
+}
+.consent-status {
+  margin: 0 0 0.55rem; font-size: 0.82rem; color: var(--text-dim);
+}
+.consent-status strong { color: var(--text); font-weight: 600; }
+.consent-banner.is-floating .consent-status { color: #475569; }
+.consent-banner.is-floating .consent-status strong { color: #0f172a; }
+.consent-details { font-size: 0.82rem; color: var(--text-muted); }
+.consent-banner.is-floating .consent-details { color: #334155; }
+.consent-details summary {
+  cursor: pointer; color: var(--text); font-weight: 600; display: inline-block; padding: 0.15rem 0;
+}
+.consent-banner.is-floating .consent-details summary { color: #0f172a; }
+.consent-details summary:hover { color: var(--crimson-bright); }
+.consent-banner.is-floating .consent-details summary:hover { color: var(--crimson); }
+.consent-details ul {
+  margin: 0.55rem 0; padding-inline-start: 1.2rem; display: grid; gap: 0.3rem; max-width: 72ch;
+}
+.consent-details a { font-weight: 600; }
+.consent-banner.is-floating .consent-details a { color: #b91c31; }
+.consent-actions {
+  display: flex; align-items: center; gap: 0.75rem; flex-shrink: 0; flex-wrap: wrap;
+}
+/* Equally prominent opt-in / opt-out controls (high contrast, no dark patterns) */
+.btn-consent {
+  min-width: 164px;
+  padding: 0.72rem 1.35rem;
+  font-size: 0.94rem;
+  font-weight: 700;
+  color: #0f172a;
+  background: #f3f4f6;
+  border: 2px solid #f3f4f6;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35);
+}
+.btn-consent:hover {
+  background: #ffffff;
+  border-color: var(--crimson-bright);
+  transform: translateY(-1px);
+}
+.consent-banner.is-floating .btn-consent {
+  color: #ffffff;
+  background: #0f172a;
+  border: 2px solid #0f172a;
+  padding: 0.84rem 1.5rem;
+  font-size: 0.98rem;
+  box-shadow: 0 6px 18px rgba(15, 23, 42, 0.28);
+}
+.consent-banner.is-floating .btn-consent:hover {
+  background: var(--crimson);
+  border-color: var(--crimson);
+  color: #ffffff;
+}
+.btn-consent:focus-visible {
+  outline: 3px solid var(--crimson-bright);
+  outline-offset: 2px;
+}
 
 /* Wiki Layout */
 .wiki-shell {
@@ -931,6 +1058,9 @@ tbody tr:hover { background: rgba(255, 255, 255, 0.025); }
   .community-grid { grid-template-columns: 1fr; }
   .contrib-layout { grid-template-columns: 1fr; }
   .aio-warning-banner, .license-card { flex-direction: column; }
+  .consent-inner { flex-direction: column; }
+  .consent-actions { width: 100%; }
+  .btn-consent { flex: 1; }
 
   .wiki-shell { grid-template-columns: 1fr; padding-top: 1.25rem; }
   .wiki-mobile-bar {
@@ -950,4 +1080,18 @@ tbody tr:hover { background: rgba(255, 255, 255, 0.025); }
   .pillars-grid, .steps-grid, .tweaks-grid { grid-template-columns: 1fr; }
   .hero-inner { padding: 3.2rem 1.25rem 3rem; }
   .showcase-stage { padding: 1.1rem; }
+  .consent-banner.is-floating {
+    bottom: 0.75rem;
+    width: calc(100% - 1.25rem);
+    padding: 1rem 0;
+  }
+  .consent-banner.is-floating .consent-inner {
+    padding-inline: 1rem;
+    align-items: stretch;
+  }
+  .consent-banner.is-floating .btn-consent {
+    min-width: 0;
+    padding: 0.72rem 1rem;
+    font-size: 0.92rem;
+  }
 }

@@ -484,5 +484,26 @@
   "footer": {
     "tagline": "Nemokama, nekomercinė USB diegimo programa Mazda Connect Gen 1 (v74.00.324, v74.00.331, v74.00.333).",
     "nonCommercial": "Licencijuota pagal CC BY-NC-SA 4.0 (tik nekomerciniam naudojimui — jokios mokamos diegimo paslaugos, nebent tai leidžia licencija)."
+  },
+  "consent": {
+    "title": "Privatumas ir analizės slapukai",
+    "summary": "Ši svetainė naudoja pasirenkamą Google Analytics (per Google Tag Manager) tik jei sutinkate. Kol nesutinkate, neįkeliami jokie analizės scenarijai, nenustatomi slapukai ir Google nesiunčiami jokie duomenys. Reklama ir pakartotinė rinkodara lieka išjungtos.",
+    "detailsToggle": "Privatumo informacija",
+    "detailsProviderLabel": "Teikėjas:",
+    "detailsProvider": "Google Ireland Limited / Google LLC (Google Tag Manager ir Google Analytics). Duomenys gali būti perduodami už EEE ribų taikant standartines Google apsaugos priemones.",
+    "detailsPurposeLabel": "Tikslas:",
+    "detailsPurpose": "Apibendrinta lankytojų statistika, padedanti suprasti, kurie vadovai ir patobulinimai yra naudingiausi.",
+    "detailsStorageLabel": "Saugojimas:",
+    "detailsStorage": "mzd_analytics_consent naršyklės localStorage saugo jūsų pasirinkimą. Analizės slapukai (_ga, _ga_*) nustatomi tik jums sutikus.",
+    "detailsBasisLabel": "Teisinis pagrindas:",
+    "detailsBasis": "Jūsų aiškus sutikimas (BDAR Art. 6(1)(a)). Jį galite bet kada atšaukti arba pakeisti poraštėje per Slapukų nustatymai.",
+    "privacyPolicyLink": "Google privatumo politika",
+    "accept": "Priimti analizę",
+    "decline": "Atmesti",
+    "manageLink": "Slapukų nustatymai",
+    "statusLabel": "Dabartinis pasirinkimas:",
+    "statusNotSet": "Nepasirinkta (analizė išjungta)",
+    "statusGranted": "Priimta (analizė įjungta)",
+    "statusDenied": "Atmesta (analizė išjungta)"
   }
 }

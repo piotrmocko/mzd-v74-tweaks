@@ -484,5 +484,26 @@
   "footer": {
     "tagline": "适用于 Mazda Connect Gen 1（v74.00.324、v74.00.331、v74.00.333）的免费非商用 USB 安装器。",
     "nonCommercial": "采用 CC BY-NC-SA 4.0 许可协议（仅限非商业用途 — 除非许可协议允许，禁止提供收费安装服务）。"
+  },
+  "consent": {
+    "title": "隐私与统计 Cookie",
+    "summary": "本网站仅在您同意后才会使用可选的 Google Analytics（通过 Google Tag Manager）。在您选择同意之前，不会加载任何统计脚本，不会设置 Cookie，也不会向 Google 发送任何数据。广告与再营销保持禁用状态。",
+    "detailsToggle": "隐私详情",
+    "detailsProviderLabel": "服务提供商：",
+    "detailsProvider": "Google Ireland Limited / Google LLC（Google Tag Manager 与 Google Analytics）。数据可能会在 Google 的标准保护措施下传输至欧洲经济区以外。",
+    "detailsPurposeLabel": "目的：",
+    "detailsPurpose": "汇总访问统计数据，以了解哪些指南和插件最有帮助。",
+    "detailsStorageLabel": "存储：",
+    "detailsStorage": "浏览器 localStorage 中的 mzd_analytics_consent 用于保存您的选择。统计 Cookie（_ga、_ga_*）仅在您同意后才会设置。",
+    "detailsBasisLabel": "法律依据：",
+    "detailsBasis": "您的明确同意（GDPR Art. 6(1)(a)）。您随时可以通过页脚中的 Cookie 设置撤回或更改选择。",
+    "privacyPolicyLink": "Google 隐私权政策",
+    "accept": "接受统计",
+    "decline": "拒绝",
+    "manageLink": "Cookie 设置",
+    "statusLabel": "当前选择：",
+    "statusNotSet": "未选择（统计已关闭）",
+    "statusGranted": "已接受（统计已开启）",
+    "statusDenied": "已拒绝（统计已关闭）"
   }
 }

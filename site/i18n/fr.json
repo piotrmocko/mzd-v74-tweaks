@@ -484,5 +484,26 @@
   "footer": {
     "tagline": "Installateur USB gratuit et non commercial pour Mazda Connect Gen 1 (v74.00.324, v74.00.331, v74.00.333).",
     "nonCommercial": "Sous licence CC BY-NC-SA 4.0 (Usage non commercial uniquement — aucun service d'installation payant sauf autorisation de la licence)."
+  },
+  "consent": {
+    "title": "Confidentialité et cookies d'analyse",
+    "summary": "Ce site utilise Google Analytics de manière facultative (via Google Tag Manager) uniquement si vous acceptez. Aucun script d'analyse n'est chargé, aucun cookie n'est déposé et aucune donnée n'est envoyée à Google tant que vous n'y consentez pas. La publicité et le remarketing restent désactivés.",
+    "detailsToggle": "Détails de confidentialité",
+    "detailsProviderLabel": "Fournisseur :",
+    "detailsProvider": "Google Ireland Limited / Google LLC (Google Tag Manager et Google Analytics). Les données peuvent être transférées hors de l'EEE selon les garanties standard de Google.",
+    "detailsPurposeLabel": "Finalité :",
+    "detailsPurpose": "Statistiques de fréquentation agrégées afin de comprendre quels guides et tweaks sont les plus utiles.",
+    "detailsStorageLabel": "Stockage :",
+    "detailsStorage": "mzd_analytics_consent dans le localStorage du navigateur enregistre votre choix. Les cookies d'analyse (_ga, _ga_*) ne sont déposés qu'après votre acceptation.",
+    "detailsBasisLabel": "Base juridique :",
+    "detailsBasis": "Votre consentement explicite (RGPD Art. 6(1)(a)). Vous pouvez le retirer ou le modifier à tout moment via Paramètres des cookies dans le pied de page.",
+    "privacyPolicyLink": "Règles de confidentialité Google",
+    "accept": "Accepter l'analyse",
+    "decline": "Refuser",
+    "manageLink": "Paramètres des cookies",
+    "statusLabel": "Choix actuel :",
+    "statusNotSet": "Non choisi (analyse désactivée)",
+    "statusGranted": "Accepté (analyse activée)",
+    "statusDenied": "Refusé (analyse désactivée)"
   }
 }

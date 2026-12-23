@@ -484,5 +484,26 @@
   "footer": {
     "tagline": "Ilmainen, ei-kaupallinen USB-asennusohjelma Mazda Connect Gen 1 -järjestelmälle (v74.00.324, v74.00.331, v74.00.333).",
     "nonCommercial": "Lisensoitu CC BY-NC-SA 4.0 -lisenssillä (Vain ei-kaupalliseen käyttöön — ei maksullisia asennuspalveluita, ellei lisenssi sitä salli)."
+  },
+  "consent": {
+    "title": "Tietosuoja ja analytiikkaevästeet",
+    "summary": "Tämä sivusto käyttää valinnaista Google Analyticsia (Google Tag Managerin kautta) vain, jos hyväksyt sen. Analytiikkaskriptejä ei ladata, evästeitä ei aseteta eikä tietoja lähetetä Googlelle ennen suostumustasi. Mainonta ja uudelleenmarkkinointi pysyvät pois käytöstä.",
+    "detailsToggle": "Tietosuojatiedot",
+    "detailsProviderLabel": "Palveluntarjoaja:",
+    "detailsProvider": "Google Ireland Limited / Google LLC (Google Tag Manager & Google Analytics). Tietoja voidaan siirtää ETA-alueen ulkopuolelle Googlen vakioturvatoimien mukaisesti.",
+    "detailsPurposeLabel": "Tarkoitus:",
+    "detailsPurpose": "Koostetut kävijätilastot, joiden avulla ymmärrämme, mitkä oppaat ja muokkaukset ovat hyödyllisimpiä.",
+    "detailsStorageLabel": "Tallennus:",
+    "detailsStorage": "Selaimen localStorage-muistissa oleva mzd_analytics_consent tallentaa valintasi. Analytiikkaevästeet (_ga, _ga_*) asetetaan vasta hyväksymisesi jälkeen.",
+    "detailsBasisLabel": "Oikeusperuste:",
+    "detailsBasis": "Nimenomainen suostumuksesi (GDPR Art. 6(1)(a)). Voit peruuttaa sen tai muuttaa sitä milloin tahansa alatunnisteen Evästeasetukset-linkistä.",
+    "privacyPolicyLink": "Googlen tietosuojakäytäntö",
+    "accept": "Hyväksy analytiikka",
+    "decline": "Hylkää",
+    "manageLink": "Evästeasetukset",
+    "statusLabel": "Nykyinen valinta:",
+    "statusNotSet": "Ei valittu (analytiikka pois päältä)",
+    "statusGranted": "Hyväksytty (analytiikka päällä)",
+    "statusDenied": "Hylätty (analytiikka pois päältä)"
   }
 }

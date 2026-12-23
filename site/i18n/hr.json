@@ -484,5 +484,26 @@
   "footer": {
     "tagline": "Besplatni, nekomercijalni USB instalater za Mazda Connect Gen 1 (v74.00.324, v74.00.331, v74.00.333).",
     "nonCommercial": "Licencirano pod CC BY-NC-SA 4.0 (isključivo nekomercijalna upotreba — bez plaćenih usluga instalacije, osim ako licenca to ne dopušta)."
+  },
+  "consent": {
+    "title": "Privatnost i kolačići za analitiku",
+    "summary": "Ova stranica koristi neobavezni Google Analytics (putem usluge Google Tag Manager) samo ako prihvatite. Nikakve skripte za analitiku ne učitavaju se, kolačići se ne postavljaju i podaci se ne šalju Googleu dok ne date privolu. Oglašavanje i ponovno ciljanje ostaju onemogućeni.",
+    "detailsToggle": "Pojedinosti o privatnosti",
+    "detailsProviderLabel": "Pružatelj:",
+    "detailsProvider": "Google Ireland Limited / Google LLC (Google Tag Manager & Google Analytics). Podaci se mogu prenositi izvan EGP-a uz Googleove standardne zaštitne mjere.",
+    "detailsPurposeLabel": "Svrha:",
+    "detailsPurpose": "Objedinjena statistika posjeta kako bismo razumjeli koji su vodiči i dodaci najkorisniji.",
+    "detailsStorageLabel": "Pohrana:",
+    "detailsStorage": "mzd_analytics_consent u pohrani localStorage preglednika sprema vaš odabir. Kolačići za analitiku (_ga, _ga_*) postavljaju se tek nakon što prihvatite.",
+    "detailsBasisLabel": "Pravna osnova:",
+    "detailsBasis": "Vaša izričita privola (GDPR Art. 6(1)(a)). Možete je povući ili promijeniti u bilo kojem trenutku putem opcije Postavke kolačića u podnožju.",
+    "privacyPolicyLink": "Googleova pravila o privatnosti",
+    "accept": "Prihvati analitiku",
+    "decline": "Odbij",
+    "manageLink": "Postavke kolačića",
+    "statusLabel": "Trenutni odabir:",
+    "statusNotSet": "Nije odabrano (analitika isključena)",
+    "statusGranted": "Prihvaćeno (analitika uključena)",
+    "statusDenied": "Odbijeno (analitika isključena)"
   }
 }
