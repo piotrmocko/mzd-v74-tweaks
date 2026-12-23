@@ -1,48 +1,64 @@
 # Disable Services
 
-Stops the selected services from starting. Further services will be added in future versions of this tweak.
+Stops the selected services from starting.
+
+## Why disable services
+
+The CMU starts every service at boot, whether you use it or not. Some serve features you may never use, and some
+keep running even when the car has no hardware for them. Each one takes memory. Disabling the ones you do not
+need frees it and removes dead entries from the Entertainment menu.
+
+- **Aha**: internet radio played through a phone app. The online service is no longer available, so Aha cannot
+  play anything.
+- **Pandora**: internet radio played through a phone app, available only in some countries. Outside them the menu
+  entry is hidden, but the services still start.
+- **Stitcher**: podcasts played through a phone app. The online service is no longer available, but its menu entry
+  is still shown. That is why this setting is on by default.
+- **TV**: TV playback through a separate TV tuner unit. Most cars have no such unit, but the service starts on every
+  car.
 
 ## Settings
 
 | Setting | Default | What it does |
 | --- | --- | --- |
-| **Disable Aha** | Off | Stops the Aha service and hides Aha Radio. The Wi-Fi, voice and vehicle-data start steps that waited for Aha now wait for the internet radio stage instead. |
+| **Disable Aha** | Off | Stops the Aha service and hides Aha Radio. |
 | **Disable Pandora** | Off | Stops the Pandora services and hides Pandora. |
 | **Disable Stitcher** | On | Stops the Stitcher services and hides Stitcher. |
+| **Disable TV** | Off | Stops the TV tuner service. With a TV tuner unit fitted, TV playback stops. |
+
+Further services will be added in future versions of this tweak.
 
 Choose at least one service to disable; otherwise installation is refused with a message and nothing is written.
 
-When both Aha and Stitcher are disabled, their shared offboard service (`offboard_service`) is stopped too.
+When both Aha and Stitcher are disabled, the helper service they share is stopped too.
 
-The choice is fixed after installation (**INSTALLED SETTINGS** are read-only). To change it, uninstall and install
-again. Restart the CMU afterwards.
+The change takes effect after the CMU restarts. The choice is fixed after installation (the installed settings
+cannot be edited). To change it, uninstall and install again, then restart the CMU.
 
 ## What it changes
 
-One transaction on these factory files:
+The tweak edits these factory files in one step:
 
 - `/jci/sm/sm.conf` and `/jci/sm/sm_WCP.conf` (the service start lists; the second one is used on boards with
   wireless CarPlay hardware): `autorun="yes"` becomes `autorun="no"` on the start line of each chosen service.
   With Aha, the start steps `stage_wifi`, `stage_vr` and `stage_gap2` depend on `stage_ir` instead of the
-  Aha service, in the same write.
+  Aha service. With Aha and Stitcher, `offboard_service` is stopped too.
 - `/jci/gui/apps/system/js/systemApp.js`: one line of the Entertainment list filter skips the chosen rows.
 
-Before anything is written, the installer checks the prepared edit:
-
-- service start lists: each chosen service is in a known edit state, no service that starts is left waiting for one
-  that does not, every service the edit names exists exactly once, autorun values and comments are valid, and both
-  files are well-formed XML (the firmware's `xmllint`);
-- `systemApp.js`: exactly the filter line changes, and the result has the chosen rows.
+Before anything is written, the installer checks the edited files. In the service start lists, each chosen service
+must be found once in its factory state, no service that starts may be left waiting for one that does not, and both
+files must be valid XML. In `systemApp.js`, only the filter line may change. If a check fails, nothing is written.
 
 ## Supported firmware and installation blockers
 
-- **Supported**: 74.00.324 EU, 74.00.324 NA, 74.00.331 ADR and 74.00.333 ADR. Other versions and flavours are
-  refused before anything is written.
-- **Region**: Not supported on **JP** region firmware: its service lists differ (no Pandora services; a different `stage_vr`
-  line). More research is required; contributions are welcome.
-- **Refused if** one of these files is missing, or was changed by another tool without the installer's own
-  backup. Uninstall that tool with its original installer, or run **Restore System** with **Everything,
-  including other mods**, first.
+- **Supported**: 74.00.324 EU, 74.00.324 NA, 74.00.331 ADR and 74.00.333 ADR. Other firmware versions are not
+  offered.
+- **Region**: not supported on **JP** region firmware: its service lists differ (no Pandora services; a different
+  `stage_vr` line). On JP firmware the installation is refused with "is not a stock file"; Restore
+  System does not change that. More research is required; contributions are welcome.
+- **Refused if** one of these files is missing or is not a stock file (another tool changed it, or the
+  firmware is JP). If another tool changed it, uninstall that tool with its original installer, or run
+  **Tools > Restore System** with **Everything, including other mods** first.
 - **Refused if** the chosen edit would leave a service waiting for one that does not start (for example when
   another tool already stopped `stage_ir`); the message names both services.
 - Other tweaks that edit the service start lists can be installed before or after this one.
@@ -51,11 +67,12 @@ Before anything is written, the installer checks the prepared edit:
 
 - **Uninstall** restores these files exactly as they were before this tweak; edits of other tweaks are kept.
   Restart the CMU afterwards.
-- **Restore System** with **All MZD Tweaks** or **Everything, including other mods** restores these files from the verified
-  backups.
+- **Tools > Restore System** with **All MZD Tweaks** or **Everything, including other mods** restores these files
+  from the verified backups.
 - After a firmware reinstall, the startup system check asks you to run Restore System with **All MZD Tweaks**.
 - Never unplug the USB drive or switch the car off while the installer writes. If an interrupted write left a
-  truncated backup (`<file>.org`), the installer refuses until that backup is removed by hand.
+  truncated backup (`<file>.org`), the installer refuses until that backup is removed by hand (for example
+  over SSH).
 - If functions are missing after a restart (for example no Wi-Fi or voice control) but the screen and USB work,
   uninstall the tweak or run Restore System.
 

@@ -27,7 +27,8 @@ disable_services_units() {
         'aha       disable_aha       aharadio' \
         'pandora   disable_pandora   pandora' \
         'stitcher  disable_stitcher  stitcher' \
-        'offboard  -                 -'
+        'offboard  -                 -' \
+        'tv        disable_tv        tv'
 }
 
 # The chosen units as ",tag,tag,".
@@ -75,11 +76,9 @@ EOF
         [ "$kind" = patch ] || continue
         [ ! -e "$target.org" ] && [ ! -L "$target.org" ] || continue
         mzd_hash_matches "$(mzd_hash "$target")" "$original" && continue
-        backup=
-        [ ! -e "$target.orig" ] || backup=" Its backup $target.orig was found."
-        printf '%s was changed by another tool.%s %s %s\n' "$target" "$backup" \
-            'Uninstall that tool with its original installer, or run Tools > Restore System' \
-            'with "Everything, including other mods" first.'
+        printf '%s %s %s\n' "$target" \
+            'is not a stock file. Another tool changed it, or this firmware region (such as JP) is not supported.' \
+            'Uninstall that tool or run Tools > Restore System with "Everything, including other mods".'
         exit 0
     done <<EOF
 $records
@@ -392,7 +391,7 @@ disable_services_validate_sm() (
     disable_services_sm_scan "$master" "$before" > "$work/before.scan" || exit 1
     disable_services_sm_problem "$work/before.scan" "$work/before.scan" "$file" || exit 1
     direction=$(disable_services_sm_direction "$work/before.scan" "$chosen") || exit 1
-    [ "$direction" != bad ] || { printf 'Unknown or partial edit of the service lines: %s.\n' "$file" >&2; exit 1; }
+    [ "$direction" != bad ] || { printf 'Unknown or partial edit of the service lines: %s.%s\n' "$file" ' Another tool may have changed it. Uninstall that tool or run Tools > Restore System.' >&2; exit 1; }
     disable_services_apply "$work" "$prepared" "$direction" "$file" || exit 1
     disable_services_sm_scan "$master" "$work/edit/target.data" > "$work/after.scan" || exit 1
     # An install must not make a service wait (also a prerequisite, checked before anything is saved).
@@ -451,7 +450,7 @@ disable_services_validate_js() (
     case "$state" in
         '1 0 0 '*) direction=install ;;
         '0 1 0 '*) direction=uninstall ;;
-        *) printf 'Unknown edit of the Entertainment list in systemApp.js.\n' >&2; exit 1 ;;
+        *) printf 'Unknown edit of the Entertainment list in systemApp.js.%s\n' ' Another tool may have changed it. Uninstall that tool or run Tools > Restore System.' >&2; exit 1 ;;
     esac
     disable_services_apply "$work" "$prepared" "$direction" systemApp.js || exit 1
     after=$(disable_services_js_scan "$prepared" "$work/edit/target.data") || exit 1

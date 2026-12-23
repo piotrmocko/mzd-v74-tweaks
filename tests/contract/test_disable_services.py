@@ -12,10 +12,15 @@ run in this order on that one fake CMU; the state carries from one section to th
 - T5: the detail view without settings.
 - T6: (a) a foreign edit without .org and (d) a missing file are blocked; the worker preflight;
   validator refusals (b) to (t) and (h); waits the install would create (e), (o), (n); foreign states that
-  are accepted (u); foreign edits after the install (w); the unit table (v); stale settings at uninstall (k).
+  are accepted (u); foreign edits after the install (w); the unit table (v); stale settings at uninstall (k);
+  (y) jcitv already stopped by another tool, and services that depend on it; (x) a changed asset on the
+  USB stick that the validator must refuse (an extra changed line, an extra hunk).
 - T9: reflash and Restore hooks.
 - T10: a failed second write rolls back; a hand-made mixed state is broken and Uninstall repairs it.
-- T7: real neighbour packages on the same files, in every install and uninstall order.
+- T7: real neighbour packages on the same files, in every install and uninstall order; with the TV
+  selections; our uninstall leaves the neighbour's edits exactly as the neighbour alone made them.
+- T8: the installed Entertainment filter together with the custom audio order of mzd-tweaks (the real
+  resident.js in node): the disabled rows never come back, the others follow the custom order.
 
 With CMU_TEST_BUSYBOX=1 (set by tests/contract/test_workers.py in CI) the file tools are BusyBox applets.
 
@@ -27,6 +32,7 @@ from collections import namedtuple
 from contextlib import contextmanager
 from pathlib import Path
 import hashlib
+import json
 import os
 import re
 import shlex
@@ -44,9 +50,9 @@ SM_MD5 = '74d9fc389b74fb01d0cfc2615a82c782'
 WCP_MD5 = '030e918f5d6edcd62d196ee37b86fe99'
 JS_MD5 = '383d7e688256e09b825ced9e3eb69ee9'
 ASSET_SHA256 = {
-    'assets/sm.conf.patch': '4a666c59e2c876956c122e582ffedf8cef072bc95e6862ccfb9cd5768c043646',
-    'assets/sm_WCP.conf.patch': '9850fbdada35e90ae270583eebdf5e5b6643e4d0c46da10d6bcd13ccc89487a0',
-    'assets/systemApp.js.patch': '8706b68bc9cc412ab78da041562e868fb06ddd87cb51d7eb978f5a376c578035',
+    'assets/sm.conf.patch': 'b171acd71b0633efd12d198e55ce345e01075260c69e5e83db3e945cf7606934',
+    'assets/sm_WCP.conf.patch': '384ed89ffd77a8eabbbc0bd942499e4c9ff56f9556e59e69a39d01350ea0c265',
+    'assets/systemApp.js.patch': '2049ea850dbc06d9c8027af5f413c2735161470d30d314271cb08965ab7a7817',
 }
 # The tools that come from BusyBox when CMU_TEST_BUSYBOX is set.
 BUSYBOX_APPLETS = ['awk', 'patch', 'diff', 'cp', 'cmp', 'md5sum', 'cut', 'readlink', 'dirname',
@@ -116,7 +122,7 @@ def old_lines(body):
     return ''.join(line[1:] for line in body if line[0] in ' -')
 
 
-TAGS = ['aha', 'aha', 'pandora', 'stitcher', 'pandora', 'offboard', 'stitcher', 'aha']
+TAGS = ['aha', 'aha', 'pandora', 'stitcher', 'pandora', 'offboard', 'stitcher', 'aha', 'tv']
 SM_PATCH = (TWEAK / 'assets/sm.conf.patch').read_text(encoding='utf-8')
 WCP_PATCH = (TWEAK / 'assets/sm_WCP.conf.patch').read_text(encoding='utf-8')
 JS_PATCH = (TWEAK / 'assets/systemApp.js.patch').read_text(encoding='utf-8')
@@ -135,6 +141,7 @@ EXPECTED_UNITS = [
     ['pandora', 'disable_pandora', 'pandora'],
     ['stitcher', 'disable_stitcher', 'stitcher'],
     ['offboard', '-', '-'],
+    ['tv', 'disable_tv', 'tv'],
 ]
 MANIFEST_SETTINGS = re.search(r'^settings=(.*)$', (TWEAK / 'manifest.conf').read_text(encoding='utf-8'), re.M)
 
@@ -174,6 +181,7 @@ IR_DEPS = {
     'offboard_service': [],
     'blm_ira_stitcher': ['irsstitcher_server', 'bds', 'audio_manager'],
     'blm_ira_aha': ['offboard_service', 'bds', 'audio_manager'],
+    'jcitv': ['jciVBS', 'audio_manager'],
 }
 
 
@@ -186,7 +194,7 @@ def sm_fixture(variant):
     text = '<?xml version="1.0" encoding="UTF-8" ?>\n<sm_config>\n    <!--  All timeouts are in msec -->\n'
     text += '    <services>\n'
     for name in ['stage_3', 'bds', 'audio_manager', 'jciCARPLAY', 'stage_usb', 'usb_drivers', 'aap_service',
-                 'system_mazda_my14']:
+                 'system_mazda_my14', 'jciBCA', 'jciVBS']:
         text += stub(name)
     # Stock also ships services that do not start: a leaf, and one that waits for a running service.
     text += stub('jcixm', (), 'no') + stub('NNG', ['stage_3'], 'no')
@@ -212,11 +220,14 @@ STOCK_WCP = sm_fixture('WCP')
 STOCK_JS = ('var rows = [\n'
             "        { appData : { appName : 'aharadio',       isVisible : false }, text1Id : 'AhaRadio' },\n"
             "        { appData : { appName : 'pandora',        isVisible : false }, text1Id : 'Pandora' },\n"
-            "        { appData : { appName : 'stitcher',       isVisible : true }, text1Id : 'StitcherItem' }\n"
+            "        { appData : { appName : 'stitcher',       isVisible : true }, text1Id : 'StitcherItem' },\n"
+            "        { appData : { appName : 'tv',             isVisible : false }, text1Id : 'TV' }\n"
             '];\n' + old_lines(JS_HUNKS[0][1]) + '    }\n')
 STOCK_TEXTS = [STOCK_SM, STOCK_WCP, STOCK_JS]
 OFFBOARD_ON = 'name="offboard_service" path="/jci/offboard/obs_svc" autorun="yes"'
 OFFBOARD_OFF = 'name="offboard_service" path="/jci/offboard/obs_svc" autorun="no"'
+TV_ON = 'name="jcitv" path="/jci/tv/blmjcitv.so" autorun="yes"'
+TV_OFF = 'name="jcitv" path="/jci/tv/blmjcitv.so" autorun="no"'
 
 
 def check_hunk_shape(tag, body):
@@ -248,7 +259,7 @@ def check_assets():
     for tag, body in SM_HUNKS:
         check_hunk_shape(tag, body)
     assert len(JS_HUNKS) == 1 and JS_HUNKS[0][0] == ''
-    assert len(JS_MINUS) == len(JS_PLUS) == 1 and '(aharadio|pandora|stitcher)' in JS_PLUS[0]
+    assert len(JS_MINUS) == len(JS_PLUS) == 1 and '(aharadio|pandora|stitcher|tv)' in JS_PLUS[0]
     assert JS_PLUS[0].startswith(JS_MINUS[0][:-2]) and JS_PLUS[0] != JS_MINUS[0]
     # The unit table matches the hunk tags and the filter list.
     assert UNITS == EXPECTED_UNITS, UNITS
@@ -263,7 +274,7 @@ def check_assets():
 
 # --- The selections and the independent model ---------------------------------------------------------------
 
-Selection = namedtuple('Selection', 'aha pandora stitcher')
+Selection = namedtuple('Selection', 'aha pandora stitcher tv', defaults=(False,))
 AHA = Selection(True, False, False)
 PANDORA = Selection(False, True, False)
 STITCHER = Selection(False, False, True)
@@ -271,8 +282,12 @@ AHA_PANDORA = Selection(True, True, False)
 AHA_STITCHER = Selection(True, False, True)
 PANDORA_STITCHER = Selection(False, True, True)
 ALL_THREE = Selection(True, True, True)
+TV = Selection(False, False, False, True)
+AHA_STITCHER_TV = Selection(True, False, True, True)
+EVERYTHING = Selection(True, True, True, True)
 NOTHING = Selection(False, False, False)
-ALL_SELECTIONS = [AHA, PANDORA, STITCHER, AHA_PANDORA, AHA_STITCHER, PANDORA_STITCHER, ALL_THREE]
+ALL_SELECTIONS = [AHA, PANDORA, STITCHER, AHA_PANDORA, AHA_STITCHER, PANDORA_STITCHER, ALL_THREE, TV, AHA_STITCHER_TV,
+                  EVERYTHING]
 # The stages the Aha edit re-points from blm_ira_aha to stage_ir.
 AHA_STAGES = ('stage_wifi', 'stage_vr', 'stage_gap2')
 
@@ -293,6 +308,8 @@ def model_sm(text, sel):
         off |= {'irsstitcher_server', 'blm_ira_stitcher'}
     if sel.aha and sel.stitcher:
         off.add('offboard_service')
+    if sel.tv:
+        off.add('jcitv')
     out = []
     current = None
     comment = False
@@ -317,9 +334,9 @@ def model_sm(text, sel):
 
 def model_js(sel):
     """Independent model of the systemApp.js edit: the filter lists the chosen rows."""
-    rows = [('aharadio', sel.aha), ('pandora', sel.pandora), ('stitcher', sel.stitcher)]
+    rows = [('aharadio', sel.aha), ('pandora', sel.pandora), ('stitcher', sel.stitcher), ('tv', sel.tv)]
     names = '|'.join(name for name, on in rows if on)
-    return STOCK_JS.replace(JS_MINUS[0], JS_PLUS[0].replace('aharadio|pandora|stitcher', names), 1)
+    return STOCK_JS.replace(JS_MINUS[0], JS_PLUS[0].replace('aharadio|pandora|stitcher|tv', names), 1)
 
 
 # --- The fake CMU -------------------------------------------------------------------------------------------
@@ -583,9 +600,11 @@ def test_t1_manifest_settings_components(box):
     """T1: manifest, settings and components."""
     box.installer(['manifest', ID])
     info = box.installer(['settings-info', ID]).stdout
-    for default in ['value.disable_aha=false', 'value.disable_pandora=false', 'value.disable_stitcher=true']:
+    for default in ['value.disable_aha=false', 'value.disable_pandora=false', 'value.disable_stitcher=true',
+                    'value.disable_tv=false']:
         assert default in info, default
-    assert info.index('disable_aha') < info.index('disable_pandora') < info.index('disable_stitcher')
+    order = [info.index(name) for name in ['disable_aha', 'disable_pandora', 'disable_stitcher', 'disable_tv']]
+    assert order == sorted(order)
     lines = (TWEAK / 'components.tsv').read_text().splitlines()
     rows = [line.split('\t') for line in lines if not line.startswith('#')]
     assert [(row[0], row[1], row[4]) for row in rows] == [
@@ -641,9 +660,9 @@ def test_t6_blocked_files_and_preflight(box):
     write(box.sm, foreign)
     write(box.internal / 'sm.conf.orig', STOCK_SM)
     result = box.preflight_info(code=1)
-    assert result.stdout.startswith('block\t' + bp(box.sm) + ' was changed by another tool.')
-    assert 'sm.conf.orig was found' in result.stdout
-    assert 'Tools > Restore System with "Everything, including other mods" first.' in result.stdout
+    assert result.stdout.startswith('block\t' + bp(box.sm) + ' is not a stock file. Another tool changed it,'
+                                    ' or this firmware region (such as JP) is not supported.')
+    assert 'Uninstall that tool or run Tools > Restore System with "Everything, including other mods".' in result.stdout
     box.install(code=None)
     assert box.sm.read_text() == foreign
     box.restore_stock()
@@ -696,6 +715,9 @@ REFUSALS = [
     Refusal('dependency-on-missing-service', 'sm', add_services(STOCK_SM, stub('extra', ['nowhere'])),
             STITCHER, 'missing service nowhere'),
     Refusal('invalid-autorun', 'sm', add_services(STOCK_SM, stub('extra', (), 'maybe')), STITCHER, 'Invalid autorun'),
+    # (y) jcitv already stopped by another tool: while TV is not chosen, and while TV is chosen with others.
+    Refusal('y-foreign-tv-edit', 'sm', STOCK_SM.replace(TV_ON, TV_OFF), AHA, UNKNOWN_EDIT),
+    Refusal('y-tv-already-off-with-others', 'sm', STOCK_SM.replace(TV_ON, TV_OFF), AHA_STITCHER_TV, UNKNOWN_EDIT),
     # (i) another filter list in systemApp.js, and (t) our filter with a row name that is not ours.
     Refusal('i-other-filter-list', 'js', model_js(AHA), STITCHER, UNKNOWN_LIST_EDIT),
     Refusal('t-foreign-row-name', 'js',
@@ -724,7 +746,7 @@ def test_t6_validator_refusals(box):
 
 
 # A foreign sm.conf in which the Aha edit would make a running service wait for one that does not start.
-Wait = namedtuple('Wait', 'id text reason')
+Wait = namedtuple('Wait', 'id text reason selection', defaults=(AHA,))
 WAITS = [
     # (e) a running foreign service that depends on Aha.
     Wait('e-running-foreign-dependent', add_services(STOCK_SM, stub('foreign_radio', ['blm_ira_aha'])),
@@ -735,6 +757,11 @@ WAITS = [
     # (n) stage_ir does not start: the Aha redirect would make the three stages wait for it.
     Wait('n-stage-ir-idle', set_autorun(STOCK_SM, 'stage_ir', 'no'),
          'Service stage_wifi would wait for stage_ir, which does not start'),
+    # (y) a running foreign service that depends on jcitv while TV is chosen.
+    Wait('y-running-tv-dependent', add_services(STOCK_SM, stub('foreign_tv_app', ['jcitv'])),
+         'Service foreign_tv_app would wait for jcitv, which does not start', TV),
+    Wait('y-running-tv-dependent-everything', add_services(STOCK_SM, stub('foreign_tv_app', ['jcitv'])),
+         'Service foreign_tv_app would wait for jcitv, which does not start', EVERYTHING),
 ]
 
 
@@ -744,11 +771,11 @@ def test_t6_waits_the_install_would_create(box):
     for case in WAITS:
         write(box.sm, case.text)
         write(org(box.sm), STOCK_SM)
-        box.usb_status(AHA, 'uninstalled')
-        result = box.worker_preflight(AHA)
+        box.usb_status(case.selection, 'uninstalled')
+        result = box.worker_preflight(case.selection)
         expected = f'block\t{case.reason}. Nothing was changed.\n'
         assert result.returncode == 1 and result.stdout == expected, (case.id, result.stdout, result.stderr)
-        result = box.install(AHA, code=None)
+        result = box.install(case.selection, code=None)
         assert case.reason in result.stdout + result.stderr, (case.id, result.stdout, result.stderr)
         assert box.sm.read_text() == case.text and not box.has_receipt(), case.id
         # Stitcher alone makes no wait.
@@ -770,6 +797,12 @@ ACCEPTED = [
     Accepted('u-existing-foreign-wait', STITCHER,
              add_services(STOCK_SM, stub('foreign_off', (), 'no'), stub('waiter', ['foreign_off']))),
     Accepted('u-stage-ir-idle-without-aha', STITCHER, set_autorun(STOCK_SM, 'stage_ir', 'no')),
+    # (y) an idle service may depend on jcitv; a running one may while TV is not chosen.
+    Accepted('y-idle-tv-dependent', TV, add_services(STOCK_SM, stub('foreign_tv_idle', ['jcitv'], 'no'))),
+    Accepted('y-idle-tv-dependent-everything', EVERYTHING,
+             add_services(STOCK_SM, stub('foreign_tv_idle', ['jcitv'], 'no'))),
+    Accepted('y-running-tv-dependent-without-tv', AHA_STITCHER,
+             add_services(STOCK_SM, stub('foreign_tv_app', ['jcitv']))),
 ]
 
 
@@ -851,6 +884,62 @@ def test_t6_stale_settings_uninstall(box):
     write(box.sm, model_sm(STOCK_SM, AHA))
     box.uninstall()
     box.assert_stock()
+
+
+def test_t6_tv_already_off(box):
+    """T6(y) jcitv already stopped by another tool while only TV is chosen: the install is refused and
+    nothing is written."""
+    foreign = STOCK_SM.replace(TV_ON, TV_OFF)
+    write(box.sm, foreign)
+    write(org(box.sm), STOCK_SM)
+    box.install(TV, code=None)
+    assert box.target_texts() == [foreign, STOCK_WCP, STOCK_JS] and not box.has_receipt()
+    assert not org(box.wcp).exists() and not org(box.js).exists()
+    box.restore_stock()
+
+
+def with_first_hunk(patch, hunk):
+    """The patch with one more hunk before its first one."""
+    head = '--- target.data\n+++ target.data\n'
+    assert patch.startswith(head)
+    return head + hunk + patch[len(head):]
+
+
+JS_LINES = STOCK_JS.splitlines(keepends=True)
+SM_LINES = STOCK_SM.splitlines(keepends=True)
+assert SM_LINES[3] == '    <services>\n'
+# A changed asset on the USB stick (the asset pin covers only the repository copy).
+BadAsset = namedtuple('BadAsset', 'id asset text selection reason')
+BAD_ASSETS = [
+    # One more changed line in systemApp.js: the filter scan stays consistent, the line count does not change.
+    BadAsset('x-js-second-changed-line', 'systemApp.js.patch',
+             with_first_hunk(JS_PATCH, '@@ -1,2 +1,2 @@\n-' + JS_LINES[0] + '+var rows  = [\n ' + JS_LINES[1]),
+             AHA, 'The prepared systemApp.js changes more than one line.'),
+    # One more line in systemApp.js: the line count changes.
+    BadAsset('x-js-added-line', 'systemApp.js.patch',
+             with_first_hunk(JS_PATCH, '@@ -1,2 +1,3 @@\n ' + JS_LINES[0] + '+var extra = 1;\n ' + JS_LINES[1]),
+             PANDORA, 'The prepared systemApp.js is not consistent.'),
+    # One more Stitcher hunk in sm.conf: its anchor turns as expected, but a comment is added.
+    BadAsset('x-sm-structure-changed', 'sm.conf.patch',
+             with_first_hunk(SM_PATCH, '@@ -3,3 +3,3 @@ stitcher\n ' + SM_LINES[2] + '-' + SM_LINES[3]
+                             + '+    <services><!-- extra -->\n ' + SM_LINES[4]),
+             STITCHER, 'The prepared sm.conf is not consistent.'),
+]
+
+
+def test_t6_changed_usb_assets(box):
+    """T6(x) the validator refuses a prepared patch that changes more than the chosen lines; nothing is written."""
+    for case in BAD_ASSETS:
+        asset = box.folder / 'assets' / case.asset
+        write(asset, case.text)
+        result = box.install(case.selection, code=None)
+        box.assert_stock()
+        assert not box.has_receipt(), case.id
+        output = result.stdout + result.stderr
+        if 'Reports: ' in result.stderr:
+            output += box.report_log(result)
+        assert case.reason in output, (case.id, result.stdout, result.stderr)
+        shutil.copyfile(TWEAK / 'assets' / case.asset, asset)
 
 
 # --- T9, T10: reflash and Restore hooks, rollback and partial state -----------------------------------------
@@ -967,6 +1056,93 @@ def test_t7_neighbour_packages(box):
                 box.assert_stock()
 
 
+def test_t7_neighbours_with_selections(box):
+    """T7 with the TV selections: both install orders; our uninstall leaves the neighbour's edits exactly
+    as the neighbour alone made them, and the neighbour still uninstalls to stock."""
+    for sel in [AHA_STITCHER_TV, EVERYTHING]:
+        for neighbour in NEIGHBOURS:
+            box.install(tweak=neighbour)
+            alone = box.target_texts()
+            box.uninstall(tweak=neighbour)
+            box.assert_stock()
+            for first, second in [(ID, neighbour), (neighbour, ID)]:
+                order = (sel, neighbour, first)
+                box.install(sel if first == ID else None, tweak=first)
+                box.install(sel if second == ID else None, tweak=second)
+                assert box.target_texts() == [model_sm(alone[0], sel), model_sm(alone[1], sel), model_js(sel)], order
+                box.saved_status('installed')
+                box.uninstall()
+                assert box.target_texts() == alone, order
+                assert f'{neighbour}\tinstalled\t' in box.state(neighbour), order
+                box.uninstall(tweak=neighbour)
+                box.assert_stock()
+
+
+# --- T8: the custom audio order of mzd-tweaks -----------------------------------------------------------------
+
+RESIDENT_JS = ROOT / 'usb/tweaks/mzd-tweaks/assets/resident.js'
+# Loads the real resident.js with a fake window whose systemApp builds the Entertainment list with the
+# installed filter loop; prints the app names of the list the hooked builder returns.
+AUDIO_ORDER_JS = r"""
+const fs = require('fs'), vm = require('vm');
+const resident = fs.readFileSync(process.argv[2], 'utf8');
+const cases = JSON.parse(fs.readFileSync(process.argv[3], 'utf8'));
+const results = cases.map(function (c) {
+    function systemApp() {}
+    systemApp.prototype._buildEntertainmentDataList = new Function(c.body);
+    const win = { systemApp: systemApp, MzdGuiResidents: { register: function () {}, log: function () {} } };
+    win.window = win;
+    vm.runInNewContext(resident, win);
+    if (!systemApp.prototype._mzdTweaksHooked) { throw new Error('systemApp was not hooked'); }
+    win.mzdTweaks.audio_order_custom = true;
+    win.mzdTweaks.audio_order = c.order;
+    const app = new systemApp();
+    app._masterEntertainmentDataList = { items: c.items };
+    return app._buildEntertainmentDataList().items.map(function (item) { return item.appData.appName; });
+});
+process.stdout.write(JSON.stringify(results));
+"""
+# (appName, audioSourceId, audio order key, custom position): the disabled rows come first.
+AUDIO_ROWS = [
+    ('fmradio', 'FMRadio', 'audio_fm_radio', 6),
+    ('aharadio', 'AhaRadio', 'audio_aha_radio', 0),
+    ('pandora', 'Pandora', 'audio_pandora', 1),
+    ('stitcher', 'Stitcher', 'audio_stitcher', 2),
+    ('btaudio', 'BTAudio', 'audio_bt_audio', 5),
+    ('usba', 'USB_A', 'audio_usb_a', 4),
+    ('tv', 'TV', 'audio_tv', 3),
+]
+
+
+def test_t8_custom_audio_order(box):
+    """T8: the installed filter with the mzd-tweaks custom audio order (real resident.js in node)."""
+    node = shutil.which('node')
+    assert node, 'node is required for T8'
+    items = [{'appData': {'appName': name, 'audioSourceId': source, 'isVisible': True}}
+             for name, source, _, _ in AUDIO_ROWS]
+    order = {key: position for _, _, key, position in AUDIO_ROWS}
+    cases = []
+    expected = []
+    for sel in ALL_SELECTIONS:
+        box.install(sel)
+        text = box.js.read_text()
+        box.uninstall()
+        box.assert_stock()
+        loop = text[text.index('];\n') + 3:]
+        cases.append({'body': 'var dataList = { items: [] };\n' + loop + 'return dataList;\n',
+                      'items': items, 'order': order})
+        off = {name for name, on in zip(['aharadio', 'pandora', 'stitcher', 'tv'], sel) if on}
+        expected.append([name for name, _, _, _ in sorted(AUDIO_ROWS, key=lambda row: row[3]) if name not in off])
+    script = box.base / 'audio-order.cjs'
+    data = box.base / 'audio-order.json'
+    write(script, AUDIO_ORDER_JS)
+    write(data, json.dumps(cases))
+    result = subprocess.run([node, bp(script), bp(RESIDENT_JS), bp(data)], capture_output=True, text=True, timeout=60)
+    assert result.returncode == 0, result.stderr
+    assert json.loads(result.stdout) == expected, (result.stdout, expected)
+    box.checks += 1
+
+
 # --- Main ---------------------------------------------------------------------------------------------------
 
 # One shared fake CMU: the state carries from one section to the next, so the order matters.
@@ -982,9 +1158,13 @@ SECTIONS = [
     test_t6_late_foreign_edits,
     test_t6_unit_table,
     test_t6_stale_settings_uninstall,
+    test_t6_tv_already_off,
+    test_t6_changed_usb_assets,
     test_t9_reflash_and_restore_hooks,
     test_t10_rollback_and_partial_state,
     test_t7_neighbour_packages,
+    test_t7_neighbours_with_selections,
+    test_t8_custom_audio_order,
 ]
 
 
@@ -995,12 +1175,14 @@ def main():
         for section in SECTIONS:
             section(box)
         checks = box.checks
-    print('DISABLE_SERVICES_PASSED:', checks, 'real package checks; asset pins and hunk shape, 7 selections against'
+    print('DISABLE_SERVICES_PASSED:', checks, 'real package checks; asset pins and hunk shape, 10 selections against'
           ' an independent model with exact uninstall, empty selection, foreign-edit blocks,'
           ' validator refusals of waits the install would create, foreign waits and idle dependents accepted with'
           ' exact uninstall, unit table against the assets,'
           ' stale-settings uninstall refusal, reflash and reset hooks, rollback and partial state,'
-          ' tplink-rtl8811au and lvds-handshake-fix coexistence in every order.')
+          ' jcitv stopped by another tool and its dependents, changed USB assets refused,'
+          ' tplink-rtl8811au and lvds-handshake-fix coexistence in every order and with the TV selections,'
+          ' the filter with the mzd-tweaks custom audio order.')
 
 
 if __name__ == '__main__':

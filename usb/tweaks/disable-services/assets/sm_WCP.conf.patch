@@ -50,3 +50,8 @@
 -        <service type="jci_service" name="blm_ira_aha" path="/jci/ira/svcjciblm_ira_aha.so" autorun="yes" reset_board="yes" retry_count="6" args="">
 +        <service type="jci_service" name="blm_ira_aha" path="/jci/ira/svcjciblm_ira_aha.so" autorun="no" reset_board="yes" retry_count="6" args="">
              <dependency type="service" value="stage_ir"/>
+@@ -595,3 +595,3 @@ tv
+         
+-        <service type="jci_service" name="jcitv" path="/jci/tv/blmjcitv.so" autorun="yes" retry_count="6" reset_board="yes" args="" >
++        <service type="jci_service" name="jcitv" path="/jci/tv/blmjcitv.so" autorun="no" retry_count="6" reset_board="yes" args="" >
+             <dependency type="service" value="jciBCA"/> <!-- start after BT stage -->
