@@ -113,7 +113,8 @@ function testBuild(base, siteUrl) {
     assert.ok(!homeHtml.includes('class="brand-logo"'), 'Navbar/footer should not render brand-logo img');
     assert.ok(homeHtml.includes('hreflang="pl"'), 'Homepage should advertise Polish alternate link');
     assert.ok(homeHtml.includes('data-lang-select'), 'Homepage should include language dropdown');
-    assert.ok(homeHtml.includes('navigator.languages'), 'Root homepage should include browser language auto-detection');
+    assert.ok(!/<script(?:\s[^>]*)?>[\s\S]+?<\/script>/i.test(homeHtml), 'Root homepage must not contain inline <script> blocks (avoids AV redirect heuristics)');
+    assert.ok(!homeHtml.includes('location.replace'), 'Root homepage must not auto-redirect with location.replace');
 
     // hreflang links name the same page in other languages, and only the landing page is translated
     assert.equal(
