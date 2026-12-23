@@ -114,13 +114,15 @@ function renderShowcasePanel(tab, index, base, i18n) {
   </div>`;
 }
 
-export function renderHomePage({ base, siteUrl, i18n, tweakCategories, availableLocales = ['en'], googleTagId = '' }) {
+const HOME_KEYWORDS = 'Mazda Connect Gen 1, MZD Tweaks, USB installer, Android Auto, Apple CarPlay, HUD navigation, DriveDash, custom themes, touchscreen while driving, v74.00.324';
+
+export function renderHomePage({ base, siteUrl, i18n, tweakCategories, availableLocales = ['en'], googleTagId = '', version = '' }) {
   const allTweaks = tweakCategories.flatMap((c) => c.items);
 
   const pillarsHtml = i18n.pillars.map((p) => `
     <div class="pillar-card">
       <div class="pillar-ic">${icon(p.icon, 'ic')}</div>
-      <h3>${escapeHtml(p.title)}</h3>
+      <h2>${escapeHtml(p.title)}</h2>
       <p>${escapeHtml(p.text)}</p>
     </div>`).join('');
 
@@ -459,6 +461,32 @@ export function renderHomePage({ base, siteUrl, i18n, tweakCategories, available
 
   const lang = i18n.meta.lang || 'en';
   const canonicalUrl = lang === 'en' ? `${siteUrl}/` : `${siteUrl}/${lang}/`;
+  const isDefaultLocale = lang === 'en';
+  const jsonLd = !isDefaultLocale ? null : {
+    '@context': 'https://schema.org',
+    '@type': 'SoftwareApplication',
+    name: 'MZD Tweaks',
+    alternateName: 'mzd-v74-tweaks',
+    description: i18n.meta.description,
+    url: `${siteUrl}/`,
+    applicationCategory: 'UtilitiesApplication',
+    operatingSystem: 'Mazda Connect Gen 1 (CMU150, v74.00.324, v74.00.331, v74.00.333)',
+    ...(version ? { softwareVersion: version } : {}),
+    license: 'https://creativecommons.org/licenses/by-nc-sa/4.0/',
+    isAccessibleForFree: true,
+    offers: {
+      '@type': 'Offer',
+      price: '0',
+      priceCurrency: 'USD'
+    },
+    keywords: HOME_KEYWORDS,
+    downloadUrl: RELEASES_LATEST_URL,
+    codeRepository: REPO_URL,
+    sameAs: [
+      REPO_URL,
+      'https://www.youtube.com/@pmocko'
+    ]
+  };
 
   return renderShell({
     title: i18n.meta.title,
@@ -469,6 +497,9 @@ export function renderHomePage({ base, siteUrl, i18n, tweakCategories, available
     i18n,
     availableLocales,
     googleTagId,
+    markdownUrl: isDefaultLocale ? `${siteUrl}/index.md` : '',
+    keywords: isDefaultLocale ? HOME_KEYWORDS : '',
+    jsonLd,
     activeNav: 'home',
     bodyClass: 'page-home',
     content

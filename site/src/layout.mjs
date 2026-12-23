@@ -85,6 +85,9 @@ export function renderShell({
   i18n,
   availableLocales = ['en'],
   googleTagId = '',
+  markdownUrl = '',
+  keywords = '',
+  jsonLd = null,
   activeNav = 'home',
   bodyClass = '',
   content
@@ -114,14 +117,24 @@ export function renderShell({
     return `<a class="lang-option${active}" role="option" aria-selected="${code === lang ? 'true' : 'false'}" href="${escapeHtml(href)}" data-lang-option="${escapeHtml(code)}">${escapeHtml(meta.name)}</a>`;
   }).join('');
 
+  const jsonLdScript = jsonLd
+    ? `\n  <script type="application/ld+json">${JSON.stringify(jsonLd).replace(/</g, '\\u003c')}</script>`
+    : '';
+  const keywordsMeta = keywords
+    ? `\n  <meta name="keywords" content="${escapeHtml(keywords)}">`
+    : '';
+  const markdownAlternateLink = markdownUrl
+    ? `\n  <link rel="alternate" type="text/markdown" href="${escapeHtml(markdownUrl)}">`
+    : '';
+
   return `<!doctype html>
 <html lang="${escapeHtml(lang)}" dir="${escapeHtml(localeMeta.dir)}">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>${escapeHtml(title)}</title>
-  <meta name="description" content="${escapeHtml(description)}">
-  <link rel="canonical" href="${escapeHtml(canonicalUrl)}">${hreflangLinks}
+  <meta name="description" content="${escapeHtml(description)}">${keywordsMeta}
+  <link rel="canonical" href="${escapeHtml(canonicalUrl)}">${hreflangLinks}${markdownAlternateLink}
   <link rel="icon" type="image/png" href="${escapeHtml(logoSrc)}">
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="${escapeHtml(i18n.meta.siteName)}">
@@ -134,7 +147,7 @@ export function renderShell({
   <meta name="twitter:description" content="${escapeHtml(description)}">
   <meta name="twitter:image" content="${escapeHtml(ogImage)}">
   <meta name="theme-color" content="#0a0b0e">
-  <link rel="stylesheet" href="${escapeHtml(base)}/assets/styles.css">
+  <link rel="stylesheet" href="${escapeHtml(base)}/assets/styles.css">${jsonLdScript}
 </head>
 <body class="${escapeHtml(bodyClass)}" data-base="${escapeHtml(base)}" data-lang="${escapeHtml(lang)}"${tagId ? ` data-google-tag-id="${escapeHtml(tagId)}"` : ''}>
   <a class="skip-link" href="#main-content">Skip to content</a>
@@ -213,7 +226,7 @@ export function renderShell({
       </div>
       <div class="footer-links">
         <div>
-          <h4>Guide</h4>
+          <p class="footer-heading">Guide</p>
           <a href="${escapeHtml(base)}/wiki/Home/">User Guide Home</a>
           <a href="${escapeHtml(base)}/wiki/Compatibility-and-Firmware-Update/">Compatibility &amp; Firmware</a>
           <a href="${escapeHtml(base)}/wiki/Tweaks/">All Tweaks</a>
@@ -221,7 +234,7 @@ export function renderShell({
           <a href="${escapeHtml(base)}/wiki/Troubleshooting/">Troubleshooting</a>
         </div>
         <div>
-          <h4>Project</h4>
+          <p class="footer-heading">Project</p>
           <a href="${RELEASES_LATEST_URL}" target="_blank" rel="noopener noreferrer">Latest Release</a>
           <a href="${DISCUSSIONS_URL}" target="_blank" rel="noopener noreferrer">Discussions</a>
           <a href="${ISSUES_URL}" target="_blank" rel="noopener noreferrer">Issues</a>
@@ -393,6 +406,7 @@ export function renderWikiPage({
     i18n,
     availableLocales,
     googleTagId,
+    markdownUrl: `${siteUrl}/wiki/${slug}.md`,
     activeNav: 'wiki',
     bodyClass: 'page-wiki',
     content

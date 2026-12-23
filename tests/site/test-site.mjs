@@ -113,8 +113,22 @@ function testBuild(base, siteUrl, { googleTagId = '' } = {}) {
     assert.ok(!homeHtml.includes('class="brand-logo"'), 'Navbar/footer should not render brand-logo img');
     assert.ok(homeHtml.includes('hreflang="pl"'), 'Homepage should advertise Polish alternate link');
     assert.ok(homeHtml.includes('data-lang-select'), 'Homepage should include language dropdown');
-    // Verify inline scripts & optional GDPR-gated Google tag configuration
-    assert.ok(!/<script(?:\s[^>]*)?>[\s\S]+?<\/script>/i.test(homeHtml), 'Root homepage must not contain inline <script> blocks (avoids AV redirect heuristics)');
+    // Verify inline scripts, structured data, & optional GDPR-gated Google tag configuration
+    const scriptTags = Array.from(homeHtml.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi));
+    const jsonLdScripts = scriptTags.filter((m) => /type="application\/ld\+json"/i.test(m[1]));
+    const executableInlineScripts = scriptTags.filter(
+      (m) => !/type="application\/ld\+json"/i.test(m[1]) && m[2].trim().length > 0
+    );
+    assert.equal(executableInlineScripts.length, 0, 'Root homepage must not contain executable inline <script> blocks (avoids AV redirect heuristics)');
+    assert.equal(jsonLdScripts.length, 1, 'English homepage must include one application/ld+json block');
+    const jsonLd = JSON.parse(jsonLdScripts[0][2]);
+    const expectedVersion = fs.readFileSync(path.join(REPO_ROOT, 'usb', 'VERSION'), 'utf8').trim();
+    assert.equal(jsonLd['@type'], 'SoftwareApplication');
+    assert.equal(jsonLd.softwareVersion, expectedVersion);
+    assert.equal(jsonLd.offers?.price, '0');
+    assert.ok(jsonLd.keywords && jsonLd.keywords.includes('Mazda Connect Gen 1'), 'JSON-LD must include keywords');
+    assert.ok(Array.isArray(jsonLd.sameAs) && jsonLd.sameAs.some((u) => u.includes('github.com/piotrmocko/mzd-v74-tweaks')), 'JSON-LD must link GitHub repo in sameAs');
+    assert.ok(homeHtml.includes('<meta name="keywords"'), 'English homepage must include meta keywords');
     assert.ok(!homeHtml.includes('location.replace'), 'Root homepage must not auto-redirect with location.replace');
     assert.ok(!homeHtml.includes('googletagmanager.com'), 'No Google Tag script may be loaded before explicit user consent');
     if (googleTagId) {
@@ -204,6 +218,57 @@ function testBuild(base, siteUrl, { googleTagId = '' } = {}) {
     const plHtml = fs.readFileSync(path.join(tmpOut, 'pl', 'index.html'), 'utf8');
     assert.ok(plHtml.includes('Spersonalizuj swoją jazdę'), 'Polish homepage missing subtitle');
     assert.ok(plHtml.includes('Odmień swój system multimedialny'), 'Polish homepage missing showcase title');
+    assert.ok(!plHtml.includes('application/ld+json'), 'Non-English homepages should not emit English JSON-LD');
+    assert.ok(!plHtml.includes('type="text/markdown"'), 'Non-English homepages should not advertise English index.md');
+
+    // Check heading hierarchy (no H1 -> H3 skip on homepage, no footer <h4>)
+    const pillarsSection = homeHtml.match(/<section class="pillars-section">([\s\S]*?)<\/section>/i);
+    assert.ok(
+      pillarsSection && /<h2\b/i.test(pillarsSection[1]) && !/<h3\b/i.test(pillarsSection[1]),
+      'Pillar cards must use <h2> rather than <h3>'
+    );
+    assert.ok(!homeHtml.includes('<h4>Guide</h4>') && !homeHtml.includes('<h4>Project</h4>'), 'Footer headings must not use <h4>');
+    const homeHeadingLevels = Array.from(homeHtml.matchAll(/<h([1-6])\b/gi), (m) => Number(m[1]));
+    assert.equal(homeHeadingLevels[0], 1, 'Homepage must start with <h1>');
+    for (let i = 1; i < homeHeadingLevels.length; i++) {
+      assert.ok(
+        homeHeadingLevels[i] <= homeHeadingLevels[i - 1] + 1,
+        `Homepage heading level skipped from H${homeHeadingLevels[i - 1]} to H${homeHeadingLevels[i]}`
+      );
+    }
+
+    // Check robots.txt & sitemap.xml
+    const robotsTxt = fs.readFileSync(path.join(tmpOut, 'robots.txt'), 'utf8');
+    assert.ok(robotsTxt.includes(`Sitemap: ${siteUrl}/sitemap.xml`), 'robots.txt must advertise sitemap.xml');
+    const sitemapXml = fs.readFileSync(path.join(tmpOut, 'sitemap.xml'), 'utf8');
+    assert.ok(sitemapXml.includes('<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'), 'sitemap.xml must be valid urlset');
+    assert.ok(sitemapXml.includes(`<loc>${siteUrl}/</loc>`), 'sitemap.xml must include root homepage');
+    assert.ok(sitemapXml.includes(`<loc>${siteUrl}/pl/</loc>`), 'sitemap.xml must include locale homepages');
+    assert.ok(sitemapXml.includes(`<loc>${siteUrl}/wiki/Home/</loc>`), 'sitemap.xml must include wiki pages');
+    assert.ok(/<lastmod>\d{4}-\d{2}-\d{2}<\/lastmod>/.test(sitemapXml), 'sitemap.xml entries must include lastmod dates');
+
+    // Check llms.txt and wiki/llms.txt
+    const llmsTxt = fs.readFileSync(path.join(tmpOut, 'llms.txt'), 'utf8');
+    assert.ok(llmsTxt.startsWith('# '), 'llms.txt must start with a markdown heading');
+    assert.ok(llmsTxt.length < 30000, 'llms.txt must stay under 30,000 characters');
+    assert.ok(llmsTxt.includes('## When to Use MZD Tweaks'), 'llms.txt must include when-to-use guidance');
+    assert.ok(llmsTxt.includes('AGENTS.md'), 'llms.txt must link to AGENTS.md');
+    assert.ok(llmsTxt.includes(`${siteUrl}/wiki/llms.txt`), 'llms.txt must link to wiki/llms.txt');
+    const wikiLlmsTxt = fs.readFileSync(path.join(tmpOut, 'wiki', 'llms.txt'), 'utf8');
+    assert.ok(wikiLlmsTxt.startsWith('# '), 'wiki/llms.txt must start with a markdown heading');
+    assert.ok(wikiLlmsTxt.length < 30000, 'wiki/llms.txt must stay under 30,000 characters');
+    assert.ok(wikiLlmsTxt.includes(`${siteUrl}/wiki/Tweaks.md`), 'wiki/llms.txt must link to wiki markdown twins');
+
+    // Check markdown twins (.md)
+    const indexMd = fs.readFileSync(path.join(tmpOut, 'index.md'), 'utf8');
+    assert.ok(indexMd.startsWith('# '), 'index.md must start with a top-level heading');
+    const wikiIndexMd = fs.readFileSync(path.join(tmpOut, 'wiki', 'index.md'), 'utf8');
+    assert.ok(wikiIndexMd.startsWith('# '), 'wiki/index.md must start with a top-level heading');
+    const wikiMdFiles = fs.readdirSync(path.join(REPO_ROOT, 'wiki')).filter((f) => f.endsWith('.md') && !f.startsWith('_'));
+    for (const file of wikiMdFiles) {
+      const copied = fs.readFileSync(path.join(tmpOut, 'wiki', file), 'utf8');
+      assert.ok(copied.startsWith('# '), `wiki/${file} must start with a top-level heading`);
+    }
 
     // Check MZD-AIO target anchor exists in rendered compatibility wiki page
     const compatHtml = fs.readFileSync(
@@ -233,8 +298,18 @@ function testBuild(base, siteUrl, { googleTagId = '' } = {}) {
       return idsByFile.get(file);
     };
     const broken = [];
+    const mdAltRe = /<link\s+rel="alternate"\s+type="text\/markdown"\s+href="([^"]+)"/gi;
     for (const file of htmlFiles) {
       const html = fs.readFileSync(file, 'utf8');
+      let mdMatch;
+      while ((mdMatch = mdAltRe.exec(html)) !== null) {
+        const href = mdMatch[1];
+        assert.ok(href.startsWith(`${siteUrl}/`), `${path.relative(tmpOut, file)} markdown alternate must use siteUrl: ${href}`);
+        const mdRel = href.slice(siteUrl.length).replace(/^\/+/, '');
+        const mdTarget = path.join(tmpOut, mdRel);
+        assert.ok(fs.existsSync(mdTarget), `${path.relative(tmpOut, file)} markdown alternate missing: ${mdTarget}`);
+        assert.ok(fs.readFileSync(mdTarget, 'utf8').startsWith('# '), `markdown alternate must start with heading: ${mdRel}`);
+      }
       let m;
       while ((m = attrRe.exec(html)) !== null) {
         const raw = m[1];

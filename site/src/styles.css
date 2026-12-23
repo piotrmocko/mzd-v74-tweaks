@@ -324,7 +324,7 @@ code {
   border: 1px solid rgba(225, 29, 56, 0.28);
   margin-bottom: 0.8rem;
 }
-.pillar-card h3 { margin: 0 0 0.35rem; font-size: 1rem; color: #fff; }
+.pillar-card h2 { margin: 0 0 0.35rem; font-size: 1rem; color: #fff; }
 .pillar-card p { margin: 0; font-size: 0.9rem; color: var(--text-muted); }
 
 /* Sections */
@@ -700,7 +700,7 @@ tbody tr:hover { background: rgba(255, 255, 255, 0.025); }
 .footer-tagline { margin: 0.7rem 0 0.4rem; color: var(--text-muted); font-size: 0.9rem; }
 .footer-license { margin: 0; color: var(--text-dim); font-size: 0.82rem; }
 .footer-links { display: flex; gap: 3rem; flex-wrap: wrap; }
-.footer-links h4 { margin: 0 0 0.65rem; font-size: 0.84rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--text-muted); }
+.footer-links .footer-heading { margin: 0 0 0.65rem; font-size: 0.84rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; color: var(--text-muted); }
 .footer-links a,
 .footer-link-btn { display: block; color: var(--text-dim); font-size: 0.9rem; padding: 0.2rem 0; }
 .footer-link-btn {
