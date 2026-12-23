@@ -55,6 +55,11 @@ The commands below reuse the `mzd-tweaks-test:ubuntu` Docker image (if you have
 not built it yet, run the test command above once first) so no host Node.js or
 Python installation is required.
 
+Local preview URLs (`127.0.0.1`, `localhost`, and `[::1]`) display the
+GDPR/cookie notice by default even without `GOOGLE_TAG_ID`, so you can inspect
+and interact with the banner locally without loading Google Tag Manager or
+sending any requests to Google.
+
 ### Root preview (`http://127.0.0.1:4173/`)
 
 ```sh
@@ -140,5 +145,8 @@ banner at the bottom until the visitor chooses **Accept analytics** or
 **Decline**, keeps the non-sticky consent controls at the bottom of the page
 (plus a footer **Cookie settings** button) so consent can be withdrawn anytime,
 and only loads `googletagmanager.com/gtm.js` after opt-in (keeping advertising
-consent permanently denied). When unset, no tracking script and no cookie
-notice are emitted.
+consent permanently denied). On non-local builds when `GOOGLE_TAG_ID` is unset,
+no tracking script and no cookie notice are emitted. Local preview builds
+(`--site-url` pointing to `127.0.0.1`, `localhost`, or `[::1]`) still show the
+cookie notice UI by default with no `data-google-tag-id` and no network requests
+to Google.

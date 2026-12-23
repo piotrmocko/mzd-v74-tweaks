@@ -18,6 +18,15 @@ function normalizeGoogleTagId(rawId) {
   return id;
 }
 
+function isLocalPreviewUrl(rawUrl) {
+  try {
+    const { hostname } = new URL(rawUrl);
+    return hostname === '127.0.0.1' || hostname === 'localhost' || hostname === '[::1]';
+  } catch (_) {
+    return false;
+  }
+}
+
 const DEFAULT_CONSENT = {
   title: 'Privacy & Analytics Cookies',
   summary: 'This site uses optional Google Analytics (via Google Tag Manager) only if you accept. No analytics scripts are loaded, no cookies are set, and no data is sent to Google until you opt in. Advertising and remarketing remain disabled.',
@@ -98,6 +107,7 @@ export function renderShell({
   const ogImage = `${siteUrl}/wiki/images/MZD-Tweaks-intro-social-gh.jpeg`;
   const logoSrc = `${base}/assets/mzd-tweaks-logo.png`;
   const tagId = normalizeGoogleTagId(googleTagId);
+  const showConsentBanner = Boolean(tagId) || isLocalPreviewUrl(siteUrl);
   const consent = i18n.consent || DEFAULT_CONSENT;
 
   // hreflang names the same page in another language. Only the landing page is translated: the wiki
@@ -240,12 +250,12 @@ export function renderShell({
           <a href="${ISSUES_URL}" target="_blank" rel="noopener noreferrer">Issues</a>
           <a href="${REPO_URL}/blob/main/LICENSE" target="_blank" rel="noopener noreferrer">CC BY-NC-SA 4.0 License</a>
           <a href="https://www.youtube.com/@pmocko" target="_blank" rel="noopener noreferrer">YouTube Guides</a>
-          ${tagId ? `<button type="button" class="footer-link-btn" data-consent-open>${escapeHtml(consent.manageLink)}</button>` : ''}
+          ${showConsentBanner ? `<button type="button" class="footer-link-btn" data-consent-open>${escapeHtml(consent.manageLink)}</button>` : ''}
         </div>
       </div>
     </div>
   </footer>
-${tagId ? renderConsentBanner(consent) : ''}
+${showConsentBanner ? renderConsentBanner(consent) : ''}
 
   <div class="lightbox" hidden data-lightbox-modal role="dialog" aria-modal="true" aria-label="Image preview">
     <button class="lightbox-close" type="button" aria-label="Close preview" data-lightbox-close>

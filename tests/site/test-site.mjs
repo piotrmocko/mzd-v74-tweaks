@@ -131,14 +131,19 @@ function testBuild(base, siteUrl, { googleTagId = '' } = {}) {
     assert.ok(homeHtml.includes('<meta name="keywords"'), 'English homepage must include meta keywords');
     assert.ok(!homeHtml.includes('location.replace'), 'Root homepage must not auto-redirect with location.replace');
     assert.ok(!homeHtml.includes('googletagmanager.com'), 'No Google Tag script may be loaded before explicit user consent');
-    if (googleTagId) {
+    const isLocalPreview = /^https?:\/\/(?:127\.0\.0\.1|localhost|\[::1\])(?::|\/|$)/i.test(siteUrl);
+    if (googleTagId || isLocalPreview) {
       for (const page of ['index.html', 'wiki/Home/index.html', '404.html']) {
         const pageHtml = fs.readFileSync(path.join(tmpOut, page), 'utf8');
-        assert.ok(
-          pageHtml.includes(`data-google-tag-id="${googleTagId}"`),
-          `${page} must expose data-google-tag-id="${googleTagId}"`
-        );
-        assert.ok(pageHtml.includes('data-consent-banner'), `${page} must render the GDPR/cookie notice when GOOGLE_TAG_ID is set`);
+        if (googleTagId) {
+          assert.ok(
+            pageHtml.includes(`data-google-tag-id="${googleTagId}"`),
+            `${page} must expose data-google-tag-id="${googleTagId}"`
+          );
+        } else {
+          assert.ok(!pageHtml.includes('data-google-tag-id'), `${page} must not set data-google-tag-id in local preview without GOOGLE_TAG_ID`);
+        }
+        assert.ok(pageHtml.includes('data-consent-banner'), `${page} must render the GDPR/cookie notice when GOOGLE_TAG_ID is set or on local preview`);
         assert.ok(pageHtml.includes('data-consent-accept'), `${page} must include an Accept control`);
         assert.ok(pageHtml.includes('data-consent-decline'), `${page} must include a Decline control`);
         assert.ok(pageHtml.includes('data-consent-open'), `${page} must include a footer Cookie settings control`);
@@ -348,6 +353,7 @@ function testBuild(base, siteUrl, { googleTagId = '' } = {}) {
 
 testSectionLinks();
 testBuild('/mzd-v74-tweaks', 'https://piotrmocko.github.io/mzd-v74-tweaks');
+testBuild('', 'http://127.0.0.1:4173');
 testBuild('', 'https://mzdtweaks.com', { googleTagId: 'GTM-TEST123' });
 assert.throws(
   () => testBuild('', 'https://mzdtweaks.com', { googleTagId: 'bad"><script>' }),
