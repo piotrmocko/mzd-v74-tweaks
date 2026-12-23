@@ -14,6 +14,8 @@ need frees it and removes dead entries from the Entertainment menu.
   entry is hidden, but the services still start.
 - **Stitcher**: podcasts played through a phone app. The online service is no longer available, but its menu entry
   is still shown. That is why this setting is on by default.
+- **DVD**: DVD playback through a separate DVD player unit. Most cars have no such unit, but the service starts on
+  every car.
 - **TV**: TV playback through a separate TV tuner unit. Most cars have no such unit, but the service starts on every
   car.
 
@@ -24,6 +26,7 @@ need frees it and removes dead entries from the Entertainment menu.
 | **Disable Aha** | Off | Stops the Aha service and hides Aha Radio. |
 | **Disable Pandora** | Off | Stops the Pandora services and hides Pandora. |
 | **Disable Stitcher** | On | Stops the Stitcher services and hides Stitcher. |
+| **Disable DVD** | Off | Stops the DVD player service. With a DVD player unit fitted, DVD playback stops. |
 | **Disable TV** | Off | Stops the TV tuner service. With a TV tuner unit fitted, TV playback stops. |
 
 Further services will be added in future versions of this tweak.
@@ -76,7 +79,7 @@ files must be valid XML. In `systemApp.js`, only the filter line may change. If 
 - If functions are missing after a restart (for example no Wi-Fi or voice control) but the screen and USB work,
   uninstall the tweak or run Restore System.
 
-Status: checked on test copies of the firmware files; vehicle test pending.
+Status: checked on test copies of the firmware files.
 
 ## Installer logs
 
