@@ -484,5 +484,26 @@
   "footer": {
     "tagline": "Bezmaksas, nekomerciāls USB instalētājs Mazda Connect Gen 1 (v74.00.324, v74.00.331, v74.00.333).",
     "nonCommercial": "Licencēts saskaņā ar CC BY-NC-SA 4.0 (Tikai nekomerciālai lietošanai — maksas uzstādīšanas pakalpojumi aizliegti, ja vien licence neatļauj)."
+  },
+  "consent": {
+    "title": "Privātums un analītikas sīkdatnes",
+    "summary": "Šī vietne izmanto izvēles Google Analytics (izmantojot Google Tag Manager) tikai tad, ja piekrīti. Kamēr nepiekrīti, analītikas skripti netiek ielādēti, sīkdatnes netiek iestatītas un dati netiek sūtīti Google. Reklāma un atkārtotais mārketings paliek izslēgti.",
+    "detailsToggle": "Privātuma informācija",
+    "detailsProviderLabel": "Pakalpojuma sniedzējs:",
+    "detailsProvider": "Google Ireland Limited / Google LLC (Google Tag Manager un Google Analytics). Dati var tikt pārsūtīti ārpus EEZ, ievērojot Google standarta aizsardzības pasākumus.",
+    "detailsPurposeLabel": "Mērķis:",
+    "detailsPurpose": "Apkopota apmeklētāju statistika, lai saprastu, kuri ceļveži un uzlabojumi ir visnoderīgākie.",
+    "detailsStorageLabel": "Glabāšana:",
+    "detailsStorage": "mzd_analytics_consent pārlūkprogrammas localStorage saglabā tavu izvēli. Analītikas sīkdatnes (_ga, _ga_*) tiek iestatītas tikai pēc tam, kad piekrīti.",
+    "detailsBasisLabel": "Juridiskais pamats:",
+    "detailsBasis": "Tava skaidrā piekrišana (VDAR Art. 6(1)(a)). To vari jebkurā brīdī atsaukt vai mainīt kājenē sadaļā Sīkdatņu iestatījumi.",
+    "privacyPolicyLink": "Google konfidencialitātes politika",
+    "accept": "Pieņemt analītiku",
+    "decline": "Noraidīt",
+    "manageLink": "Sīkdatņu iestatījumi",
+    "statusLabel": "Pašreizējā izvēle:",
+    "statusNotSet": "Nav izvēlēts (analītika izslēgta)",
+    "statusGranted": "Pieņemts (analītika ieslēgta)",
+    "statusDenied": "Noraidīts (analītika izslēgta)"
   }
 }

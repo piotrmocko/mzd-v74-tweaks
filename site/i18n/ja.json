@@ -484,5 +484,26 @@
   "footer": {
     "tagline": "Mazda Connect Gen 1（v74.00.324、v74.00.331、v74.00.333）向けの無料・非商用 USB インストーラー。",
     "nonCommercial": "CC BY-NC-SA 4.0 ライセンス（非商用利用限定 — ライセンスで許可された場合を除き、有料インストール代行サービスは禁止）。"
+  },
+  "consent": {
+    "title": "プライバシーと分析 Cookie",
+    "summary": "このサイトでは、同意された場合にのみ任意の Google Analytics（Google Tag Manager 経由）を使用します。同意するまで、分析スクリプトの読み込み、Cookie の設定、Google へのデータ送信は一切行われません。広告およびリマーケティングは無効のままです。",
+    "detailsToggle": "プライバシーの詳細",
+    "detailsProviderLabel": "提供元：",
+    "detailsProvider": "Google Ireland Limited / Google LLC（Google Tag Manager および Google Analytics）。データは Google の標準的な保護措置の下で EEA 域外へ転送される場合があります。",
+    "detailsPurposeLabel": "目的：",
+    "detailsPurpose": "どのガイドや tweak が最も役立っているかを把握するための集計された訪問統計。",
+    "detailsStorageLabel": "保存先：",
+    "detailsStorage": "ブラウザの localStorage 内の mzd_analytics_consent に選択内容が保存されます。分析 Cookie（_ga、_ga_*）は同意後にのみ設定されます。",
+    "detailsBasisLabel": "法的根拠：",
+    "detailsBasis": "明示的な同意（GDPR Art. 6(1)(a)）。フッターの「Cookie 設定」からいつでも撤回・変更できます。",
+    "privacyPolicyLink": "Google プライバシーポリシー",
+    "accept": "分析を受け入れる",
+    "decline": "拒否する",
+    "manageLink": "Cookie 設定",
+    "statusLabel": "現在の選択：",
+    "statusNotSet": "未選択（分析オフ）",
+    "statusGranted": "同意済み（分析オン）",
+    "statusDenied": "拒否済み（分析オフ）"
   }
 }

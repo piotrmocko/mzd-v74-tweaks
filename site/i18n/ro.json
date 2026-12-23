@@ -484,5 +484,26 @@
   "footer": {
     "tagline": "Instalator USB gratuit, necomercial pentru Mazda Connect Gen 1 (v74.00.324, v74.00.331, v74.00.333).",
     "nonCommercial": "Licențiat sub CC BY-NC-SA 4.0 (strict pentru uz necomercial — fără servicii plătite de instalare, cu excepția cazurilor permise de licență)."
+  },
+  "consent": {
+    "title": "Confidențialitate și cookie-uri de analiză",
+    "summary": "Acest site folosește Google Analytics opțional (prin Google Tag Manager) doar dacă accepți. Nu se încarcă scripturi de analiză, nu se setează cookie-uri și nu se trimit date către Google până nu îți dai acordul. Publicitatea și remarketingul rămân dezactivate.",
+    "detailsToggle": "Detalii de confidențialitate",
+    "detailsProviderLabel": "Furnizor:",
+    "detailsProvider": "Google Ireland Limited / Google LLC (Google Tag Manager și Google Analytics). Datele pot fi transferate în afara SEE conform garanțiilor standard ale Google.",
+    "detailsPurposeLabel": "Scop:",
+    "detailsPurpose": "Statistici agregate despre vizitatori pentru a înțelege ce ghiduri și modificări sunt cele mai utile.",
+    "detailsStorageLabel": "Stocare:",
+    "detailsStorage": "mzd_analytics_consent în localStorage din browser îți salvează alegerea. Cookie-urile de analiză (_ga, _ga_*) sunt setate doar după ce accepți.",
+    "detailsBasisLabel": "Temei legal:",
+    "detailsBasis": "Consimțământul tău explicit (RGPD Art. 6(1)(a)). Îl poți retrage sau modifica oricând din Setări cookie-uri în subsol.",
+    "privacyPolicyLink": "Politica de confidențialitate Google",
+    "accept": "Acceptă analiza",
+    "decline": "Refuză",
+    "manageLink": "Setări cookie-uri",
+    "statusLabel": "Alegerea curentă:",
+    "statusNotSet": "Nealeasă (analiză dezactivată)",
+    "statusGranted": "Acceptată (analiză activată)",
+    "statusDenied": "Refuzată (analiză dezactivată)"
   }
 }

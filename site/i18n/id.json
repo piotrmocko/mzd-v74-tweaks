@@ -484,5 +484,26 @@
   "footer": {
     "tagline": "Installer USB gratis dan non-komersial untuk Mazda Connect Gen 1 (v74.00.324, v74.00.331, v74.00.333).",
     "nonCommercial": "Dilisensikan di bawah CC BY-NC-SA 4.0 (Khusus Penggunaan Non-Komersial — dilarang menawarkan jasa pemasangan berbayar kecuali diizinkan oleh lisensi)."
+  },
+  "consent": {
+    "title": "Privasi & Cookie Analitik",
+    "summary": "Situs ini menggunakan Google Analytics opsional (melalui Google Tag Manager) hanya jika Anda menyetujuinya. Tidak ada skrip analitik yang dimuat, tidak ada cookie yang dipasang, dan tidak ada data yang dikirim ke Google sampai Anda menyetujuinya. Periklanan dan pemasaran ulang tetap dinonaktifkan.",
+    "detailsToggle": "Detail privasi",
+    "detailsProviderLabel": "Penyedia:",
+    "detailsProvider": "Google Ireland Limited / Google LLC (Google Tag Manager & Google Analytics). Data dapat ditransfer ke luar EEA di bawah perlindungan standar Google.",
+    "detailsPurposeLabel": "Tujuan:",
+    "detailsPurpose": "Statistik pengunjung teragregasi untuk memahami panduan dan tweak mana yang paling bermanfaat.",
+    "detailsStorageLabel": "Penyimpanan:",
+    "detailsStorage": "mzd_analytics_consent di localStorage browser menyimpan pilihan Anda. Cookie analitik (_ga, _ga_*) hanya dipasang setelah Anda menyetujui.",
+    "detailsBasisLabel": "Dasar hukum:",
+    "detailsBasis": "Persetujuan eksplisit Anda (GDPR Art. 6(1)(a)). Anda dapat mencabut atau mengubahnya kapan saja melalui Pengaturan cookie di footer.",
+    "privacyPolicyLink": "Kebijakan Privasi Google",
+    "accept": "Terima analitik",
+    "decline": "Tolak",
+    "manageLink": "Pengaturan cookie",
+    "statusLabel": "Pilihan saat ini:",
+    "statusNotSet": "Belum dipilih (analitik nonaktif)",
+    "statusGranted": "Diterima (analitik aktif)",
+    "statusDenied": "Ditolak (analitik nonaktif)"
   }
 }

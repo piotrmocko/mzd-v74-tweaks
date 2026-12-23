@@ -232,4 +232,151 @@
       if (e.key === 'Escape') closeLightbox();
     });
   }
+
+  // 8. GDPR Consent & Opt-In Google Tag Loader (only active when data-google-tag-id is present)
+  const googleTagId = (document.body.getAttribute('data-google-tag-id') || '').trim();
+  const consentBanner = document.querySelector('[data-consent-banner]');
+  if (googleTagId && consentBanner) {
+    const STORAGE_KEY = 'mzd_analytics_consent';
+    const statusEl = consentBanner.querySelector('[data-consent-status]');
+    const acceptBtn = consentBanner.querySelector('[data-consent-accept]');
+    const declineBtn = consentBanner.querySelector('[data-consent-decline]');
+    const openBtns = document.querySelectorAll('[data-consent-open]');
+    let tagLoaded = false;
+
+    const readChoice = () => {
+      try {
+        const val = window.localStorage.getItem(STORAGE_KEY);
+        return val === 'granted' || val === 'denied' ? val : null;
+      } catch (_) {
+        return null;
+      }
+    };
+
+    const writeChoice = (val) => {
+      try {
+        window.localStorage.setItem(STORAGE_KEY, val);
+      } catch (_) {
+        // Storage blocked; keep choice for current page view only
+      }
+    };
+
+    const clearAnalyticsCookies = () => {
+      const names = document.cookie
+        .split(';')
+        .map((part) => part.split('=')[0].trim())
+        .filter((name) => name === '_ga' || name === '_gid' || name.startsWith('_ga_') || name.startsWith('_gat'));
+      if (!names.length) return;
+
+      const host = window.location.hostname;
+      const parts = host.split('.');
+      const domains = [''];
+      if (parts.length >= 2) {
+        domains.push(host);
+        domains.push(`.${host}`);
+        for (let i = 1; i < parts.length - 1; i++) {
+          domains.push(`.${parts.slice(i).join('.')}`);
+        }
+      }
+      const expire = 'expires=Thu, 01 Jan 1970 00:00:00 GMT; path=/';
+      names.forEach((name) => {
+        domains.forEach((domain) => {
+          const domAttr = domain ? `; domain=${domain}` : '';
+          document.cookie = `${name}=; ${expire}${domAttr}`;
+        });
+      });
+    };
+
+    const updateStatus = (choice) => {
+      if (!statusEl) return;
+      if (choice === 'granted') statusEl.textContent = consentBanner.getAttribute('data-status-granted') || '';
+      else if (choice === 'denied') statusEl.textContent = consentBanner.getAttribute('data-status-denied') || '';
+      else statusEl.textContent = consentBanner.getAttribute('data-status-not-set') || '';
+    };
+
+    const ensureGtag = () => {
+      window.dataLayer = window.dataLayer || [];
+      if (typeof window.gtag !== 'function') {
+        window.gtag = function gtag() {
+          window.dataLayer.push(arguments);
+        };
+      }
+    };
+
+    const loadGoogleTag = () => {
+      ensureGtag();
+      if (!tagLoaded) {
+        window.gtag('consent', 'default', {
+          ad_storage: 'denied',
+          ad_user_data: 'denied',
+          ad_personalization: 'denied',
+          analytics_storage: 'granted'
+        });
+        window.gtag('js', new Date());
+        const script = document.createElement('script');
+        script.async = true;
+        script.src = `https://www.googletagmanager.com/gtm.js?id=${encodeURIComponent(googleTagId)}`;
+        document.head.appendChild(script);
+        tagLoaded = true;
+      } else {
+        window.gtag('consent', 'update', {
+          ad_storage: 'denied',
+          ad_user_data: 'denied',
+          ad_personalization: 'denied',
+          analytics_storage: 'granted'
+        });
+      }
+    };
+
+    const revokeGoogleTag = () => {
+      if (tagLoaded && typeof window.gtag === 'function') {
+        window.gtag('consent', 'update', {
+          ad_storage: 'denied',
+          ad_user_data: 'denied',
+          ad_personalization: 'denied',
+          analytics_storage: 'denied'
+        });
+      }
+      clearAnalyticsCookies();
+    };
+
+    const initialChoice = readChoice();
+    updateStatus(initialChoice);
+    if (initialChoice === 'granted') {
+      // Dock back to the non-sticky bottom panel so the visitor can withdraw consent anytime
+      consentBanner.classList.remove('is-floating');
+      loadGoogleTag();
+    } else if (initialChoice === 'denied') {
+      consentBanner.classList.remove('is-floating');
+    } else {
+      consentBanner.classList.add('is-floating');
+    }
+
+    if (acceptBtn) {
+      acceptBtn.addEventListener('click', () => {
+        writeChoice('granted');
+        updateStatus('granted');
+        consentBanner.classList.remove('is-floating');
+        loadGoogleTag();
+      });
+    }
+
+    if (declineBtn) {
+      declineBtn.addEventListener('click', () => {
+        writeChoice('denied');
+        updateStatus('denied');
+        consentBanner.classList.remove('is-floating');
+        revokeGoogleTag();
+      });
+    }
+
+    openBtns.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        updateStatus(readChoice());
+        consentBanner.classList.remove('is-floating');
+        consentBanner.scrollIntoView({ behavior: 'smooth', block: 'end' });
+        consentBanner.focus({ preventScroll: true });
+      });
+    });
+  }
 })();

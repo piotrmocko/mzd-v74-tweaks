@@ -9,18 +9,71 @@ export const ISSUES_URL = `${REPO_URL}/issues`;
 
 const GOOGLE_TAG_ID_RE = /^(?:GTM|G|AW|DC)-[A-Z0-9]+$/i;
 
-function renderGoogleTag(rawId) {
+function normalizeGoogleTagId(rawId) {
   const id = (rawId || '').trim();
   if (!id) return '';
   if (!GOOGLE_TAG_ID_RE.test(id)) {
     throw new Error(`Invalid GOOGLE_TAG_ID "${id}" (expected format like GTM-XXXXXXX or G-XXXXXXXXXX)`);
   }
-  return `\n  <script async src="https://www.googletagmanager.com/gtm.js?id=${encodeURIComponent(id)}"></script>
-  <script>
-    window.dataLayer = window.dataLayer || [];
-    function gtag(){dataLayer.push(arguments);}
-    gtag('js', new Date());
-  </script>`;
+  return id;
+}
+
+const DEFAULT_CONSENT = {
+  title: 'Privacy & Analytics Cookies',
+  summary: 'This site uses optional Google Analytics (via Google Tag Manager) only if you accept. No analytics scripts are loaded, no cookies are set, and no data is sent to Google until you opt in. Advertising and remarketing remain disabled.',
+  detailsToggle: 'Privacy details',
+  detailsProviderLabel: 'Provider:',
+  detailsProvider: 'Google Ireland Limited / Google LLC (Google Tag Manager & Google Analytics). Data may be transferred outside the EEA under Google\'s standard safeguards.',
+  detailsPurposeLabel: 'Purpose:',
+  detailsPurpose: 'Aggregated visitor statistics to understand which guides and tweaks are most helpful.',
+  detailsStorageLabel: 'Storage:',
+  detailsStorage: 'mzd_analytics_consent in browser localStorage saves your choice. Analytics cookies (_ga, _ga_*) are set only after you accept.',
+  detailsBasisLabel: 'Legal basis:',
+  detailsBasis: 'Your explicit consent (GDPR Art. 6(1)(a)). You can withdraw or change it anytime via Cookie settings in the footer.',
+  privacyPolicyLink: 'Google Privacy Policy',
+  accept: 'Accept analytics',
+  decline: 'Decline',
+  manageLink: 'Cookie settings',
+  statusLabel: 'Current choice:',
+  statusNotSet: 'Not chosen (analytics off)',
+  statusGranted: 'Accepted (analytics on)',
+  statusDenied: 'Declined (analytics off)'
+};
+
+function renderConsentBanner(consent) {
+  return `
+  <aside class="consent-banner is-floating" role="region" aria-label="${escapeHtml(consent.title)}" tabindex="-1" data-consent-banner
+    data-status-not-set="${escapeHtml(consent.statusNotSet)}"
+    data-status-granted="${escapeHtml(consent.statusGranted)}"
+    data-status-denied="${escapeHtml(consent.statusDenied)}">
+    <div class="container consent-inner">
+      <div class="consent-copy">
+        <h2 class="consent-title">
+          ${icon('shield-check', 'ic ic-h')}
+          <span>${escapeHtml(consent.title)}</span>
+        </h2>
+        <p class="consent-summary">${escapeHtml(consent.summary)}</p>
+        <p class="consent-status" aria-live="polite">
+          <span>${escapeHtml(consent.statusLabel)}</span>
+          <strong data-consent-status>${escapeHtml(consent.statusNotSet)}</strong>
+        </p>
+        <details class="consent-details">
+          <summary>${escapeHtml(consent.detailsToggle)}</summary>
+          <ul>
+            <li><strong>${escapeHtml(consent.detailsProviderLabel)}</strong> ${escapeHtml(consent.detailsProvider)}</li>
+            <li><strong>${escapeHtml(consent.detailsPurposeLabel)}</strong> ${escapeHtml(consent.detailsPurpose)}</li>
+            <li><strong>${escapeHtml(consent.detailsStorageLabel)}</strong> ${escapeHtml(consent.detailsStorage)}</li>
+            <li><strong>${escapeHtml(consent.detailsBasisLabel)}</strong> ${escapeHtml(consent.detailsBasis)}</li>
+          </ul>
+          <a href="https://policies.google.com/privacy" target="_blank" rel="noopener noreferrer">${escapeHtml(consent.privacyPolicyLink)}</a>
+        </details>
+      </div>
+      <div class="consent-actions">
+        <button type="button" class="btn btn-consent" data-consent-decline>${escapeHtml(consent.decline)}</button>
+        <button type="button" class="btn btn-consent" data-consent-accept>${escapeHtml(consent.accept)}</button>
+      </div>
+    </div>
+  </aside>`;
 }
 
 export function renderShell({
@@ -41,6 +94,8 @@ export function renderShell({
   const homePath = lang === 'en' ? `${base}/` : `${base}/${lang}/`;
   const ogImage = `${siteUrl}/wiki/images/MZD-Tweaks-intro-social-gh.jpeg`;
   const logoSrc = `${base}/assets/mzd-tweaks-logo.png`;
+  const tagId = normalizeGoogleTagId(googleTagId);
+  const consent = i18n.consent || DEFAULT_CONSENT;
 
   // hreflang names the same page in another language. Only the landing page is translated: the wiki
   // pages and the 404 page are English only, so they must not point at the landing pages.
@@ -61,7 +116,7 @@ export function renderShell({
 
   return `<!doctype html>
 <html lang="${escapeHtml(lang)}" dir="${escapeHtml(localeMeta.dir)}">
-<head>${renderGoogleTag(googleTagId)}
+<head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>${escapeHtml(title)}</title>
@@ -81,7 +136,7 @@ export function renderShell({
   <meta name="theme-color" content="#0a0b0e">
   <link rel="stylesheet" href="${escapeHtml(base)}/assets/styles.css">
 </head>
-<body class="${escapeHtml(bodyClass)}" data-base="${escapeHtml(base)}" data-lang="${escapeHtml(lang)}">
+<body class="${escapeHtml(bodyClass)}" data-base="${escapeHtml(base)}" data-lang="${escapeHtml(lang)}"${tagId ? ` data-google-tag-id="${escapeHtml(tagId)}"` : ''}>
   <a class="skip-link" href="#main-content">Skip to content</a>
 
   <header class="site-header">
@@ -172,10 +227,12 @@ export function renderShell({
           <a href="${ISSUES_URL}" target="_blank" rel="noopener noreferrer">Issues</a>
           <a href="${REPO_URL}/blob/main/LICENSE" target="_blank" rel="noopener noreferrer">CC BY-NC-SA 4.0 License</a>
           <a href="https://www.youtube.com/@pmocko" target="_blank" rel="noopener noreferrer">YouTube Guides</a>
+          ${tagId ? `<button type="button" class="footer-link-btn" data-consent-open>${escapeHtml(consent.manageLink)}</button>` : ''}
         </div>
       </div>
     </div>
   </footer>
+${tagId ? renderConsentBanner(consent) : ''}
 
   <div class="lightbox" hidden data-lightbox-modal role="dialog" aria-modal="true" aria-label="Image preview">
     <button class="lightbox-close" type="button" aria-label="Close preview" data-lightbox-close>

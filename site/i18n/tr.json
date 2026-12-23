@@ -484,5 +484,26 @@
   "footer": {
     "tagline": "Mazda Connect Gen 1 (v74.00.324, v74.00.331, v74.00.333) için ücretsiz, ticari olmayan USB yükleyici.",
     "nonCommercial": "CC BY-NC-SA 4.0 lisansı kapsamındadır (Yalnızca Ticari Olmayan Kullanım — lisans izin vermediği sürece ücretli kurulum hizmeti yasaktır)."
+  },
+  "consent": {
+    "title": "Gizlilik ve Analiz Çerezleri",
+    "summary": "Bu site, yalnızca kabul etmeniz halinde isteğe bağlı Google Analytics (Google Tag Manager aracılığıyla) kullanır. Siz onay verene kadar hiçbir analiz betiği yüklenmez, çerez ayarlanmaz ve Google'a veri gönderilmez. Reklam ve yeniden pazarlama devre dışı kalır.",
+    "detailsToggle": "Gizlilik ayrıntıları",
+    "detailsProviderLabel": "Sağlayıcı:",
+    "detailsProvider": "Google Ireland Limited / Google LLC (Google Tag Manager ve Google Analytics). Veriler, Google'ın standart güvenceleri kapsamında AEA dışına aktarılabilir.",
+    "detailsPurposeLabel": "Amaç:",
+    "detailsPurpose": "Hangi kılavuzların ve eklentilerin en faydalı olduğunu anlamak için toplu ziyaretçi istatistikleri.",
+    "detailsStorageLabel": "Depolama:",
+    "detailsStorage": "Tarayıcının localStorage alanındaki mzd_analytics_consent seçiminizi kaydeder. Analiz çerezleri (_ga, _ga_*) yalnızca kabul ettikten sonra ayarlanır.",
+    "detailsBasisLabel": "Hukuki dayanak:",
+    "detailsBasis": "Açık rızanız (GDPR Art. 6(1)(a)). Bunu istediğiniz zaman altbilgideki Çerez ayarları bağlantısından geri çekebilir veya değiştirebilirsiniz.",
+    "privacyPolicyLink": "Google Gizlilik Politikası",
+    "accept": "Analizi kabul et",
+    "decline": "Reddet",
+    "manageLink": "Çerez ayarları",
+    "statusLabel": "Mevcut seçim:",
+    "statusNotSet": "Seçilmedi (analiz kapalı)",
+    "statusGranted": "Kabul edildi (analiz açık)",
+    "statusDenied": "Reddedildi (analiz kapalı)"
   }
 }

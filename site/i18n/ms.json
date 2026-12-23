@@ -484,5 +484,26 @@
   "footer": {
     "tagline": "Pemasang USB percuma dan bukan komersial untuk Mazda Connect Gen 1 (v74.00.324, v74.00.331, v74.00.333).",
     "nonCommercial": "Dilesenkan di bawah CC BY-NC-SA 4.0 (Kegunaan Bukan Komersial Sahaja — tiada perkhidmatan pemasangan berbayar melainkan dibenarkan oleh lesen)."
+  },
+  "consent": {
+    "title": "Privasi & Kuki Analitik",
+    "summary": "Laman ini menggunakan Google Analytics pilihan (melalui Google Tag Manager) hanya jika anda bersetuju. Tiada skrip analitik dimuatkan, tiada kuki ditetapkan dan tiada data dihantar kepada Google sehingga anda bersetuju. Pengiklanan dan pemasaran semula kekal dinyahaktifkan.",
+    "detailsToggle": "Butiran privasi",
+    "detailsProviderLabel": "Penyedia:",
+    "detailsProvider": "Google Ireland Limited / Google LLC (Google Tag Manager & Google Analytics). Data mungkin dipindahkan ke luar EEA di bawah perlindungan standard Google.",
+    "detailsPurposeLabel": "Tujuan:",
+    "detailsPurpose": "Statistik pelawat agregat untuk memahami panduan dan tweak yang paling membantu.",
+    "detailsStorageLabel": "Storan:",
+    "detailsStorage": "mzd_analytics_consent dalam localStorage pelayar menyimpan pilihan anda. Kuki analitik (_ga, _ga_*) hanya ditetapkan selepas anda bersetuju.",
+    "detailsBasisLabel": "Asas undang-undang:",
+    "detailsBasis": "Persetujuan jelas anda (GDPR Art. 6(1)(a)). Anda boleh menarik balik atau menukarnya bila-bila masa melalui Tetapan kuki di pengaki.",
+    "privacyPolicyLink": "Dasar Privasi Google",
+    "accept": "Terima analitik",
+    "decline": "Tolak",
+    "manageLink": "Tetapan kuki",
+    "statusLabel": "Pilihan semasa:",
+    "statusNotSet": "Belum dipilih (analitik dimatikan)",
+    "statusGranted": "Diterima (analitik dihidupkan)",
+    "statusDenied": "Ditolak (analitik dimatikan)"
   }
 }

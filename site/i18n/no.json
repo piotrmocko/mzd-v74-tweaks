@@ -484,5 +484,26 @@
   "footer": {
     "tagline": "Gratis, ikke-kommersielt USB-installasjonsprogram for Mazda Connect Gen 1 (v74.00.324, v74.00.331, v74.00.333).",
     "nonCommercial": "Lisensiert under CC BY-NC-SA 4.0 (Kun ikke-kommersiell bruk — ingen betalte installasjonstjenester med mindre lisensen tillater det)."
+  },
+  "consent": {
+    "title": "Personvern og analyse-informasjonskapsler",
+    "summary": "Dette nettstedet bruker valgfri Google Analytics (via Google Tag Manager) bare hvis du godtar. Ingen analyseskript lastes inn, ingen informasjonskapsler settes og ingen data sendes til Google før du samtykker. Annonsering og remarketing forblir deaktivert.",
+    "detailsToggle": "Personverndetaljer",
+    "detailsProviderLabel": "Leverandør:",
+    "detailsProvider": "Google Ireland Limited / Google LLC (Google Tag Manager og Google Analytics). Data kan overføres utenfor EØS under Googles standardgarantier.",
+    "detailsPurposeLabel": "Formål:",
+    "detailsPurpose": "Aggregert besøksstatistikk for å forstå hvilke veiledninger og tweaks som er mest nyttige.",
+    "detailsStorageLabel": "Lagring:",
+    "detailsStorage": "mzd_analytics_consent i nettleserens localStorage lagrer valget ditt. Analyse-informasjonskapsler (_ga, _ga_*) settes først etter at du har godtatt.",
+    "detailsBasisLabel": "Rettslig grunnlag:",
+    "detailsBasis": "Ditt uttrykkelige samtykke (GDPR Art. 6(1)(a)). Du kan trekke det tilbake eller endre det når som helst via Innstillinger for informasjonskapsler i bunnteksten.",
+    "privacyPolicyLink": "Googles personvernregler",
+    "accept": "Godta analyse",
+    "decline": "Avslå",
+    "manageLink": "Innstillinger for informasjonskapsler",
+    "statusLabel": "Gjeldende valg:",
+    "statusNotSet": "Ikke valgt (analyse av)",
+    "statusGranted": "Godtatt (analyse på)",
+    "statusDenied": "Avslått (analyse av)"
   }
 }

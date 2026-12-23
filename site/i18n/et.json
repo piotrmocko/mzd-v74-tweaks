@@ -484,5 +484,26 @@
   "footer": {
     "tagline": "Tasuta, mitteäriline USB-paigaldaja Mazda Connect Gen 1 süsteemile (v74.00.324, v74.00.331, v74.00.333).",
     "nonCommercial": "Litsentseeritud CC BY-NC-SA 4.0 alusel (Ainult mitteäriline kasutus — tasulised paigaldusteenused on keelatud, kui litsents ei luba teisiti)."
+  },
+  "consent": {
+    "title": "Privaatsus ja analüütikaküpsised",
+    "summary": "See sait kasutab valikulist Google Analyticsit (Google Tag Manageri kaudu) ainult siis, kui sa nõustud. Kuni sa ei anna nõusolekut, ei laadita ühtegi analüütikaskripti, ei määrata küpsiseid ega saadeta Google'ile andmeid. Reklaam ja uuesti turundamine jäävad keelatuks.",
+    "detailsToggle": "Privaatsusandmed",
+    "detailsProviderLabel": "Teenusepakkuja:",
+    "detailsProvider": "Google Ireland Limited / Google LLC (Google Tag Manager ja Google Analytics). Andmeid võidakse Google'i tavapäraste kaitsemeetmete alusel edastada väljapoole EMP-d.",
+    "detailsPurposeLabel": "Eesmärk:",
+    "detailsPurpose": "Koondatud külastusstatistika, et mõista, millised juhendid ja muudatused on kõige kasulikumad.",
+    "detailsStorageLabel": "Salvestamine:",
+    "detailsStorage": "Brauseri localStorage'is olev mzd_analytics_consent salvestab sinu valiku. Analüütikaküpsised (_ga, _ga_*) määratakse alles pärast nõustumist.",
+    "detailsBasisLabel": "Õiguslik alus:",
+    "detailsBasis": "Sinu selgesõnaline nõusolek (GDPR Art. 6(1)(a)). Saad selle igal ajal tagasi võtta või muuta jaluses oleva lingi Küpsiste seaded kaudu.",
+    "privacyPolicyLink": "Google'i privaatsuseeskirjad",
+    "accept": "Nõustu analüütikaga",
+    "decline": "Keeldu",
+    "manageLink": "Küpsiste seaded",
+    "statusLabel": "Praegune valik:",
+    "statusNotSet": "Valimata (analüütika väljas)",
+    "statusGranted": "Lubatud (analüütika sees)",
+    "statusDenied": "Keeldutud (analüütika väljas)"
   }
 }

@@ -484,5 +484,26 @@
   "footer": {
     "tagline": "Gratis, niet-commerciële USB-installer voor Mazda Connect Gen 1 (v74.00.324, v74.00.331, v74.00.333).",
     "nonCommercial": "Gelicentieerd onder CC BY-NC-SA 4.0 (Alleen niet-commercieel gebruik — geen betaalde installatiediensten tenzij toegestaan door de licentie)."
+  },
+  "consent": {
+    "title": "Privacy & analysecookies",
+    "summary": "Deze site gebruikt optionele Google Analytics (via Google Tag Manager) alleen als je akkoord gaat. Er worden geen analysescripts geladen, geen cookies geplaatst en geen gegevens naar Google verzonden totdat je toestemming geeft. Advertenties en remarketing blijven uitgeschakeld.",
+    "detailsToggle": "Privacydetails",
+    "detailsProviderLabel": "Aanbieder:",
+    "detailsProvider": "Google Ireland Limited / Google LLC (Google Tag Manager & Google Analytics). Gegevens kunnen buiten de EER worden overgedragen onder de standaardwaarborgen van Google.",
+    "detailsPurposeLabel": "Doel:",
+    "detailsPurpose": "Geaggregeerde bezoekersstatistieken om te begrijpen welke handleidingen en tweaks het nuttigst zijn.",
+    "detailsStorageLabel": "Opslag:",
+    "detailsStorage": "mzd_analytics_consent in localStorage van de browser bewaart je keuze. Analysecookies (_ga, _ga_*) worden pas geplaatst nadat je akkoord gaat.",
+    "detailsBasisLabel": "Rechtsgrond:",
+    "detailsBasis": "Je uitdrukkelijke toestemming (AVG Art. 6(1)(a)). Je kunt dit altijd intrekken of wijzigen via Cookie-instellingen in de voettekst.",
+    "privacyPolicyLink": "Privacybeleid van Google",
+    "accept": "Analyse accepteren",
+    "decline": "Weigeren",
+    "manageLink": "Cookie-instellingen",
+    "statusLabel": "Huidige keuze:",
+    "statusNotSet": "Niet gekozen (analyse uit)",
+    "statusGranted": "Geaccepteerd (analyse aan)",
+    "statusDenied": "Geweigerd (analyse uit)"
   }
 }

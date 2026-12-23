@@ -113,24 +113,59 @@ function testBuild(base, siteUrl, { googleTagId = '' } = {}) {
     assert.ok(!homeHtml.includes('class="brand-logo"'), 'Navbar/footer should not render brand-logo img');
     assert.ok(homeHtml.includes('hreflang="pl"'), 'Homepage should advertise Polish alternate link');
     assert.ok(homeHtml.includes('data-lang-select'), 'Homepage should include language dropdown');
-    // Verify inline scripts & optional Google tag injection
-    const inlineScripts = Array.from(homeHtml.matchAll(/<script(?:\s[^>]*)?>([\s\S]+?)<\/script>/gi), (m) => m[1].trim());
+    // Verify inline scripts & optional GDPR-gated Google tag configuration
+    assert.ok(!/<script(?:\s[^>]*)?>[\s\S]+?<\/script>/i.test(homeHtml), 'Root homepage must not contain inline <script> blocks (avoids AV redirect heuristics)');
     assert.ok(!homeHtml.includes('location.replace'), 'Root homepage must not auto-redirect with location.replace');
+    assert.ok(!homeHtml.includes('googletagmanager.com'), 'No Google Tag script may be loaded before explicit user consent');
     if (googleTagId) {
-      assert.equal(inlineScripts.length, 1, 'Root homepage must contain only the Google tag inline <script> block');
-      assert.ok(inlineScripts[0].includes('window.dataLayer'), 'Only Google tag initialization is allowed inline');
       for (const page of ['index.html', 'wiki/Home/index.html', '404.html']) {
         const pageHtml = fs.readFileSync(path.join(tmpOut, page), 'utf8');
-        const expected = `googletagmanager.com/gtm.js?id=${googleTagId}`;
-        assert.equal(
-          (pageHtml.match(new RegExp(expected.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'g')) || []).length,
-          1,
-          `${page} must include the Google tag exactly once`
+        assert.ok(
+          pageHtml.includes(`data-google-tag-id="${googleTagId}"`),
+          `${page} must expose data-google-tag-id="${googleTagId}"`
         );
+        assert.ok(pageHtml.includes('data-consent-banner'), `${page} must render the GDPR/cookie notice when GOOGLE_TAG_ID is set`);
+        assert.ok(pageHtml.includes('data-consent-accept'), `${page} must include an Accept control`);
+        assert.ok(pageHtml.includes('data-consent-decline'), `${page} must include a Decline control`);
+        assert.ok(pageHtml.includes('data-consent-open'), `${page} must include a footer Cookie settings control`);
+        assert.ok(
+          pageHtml.indexOf('<footer') < pageHtml.indexOf('data-consent-banner'),
+          `${page} must place the GDPR notice at the bottom after the footer`
+        );
+        assert.ok(
+          pageHtml.includes('class="consent-banner is-floating"'),
+          `${page} must render the prominent floating banner for undecided visitors`
+        );
+        assert.ok(!pageHtml.includes('googletagmanager.com'), `${page} must not pre-load Google Tag before consent`);
       }
+      assert.ok(
+        fs.readFileSync(path.join(tmpOut, 'pl', 'index.html'), 'utf8').includes('Prywatność i pliki cookie analityczne'),
+        'Polish homepage must display localized GDPR/cookie notice'
+      );
+      const enConsentKeys = Object.keys(JSON.parse(fs.readFileSync(path.join(REPO_ROOT, 'site', 'i18n', 'en.json'), 'utf8')).consent);
+      for (const loc of LOCALES) {
+        const locData = JSON.parse(fs.readFileSync(path.join(REPO_ROOT, 'site', 'i18n', `${loc.code}.json`), 'utf8'));
+        assert.ok(locData.consent, `Locale ${loc.code} missing consent block`);
+        for (const key of enConsentKeys) {
+          assert.ok(
+            typeof locData.consent[key] === 'string' && locData.consent[key].trim().length > 0,
+            `Locale ${loc.code} missing consent.${key}`
+          );
+        }
+      }
+      const css = fs.readFileSync(path.join(tmpOut, 'assets', 'styles.css'), 'utf8');
+      const bannerRule = css.match(/\.consent-banner\s*\{[^}]*\}/);
+      assert.ok(bannerRule, 'styles.css must define .consent-banner');
+      assert.ok(!/position\s*:\s*(?:fixed|sticky)/i.test(bannerRule[0]), 'Resting .consent-banner at the bottom must stay non-sticky');
+      const floatingRule = css.match(/\.consent-banner\.is-floating\s*\{[^}]*\}/);
+      assert.ok(floatingRule && /position\s*:\s*fixed/i.test(floatingRule[0]), '.consent-banner.is-floating must be fixed/sticky until decided');
     } else {
-      assert.equal(inlineScripts.length, 0, 'Root homepage must not contain inline <script> blocks when no Google tag is configured');
-      assert.ok(!homeHtml.includes('googletagmanager.com'), 'Homepage must not include Google tag when GOOGLE_TAG_ID is unset');
+      for (const page of ['index.html', 'wiki/Home/index.html', '404.html']) {
+        const pageHtml = fs.readFileSync(path.join(tmpOut, page), 'utf8');
+        assert.ok(!pageHtml.includes('data-google-tag-id'), `${page} must not set data-google-tag-id when unset`);
+        assert.ok(!pageHtml.includes('data-consent-banner'), `${page} must not render cookie notice when GOOGLE_TAG_ID is unset`);
+        assert.ok(!pageHtml.includes('data-consent-open'), `${page} must not render Cookie settings when GOOGLE_TAG_ID is unset`);
+      }
     }
 
     // hreflang links name the same page in other languages, and only the landing page is translated

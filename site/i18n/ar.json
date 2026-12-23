@@ -484,5 +484,26 @@
   "footer": {
     "tagline": "مثبّت USB مجاني وغير تجاري لنظام Mazda Connect Gen 1 (v74.00.324، v74.00.331، v74.00.333).",
     "nonCommercial": "مرخّص بموجب CC BY-NC-SA 4.0 (للاستخدام غير التجاري فقط — يُمنع تقديم خدمات تثبيت مدفوعة ما لم تسمح الرخصة بذلك)."
+  },
+  "consent": {
+    "title": "الخصوصية وملفات تعريف ارتباط التحليلات",
+    "summary": "يستخدم هذا الموقع أداة Google Analytics الاختيارية (عبر Google Tag Manager) فقط إذا وافقت على ذلك. لا يتم تحميل أي نصوص برمجية للتحليلات، ولا يتم تعيين أي ملفات تعريف ارتباط، ولا تُرسَل أي بيانات إلى Google حتى توافق صراحةً. تظل الإعلانات وإعادة الاستهداف معطّلة.",
+    "detailsToggle": "تفاصيل الخصوصية",
+    "detailsProviderLabel": "المزوّد:",
+    "detailsProvider": "Google Ireland Limited / Google LLC (Google Tag Manager وGoogle Analytics). قد تُنقَل البيانات خارج المنطقة الاقتصادية الأوروبية وفق ضمانات Google القياسية.",
+    "detailsPurposeLabel": "الغرض:",
+    "detailsPurpose": "إحصاءات مجمّعة للزوار لفهم أي الأدلة والتعديلات هي الأكثر فائدة.",
+    "detailsStorageLabel": "التخزين:",
+    "detailsStorage": "يحفظ المفتاح mzd_analytics_consent في localStorage بالمتصفح اختيارك. لا تُعيَّن ملفات تعريف ارتباط التحليلات (_ga، _ga_*) إلا بعد موافقتك.",
+    "detailsBasisLabel": "الأساس القانوني:",
+    "detailsBasis": "موافقتك الصريحة (اللائحة العامة لحماية البيانات GDPR Art. 6(1)(a)). يمكنك سحبها أو تغييرها في أي وقت عبر إعدادات ملفات تعريف الارتباط في التذييل.",
+    "privacyPolicyLink": "سياسة خصوصية Google",
+    "accept": "قبول التحليلات",
+    "decline": "رفض",
+    "manageLink": "إعدادات ملفات تعريف الارتباط",
+    "statusLabel": "الاختيار الحالي:",
+    "statusNotSet": "لم يتم الاختيار (التحليلات متوقفة)",
+    "statusGranted": "مقبول (التحليلات مفعّلة)",
+    "statusDenied": "مرفوض (التحليلات متوقفة)"
   }
 }
