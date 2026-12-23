@@ -14,8 +14,8 @@ const REPO_ROOT = path.resolve(__dirname, '..');
 function parseArgs(argv) {
   const opts = {
     out: path.join(__dirname, '_site'),
-    base: '/mzd-v74-tweaks',
-    siteUrl: 'https://piotrmocko.github.io/mzd-v74-tweaks'
+    base: '',
+    siteUrl: 'https://mzdtweaks.com'
   };
   for (let i = 0; i < argv.length; i++) {
     const arg = argv[i];

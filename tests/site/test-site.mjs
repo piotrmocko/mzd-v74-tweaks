@@ -220,5 +220,5 @@ function testBuild(base, siteUrl) {
 
 testSectionLinks();
 testBuild('/mzd-v74-tweaks', 'https://piotrmocko.github.io/mzd-v74-tweaks');
-testBuild('', 'https://mzd-tweaks.github.io');
+testBuild('', 'https://mzdtweaks.com');
 testOutputDir();

@@ -124,7 +124,9 @@ nothing when they fail. The same checks run on every pull request to
 `development`, in the `website` job of `.github/workflows/validate-tweaks.yml`.
 
 One-time repository setup: in GitHub, open **Settings > Pages > Build and
-deployment > Source** and choose **GitHub Actions**. Because `pages.yml` reads
-`base_path` and `origin` from `actions/configure-pages`, the same workflow works
-for both `https://piotrmocko.github.io/mzd-v74-tweaks/` and any future custom or
-organization root domain with no code changes.
+deployment > Source** and choose **GitHub Actions**, then set **Custom
+domain** to `mzdtweaks.com` and enable **Enforce HTTPS** once DNS verifies.
+Because `pages.yml` reads `base_path` and `origin` from
+`actions/configure-pages`, the same workflow works for both
+`https://mzdtweaks.com/` and `https://piotrmocko.github.io/mzd-v74-tweaks/`
+with no code changes.

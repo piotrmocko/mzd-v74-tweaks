@@ -6,7 +6,7 @@ Welcome to the **MZD Tweaks** user guide!
 
 **MZD Tweaks** is a free, plug-and-play USB installer that gives your Mazda Connect Gen 1 infotainment system a modern new life — unlock windshield HUD navigation for Android Auto & Apple CarPlay, touchscreen while driving, custom themes, DriveDash gauges, and more, right from your car screen with no laptop or coding required.
 
-> 🌐 **[Visit the MZD Tweaks Website](https://piotrmocko.github.io/mzd-v74-tweaks/)** · ⬇️ **[Download Latest Release](https://github.com/piotrmocko/mzd-v74-tweaks/releases/latest)**
+> 🌐 **[Visit the MZD Tweaks Website](https://mzdtweaks.com/)** · ⬇️ **[Download Latest Release](https://github.com/piotrmocko/mzd-v74-tweaks/releases/latest)**
 
 > [!IMPORTANT]
 > **Safety & Language:** Use the installer only while parked. Keep vehicle power on (ACC) and leave the USB drive plugged in until you tap **Exit** or **Restart**. The project documentation and **MZD Tweaks USB Installer** are in **English only** (supported in-car interface tweaks follow Mazda Connect's 41 languages).

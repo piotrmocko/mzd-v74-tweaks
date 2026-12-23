@@ -5,7 +5,7 @@
 **Give your Mazda Connect Gen 1 screen a fresh, modern life — for free.**
 **MZD Tweaks** is a free, plug-and-play USB installer that lets Mazda drivers customize colors and menus, unlock touchscreen while driving, bring Android Auto & Apple CarPlay turn-by-turn navigation to the Head-Up Display (HUD), view live DriveDash gauges, and much more — right from the car screen, with no laptop, coding, or command line needed.
 
-> 🌐 **[Visit the Website & Interactive Feature Showcase](https://piotrmocko.github.io/mzd-v74-tweaks/)** · 📖 **[Read the Full User Guide](https://piotrmocko.github.io/mzd-v74-tweaks/wiki/Home/)** · 🧩 **[Browse All Tweaks](https://piotrmocko.github.io/mzd-v74-tweaks/wiki/Tweaks/)** · 📚 **[GitHub Wiki](https://github.com/piotrmocko/mzd-v74-tweaks/wiki)** · 💬 **[Ask a Question in Discussions](https://github.com/piotrmocko/mzd-v74-tweaks/discussions)**
+> 🌐 **[Visit the Website & Interactive Feature Showcase](https://mzdtweaks.com/)** · 📖 **[Read the Full User Guide](https://mzdtweaks.com/wiki/Home/)** · 🧩 **[Browse All Tweaks](https://mzdtweaks.com/wiki/Tweaks/)** · 📚 **[GitHub Wiki](https://github.com/piotrmocko/mzd-v74-tweaks/wiki)** · 💬 **[Ask a Question in Discussions](https://github.com/piotrmocko/mzd-v74-tweaks/discussions)**
 
 ![MZD Tweaks UI Installer and In-Car Settings Showcase](wiki/images/installer/mzd-tweaks-showcase.png)
 
@@ -37,7 +37,7 @@ Works on **all Mazda vehicles equipped with MZD Connect Generation 1** (the info
 - **Driving Convenience & Fun:** Skip startup and camera safety warnings, view **DriveDash** instrument gauges (a modern, higher-performance native alternative to MZD-AIO's legacy Speedometer app), or play **Tetris**, **Snake**, **Minesweeper**, and **Solitaire** while parked.
 - **Safe Backup, Recovery & Tools:** Create a full `/jci` and `/etc` backup on USB before making changes, restore stock files anytime, collect logs, or run custom `.sh` scripts from USB with **Scripts Runner**.
 
-🧩 **[See all tweaks with screenshots on the Website](https://piotrmocko.github.io/mzd-v74-tweaks/#tweaks)** · 📖 **[Wiki Tweak List](https://github.com/piotrmocko/mzd-v74-tweaks/wiki/Tweaks)**
+🧩 **[See all tweaks with screenshots on the Website](https://mzdtweaks.com/#tweaks)** · 📖 **[Wiki Tweak List](https://github.com/piotrmocko/mzd-v74-tweaks/wiki/Tweaks)**
 
 ---
 
