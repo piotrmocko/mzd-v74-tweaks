@@ -1,6 +1,6 @@
 # 🚫 Disable Services
 
-*Part of [All Tweaks](Tweaks) (System)* · Version **1.0.0** · Firmware **74.00.324 / 74.00.333**
+*Part of [All Tweaks](Tweaks) (System)* · Version **1.0.0** · Firmware **74.00.324 / 74.00.331 / 74.00.333**
 
 Stops the services you select from starting. Further services will be added in future versions of this tweak.
 
@@ -20,7 +20,7 @@ The choice is fixed after installation. To change it, uninstall and install agai
 
 ## ✅ Compatibility
 
-- Firmware **74.00.324** (EU and NA) and **74.00.333** (ADR) with stock `sm.conf`, `sm_WCP.conf` and `systemApp.js`.
+- Firmware **74.00.324** (EU and NA), **74.00.331** (ADR) and **74.00.333** (ADR) with stock `sm.conf`, `sm_WCP.conf` and `systemApp.js`.
 - If another tool changed one of these files without the installer's own backup, remove that change or run **Restore System** with **Everything** first.
 - The install is refused if the chosen edit would leave a service waiting for one that does not start (for example when another tool already stopped `stage_ir`).
 - Other tweaks that edit the service start lists can be installed before or after this one.

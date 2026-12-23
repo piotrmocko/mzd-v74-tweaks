@@ -636,6 +636,7 @@ UNVERIFIED_FIRMWARE = [
 VERIFIED_FIRMWARE = [
     Firmware('74.00.324', 'cmu150_NA', None),
     Firmware('74.00.333', 'cmu150_ADR', None),
+    Firmware('74.00.331', 'cmu150_ADR', None),
     Firmware('74.00.324', 'cmu150_EU', None),
 ]
 

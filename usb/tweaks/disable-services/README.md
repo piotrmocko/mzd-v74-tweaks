@@ -36,8 +36,8 @@ Before anything is written, the installer checks the prepared edit:
 
 ## Supported firmware and installation blockers
 
-- **Supported**: 74.00.324 EU, 74.00.324 NA and 74.00.333 ADR. Other versions and flavours are refused before
-  anything is written.
+- **Supported**: 74.00.324 EU, 74.00.324 NA, 74.00.331 ADR and 74.00.333 ADR. Other versions and flavours are
+  refused before anything is written.
 - **Refused if** one of these files is missing, or was changed by another tool without the installer's own
   backup. Remove that change, or run **Restore System** with **Everything**, first.
 - **Refused if** the chosen edit would leave a service waiting for one that does not start (for example when

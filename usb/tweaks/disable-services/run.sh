@@ -61,7 +61,7 @@ disable_services_column() {
 disable_services_block_firmware() {
     firmware=$(mzd_detect_firmware_full 2>/dev/null) || firmware=unknown
     case "$firmware" in
-        '74.00.324A EU'|'74.00.324A NA'|'74.00.333A ADR') ;;
+        '74.00.324A EU'|'74.00.324A NA'|'74.00.331A ADR'|'74.00.333A ADR') ;;
         *) printf 'This firmware (%s) has not been verified for this tweak. Nothing was changed.\n' "$firmware" ;;
     esac
 }
