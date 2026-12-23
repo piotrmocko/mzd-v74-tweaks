@@ -42,12 +42,6 @@ export function renderShell({
     return `<a class="lang-option${active}" role="option" aria-selected="${code === lang ? 'true' : 'false'}" href="${escapeHtml(href)}" data-lang-option="${escapeHtml(code)}">${escapeHtml(meta.name)}</a>`;
   }).join('');
 
-  // Auto-detect browser language on the default root landing page (en) when the
-  // user has not explicitly picked a language yet.
-  const autoLangScript = (bodyClass === 'page-home' && lang === 'en' && availableLocales.length > 1)
-    ? `<script>(function(){try{var sup=${JSON.stringify(availableLocales)};var base=${JSON.stringify(base)};var saved=localStorage.getItem('mzd-site-lang');var pick=function(raw){if(!raw)return null;var l=String(raw).toLowerCase().replace(/_/g,'-');if(sup.indexOf(l)!==-1)return l;if(l==='zh-hk'||l==='zh-mo'||l==='zh-hant'||l.indexOf('zh-tw')===0)return sup.indexOf('zh-tw')!==-1?'zh-tw':null;if(l.indexOf('zh')===0)return sup.indexOf('zh-cn')!==-1?'zh-cn':null;if(l.indexOf('nb')===0||l.indexOf('nn')===0)return sup.indexOf('no')!==-1?'no':null;if(l.indexOf('iw')===0)return sup.indexOf('he')!==-1?'he':null;var p=l.split('-')[0];return sup.indexOf(p)!==-1?p:null;};var target=null;if(saved){target=pick(saved);}else{var list=(navigator.languages&&navigator.languages.length)?navigator.languages:[navigator.language];for(var i=0;i<list.length;i++){var m=pick(list[i]);if(m){target=m;break;}}}if(target&&target!=='en'){location.replace(base+'/'+target+'/'+location.hash);}}catch(e){}})();</script>`
-    : '';
-
   return `<!doctype html>
 <html lang="${escapeHtml(lang)}" dir="${escapeHtml(localeMeta.dir)}">
 <head>
@@ -68,7 +62,6 @@ export function renderShell({
   <meta name="twitter:description" content="${escapeHtml(description)}">
   <meta name="twitter:image" content="${escapeHtml(ogImage)}">
   <meta name="theme-color" content="#0a0b0e">
-  ${autoLangScript}
   <link rel="stylesheet" href="${escapeHtml(base)}/assets/styles.css">
 </head>
 <body class="${escapeHtml(bodyClass)}" data-base="${escapeHtml(base)}" data-lang="${escapeHtml(lang)}">

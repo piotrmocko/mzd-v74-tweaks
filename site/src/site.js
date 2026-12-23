@@ -3,7 +3,7 @@
 
   const base = document.body.getAttribute('data-base') || '';
 
-  // 0. Custom Language Dropdown (MZD installer scrollbar + preference + hash)
+  // 0. Custom Language Dropdown (MZD installer scrollbar + hash preservation)
   const langWraps = document.querySelectorAll('[data-lang-select]');
   const closeAllLangMenus = () => {
     langWraps.forEach((wrap) => {
@@ -28,10 +28,6 @@
     });
     menu.querySelectorAll('[data-lang-option]').forEach((opt) => {
       opt.addEventListener('click', (e) => {
-        const targetLang = opt.getAttribute('data-lang-option');
-        if (targetLang) {
-          try { localStorage.setItem('mzd-site-lang', targetLang); } catch (_) {}
-        }
         if (window.location.hash && document.body.classList.contains('page-home')) {
           e.preventDefault();
           window.location.href = `${opt.getAttribute('href')}${window.location.hash}`;
