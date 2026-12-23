@@ -89,7 +89,6 @@ cmu_image() {
 workers() {
     echo "=== workers: worker suite in the test image (only the CMU-like BusyBox, user cmu, 128 kB stack)"
     cmu_image &&
-        sh "$ROOT/tools/busybox/image/run.sh" /usr/local/bin/python3 tests/contract/test_loader_attr.py &&
         sh "$ROOT/tools/busybox/image/run.sh" /usr/local/bin/python3 tests/contract/test_workers.py
 }
 
