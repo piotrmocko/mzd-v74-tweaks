@@ -34,6 +34,8 @@ jobs:
         with:
           ref: ${{ inputs.ref }}
       - uses: ./.github/actions/contract-setup
+        with:
+          apt: 'false'
       - name: Test Restore with real saved workers and owned locks
         run: python tests/contract/test_restore_locks.py
   contract-components:
@@ -59,6 +61,8 @@ jobs:
         with:
           ref: ${{ inputs.ref }}
       - uses: ./.github/actions/contract-setup
+        with:
+          apt: 'false'
       - name: Test automatic GUI support and saved consumer lifecycle
         run: |
           python tests/contract/test_gui_extensions.py
