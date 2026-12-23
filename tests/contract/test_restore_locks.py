@@ -174,7 +174,7 @@ esac
         if scenario=='mixed-gui-extra-edit':assert 'A target or backup changed after preflight' in result.stderr
         else:assert 'Do NOT reboot' in result.stderr
 
-for reflash_scenario in shard(['post-reflash-intact','post-reflash-wiped','post-reflash-missing-integration','post-reflash-old-frozen-intact','post-reflash-old-frozen-wiped','post-reflash-orphan-gui','post-reflash-corrupt-receipt','post-reflash-partial-hook','post-reflash-foreign-hook','post-reflash-modified-module','post-reflash-modified-shim']):
+for reflash_scenario in shard(['post-reflash-intact','post-reflash-wiped','post-reflash-missing-integration','post-reflash-old-frozen-intact','post-reflash-old-frozen-wiped','post-reflash-api5-wiped','post-reflash-api5-partial-modules','post-reflash-orphan-gui','post-reflash-corrupt-receipt','post-reflash-partial-hook','post-reflash-foreign-hook','post-reflash-modified-module','post-reflash-modified-shim']):
   with tempfile.TemporaryDirectory(prefix='mzd-reflash-restore-') as temporary:
     base=Path(temporary);usb=base/'usb';internal=base/'internal';persist=internal/'persist';resources=internal/'resources';bins=base/'bin';locks=base/'locks'
     for folder in [internal,persist,resources,bins,locks,internal/'data/integration']:folder.mkdir(parents=True,exist_ok=True)
@@ -257,6 +257,36 @@ for reflash_scenario in shard(['post-reflash-intact','post-reflash-wiped','post-
             write(gs,gs.read_text().replace('mzd_gui_services_preflight() (\n    mode=${1:-install}','mzd_gui_services_preflight() (\n    mode=install'))
             subprocess.run(['/bin/sh','-c','. '+shlex.quote(str(usb/'lib/packages.sh'))+'; mzd_package_inventory '+shlex.quote(str(store/id_))+' > '+shlex.quote(str(store/id_/'package.files'))],check=True)
     integ=internal/'data/integration';gui=persist/'mzd-tweaks/gui'
+    if reflash_scenario in ['post-reflash-api5-wiped','post-reflash-api5-partial-modules']:
+        # Saved MZD Tweaks 2.0.0 (GUI API 5) packages + provider + API 5 stage_wifi.sh block
+        # where /data/integration/mzd-gui-runtime is gone, forcing saved reset hooks to fail
+        # and retry via the current verified 2.1.x reset helper.
+        api6_cmd='sh /data_persist/mzd-tweaks/gui/runtime/service/supervisor.sh boot >/dev/null 2>&1 &'
+        api5_cmd='sh /data/integration/mzd-gui-runtime/service/supervisor.sh boot >/dev/null 2>&1 &'
+        write(startup,'#!/bin/sh\n# MZD shared GUI services\n'+api5_cmd+'\n\n')
+        write(Path(str(startup)+'.org'),originals[startup])
+        provider=persist/'mzd-tweaks/gui-provider'
+        write(provider/'package/lib/gui-runtime/api.conf','api=5\n')
+        if reflash_scenario=='post-reflash-api5-partial-modules':
+            shutil.move(str(gui/'modules'),str(integ/'mzd-gui-modules'))
+            shutil.move(str(gui/'registry.js'),str(integ/'mzd-gui-registry.js'))
+            shutil.move(str(gui/'services.tsv'),str(integ/'mzd-gui-services.tsv'))
+            write(integ/'mzd-gui-modules/tetris/assets/stray.txt','stray\n')
+        else:
+            for child in list(integ.iterdir()):
+                if child.is_dir():shutil.rmtree(child)
+                else:child.unlink()
+        shutil.rmtree(gui)
+        subprocess.run(['/bin/sh','-c','. '+shlex.quote(str(usb/'lib/packages.sh'))+'; mzd_package_inventory '+shlex.quote(str(provider))+' > '+shlex.quote(str(provider/'provider.files'))],check=True)
+        for id_ in ['tetris','wallpaper-manager','hybrid-bundle']:
+            entry=store/id_
+            write(entry/'package/lib/gui-runtime/api.conf','api=5\n')
+            ge=entry/'package/lib/gui-extension.sh'
+            gs=entry/'package/lib/gui-services.sh'
+            # Simulate 2.0.0 reset hook that expects /data/integration/mzd-gui-runtime to exist.
+            write(ge,ge.read_text().replace('mzd_gui_support remove','mzd_package_tree_ok "$MZD_GUI_RUNTIME" && mzd_gui_support remove'))
+            write(gs,gs.read_text().replace(api6_cmd,api5_cmd).replace('MZD_GUI_STARTUP_SCRIPT=/mzd-tweaks/gui/runtime/service/supervisor.sh\n','MZD_GUI_STARTUP_SCRIPT=/mzd-gui-runtime/service/supervisor.sh\n'))
+            subprocess.run(['/bin/sh','-c','. '+shlex.quote(str(usb/'lib/packages.sh'))+'; mzd_package_inventory '+shlex.quote(str(entry))+' > '+shlex.quote(str(entry/'package.files'))],check=True)
     if reflash_scenario in ['post-reflash-wiped']:
         for child in list(integ.iterdir()):
             if child.is_dir():shutil.rmtree(child)
@@ -278,8 +308,9 @@ for reflash_scenario in shard(['post-reflash-intact','post-reflash-wiped','post-
         write(gui/'modules/tetris/assets/view.html','modified view\n')
     elif reflash_scenario=='post-reflash-modified-shim':
         write(persist/'mzd-tweaks/shims/hybrid-bundle/alpha.so','modified shim\n')
-    expect_rc=0 if reflash_scenario in ['post-reflash-intact','post-reflash-wiped','post-reflash-missing-integration','post-reflash-old-frozen-intact','post-reflash-old-frozen-wiped','post-reflash-orphan-gui','post-reflash-modified-module','post-reflash-modified-shim'] else 1
-    res=rcall('action','restore-system','run',code=expect_rc)
+    expect_rc=0 if reflash_scenario in ['post-reflash-intact','post-reflash-wiped','post-reflash-missing-integration','post-reflash-old-frozen-intact','post-reflash-old-frozen-wiped','post-reflash-api5-wiped','post-reflash-api5-partial-modules','post-reflash-orphan-gui','post-reflash-modified-module','post-reflash-modified-shim'] else 1
+    scope_args=['scope=all'] if reflash_scenario=='post-reflash-api5-partial-modules' else []
+    res=rcall('action','restore-system','run',*scope_args,code=expect_rc)
     assert not list(locks.iterdir()),(reflash_scenario,list(locks.iterdir()))
     assert f'{internal} ext3 ro' in mounts.read_text() and f'{persist} ext3 rw' in mounts.read_text()
     if expect_rc==0:
@@ -291,6 +322,12 @@ for reflash_scenario in shard(['post-reflash-intact','post-reflash-wiped','post-
         assert not gui.exists(),(reflash_scenario,list(gui.rglob('*')))
         if integ.exists():
             assert not (integ/'developer_mode_GuiConfig.js').exists()
+            for legacy_name in ['mzd-gui-modules','mzd-gui-runtime','mzd-gui-registry.js','mzd-gui-services.tsv']:
+                assert not (integ/legacy_name).exists(),(reflash_scenario,legacy_name)
+        if reflash_scenario in ['post-reflash-api5-wiped','post-reflash-api5-partial-modules']:
+            assert integ.is_dir() and not Path(str(startup)+'.org').exists()
+            logs='\n'.join(p.read_text() for p in (usb/'reports/restore-system').rglob('run.log'))
+            assert 'Retrying saved gui reset hook' in logs and 'Retrying saved bundle reset hook' in logs,logs
         if not integ.exists():integ.mkdir(parents=True)
         if reflash_scenario=='post-reflash-modified-module':
             archived=[p.read_text() for p in (usb/'reports/restore-system').rglob('*') if p.is_file() and p.name=='view.html']

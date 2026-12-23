@@ -1,6 +1,6 @@
 # ♻️ Restore System
 
-*Part of [All Tweaks](Tweaks) (Tools)* · Version **2.0.0** · Firmware **74.00.324 / 74.00.331 / 74.00.333**
+*Part of [All Tweaks](Tweaks) (Tools)* · Version **2.0.1** · Firmware **74.00.324 / 74.00.331 / 74.00.333**
 
 Removes MZD Tweaks and returns changed system files to stock. Before changing anything, it archives the current files, backups, removed folders and saved installations onto your USB drive.
 

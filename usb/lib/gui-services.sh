@@ -3,8 +3,8 @@
 MZD_GUI_SERVICES="$MZD_GUI_DATA/services.tsv"
 MZD_GUI_STARTUP=/jci/scripts/stage_wifi.sh
 MZD_GUI_STARTUP_MOUNT=/
-# Startup line of the shared GUI services; Restore System sets the GUI API 5 line
-# (/data/integration/mzd-gui-runtime) to remove an orphaned older provider.
+# Startup line of the shared GUI services; mzd_gui_use_legacy_layout sets the GUI API 5
+# line (/data/integration/mzd-gui-runtime) when resetting or removing an older provider.
 MZD_GUI_STARTUP_COMMAND='sh /data_persist/mzd-tweaks/gui/runtime/service/supervisor.sh boot >/dev/null 2>&1 &'
 MZD_GUI_STARTUP_SCRIPT=/mzd-tweaks/gui/runtime/service/supervisor.sh
 MZD_GUI_USER_DATA=/tmp/mnt/data_persist/mzd-tweaks/gui-data
