@@ -7,7 +7,7 @@ image `mzd-tweaks-test:ubuntu`).
 
 ## Source layout
 
-- `site/build.mjs` — static site generator CLI (`--out`, `--base`, `--site-url`).
+- `site/build.mjs` — static site generator CLI (`--out`, `--base`, `--site-url`, optional `--google-tag-id` or `GOOGLE_TAG_ID` env var).
 - `site/i18n/<code>.json` — landing-page copy and UI labels, one file per language; `en.json` is the source for the others.
 - `site/src/locales.mjs` — the languages of the language menu, with their names and text direction.
 - `site/assets/hero-bg.jpg` — text-free hero background plate overlaid with real HTML typography.
@@ -130,3 +130,8 @@ Because `pages.yml` reads `base_path` and `origin` from
 `actions/configure-pages`, the same workflow works for both
 `https://mzdtweaks.com/` and `https://piotrmocko.github.io/mzd-v74-tweaks/`
 with no code changes.
+
+To enable Google Analytics / Google Tag without hardcoding the ID in the
+repository, open **Settings > Secrets and variables > Actions > Variables**
+and add a repository variable named `GOOGLE_TAG_ID` (for example
+`GTM-XXXXXXX`). When unset, no tracking script is emitted.

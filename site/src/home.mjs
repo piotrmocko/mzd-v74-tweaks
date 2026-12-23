@@ -114,7 +114,7 @@ function renderShowcasePanel(tab, index, base, i18n) {
   </div>`;
 }
 
-export function renderHomePage({ base, siteUrl, i18n, tweakCategories, availableLocales = ['en'] }) {
+export function renderHomePage({ base, siteUrl, i18n, tweakCategories, availableLocales = ['en'], googleTagId = '' }) {
   const allTweaks = tweakCategories.flatMap((c) => c.items);
 
   const pillarsHtml = i18n.pillars.map((p) => `
@@ -468,6 +468,7 @@ export function renderHomePage({ base, siteUrl, i18n, tweakCategories, available
     siteUrl,
     i18n,
     availableLocales,
+    googleTagId,
     activeNav: 'home',
     bodyClass: 'page-home',
     content

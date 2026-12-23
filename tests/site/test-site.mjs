@@ -77,10 +77,10 @@ function testSectionLinks() {
   assert.deepEqual(ctx.unknownFragments, ['Page -> Page#backup-restore-x']);
 }
 
-function testBuild(base, siteUrl) {
+function testBuild(base, siteUrl, { googleTagId = '' } = {}) {
   const tmpOut = fs.mkdtempSync(path.join(os.tmpdir(), 'mzd-site-test-'));
   try {
-    const stats = buildSite({ out: tmpOut, base, siteUrl });
+    const stats = buildSite({ out: tmpOut, base, siteUrl, googleTagId });
 
     const wikiMdCount = fs.readdirSync(path.join(REPO_ROOT, 'wiki'))
       .filter((f) => f.endsWith('.md') && !f.startsWith('_')).length;
@@ -113,8 +113,25 @@ function testBuild(base, siteUrl) {
     assert.ok(!homeHtml.includes('class="brand-logo"'), 'Navbar/footer should not render brand-logo img');
     assert.ok(homeHtml.includes('hreflang="pl"'), 'Homepage should advertise Polish alternate link');
     assert.ok(homeHtml.includes('data-lang-select'), 'Homepage should include language dropdown');
-    assert.ok(!/<script(?:\s[^>]*)?>[\s\S]+?<\/script>/i.test(homeHtml), 'Root homepage must not contain inline <script> blocks (avoids AV redirect heuristics)');
+    // Verify inline scripts & optional Google tag injection
+    const inlineScripts = Array.from(homeHtml.matchAll(/<script(?:\s[^>]*)?>([\s\S]+?)<\/script>/gi), (m) => m[1].trim());
     assert.ok(!homeHtml.includes('location.replace'), 'Root homepage must not auto-redirect with location.replace');
+    if (googleTagId) {
+      assert.equal(inlineScripts.length, 1, 'Root homepage must contain only the Google tag inline <script> block');
+      assert.ok(inlineScripts[0].includes('window.dataLayer'), 'Only Google tag initialization is allowed inline');
+      for (const page of ['index.html', 'wiki/Home/index.html', '404.html']) {
+        const pageHtml = fs.readFileSync(path.join(tmpOut, page), 'utf8');
+        const expected = `googletagmanager.com/gtm.js?id=${googleTagId}`;
+        assert.equal(
+          (pageHtml.match(new RegExp(expected.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'g')) || []).length,
+          1,
+          `${page} must include the Google tag exactly once`
+        );
+      }
+    } else {
+      assert.equal(inlineScripts.length, 0, 'Root homepage must not contain inline <script> blocks when no Google tag is configured');
+      assert.ok(!homeHtml.includes('googletagmanager.com'), 'Homepage must not include Google tag when GOOGLE_TAG_ID is unset');
+    }
 
     // hreflang links name the same page in other languages, and only the landing page is translated
     assert.equal(
@@ -221,5 +238,9 @@ function testBuild(base, siteUrl) {
 
 testSectionLinks();
 testBuild('/mzd-v74-tweaks', 'https://piotrmocko.github.io/mzd-v74-tweaks');
-testBuild('', 'https://mzdtweaks.com');
+testBuild('', 'https://mzdtweaks.com', { googleTagId: 'GTM-TEST123' });
+assert.throws(
+  () => testBuild('', 'https://mzdtweaks.com', { googleTagId: 'bad"><script>' }),
+  /Invalid GOOGLE_TAG_ID/
+);
 testOutputDir();

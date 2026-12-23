@@ -15,16 +15,19 @@ function parseArgs(argv) {
   const opts = {
     out: path.join(__dirname, '_site'),
     base: '',
-    siteUrl: 'https://mzdtweaks.com'
+    siteUrl: 'https://mzdtweaks.com',
+    googleTagId: process.env.GOOGLE_TAG_ID || ''
   };
   for (let i = 0; i < argv.length; i++) {
     const arg = argv[i];
     if (arg === '--out' && argv[i + 1]) opts.out = path.resolve(argv[++i]);
     else if (arg === '--base' && argv[i + 1] !== undefined) opts.base = argv[++i];
     else if (arg === '--site-url' && argv[i + 1]) opts.siteUrl = argv[++i];
+    else if (arg === '--google-tag-id' && argv[i + 1] !== undefined) opts.googleTagId = argv[++i];
   }
   opts.base = opts.base.replace(/\/+$/, '');
   opts.siteUrl = opts.siteUrl.replace(/\/+$/, '');
+  opts.googleTagId = opts.googleTagId.trim();
   return opts;
 }
 
@@ -79,7 +82,7 @@ function extractExcerpt(mdText) {
 }
 
 export function buildSite(opts) {
-  const { out, base, siteUrl } = opts;
+  const { out, base, siteUrl, googleTagId = '' } = opts;
   const wikiDir = path.join(REPO_ROOT, 'wiki');
   // The wiki pages and the 404 page exist in English only
   const i18nPath = path.join(__dirname, 'i18n', 'en.json');
@@ -125,7 +128,7 @@ export function buildSite(opts) {
 
   for (const loc of availableLocales) {
     const locI18n = JSON.parse(fs.readFileSync(path.join(i18nDir, `${loc}.json`), 'utf8'));
-    const html = renderHomePage({ base, siteUrl, i18n: locI18n, tweakCategories, availableLocales });
+    const html = renderHomePage({ base, siteUrl, i18n: locI18n, tweakCategories, availableLocales, googleTagId });
     if (loc === 'en') {
       fs.writeFileSync(path.join(out, 'index.html'), html, 'utf8');
     } else {
@@ -160,7 +163,8 @@ export function buildSite(opts) {
       base,
       siteUrl,
       i18n,
-      availableLocales
+      availableLocales,
+      googleTagId
     });
 
     const pageDir = path.join(out, 'wiki', slug);
@@ -200,6 +204,7 @@ export function buildSite(opts) {
     siteUrl,
     i18n,
     availableLocales,
+    googleTagId,
     activeNav: '',
     bodyClass: 'page-404',
     content: `<section class="section"><div class="container not-found">
