@@ -22,7 +22,8 @@ The choice is fixed after installation. To change it, uninstall and install agai
 
 - Firmware **74.00.324** (EU and NA) and **74.00.333** (ADR) with stock `sm.conf`, `sm_WCP.conf` and `systemApp.js`.
 - If another tool changed one of these files without the installer's own backup, remove that change or run **Restore System** with **Everything** first.
-- Other tweaks that edit these files can be installed before or after this one.
+- The install is refused if the chosen edit would leave a service waiting for one that does not start (for example when another tool already stopped `stage_ir`).
+- Other tweaks that edit the service start lists can be installed before or after this one.
 
 ## 💿 Installation and Removal
 
@@ -38,4 +39,5 @@ The choice is fixed after installation. To change it, uninstall and install agai
 
 ## 🙏 Credits and License
 
+- Author: [@ScorpAL](https://github.com/ScorpAL)
 - License: CC BY-NC-SA 4.0 (non-commercial use only).

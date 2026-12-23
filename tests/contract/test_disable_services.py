@@ -1,4 +1,30 @@
-"""Disable Services: real package on synthetic CMU files with the real service names."""
+"""Disable Services: the real package on synthetic CMU files with the real service names.
+
+The real installer, worker and shared library run in one fake CMU: a temporary folder with fake system
+files (sm.conf, sm_WCP.conf, systemApp.js, version.ini, mounts) and fake tools in the PATH. The sections
+run in this order on that one fake CMU; the state carries from one section to the next, so keep the order:
+
+- T2: the assets are pinned byte-exact one-line replacements, and the unit table matches them;
+  (j) the stock duplicates a whole-file anchor count would trip on.
+- T1: manifest, settings and components.
+- T3: every selection installs the model edit, keeps a stock .org and uninstalls byte-exactly.
+- T4: the empty selection is refused before any write.
+- T5: the detail view without settings; unverified or unknown firmware is blocked.
+- T6: (a) a foreign edit without .org and (d) a missing file are blocked; the worker preflight;
+  validator refusals (b) to (t) and (h); waits the install would create (e), (o), (n); foreign states that
+  are accepted (u); foreign edits after the install (w); the unit table (v); stale settings at uninstall (k).
+- T9: reflash and Restore hooks.
+- T10: a failed second write rolls back; a hand-made mixed state is broken and Uninstall repairs it.
+- T7: real neighbour packages on the same files, in every install and uninstall order.
+
+With CMU_TEST_BUSYBOX=1 (set by tests/contract/test_workers.py in CI) the file tools are BusyBox applets.
+
+Run it like the other contract tests:
+    python3 tests/contract/test_disable_services.py
+"""
+
+from collections import namedtuple
+from contextlib import contextmanager
 from pathlib import Path
 import hashlib
 import os
@@ -13,38 +39,52 @@ ROOT = Path(__file__).resolve().parents[2]
 SHELL = 'C:/Program Files/Git/bin/bash.exe' if os.name == 'nt' else '/bin/sh'
 ID = 'disable-services'
 TWEAK = ROOT / 'usb/tweaks' / ID
+# The md5 of the OEM files, as the package names them.
 SM_MD5 = '74d9fc389b74fb01d0cfc2615a82c782'
 WCP_MD5 = '030e918f5d6edcd62d196ee37b86fe99'
 JS_MD5 = '383d7e688256e09b825ced9e3eb69ee9'
-
-
-def bp(p):
-    s = Path(p).resolve().as_posix()
-    return '/' + s[0].lower() + s[2:] if len(s) > 1 and s[1] == ':' else s
-
-
-def write(p, s):
-    p.parent.mkdir(parents=True, exist_ok=True)
-    if p.is_symlink():
-        p.unlink()
-    p.write_text(s, encoding='utf-8', newline='\n')
-    p.chmod(0o755)
-
-
-def md5(b):
-    return hashlib.md5(b).hexdigest()
-
-
-# T2: the assets are byte-exact one-line replacements; pinned to catch any normalisation.
-for name, digest in {
+ASSET_SHA256 = {
     'assets/sm.conf.patch': '4a666c59e2c876956c122e582ffedf8cef072bc95e6862ccfb9cd5768c043646',
     'assets/sm_WCP.conf.patch': '9850fbdada35e90ae270583eebdf5e5b6643e4d0c46da10d6bcd13ccc89487a0',
     'assets/systemApp.js.patch': '8706b68bc9cc412ab78da041562e868fb06ddd87cb51d7eb978f5a376c578035',
-}.items():
-    assert hashlib.sha256((TWEAK / name).read_bytes()).hexdigest() == digest, name
+}
+# The tools that come from BusyBox when CMU_TEST_BUSYBOX is set.
+BUSYBOX_APPLETS = ['awk', 'patch', 'diff', 'cp', 'cmp', 'md5sum', 'cut', 'readlink', 'dirname',
+                   'mktemp', 'mkdir', 'rm', 'cat', 'grep', 'od', 'dd', 'tail']
+
+
+def bp(path):
+    """Path as the shell sees it (Git Bash drive letters on Windows)."""
+    text = Path(path).resolve().as_posix()
+    if len(text) > 1 and text[1] == ':':
+        return '/' + text[0].lower() + text[2:]
+    return text
+
+
+def write(path, text):
+    """Write an executable file with Unix line ends; a symbolic link is replaced, not followed."""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    if path.is_symlink():
+        path.unlink()
+    path.write_text(text, encoding='utf-8', newline='\n')
+    path.chmod(0o755)
+
+
+def md5(data):
+    """Hex md5 of bytes."""
+    return hashlib.md5(data).hexdigest()
+
+
+def org(path):
+    """The .org backup next to a system file."""
+    return path.with_name(path.name + '.org')
+
+
+# --- The assets ---------------------------------------------------------------------------------------------
 
 
 def hunks(text):
+    """The hunks of a unified diff as (tag, body lines, (old start, old count, new start, new count))."""
     result = []
     for line in text.splitlines(keepends=True)[2:]:
         if line.startswith('@@ '):
@@ -58,62 +98,98 @@ def hunks(text):
 
 
 def own_hunks(text):
+    """The (tag, body) hunks of one of our assets; each hunk replaces lines one for one."""
     result = hunks(text)
     for tag, body, (a, b, c, d) in result:
-        assert a == c and b == d and int(b) == len(body) - sum(line[0] == '+' for line in body), (tag, a, b)
+        added = sum(line[0] == '+' for line in body)
+        assert a == c and b == d and int(b) == len(body) - added, (tag, a, b)
     return [(tag, body) for tag, body, _ in result]
+
+
+def hunk_headers(text):
+    """The @@ lines of a diff."""
+    return [line for line in text.splitlines() if line.startswith('@@')]
+
+
+def old_lines(body):
+    """The text a hunk expects (context and removed lines)."""
+    return ''.join(line[1:] for line in body if line[0] in ' -')
 
 
 TAGS = ['aha', 'aha', 'pandora', 'stitcher', 'pandora', 'offboard', 'stitcher', 'aha']
 SM_PATCH = (TWEAK / 'assets/sm.conf.patch').read_text(encoding='utf-8')
 WCP_PATCH = (TWEAK / 'assets/sm_WCP.conf.patch').read_text(encoding='utf-8')
 JS_PATCH = (TWEAK / 'assets/systemApp.js.patch').read_text(encoding='utf-8')
-for text in [SM_PATCH, WCP_PATCH, JS_PATCH]:
-    assert text.startswith('--- target.data\n+++ target.data\n') and '\r' not in text
 SM_HUNKS = own_hunks(SM_PATCH)
-assert [tag for tag, _ in SM_HUNKS] == TAGS
-assert [body for _, body in SM_HUNKS] == [body for _, body in own_hunks(WCP_PATCH)], 'WCP bodies differ'
-assert [h for h in WCP_PATCH.splitlines() if h.startswith('@@')] != [h for h in SM_PATCH.splitlines() if h.startswith('@@')]
-for tag, body in SM_HUNKS:
-    kinds = ''.join(line[0] for line in body)
-    lead = len(kinds) - len(kinds.lstrip(' ')); trail = len(kinds) - len(kinds.rstrip(' '))
-    assert lead == trail >= 1 and kinds.count('-') == kinds.count('+') >= 1, (tag, kinds)
-    for i, line in enumerate(body):
-        if line[0] == '-':
-            assert body[i + 1][0] == '+', (tag, line)
-            new = body[i + 1][1:]
-            assert new in [line[1:].replace(' autorun="yes" ', ' autorun="no" ', 1),
-                           line[1:].replace('value="blm_ira_aha"', 'value="stage_ir"', 1)] and new != line[1:], (tag, line)
 JS_HUNKS = own_hunks(JS_PATCH)
-assert len(JS_HUNKS) == 1 and JS_HUNKS[0][0] == ''
 JS_MINUS = [line[1:] for line in JS_HUNKS[0][1] if line[0] == '-']
 JS_PLUS = [line[1:] for line in JS_HUNKS[0][1] if line[0] == '+']
-assert len(JS_MINUS) == len(JS_PLUS) == 1 and '(aharadio|pandora|stitcher)' in JS_PLUS[0]
-assert JS_PLUS[0].startswith(JS_MINUS[0][:-2]) and JS_PLUS[0] != JS_MINUS[0]
+# The unit table: the hunk tags of the SM assets, the settings, and the rows the filter lists.
+UNITS_HEADER = '# tag\tsetting\tentertainment-row\tneeds\n'
+UNITS_TSV = (TWEAK / 'assets/units.tsv').read_text(encoding='utf-8')
+UNITS = [line.split('\t') for line in UNITS_TSV.splitlines()[1:]]
+EXPECTED_UNITS = [
+    ['aha', 'disable_aha', 'aharadio', '-'],
+    ['pandora', 'disable_pandora', 'pandora', '-'],
+    ['stitcher', 'disable_stitcher', 'stitcher', '-'],
+    ['offboard', '-', '-', 'aha,stitcher'],
+]
 
 
-def old_lines(body):
-    return ''.join(line[1:] for line in body if line[0] in ' -')
+# --- The stock files ----------------------------------------------------------------------------------------
+
+
+def dependencies(names):
+    """The dependency lines of a service block."""
+    return ''.join(f'            <dependency type="service" value="{name}"/>\n' for name in names)
 
 
 def stub(name, deps=(), autorun='yes'):
-    return (f'        <service type="process" name="{name}" path="/fixture/{name}" autorun="{autorun}" reset_board="no" retry_count="0" args="">\n'
-            + ''.join(f'            <dependency type="service" value="{d}"/>\n' for d in deps) + '        </service>\n')
+    """A service block; autorun=None leaves the attribute out (the <services> default applies)."""
+    run = '' if autorun is None else f' autorun="{autorun}"'
+    head = (f'        <service type="process" name="{name}" path="/fixture/{name}"{run}'
+            ' reset_board="no" retry_count="0" args="">\n')
+    return head + dependencies(deps) + '        </service>\n'
 
 
-IR_DEPS = {'irs_server': [], 'irsstitcher_server': [], 'blm_ira_pandora': ['irs_server', 'bds', 'audio_manager'],
-           'offboard_service': [], 'blm_ira_stitcher': ['irsstitcher_server', 'bds', 'audio_manager'],
-           'blm_ira_aha': ['offboard_service', 'bds', 'audio_manager']}
+def add_services(text, *blocks):
+    """The SM file with service blocks added at the end of <services>."""
+    return text.replace('    </services>', ''.join(blocks) + '    </services>', 1)
+
+
+def set_autorun(text, name, value):
+    """The SM file with the autorun of one stub service changed."""
+    line = f'name="{name}" path="/fixture/{name}" autorun="yes"'
+    assert text.count(line) == 1, name
+    return text.replace(line, line.replace('"yes"', f'"{value}"'))
+
+
+IR_DEPS = {
+    'irs_server': [],
+    'irsstitcher_server': [],
+    'blm_ira_pandora': ['irs_server', 'bds', 'audio_manager'],
+    'offboard_service': [],
+    'blm_ira_stitcher': ['irsstitcher_server', 'bds', 'audio_manager'],
+    'blm_ira_aha': ['offboard_service', 'bds', 'audio_manager'],
+}
 
 
 def sm_fixture(variant):
-    # Every anchor line of the master asset in order, completed to well-formed XML, with the
-    # neighbours' contexts (tplink-rtl8811au: start_wifi and jciUSBMGR; lvds-handshake-fix: system_mazda_my14).
-    text = '<?xml version="1.0" encoding="UTF-8" ?>\n<sm_config>\n    <!--  All timeouts are in msec -->\n    <services>\n'
-    for name in ['stage_3', 'bds', 'audio_manager', 'jciCARPLAY', 'stage_usb', 'usb_drivers', 'aap_service', 'system_mazda_my14']:
+    """A stock SM file: every anchor line of the master asset in order, completed to well-formed XML.
+
+    It has the neighbours' contexts too (tplink-rtl8811au: start_wifi and jciUSBMGR;
+    lvds-handshake-fix: system_mazda_my14).
+    """
+    text = '<?xml version="1.0" encoding="UTF-8" ?>\n<sm_config>\n    <!--  All timeouts are in msec -->\n'
+    text += '    <services>\n'
+    for name in ['stage_3', 'bds', 'audio_manager', 'jciCARPLAY', 'stage_usb', 'usb_drivers', 'aap_service',
+                 'system_mazda_my14']:
         text += stub(name)
+    # Stock also ships services that do not start: a leaf, and one that waits for a running service.
+    text += stub('jcixm', (), 'no') + stub('NNG', ['stage_3'], 'no')
     text += stub('stage_ir', ['bds', 'audio_manager'])
-    neighbour = (ROOT / 'usb/tweaks/tplink-rtl8811au/assets' / ('sm_WCP.conf.patch' if variant == 'WCP' else 'sm.conf.patch')).read_text(encoding='utf-8')
+    neighbour_asset = 'sm_WCP.conf.patch' if variant == 'WCP' else 'sm.conf.patch'
+    neighbour = (ROOT / 'usb/tweaks/tplink-rtl8811au/assets' / neighbour_asset).read_text(encoding='utf-8')
     text += '        <service type="process" name="start_wifi" path="/fixture/start_wifi" autorun="yes" args="">\n'
     text += old_lines(hunks(neighbour)[0][1])
     text += '        <!-- %s variant -->\n' % variant
@@ -121,10 +197,10 @@ def sm_fixture(variant):
     # A disabled copy inside a multi-line comment must be ignored by the validator. Without the
     # blank context line the hunk cannot match it (BusyBox patch takes the first match, GNU the nearest).
     text += '        <!-- Disabled for release\n' + old_lines(SM_HUNKS[7][1][1:]) + '        </service>\n      -->\n'
-    for tag, body in SM_HUNKS[2:]:
+    for _, body in SM_HUNKS[2:]:
         start = [line for line in body if line[0] == '-'][0]
         name = re.search(r' name="([^"]+)"', start).group(1)
-        text += old_lines(body) + ''.join(f'            <dependency type="service" value="{d}"/>\n' for d in IR_DEPS[name]) + '        </service>\n'
+        text += old_lines(body) + dependencies(IR_DEPS[name]) + '        </service>\n'
     return text + '    </services>\n</sm_config>\n'
 
 
@@ -135,281 +211,347 @@ STOCK_JS = ('var rows = [\n'
             "        { appData : { appName : 'pandora',        isVisible : false }, text1Id : 'Pandora' },\n"
             "        { appData : { appName : 'stitcher',       isVisible : true }, text1Id : 'StitcherItem' }\n"
             '];\n' + old_lines(JS_HUNKS[0][1]) + '    }\n')
-# T6(j): the stock duplicates that a whole-file anchor count would trip on.
-assert STOCK_SM.count('value="blm_ira_aha"/> <!-- start after IR stage -->\n') == 2
-assert STOCK_SM.count('            <dependency type="service" value="stage_ir"/>\n') == 7  # each live IR service and the comment
+STOCK_TEXTS = [STOCK_SM, STOCK_WCP, STOCK_JS]
+OFFBOARD_ON = 'name="offboard_service" path="/jci/offboard/obs_svc" autorun="yes"'
+OFFBOARD_OFF = 'name="offboard_service" path="/jci/offboard/obs_svc" autorun="no"'
 
 
-def model_sm(text, aha, pandora, stitcher):
-    # Independent model: edits by service name.
+def check_hunk_shape(tag, body):
+    """Context on both sides; each removed line is followed by its edit (autorun off, or the Aha re-point)."""
+    kinds = ''.join(line[0] for line in body)
+    lead = len(kinds) - len(kinds.lstrip(' '))
+    trail = len(kinds) - len(kinds.rstrip(' '))
+    assert lead == trail >= 1 and kinds.count('-') == kinds.count('+') >= 1, (tag, kinds)
+    for i, line in enumerate(body):
+        if line[0] != '-':
+            continue
+        assert body[i + 1][0] == '+', (tag, line)
+        old = line[1:]
+        new = body[i + 1][1:]
+        edits = [old.replace(' autorun="yes" ', ' autorun="no" ', 1),
+                 old.replace('value="blm_ira_aha"', 'value="stage_ir"', 1)]
+        assert new in edits and new != old, (tag, line)
+
+
+def check_assets():
+    """T2: the assets are byte-exact one-line replacements; pinned to catch any normalisation."""
+    for name, digest in ASSET_SHA256.items():
+        assert hashlib.sha256((TWEAK / name).read_bytes()).hexdigest() == digest, name
+    for text in [SM_PATCH, WCP_PATCH, JS_PATCH]:
+        assert text.startswith('--- target.data\n+++ target.data\n') and '\r' not in text
+    assert [tag for tag, _ in SM_HUNKS] == TAGS
+    assert [body for _, body in SM_HUNKS] == [body for _, body in own_hunks(WCP_PATCH)], 'WCP bodies differ'
+    assert hunk_headers(WCP_PATCH) != hunk_headers(SM_PATCH)
+    for tag, body in SM_HUNKS:
+        check_hunk_shape(tag, body)
+    assert len(JS_HUNKS) == 1 and JS_HUNKS[0][0] == ''
+    assert len(JS_MINUS) == len(JS_PLUS) == 1 and '(aharadio|pandora|stitcher)' in JS_PLUS[0]
+    assert JS_PLUS[0].startswith(JS_MINUS[0][:-2]) and JS_PLUS[0] != JS_MINUS[0]
+    # The unit table matches the hunk tags and the filter list.
+    assert UNITS_TSV.startswith(UNITS_HEADER) and UNITS_TSV.endswith('\n') and '\r' not in UNITS_TSV
+    assert UNITS == EXPECTED_UNITS, UNITS
+    assert sorted(unit[0] for unit in UNITS) == sorted(set(TAGS))
+    assert '(%s)' % '|'.join(unit[2] for unit in UNITS if unit[2] != '-') in JS_PLUS[0]
+    # T6(j): the stock duplicates that a whole-file anchor count would trip on.
+    assert STOCK_SM.count('value="blm_ira_aha"/> <!-- start after IR stage -->\n') == 2
+    # Each live IR service and the comment.
+    assert STOCK_SM.count('            <dependency type="service" value="stage_ir"/>\n') == 7
+
+
+# --- The selections and the independent model ---------------------------------------------------------------
+
+Selection = namedtuple('Selection', 'aha pandora stitcher')
+AHA = Selection(True, False, False)
+PANDORA = Selection(False, True, False)
+STITCHER = Selection(False, False, True)
+AHA_PANDORA = Selection(True, True, False)
+AHA_STITCHER = Selection(True, False, True)
+PANDORA_STITCHER = Selection(False, True, True)
+ALL_THREE = Selection(True, True, True)
+NOTHING = Selection(False, False, False)
+ALL_SELECTIONS = [AHA, PANDORA, STITCHER, AHA_PANDORA, AHA_STITCHER, PANDORA_STITCHER, ALL_THREE]
+# The stages the Aha edit re-points from blm_ira_aha to stage_ir.
+AHA_STAGES = ('stage_wifi', 'stage_vr', 'stage_gap2')
+
+
+def settings_args(sel):
+    """The installer arguments for a selection: disable_aha=true and so on."""
+    return ['disable_%s=%s' % (name, 'true' if on else 'false') for name, on in zip(Selection._fields, sel)]
+
+
+def model_sm(text, sel):
+    """Independent model of the SM edit: edits by service name, outside comments."""
     off = set()
-    if aha: off.add('blm_ira_aha')
-    if pandora: off |= {'irs_server', 'blm_ira_pandora'}
-    if stitcher: off |= {'irsstitcher_server', 'blm_ira_stitcher'}
-    if aha and stitcher: off.add('offboard_service')
-    out = []; current = None; comment = False
+    if sel.aha:
+        off.add('blm_ira_aha')
+    if sel.pandora:
+        off |= {'irs_server', 'blm_ira_pandora'}
+    if sel.stitcher:
+        off |= {'irsstitcher_server', 'blm_ira_stitcher'}
+    if sel.aha and sel.stitcher:
+        off.add('offboard_service')
+    out = []
+    current = None
+    comment = False
     for line in text.splitlines(keepends=True):
-        if '<!--' in line and '-->' not in line: comment = True
+        if '<!--' in line and '-->' not in line:
+            comment = True
         live = not comment
-        if '-->' in line and comment and '<!--' not in line: comment = False
+        if '-->' in line and comment and '<!--' not in line:
+            comment = False
         match = re.search(r'<service [^>]*name="([^"]+)"', line)
-        if match and live: current = match.group(1)
+        if match and live:
+            current = match.group(1)
         if live and match and current in off:
             line = line.replace(' autorun="yes" ', ' autorun="no" ', 1)
-        if live and aha and current in ('stage_wifi', 'stage_vr', 'stage_gap2'):
+        if live and sel.aha and current in AHA_STAGES:
             line = line.replace('value="blm_ira_aha"', 'value="stage_ir"')
         out.append(line)
-        if '</service>' in line: current = None
+        if '</service>' in line:
+            current = None
     return ''.join(out)
 
 
-def model_js(aha, pandora, stitcher):
-    names = '|'.join(n for n, on in [('aharadio', aha), ('pandora', pandora), ('stitcher', stitcher)] if on)
+def model_js(sel):
+    """Independent model of the systemApp.js edit: the filter lists the chosen rows."""
+    rows = [('aharadio', sel.aha), ('pandora', sel.pandora), ('stitcher', sel.stitcher)]
+    names = '|'.join(name for name, on in rows if on)
     return STOCK_JS.replace(JS_MINUS[0], JS_PLUS[0].replace('aharadio|pandora|stitcher', names), 1)
 
 
-SELECTIONS = [(1, 0, 0), (0, 1, 0), (0, 0, 1), (1, 1, 0), (1, 0, 1), (0, 1, 1), (1, 1, 1)]
+# --- The fake CMU -------------------------------------------------------------------------------------------
 
 
-def args(sel):
-    return ['disable_%s=%s' % (n, 'true' if v else 'false') for n, v in zip(['aha', 'pandora', 'stitcher'], sel)]
+class FakeCmu:
+    """A temporary CMU with the package on its USB stick; counts the checks in self.checks.
 
+    One check is one run of the installer, a worker or a reset hook, or one stock check.
+    """
 
-checks = 0
-with tempfile.TemporaryDirectory(prefix='cmu-disable-services-') as temporary:
-    base = Path(temporary)
-    usb = base / 'usb'; internal = base / 'internal'; persist = base / 'persist'
-    bins = base / 'bin'; mounts = base / 'mounts'; version = base / 'version'
-    gpio = base / 'watchdog'; lock = base / 'packages.lock'; devices = base / 'usb-devices'
-    for d in [usb, internal, persist, bins, devices, base / 'locks']:
-        d.mkdir()
-    store = persist / 'mzd-tweaks/installed'
-    sm = internal / 'sm.conf'; wcp = internal / 'sm_WCP.conf'; js = internal / 'systemApp.js'
-    targets = [sm, wcp, js]
+    def __init__(self, base):
+        self.base = base
+        self.usb = base / 'usb'
+        self.internal = base / 'internal'
+        self.persist = base / 'persist'
+        self.bins = base / 'bin'
+        self.mounts = base / 'mounts'
+        self.version = base / 'version'
+        self.gpio = base / 'watchdog'
+        self.lock = base / 'packages.lock'
+        self.devices = base / 'usb-devices'
+        self.locks = base / 'locks'
+        # While these files exist, the fake xmllint rejects every file and renaming sm_WCP.conf fails.
+        self.xml_fail = base / 'xmllint-fails'
+        self.mv_fail = base / 'mv-fails'
+        self.reset_script = base / 'reset-hook.sh'
+        self.store = self.persist / 'mzd-tweaks/installed'
+        self.saved = self.store / ID / 'package'
+        self.saved_worker = self.saved / 'tweaks' / ID / 'run.sh'
+        self.sm = self.internal / 'sm.conf'
+        self.wcp = self.internal / 'sm_WCP.conf'
+        self.js = self.internal / 'systemApp.js'
+        self.targets = [self.sm, self.wcp, self.js]
+        self.checks = 0
+        for folder in [self.usb, self.internal, self.persist, self.bins, self.devices, self.locks]:
+            folder.mkdir()
+        self.restore_stock()
+        self._install_usb()
+        self.set_firmware()
+        write(self.gpio, '0\n')
+        write(self.mounts, f'/dev/root {bp(self.internal)} relfs ro 0 0\n/dev/data {bp(self.persist)} relfs rw 0 0\n'
+                           f'/dev/usb {bp(self.usb)} vfat rw 0 0\n')
+        self._install_tools()
+        self.env = dict(os.environ, PATH=bp(self.bins) + ':/usr/bin:/bin')
+        # The package's system paths and OEM md5 values, replaced by the fake ones (in this order).
+        self.replacements = {
+            '/jci/sm/sm_WCP.conf': bp(self.wcp),
+            '/jci/sm/sm.conf': bp(self.sm),
+            '/jci/gui/apps/system/js/systemApp.js': bp(self.js),
+            SM_MD5: md5(STOCK_SM.encode()),
+            WCP_MD5: md5(STOCK_WCP.encode()),
+            JS_MD5: md5(STOCK_JS.encode()),
+            '/tmp/mnt/data_persist': bp(self.persist),
+        }
+        self.folder = self.install_tweak(ID)
+        components = (self.folder / 'components.tsv').read_text()
+        assert bp(self.js) in components and JS_MD5 not in components
 
-    def stock():
-        write(sm, STOCK_SM); write(wcp, STOCK_WCP); write(js, STOCK_JS)
-        for t in targets:
-            for suffix in ['.org', '.orig']:
-                if t.with_name(t.name + suffix).exists(): t.with_name(t.name + suffix).unlink()
-    stock()
+    def _install_usb(self):
+        """The USB stick's installer and library, pointed at the fake system paths."""
+        shutil.copytree(ROOT / 'usb/lib', self.usb / 'lib')
+        path_line = 'PATH=' + shlex.quote(bp(self.bins) + ':/usr/bin:/bin') + '\nexport PATH\n'
+        installer = (ROOT / 'usb/installer.sh').read_text()
+        write(self.usb / 'installer.sh', installer.replace('#!/bin/sh\n', '#!/bin/sh\n' + path_line, 1))
+        for path in (self.usb / 'lib').glob('*.sh'):
+            text = path.read_text()
+            text = text.replace('/tmp/mnt/data_persist', bp(self.persist))
+            text = text.replace('/proc/mounts', bp(self.mounts))
+            text = text.replace('/jci/version.ini', bp(self.version))
+            text = text.replace('MZD_SHIM_ROOT=/', 'MZD_SHIM_ROOT=' + shlex.quote(bp(self.internal)))
+            text = text.replace('/tmp/mzd-packages.lock', bp(self.lock))
+            text = text.replace('/sys/class/gpio/Watchdog\\ Disable/value', shlex.quote(bp(self.gpio)))
+            text = text.replace('LOCK="/tmp/mzd-$LOCK_GROUP-tweak.lock"',
+                                'LOCK="' + bp(self.locks) + '/$LOCK_GROUP.lock"')
+            write(path, text)
 
-    shutil.copytree(ROOT / 'usb/lib', usb / 'lib')
-    write(usb / 'installer.sh', (ROOT / 'usb/installer.sh').read_text().replace('#!/bin/sh\n', '#!/bin/sh\nPATH=' + shlex.quote(bp(bins) + ':/usr/bin:/bin') + '\nexport PATH\n', 1))
-    for p in (usb / 'lib').glob('*.sh'):
-        s = p.read_text().replace('/tmp/mnt/data_persist', bp(persist)).replace('/proc/mounts', bp(mounts)).replace('/jci/version.ini', bp(version))
-        s = s.replace('MZD_SHIM_ROOT=/', 'MZD_SHIM_ROOT=' + shlex.quote(bp(internal)))
-        s = s.replace('/tmp/mzd-packages.lock', bp(lock))
-        s = s.replace('/sys/class/gpio/Watchdog\\ Disable/value', shlex.quote(bp(gpio)))
-        s = s.replace('LOCK="/tmp/mzd-$LOCK_GROUP-tweak.lock"', 'LOCK="' + bp(base / 'locks') + '/$LOCK_GROUP.lock"')
-        write(p, s)
+    def _tool(self, name, body):
+        """A fake command in the fake PATH."""
+        write(self.bins / name, '#!/bin/sh\n' + body)
 
-    def firmware(ver='74.00.324', patch='A', flavor='cmu150_EU'):
-        write(version, f'JCI_SW_VER="MAZ_CMU-150_{ver}"\nJCI_SW_VER_PATCH="{patch}"\nJCI_SW_FLAVOR="{flavor}"\n')
-    firmware(); write(gpio, '0\n')
-    write(mounts, f'/dev/root {bp(internal)} relfs ro 0 0\n/dev/data {bp(persist)} relfs rw 0 0\n/dev/usb {bp(usb)} vfat rw 0 0\n')
-    if os.environ.get('CMU_TEST_BUSYBOX'):
-        busybox = shutil.which('busybox')
-        assert busybox, 'BusyBox requested but missing.'
-        for name in ['awk', 'patch', 'diff', 'cp', 'cmp', 'md5sum', 'cut', 'readlink', 'dirname',
-                     'mktemp', 'mkdir', 'rm', 'cat', 'grep', 'od', 'dd', 'tail']:
-            os.symlink(busybox, bins / name)
-    write(bins / 'sync', '#!/bin/sh\nexit 0\n')
-    write(bins / 'df', '#!/bin/sh\nprintf "Filesystem 1024-blocks Used Available Capacity Mounted\\nfixture 1000000 1 900000 1%% internal\\n"\n')
-    write(bins / 'mount', '#!/bin/sh\nexit 0\n')
-    for name in ['insmod', 'rmmod', 'modprobe', 'reboot']:
-        write(bins / name, '#!/bin/sh\nexit 90\n')
-    # The firmware's xmllint, as a real well-formedness check (Python outside the scripts' PATH).
-    xml_fail = base / 'xmllint-fails'
-    write(bins / 'xmllint', '#!/bin/sh\n[ "$1" = --noout ] && [ "$#" = 2 ] || exit 2\n[ ! -e ' + shlex.quote(bp(xml_fail)) + ' ] || exit 1\n'
-          'exec ' + shlex.quote(bp(sys.executable)) + ' -I -c "import sys, xml.parsers.expat as e; e.ParserCreate().ParseFile(open(sys.argv[1], \'rb\'))" "$2" 2>/dev/null\n')
-    # A failed rename of sm_WCP.conf simulates a power cut between the two SM writes.
-    mv_fail = base / 'mv-fails'
-    write(bins / 'mv', '#!/bin/sh\nfor arg do last=$arg; done\ncase "$last" in ' + shlex.quote(bp(wcp)) + ') [ ! -e ' + shlex.quote(bp(mv_fail)) + ' ] || exit 1 ;; esac\nexec /bin/mv "$@"\n')
-    env = dict(os.environ, PATH=bp(bins) + ':/usr/bin:/bin')
+    def _install_tools(self):
+        """The fake system tools; with CMU_TEST_BUSYBOX the file tools are BusyBox applets."""
+        if os.environ.get('CMU_TEST_BUSYBOX'):
+            busybox = shutil.which('busybox')
+            assert busybox, 'BusyBox requested but missing.'
+            for name in BUSYBOX_APPLETS:
+                os.symlink(busybox, self.bins / name)
+        self._tool('sync', 'exit 0\n')
+        self._tool('df', 'printf "Filesystem 1024-blocks Used Available Capacity Mounted\\n'
+                         'fixture 1000000 1 900000 1%% internal\\n"\n')
+        self._tool('mount', 'exit 0\n')
+        for name in ['insmod', 'rmmod', 'modprobe', 'reboot']:
+            self._tool(name, 'exit 90\n')
+        # The firmware's xmllint, as a real well-formedness check (Python outside the scripts' PATH).
+        xml_fail = shlex.quote(bp(self.xml_fail))
+        python = shlex.quote(bp(sys.executable))
+        parse = "import sys, xml.parsers.expat as e; e.ParserCreate().ParseFile(open(sys.argv[1], 'rb'))"
+        self._tool('xmllint', '[ "$1" = --noout ] && [ "$#" = 2 ] || exit 2\n'
+                              f'[ ! -e {xml_fail} ] || exit 1\n'
+                              f'exec {python} -I -c "{parse}" "$2" 2>/dev/null\n')
+        # A failed rename of sm_WCP.conf simulates a power cut between the two SM writes.
+        wcp = shlex.quote(bp(self.wcp))
+        mv_fail = shlex.quote(bp(self.mv_fail))
+        self._tool('mv', 'for arg do last=$arg; done\n'
+                         f'case "$last" in {wcp}) [ ! -e {mv_fail} ] || exit 1 ;; esac\n'
+                         'exec /bin/mv "$@"\n')
 
-    replacements = {'/jci/sm/sm_WCP.conf': bp(wcp), '/jci/sm/sm.conf': bp(sm), '/jci/gui/apps/system/js/systemApp.js': bp(js),
-                    SM_MD5: md5(STOCK_SM.encode()), WCP_MD5: md5(STOCK_WCP.encode()), JS_MD5: md5(STOCK_JS.encode()),
-                    '/tmp/mnt/data_persist': bp(persist)}
+    @contextmanager
+    def failing(self, flag):
+        """Inside the block the fake tool that watches this flag file fails."""
+        write(flag, '1\n')
+        try:
+            yield
+        finally:
+            flag.unlink()
 
-    def install_tweak(tid, extra=()):
-        folder = usb / 'tweaks' / tid
-        shutil.copytree(ROOT / 'usb/tweaks' / tid, folder)
+    def install_tweak(self, tweak, extra=()):
+        """Copy a real package to the USB stick, with the fake system paths in its manifest and components."""
+        folder = self.usb / 'tweaks' / tweak
+        shutil.copytree(ROOT / 'usb/tweaks' / tweak, folder)
         for name in ['manifest.conf', 'components.tsv']:
             text = (folder / name).read_text()
-            for old, new in list(replacements.items()) + list(extra):
+            for old, new in list(self.replacements.items()) + list(extra):
                 text = text.replace(old, new)
             write(folder / name, text)
         return folder
-    folder = install_tweak(ID)
-    assert bp(js) in (folder / 'components.tsv').read_text() and JS_MD5 not in (folder / 'components.tsv').read_text()
 
-    def call(argv, code=0):
-        global checks
-        command = 'exec /bin/sh ' + ' '.join(shlex.quote(a) for a in [bp(usb / 'installer.sh'), *argv])
-        r = subprocess.run([SHELL, '-c', command], env=env, capture_output=True, text=True, timeout=300)
-        assert (r.returncode != 0 if code is None else r.returncode == code), (argv, r.returncode, r.stdout, r.stderr)
-        checks += 1
-        return r
+    def set_firmware(self, version='74.00.324', patch='A', flavor='cmu150_EU'):
+        """The fake /jci/version.ini."""
+        write(self.version, f'JCI_SW_VER="MAZ_CMU-150_{version}"\nJCI_SW_VER_PATCH="{patch}"\n'
+                            f'JCI_SW_FLAVOR="{flavor}"\n')
 
-    def deep(worker, settings, state):
-        global checks
-        cfg = dict(env, MZD_WORKER_DIRECT='1', MZD_SETTINGS_FILE=bp(settings))
-        before = {p.relative_to(base).as_posix(): md5(p.read_bytes()) for p in base.rglob('*') if p.is_file()}
-        r = subprocess.run([SHELL, '-c', 'exec /bin/sh ' + shlex.quote(bp(worker)) + ' status'], env=cfg, capture_output=True, text=True, timeout=120)
-        assert r.returncode == 0 and r.stdout == state + '\n', (r.returncode, r.stdout, r.stderr)
-        assert before == {p.relative_to(base).as_posix(): md5(p.read_bytes()) for p in base.rglob('*') if p.is_file()}, 'Status wrote a file'
-        checks += 1
-        return r
+    def restore_stock(self):
+        """The stock system files, without .org or .orig backups."""
+        for target, text in zip(self.targets, STOCK_TEXTS):
+            write(target, text)
+        for target in self.targets:
+            for suffix in ['.org', '.orig']:
+                backup = target.with_name(target.name + suffix)
+                if backup.exists():
+                    backup.unlink()
 
-    def selection_file(sel):
-        path = base / 'settings.conf'
-        write(path, ''.join(a + '\n' for a in args(sel)))
+    def target_texts(self):
+        """The current sm.conf, sm_WCP.conf and systemApp.js."""
+        return [target.read_text() for target in self.targets]
+
+    def assert_stock(self):
+        """The system files are stock and have no .org. One check."""
+        assert self.target_texts() == STOCK_TEXTS
+        assert not any(org(target).exists() for target in self.targets)
+        self.checks += 1
+
+    def has_receipt(self):
+        """The package is recorded as installed (saved package and receipt)."""
+        return (self.store / ID).exists()
+
+    def write_selection(self, sel):
+        """A settings file with the selection, as the worker reads it."""
+        path = self.base / 'settings.conf'
+        write(path, ''.join(arg + '\n' for arg in settings_args(sel)))
         return path
 
-    def files():
-        return [t.read_text() for t in targets]
+    def installer(self, argv, code=0):
+        """Run usb/installer.sh; code=None expects any non-zero exit. One check."""
+        command = 'exec /bin/sh ' + ' '.join(shlex.quote(arg) for arg in [bp(self.usb / 'installer.sh'), *argv])
+        result = subprocess.run([SHELL, '-c', command], env=self.env, capture_output=True, text=True, timeout=300)
+        expected = result.returncode != 0 if code is None else result.returncode == code
+        assert expected, (argv, result.returncode, result.stdout, result.stderr)
+        self.checks += 1
+        return result
 
-    def is_stock():
-        global checks
-        assert files() == [STOCK_SM, STOCK_WCP, STOCK_JS]
-        assert not any(t.with_name(t.name + '.org').exists() for t in targets)
-        checks += 1
+    def install(self, sel=None, tweak=ID, code=0):
+        """Install a package through the installer, with the selection's settings if one is given."""
+        argv = ['action', tweak, 'install']
+        if sel is not None:
+            argv += settings_args(sel)
+        return self.installer(argv, code)
 
-    def state(tid=ID):
-        return call(['statuses', tid]).stdout
+    def uninstall(self, tweak=ID, code=0):
+        """Uninstall a package through the installer."""
+        return self.installer(['action', tweak, 'uninstall'], code)
 
-    saved = store / ID / 'package'
-    saved_worker = saved / 'tweaks' / ID / 'run.sh'
+    def state(self, tweak=ID):
+        """The installer's status lines for a package."""
+        return self.installer(['statuses', tweak]).stdout
 
-    # T1: manifest, settings and components.
-    call(['manifest', ID])
-    info = call(['settings-info', ID]).stdout
-    assert 'value.disable_aha=false' in info and 'value.disable_pandora=false' in info and 'value.disable_stitcher=true' in info
-    assert info.index('disable_aha') < info.index('disable_pandora') < info.index('disable_stitcher')
-    rows = [line.split('\t') for line in (TWEAK / 'components.tsv').read_text().splitlines() if not line.startswith('#')]
-    assert [(r[0], r[1], r[4]) for r in rows] == [('patch', '/jci/sm/sm.conf', SM_MD5), ('patch', '/jci/sm/sm_WCP.conf', WCP_MD5),
-                                                    ('patch', '/jci/gui/apps/system/js/systemApp.js', JS_MD5)]
-    manifest = (TWEAK / 'manifest.conf').read_text()
-    assert 'target=/jci/sm/sm.conf\n' in manifest and f'oem_backup_md5={SM_MD5}\n' in manifest and 'lock_group=sm-config\n' in manifest
-    assert 'uninstalled' in state()
-    deep(folder / 'run.sh', selection_file((0, 0, 1)), 'uninstalled')
+    def preflight_info(self, code=0):
+        """The installer's detail view of the package (no settings)."""
+        return self.installer(['preflight-info', ID], code)
 
-    # T3: every selection installs the model edit, keeps a stock .org and uninstalls byte-exactly.
-    for sel in SELECTIONS:
-        call(['action', ID, 'install', *args(sel)])
-        assert files() == [model_sm(STOCK_SM, *sel), model_sm(STOCK_WCP, *sel), model_js(*sel)], sel
-        for t, original in zip(targets, [STOCK_SM, STOCK_WCP, STOCK_JS]):
-            assert t.with_name(t.name + '.org').read_text() == original
-        offboard_off = 'name="offboard_service" path="/jci/offboard/obs_svc" autorun="no"' in sm.read_text()
-        assert offboard_off == (sel[0] == 1 and sel[2] == 1), sel
-        assert f'{ID}\tinstalled\t' in state()
-        deep(saved_worker, saved / 'settings.conf', 'installed')
-        call(['action', ID, 'uninstall'])
-        is_stock(); assert not (store / ID).exists() and f'{ID}\tuninstalled\t' in state()
+    def _snapshot(self):
+        """The md5 of every file of the fake CMU."""
+        return {path.relative_to(self.base).as_posix(): md5(path.read_bytes())
+                for path in self.base.rglob('*') if path.is_file()}
 
-    # T4: the empty selection is refused before any write.
-    r = call(['action', ID, 'install', *args((0, 0, 0))], None)
-    assert 'Select at least one service to disable.' in r.stdout + r.stderr
-    is_stock(); assert not (store / ID).exists()
-    r = deep(folder / 'run.sh', selection_file((0, 0, 0)), 'unavailable'); assert 'No service is selected.' in r.stderr
+    def worker_status(self, worker, settings, expected):
+        """Run a worker's status directly: it prints the expected state and writes no file. One check."""
+        env = dict(self.env, MZD_WORKER_DIRECT='1', MZD_SETTINGS_FILE=bp(settings))
+        before = self._snapshot()
+        command = 'exec /bin/sh ' + shlex.quote(bp(worker)) + ' status'
+        result = subprocess.run([SHELL, '-c', command], env=env, capture_output=True, text=True, timeout=120)
+        assert result.returncode == 0 and result.stdout == expected + '\n', (
+            result.returncode, result.stdout, result.stderr)
+        assert before == self._snapshot(), 'Status wrote a file'
+        self.checks += 1
+        return result
 
-    # T5: the detail view without settings; only the first block.
-    r = call(['preflight-info', ID]); assert r.stdout.startswith('info\tYour choice is fixed') and 'block' not in r.stdout
-    for ver, flavor, shown in [('74.00.324', 'cmu150_JP', '74.00.324A JP'), ('74.00.331', 'cmu150_EU', '74.00.331A EU'),
-                               ('74.00.333', 'cmu150_NA', '74.00.333A NA')]:
-        firmware(ver, 'A', flavor); write(sm, STOCK_SM.replace('<!-- standard variant -->', '<!-- JP -->'))
-        r = call(['preflight-info', ID], 1)
-        assert r.stdout == f'block\tThis firmware ({shown}) has not been verified for this tweak. Nothing was changed.\n', r.stdout
-    stock(); version.unlink()
-    r = call(['preflight-info', ID], 1); assert 'This firmware (unknown)' in r.stdout
-    for ver, flavor in [('74.00.324', 'cmu150_NA'), ('74.00.333', 'cmu150_ADR'), ('74.00.324', 'cmu150_EU')]:
-        firmware(ver, 'A', flavor); call(['preflight-info', ID])
+    def usb_status(self, sel, expected):
+        """The status of the USB worker for a selection."""
+        return self.worker_status(self.folder / 'run.sh', self.write_selection(sel), expected)
 
-    # T6(a) a foreign edit without .org, (d) a missing file: blocked, nothing written.
-    foreign = STOCK_SM.replace('<!-- standard variant -->', '<!-- foreign edit -->')
-    write(sm, foreign); write(internal / 'sm.conf.orig', STOCK_SM)
-    r = call(['preflight-info', ID], 1)
-    assert r.stdout.startswith('block\t' + bp(sm) + ' was changed by another tool.') and 'sm.conf.orig was found' in r.stdout
-    r = call(['action', ID, 'install'], None); assert sm.read_text() == foreign
-    stock(); wcp.unlink()
-    r = call(['preflight-info', ID], 1); assert r.stdout == f'block\tA required system file is missing: {bp(wcp)}.\n'
-    stock()
-    r = call(['preflight-info', ID]); assert 'warning' not in r.stdout
-    def preflight(sel):
-        global checks
-        cfg = dict(env, MZD_WORKER_DIRECT='1', MZD_SETTINGS_FILE=bp(selection_file(sel)))
-        r = subprocess.run([SHELL, '-c', 'exec /bin/sh ' + shlex.quote(bp(folder / 'run.sh')) + ' preflight'], env=cfg, capture_output=True, text=True, timeout=60)
-        checks += 1
-        return r
-    r = preflight((0, 1, 0)); assert r.returncode == 0 and r.stdout.startswith('info\t'), r.stdout
-    r = preflight((1, 0, 1)); assert r.returncode == 0 and r.stdout.startswith('info\t'), r.stdout
-    r = preflight((0, 0, 0)); assert r.returncode == 1 and r.stdout == 'block\tSelect at least one service to disable.\n', r.stdout
+    def saved_status(self, expected):
+        """The status of the saved worker with its saved settings."""
+        return self.worker_status(self.saved_worker, self.saved / 'settings.conf', expected)
 
-    # T6 validator refusals on foreign states that have a verified .org (deep status, then one install).
-    def foreign_state(target, text, original, sel, reason):
-        write(target, text); write(target.with_name(target.name + '.org'), original)
-        r = deep(folder / 'run.sh', selection_file(sel), 'unavailable')
-        assert reason in r.stderr, (reason, r.stderr)
-        return r
-    radio = STOCK_SM.replace('    </services>', stub('foreign_radio', ['blm_ira_aha']) + '    </services>')
-    aha_line = [line for line in STOCK_SM.splitlines(keepends=True) if 'name="blm_ira_aha"' in line][1]
-    cases = [
-        # (b) a foreign edit of only the Aha start line (that state itself stalls stage_wifi).
-        (sm, STOCK_SM.replace(aha_line, aha_line.replace('"yes"', '"no"', 1)), STOCK_SM, (1, 0, 0), 'stage_wifi would wait for the disabled service blm_ira_aha'),
-        # (b') only the re-points, without the Aha start line.
-        (sm, STOCK_SM.replace('value="blm_ira_aha"/>\n', 'value="stage_ir"/>\n'), STOCK_SM, (1, 0, 0), 'Unknown or partial edit'),
-        # (c) a foreign Pandora edit while only Aha is chosen.
-        (sm, model_sm(STOCK_SM, 0, 1, 0), STOCK_SM, (1, 0, 0), 'Unknown or partial edit'),
-        # (l) a foreign offboard_service edit while Stitcher is chosen.
-        (sm, STOCK_SM.replace('name="offboard_service" path="/jci/offboard/obs_svc" autorun="yes"', 'name="offboard_service" path="/jci/offboard/obs_svc" autorun="no"'),
-         STOCK_SM, (0, 0, 1), 'blm_ira_aha would wait for the disabled service offboard_service'),
-        # (e) a running foreign service that depends on Aha.
-        (sm, radio, STOCK_SM, (1, 0, 0),
-         'foreign_radio would wait for the disabled service blm_ira_aha'),
-        # (f) "--" inside a comment.
-        (wcp, STOCK_WCP.replace('<!-- WCP variant -->', '<!-- WCP -- variant -->'), STOCK_WCP, (0, 0, 1), 'Invalid comment or file ending'),
-        # (g) a duplicate service, compared case-insensitively.
-        (sm, STOCK_SM.replace('    </services>', stub('BLM_IRA_AHA') + '    </services>'), STOCK_SM, (0, 0, 1), 'Missing or duplicate service blm_ira_aha'),
-        # a dependency on a missing service, and an invalid autorun value.
-        (sm, STOCK_SM.replace('    </services>', stub('extra', ['nowhere']) + '    </services>'), STOCK_SM, (0, 0, 1), 'missing service nowhere'),
-        (sm, STOCK_SM.replace('    </services>', stub('extra', (), 'maybe') + '    </services>'), STOCK_SM, (0, 0, 1), 'Invalid autorun'),
-        # (i) another filter list in systemApp.js.
-        (js, model_js(1, 0, 0), STOCK_JS, (0, 0, 1), 'Unknown edit of the Entertainment list'),
-    ]
-    for target, text, original, sel, reason in cases:
-        foreign_state(target, text, original, sel, reason); stock()
-    # (h) xmllint rejects the file.
-    write(xml_fail, '1\n'); r = deep(folder / 'run.sh', selection_file((0, 0, 1)), 'unavailable'); xml_fail.unlink()
-    assert 'not well-formed XML' in r.stderr
-    write(sm, radio); write(internal / 'sm.conf.org', STOCK_SM)
-    r = call(['action', ID, 'install', *args((1, 0, 0))], None)
-    assert 'would wait for the disabled service blm_ira_aha' in r.stderr and sm.read_text() == radio and not (store / ID).exists(), (r.stdout, r.stderr)
-    stock()
+    def worker_preflight(self, sel):
+        """Run the USB worker's preflight directly for a selection; the caller checks the result. One check."""
+        env = dict(self.env, MZD_WORKER_DIRECT='1', MZD_SETTINGS_FILE=bp(self.write_selection(sel)))
+        command = 'exec /bin/sh ' + shlex.quote(bp(self.folder / 'run.sh')) + ' preflight'
+        result = subprocess.run([SHELL, '-c', command], env=env, capture_output=True, text=True, timeout=60)
+        self.checks += 1
+        return result
 
-    # T6(k): settings say Aha only, the bytes say Aha+Stitcher+offboard: uninstall must refuse.
-    call(['action', ID, 'install', *args((1, 0, 0))])
-    write(sm, model_sm(STOCK_SM, 1, 0, 1))
-    r = call(['action', ID, 'uninstall'], None)
-    assert sm.read_text() == model_sm(STOCK_SM, 1, 0, 1) and (store / ID).exists()
-    write(sm, model_sm(STOCK_SM, 1, 0, 0))
-    call(['action', ID, 'uninstall']); is_stock()
-
-    # T9: reflash and Restore hooks.
-    call(['action', ID, 'install', *args((1, 1, 1))])
-    for t, original in zip(targets, [STOCK_SM, STOCK_WCP, STOCK_JS]):
-        write(t, original)
-    r = call(['system-check']); assert 'mode\tpost_reflash' in r.stdout, r.stdout
-    for t in targets:
-        t.with_name(t.name + '.org').unlink()
-    shutil.rmtree(store / ID)
-    call(['action', ID, 'install', *args((0, 1, 1))])
-    archive = base / 'reset-archive'; archive.mkdir()
-    system = base / 'reset-system'; system.mkdir(); write(system / 'mounts', ''); write(system / 'locks', '')
-    reset_script = base / 'reset-hook.sh'
-    write(reset_script, f'''ROOT={shlex.quote(bp(saved))}
-HERE={shlex.quote(bp(saved / 'tweaks' / ID))}
-MZD_SETTINGS_FILE={shlex.quote(bp(saved / 'settings.conf'))}
+    def write_reset_hook(self):
+        """A script that runs the saved package's Restore hook as the reset bundle would."""
+        archive = self.base / 'reset-archive'
+        archive.mkdir()
+        system = self.base / 'reset-system'
+        system.mkdir()
+        write(system / 'mounts', '')
+        write(system / 'locks', '')
+        write(self.reset_script, f'''ROOT={shlex.quote(bp(self.saved))}
+HERE={shlex.quote(bp(self.saved / 'tweaks' / ID))}
+MZD_SETTINGS_FILE={shlex.quote(bp(self.saved / 'settings.conf'))}
 ACTION=run
 MZD_RESET_DIR={shlex.quote(bp(archive))}
 MZD_SYSTEM={shlex.quote(bp(system))}
@@ -417,66 +559,475 @@ MZD_SYSTEM={shlex.quote(bp(system))}
 mzd_bundle_reset_main "$1"
 ''')
 
-    def reset(phase, code=0):
-        global checks
-        r = subprocess.run([SHELL, bp(reset_script), phase], env=env, capture_output=True, text=True, timeout=60)
-        assert r.returncode == code, (phase, r.returncode, r.stdout, r.stderr)
-        checks += 1
-    reset('check'); reset('prepare')
-    for t in targets[:2]:
-        shutil.copyfile(t.with_name(t.name + '.org'), t)
-    reset('finish', 1)
-    shutil.copyfile(js.with_name(js.name + '.org'), js)
-    reset('finish')
-    for t in targets:
-        t.with_name(t.name + '.org').unlink()
-    shutil.rmtree(store / ID); is_stock()
+    def reset_hook(self, phase, code=0):
+        """Run one phase of the Restore hook. One check."""
+        command = [SHELL, bp(self.reset_script), phase]
+        result = subprocess.run(command, env=self.env, capture_output=True, text=True, timeout=60)
+        assert result.returncode == code, (phase, result.returncode, result.stdout, result.stderr)
+        self.checks += 1
 
-    # T10: a failed second write rolls back; a hand-made mixed state is broken and Uninstall repairs it.
-    write(mv_fail, '1\n')
-    call(['action', ID, 'install', *args((1, 0, 1))], None)
-    mv_fail.unlink()
-    assert files() == [STOCK_SM, STOCK_WCP, STOCK_JS], [f == g for f, g in zip(files(), [STOCK_SM, STOCK_WCP, STOCK_JS])]
+    @staticmethod
+    def report_log(result):
+        """The run.log of the report folder an installer run names on its last stderr line."""
+        report = Path(result.stderr.split('Reports: ')[-1].strip())
+        return (report / 'run.log').read_text()
+
+
+# --- T1, T3, T4, T5 -----------------------------------------------------------------------------------------
+
+
+def test_t1_manifest_settings_components(box):
+    """T1: manifest, settings and components."""
+    box.installer(['manifest', ID])
+    info = box.installer(['settings-info', ID]).stdout
+    for default in ['value.disable_aha=false', 'value.disable_pandora=false', 'value.disable_stitcher=true']:
+        assert default in info, default
+    assert info.index('disable_aha') < info.index('disable_pandora') < info.index('disable_stitcher')
+    lines = (TWEAK / 'components.tsv').read_text().splitlines()
+    rows = [line.split('\t') for line in lines if not line.startswith('#')]
+    assert [(row[0], row[1], row[4]) for row in rows] == [
+        ('patch', '/jci/sm/sm.conf', SM_MD5),
+        ('patch', '/jci/sm/sm_WCP.conf', WCP_MD5),
+        ('patch', '/jci/gui/apps/system/js/systemApp.js', JS_MD5),
+    ]
+    manifest = (TWEAK / 'manifest.conf').read_text()
+    for line in ['target=/jci/sm/sm.conf\n', f'oem_backup_md5={SM_MD5}\n', 'lock_group=sm-config\n']:
+        assert line in manifest, line
+    assert 'uninstalled' in box.state()
+    box.usb_status(STITCHER, 'uninstalled')
+
+
+def test_t3_every_selection(box):
+    """T3: every selection installs the model edit, keeps a stock .org and uninstalls byte-exactly."""
+    for sel in ALL_SELECTIONS:
+        box.install(sel)
+        assert box.target_texts() == [model_sm(STOCK_SM, sel), model_sm(STOCK_WCP, sel), model_js(sel)], sel
+        for target, original in zip(box.targets, STOCK_TEXTS):
+            assert org(target).read_text() == original
+        offboard_off = OFFBOARD_OFF in box.sm.read_text()
+        assert offboard_off == (sel.aha and sel.stitcher), sel
+        assert f'{ID}\tinstalled\t' in box.state()
+        box.saved_status('installed')
+        box.uninstall()
+        box.assert_stock()
+        assert not box.has_receipt() and f'{ID}\tuninstalled\t' in box.state()
+
+
+def test_t4_empty_selection(box):
+    """T4: the empty selection is refused before any write."""
+    result = box.install(NOTHING, code=None)
+    assert 'Select at least one service to disable.' in result.stdout + result.stderr
+    box.assert_stock()
+    assert not box.has_receipt()
+    result = box.usb_status(NOTHING, 'unavailable')
+    assert 'No service is selected.' in result.stderr
+
+
+Firmware = namedtuple('Firmware', 'version flavor shown')
+UNVERIFIED_FIRMWARE = [
+    Firmware('74.00.324', 'cmu150_JP', '74.00.324A JP'),
+    Firmware('74.00.331', 'cmu150_EU', '74.00.331A EU'),
+    Firmware('74.00.333', 'cmu150_NA', '74.00.333A NA'),
+]
+# The last one is the firmware the later sections run on.
+VERIFIED_FIRMWARE = [
+    Firmware('74.00.324', 'cmu150_NA', None),
+    Firmware('74.00.333', 'cmu150_ADR', None),
+    Firmware('74.00.324', 'cmu150_EU', None),
+]
+
+
+def test_t5_detail_view_and_firmware(box):
+    """T5: the detail view without settings; only the first block."""
+    result = box.preflight_info()
+    assert result.stdout.startswith('info\tYour choice is fixed') and 'block' not in result.stdout
+    for firmware in UNVERIFIED_FIRMWARE:
+        # sm.conf is foreign too: the firmware block is reported first.
+        box.set_firmware(firmware.version, 'A', firmware.flavor)
+        write(box.sm, STOCK_SM.replace('<!-- standard variant -->', '<!-- JP -->'))
+        result = box.preflight_info(code=1)
+        expected = (f'block\tThis firmware ({firmware.shown}) has not been verified for this tweak.'
+                    ' Nothing was changed.\n')
+        assert result.stdout == expected, result.stdout
+    box.restore_stock()
+    box.version.unlink()
+    result = box.preflight_info(code=1)
+    assert 'This firmware (unknown)' in result.stdout
+    for firmware in VERIFIED_FIRMWARE:
+        box.set_firmware(firmware.version, 'A', firmware.flavor)
+        box.preflight_info()
+
+
+# --- T6 -----------------------------------------------------------------------------------------------------
+
+
+def test_t6_blocked_files_and_preflight(box):
+    """T6(a) a foreign edit without .org, (d) a missing file: blocked, nothing written; the worker preflight."""
+    foreign = STOCK_SM.replace('<!-- standard variant -->', '<!-- foreign edit -->')
+    write(box.sm, foreign)
+    write(box.internal / 'sm.conf.orig', STOCK_SM)
+    result = box.preflight_info(code=1)
+    assert result.stdout.startswith('block\t' + bp(box.sm) + ' was changed by another tool.')
+    assert 'sm.conf.orig was found' in result.stdout
+    box.install(code=None)
+    assert box.sm.read_text() == foreign
+    box.restore_stock()
+    box.wcp.unlink()
+    result = box.preflight_info(code=1)
+    assert result.stdout == f'block\tA required system file is missing: {bp(box.wcp)}.\n'
+    box.restore_stock()
+    result = box.preflight_info()
+    assert 'warning' not in result.stdout
+    for sel in [PANDORA, AHA_STITCHER]:
+        result = box.worker_preflight(sel)
+        assert result.returncode == 0 and result.stdout.startswith('info\t'), (sel, result.stdout)
+    result = box.worker_preflight(NOTHING)
+    assert result.returncode == 1 and result.stdout == 'block\tSelect at least one service to disable.\n', result.stdout
+
+
+# A foreign state of one system file (with a verified .org) that the validator refuses.
+Refusal = namedtuple('Refusal', 'id target text selection reason')
+STOCK_BY_TARGET = {'sm': STOCK_SM, 'wcp': STOCK_WCP, 'js': STOCK_JS}
+AHA_START_LINE = [line for line in STOCK_SM.splitlines(keepends=True) if 'name="blm_ira_aha"' in line][1]
+UNKNOWN_EDIT = 'Unknown or partial edit'
+BAD_COMMENT = 'Invalid comment or file ending'
+UNKNOWN_LIST_EDIT = 'Unknown edit of the Entertainment list'
+REFUSALS = [
+    # (b) a foreign edit of only the Aha start line.
+    Refusal('b-aha-start-line-only', 'sm', STOCK_SM.replace(AHA_START_LINE, AHA_START_LINE.replace('"yes"', '"no"', 1)),
+            AHA, UNKNOWN_EDIT),
+    # (b') only the re-points, without the Aha start line.
+    Refusal("b'-repoints-only", 'sm', STOCK_SM.replace('value="blm_ira_aha"/>\n', 'value="stage_ir"/>\n'),
+            AHA, UNKNOWN_EDIT),
+    # (c) a foreign Pandora edit while only Aha is chosen.
+    Refusal('c-foreign-pandora-edit', 'sm', model_sm(STOCK_SM, PANDORA), AHA, UNKNOWN_EDIT),
+    # (l) a foreign offboard_service edit while Stitcher is chosen.
+    Refusal('l-foreign-offboard-edit', 'sm', STOCK_SM.replace(OFFBOARD_ON, OFFBOARD_OFF), STITCHER, UNKNOWN_EDIT),
+    # (f) "--" inside a comment, and (p) a comment left open at the end.
+    Refusal('f-double-dash-in-comment', 'wcp', STOCK_WCP.replace('<!-- WCP variant -->', '<!-- WCP -- variant -->'),
+            STITCHER, BAD_COMMENT),
+    Refusal('p-comment-open-at-end', 'sm', STOCK_SM + '<!-- tail\n', STITCHER, BAD_COMMENT),
+    # (q) no final newline.
+    Refusal('q-no-final-newline', 'sm', STOCK_SM.rstrip('\n'), STITCHER, 'failed (sm.conf): Invalid file ending.'),
+    # (g) a duplicate service the asset names, compared case-insensitively; (r) one it does not name.
+    Refusal('g-duplicate-named-service', 'sm', add_services(STOCK_SM, stub('BLM_IRA_AHA')),
+            STITCHER, 'Missing or duplicate service blm_ira_aha'),
+    Refusal('r-duplicate-other-service', 'sm', add_services(STOCK_SM, stub('JCIXM', (), 'no')),
+            STITCHER, 'Duplicate service jcixm'),
+    # (s) a service the asset names is missing.
+    Refusal('s-named-service-missing', 'sm', STOCK_SM.replace('name="stage_ir"', 'name="stage_irx"'),
+            STITCHER, 'service stage_ir'),
+    # A dependency on a missing service, and an invalid autorun value.
+    Refusal('dependency-on-missing-service', 'sm', add_services(STOCK_SM, stub('extra', ['nowhere'])),
+            STITCHER, 'missing service nowhere'),
+    Refusal('invalid-autorun', 'sm', add_services(STOCK_SM, stub('extra', (), 'maybe')), STITCHER, 'Invalid autorun'),
+    # (i) another filter list in systemApp.js, and (t) our filter with a row name that is not ours.
+    Refusal('i-other-filter-list', 'js', model_js(AHA), STITCHER, UNKNOWN_LIST_EDIT),
+    Refusal('t-foreign-row-name', 'js',
+            STOCK_JS.replace(JS_MINUS[0], JS_PLUS[0].replace('|pandora|', '|pandoraone|'), 1),
+            PANDORA, UNKNOWN_LIST_EDIT),
+]
+
+
+def test_t6_validator_refusals(box):
+    """T6 validator refusals on foreign states that have a verified .org (USB worker status)."""
+    targets = {'sm': box.sm, 'wcp': box.wcp, 'js': box.js}
+    for case in REFUSALS:
+        target = targets[case.target]
+        write(target, case.text)
+        write(org(target), STOCK_BY_TARGET[case.target])
+        try:
+            result = box.usb_status(case.selection, 'unavailable')
+        except AssertionError as error:
+            raise AssertionError(f'{case.id}: {case.reason}') from error
+        assert case.reason in result.stderr, (case.id, case.reason, result.stderr)
+        box.restore_stock()
+    # (h) xmllint rejects the file.
+    with box.failing(box.xml_fail):
+        result = box.usb_status(STITCHER, 'unavailable')
+    assert 'not well-formed XML' in result.stderr
+
+
+# A foreign sm.conf in which the Aha edit would make a running service wait for one that does not start.
+Wait = namedtuple('Wait', 'id text reason')
+WAITS = [
+    # (e) a running foreign service that depends on Aha.
+    Wait('e-running-foreign-dependent', add_services(STOCK_SM, stub('foreign_radio', ['blm_ira_aha'])),
+         'Service foreign_radio would wait for blm_ira_aha, which does not start'),
+    # (o) a foreign service without autorun starts by the <services> default, so it would wait too.
+    Wait('o-default-autorun-dependent', add_services(STOCK_SM, stub('foreign_tuner', ['blm_ira_aha'], None)),
+         'Service foreign_tuner would wait for blm_ira_aha, which does not start'),
+    # (n) stage_ir does not start: the Aha redirect would make the three stages wait for it.
+    Wait('n-stage-ir-idle', set_autorun(STOCK_SM, 'stage_ir', 'no'),
+         'Service stage_wifi would wait for stage_ir, which does not start'),
+]
+
+
+def test_t6_waits_the_install_would_create(box):
+    """T6 waits the install would create: the state is reported as it is (uninstalled); the
+    prerequisites block the install before anything is saved."""
+    for case in WAITS:
+        write(box.sm, case.text)
+        write(org(box.sm), STOCK_SM)
+        box.usb_status(AHA, 'uninstalled')
+        result = box.worker_preflight(AHA)
+        expected = f'block\t{case.reason}. Nothing was changed.\n'
+        assert result.returncode == 1 and result.stdout == expected, (case.id, result.stdout, result.stderr)
+        result = box.install(AHA, code=None)
+        assert case.reason in result.stdout + result.stderr, (case.id, result.stdout, result.stderr)
+        assert box.sm.read_text() == case.text and not box.has_receipt(), case.id
+        # Stitcher alone makes no wait.
+        result = box.worker_preflight(STITCHER)
+        assert result.returncode == 0, (case.id, result.stdout)
+        box.restore_stock()
+
+
+# A foreign sm.conf that the edit does not make worse.
+Accepted = namedtuple('Accepted', 'id selection text')
+ACCEPTED = [
+    # A service that does not start may depend on Aha.
+    Accepted('u-idle-aha-dependent', AHA, add_services(STOCK_SM, stub('foreign_idle', ['blm_ira_aha'], 'no'))),
+    # Also when it does not start by an autorun="no" <services> default.
+    Accepted('u-idle-by-default-aha-dependent', AHA,
+             add_services(STOCK_SM, stub('foreign_idle', ['blm_ira_aha'], None))
+             .replace('    <services>\n', '    <services autorun="no">\n', 1)),
+    # A service that already waits for a foreign service that does not start is left as it is.
+    Accepted('u-existing-foreign-wait', STITCHER,
+             add_services(STOCK_SM, stub('foreign_off', (), 'no'), stub('waiter', ['foreign_off']))),
+    Accepted('u-stage-ir-idle-without-aha', STITCHER, set_autorun(STOCK_SM, 'stage_ir', 'no')),
+]
+
+
+def test_t6_accepted_foreign_states(box):
+    """T6(u) foreign states the edit does not make worse are accepted, and uninstall gives them back exactly."""
+    for case in ACCEPTED:
+        write(box.sm, case.text)
+        write(org(box.sm), STOCK_SM)
+        box.install(case.selection)
+        assert box.sm.read_text() == model_sm(case.text, case.selection), case.id
+        box.uninstall()
+        assert box.sm.read_text() == case.text and not box.has_receipt(), case.id
+        box.restore_stock()
+
+
+def stop_stage_ir(text):
+    """stage_ir no longer starts."""
+    return set_autorun(text, 'stage_ir', 'no')
+
+
+def add_late_services(text):
+    """A running service that waits for stage_ir, and an idle one that depends on Aha."""
+    return add_services(text, stub('late_radio', ['stage_ir']), stub('late_waiter', ['blm_ira_aha'], 'no'))
+
+
+LateEdit = namedtuple('LateEdit', 'id selection edit')
+LATE_EDITS = [
+    LateEdit('w-stage-ir-stopped', AHA, stop_stage_ir),
+    LateEdit('w-services-added', AHA, add_late_services),
+]
+
+
+def test_t6_late_foreign_edits(box):
+    """T6(w) a foreign edit made after the install that would make a service wait for an OEM line:
+    uninstall still puts the OEM lines back (its final check sees the OEM state again)."""
+    for case in LATE_EDITS:
+        box.install(case.selection)
+        write(box.sm, case.edit(model_sm(STOCK_SM, case.selection)))
+        box.uninstall()
+        assert box.sm.read_text() == case.edit(STOCK_SM) and not box.has_receipt(), case.id
+        box.restore_stock()
+    # The other files are given back too.
+    box.install(AHA)
+    write(box.sm, stop_stage_ir(model_sm(STOCK_SM, AHA)))
+    box.uninstall()
+    assert box.sm.read_text() == stop_stage_ir(STOCK_SM) and box.target_texts()[1:] == [STOCK_WCP, STOCK_JS]
+    box.restore_stock()
+
+
+BrokenTable = namedtuple('BrokenTable', 'id text')
+BROKEN_TABLES = [
+    BrokenTable('v-hunk-tag-without-unit', UNITS_TSV.replace('offboard\t-\t-\taha,stitcher\n', '')),
+    BrokenTable('v-row-not-in-filter-list', UNITS_TSV.replace('\tpandora\t-\n', '\tpandoraone\t-\n')),
+    BrokenTable('v-unknown-required-unit', UNITS_TSV.replace('aha,stitcher', 'aha,tv')),
+    BrokenTable('v-spaces-not-tabs', UNITS_TSV.replace('stitcher\tdisable_stitcher\tstitcher\t-',
+                                                       'stitcher disable_stitcher stitcher -')),
+]
+
+
+def test_t6_unit_table(box):
+    """T6(v) the unit table must be well-formed and match the assets; otherwise nothing is written."""
+    table = box.folder / 'assets/units.tsv'
+    for case in BROKEN_TABLES:
+        write(table, case.text)
+        result = box.install(AHA_STITCHER, code=None)
+        box.assert_stock()
+        assert not box.has_receipt(), case.id
+        refused = 'Invalid unit table' in result.stderr or 'The unit table does not match' in result.stderr
+        assert refused, (case.id, result.stderr)
+    write(table, UNITS_TSV)
+
+
+def test_t6_stale_settings_uninstall(box):
+    """T6(k): settings say Aha only, the bytes say Aha+Stitcher+offboard: uninstall must refuse."""
+    box.install(AHA)
+    write(box.sm, model_sm(STOCK_SM, AHA_STITCHER))
+    result = box.uninstall(code=None)
+    assert UNKNOWN_EDIT in box.report_log(result), result.stderr
+    assert box.sm.read_text() == model_sm(STOCK_SM, AHA_STITCHER) and box.has_receipt()
+    write(box.sm, model_sm(STOCK_SM, AHA))
+    box.uninstall()
+    box.assert_stock()
+
+
+# --- T9, T10 ------------------------------------------------------------------------------------------------
+
+
+def test_t9_reflash_and_restore_hooks(box):
+    """T9: reflash and Restore hooks."""
+    # A reflash puts the stock files back under an installed package.
+    box.install(ALL_THREE)
+    for target, original in zip(box.targets, STOCK_TEXTS):
+        write(target, original)
+    result = box.installer(['system-check'])
+    assert 'mode\tpost_reflash' in result.stdout, result.stdout
+    for target in box.targets:
+        org(target).unlink()
+    shutil.rmtree(box.store / ID)
+    # Restore: finish fails while systemApp.js is not back yet, and passes once every file is.
+    box.install(PANDORA_STITCHER)
+    box.write_reset_hook()
+    box.reset_hook('check')
+    box.reset_hook('prepare')
+    for target in box.targets[:2]:
+        shutil.copyfile(org(target), target)
+    box.reset_hook('finish', 1)
+    shutil.copyfile(org(box.js), box.js)
+    box.reset_hook('finish')
+    for target in box.targets:
+        org(target).unlink()
+    shutil.rmtree(box.store / ID)
+    box.assert_stock()
+
+
+def test_t10_rollback_and_partial_state(box):
+    """T10: a failed second write rolls back; a hand-made mixed state is broken and Uninstall repairs it."""
+    with box.failing(box.mv_fail):
+        box.install(AHA_STITCHER, code=None)
+    texts = box.target_texts()
+    assert texts == STOCK_TEXTS, [text == stock for text, stock in zip(texts, STOCK_TEXTS)]
     # The controller keeps the failed receipt; the saved uninstaller clears it.
-    assert 'state=failed' in (store / ID / 'state.conf').read_text()
-    call(['action', ID, 'uninstall']); is_stock(); assert not (store / ID).exists()
-    call(['action', ID, 'install', *args((1, 0, 1))])
-    write(wcp, STOCK_WCP)
-    r = deep(saved_worker, saved / 'settings.conf', 'broken'); assert 'Partial component installation' in r.stderr
-    call(['action', ID, 'uninstall']); is_stock()
+    assert 'state=failed' in (box.store / ID / 'state.conf').read_text()
+    box.uninstall()
+    box.assert_stock()
+    assert not box.has_receipt()
+    box.install(AHA_STITCHER)
+    write(box.wcp, STOCK_WCP)
+    result = box.saved_status('broken')
+    assert 'Partial component installation' in result.stderr
+    box.uninstall()
+    box.assert_stock()
 
-    # T7: real neighbour packages on the same files, both install and both uninstall orders.
-    cfg80211 = internal / 'cfg80211.ko'; write(cfg80211, 'synthetic cfg80211 module\n')
-    tplink = install_tweak('tplink-rtl8811au', [
-        ('/lib/modules/3.0.35/kernel/net/wireless/cfg80211.ko', bp(cfg80211)),
-        ('7fc7fe6f63774b82465318ee86fd6542', md5(cfg80211.read_bytes()))])
+
+# --- T7 -----------------------------------------------------------------------------------------------------
+
+NEIGHBOURS = ['tplink-rtl8811au', 'lvds-handshake-fix']
+CFG80211_PATH = '/lib/modules/3.0.35/kernel/net/wireless/cfg80211.ko'
+CFG80211_MD5 = '7fc7fe6f63774b82465318ee86fd6542'
+LVDS_NATIVES = [
+    ('/jci/system/svcjciblmsystem.so', '99e69bc2ce43e73be2f6001d9eec6a83'),
+    ('/jci/lib/libjcilvds_client.so', '3e8fbfa2870ce3f54ff26cb2934ba0b6'),
+    ('/jci/lvds/lvds_service', '1d3e74362d4a97814a9f0fb316ff583f'),
+]
+STITCHER_SERVER_OFF = 'name="irsstitcher_server" path="/jci/irs/irsstitcher_server" autorun="no"'
+
+
+def copy_tplink(box):
+    """The real tplink-rtl8811au package, with a synthetic cfg80211 module and fake log, Wi-Fi and USB paths."""
+    cfg80211 = box.internal / 'cfg80211.ko'
+    write(cfg80211, 'synthetic cfg80211 module\n')
+    tplink = box.install_tweak('tplink-rtl8811au', [
+        (CFG80211_PATH, bp(cfg80211)),
+        (CFG80211_MD5, md5(cfg80211.read_bytes())),
+    ])
     for source in [tplink / 'diagnostics.sh', tplink / 'assets/load-wlan1.sh']:
-        write(source, source.read_text().replace('/data_persist/log', bp(base)))
+        write(source, source.read_text().replace('/data_persist/log', bp(box.base)))
     worker = (tplink / 'run.sh').read_text()
-    write(tplink / 'run.sh', worker.replace('MANUAL_DIR=/tmp/mnt/data_persist/wl\n', 'MANUAL_DIR=' + shlex.quote(bp(base / 'manual-wl')) + '\n')
-          .replace('USB_DEVICES=/sys/bus/usb/devices\n', 'USB_DEVICES=' + shlex.quote(bp(devices)) + '\n'))
-    natives = {}
-    for path, digest in [('/jci/system/svcjciblmsystem.so', '99e69bc2ce43e73be2f6001d9eec6a83'),
-                         ('/jci/lib/libjcilvds_client.so', '3e8fbfa2870ce3f54ff26cb2934ba0b6'),
-                         ('/jci/lvds/lvds_service', '1d3e74362d4a97814a9f0fb316ff583f')]:
-        local = internal / Path(path).name; write(local, 'synthetic ' + path + '\n')
-        natives[path] = bp(local); natives[digest] = md5(local.read_bytes())
-    install_tweak('lvds-handshake-fix', natives.items())
-    for neighbour in ['tplink-rtl8811au', 'lvds-handshake-fix']:
-        for first, second in [(ID, neighbour), (neighbour, ID)]:
-            for remove in [(first, second), (second, first)]:
-                call(['action', first, 'install']); call(['action', second, 'install'])
-                assert f'{ID}\tinstalled\t' in state() and f'{neighbour}\tinstalled\t' in state(neighbour)
-                deep(saved_worker, saved / 'settings.conf', 'installed')
-                for t in [sm, wcp]:
-                    text = t.read_text()
-                    assert 'name="irsstitcher_server" path="/jci/irs/irsstitcher_server" autorun="no"' in text
-                    assert ('name="load_wlan1"' in text) == (neighbour == 'tplink-rtl8811au')
-                    assert ('lvds_handshake_fix.so' in text) == (neighbour == 'lvds-handshake-fix')
-                call(['action', remove[0], 'uninstall']); call(['action', remove[1], 'uninstall'])
-                is_stock()
+    worker = worker.replace('MANUAL_DIR=/tmp/mnt/data_persist/wl\n',
+                            'MANUAL_DIR=' + shlex.quote(bp(box.base / 'manual-wl')) + '\n')
+    worker = worker.replace('USB_DEVICES=/sys/bus/usb/devices\n',
+                            'USB_DEVICES=' + shlex.quote(bp(box.devices)) + '\n')
+    write(tplink / 'run.sh', worker)
 
-print('DISABLE_SERVICES_PASSED:', checks, 'real package checks; asset pins and hunk shape, 7 selections against an'
-      ' independent model with exact uninstall, empty selection, firmware/flavour and foreign-edit blocks, service-scoped'
-      ' validator refusals, stale-settings uninstall refusal, reflash and reset hooks, rollback and partial state,'
-      ' tplink-rtl8811au and lvds-handshake-fix coexistence in every order.')
+
+def copy_lvds(box):
+    """The real lvds-handshake-fix package, with synthetic native files."""
+    natives = {}
+    for path, digest in LVDS_NATIVES:
+        local = box.internal / Path(path).name
+        write(local, 'synthetic ' + path + '\n')
+        natives[path] = bp(local)
+        natives[digest] = md5(local.read_bytes())
+    box.install_tweak('lvds-handshake-fix', natives.items())
+
+
+def test_t7_neighbour_packages(box):
+    """T7: real neighbour packages on the same files, both install and both uninstall orders."""
+    copy_tplink(box)
+    copy_lvds(box)
+    for neighbour in NEIGHBOURS:
+        for first, second in [(ID, neighbour), (neighbour, ID)]:
+            for removal in [(first, second), (second, first)]:
+                order = (neighbour, first, second, removal)
+                box.install(tweak=first)
+                box.install(tweak=second)
+                assert f'{ID}\tinstalled\t' in box.state(), order
+                assert f'{neighbour}\tinstalled\t' in box.state(neighbour), order
+                box.saved_status('installed')
+                for target in [box.sm, box.wcp]:
+                    text = target.read_text()
+                    assert STITCHER_SERVER_OFF in text, order
+                    assert ('name="load_wlan1"' in text) == (neighbour == 'tplink-rtl8811au'), order
+                    assert ('lvds_handshake_fix.so' in text) == (neighbour == 'lvds-handshake-fix'), order
+                box.uninstall(tweak=removal[0])
+                box.uninstall(tweak=removal[1])
+                box.assert_stock()
+
+
+# --- Main ---------------------------------------------------------------------------------------------------
+
+# One shared fake CMU: the state carries from one section to the next, so the order matters.
+SECTIONS = [
+    test_t1_manifest_settings_components,
+    test_t3_every_selection,
+    test_t4_empty_selection,
+    test_t5_detail_view_and_firmware,
+    test_t6_blocked_files_and_preflight,
+    test_t6_validator_refusals,
+    test_t6_waits_the_install_would_create,
+    test_t6_accepted_foreign_states,
+    test_t6_late_foreign_edits,
+    test_t6_unit_table,
+    test_t6_stale_settings_uninstall,
+    test_t9_reflash_and_restore_hooks,
+    test_t10_rollback_and_partial_state,
+    test_t7_neighbour_packages,
+]
+
+
+def main():
+    check_assets()
+    with tempfile.TemporaryDirectory(prefix='cmu-disable-services-') as directory:
+        box = FakeCmu(Path(directory))
+        for section in SECTIONS:
+            section(box)
+        checks = box.checks
+    print('DISABLE_SERVICES_PASSED:', checks, 'real package checks; asset pins and hunk shape, 7 selections against'
+          ' an independent model with exact uninstall, empty selection, firmware/flavour and foreign-edit blocks,'
+          ' validator refusals of waits the install would create, foreign waits and idle dependents accepted with'
+          ' exact uninstall, unit table against the assets,'
+          ' stale-settings uninstall refusal, reflash and reset hooks, rollback and partial state,'
+          ' tplink-rtl8811au and lvds-handshake-fix coexistence in every order.')
+
+
+if __name__ == '__main__':
+    main()

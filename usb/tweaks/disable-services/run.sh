@@ -6,269 +6,488 @@ HERE=$(dirname "$SELF")
 ROOT=$(CDPATH= cd "$HERE/../.." && pwd) || exit 1
 . "$ROOT/lib/bundle.sh" || exit 1
 
-mzd_bundle_prerequisites() (
+# Disable Services: stops the chosen services from starting.
+#
+# Reading guide:
+#   assets/units.tsv            the units: hunk tag, setting, Entertainment row, required units
+#   assets/sm*.conf.patch       the tagged hunks of every unit for the two service lists
+#   assets/systemApp.js.patch   the Entertainment filter line listing the rows of every unit
+#   Units                       reading the unit table and the chosen units
+#   Prerequisites               hook of lib/bundle.sh: firmware, target files, selection, new waits
+#   Patch                       hook of lib/bundle.sh: reduce an asset to the chosen units, then validate
+#   Service list validation     refuse an sm.conf / sm_WCP.conf image that is not provably consistent
+#   systemApp.js validation     refuse a systemApp.js image that is not provably consistent
+
+UNITS="$HERE/assets/units.tsv"
+
+# ---------------------------------------------------------------------------- Units
+
+# Check the shape of the unit table: four TAB-separated columns per line, unique tags, and
+# either a setting or a list of required units (which must be tags).
+disable_services_units_check() {
+    awk -F "$(printf '\t')" '
+        /^#/ { next }
+        NF != 4 || $1 !~ /^[a-z0-9_]+$/ || ($1 in tag) { bad = 1; exit }
+        $2 !~ /^(-|[a-z0-9_]+)$/ || $3 !~ /^(-|[a-z0-9_]+)$/ || $4 !~ /^(-|[a-z0-9_]+(,[a-z0-9_]+)*)$/ { bad = 1; exit }
+        ($2 == "-") == ($4 == "-") { bad = 1; exit }
+        { tag[$1] = 1; needs[$1] = $4; n++ }
+        END {
+            if (bad || !n) exit 1
+            for (t in needs) if (needs[t] != "-") {
+                k = split(needs[t], list, ",")
+                for (i = 1; i <= k; i++) if (!(list[i] in tag)) exit 1
+            }
+        }' "$UNITS" || { printf 'Invalid unit table: %s\n' "$UNITS" >&2; return 1; }
+}
+
+# The chosen units as ",tag,tag,": units whose setting is true, then units whose
+# required units are all chosen (offboard_service serves Aha and Stitcher).
+disable_services_chosen() (
+    disable_services_units_check || exit 1
+    tab=$(printf '\t')
+    chosen=,
+    while IFS="$tab" read -r tag setting _ _; do
+        case "$tag" in '#'*) continue ;; esac
+        [ "$setting" != - ] || continue
+        value=$(mzd_setting "$setting") || exit 1
+        [ "$value" != true ] || chosen="$chosen$tag,"
+    done < "$UNITS"
+    while IFS="$tab" read -r tag _ _ needs; do
+        case "$tag" in '#'*) continue ;; esac
+        [ "$needs" != - ] || continue
+        all=yes; rest=$needs,
+        while [ -n "$rest" ]; do
+            case "$chosen" in *",${rest%%,*},"*) ;; *) all=no ;; esac
+            rest=${rest#*,}
+        done
+        [ "$all" = no ] || chosen="$chosen$tag,"
+    done < "$UNITS"
+    printf '%s\n' "$chosen"
+)
+
+# Column 1 (tags) or 3 (Entertainment rows) of the units in $2 (",tag,"; "all" = every unit), joined by "|".
+disable_services_column() {
+    awk -F "$(printf '\t')" -v col="$1" -v chosen="$2" '
+        /^#/ { next }
+        $col != "-" && (chosen == "all" || index(chosen, "," $1 ",")) { r = r (r == "" ? "" : "|") $col }
+        END { print r }' "$UNITS"
+}
+
+# ---------------------------------------------------------------------------- Prerequisites
+
+# Each check prints the reason that blocks the installation, or nothing.
+disable_services_block_firmware() {
     firmware=$(mzd_detect_firmware_full 2>/dev/null) || firmware=unknown
     case "$firmware" in
         '74.00.324A EU'|'74.00.324A NA'|'74.00.333A ADR') ;;
-        *) printf 'block\tThis firmware (%s) has not been verified for this tweak.' "$firmware"
-           printf ' Nothing was changed.\n'; exit 0 ;;
+        *) printf 'This firmware (%s) has not been verified for this tweak. Nothing was changed.\n' "$firmware" ;;
     esac
+}
+
+# A missing target is reported before a changed one. A target with an OEM backup (.org)
+# is checked later by the validation.
+disable_services_block_targets() (
     tab=$(printf '\t')
     records=$(mzd_components records) || exit 1
-    targets=$(printf '%s\n' "$records" | awk -F "$tab" '$1=="patch"{print $2}') || exit 1
-    for target in $targets; do
+    while IFS="$tab" read -r kind target _ _ _; do
+        [ "$kind" = patch ] || continue
         [ -f "$target" ] && [ ! -L "$target" ] && continue
-        printf 'block\tA required system file is missing: %s.\n' "$target"; exit 0
-    done
-    for target in $targets; do
+        printf 'A required system file is missing: %s.\n' "$target"; exit 0
+    done <<EOF
+$records
+EOF
+    while IFS="$tab" read -r kind target _ _ original; do
+        [ "$kind" = patch ] || continue
         [ ! -e "$target.org" ] && [ ! -L "$target.org" ] || continue
-        original=$(printf '%s\n' "$records" | awk -F "$tab" -v t="$target" '$1=="patch" && $2==t {print $5}') || exit 1
         mzd_hash_matches "$(mzd_hash "$target")" "$original" && continue
         backup=
         [ ! -e "$target.orig" ] || backup=" Its backup $target.orig was found."
-        advice='Remove that change or run Restore System with "Everything" first.'
-        printf 'block\t%s was changed by another tool.%s %s\n' "$target" "$backup" "$advice"
+        printf '%s was changed by another tool.%s Remove that change or run Restore System with "Everything" first.\n' \
+            "$target" "$backup"
         exit 0
-    done
-    if [ -n "${MZD_SETTINGS_FILE:-}" ]; then
-        aha=$(mzd_setting disable_aha) || exit 1
-        pandora=$(mzd_setting disable_pandora) || exit 1
-        stitcher=$(mzd_setting disable_stitcher) || exit 1
-        if [ "$aha:$pandora:$stitcher" = false:false:false ]; then
-            printf 'block\tSelect at least one service to disable.\n'; exit 0
-        fi
-    fi
-    info='Your choice is fixed after installation; to change it, uninstall and install again.'
-    info="$info Restart the CMU afterwards."
-    printf 'info\t%s\n' "$info"
+    done <<EOF
+$records
+EOF
 )
 
-# Keep the tagged hunks of the chosen units, read from the saved settings.
+# The details view has no settings yet; then the selection is checked at installation.
+disable_services_block_selection() (
+    [ -n "${MZD_SETTINGS_FILE:-}" ] || exit 0
+    chosen=$(disable_services_chosen) || exit 1
+    [ "$chosen" != , ] || printf 'Select at least one service to disable.\n'
+)
+
+# An install must not make a service wait for one that does not start (see disable_services_sm_scan),
+# for example after another tool stopped stage_ir. Checked here, before anything is saved; service
+# lists in another state are handled by the installation plan.
+disable_services_block_waits() (
+    [ -n "${MZD_SETTINGS_FILE:-}" ] || exit 0
+    chosen=$(disable_services_chosen) || exit 1
+    [ "$chosen" != , ] || exit 0
+    tab=$(printf '\t')
+    records=$(mzd_components records) || exit 1
+    while IFS="$tab" read -r kind target source _ _; do
+        [ "$kind" = patch ] && [ "$(disable_services_kind "$source")" = sm ] || continue
+        asset=$(mzd_tweak_asset "$source") || exit 1
+        wait=$(disable_services_sm_install_wait "$asset" "$chosen" "$target") || exit 1
+        [ -z "$wait" ] || { printf '%s. Nothing was changed.\n' "$wait"; exit 0; }
+    done <<EOF
+$records
+EOF
+)
+
+mzd_bundle_prerequisites() (
+    for check in disable_services_block_firmware disable_services_block_targets disable_services_block_selection \
+        disable_services_block_waits; do
+        reason=$("$check") || exit 1
+        [ -z "$reason" ] || { printf 'block\t%s\n' "$reason"; exit 0; }
+    done
+    printf 'info\t%s %s\n' 'Your choice is fixed after installation; to change it, uninstall and install again.' \
+        'Restart the CMU afterwards.'
+)
+
+# ---------------------------------------------------------------------------- Patch
+
+disable_services_kind() {
+    case "${1##*/}" in
+        sm.conf.patch|sm_WCP.conf.patch) printf 'sm\n' ;;
+        systemApp.js.patch) printf 'js\n' ;;
+        *) printf 'Unknown asset: %s.\n' "$1" >&2; return 1 ;;
+    esac
+}
+
+# Keep the hunks whose tag (after the second @@) is a chosen unit; every tag must be a unit.
+disable_services_filter_sm() {
+    awk -v chosen="$2" -v tags="|$(disable_services_column 1 all)|" '
+        /^(---|\+\+\+) / { print; next }
+        /^@@ / { tag = $0; sub(/^@@ -[0-9,]+ \+[0-9,]+ @@ ?/, "", tag)
+                 if (tag == "" || !index(tags, "|" tag "|")) bad = 1
+                 on = index(chosen, "," tag ",") > 0 }
+        on { print }
+        END { exit bad }' "$1"
+}
+
+# The asset filters the rows of every unit; keep only the rows of the chosen units.
+disable_services_filter_js() (
+    rows=$(disable_services_column 3 "$2") && [ -n "$rows" ] || exit 1
+    awk -v all="/^($(disable_services_column 3 all))\$/" -v rows="/^($rows)\$/" '
+        /^\+/ && index($0, ".test(this._masterEntertainmentDataList") {
+            n = index($0, all)
+            if (!n) bad = 1; else $0 = substr($0, 1, n - 1) rows substr($0, n + length(all))
+        }
+        { print }
+        END { exit bad }' "$1"
+)
+
+# Hook of lib/bundle.sh: write to $2 the asset $1 reduced to the chosen units. $3 (the requested
+# action) and $4 (the current target image) are empty when the installer only checks the assets;
+# when it plans a change they are set and the result is validated against $4.
 mzd_bundle_patch() (
-    src=$1; out=$2; requested=${3:-}; before=${4:-}
-    a=$(mzd_setting disable_aha) && p=$(mzd_setting disable_pandora) && s=$(mzd_setting disable_stitcher) || exit 1
-    keep=,; apps=
-    [ "$a" = true ] && { keep="${keep}aha,"; apps=aharadio; }
-    [ "$p" = true ] && { keep="${keep}pandora,"; apps="${apps:+$apps|}pandora"; }
-    [ "$s" = true ] && { keep="${keep}stitcher,"; apps="${apps:+$apps|}stitcher"; }
-    # offboard_service serves Aha and Stitcher.
-    [ "$a:$s" = true:true ] && keep="${keep}offboard,"
-    if [ "$keep" = , ]; then
-        # validate-install: a header-only patch; the prerequisites hook prints the block.
+    asset=$1; out=$2; requested=${3:-}; before=${4:-}
+    chosen=$(disable_services_chosen) || exit 1
+    if [ "$chosen" = , ]; then
+        # Asset check without a selection: a header-only patch; the prerequisites hook prints the block.
         [ -z "$requested" ] || { printf 'No service is selected.\n' >&2; exit 1; }
         printf -- '--- target.data\n+++ target.data\n' > "$out"; exit 0
     fi
-    case "${src##*/}" in
-        sm.conf.patch|sm_WCP.conf.patch)
-            awk -v keep="$keep" '
-                /^(---|\+\+\+) / {print; next}
-                /^@@ / {t=$0; sub(/^@@ -[0-9,]+ \+[0-9,]+ @@ ?/,"",t)
-                        if(t !~ /^(aha|pandora|stitcher|offboard)$/) bad=1
-                        on=index(keep, "," t ",")>0}
-                on {print}
-                END {exit bad}' "$src" > "$out" || exit 1 ;;
-        systemApp.js.patch)
-            awk -v apps="$apps" '/^\+/ && index($0,".test(this._masterEntertainmentDataList")>0 {
-                    if(!sub(/aharadio\|pandora\|stitcher/,apps)) bad=1} {print} END {exit bad}' "$src" > "$out" || exit 1 ;;
-        *) exit 1 ;;
-    esac
-    [ -z "$before" ] || disable_services_validate "${src##*/}" "$src" "$out" "$before" "$keep"
+    kind=$(disable_services_kind "$asset") || exit 1
+    "disable_services_filter_$kind" "$asset" "$chosen" > "$out" || {
+        printf 'The unit table does not match %s.\n' "${asset##*/}" >&2; exit 1;
+    }
+    [ -z "$before" ] || "disable_services_validate_$kind" "$asset" "$out" "$before" "$chosen" "$requested"
 )
 
-# Facts about one SM image, service-scoped, outside comments. The first file is the
-# master asset: its "-"/"+" lines are the anchors of each unit (tag after the second @@).
+# ---------------------------------------------------------------------------- Shared validation helpers
+
+# Copy image $2 to $1/edit/target.data, where disable_services_apply edits it.
+disable_services_workspace() {
+    mkdir "$1/edit" && cp "$2" "$1/edit/target.data"
+}
+
+# Apply patch $2 (an absolute path: the patch tool runs in the copy's folder) to the copy in
+# workspace $1, forward for install and reverse for uninstall ($3). $4 names the file in messages.
+disable_services_apply() {
+    case "$3" in install) flag= ;; *) flag=-R ;; esac
+    mzd_patch_tool "$1" "$1/edit" "$flag" "$2" "$1/patch.log" || {
+        printf 'The prepared patch does not apply to %s.\n' "$4" >&2; return 1;
+    }
+}
+
+disable_services_absolute() {
+    case "$1" in /*) printf '%s\n' "$1" ;; *) printf '%s/%s\n' "$PWD" "$1" ;; esac
+}
+
+disable_services_ends_with_newline() {
+    [ -s "$1" ] && [ -z "$(tail -c 1 "$1")" ]
+}
+
+# ---------------------------------------------------------------------------- Service list validation
+
+# Facts about the SM image $2, outside comments, for the tagged anchors of the master asset $1
+# (its "-" and "+" lines; the unit tag follows the second @@). One record per line:
+#   unit TAG oem|ours|bad      the unit's old lines are present once (oem), its new lines once (ours)
+#   count LINES SERVICES ENDS DEPENDENCIES OPEN CLOSE   structure counts; an edit keeps them
+#   error TEXT                 the image cannot be handled:
+#                              - a service the asset names (start lines, dependencies it adds) is missing or duplicated
+#                              - a comment is not well-formed, or the file does not end with </sm_config>
+#                              - an autorun or reset_board value is not yes/no/true/false/on/off
+#                              - two service or dependency elements share a line, or one has no name
+#                              - a service is defined twice, or a dependency names a missing service
+#   wait SERVICE DEPENDENCY    SERVICE starts but DEPENDENCY does not; the Service Manager never starts
+#                              a dependency on its own, so SERVICE would wait forever
+# Names are compared in lower case, as the Service Manager does.
 disable_services_sm_scan() (
     awk '
+    function need(name) { if (!(name in needed)) { needed[name] = 1; needed_list[++needed_count] = name } }
+    function starts(value) { value = tolower(value); return value == "yes" || value == "true" || value == "on" }
+    BEGIN { default_start = 1 }
     FNR == NR {
-        if ($0 ~ /^@@ /) { tag = $0; sub(/^@@ -[0-9,]+ \+[0-9,]+ @@ ?/, "", tag); scope = ""
-            if (!(tag in seen)) { seen[tag] = 1; units[++nu] = tag }; next }
-        if (tag == "") next
-        c = substr($0, 1, 1); body = substr($0, 2)
-        if ((c == " " || c == "-") && match(body, /<service[ \t][^>]*name="[^"]*"/)) {
-            v = substr(body, RSTART, RLENGTH); sub(/.*name="/, "", v); sub(/"$/, "", v); scope = tolower(v)
+        if ($0 ~ /^@@ /) {
+            unit = $0; sub(/^@@ -[0-9,]+ \+[0-9,]+ @@ ?/, "", unit); service = ""
+            if (!(unit in unit_seen)) { unit_seen[unit] = 1; unit_list[++unit_count] = unit }
+            next
         }
-        if (c == "-") { na++; am[na] = body; at[na] = tag; as[na] = scope }
-        else if (c == "+") ap[na] = body
+        if (unit == "") next
+        kind = substr($0, 1, 1); body = substr($0, 2)
+        if ((kind == " " || kind == "-") && match(body, /<service[ \t][^>]*name="[^"]*"/)) {
+            v = substr(body, RSTART, RLENGTH); sub(/.*name="/, "", v); sub(/"$/, "", v); service = tolower(v)
+            need(service)
+        }
+        if (kind == "+" && match(body, /<dependency[ \t][^>]*value="[^"]*"/)) {
+            v = substr(body, RSTART, RLENGTH); sub(/.*value="/, "", v); sub(/"$/, "", v); need(tolower(v))
+        }
+        if (kind == "-") { anchors++; old_line[anchors] = body; anchor_unit[anchors] = unit; anchor_service[anchors] = service }
+        else if (kind == "+") new_line[anchors] = body
         next
     }
     {
         raw = $0; last = $0; rest = $0; code = ""
         while (rest != "") {
-            if (!incomment) {
+            if (!in_comment) {
                 i = index(rest, "<!--"); if (!i) { code = code rest; break }
-                code = code substr(rest, 1, i - 1); rest = substr(rest, i + 4); incomment = 1
+                code = code substr(rest, 1, i - 1); rest = substr(rest, i + 4); in_comment = 1
             } else {
                 i = index(rest, "-->")
-                if (!i) { if (index(rest, "--")) badcomment = 1; break }
-                b = substr(rest, 1, i - 1); if (index(b, "--") || b ~ /-$/) badcomment = 1
-                rest = substr(rest, i + 3); incomment = 0
+                if (!i) { if (index(rest, "--")) bad_comment = 1; break }
+                text = substr(rest, 1, i - 1); if (index(text, "--") || text ~ /-$/) bad_comment = 1
+                rest = substr(rest, i + 3); in_comment = 0
             }
         }
-        t = raw; n_service += gsub(/<service /, "", t)
-        t = raw; n_end += gsub(/<\/service>/, "", t)
-        t = raw; n_dep += gsub(/<dependency /, "", t)
-        t = raw; n_open += gsub(/<!--/, "", t)
-        t = raw; n_close += gsub(/-->/, "", t)
+        t = raw; service_tags += gsub(/<service /, "", t)
+        t = raw; service_ends += gsub(/<\/service>/, "", t)
+        t = raw; dependency_tags += gsub(/<dependency /, "", t)
+        t = raw; comment_opens += gsub(/<!--/, "", t)
+        t = raw; comment_closes += gsub(/-->/, "", t)
         if (code !~ /[^ \t]/) next
         t = code; if (gsub(/<service[ \t]/, "", t) > 1) bad_layout = 1
         t = code; if (gsub(/<dependency[ \t]/, "", t) > 1) bad_layout = 1
         t = code; names_seen = gsub(/autorun|reset_board/, "", t); s = code; values_seen = 0
         while (match(s, /(autorun|reset_board)="[^"]*"/)) {
             v = substr(s, RSTART, RLENGTH); sub(/^[a-z_]*="/, "", v); sub(/"$/, "", v); values_seen++
-            if (tolower(v) !~ /^(yes|no|true|false|on|off)$/) badvalue = 1
+            if (tolower(v) !~ /^(yes|no|true|false|on|off)$/) bad_value = 1
             s = substr(s, RSTART + RLENGTH)
         }
-        if (names_seen != values_seen) badvalue = 1
+        if (names_seen != values_seen) bad_value = 1
+        # <services autorun="..."> sets the default of the services that do not set their own.
+        if (match(code, /<services([ \t>]|$)/) && match(code, /autorun="[^"]*"/))
+            default_start = starts(substr(code, RSTART + 9, RLENGTH - 10))
         if (match(code, /<service[ \t]/)) {
             current = ""
             if (match(code, /[ \t]name="[^"]*"/)) current = tolower(substr(code, RSTART + 7, RLENGTH - 8))
             if (current == "") unnamed = 1
-            if (!(current in count)) list[++nn] = current
-            count[current]++
-            # Missing autorun counts as running: the safe side for dependency checks.
-            run[current] = 1
-            if (match(code, /autorun="[^"]*"/)) {
-                v = tolower(substr(code, RSTART + 9, RLENGTH - 10))
-                run[current] = (v == "yes" || v == "true" || v == "on")
-            }
+            if (!(current in defined)) service_list[++service_count] = current
+            defined[current]++
+            start[current] = default_start
+            if (match(code, /autorun="[^"]*"/)) start[current] = starts(substr(code, RSTART + 9, RLENGTH - 10))
             closed = (code ~ /\/>[ \t]*$/)
         } else closed = 0
         if (match(code, /<dependency[ \t]/)) {
             if (match(code, /[ \t]value="[^"]*"/)) {
-                nd++; dep_of[nd] = current; dep[nd] = tolower(substr(code, RSTART + 8, RLENGTH - 9))
+                deps++; dep_owner[deps] = current; dep_name[deps] = tolower(substr(code, RSTART + 8, RLENGTH - 9))
             }
             else unnamed = 1
         }
-        for (k = 1; k <= na; k++) if (as[k] == current) {
-            if (raw == am[k]) m[k]++
-            if (raw == ap[k]) p[k]++
+        for (k = 1; k <= anchors; k++) if (anchor_service[k] == current) {
+            if (raw == old_line[k]) old_hits[k]++
+            if (raw == new_line[k]) new_hits[k]++
         }
         if (closed || index(code, "</service>")) current = ""
     }
     END {
-        for (u = 1; u <= nu; u++) {
+        for (u = 1; u <= unit_count; u++) {
             state = ""
-            for (k = 1; k <= na; k++) if (at[k] == units[u]) {
-                if (m[k] == 1 && p[k] == 0) one = "oem"; else if (m[k] == 0 && p[k] == 1) one = "ours"; else one = "bad"
+            for (k = 1; k <= anchors; k++) if (anchor_unit[k] == unit_list[u]) {
+                if (old_hits[k] == 1 && new_hits[k] == 0) one = "oem"
+                else if (old_hits[k] == 0 && new_hits[k] == 1) one = "ours"
+                else one = "bad"
                 if (state == "") state = one; else if (state != one) state = "bad"
             }
-            print "unit", units[u], state
+            print "unit", unit_list[u], state
         }
-        print "count", FNR, n_service, n_end, n_dep, n_open, n_close
-        split("stage_ir stage_wifi stage_vr stage_gap2 irs_server irsstitcher_server", named, " ")
-        split("blm_ira_pandora offboard_service blm_ira_stitcher blm_ira_aha", more, " ")
-        for (i = 1; i <= 4; i++) named[6 + i] = more[i]
-        for (i = 1; i <= 10; i++) if (!(named[i] in count) || count[named[i]] != 1)
-            print "error V2 Missing or duplicate service " named[i]
-        if (badcomment || incomment || last != "</sm_config>") print "error V5 Invalid comment or file ending"
-        if (badvalue) print "error V6 Invalid autorun or reset_board value"
-        if (unnamed || bad_layout) print "error V7 Unsupported service or dependency line"
-        for (i = 1; i <= nn; i++) if (count[list[i]] > 1) print "error V7 Duplicate service " list[i]
-        split("irs_server irsstitcher_server blm_ira_pandora offboard_service blm_ira_stitcher blm_ira_aha", ir, " ")
-        for (i = 1; i <= 6; i++) disabled[ir[i]] = (ir[i] in run) && !run[ir[i]]
-        for (k = 1; k <= nd; k++) {
-            if (!(dep[k] in count)) print "error V7 Dependency on a missing service " dep[k]
-            else if ((dep[k] in disabled) && disabled[dep[k]] && dep_of[k] != "" && run[dep_of[k]])
-                print "error V8 Service " dep_of[k] " would wait for the disabled service " dep[k]
+        print "count", FNR, service_tags, service_ends, dependency_tags, comment_opens, comment_closes
+        for (i = 1; i <= needed_count; i++) if (!(needed_list[i] in defined) || defined[needed_list[i]] != 1)
+            print "error Missing or duplicate service " needed_list[i]
+        if (bad_comment || in_comment || last != "</sm_config>") print "error Invalid comment or file ending"
+        if (bad_value) print "error Invalid autorun or reset_board value"
+        if (unnamed || bad_layout) print "error Unsupported service or dependency line"
+        for (i = 1; i <= service_count; i++) if (defined[service_list[i]] > 1) print "error Duplicate service " service_list[i]
+        for (k = 1; k <= deps; k++) {
+            if (!(dep_name[k] in defined)) print "error Dependency on a missing service " dep_name[k]
+            else if (dep_owner[k] != "" && start[dep_owner[k]] && !start[dep_name[k]]) print "wait", dep_owner[k], dep_name[k]
         }
     }' "$1" "$2"
 )
 
-disable_services_ends_with_newline() {
-    [ -s "$1" ] && [ -z "$(tail -c 1 "$1")" ]
+# The first waiting service of scan $1 that the scan $2 does not have, as a sentence without the full stop.
+disable_services_sm_new_wait() {
+    awk '
+        FNR == NR { if ($1 == "wait") known[$0] = 1; next }
+        $1 == "wait" && !($0 in known) { print "Service " $2 " would wait for " $3 ", which does not start"; exit }
+    ' "$2" "$1"
 }
 
-disable_services_sm_problem() {
-    problem=$(awk '$1 == "error" {sub(/^error [A-Z0-9]+ /, ""); print; exit}' "$1") || return 1
-    [ -z "$problem" ] || { printf 'Service configuration check failed (%s): %s.\n' "$file" "$problem" >&2; return 1; }
-}
+# Fail with the first error of scan $1, else its first new wait against scan $2 ($2 = $1 checks
+# errors only). $3 names the file.
+disable_services_sm_problem() (
+    problem=$(awk '$1 == "error" { sub(/^error /, ""); print; exit }' "$1") || exit 1
+    [ -n "$problem" ] || problem=$(disable_services_sm_new_wait "$1" "$2") || exit 1
+    [ -z "$problem" ] || { printf 'Service configuration check failed (%s): %s.\n' "$3" "$problem" >&2; exit 1; }
+)
 
-# Refuse any image this plan could write unless it is a known, consistent SM or GUI file.
-disable_services_validate() (
-    kind=$1; master=$2; prepared=$3; before=$4; keep=$5
-    file=${kind%.patch}
-    case "$kind" in
-        sm.conf.patch|sm_WCP.conf.patch|systemApp.js.patch) ;;
-        *) printf 'Unknown asset: %s\n' "$kind" >&2; exit 1 ;;
-    esac
-    [ "$keep" != , ] || { printf 'No service is selected.\n' >&2; exit 1; }
-    case "$prepared" in /*) ;; *) prepared="$PWD/$prepared" ;; esac
+# The new wait an install of the units $2 would make in the service list $3 (master asset $1), or
+# nothing. Prints nothing when the list is not in the OEM state for these units or the edit does not
+# apply: the installation plan refuses those with its own message.
+disable_services_sm_install_wait() (
+    master=$1; chosen=$2; image=$3
     work=$(mktemp -d /tmp/mzd-disable-services.XXXXXX) || exit 1
     trap 'rm -rf "$work"' 0
-    mkdir "$work/edit" || exit 1
-    cp "$before" "$work/edit/target.data" || exit 1
-    if [ "$kind" = systemApp.js.patch ]; then
-        disable_services_js_scan() {
-            awk -v q="'" '
-                FNR == NR { if ($0 ~ /^-/ && $0 !~ /^--- /) minus = substr($0, 2)
-                            if ($0 ~ /^\+/ && $0 !~ /^\+\+\+ /) plus = substr($0, 2); next }
-                FNR == 1 { split("aharadio pandora stitcher", app, " ") }
-                { if ($0 == minus) cm++; if ($0 == plus) cp++
-                  for (i = 1; i <= 3; i++) { s = $0; name = "appName : " q app[i] q ","
-                      while ((j = index(s, name)) > 0) { rows[i]++; s = substr(s, j + 1) } } }
-                END { print cm + 0, cp + 0, rows[1] + 0, rows[2] + 0, rows[3] + 0, FNR }' "$prepared" "$1"
-        }
-        state=$(disable_services_js_scan "$before") || exit 1
-        case "$state" in
-            '1 0 1 1 1 '*) direction= ;;
-            '0 1 1 1 1 '*) direction=-R ;;
-            *) printf 'Unknown edit of the Entertainment list in systemApp.js.\n' >&2; exit 1 ;;
-        esac
-        mzd_patch_tool "$work" "$work/edit" "$direction" "$prepared" "$work/patch.log" || {
-            printf 'The prepared patch does not apply to systemApp.js.\n' >&2; exit 1;
-        }
-        other=$(disable_services_js_scan "$work/edit/target.data") || exit 1
-        lines=${state##* }
-        case "$direction:$other" in
-            :"0 1 1 1 1 $lines"|-R:"1 0 1 1 1 $lines") ;;
-            *) printf 'The prepared systemApp.js is not consistent.\n' >&2; exit 1 ;;
-        esac
-        changed=$(awk '
-            FNR == NR {a[FNR] = $0; n = FNR; next}
-            {if (!(FNR in a) || a[FNR] != $0) d++}
-            END {if (FNR != n) d = -1; print d + 0}' "$before" "$work/edit/target.data") || exit 1
-        [ "$changed" = 1 ] && disable_services_ends_with_newline "$work/edit/target.data" || {
-            printf 'The prepared systemApp.js changes more than one line.\n' >&2; exit 1;
-        }
-        exit 0
-    fi
-    disable_services_sm_scan "$master" "$before" > "$work/before.scan" || exit 1
-    disable_services_sm_problem "$work/before.scan" || exit 1
-    direction=$(awk -v keep="$keep" '
-        $1 == "unit" && index(keep, "," $2 ",") { if (s == "") s = $3; else if (s != $3) s = "bad"; next }
-        $1 == "unit" && $3 != "oem" { s = "bad" }
-        END { if (s == "oem") s = "install"; else if (s == "ours") s = "uninstall"; else s = "bad"; print s }
-    ' "$work/before.scan") || exit 1
-    case "$direction" in
-        install) flag= ;;
-        uninstall) flag=-R ;;
-        *) printf 'Unknown or partial edit of the service lines: %s.\n' "$file" >&2; exit 1 ;;
-    esac
-    mzd_patch_tool "$work" "$work/edit" "$flag" "$prepared" "$work/patch.log" || {
-        printf 'The prepared patch does not apply to %s.\n' "$file" >&2; exit 1;
-    }
+    disable_services_filter_sm "$master" "$chosen" > "$work/prepared.patch" || exit 1
+    disable_services_workspace "$work" "$image" || exit 1
+    disable_services_sm_scan "$master" "$image" > "$work/before.scan" || exit 1
+    [ "$(disable_services_sm_direction "$work/before.scan" "$chosen")" = install ] || exit 0
+    disable_services_apply "$work" "$work/prepared.patch" install "${master##*/}" 2> /dev/null || exit 0
     disable_services_sm_scan "$master" "$work/edit/target.data" > "$work/after.scan" || exit 1
-    disable_services_sm_problem "$work/after.scan" || exit 1
-    # The other image must hold exactly the chosen units in the opposite state.
-    awk -v keep="$keep" -v direction="$direction" '
-        FNR == NR { if ($1 == "count") c = $0; next }
+    disable_services_sm_new_wait "$work/after.scan" "$work/before.scan"
+)
+
+# install when every chosen unit is in the OEM state, uninstall when every chosen unit is ours;
+# units that are not chosen must be in the OEM state; otherwise bad.
+disable_services_sm_direction() {
+    awk -v chosen="$2" '
+        $1 == "unit" && index(chosen, "," $2 ",") { if (state == "") state = $3; else if (state != $3) state = "bad"; next }
+        $1 == "unit" && $3 != "oem" { state = "bad" }
+        END { if (state == "oem") print "install"; else if (state == "ours") print "uninstall"; else print "bad" }' "$1"
+}
+
+# After the edit, the chosen units are in the opposite state, the other units stay in the OEM
+# state, and the structure counts are unchanged.
+disable_services_sm_consistent() {
+    awk -v chosen="$3" -v direction="$4" '
+        FNR == NR { if ($1 == "count") count = $0; next }
         $1 == "unit" {
-            want = "oem"; if (index(keep, "," $2 ",") && direction == "install") want = "ours"
+            want = "oem"; if (index(chosen, "," $2 ",") && direction == "install") want = "ours"
             if ($3 != want) bad = 1
         }
-        $1 == "count" && $0 != c { bad = 1 }
-        END { exit bad }' "$work/before.scan" "$work/after.scan" || {
-        printf 'The prepared %s is not consistent.\n' "$file" >&2; exit 1;
-    }
-    xmllint=$(command -v xmllint) || { printf 'Cannot verify the service configuration XML.\n' >&2; exit 1; }
-    for image in "$before" "$work/edit/target.data"; do
+        $1 == "count" && $0 != count { bad = 1 }
+        END { exit bad }' "$1" "$2"
+}
+
+# Both images end with a newline and are well-formed XML (the firmware's xmllint).
+disable_services_sm_xml() {
+    xmllint=$(command -v xmllint) || { printf 'Cannot verify the service configuration XML.\n' >&2; return 1; }
+    for image in "$2" "$3"; do
         disable_services_ends_with_newline "$image" || {
-            printf 'Service configuration check failed (%s): Invalid file ending.\n' "$file" >&2; exit 1;
+            printf 'Service configuration check failed (%s): Invalid file ending.\n' "$1" >&2; return 1;
         }
         "$xmllint" --noout "$image" > /dev/null 2>&1 || {
-            printf 'Service configuration is not well-formed XML: %s.\n' "$file" >&2; exit 1;
+            printf 'Service configuration is not well-formed XML: %s.\n' "$1" >&2; return 1;
         }
     done
+}
+
+# Validate the prepared patch $2 of the master asset $1 against the image $3 for the units $4;
+# $5 is the action the installer plans (install, uninstall, status or verify).
+disable_services_validate_sm() (
+    master=$1; prepared=$(disable_services_absolute "$2"); before=$3; chosen=$4; requested=$5
+    file=${master##*/}; file=${file%.patch}
+    work=$(mktemp -d /tmp/mzd-disable-services.XXXXXX) || exit 1
+    trap 'rm -rf "$work"' 0
+    disable_services_workspace "$work" "$before" || exit 1
+    disable_services_sm_scan "$master" "$before" > "$work/before.scan" || exit 1
+    disable_services_sm_problem "$work/before.scan" "$work/before.scan" "$file" || exit 1
+    direction=$(disable_services_sm_direction "$work/before.scan" "$chosen") || exit 1
+    [ "$direction" != bad ] || { printf 'Unknown or partial edit of the service lines: %s.\n' "$file" >&2; exit 1; }
+    disable_services_apply "$work" "$prepared" "$direction" "$file" || exit 1
+    disable_services_sm_scan "$master" "$work/edit/target.data" > "$work/after.scan" || exit 1
+    # An install must not make a service wait (also a prerequisite, checked before anything is saved).
+    # The status and the checks after an action report the state; an uninstall puts the OEM lines
+    # back, so any wait it leaves was there before the install, and refusing it would keep the
+    # services disabled.
+    baseline="$work/after.scan"
+    [ "$direction:$requested" != install:install ] || baseline="$work/before.scan"
+    disable_services_sm_problem "$work/after.scan" "$baseline" "$file" || exit 1
+    disable_services_sm_consistent "$work/before.scan" "$work/after.scan" "$chosen" "$direction" || {
+        printf 'The prepared %s is not consistent.\n' "$file" >&2; exit 1;
+    }
+    disable_services_sm_xml "$file" "$before" "$work/edit/target.data"
+)
+
+# ---------------------------------------------------------------------------- systemApp.js validation
+
+# Facts about systemApp.js image $2 for patch $1, as "OLD NEW MISSING LINES": how often the
+# patch's old and new filter lines occur, how many unit rows do not occur exactly once, line count.
+disable_services_js_scan() {
+    awk -v q="'" -v rows="$(disable_services_column 3 all)" '
+        FNR == NR {
+            if ($0 ~ /^-/ && $0 !~ /^--- /) old = substr($0, 2)
+            if ($0 ~ /^\+/ && $0 !~ /^\+\+\+ /) new = substr($0, 2)
+            next
+        }
+        FNR == 1 { count = split(rows, row, "|") }
+        {
+            if ($0 == old) old_hits++
+            if ($0 == new) new_hits++
+            for (i = 1; i <= count; i++) {
+                s = $0; name = "appName : " q row[i] q ","
+                while ((j = index(s, name)) > 0) { row_hits[i]++; s = substr(s, j + 1) }
+            }
+        }
+        END {
+            for (i = 1; i <= count; i++) if (row_hits[i] != 1) missing++
+            print old_hits + 0, new_hits + 0, missing + 0, FNR
+        }' "$1" "$2"
+}
+
+# Number of lines that differ between $1 and $2 (-1 when the line counts differ).
+disable_services_changed_lines() {
+    awk 'FNR == NR { line[FNR] = $0; lines = FNR; next }
+         { if (!(FNR in line) || line[FNR] != $0) changed++ }
+         END { if (FNR != lines) changed = -1; print changed + 0 }' "$1" "$2"
+}
+
+# Validate the prepared patch $2 against the image $3: exactly the filter line changes.
+disable_services_validate_js() (
+    prepared=$(disable_services_absolute "$2"); before=$3
+    work=$(mktemp -d /tmp/mzd-disable-services.XXXXXX) || exit 1
+    trap 'rm -rf "$work"' 0
+    disable_services_workspace "$work" "$before" || exit 1
+    state=$(disable_services_js_scan "$prepared" "$before") || exit 1
+    case "$state" in
+        '1 0 0 '*) direction=install ;;
+        '0 1 0 '*) direction=uninstall ;;
+        *) printf 'Unknown edit of the Entertainment list in systemApp.js.\n' >&2; exit 1 ;;
+    esac
+    disable_services_apply "$work" "$prepared" "$direction" systemApp.js || exit 1
+    after=$(disable_services_js_scan "$prepared" "$work/edit/target.data") || exit 1
+    lines=${state##* }
+    case "$direction:$after" in
+        install:"0 1 0 $lines"|uninstall:"1 0 0 $lines") ;;
+        *) printf 'The prepared systemApp.js is not consistent.\n' >&2; exit 1 ;;
+    esac
+    [ "$(disable_services_changed_lines "$before" "$work/edit/target.data")" = 1 ] &&
+        disable_services_ends_with_newline "$work/edit/target.data" || {
+        printf 'The prepared systemApp.js changes more than one line.\n' >&2; exit 1;
+    }
 )
 
 mzd_bundle_main "$@"

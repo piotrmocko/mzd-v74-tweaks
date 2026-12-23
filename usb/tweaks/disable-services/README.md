@@ -27,9 +27,12 @@ One transaction on these factory files:
   Aha service, in the same write.
 - `/jci/gui/apps/system/js/systemApp.js`: one line of the Entertainment list filter skips the chosen rows.
 
-Before anything is written, the installer checks every file it would write: known edit state of each service,
-no running service left waiting for a stopped one, no missing or duplicate service, valid values and comments, and
-a well-formed XML file (the firmware's `xmllint`).
+Before anything is written, the installer checks the prepared edit:
+
+- service start lists: each chosen service is in a known edit state, no service that starts is left waiting for one
+  that does not, every service the edit names exists exactly once, autorun values and comments are valid, and both
+  files are well-formed XML (the firmware's `xmllint`);
+- `systemApp.js`: exactly the filter line changes, and the result has the chosen rows.
 
 ## Supported firmware and installation blockers
 
@@ -37,7 +40,9 @@ a well-formed XML file (the firmware's `xmllint`).
   anything is written.
 - **Refused if** one of these files is missing, or was changed by another tool without the installer's own
   backup. Remove that change, or run **Restore System** with **Everything**, first.
-- Other tweaks that edit these files can be installed before or after this one.
+- **Refused if** the chosen edit would leave a service waiting for one that does not start (for example when
+  another tool already stopped `stage_ir`); the message names both services.
+- Other tweaks that edit the service start lists can be installed before or after this one.
 
 ## Uninstall and recovery
 
@@ -56,3 +61,8 @@ Status: checked on test copies of the firmware files; vehicle test pending.
 ## Installer logs
 
 Installer logs and action reports are saved on the USB drive under `reports/disable-services/`.
+
+## Credits and license
+
+- Author: `@ScorpAL`
+- License: [CC BY-NC-SA 4.0](../../../LICENSE) (non-commercial use only).
