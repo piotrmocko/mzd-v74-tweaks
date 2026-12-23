@@ -29,7 +29,7 @@ function isLocalPreviewUrl(rawUrl) {
 
 const DEFAULT_CONSENT = {
   title: 'Privacy & Analytics Cookies',
-  summary: 'This site uses optional Google Analytics (via Google Tag Manager) only if you accept. No analytics scripts are loaded, no cookies are set, and no data is sent to Google until you opt in. Advertising and remarketing remain disabled.',
+  summary: 'This site uses optional Google Analytics (via Google Tag Manager) with Google Consent Mode v2. Analytics cookies and tracking remain disabled until you opt in. Advertising and remarketing remain disabled.',
   detailsToggle: 'Privacy details',
   detailsProviderLabel: 'Provider:',
   detailsProvider: 'Google Ireland Limited / Google LLC (Google Tag Manager & Google Analytics). Data may be transferred outside the EEA under Google\'s standard safeguards.',
@@ -136,10 +136,18 @@ export function renderShell({
   const markdownAlternateLink = markdownUrl
     ? `\n  <link rel="alternate" type="text/markdown" href="${escapeHtml(markdownUrl)}">`
     : '';
+  const googleTagSrc = tagId
+    ? (/^GTM-/i.test(tagId)
+      ? `https://www.googletagmanager.com/gtm.js?id=${encodeURIComponent(tagId)}`
+      : `https://www.googletagmanager.com/gtag/js?id=${encodeURIComponent(tagId)}`)
+    : '';
+  const googleTagHead = tagId
+    ? `\n  <script src="${escapeHtml(base)}/assets/consent-init.js" data-google-tag-id="${escapeHtml(tagId)}"></script>\n  <script async src="${escapeHtml(googleTagSrc)}"></script>`
+    : '';
 
   return `<!doctype html>
 <html lang="${escapeHtml(lang)}" dir="${escapeHtml(localeMeta.dir)}">
-<head>
+<head>${googleTagHead}
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>${escapeHtml(title)}</title>

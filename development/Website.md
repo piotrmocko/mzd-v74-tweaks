@@ -140,12 +140,14 @@ with no code changes.
 To enable Google Analytics / Google Tag without hardcoding the ID in the
 repository, open **Settings > Secrets and variables > Actions > Variables**
 and add a repository variable named `GOOGLE_TAG_ID` (for example
-`GTM-XXXXXXX`). When set, the site displays a prominent sticky GDPR/cookie
-banner at the bottom until the visitor chooses **Accept analytics** or
-**Decline**, keeps the non-sticky consent controls at the bottom of the page
-(plus a footer **Cookie settings** button) so consent can be withdrawn anytime,
-and only loads `googletagmanager.com/gtm.js` after opt-in (keeping advertising
-consent permanently denied). On non-local builds when `GOOGLE_TAG_ID` is unset,
+`GTM-XXXXXXX`). When set, every page loads `assets/consent-init.js` directly
+before the Google tag in `<head>` so Google Tag verification passes while
+Google Consent Mode v2 defaults `analytics_storage` (and all ad storage) to
+`denied` until the visitor clicks **Accept analytics**. The site displays a
+prominent sticky GDPR/cookie banner at the bottom until the visitor chooses
+**Accept analytics** or **Decline**, and keeps the non-sticky consent controls
+at the bottom of the page (plus a footer **Cookie settings** button) so consent
+can be withdrawn anytime. On non-local builds when `GOOGLE_TAG_ID` is unset,
 no tracking script and no cookie notice are emitted. Local preview builds
 (`--site-url` pointing to `127.0.0.1`, `localhost`, or `[::1]`) still show the
 cookie notice UI by default with no `data-google-tag-id` and no network requests
