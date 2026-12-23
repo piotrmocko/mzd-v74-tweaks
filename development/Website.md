@@ -14,6 +14,7 @@ image `mzd-tweaks-test:ubuntu`).
 - `site/src/home.mjs` — landing page template (hero, interactive showcase, compatibility & MZD-AIO warning, tweak explorer, quick start, license).
 - `site/src/markdown.mjs`, `site/src/layout.mjs`, `site/src/icons.mjs` — embedded `/wiki/` renderer, monochrome SVG icons, and shared layout.
 - `site/src/styles.css`, `site/src/site.js` — Mazda Crimson Red stylesheet and client interactivity (language menu, showcase tabs and carousel, tweak filter, wiki search, lightbox).
+- Generated discovery files — `sitemap.xml`, `robots.txt`, `llms.txt`, `wiki/llms.txt`, `index.md`, and `wiki/<Slug>.md` (plus `wiki/index.md`) are emitted at build time alongside `<link rel="alternate" type="text/markdown">` links and homepage `SoftwareApplication` JSON-LD.
 - `wiki/` — single source of truth for all embedded `/wiki/` pages (`wiki/*.md`), sidebar (`wiki/_Sidebar.md`), tweak explorer (`wiki/Tweaks.md`), and screenshots (`wiki/images/`).
 - `site/_site/` — gitignored local build output (never commit generated HTML).
 
