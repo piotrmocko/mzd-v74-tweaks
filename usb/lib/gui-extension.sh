@@ -28,7 +28,7 @@ mzd_gui_api_level() (
     awk -F= '$1=="api" && $2 ~ /^[1-9][0-9]*$/ && !found {print $2; found=1} END {exit !found}' "$1"
 )
 # Switch GUI paths and startup hook to the GUI API 5 (/data/integration, MZD Tweaks 2.0.0)
-# layout when resetting or removing an older installation. Returns 0 when applied.
+# layout during Restore System reset and orphan cleanup. Returns 0 when applied.
 mzd_gui_use_legacy_layout() {
     legacy_api=''
     if [ -e "$MZD_GUI_PROVIDER" ] || [ -L "$MZD_GUI_PROVIDER" ]; then
