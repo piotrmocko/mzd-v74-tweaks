@@ -369,10 +369,10 @@
         "note": "Verificat pe vehicule și pachete de actualizare — nu este necesar downgrade"
       },
       {
-        "firmware": "Alte regiuni (ex. CH)",
+        "firmware": "Regiunea CH",
         "regions": ["CH"],
-        "status": "Neverificat",
-        "note": "Momentan necunoscut / neverificat — verifică ghidul de compatibilitate"
+        "status": "Nesuportat",
+        "note": "Nesuportat — verifică ghidul de compatibilitate"
       }
     ],
     "olderFirmwareNote": "Ai o versiune mai veche 59.xx, 70.xx sau 74.00.xxx anterioară (precum 74.00.200, .230, .310 sau .311)? Actualizează mai întâi la versiunea din fabrică 74.00.324.",

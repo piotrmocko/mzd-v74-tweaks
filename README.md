@@ -17,7 +17,7 @@ Works on **all Mazda vehicles equipped with MZD Connect Generation 1** (the info
 - **Firmware `74.00.324` / `74.00.324A`** — **`EU`**, **`NA`**, and **`JP`**
 - **Firmware `74.00.331` / `74.00.331A`** — **`4A` / `ADR`** (verified against a CMU system backup — no need to downgrade)
 - **Firmware `74.00.333` / `74.00.333A`** — **`4A` / `ADR`** (no need to downgrade)
-- **Other regions (such as `CH`):** Support is currently **unknown / unverified**.
+- **`CH` region:** **Unsupported**.
 
 > [!WARNING]
 > **⚠️ Critical — Not Compatible with MZD-AIO (AIO Tweaks):** If MZD-AIO (AIO Tweaks) or legacy standalone tweaks were ever installed on your car, **do not** install MZD Tweaks on top of them. Run MZD-AIO's **Full Restore** script and re-flash stock `74.00.324` or `74.00.333` first. **[Learn how to safely remove MZD-AIO and check compatibility](https://github.com/piotrmocko/mzd-v74-tweaks/wiki/Compatibility-and-Firmware-Update#%EF%B8%8F-mzd-aio-aio-tweaks--other-tweak-projects-compatibility)**.

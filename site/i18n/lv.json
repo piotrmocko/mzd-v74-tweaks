@@ -369,10 +369,10 @@
         "note": "Pārbaudīts automašīnās un atjauninājumu pakotnēs — versija nav jāpazemina"
       },
       {
-        "firmware": "Citi reģioni (piem., CH)",
+        "firmware": "CH reģions",
         "regions": ["CH"],
-        "status": "Nepārbaudīts",
-        "note": "Pašlaik nezināms / nepārbaudīts — skati saderības ceļvedi"
+        "status": "Netiek atbalstīts",
+        "note": "Netiek atbalstīts — skati saderības ceļvedi"
       }
     ],
     "olderFirmwareNote": "Lieto vecāku 59.xx, 70.xx vai agrāku 74.00.xxx versiju (piemēram, 74.00.200, .230, .310 vai .311)? Vispirms atjaunini uz rūpnīcas 74.00.324.",

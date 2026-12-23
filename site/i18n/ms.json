@@ -369,10 +369,10 @@
         "note": "Disahkan pada kenderaan dan pakej kemas kini perisian tegar — tidak perlu turun taraf"
       },
       {
-        "firmware": "Wilayah lain (cth. CH)",
+        "firmware": "Wilayah CH",
         "regions": ["CH"],
-        "status": "Belum Disahkan",
-        "note": "Buat masa ini tidak diketahui / belum disahkan — semak panduan keserasian"
+        "status": "Tidak disokong",
+        "note": "Tidak disokong — semak panduan keserasian"
       }
     ],
     "olderFirmwareNote": "Menjalankan binaan lama 59.xx, 70.xx atau 74.00.xxx lebih awal (seperti 74.00.200, .230, .310 atau .311)? Kemas kini kepada perisian tegar asal 74.00.324 terlebih dahulu.",

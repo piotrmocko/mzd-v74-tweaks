@@ -369,10 +369,10 @@
         "note": "Verificeret på biler og firmwareopdateringspakker — ingen grund til at nedgradere"
       },
       {
-        "firmware": "Andre regioner (f.eks. CH)",
+        "firmware": "CH-region",
         "regions": ["CH"],
-        "status": "Uverificeret",
-        "note": "Aktuelt ukendt / uverificeret — se kompatibilitetsguiden"
+        "status": "Ikke understøttet",
+        "note": "Ikke understøttet — se kompatibilitetsguiden"
       }
     ],
     "olderFirmwareNote": "Kører du en ældre 59.xx, 70.xx eller tidligere 74.00.xxx-version (såsom 74.00.200, .230, .310 eller .311)? Opdatér først til original 74.00.324.",

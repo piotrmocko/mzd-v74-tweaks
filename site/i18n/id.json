@@ -369,10 +369,10 @@
         "note": "Terverifikasi pada kendaraan dan paket pembaruan firmware — tidak perlu downgrade"
       },
       {
-        "firmware": "Wilayah lain (mis. CH)",
+        "firmware": "Wilayah CH",
         "regions": ["CH"],
-        "status": "Belum diverifikasi",
-        "note": "Saat ini belum diketahui / belum diverifikasi — periksa panduan kompatibilitas"
+        "status": "Tidak didukung",
+        "note": "Tidak didukung — periksa panduan kompatibilitas"
       }
     ],
     "olderFirmwareNote": "Masih menggunakan versi 59.xx, 70.xx, atau 74.00.xxx yang lebih lama (seperti 74.00.200, .230, .310, atau .311)? Perbarui dulu ke firmware standar 74.00.324.",

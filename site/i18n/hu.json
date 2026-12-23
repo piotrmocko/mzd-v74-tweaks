@@ -369,10 +369,10 @@
         "note": "Járműveken és frissítő csomagokon ellenőrizve — nincs szükség visszalépésre"
       },
       {
-        "firmware": "Egyéb régiók (pl. CH)",
+        "firmware": "CH régió",
         "regions": ["CH"],
-        "status": "Nem ellenőrzött",
-        "note": "Jelenleg ismeretlen / nem ellenőrzött — nézd meg a kompatibilitási útmutatót"
+        "status": "Nem támogatott",
+        "note": "Nem támogatott — nézd meg a kompatibilitási útmutatót"
       }
     ],
     "olderFirmwareNote": "Régebbi 59.xx, 70.xx vagy korábbi 74.00.xxx verziót használsz (pl. 74.00.200, .230, .310 vagy .311)? Először frissíts a gyári 74.00.324 verzióra.",

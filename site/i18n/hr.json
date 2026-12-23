@@ -369,10 +369,10 @@
         "note": "Provjereno na vozilima i paketima za nadogradnju — nije potrebno vraćanje na stariju verziju"
       },
       {
-        "firmware": "Ostale regije (npr. CH)",
+        "firmware": "Regija CH",
         "regions": ["CH"],
-        "status": "Neprovjereno",
-        "note": "Trenutno nepoznato / neprovjereno — pogledajte vodič kompatibilnosti"
+        "status": "Nije podržano",
+        "note": "Nije podržano — pogledajte vodič kompatibilnosti"
       }
     ],
     "olderFirmwareNote": "Imate stariju verziju 59.xx, 70.xx ili raniju 74.00.xxx (poput 74.00.200, .230, .310 ili .311)? Najprije nadogradite na tvorničku verziju 74.00.324.",

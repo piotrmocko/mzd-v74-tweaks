@@ -369,10 +369,10 @@
         "note": "Verificado en vehículos y paquetes de actualización — no hace falta bajar de versión"
       },
       {
-        "firmware": "Otras regiones (p. ej. CH)",
+        "firmware": "Región CH",
         "regions": ["CH"],
-        "status": "Sin verificar",
-        "note": "Actualmente desconocido / sin verificar — consulta la guía de compatibilidad"
+        "status": "No compatible",
+        "note": "No compatible — consulta la guía de compatibilidad"
       }
     ],
     "olderFirmwareNote": "¿Llevas una versión anterior 59.xx, 70.xx o una 74.00.xxx previa (como 74.00.200, .230, .310 o .311)? Actualiza primero a la versión original 74.00.324.",

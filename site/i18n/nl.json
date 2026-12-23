@@ -369,10 +369,10 @@
         "note": "Geverifieerd op voertuigen en firmware-updatepakketten — downgraden niet nodig"
       },
       {
-        "firmware": "Andere regio's (bijv. CH)",
+        "firmware": "Regio CH",
         "regions": ["CH"],
-        "status": "Niet geverifieerd",
-        "note": "Momenteel onbekend / niet geverifieerd — bekijk de compatibiliteitsgids"
+        "status": "Niet ondersteund",
+        "note": "Niet ondersteund — bekijk de compatibiliteitsgids"
       }
     ],
     "olderFirmwareNote": "Draai je nog een oudere 59.xx, 70.xx of eerdere 74.00.xxx-versie (zoals 74.00.200, .230, .310 of .311)? Werk eerst bij naar de originele 74.00.324.",
