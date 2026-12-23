@@ -1,0 +1,509 @@
+{
+  "meta": {
+    "lang": "et",
+    "siteName": "MZD Tweaks",
+    "title": "MZD Tweaks — Anna oma Mazda Connectile uus elu (Tasuta USB-paigaldaja)",
+    "description": "Tasuta kohe kasutatav USB-paigaldaja Mazda Connect Gen 1 süsteemile (v74.00.324, v74.00.331, v74.00.333). Ava esiklaasi HUD-navigatsioon Android Auto ja Apple CarPlay jaoks, puuteekraan sõidu ajal, värviteemad, DriveDash näidikud ja palju muud — ilma kodeerimiseta."
+  },
+  "nav": {
+    "home": "Avaleht",
+    "showcase": "Funktsioonid",
+    "compatibility": "Ühilduvus",
+    "tweaks": "Muudatused",
+    "start": "Alustamine",
+    "wiki": "Kasutusjuhend (EN)",
+    "download": "Laadi uusim alla",
+    "langLabel": "Vaheta keelt"
+  },
+  "hero": {
+    "eyebrow": "100% Tasuta · Plug & Play USB-paigaldaja · Kodeerimist pole vaja",
+    "title": "MZD Tweaks",
+    "subtitle": "Isikupärasta oma sõidukogemus",
+    "lead": "Anna oma Mazda Connect Gen 1 ekraanile värske ja kaasaegne uus elu — otse juhiistmelt. Ava HUD-navigatsioon Android Auto ja Apple CarPlay jaoks, puuteekraan sõidu ajal, kohandatud teemad, reaalajas DriveDash näidikud ja palju muud.",
+    "firmwareLabel": "Toetatud püsivara ja regioonid",
+    "installerNote": "USB-paigaldaja — Plug & Play",
+    "ctaPrimary": "Laadi alla uusim versioon",
+    "ctaSecondary": "Vaata lähemalt",
+    "ctaWiki": "Loe kasutusjuhendit (EN)",
+    "releaseNote": "Avab alati uusima GitHub Release'i, et saaksid enne allalaadimist tutvuda muudatuste logi ja uuendusmärkustega."
+  },
+  "pillars": [
+    {
+      "icon": "usb",
+      "title": "Ilma sülearvuti ja kodeerimiseta",
+      "text": "Kopeeri failid FAT32 USB-mälupulgale, ühenda see oma Mazdasse ja vali soovitud lisad otse auto ekraanilt."
+    },
+    {
+      "icon": "shield-check",
+      "title": "Varukoopia ja täielik taastatavus",
+      "text": "Sisseehitatud Backup System salvestab esmalt tehasefailid USB-pulgale ning Restore System taastab auto algseisu igal ajal."
+    },
+    {
+      "icon": "globe",
+      "title": "41 keelt autos",
+      "text": "Paigaldaja ja juhend on inglise keeles, kuid toetatud autorakendused kohanduvad automaatselt sinu Mazda keelega."
+    },
+    {
+      "icon": "heart",
+      "title": "100% tasuta igavesti",
+      "text": "Mazda entusiastide loodud Mazda juhtidele. Tasuta kasutamiseks ja jagamiseks — ära kunagi maksa selle tarkvara ega paigalduse eest."
+    }
+  ],
+  "showcase": {
+    "eyebrow": "Vaata uuendust",
+    "title": "Uuenda oma multimeediasüsteemi",
+    "lead": "Kasuta küljenooli eelvaadete sirvimiseks ja vaata, kuidas MZD Tweaks sinu igapäevast sõitu muudab.",
+    "prevLabel": "Eelmine eelvaade",
+    "nextLabel": "Järgmine eelvaade",
+    "tabs": [
+      {
+        "id": "mzd-tweaks",
+        "icon": "palette",
+        "label": "MZD Tweaks",
+        "title": "Värviteemad, lame dokk ja kohandamine otse autos",
+        "description": "Asenda tehase punane kuma selgete värviteemadega, lülitu kaasaegsele lamedale avaekraani dokile, muuda ikoonide järjekorda või suurust, lisa olekuribale kuupäev ja määra oma taustapildid — kõike saab seadistada otse autos.",
+        "highlights": [
+          "Värviteemad: Punane, Sinine, Roheline, Lilla, Oranž, Roosa, Kuldne, Tsüaan, Hõbedane",
+          "Kaasaegne lame dokk, kohandatud ikoonide järjekord ja kuupäev olekuribal",
+          "Kohandatud taustapildid, slaidiseansid ja neutraalne sujuvalt ilmuv Mazda käivituslogo"
+        ],
+        "linkText": "Tutvu MZD Tweaksiga (EN)",
+        "linkSlug": "Tweak-MZD-Tweaks",
+        "images": [
+          {
+            "src": "wiki/images/mzd-tweaks/mzd-home-custom-order-pink.png",
+            "alt": "Mazda Connect avaekraan kohandatud ikoonide järjekorra ja Pink-teemaga",
+            "caption": "Kohandatud ikoonide järjekord — Pink-teema"
+          },
+          {
+            "src": "wiki/images/mzd-tweaks/mzd-tweaks-theme-colors.png",
+            "alt": "MZD Tweaks värviteemade valikumenüü autos",
+            "caption": "Vali sisseehitatud värviteemade seast otse autos"
+          },
+          {
+            "src": "wiki/images/mzd-tweaks/mzd-media-theme-pink.png",
+            "alt": "Mazda Connect meediaekraan Pink-teemaga",
+            "caption": "Meediamängija kohandatud Pink-teemaga"
+          },
+          {
+            "src": "wiki/images/mzd-tweaks/mzd-settings-theme-orange.png",
+            "alt": "Mazda Connect seadete ekraan Orange-teemaga",
+            "caption": "Seadete liides kohandatud Orange-teemaga"
+          },
+          {
+            "src": "wiki/images/mzd-tweaks/mzd-tweaks-main-menu.png",
+            "alt": "MZD Tweaks peamine seadistusmenüü Rakendused jaotises",
+            "caption": "MZD Tweaks reaalajas seadistusmenüü Rakendused jaotises"
+          },
+          {
+            "src": "wiki/images/mzd-tweaks/mzd-tweaks-list-menu.png",
+            "alt": "MZD Tweaks loendimenüü paigutusvalikud",
+            "caption": "Kohanda menüüsid ja kasutajaliidest käigu pealt"
+          },
+          {
+            "src": "wiki/images/mzd-tweaks/mzd-tweaks-status-bar.png",
+            "alt": "MZD Tweaks olekuriba kohandamise valikud",
+            "caption": "Kohanda olekuriba ja kuupäeva kuvamist"
+          },
+          {
+            "src": "wiki/images/mzd-tweaks/mzd-tweaks-date-format.png",
+            "alt": "MZD Tweaks olekuriba kuupäevavormingu valija",
+            "caption": "Vali eelistatud kuupäevavorming olekuribale"
+          },
+          {
+            "src": "wiki/images/mzd-tweaks/mzd-tweaks-entertainment-order.png",
+            "alt": "MZD Tweaks meelelahutuse heliallikate järjestamine",
+            "caption": "Järjesta Meelelahutuse heliallikad oma soovi järgi"
+          },
+          {
+            "src": "wiki/images/mzd-tweaks/mzd-home-flat-purple.png",
+            "alt": "Mazda Connect avaekraan lameda doki ja Purple-teemaga",
+            "caption": "Lame dokk avaekraanil — Purple-teema"
+          }
+        ]
+      },
+      {
+        "id": "android-auto",
+        "icon": "smartphone",
+        "label": "Android Auto",
+        "title": "Android Auto HUD-navigatsioon, juhtmevaba ühendus ja heliparandused",
+        "description": "Too Google Mapsi ja Waze'i pöördenooled, sõiduraja juhendamine, tänavanimed ja SD-kaardi kiiruspiirangud esiklaasi HUD-ekraanile, ava puuteekraan sõidu ajal, lülita sisse juhtmevaba Android Auto ja paranda katkevad hääljuhised.",
+        "highlights": [
+          "Pöördenooled, sõidurajad, tänavanimed ja kiiruspiirangud Active Driving Display ekraanil",
+          "Puuteekraan avatud sõidu ajal Android Autos",
+          "Valikuline juhtmevaba Android Auto (AAW) ja navigatsiooni heliparandused"
+        ],
+        "linkText": "Tutvu Android Auto Modiga (EN)",
+        "linkSlug": "Tweak-Android-Auto",
+        "images": [
+          {
+            "src": "wiki/images/android-auto/aa-feature-hud-touch.jpg",
+            "alt": "Android Auto pöördejuhised HUD-il ja avatud puuteekraan sõidu ajal Mazda Connectis",
+            "caption": "HUD pöördenool, kiiruspiirang ja avatud puuteekraan sõidu ajal"
+          },
+          {
+            "src": "wiki/images/android-auto/aa-feature-wireless.jpg",
+            "alt": "Juhtmevaba Android Auto töötamas Mazda Connectis ilma USB-kaablita",
+            "caption": "Android Auto Wireless (AAW) — jäta USB-kaabel kõrvale"
+          },
+          {
+            "src": "wiki/images/android-auto/aa-settings-display-wireless.png",
+            "alt": "Android Auto Modi ekraani ja juhtmevaba ühenduse seaded autos",
+            "caption": "Android Auto Wireless (AAW) ja ekraaniseaded Mazda Connectis"
+          },
+          {
+            "src": "wiki/images/android-auto/aa-settings-navigation.png",
+            "alt": "Android Auto Modi navigatsiooniseadete menüü autos",
+            "caption": "Seadista HUD-navigatsioon ja kiiruspiirangud otse auto ekraanilt"
+          },
+          {
+            "src": "wiki/images/android-auto/aa-settings-bluetooth-pairing.png",
+            "alt": "Android Auto Wireless Bluetoothi sidumisjuhised autos",
+            "caption": "Lihtne Bluetoothi sidumine juhtmevaba Android Auto jaoks"
+          }
+        ]
+      },
+      {
+        "id": "carplay",
+        "icon": "navigation",
+        "label": "CarPlay",
+        "title": "Apple CarPlay HUD-juhised, juhtmevaba ühendus ja laiekraani skaleerimine",
+        "description": "Täienda Apple CarPlayd pöördenoolte ja tänavanimedega HUD-ekraanil, lülita ühilduvatel CMU150 seadmetel sisse loomulik juhtmevaba Apple CarPlay ning skaleeri CarPlay puhtalt 7\", 8\", 10.25\" või 12.3\" ekraanidele.",
+        "highlights": [
+          "CarPlay pöördenooled, vahemaad ja tänavanimed sinu HUD-ekraanil",
+          "Loomulik juhtmevaba Apple CarPlay ühilduval CMU150 riistvaral",
+          "Korrektne CarPlay ekraaniskaleerimine tehase- ja järelturu laiekraanidele"
+        ],
+        "linkText": "Tutvu CarPlay HUD Modiga (EN)",
+        "linkSlug": "Tweak-CarPlay-HUD",
+        "images": [
+          {
+            "src": "wiki/images/hud/carplay-feature-hud.jpg",
+            "alt": "Apple CarPlay pöördejuhised projitseeritud Mazda esiklaasi HUD-ile",
+            "caption": "CarPlay pöördenooled ja vahemaa projitseeritud esiklaasi HUD-ile"
+          },
+          {
+            "src": "wiki/images/hud/carplay-feature-wireless.jpg",
+            "alt": "Loomulik juhtmevaba Apple CarPlay 2014. aasta Mazda 3 BM-is ilma kaablita",
+            "caption": "Loomulik juhtmevaba Apple CarPlay CMU150-l — töötab ka vanemal Mazda 3 BM-il"
+          }
+        ]
+      },
+      {
+        "id": "drivedash",
+        "icon": "gauge",
+        "label": "DriveDash",
+        "title": "DriveDash — Reaalajas digitaalsed näidikud",
+        "description": "Sujuv ja kaasaegne spetsiaalselt Mazda Connectile loodud näidikurakendus. Jälgi reaalajas sõiduandmeid 9 visuaalses teemas automaatsete km/h või mph ühikute ning täieliku pöördnupu toega.",
+        "highlights": [
+          "Kiire loomulik jõudlus — kaasaegne alternatiiv vanadele Speedometeri rakendustele",
+          "9 visuaalset teemat: OEM Style, Classic, Motorsport, Sakura, Midnight Rose, Venom, Original Analog, Original Digital ja Original Bar",
+          "Automaatsed meetermõõdustiku/impeeriumi ühikud ja 41 keelt autos"
+        ],
+        "linkText": "Tutvu DriveDashiga (EN)",
+        "linkSlug": "Tweak-DriveDash",
+        "images": [
+          {
+            "src": "wiki/images/drivedash/skin-oem-style.png",
+            "alt": "DriveDash OEM Style näidikud Mazda Connectis",
+            "caption": "DriveDash — OEM Style (1 / 9)"
+          },
+          {
+            "src": "wiki/images/drivedash/skin-classic.png",
+            "alt": "DriveDash Classic näidikud Mazda Connectis",
+            "caption": "DriveDash — Classic (2 / 9)"
+          },
+          {
+            "src": "wiki/images/drivedash/skin-motorsport.png",
+            "alt": "DriveDash Motorsport digitaalsed näidikud Mazda Connectis",
+            "caption": "DriveDash — Motorsport (3 / 9)"
+          },
+          {
+            "src": "wiki/images/drivedash/skin-sakura.png",
+            "alt": "DriveDash Sakura näidikud Mazda Connectis",
+            "caption": "DriveDash — Sakura (4 / 9)"
+          },
+          {
+            "src": "wiki/images/drivedash/skin-midnight-rose.png",
+            "alt": "DriveDash Midnight Rose näidikud Mazda Connectis",
+            "caption": "DriveDash — Midnight Rose (5 / 9)"
+          },
+          {
+            "src": "wiki/images/drivedash/skin-venom.png",
+            "alt": "DriveDash Venom näidikud Mazda Connectis",
+            "caption": "DriveDash — Venom (6 / 9)"
+          },
+          {
+            "src": "wiki/images/drivedash/skin-original-analog.png",
+            "alt": "DriveDash Original Analog seadistatavad näidikud Mazda Connectis",
+            "caption": "DriveDash — Original Analog (7 / 9)"
+          },
+          {
+            "src": "wiki/images/drivedash/skin-original-digital.png",
+            "alt": "DriveDash Original Digital seadistatavad näidikud Mazda Connectis",
+            "caption": "DriveDash — Original Digital (8 / 9)"
+          },
+          {
+            "src": "wiki/images/drivedash/skin-original-bar.png",
+            "alt": "DriveDash Original Bar seadistatavad näidikud Mazda Connectis",
+            "caption": "DriveDash — Original Bar (9 / 9)"
+          }
+        ]
+      },
+      {
+        "id": "touchscreen",
+        "icon": "hand",
+        "label": "Puuteekraan",
+        "title": "Ava puuteekraan ja menüüd sõidu ajal",
+        "description": "Enam ei lukustu ekraan hetkel, kui auto liikuma hakkab. Kaassõitjad saavad igal ajal menüüsid kasutada, esitusloendeid sirvida ja sihtkohti sisestada, samal ajal kui tehase GPS ja kompass töötavad tavapäraselt edasi.",
+        "highlights": [
+          "Avab Mazda Connecti puuteekraani ja halliks muutunud menüüd sõidu ajal",
+          "Säilitab tehase GPS-navigatsiooni, kompassi ja kiirusest sõltuvad funktsioonid",
+          "Töötab sujuvalt koos Android Auto ja Apple CarPlayga"
+        ],
+        "linkText": "Tutvu Touchscreen While Driving muudatusega (EN)",
+        "linkSlug": "Tweak-Touchscreen-While-Driving",
+        "images": [
+          {
+            "src": "wiki/images/mzd-tweaks/touchscreen-feature-driving.jpg",
+            "alt": "Juht või kaassõitja kasutab avatud Mazda Connecti puuteekraani sõidu ajal",
+            "caption": "Kasuta Mazda Connecti menüüsid ja ikoone sujuvalt ka siis, kui auto liigub"
+          }
+        ]
+      },
+      {
+        "id": "safety-warnings",
+        "icon": "shield",
+        "label": "Eemalda hoiatused",
+        "title": "Jäta vahele käivitushoiatus ja kaamera riba",
+        "description": "Liigu otse muusika või navigatsiooni juurde kohe, kui Mazda Connect käivitub — enam ei pea ootama käivituse hoiatusekraani kadumist ega taluma musta hoiatusriba tagurduskaamera pildil.",
+        "highlights": [
+          "Jätab käivituse juriidilise hoiatusekraani automaatselt vahele",
+          "Peidab tagurduskaamera vaadet varjava hoiatusriba",
+          "USB-paigaldajast igal ajal puhtalt taastatav"
+        ],
+        "linkText": "Tutvu Remove Safety Warnings muudatusega (EN)",
+        "linkSlug": "Tweak-Remove-Safety-Warnings",
+        "images": [
+          {
+            "src": "wiki/images/remove-safety-warnings/safety-warnings-feature.jpg",
+            "alt": "Mazda Connecti käivituse ohutushoiatus läbi kriipsutatud ja eemaldatud",
+            "caption": "Käivituse ohutushoiatus jäetakse igal süüte sisselülitamisel automaatselt vahele"
+          },
+          {
+            "src": "wiki/images/remove-safety-warnings/safety-warnings-camera.jpg",
+            "alt": "Mazda Connecti tagurduskaamera läbipaistva hoiatusriba tausta ja selgete parkimisjoontega",
+            "caption": "Puhas tagurduskaamera — läbipaistmatu hoiatusriba eemaldatud, abijooned alles"
+          }
+        ]
+      },
+      {
+        "id": "installer",
+        "icon": "usb",
+        "label": "USB MZD Installer",
+        "title": "Plug & Play paigaldaja otse auto ekraanil",
+        "description": "Pole vaja sülearvutit kõrvalistmele ega keerulisi käske. Ühenda FAT32 USB-mälupulk, sirvi muudatusi kategooriate kaupa puuteekraani või pöördnupuga, tee süsteemist varukoopia ning paigalda või eemalda turvaliselt.",
+        "highlights": [
+          "Automaatne püsivara ja süsteemi kontroll enne failide muutmist",
+          "Selged vahekaardid: Interface, System, Tools ja Traffic Jam",
+          "Sisseehitatud Backup System, Restore System ja Log Collector"
+        ],
+        "linkText": "Vaata, kuidas paigaldaja töötab (EN)",
+        "linkSlug": "Using-the-installer",
+        "images": [
+          {
+            "src": "wiki/images/installer/installer-tab-interface.png",
+            "alt": "MZD Tweaksi USB-paigaldaja Interface vahekaart autos",
+            "caption": "Interface vahekaart — teemad, DriveDash, Wallpaper Manager, Widescreen jm"
+          },
+          {
+            "src": "wiki/images/installer/installer-tab-system.png",
+            "alt": "MZD Tweaksi USB-paigaldaja System vahekaart",
+            "caption": "System vahekaart — Android Auto, CarPlay, näidikuploki keel ja Wi-Fi"
+          },
+          {
+            "src": "wiki/images/installer/installer-tab-tools.png",
+            "alt": "MZD Tweaksi USB-paigaldaja Tools vahekaart",
+            "caption": "Tools vahekaart — Backup System, Restore System, Log Collector ja SSH"
+          },
+          {
+            "src": "wiki/images/installer/installer-tab-games.png",
+            "alt": "MZD Tweaksi USB-paigaldaja Traffic Jam vahekaart",
+            "caption": "Traffic Jam vahekaart — Minesweeper, Snake, Solitaire ja Tetris"
+          },
+          {
+            "src": "wiki/images/installer/installer-tweak.png",
+            "alt": "MZD Tweaksi Android Auto Modi üksikasjalik vaade",
+            "caption": "Üksikasjalik vaade kirjelduse, seadete ja ühe puudutusega Install / Uninstall nupuga"
+          }
+        ]
+      }
+    ]
+  },
+  "compatibility": {
+    "eyebrow": "Enne alustamist",
+    "title": "Kas MZD Tweaks töötab sinu Mazdas?",
+    "lead": "Ainuüksi mudeliaasta ei määra ühilduvust — oluline on, et autos oleks MZD Connect Generation 1 peaseade ühega toetatud v74 püsivaraversioonidest.",
+    "gen1Title": "Toetatud: MZD Connect Gen 1",
+    "gen1Text": "Ümarad ikoonid kaarel punase kumaga — kasutusel mudelitel Mazda 2, 3, 6, CX-3, CX-5, CX-8, CX-9 ja MX-5 (ND).",
+    "gen2Title": "Ei ole toetatud: Mazda Connect Gen 2 ja Hiina turu seadmed",
+    "gen2Text": "Uuemad Gen 2 laiekraanisüsteemid (vertikaalne ratasmenüü vasakul, analoogkell paremal) ja Hiina turu seadmed (KD5J, GW3S, GW7D / Desay SV) kasutavad teistsugust riistvara ega ole toetatud.",
+    "matrixTitle": "Toetatud püsivara ja regioonid",
+    "matrix": [
+      {
+        "firmware": "74.00.324 / 74.00.324A",
+        "regions": ["EU", "NA", "JP"],
+        "status": "Toetatud",
+        "note": "Kontrollitud autodel ja püsivara uuenduspakettides"
+      },
+      {
+        "firmware": "74.00.331 / 74.00.331A",
+        "regions": ["4A / ADR"],
+        "status": "Toetatud",
+        "note": "Kontrollitud CMU süsteemi varukoopia põhjal — versiooni alandamine pole vajalik"
+      },
+      {
+        "firmware": "74.00.333 / 74.00.333A",
+        "regions": ["4A / ADR"],
+        "status": "Toetatud",
+        "note": "Kontrollitud autodel ja uuenduspakettides — versiooni alandamine pole vajalik"
+      },
+      {
+        "firmware": "Muud regioonid (nt CH)",
+        "regions": ["CH"],
+        "status": "Kontrollimata",
+        "note": "Hetkel teadmata / kontrollimata — vaata ühilduvusjuhendit"
+      }
+    ],
+    "olderFirmwareNote": "Kas sul on vanem 59.xx, 70.xx või varasem 74.00.xxx versioon (nt 74.00.200, .230, .310 või .311)? Uuenda esmalt originaalsele versioonile 74.00.324.",
+    "aioWarningTitle": "Kriitiline hoiatus: Ei ühildu MZD-AIO-ga (AIO Tweaks)",
+    "aioWarningText": "Kui sinu autosse on kunagi paigaldatud MZD-AIO (AIO Tweaks) või varasemad eraldiseisvad muudatused, ÄRA paigalda MZD Tweaksi nende peale. AIO jäägid (eriti No More Disclaimer ja Order of Audio Sources) võivad rikkuda juhtmevaba CarPlay ja süsteemi stabiilsuse. Käivita esmalt MZD-AIO Full Restore skript ning paigalda uuesti originaalne 74.00.324 või 74.00.333 püsivara.",
+    "aioWarningLink": "Vaata, kuidas MZD-AIO turvaliselt eemaldada ja ühilduvust kontrollida (EN)",
+    "guideLink": "Täielik ühilduvuse ja püsivara uuendamise juhend (EN)"
+  },
+  "tweaks": {
+    "eyebrow": "Kõik muudatused komplektis",
+    "title": "Vali ainult see, mida soovid",
+    "lead": "Iga muudatus on valikuline, ekraanil selgelt lahti seletatud ja puhtalt eemaldatav. Klõpsa mis tahes muudatusel, et lugeda täielikku juhendit ja näha ekraanipilte (Wiki inglise keeles).",
+    "searchPlaceholder": "Filtreeri muudatusi (nt HUD, CarPlay, teema, wireless, widescreen)...",
+    "allTab": "Kõik muudatused",
+    "readMore": "Loe juhendit",
+    "emptyMessage": "Sinu otsingule vastavaid muudatusi ei leitud. Proovi teist märksõna.",
+    "categoryNames": {
+      "interface": "Kasutajaliides",
+      "system": "Süsteem",
+      "tools": "Tööriistad",
+      "traffic-jam": "Ummik (Mängud)"
+    }
+  },
+  "start": {
+    "eyebrow": "Valmis minutitega",
+    "title": "Kuidas paigaldada MZD Tweaks",
+    "lead": "Vaja läheb vaid tavalist USB-mälupulka (kuni 32 GB, FAT32 failisüsteemiga) ja turvaliselt pargitud autot.",
+    "steps": [
+      {
+        "num": "01",
+        "title": "Laadi alla uusim väljalase",
+        "text": "Ava uusim GitHub Release, loe muudatuste logi ja uuendusmärkusi, seejärel ava Assets ja laadi alla mzd-v74-tweaks-X.Y.Z.zip (mitte GitHubi Source code zip)."
+      },
+      {
+        "num": "02",
+        "title": "Paki otse FAT32 USB-mälupulgale",
+        "text": "Paki faili mzd-v74-tweaks-X.Y.Z.zip sisu otse FAT32-vormingus USB-mälupulga (kuni 32 GB) juurkausta."
+      },
+      {
+        "num": "03",
+        "title": "Ühenda pargitud Mazdasse",
+        "text": "Lülita auto ACC-režiimi (vajuta Start nuppu korra ilma pidurit/sidurit vajutamata), oota kuni peamenüü ikoonid on laadinud ja pöördnupp reageerib, seejärel ühenda USB-pulk ja puuduta OK."
+      },
+      {
+        "num": "04",
+        "title": "Tee esmalt varukoopia, siis kohanda",
+        "text": "Enne esimest muudatust ava Tools vahekaart ja käivita Backup System (20–30 min), et salvestada kontrollitud koopia auto /jci ja /etc failidest USB-pulgale. Enne USB-pulga eemaldamist vali paigaldajas alati Exit või Restart."
+      }
+    ],
+    "ctaPrimary": "Laadi alla uusim versioon",
+    "links": [
+      { "label": "Samm-sammuline alustamisjuhend (EN)", "slug": "Getting-started" },
+      { "label": "Paigaldaja kasutamine (EN)", "slug": "Using-the-installer" },
+      { "label": "Varundamise ja taastamise juhend (EN)", "slug": "Backup-and-restore" }
+    ]
+  },
+  "license": {
+    "eyebrow": "Tasuta ja kogukonnapõhine",
+    "title": "100% tasuta — ainult mitteäriliseks kasutamiseks",
+    "body": "MZD Tweaksi jagatakse Mazda juhtidele üle kogu maailma tasuta Creative Commons Attribution-NonCommercial-ShareAlike 4.0 International litsentsi (CC BY-NC-SA 4.0) alusel. Võid seda vabalt kasutada ja jagada, kuid äriline kasutamine on rangelt keelatud — sealhulgas selle tarkvara müümine, tasuliste toodetega sidumine või tasulise teenuse pakkumine MZD Tweaksi paigaldamiseks raha eest (kui litsents seda sõnaselgelt ei luba).",
+    "disclaimer": "Vastutusest loobumine: Sõiduki multimeediasüsteemi muutmine toimub omal vastutusel. Tee alati esmalt kontrollitud Backup System varukoopia ja kasuta paigaldajat ainult turvaliselt pargitud autos.",
+    "licenseLink": "Loe täielikku CC BY-NC-SA 4.0 litsentsi"
+  },
+  "community": {
+    "eyebrow": "Kogukond ja tugi",
+    "title": "Vajad abi, sul on idee või soovid panustada?",
+    "cards": [
+      {
+        "icon": "message-square",
+        "title": "Küsi Discussionsi jaotises",
+        "text": "Küsimused, ühilduvuse kontroll, USB abi või funktsiooniideed — liitu teiste Mazda omanikega GitHub Discussionsis.",
+        "linkText": "Ava GitHub Discussions",
+        "href": "https://github.com/piotrmocko/mzd-v74-tweaks/discussions"
+      },
+      {
+        "icon": "bug",
+        "title": "Teata veast",
+        "text": "Leidsid korratava vea? Kasuta meie juhendatud veateate malle, et arendajatel oleks parandamiseks kogu vajalik teave.",
+        "linkText": "Ava Issue",
+        "href": "https://github.com/piotrmocko/mzd-v74-tweaks/issues"
+      },
+      {
+        "icon": "play",
+        "title": "Videojuhendid ja Mazda modifikatsioonid",
+        "text": "Vaata samm-sammulisi paigaldusvideoid ja Mazda täiustusi Piotr Moćko YouTube'i kanalilt.",
+        "linkText": "Vaata YouTube'is",
+        "href": "https://www.youtube.com/@pmocko"
+      }
+    ],
+    "wikiGuideLabel": "Pole kindel, kas avada Issue või Discussion?",
+    "wikiGuideLink": "Loe Issues vs. Discussions juhendit (EN)"
+  },
+  "contributors": {
+    "eyebrow": "Entusiastide loodud",
+    "title": "Kaasautorid ja algprojektid",
+    "coreTitle": "Põhikaasautorid",
+    "upstreamTitle": "Upstream- ja algprojektide kaasautorid",
+    "devTitle": "Arendajad ja AI-agendid",
+    "devText": "Soovid luua uue muudatuse, tutvuda worker-lepinguga või käivitada konteineriteste? Kogu dokumentatsioon on saadaval GitHubis."
+  },
+  "wiki": {
+    "searchPlaceholder": "Otsi kasutusjuhendist ja muudatustest...",
+    "sidebarTitle": "Kasutusjuhend",
+    "editOnGithub": "Muuda GitHubis",
+    "viewGithubWiki": "GitHub Wiki",
+    "backToHome": "Tagasi ülevaatesse",
+    "tocTitle": "Sellel lehel"
+  },
+  "footer": {
+    "tagline": "Tasuta, mitteäriline USB-paigaldaja Mazda Connect Gen 1 süsteemile (v74.00.324, v74.00.331, v74.00.333).",
+    "nonCommercial": "Litsentseeritud CC BY-NC-SA 4.0 alusel (Ainult mitteäriline kasutus — tasulised paigaldusteenused on keelatud, kui litsents ei luba teisiti)."
+  },
+  "consent": {
+    "title": "Privaatsus ja analüütikaküpsised",
+    "summary": "See sait kasutab valikulist Google Analyticsit (Google Tag Manageri kaudu) ainult siis, kui sa nõustud. Kuni sa ei anna nõusolekut, ei laadita ühtegi analüütikaskripti, ei määrata küpsiseid ega saadeta Google'ile andmeid. Reklaam ja uuesti turundamine jäävad keelatuks.",
+    "detailsToggle": "Privaatsusandmed",
+    "detailsProviderLabel": "Teenusepakkuja:",
+    "detailsProvider": "Google Ireland Limited / Google LLC (Google Tag Manager ja Google Analytics). Andmeid võidakse Google'i tavapäraste kaitsemeetmete alusel edastada väljapoole EMP-d.",
+    "detailsPurposeLabel": "Eesmärk:",
+    "detailsPurpose": "Koondatud külastusstatistika, et mõista, millised juhendid ja muudatused on kõige kasulikumad.",
+    "detailsStorageLabel": "Salvestamine:",
+    "detailsStorage": "Brauseri localStorage'is olev mzd_analytics_consent salvestab sinu valiku. Analüütikaküpsised (_ga, _ga_*) määratakse alles pärast nõustumist.",
+    "detailsBasisLabel": "Õiguslik alus:",
+    "detailsBasis": "Sinu selgesõnaline nõusolek (GDPR Art. 6(1)(a)). Saad selle igal ajal tagasi võtta või muuta jaluses oleva lingi Küpsiste seaded kaudu.",
+    "privacyPolicyLink": "Google'i privaatsuseeskirjad",
+    "accept": "Nõustu analüütikaga",
+    "decline": "Keeldu",
+    "manageLink": "Küpsiste seaded",
+    "statusLabel": "Praegune valik:",
+    "statusNotSet": "Valimata (analüütika väljas)",
+    "statusGranted": "Lubatud (analüütika sees)",
+    "statusDenied": "Keeldutud (analüütika väljas)"
+  }
+}

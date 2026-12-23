@@ -1,7 +1,7 @@
 # 🔧 Troubleshooting
 
 ## ❌ The Installer Does Not Open
-- Check that your firmware version is **`74.00.324`** / **`74.00.324A`** or **`74.00.333`** / **`74.00.333A`** (✅ [Compatibility & Firmware Update](Compatibility-and-Firmware-Update)).
+- Check that your firmware version is **`74.00.324`** / **`74.00.324A`**, **`74.00.331`** / **`74.00.331A`**, or **`74.00.333`** / **`74.00.333A`** (✅ [Compatibility & Firmware Update](Compatibility-and-Firmware-Update)).
 - Make sure you downloaded **`mzd-v74-tweaks-X.Y.Z.zip`** from **Assets** on Releases — **not** GitHub's *"Source code (zip)"*.
 - Make sure your USB drive is formatted as **FAT32** (32 GB or smaller recommended).
 - Make sure you copied the **contents** of `mzd-v74-tweaks-X.Y.Z.zip` (or `usb/` folder) directly to the **root** of the USB drive — not inside another subfolder. Both `jci-autoupdate` and the long `.up` file must be in the root folder.

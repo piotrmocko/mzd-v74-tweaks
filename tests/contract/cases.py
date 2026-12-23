@@ -7,6 +7,7 @@ CASES = {
     'remove-safety-warnings': 'safety-images',
     'snake': 'traffic-jam',
     'minesweeper': 'traffic-jam',
+    'solitaire': 'traffic-jam',
     'tetris': 'gui-extension',
     'drivedash': 'gui-extension',
     'wallpaper-manager': 'gui-extension',

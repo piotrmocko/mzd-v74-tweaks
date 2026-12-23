@@ -1,0 +1,509 @@
+{
+  "meta": {
+    "lang": "he",
+    "siteName": "MZD Tweaks",
+    "title": "MZD Tweaks — תן ל-Mazda Connect שלך חיים חדשים (מתקין USB חינמי)",
+    "description": "מתקין USB חינמי ופשוט (Plug & Play) ל-Mazda Connect Gen 1 (v74.00.324, v74.00.331, v74.00.333). פתח ניווט HUD על השמשה ל-Android Auto ו-Apple CarPlay, מסך מגע בזמן נסיעה, ערכות נושא, שעוני DriveDash ועוד — בלי שום תכנות."
+  },
+  "nav": {
+    "home": "בית",
+    "showcase": "תכונות",
+    "compatibility": "תאימות",
+    "tweaks": "שיפורים",
+    "start": "התחלה מהירה",
+    "wiki": "מדריך למשתמש (EN)",
+    "download": "הורד גרסה אחרונה",
+    "langLabel": "החלף שפה"
+  },
+  "hero": {
+    "eyebrow": "100% חינם · מתקין USB Plug & Play · בלי קוד",
+    "title": "MZD Tweaks",
+    "subtitle": "התאם אישית את הנסיעה שלך",
+    "lead": "תן למסך ה-Mazda Connect Gen 1 שלך מראה וחיים חדשים — ישירות ממושב הנהג. פתח ניווט HUD ל-Android Auto ו-Apple CarPlay, מסך מגע בזמן נסיעה, ערכות נושא מותאמות, שעוני DriveDash בזמן אמת ועוד.",
+    "firmwareLabel": "גרסאות קושחה ואזורים נתמכים",
+    "installerNote": "מתקין USB — חבר והפעל",
+    "ctaPrimary": "הורד את הגרסה האחרונה",
+    "ctaSecondary": "ראה בפעולה",
+    "ctaWiki": "קרא את המדריך (EN)",
+    "releaseNote": "פותח תמיד את הגרסה האחרונה ב-GitHub כדי שתוכל לעיין ברשימת השינויים ובהערות השדרוג לפני ההורדה."
+  },
+  "pillars": [
+    {
+      "icon": "usb",
+      "title": "בלי מחשב נייד או קוד",
+      "text": "העתק את הקבצים לכונן USB בפורמט FAT32, חבר לרכב המאזדה שלך ובחר מה שתרצה ישירות על המסך."
+    },
+    {
+      "icon": "shield-check",
+      "title": "גיבוי וחזרה למקור",
+      "text": "כלי ה-Backup System המובנה שומר קודם את קבצי היצרן ל-USB, ו-Restore System מחזיר את הרכב למצב מקורי בכל עת."
+    },
+    {
+      "icon": "globe",
+      "title": "41 שפות ברכב",
+      "text": "המתקין והמדריך באנגלית, בעוד שאפליקציות הרכב הנתמכות מתאימות את עצמן אוטומטית לשפת המאזדה שלך (41 שפות)."
+    },
+    {
+      "icon": "heart",
+      "title": "100% חינם לתמיד",
+      "text": "נבנה על ידי חובבי מאזדה עבור נהגי מאזדה. חינמי לשימוש ושיתוף — לעולם אל תשלם עבור התוכנה או ההתקנה שלה."
+    }
+  ],
+  "showcase": {
+    "eyebrow": "ראה את השדרוג",
+    "title": "מערכת המולטימדיה שלך, בגרסה משודרגת",
+    "lead": "השתמש בחיצים בצדדים כדי לדפדף בתצוגות המקדימות ולראות איך MZD Tweaks משדרג את הנסיעה היומיומית.",
+    "prevLabel": "תצוגה קודמת",
+    "nextLabel": "תצוגה הבאה",
+    "tabs": [
+      {
+        "id": "mzd-tweaks",
+        "icon": "palette",
+        "label": "MZD Tweaks",
+        "title": "ערכות צבעים, סרגל שטוח והתאמה אישית בזמן אמת",
+        "description": "החלף את הזוהר האדום המקורי בערכות צבע חדות, עבור למסך בית מודרני עם סרגל שטוח, סדר או שנה את גודל הסמלים, הוסף תאריך לשורת המצב וקבע רקעים מותאמים — הכול מוגדר בשידור חי בתוך הרכב.",
+        "highlights": [
+          "ערכות צבע: אדום, כחול, ירוק, סגול, כתום, ורוד, זהב, ציאן, כסף",
+          "פריסת סרגל שטוח מודרנית, סדר סמלים מותאם ותאריך בשורת המצב",
+          "רקעים מותאמים, מצגות תמונות ולוגו הפעלה ניטרלי ומתפוגג של מאזדה"
+        ],
+        "linkText": "גלה את MZD Tweaks (EN)",
+        "linkSlug": "Tweak-MZD-Tweaks",
+        "images": [
+          {
+            "src": "wiki/images/mzd-tweaks/mzd-home-custom-order-pink.png",
+            "alt": "מסך הבית של Mazda Connect עם סדר סמלים מותאם וערכת צבע ורודה",
+            "caption": "סדר סמלים מותאם — ערכת צבע ורודה"
+          },
+          {
+            "src": "wiki/images/mzd-tweaks/mzd-tweaks-theme-colors.png",
+            "alt": "תפריט בחירת צבעי ערכת הנושא של MZD Tweaks ברכב",
+            "caption": "בחר מבין ערכות הצבע המובנות בשידור חי ברכב"
+          },
+          {
+            "src": "wiki/images/mzd-tweaks/mzd-media-theme-pink.png",
+            "alt": "מסך נגן המדיה של Mazda Connect בערכת צבע ורודה",
+            "caption": "נגן המדיה מעוצב בערכת הצבע הוורודה"
+          },
+          {
+            "src": "wiki/images/mzd-tweaks/mzd-settings-theme-orange.png",
+            "alt": "מסך ההגדרות של Mazda Connect בערכת צבע כתומה",
+            "caption": "ממשק ההגדרות מעוצב בערכת הצבע הכתומה"
+          },
+          {
+            "src": "wiki/images/mzd-tweaks/mzd-tweaks-main-menu.png",
+            "alt": "תפריט ההגדרות הראשי של MZD Tweaks תחת יישומים",
+            "caption": "תפריט ההגדרות החי של MZD Tweaks תחת יישומים"
+          },
+          {
+            "src": "wiki/images/mzd-tweaks/mzd-tweaks-list-menu.png",
+            "alt": "אפשרויות פריסת תפריטי רשימה ב-MZD Tweaks",
+            "caption": "התאם אישית תפריטים ואפשרויות ממשק בכל רגע"
+          },
+          {
+            "src": "wiki/images/mzd-tweaks/mzd-tweaks-status-bar.png",
+            "alt": "אפשרויות התאמה אישית של שורת המצב ב-MZD Tweaks",
+            "caption": "התאם את שורת המצב ותצוגת התאריך"
+          },
+          {
+            "src": "wiki/images/mzd-tweaks/mzd-tweaks-date-format.png",
+            "alt": "בחירת פורמט התאריך בשורת המצב ב-MZD Tweaks",
+            "caption": "בחר את פורמט התאריך המועדף עליך בשורת המצב"
+          },
+          {
+            "src": "wiki/images/mzd-tweaks/mzd-tweaks-entertainment-order.png",
+            "alt": "שינוי סדר מקורות השמע בבידור ב-MZD Tweaks",
+            "caption": "סדר מחדש את מקורות השמע בבידור לפי טעמך"
+          },
+          {
+            "src": "wiki/images/mzd-tweaks/mzd-home-flat-purple.png",
+            "alt": "מסך הבית של Mazda Connect עם סרגל שטוח וערכת צבע סגולה",
+            "caption": "מסך בית עם סרגל שטוח — ערכת צבע סגולה"
+          }
+        ]
+      },
+      {
+        "id": "android-auto",
+        "icon": "smartphone",
+        "label": "Android Auto",
+        "title": "ניווט Android Auto ב-HUD, חיבור אלחוטי ותיקוני שמע",
+        "description": "הבא את חיצי הפנייה של Google Maps ו-Waze, הכוונת נתיבים, שמות רחובות ומגבלות מהירות מכרטיס ה-SD ישירות לתצוגת ה-HUD, פתח את מסך המגע בזמן נסיעה, הפעל Android Auto אלחוטי ותקן הנחיות קוליות קטועות.",
+        "highlights": [
+          "חיצי פנייה, נתיבים, שמות רחובות ומגבלות מהירות על Active Driving Display",
+          "מסך מגע פתוח בזמן נסיעה בתוך Android Auto",
+          "Android Auto אלחוטי (AAW) אופציונלי ותיקוני שמע לניווט"
+        ],
+        "linkText": "גלה את Android Auto Mod (EN)",
+        "linkSlug": "Tweak-Android-Auto",
+        "images": [
+          {
+            "src": "wiki/images/android-auto/aa-feature-hud-touch.jpg",
+            "alt": "ניווט Android Auto ב-HUD ומסך מגע פתוח בזמן נסיעה ב-Mazda Connect",
+            "caption": "חץ פנייה ב-HUD, מגבלת מהירות ומסך מגע פתוח בזמן נסיעה"
+          },
+          {
+            "src": "wiki/images/android-auto/aa-feature-wireless.jpg",
+            "alt": "Android Auto אלחוטי פועל ב-Mazda Connect עם טלפון לא מחובר לכבל",
+            "caption": "Android Auto Wireless (AAW) — השאר את כבל ה-USB בצד"
+          },
+          {
+            "src": "wiki/images/android-auto/aa-settings-display-wireless.png",
+            "alt": "הגדרות תצוגה ואלחוט של Android Auto Mod בתוך הרכב",
+            "caption": "הגדרות Android Auto Wireless (AAW) ותצוגה ב-Mazda Connect"
+          },
+          {
+            "src": "wiki/images/android-auto/aa-settings-navigation.png",
+            "alt": "תפריט הגדרות הניווט של Android Auto Mod בתוך הרכב",
+            "caption": "הגדר ניווט HUD ומגבלות מהירות ישירות ממסך הרכב"
+          },
+          {
+            "src": "wiki/images/android-auto/aa-settings-bluetooth-pairing.png",
+            "alt": "הוראות צימוד Bluetooth ל-Android Auto Wireless ברכב",
+            "caption": "תהליך צימוד Bluetooth פשוט עבור Android Auto אלחוטי"
+          }
+        ]
+      },
+      {
+        "id": "carplay",
+        "icon": "navigation",
+        "label": "CarPlay",
+        "title": "הנחיית Apple CarPlay ב-HUD, אלחוטי והתאמה למסכים רחבים",
+        "description": "שדרג את Apple CarPlay עם חיצי פנייה ושמות רחובות ב-HUD, הפעל Apple CarPlay אלחוטי מובנה ביחידות CMU150 תואמות, והתאם את קנה המידה של CarPlay בצורה נקייה למסכי 7\", 8\", 10.25\" או 12.3\".",
+        "highlights": [
+          "חיצי פנייה, מרחקים ושמות רחובות מ-CarPlay על תצוגת ה-HUD",
+          "Apple CarPlay אלחוטי מקורי בחומרת CMU150 תואמת",
+          "קנה מידה מדויק לתצוגת CarPlay במסכים מקוריים ובמסכים רחבים חלופיים"
+        ],
+        "linkText": "גלה את CarPlay HUD Mod (EN)",
+        "linkSlug": "Tweak-CarPlay-HUD",
+        "images": [
+          {
+            "src": "wiki/images/hud/carplay-feature-hud.jpg",
+            "alt": "ניווט Apple CarPlay מוקרן על תצוגת ה-HUD בשמשה של מאזדה",
+            "caption": "חיצי פנייה ומרחק מ-CarPlay מוקרנים על תצוגת ה-HUD שלך"
+          },
+          {
+            "src": "wiki/images/hud/carplay-feature-wireless.jpg",
+            "alt": "Apple CarPlay אלחוטי מובנה פועל במאזדה 3 BM 2014 עם iPhone לא מחובר",
+            "caption": "Apple CarPlay אלחוטי מובנה ב-CMU150 תואם — עובד אפילו במאזדה 3 BM ישנה יותר"
+          }
+        ]
+      },
+      {
+        "id": "drivedash",
+        "icon": "gauge",
+        "label": "DriveDash",
+        "title": "DriveDash — לוח שעונים דיגיטלי חי",
+        "description": "אפליקציית שעונים מקורית, חלקה ומודרנית שנבנתה במיוחד עבור Mazda Connect. עקוב אחר נתוני נסיעה בזמן אמת ב-9 ערכות עיצוב עם בחירה אוטומטית של km/h או mph ושליטה מלאה בחוגת הפיקוד.",
+        "highlights": [
+          "ביצועים מקוריים מהירים — חלופה מודרנית לאפליקציות Speedometer ישנות",
+          "9 ערכות עיצוב: OEM Style, Classic, Motorsport, Sakura, Midnight Rose, Venom, Original Analog, Original Digital ו-Original Bar",
+          "יחידות מטריות/אימפריאליות אוטומטיות ו-41 שפות ברכב"
+        ],
+        "linkText": "גלה את DriveDash (EN)",
+        "linkSlug": "Tweak-DriveDash",
+        "images": [
+          {
+            "src": "wiki/images/drivedash/skin-oem-style.png",
+            "alt": "שעוני DriveDash OEM Style ב-Mazda Connect",
+            "caption": "DriveDash — OEM Style (1 מתוך 9)"
+          },
+          {
+            "src": "wiki/images/drivedash/skin-classic.png",
+            "alt": "שעוני DriveDash Classic ב-Mazda Connect",
+            "caption": "DriveDash — Classic (2 מתוך 9)"
+          },
+          {
+            "src": "wiki/images/drivedash/skin-motorsport.png",
+            "alt": "שעוני DriveDash Motorsport דיגיטליים ב-Mazda Connect",
+            "caption": "DriveDash — Motorsport (3 מתוך 9)"
+          },
+          {
+            "src": "wiki/images/drivedash/skin-sakura.png",
+            "alt": "שעוני DriveDash Sakura ב-Mazda Connect",
+            "caption": "DriveDash — Sakura (4 מתוך 9)"
+          },
+          {
+            "src": "wiki/images/drivedash/skin-midnight-rose.png",
+            "alt": "שעוני DriveDash Midnight Rose ב-Mazda Connect",
+            "caption": "DriveDash — Midnight Rose (5 מתוך 9)"
+          },
+          {
+            "src": "wiki/images/drivedash/skin-venom.png",
+            "alt": "שעוני DriveDash Venom ב-Mazda Connect",
+            "caption": "DriveDash — Venom (6 מתוך 9)"
+          },
+          {
+            "src": "wiki/images/drivedash/skin-original-analog.png",
+            "alt": "שעוני DriveDash Original Analog הניתנים להתאמה ב-Mazda Connect",
+            "caption": "DriveDash — Original Analog (7 מתוך 9)"
+          },
+          {
+            "src": "wiki/images/drivedash/skin-original-digital.png",
+            "alt": "שעוני DriveDash Original Digital הניתנים להתאמה ב-Mazda Connect",
+            "caption": "DriveDash — Original Digital (8 מתוך 9)"
+          },
+          {
+            "src": "wiki/images/drivedash/skin-original-bar.png",
+            "alt": "שעוני DriveDash Original Bar הניתנים להתאמה ב-Mazda Connect",
+            "caption": "DriveDash — Original Bar (9 מתוך 9)"
+          }
+        ]
+      },
+      {
+        "id": "touchscreen",
+        "icon": "hand",
+        "label": "מסך מגע",
+        "title": "פתיחת מסך המגע והתפריטים בזמן נסיעה",
+        "description": "מספיק להינעל מחוץ למסך של עצמך ברגע שהרכב מתחיל לזוז. הנוסעים יכולים להקיש על תפריטים, לדפדף ברשימות השמעה ולהקליד יעדים בכל עת בזמן שה-GPS והמצפן המקוריים ממשיכים לעבוד כרגיל.",
+        "highlights": [
+          "פותח את מסך המגע ואת התפריטים האפורים ב-Mazda Connect בזמן תנועה",
+          "שומר על ניווט ה-GPS המקורי, המצפן והתכונות תלויות המהירות ללא פגיעה",
+          "עובד בצורה חלקה לצד Android Auto ו-Apple CarPlay"
+        ],
+        "linkText": "גלה את Touchscreen While Driving (EN)",
+        "linkSlug": "Tweak-Touchscreen-While-Driving",
+        "images": [
+          {
+            "src": "wiki/images/mzd-tweaks/touchscreen-feature-driving.jpg",
+            "alt": "נהג או נוסע מקיש על מסך המגע הפתוח של Mazda Connect בזמן נסיעה",
+            "caption": "הקש על תפריטים וסמלים ב-Mazda Connect בצורה חלקה גם בזמן שהרכב נוסע"
+          }
+        ]
+      },
+      {
+        "id": "safety-warnings",
+        "icon": "shield",
+        "label": "הסרת אזהרות בטיחות",
+        "title": "דלג על מסך האזהרה בהפעלה ועל פס המצלמה",
+        "description": "עבור מיד למוזיקה או לניווט ברגע ש-Mazda Connect עולה — בלי להמתין למסך האזהרה המשפטית ובלי פס אזהרה שחור שמסתיר את תצוגת מצלמת הרוורס.",
+        "highlights": [
+          "מדלג אוטומטית על מסך האזהרה המשפטית בהפעלה",
+          "מסתיר את פס האזהרה האטום במצלמת הרוורס תוך שמירה על קווי החניה",
+          "ניתן להסרה נקייה בכל עת ממתקין ה-USB"
+        ],
+        "linkText": "גלה את Remove Safety Warnings (EN)",
+        "linkSlug": "Tweak-Remove-Safety-Warnings",
+        "images": [
+          {
+            "src": "wiki/images/remove-safety-warnings/safety-warnings-feature.jpg",
+            "alt": "אזהרת הבטיחות בהפעלת Mazda Connect מחוקה ומבוטלת",
+            "caption": "אזהרת הבטיחות בהפעלה מדולגת אוטומטית בכל התנעה"
+          },
+          {
+            "src": "wiki/images/remove-safety-warnings/safety-warnings-camera.jpg",
+            "alt": "מצלמת רוורס של Mazda Connect עם רקע שקוף וקווי חניה ברורים",
+            "caption": "מצלמת רוורס נקייה — פס האזהרה האטום הוסר וקווי החניה נשמרו"
+          }
+        ]
+      },
+      {
+        "id": "installer",
+        "icon": "usb",
+        "label": "מתקין USB MZD",
+        "title": "מתקין Plug & Play ישירות על מסך הרכב",
+        "description": "בלי מחשב נייד במושב הנוסע ובלי פקודות מסובכות. חבר כונן USB בפורמט FAT32, דפדף בשיפורים לפי קטגוריה באמצעות המגע או חוגת הפיקוד, גבה את המערכת והתקן או הסר בבטחה.",
+        "highlights": [
+          "בדיקה אוטומטית של הקושחה והמערכת לפני שינוי כל קובץ",
+          "לשוניות מסודרות: Interface, System, Tools ו-Traffic Jam",
+          "כלים מובנים: Backup System, Restore System ו-Log Collector"
+        ],
+        "linkText": "ראה איך המתקין עובד (EN)",
+        "linkSlug": "Using-the-installer",
+        "images": [
+          {
+            "src": "wiki/images/installer/installer-tab-interface.png",
+            "alt": "לשונית Interface במתקין ה-USB של MZD Tweaks ברכב",
+            "caption": "לשונית Interface — ערכות נושא, DriveDash, Wallpaper Manager, Widescreen ועוד"
+          },
+          {
+            "src": "wiki/images/installer/installer-tab-system.png",
+            "alt": "לשונית System במתקין ה-USB של MZD Tweaks",
+            "caption": "לשונית System — Android Auto, CarPlay, שפת לוח השעונים ו-Wi-Fi"
+          },
+          {
+            "src": "wiki/images/installer/installer-tab-tools.png",
+            "alt": "לשונית Tools במתקין ה-USB של MZD Tweaks",
+            "caption": "לשונית Tools — Backup System, Restore System, Log Collector ו-SSH"
+          },
+          {
+            "src": "wiki/images/installer/installer-tab-games.png",
+            "alt": "לשונית Traffic Jam במתקין ה-USB של MZD Tweaks",
+            "caption": "לשונית Traffic Jam — שולה מוקשים, Snake, סוליטר ו-Tetris"
+          },
+          {
+            "src": "wiki/images/installer/installer-tweak.png",
+            "alt": "חלון פירוט של Android Auto Mod במתקין MZD Tweaks",
+            "caption": "תצוגת פירוט עם תיאור, הגדרות והתקנה / הסרה בלחיצה אחת"
+          }
+        ]
+      }
+    ]
+  },
+  "compatibility": {
+    "eyebrow": "לפני שמתחילים",
+    "title": "האם MZD Tweaks יעבוד במאזדה שלך?",
+    "lead": "שנת הייצור לבדה אינה קובעת תאימות — מה שקובע הוא יחידת ראש MZD Connect דור 1 (Gen 1) עם אחת מגרסאות הקושחה v74 הנתמכות.",
+    "gen1Title": "נתמך: MZD Connect Gen 1",
+    "gen1Text": "סמלים עגולים מסודרים בקשת עם זוהר אדום — קיים בדגמי Mazda 2, 3, 6, CX-3, CX-5, CX-8, CX-9 ו-MX-5 (ND).",
+    "gen2Title": "לא נתמך: Mazda Connect Gen 2 ויחידות לשוק הסיני",
+    "gen2Text": "מערכות Gen 2 חדשות יותר עם מסך רחב (תפריט אנכי בצד שמאל ושעון אנלוגי בצד ימין) ויחידות לשוק הסיני (KD5J, GW3S, GW7D / Desay SV) משתמשות בחומרה שונה ואינן נתמכות.",
+    "matrixTitle": "גרסאות קושחה ואזורים נתמכים",
+    "matrix": [
+      {
+        "firmware": "74.00.324 / 74.00.324A",
+        "regions": ["EU", "NA", "JP"],
+        "status": "נתמך",
+        "note": "מאומת על רכבים ועל חבילות עדכון קושחה"
+      },
+      {
+        "firmware": "74.00.331 / 74.00.331A",
+        "regions": ["4A / ADR"],
+        "status": "נתמך",
+        "note": "מאומת מול גיבוי מערכת CMU — אין צורך לשנמך גרסה"
+      },
+      {
+        "firmware": "74.00.333 / 74.00.333A",
+        "regions": ["4A / ADR"],
+        "status": "נתמך",
+        "note": "מאומת על רכבים וחבילות עדכון — אין צורך לשנמך גרסה"
+      },
+      {
+        "firmware": "אזורים אחרים (למשל CH)",
+        "regions": ["CH"],
+        "status": "לא מאומת",
+        "note": "כרגע לא ידוע / לא מאומת — בדוק את מדריך התאימות"
+      }
+    ],
+    "olderFirmwareNote": "מותקנת אצלך גרסה ישנה יותר של 59.xx, 70.xx או גרסת 74.00.xxx מוקדמת (כגון 74.00.200, .230, .310 או .311)? עדכן תחילה לגרסה המקורית 74.00.324.",
+    "aioWarningTitle": "קריטי: לא תואם ל-MZD-AIO (AIO Tweaks)",
+    "aioWarningText": "אם אי פעם הותקנו ברכב שלך MZD-AIO (AIO Tweaks) או שיפורים ישנים עצמאיים, אל תתקין את MZD Tweaks מעליהם. שאריות של מודים מ-AIO (במיוחד No More Disclaimer ו-Order of Audio Sources) עלולות לשבש את CarPlay האלחוטי ואת יציבות המערכת. הרץ תחילה את סקריפט ה-Full Restore של MZD-AIO וצרוב מחדש קושחה מקורית 74.00.324 או 74.00.333.",
+    "aioWarningLink": "למד כיצד להסיר בבטחה את MZD-AIO ולבדוק תאימות (EN)",
+    "guideLink": "מדריך התאימות ועדכון הקושחה המלא (EN)"
+  },
+  "tweaks": {
+    "eyebrow": "כל השיפורים כלולים",
+    "title": "בחר רק מה שמתאים לך",
+    "lead": "כל שיפור הוא אופציונלי, מוסבר בבירור על המסך וניתן להסרה נקייה. לחץ על כל שיפור כדי לקרוא את המדריך המלא ולראות צילומי מסך (באנגלית).",
+    "searchPlaceholder": "סנן שיפורים (למשל HUD, CarPlay, ערכת נושא, wireless, widescreen)...",
+    "allTab": "כל השיפורים",
+    "readMore": "קרא מדריך",
+    "emptyMessage": "לא נמצאו שיפורים התואמים לסינון. נסה מילת חיפוש אחרת.",
+    "categoryNames": {
+      "interface": "ממשק",
+      "system": "מערכת",
+      "tools": "כלים",
+      "traffic-jam": "פקק תנועה (משחקים)"
+    }
+  },
+  "start": {
+    "eyebrow": "מוכן תוך דקות",
+    "title": "איך להתקין את MZD Tweaks",
+    "lead": "כל מה שצריך הוא כונן USB רגיל (עד 32 GB, מפורמט ל-FAT32) ורכב חונה בבטחה.",
+    "steps": [
+      {
+        "num": "01",
+        "title": "הורד את הגרסה האחרונה",
+        "text": "פתח את הגרסה האחרונה ב-GitHub, קרא את רשימת השינויים והערות השדרוג, פתח את Assets והורד את mzd-v74-tweaks-X.Y.Z.zip (ולא את קובץ ה-Source code zip)."
+      },
+      {
+        "num": "02",
+        "title": "חלץ ישירות לכונן USB בפורמט FAT32",
+        "text": "חלץ את תוכן mzd-v74-tweaks-X.Y.Z.zip ישירות לתיקייה הראשית (השורש) של כונן USB בפורמט FAT32 (עד 32 GB)."
+      },
+      {
+        "num": "03",
+        "title": "חבר למאזדה החונה שלך",
+        "text": "העבר את הרכב למצב ACC (לחץ פעם אחת על Start בלי ללחוץ על הבלם/מצמד), המתן עד שסמלי התפריט הראשי יסיימו להיטען וחוגת הפיקוד תגיב, ואז חבר את ה-USB ולחץ OK."
+      },
+      {
+        "num": "04",
+        "title": "גבה קודם, ורק אז התאם אישית",
+        "text": "לפני השינוי הראשון, פתח את הלשונית Tools והפעל את Backup System (20–30 דקות) כדי לשמור עותק מאומת של /jci ו-/etc ל-USB. תמיד לחץ על Exit או Restart במתקין לפני ניתוק ה-USB."
+      }
+    ],
+    "ctaPrimary": "הורד את הגרסה האחרונה",
+    "links": [
+      { "label": "מדריך התחלה שלב אחר שלב (EN)", "slug": "Getting-started" },
+      { "label": "שימוש במתקין (EN)", "slug": "Using-the-installer" },
+      { "label": "מדריך גיבוי ושחזור (EN)", "slug": "Backup-and-restore" }
+    ]
+  },
+  "license": {
+    "eyebrow": "חינמי וקהילתי",
+    "title": "100% חינם — לשימוש לא מסחרי בלבד",
+    "body": "MZD Tweaks משותף בחינם לנהגי מאזדה ברחבי העולם תחת רישיון Creative Commons Attribution-NonCommercial-ShareAlike 4.0 International (CC BY-NC-SA 4.0). מותר להשתמש בו ולשתף אותו בחופשיות, אך שימוש מסחרי אסור בהחלט — כולל מכירת התוכנה, שילובה במוצרים בתשלום או הצעת שירות בתשלום להתקנת MZD Tweaks תמורת כסף (אלא אם הרישיון מתיר זאת במפורש).",
+    "disclaimer": "הבהרה: ביצוע שינויים במערכת המולטימדיה של הרכב הוא על אחריותך בלבד. צור תמיד גיבוי מאומת באמצעות Backup System תחילה והשתמש במתקין רק בזמן חניה בטוחה.",
+    "licenseLink": "קרא את רישיון CC BY-NC-SA 4.0 המלא"
+  },
+  "community": {
+    "eyebrow": "קהילה ותמיכה",
+    "title": "צריך עזרה, יש לך רעיון או רוצה לתרום?",
+    "cards": [
+      {
+        "icon": "message-square",
+        "title": "שאל בדיונים",
+        "text": "שאלות, בדיקות תאימות, עזרה עם USB או רעיונות לתכונות — הצטרף לבעלי מאזדה אחרים ב-GitHub Discussions.",
+        "linkText": "פתח GitHub Discussions",
+        "href": "https://github.com/piotrmocko/mzd-v74-tweaks/discussions"
+      },
+      {
+        "icon": "bug",
+        "title": "דווח על באג",
+        "text": "מצאת באג שניתן לשחזר? השתמש בתבניות הדיווח המודרכות כדי שלמפתחים יהיה כל המידע הדרוש לתיקון.",
+        "linkText": "פתח Issue",
+        "href": "https://github.com/piotrmocko/mzd-v74-tweaks/issues"
+      },
+      {
+        "icon": "play",
+        "title": "מדריכי וידאו ושדרוגים למאזדה",
+        "text": "צפה בהדרכות התקנה שלב אחר שלב ובסרטוני שדרוגים למאזדה בערוץ ה-YouTube של Piotr Moćko.",
+        "linkText": "צפה ב-YouTube",
+        "href": "https://www.youtube.com/@pmocko"
+      }
+    ],
+    "wikiGuideLabel": "לא בטוח אם לפתוח Issue או Discussion?",
+    "wikiGuideLink": "קרא את המדריך Issues מול Discussions (EN)"
+  },
+  "contributors": {
+    "eyebrow": "נבנה על ידי חובבים",
+    "title": "תורמים ופרויקטי מקור",
+    "coreTitle": "תורמים מרכזיים",
+    "upstreamTitle": "תורמי פרויקטי מקור ופרויקטים מקוריים",
+    "devTitle": "מפתחים וסוכני AI",
+    "devText": "רוצה לבנות שיפור חדש, לבדוק את חוזה ה-worker או להריץ בדיקות בקונטיינרים? הכול מתועד ב-GitHub."
+  },
+  "wiki": {
+    "searchPlaceholder": "חפש במדריך למשתמש ובשיפורים...",
+    "sidebarTitle": "מדריך למשתמש",
+    "editOnGithub": "ערוך ב-GitHub",
+    "viewGithubWiki": "GitHub Wiki",
+    "backToHome": "חזרה לסקירה הכללית",
+    "tocTitle": "בדף זה"
+  },
+  "footer": {
+    "tagline": "מתקין USB חינמי ולא מסחרי עבור Mazda Connect Gen 1 (v74.00.324, v74.00.331, v74.00.333).",
+    "nonCommercial": "ברישיון CC BY-NC-SA 4.0 (שימוש לא מסחרי בלבד — אין להציע שירותי התקנה בתשלום אלא אם הרישיון מתיר זאת)."
+  },
+  "consent": {
+    "title": "פרטיות וקובצי Cookie לניתוח נתונים",
+    "summary": "אתר זה משתמש ב-Google Analytics באופן אופציונלי (באמצעות Google Tag Manager) רק אם תאשר. שום סקריפט ניתוח לא נטען, שום קובץ Cookie לא מוגדר ושום מידע לא נשלח ל-Google עד שתאשר זאת. פרסום ושיווק מחדש נותרים מושבתים.",
+    "detailsToggle": "פרטי פרטיות",
+    "detailsProviderLabel": "ספק:",
+    "detailsProvider": "Google Ireland Limited / Google LLC (Google Tag Manager ו-Google Analytics). הנתונים עשויים לעבור אל מחוץ ל-EEA בהתאם לאמצעי ההגנה הסטנדרטיים של Google.",
+    "detailsPurposeLabel": "מטרה:",
+    "detailsPurpose": "סטטיסטיקת מבקרים מצטברת כדי להבין אילו מדריכים ושיפורים הם השימושיים ביותר.",
+    "detailsStorageLabel": "אחסון:",
+    "detailsStorage": "mzd_analytics_consent ב-localStorage של הדפדפן שומר את בחירתך. קובצי Cookie לניתוח (_ga, _ga_*) מוגדרים רק לאחר שתאשר.",
+    "detailsBasisLabel": "בסיס משפטי:",
+    "detailsBasis": "הסכמתך המפורשת (GDPR Art. 6(1)(a)). תוכל לבטל או לשנות אותה בכל עת דרך הגדרות Cookies בכותרת התחתונה.",
+    "privacyPolicyLink": "מדיניות הפרטיות של Google",
+    "accept": "אשר ניתוח נתונים",
+    "decline": "דחה",
+    "manageLink": "הגדרות Cookies",
+    "statusLabel": "בחירה נוכחית:",
+    "statusNotSet": "לא נבחר (ניתוח כבוי)",
+    "statusGranted": "אושר (ניתוח פעיל)",
+    "statusDenied": "נדחה (ניתוח כבוי)"
+  }
+}

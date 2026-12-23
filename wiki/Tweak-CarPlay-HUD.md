@@ -1,6 +1,6 @@
 # 🛣️ CarPlay HUD Mod
 
-*Part of [All Tweaks](Tweaks) (System)* · Version **1.0.1** (bundles upstream **2.0.0**) · Firmware **74.00.324 / 74.00.333**
+*Part of [All Tweaks](Tweaks) (System)* · Version **1.0.1** (bundles upstream **2.0.0**) · Firmware **74.00.324 / 74.00.331 / 74.00.333**
 
 Displays turn-by-turn navigation directions, maneuver arrows, and street names from Apple CarPlay (Apple Maps, Google Maps) on your Mazda Active Driving Display (HUD). *(Waze does not currently send turn-by-turn maneuver data over CarPlay; see Common Issues & Solutions below.)*
 
@@ -9,6 +9,8 @@ Displays turn-by-turn navigation directions, maneuver arrows, and street names f
 - **HUD navigation**: Forwards turn directions, distance countdowns, and road names from Apple CarPlay to the vehicle's HUD.
 - **Wired & wireless support**: Works with both standard wired CarPlay and factory/tweaked wireless CarPlay (`sm.conf` and `sm_WCP.conf`).
 - **Safe execution**: Configures `jciCARPLAY` with `reset_board="no"` to prevent reboot loops.
+
+![Apple CarPlay Turn-by-Turn HUD Navigation](images/hud/carplay-feature-hud.jpg)
 
 ## ✅ Compatibility
 

@@ -1,0 +1,509 @@
+{
+  "meta": {
+    "lang": "zh-cn",
+    "siteName": "MZD Tweaks",
+    "title": "MZD Tweaks — 赋予 Mazda Connect 全新生命（免费 USB 安装器）",
+    "description": "适用于 Mazda Connect Gen 1（v74.00.324、v74.00.331、v74.00.333）的免费即插即用 USB 安装器。无需编写代码，即可解锁 Android Auto 与 Apple CarPlay 挡风玻璃 HUD 导航、行车触屏操作、自定义主题、DriveDash 实时仪表盘等丰富功能。"
+  },
+  "nav": {
+    "home": "首页",
+    "showcase": "功能展示",
+    "compatibility": "兼容性",
+    "tweaks": "全部插件",
+    "start": "开始使用",
+    "wiki": "使用指南 (EN)",
+    "download": "下载最新版",
+    "langLabel": "切换语言"
+  },
+  "hero": {
+    "eyebrow": "100% 免费 · 即插即用 USB 安装器 · 无需代码",
+    "title": "MZD Tweaks",
+    "subtitle": "定制你的专属驾驶体验",
+    "lead": "坐在驾驶座上，轻松为你的 Mazda Connect Gen 1 车机焕发新生。解锁 Android Auto 与 Apple CarPlay 的 HUD 导航投射、行车触屏、个性化主题、DriveDash 实时数字仪表盘等实用功能。",
+    "firmwareLabel": "支持的固件与地区",
+    "installerNote": "USB 安装器 — 即插即用",
+    "ctaPrimary": "下载最新版本",
+    "ctaSecondary": "查看功能效果",
+    "ctaWiki": "阅读使用指南 (EN)",
+    "releaseNote": "始终打开最新的 GitHub 发布页，方便你先查看更新日志和升级注意事项。"
+  },
+  "pillars": [
+    {
+      "icon": "usb",
+      "title": "无需电脑与代码",
+      "text": "将文件复制到 FAT32 格式的 U 盘，插入马自达车机，直接在屏幕上点选需要的功能即可。"
+    },
+    {
+      "icon": "shield-check",
+      "title": "支持备份与随时还原",
+      "text": "内置 Backup System 可先将原厂文件备份至 U 盘，使用 Restore System 随时恢复原厂状态。"
+    },
+    {
+      "icon": "globe",
+      "title": "车机应用支持 41 种语言",
+      "text": "安装器与指南为英文界面，但受支持的车机应用会自动匹配你的马自达系统语言（含简体中文）。"
+    },
+    {
+      "icon": "heart",
+      "title": "永久 100% 免费",
+      "text": "由马自达车迷为广大车主打造。免费使用与分享——切勿为本软件或安装服务付费。"
+    }
+  ],
+  "showcase": {
+    "eyebrow": "升级一览",
+    "title": "重塑你的车载娱乐系统",
+    "lead": "点击两侧箭头浏览预览，了解 MZD Tweaks 如何全面提升你的日常驾驶体验。",
+    "prevLabel": "上一个预览",
+    "nextLabel": "下一个预览",
+    "tabs": [
+      {
+        "id": "mzd-tweaks",
+        "icon": "palette",
+        "label": "MZD Tweaks",
+        "title": "自定义配色主题、扁平底部栏与车内实时定制",
+        "description": "用清爽的配色主题替换原厂红色光晕，切换现代扁平底部栏主界面，自由调整图标顺序与大小，在状态栏显示日期并设置自定义壁纸——全部可在车内实时配置。",
+        "highlights": [
+          "配色主题：Red、Blue、Green、Purple、Orange、Pink、Gold、Cyan、Silver",
+          "现代扁平底部栏布局、自定义图标顺序以及状态栏日期显示",
+          "自定义壁纸、幻灯片轮播以及柔和渐变的 Mazda 开机标志"
+        ],
+        "linkText": "了解 MZD Tweaks (EN)",
+        "linkSlug": "Tweak-MZD-Tweaks",
+        "images": [
+          {
+            "src": "wiki/images/mzd-tweaks/mzd-home-custom-order-pink.png",
+            "alt": "应用自定义图标顺序与 Pink 主题的 Mazda Connect 主界面",
+            "caption": "自定义图标顺序 — Pink 主题"
+          },
+          {
+            "src": "wiki/images/mzd-tweaks/mzd-tweaks-theme-colors.png",
+            "alt": "车内 MZD Tweaks 主题配色选择菜单",
+            "caption": "在车内实时切换内置配色主题"
+          },
+          {
+            "src": "wiki/images/mzd-tweaks/mzd-media-theme-pink.png",
+            "alt": "Pink 主题下的 Mazda Connect 媒体播放界面",
+            "caption": "采用自定义 Pink 主题的媒体播放器"
+          },
+          {
+            "src": "wiki/images/mzd-tweaks/mzd-settings-theme-orange.png",
+            "alt": "Orange 主题下的 Mazda Connect 设置界面",
+            "caption": "采用自定义 Orange 主题的设置界面"
+          },
+          {
+            "src": "wiki/images/mzd-tweaks/mzd-tweaks-main-menu.png",
+            "alt": "应用程序中的 MZD Tweaks 主配置菜单",
+            "caption": "位于应用程序中的 MZD Tweaks 实时配置菜单"
+          },
+          {
+            "src": "wiki/images/mzd-tweaks/mzd-tweaks-list-menu.png",
+            "alt": "MZD Tweaks 列表菜单布局选项",
+            "caption": "随时按喜好调整菜单与界面选项"
+          },
+          {
+            "src": "wiki/images/mzd-tweaks/mzd-tweaks-status-bar.png",
+            "alt": "MZD Tweaks 状态栏定制选项",
+            "caption": "自定义状态栏与日期显示方式"
+          },
+          {
+            "src": "wiki/images/mzd-tweaks/mzd-tweaks-date-format.png",
+            "alt": "MZD Tweaks 状态栏日期格式选择器",
+            "caption": "选择你喜欢的状态栏日期格式"
+          },
+          {
+            "src": "wiki/images/mzd-tweaks/mzd-tweaks-entertainment-order.png",
+            "alt": "MZD Tweaks 娱乐音频源排序设置",
+            "caption": "按个人习惯调整娱乐音频源排序"
+          },
+          {
+            "src": "wiki/images/mzd-tweaks/mzd-home-flat-purple.png",
+            "alt": "扁平底部栏与 Purple 主题的 Mazda Connect 主界面",
+            "caption": "扁平底部栏主界面 — Purple 主题"
+          }
+        ]
+      },
+      {
+        "id": "android-auto",
+        "icon": "smartphone",
+        "label": "Android Auto",
+        "title": "Android Auto HUD 导航、无线连接与语音修复",
+        "description": "将 Google Maps 和 Waze 的转向箭头、车道指引、街道名称以及 SD 卡限速信息投射到挡风玻璃 HUD，同时解锁行车触屏、开启 Wireless Android Auto 并修复导航语音截断问题。",
+        "highlights": [
+          "在 Active Driving Display 上显示转向箭头、车道、街道名与限速信息",
+          "在 Android Auto 中解锁行车时的触摸屏操作",
+          "可选 Wireless Android Auto（AAW）及导航语音播报修复"
+        ],
+        "linkText": "了解 Android Auto Mod (EN)",
+        "linkSlug": "Tweak-Android-Auto",
+        "images": [
+          {
+            "src": "wiki/images/android-auto/aa-feature-hud-touch.jpg",
+            "alt": "Mazda Connect 中的 Android Auto HUD 转向导航与行车触屏解锁",
+            "caption": "HUD 转向箭头、限速提示及行车触屏解锁"
+          },
+          {
+            "src": "wiki/images/android-auto/aa-feature-wireless.jpg",
+            "alt": "在 Mazda Connect 中无线运行 Android Auto，手机未连接数据线",
+            "caption": "Android Auto Wireless（AAW）— 彻底告别 USB 数据线"
+          },
+          {
+            "src": "wiki/images/android-auto/aa-settings-display-wireless.png",
+            "alt": "车内 Android Auto Mod 显示与无线设置",
+            "caption": "Mazda Connect 中的 Android Auto Wireless（AAW）与显示设置"
+          },
+          {
+            "src": "wiki/images/android-auto/aa-settings-navigation.png",
+            "alt": "车内 Android Auto Mod 导航设置菜单",
+            "caption": "直接在车机屏幕上配置 HUD 导航与限速显示"
+          },
+          {
+            "src": "wiki/images/android-auto/aa-settings-bluetooth-pairing.png",
+            "alt": "车内 Android Auto Wireless 蓝牙配对指引",
+            "caption": "简单快捷的 Android Auto Wireless 蓝牙配对流程"
+          }
+        ]
+      },
+      {
+        "id": "carplay",
+        "icon": "navigation",
+        "label": "CarPlay",
+        "title": "Apple CarPlay HUD 指引、无线连接与宽屏适配",
+        "description": "为 Apple CarPlay 增添 HUD 转向箭头与街道名称显示，在兼容的 CMU150 主机上启用原生 Wireless Apple CarPlay，并针对 7\"、8\"、10.25\" 或 12.3\" 屏幕实现清晰精准的画面缩放。",
+        "highlights": [
+          "将 CarPlay 转向箭头、距离与街道名称投射到 HUD",
+          "在兼容的 CMU150 硬件上启用原生 Wireless Apple CarPlay",
+          "适配原厂屏及改装宽屏的精准 CarPlay 画面缩放"
+        ],
+        "linkText": "了解 CarPlay HUD Mod (EN)",
+        "linkSlug": "Tweak-CarPlay-HUD",
+        "images": [
+          {
+            "src": "wiki/images/hud/carplay-feature-hud.jpg",
+            "alt": "投射在马自达挡风玻璃 HUD 上的 Apple CarPlay 转向导航",
+            "caption": "CarPlay 转向箭头与距离信息直接投射至挡风玻璃 HUD"
+          },
+          {
+            "src": "wiki/images/hud/carplay-feature-wireless.jpg",
+            "alt": "2014 款 Mazda 3 BM 中无线运行的原生 Wireless Apple CarPlay",
+            "caption": "兼容 CMU150 的原生 Wireless Apple CarPlay — 老款 Mazda 3 BM 同样支持"
+          }
+        ]
+      },
+      {
+        "id": "drivedash",
+        "icon": "gauge",
+        "label": "DriveDash",
+        "title": "DriveDash — 实时数字行车仪表盘",
+        "description": "专为 Mazda Connect 打造的流畅现代原生仪表应用。提供 9 款视觉主题实时监测行车遥测数据，自动匹配 km/h 或 mph 单位，并完整支持中控旋钮操作。",
+        "highlights": [
+          "原生流畅性能 — 取代老旧 Speedometer 应用的现代化选择",
+          "9 款视觉主题：OEM Style、Classic、Motorsport、Sakura、Midnight Rose、Venom、Original Analog、Original Digital 与 Original Bar",
+          "自动切换公制/英制单位，支持 41 种车机语言"
+        ],
+        "linkText": "了解 DriveDash (EN)",
+        "linkSlug": "Tweak-DriveDash",
+        "images": [
+          {
+            "src": "wiki/images/drivedash/skin-oem-style.png",
+            "alt": "Mazda Connect 上的 DriveDash OEM Style 仪表盘",
+            "caption": "DriveDash — OEM Style（1 / 9）"
+          },
+          {
+            "src": "wiki/images/drivedash/skin-classic.png",
+            "alt": "Mazda Connect 上的 DriveDash Classic 仪表盘",
+            "caption": "DriveDash — Classic（2 / 9）"
+          },
+          {
+            "src": "wiki/images/drivedash/skin-motorsport.png",
+            "alt": "Mazda Connect 上的 DriveDash Motorsport 数字仪表盘",
+            "caption": "DriveDash — Motorsport（3 / 9）"
+          },
+          {
+            "src": "wiki/images/drivedash/skin-sakura.png",
+            "alt": "Mazda Connect 上的 DriveDash Sakura 仪表盘",
+            "caption": "DriveDash — Sakura（4 / 9）"
+          },
+          {
+            "src": "wiki/images/drivedash/skin-midnight-rose.png",
+            "alt": "Mazda Connect 上的 DriveDash Midnight Rose 仪表盘",
+            "caption": "DriveDash — Midnight Rose（5 / 9）"
+          },
+          {
+            "src": "wiki/images/drivedash/skin-venom.png",
+            "alt": "Mazda Connect 上的 DriveDash Venom 仪表盘",
+            "caption": "DriveDash — Venom（6 / 9）"
+          },
+          {
+            "src": "wiki/images/drivedash/skin-original-analog.png",
+            "alt": "Mazda Connect 上的 DriveDash Original Analog 自定义仪表盘",
+            "caption": "DriveDash — Original Analog（7 / 9）"
+          },
+          {
+            "src": "wiki/images/drivedash/skin-original-digital.png",
+            "alt": "Mazda Connect 上的 DriveDash Original Digital 自定义仪表盘",
+            "caption": "DriveDash — Original Digital（8 / 9）"
+          },
+          {
+            "src": "wiki/images/drivedash/skin-original-bar.png",
+            "alt": "Mazda Connect 上的 DriveDash Original Bar 自定义仪表盘",
+            "caption": "DriveDash — Original Bar（9 / 9）"
+          }
+        ]
+      },
+      {
+        "id": "touchscreen",
+        "icon": "hand",
+        "label": "行车触屏",
+        "title": "解锁行车时的触摸屏与菜单操作",
+        "description": "告别车辆刚起步屏幕就被锁定的烦恼。副驾乘客可随时点击菜单、浏览歌单和输入目的地，同时原厂 GPS 导航与指南针依然正常工作。",
+        "highlights": [
+          "解锁行车时的 Mazda Connect 触摸屏以及变灰不可点的菜单",
+          "完整保留原厂 GPS 导航、指南针及车速相关功能",
+          "与 Android Auto 和 Apple CarPlay 无缝协同工作"
+        ],
+        "linkText": "了解 Touchscreen While Driving (EN)",
+        "linkSlug": "Tweak-Touchscreen-While-Driving",
+        "images": [
+          {
+            "src": "wiki/images/mzd-tweaks/touchscreen-feature-driving.jpg",
+            "alt": "在行车过程中点击已解锁的 Mazda Connect 触摸屏",
+            "caption": "即使车辆行驶中也能流畅点按 Mazda Connect 菜单与图标"
+          }
+        ]
+      },
+      {
+        "id": "safety-warnings",
+        "icon": "shield",
+        "label": "移除安全警告",
+        "title": "跳过开机免责提示与倒车影像黑条",
+        "description": "Mazda Connect 启动后即刻进入音乐或导航界面——无需再等待开机免责声明消失，也告别遮挡倒车影像画面的黑色警告横幅。",
+        "highlights": [
+          "自动跳过开机安全免责提示界面",
+          "隐藏遮挡倒车影像画面的不透明警告横幅",
+          "可随时通过 USB 安装器完整还原"
+        ],
+        "linkText": "了解 Remove Safety Warnings (EN)",
+        "linkSlug": "Tweak-Remove-Safety-Warnings",
+        "images": [
+          {
+            "src": "wiki/images/remove-safety-warnings/safety-warnings-feature.jpg",
+            "alt": "已移除的 Mazda Connect 开机安全警告界面",
+            "caption": "每次点火启动自动跳过开机安全免责提示"
+          },
+          {
+            "src": "wiki/images/remove-safety-warnings/safety-warnings-camera.jpg",
+            "alt": "警告横幅背景透明化且保留辅助线的 Mazda Connect 倒车影像",
+            "caption": "清爽的倒车影像 — 移除不透明警告横幅的同时完整保留倒车辅助线"
+          }
+        ]
+      },
+      {
+        "id": "installer",
+        "icon": "usb",
+        "label": "USB 安装器",
+        "title": "直接在车机屏幕上运行的即插即用安装器",
+        "description": "无需把笔记本电脑搬上副驾驶，也无需输入晦涩命令。插上 FAT32 U 盘，用触屏或中控旋钮按分类浏览插件，备份系统并安全地安装或卸载。",
+        "highlights": [
+          "修改任何文件前自动检测固件版本与系统状态",
+          "清晰的分类标签页：Interface、System、Tools 与 Traffic Jam",
+          "内置 Backup System、Restore System 与 Log Collector"
+        ],
+        "linkText": "查看安装器使用方法 (EN)",
+        "linkSlug": "Using-the-installer",
+        "images": [
+          {
+            "src": "wiki/images/installer/installer-tab-interface.png",
+            "alt": "MZD Tweaks 车内 USB 安装器 Interface 标签页",
+            "caption": "Interface 标签页 — 主题、DriveDash、Wallpaper Manager、Widescreen 等"
+          },
+          {
+            "src": "wiki/images/installer/installer-tab-system.png",
+            "alt": "MZD Tweaks USB 安装器 System 标签页",
+            "caption": "System 标签页 — Android Auto、CarPlay、仪表盘语言与 Wi-Fi"
+          },
+          {
+            "src": "wiki/images/installer/installer-tab-tools.png",
+            "alt": "MZD Tweaks USB 安装器 Tools 标签页",
+            "caption": "Tools 标签页 — Backup System、Restore System、Log Collector 与 SSH"
+          },
+          {
+            "src": "wiki/images/installer/installer-tab-games.png",
+            "alt": "MZD Tweaks USB 安装器 Traffic Jam 标签页",
+            "caption": "Traffic Jam 标签页 — 扫雷、贪吃蛇、纸牌与俄罗斯方块"
+          },
+          {
+            "src": "wiki/images/installer/installer-tweak.png",
+            "alt": "Android Auto Mod 的详细插件弹窗界面",
+            "caption": "插件详情界面，包含功能说明、设置选项与一键安装/卸载"
+          }
+        ]
+      }
+    ]
+  },
+  "compatibility": {
+    "eyebrow": "开始之前",
+    "title": "MZD Tweaks 是否适用于你的马自达？",
+    "lead": "仅凭车型年份无法判断兼容性——关键在于你的车机是否为第一代 MZD Connect（Gen 1），且运行受支持的 v74 固件版本。",
+    "gen1Title": "支持：MZD Connect Gen 1",
+    "gen1Text": "带有红色光晕、沿弧线排列的圆形图标界面——广泛搭载于 Mazda 2、3、6、CX-3、CX-5、CX-8、CX-9 及 MX-5（ND）。",
+    "gen2Title": "不支持：Mazda Connect Gen 2 及中国市场专用主机",
+    "gen2Text": "新款 Gen 2 宽屏系统（左侧竖向滚轮菜单、右侧指针时钟）以及中国市场专用主机（KD5J, GW3S, GW7D / Desay SV）采用不同硬件，均不支持。",
+    "matrixTitle": "支持的固件与地区",
+    "matrix": [
+      {
+        "firmware": "74.00.324 / 74.00.324A",
+        "regions": ["EU", "NA", "JP"],
+        "status": "已支持",
+        "note": "已在实车与固件升级包上验证"
+      },
+      {
+        "firmware": "74.00.331 / 74.00.331A",
+        "regions": ["4A / ADR"],
+        "status": "已支持",
+        "note": "已基于 CMU 系统备份验证 — 无需降级"
+      },
+      {
+        "firmware": "74.00.333 / 74.00.333A",
+        "regions": ["4A / ADR"],
+        "status": "已支持",
+        "note": "已在实车与固件升级包上验证 — 无需降级"
+      },
+      {
+        "firmware": "其他地区（如 CH）",
+        "regions": ["CH"],
+        "status": "未验证",
+        "note": "目前未知/未验证 — 请查阅兼容性指南"
+      }
+    ],
+    "olderFirmwareNote": "当前运行旧版 59.xx、70.xx 或更早的 74.00.xxx 版本（如 74.00.200、.230、.310、.311）？请先升级至原厂 74.00.324 固件。",
+    "aioWarningTitle": "严重警告：与 MZD-AIO（AIO Tweaks）不兼容",
+    "aioWarningText": "如果你的车辆曾安装过 MZD-AIO（AIO Tweaks）或旧版独立插件，切勿直接覆盖安装 MZD Tweaks。残留的 AIO 修改（尤其是 No More Disclaimer 和 Order of Audio Sources）可能导致 Wireless CarPlay 失效或系统不稳定。请务必先运行 MZD-AIO 的 Full Restore 脚本，并重新刷写原厂 74.00.324 或 74.00.333 固件。",
+    "aioWarningLink": "了解如何安全移除 MZD-AIO 并检查兼容性 (EN)",
+    "guideLink": "完整兼容性与固件升级指南 (EN)"
+  },
+  "tweaks": {
+    "eyebrow": "包含全部插件",
+    "title": "按需选择，自由组合",
+    "lead": "每项插件均为可选，屏幕说明清晰，且可随时干净卸载。点击任意插件即可查看完整图文指南（英文 Wiki）。",
+    "searchPlaceholder": "筛选插件（例如 HUD、CarPlay、theme、wireless、widescreen）...",
+    "allTab": "全部插件",
+    "readMore": "查看详情",
+    "emptyMessage": "没有找到匹配的插件，请尝试其他关键词。",
+    "categoryNames": {
+      "interface": "界面",
+      "system": "系统",
+      "tools": "工具",
+      "traffic-jam": "堵车娱乐（游戏）"
+    }
+  },
+  "start": {
+    "eyebrow": "几分钟即可上手",
+    "title": "如何安装 MZD Tweaks",
+    "lead": "你只需要一个普通 U 盘（32 GB 以内，格式化为 FAT32）以及一辆安全停放的马自达。",
+    "steps": [
+      {
+        "num": "01",
+        "title": "下载最新版本",
+        "text": "打开最新的 GitHub 发布页，阅读更新日志与升级提示，然后展开 Assets 下载 mzd-v74-tweaks-X.Y.Z.zip（不要下载 GitHub 的 Source code zip）。"
+      },
+      {
+        "num": "02",
+        "title": "直接解压到 FAT32 U 盘根目录",
+        "text": "将 mzd-v74-tweaks-X.Y.Z.zip 内的所有文件直接解压到 FAT32 格式 U 盘（32 GB 以内）的根目录中。"
+      },
+      {
+        "num": "03",
+        "title": "插入安全停放的马自达车机",
+        "text": "将车辆切换至 ACC 通电模式（不踩刹车/离合器按一次一键启动），待主界面图标完全加载且中控旋钮可正常响应后，插入 U 盘并点击 OK。"
+      },
+      {
+        "num": "04",
+        "title": "先备份，再定制",
+        "text": "首次安装任何插件前，请先进入 Tools 标签页运行 Backup System（耗时约 20–30 分钟），将车机的 /jci 和 /etc 校验备份保存至 U 盘。拔出 U 盘前，务必在安装器中点击 Exit 或 Restart。"
+      }
+    ],
+    "ctaPrimary": "下载最新版本",
+    "links": [
+      { "label": "分步入门指南 (EN)", "slug": "Getting-started" },
+      { "label": "安装器使用说明 (EN)", "slug": "Using-the-installer" },
+      { "label": "备份与还原指南 (EN)", "slug": "Backup-and-restore" }
+    ]
+  },
+  "license": {
+    "eyebrow": "免费且由社区驱动",
+    "title": "100% 免费 — 仅限非商业用途",
+    "body": "MZD Tweaks 依据知识共享署名-非商业性使用-相同方式共享 4.0 国际许可协议（CC BY-NC-SA 4.0）向全球马自达车主免费分享。你可以自由使用和传播，但严禁任何商业用途——包括出售本软件、将其捆绑进付费产品，或提供收费代安装 MZD Tweaks 服务（除非获得许可协议明确允许）。",
+    "disclaimer": "免责声明：修改车辆信息娱乐系统需自行承担风险。请务必先完成经过校验的 Backup System 备份，并仅在安全停车状态下操作安装器。",
+    "licenseLink": "阅读完整 CC BY-NC-SA 4.0 许可协议"
+  },
+  "community": {
+    "eyebrow": "社区与支持",
+    "title": "需要帮助、有好点子，或想参与贡献？",
+    "cards": [
+      {
+        "icon": "message-square",
+        "title": "前往 Discussions 提问",
+        "text": "使用疑问、兼容性确认、U 盘问题或功能建议——欢迎在 GitHub Discussions 与全球马自达车主交流。",
+        "linkText": "打开 GitHub Discussions",
+        "href": "https://github.com/piotrmocko/mzd-v74-tweaks/discussions"
+      },
+      {
+        "icon": "bug",
+        "title": "反馈 Bug",
+        "text": "发现了可复现的问题？请使用引导式 Issue 模板提交，帮助维护者获取排查所需的完整信息。",
+        "linkText": "提交 Issue",
+        "href": "https://github.com/piotrmocko/mzd-v74-tweaks/issues"
+      },
+      {
+        "icon": "play",
+        "title": "视频教程与马自达改装",
+        "text": "前往 Piotr Moćko 的 YouTube 频道，观看详细的分步安装演示及马自达加装改装视频。",
+        "linkText": "前往 YouTube 观看",
+        "href": "https://www.youtube.com/@pmocko"
+      }
+    ],
+    "wikiGuideLabel": "不确定应该发 Issue 还是 Discussion？",
+    "wikiGuideLink": "阅读 Issues 与 Discussions 区分指南 (EN)"
+  },
+  "contributors": {
+    "eyebrow": "车迷共建",
+    "title": "贡献者与上游项目",
+    "coreTitle": "核心贡献者",
+    "upstreamTitle": "上游与原项目贡献者",
+    "devTitle": "开发者与 AI 代理",
+    "devText": "想开发新插件、查看 worker 契约，或运行容器化检查？所有开发文档均已在 GitHub 上完整公开。"
+  },
+  "wiki": {
+    "searchPlaceholder": "搜索使用指南与插件...",
+    "sidebarTitle": "使用指南",
+    "editOnGithub": "在 GitHub 上编辑",
+    "viewGithubWiki": "GitHub Wiki",
+    "backToHome": "返回概览页",
+    "tocTitle": "本页目录"
+  },
+  "footer": {
+    "tagline": "适用于 Mazda Connect Gen 1（v74.00.324、v74.00.331、v74.00.333）的免费非商用 USB 安装器。",
+    "nonCommercial": "采用 CC BY-NC-SA 4.0 许可协议（仅限非商业用途 — 除非许可协议允许，禁止提供收费安装服务）。"
+  },
+  "consent": {
+    "title": "隐私与统计 Cookie",
+    "summary": "本网站仅在您同意后才会使用可选的 Google Analytics（通过 Google Tag Manager）。在您选择同意之前，不会加载任何统计脚本，不会设置 Cookie，也不会向 Google 发送任何数据。广告与再营销保持禁用状态。",
+    "detailsToggle": "隐私详情",
+    "detailsProviderLabel": "服务提供商：",
+    "detailsProvider": "Google Ireland Limited / Google LLC（Google Tag Manager 与 Google Analytics）。数据可能会在 Google 的标准保护措施下传输至欧洲经济区以外。",
+    "detailsPurposeLabel": "目的：",
+    "detailsPurpose": "汇总访问统计数据，以了解哪些指南和插件最有帮助。",
+    "detailsStorageLabel": "存储：",
+    "detailsStorage": "浏览器 localStorage 中的 mzd_analytics_consent 用于保存您的选择。统计 Cookie（_ga、_ga_*）仅在您同意后才会设置。",
+    "detailsBasisLabel": "法律依据：",
+    "detailsBasis": "您的明确同意（GDPR Art. 6(1)(a)）。您随时可以通过页脚中的 Cookie 设置撤回或更改选择。",
+    "privacyPolicyLink": "Google 隐私权政策",
+    "accept": "接受统计",
+    "decline": "拒绝",
+    "manageLink": "Cookie 设置",
+    "statusLabel": "当前选择：",
+    "statusNotSet": "未选择（统计已关闭）",
+    "statusGranted": "已接受（统计已开启）",
+    "statusDenied": "已拒绝（统计已关闭）"
+  }
+}

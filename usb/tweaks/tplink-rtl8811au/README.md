@@ -17,7 +17,7 @@ To use `wlan1` for 5 GHz Wireless Android Auto, install **Android Auto Mod**, en
 - **Supported adapters**: **TP-Link Archer T2U v3** (`2357:011f`), **T2U Nano** (`2357:011e`), and **T2U Plus** (`2357:0120`). **T2U v1 uses a MediaTek chip and does not work.**
 - **Adapter power**: Plug into the stock Mazda USB hub (powered only with ACC/ignition on). Installing with the adapter unplugged is fine.
 - **Installation refused if**:
-  - `cfg80211.ko` does not match stock `74.00.324` / `74.00.333`.
+  - `cfg80211.ko` does not match stock `74.00.324` / `74.00.331` / `74.00.333`.
   - A manual `cmu150-rtl8811au` installation is present (the install guide's `/data_persist/wl` exists or `load_wlan1` is in `/jci/sm/sm.conf` or `sm_WCP.conf`) — remove the manual installation first.
   - A manual `start_aa_ap` entry is present in `sm.conf` / `sm_WCP.conf` — remove it first.
 

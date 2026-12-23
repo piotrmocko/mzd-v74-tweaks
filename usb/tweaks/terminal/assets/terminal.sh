@@ -13,10 +13,11 @@
 # Nothing is opened if the bridge is missing or the stock script is not the expected one: a stock Terminal would leave the
 # multicontroller dead.
 #
-# Usage: sh terminal.sh [--wait] [--hold] [--timeout SECONDS] [--hint TEXT] [--rc FILE] [--bridge FILE] [--log FILE]
-#   --wait      return when the Terminal is closed and the focus is back (default: return as soon as it is open)
-#   --hold      make the CMU ignore the USB keyboard
-#   --timeout N close the Terminal after N seconds (default: no time limit)
+# Usage: sh terminal.sh [--wait] [--hold] [--widescreen] [--timeout SECONDS] [--hint TEXT] [--rc FILE] [--bridge FILE] [--log FILE]
+#   --wait       return when the Terminal is closed and the focus is back (default: return as soon as it is open)
+#   --hold       make the CMU ignore the USB keyboard
+#   --widescreen scale the Terminal surface for widescreen displays (1200,480 -> 800,480)
+#   --timeout N  close the Terminal after N seconds (default: no time limit)
 #   --hint      text printed in the Terminal first; | starts a new line
 #   --rc        a file of shell commands run first in the Terminal
 #   --bridge    the bridge to use (default: mzd-kbd-bridge.lua next to this file, with posixcompat.lua)
@@ -43,7 +44,10 @@ SCRIPT_DIR=$(dirname "$SELF")
 : "${MZD_DBUS_SEND:=/usr/bin/dbus-send}"
 : "${MZD_HMI_BUS:=unix:path=/tmp/dbus_hmi_socket}"
 
-TERMINAL_FONT_SIZE=20
+TERMINAL_FONT_SIZE=18
+WIDESCREEN=0
+TERMINAL_SRC_SIZE=1200,480
+TERMINAL_DST_SIZE=800,480
 TERMINAL_ALPHA=          # window transparency, 0-255, for debugging. Empty = the stock value
 TERMINAL_TIMEOUT=0       # seconds; 0 = no time limit
 TERMINAL_OPEN_WAIT=15    # seconds to wait for the Terminal to appear
@@ -104,6 +108,7 @@ parse_options() {
       --rc) RCFILE=$2; [ "$#" -gt 1 ] && shift ;;
       --bridge) BRIDGE_SRC=$2; [ "$#" -gt 1 ] && shift ;;
       --hold) export MZD_KBD_HOLD=194 ;;
+      --widescreen) WIDESCREEN=1 ;;
       --log) LOG=$2; [ "$#" -gt 1 ] && shift ;;
     esac
     shift
@@ -274,7 +279,7 @@ patch_stock_script() {
 run_stock_script() {
   export MZD_KBD_ON_EXIT="sh $HOOK" MZD_KBD_RESULT_FILE="$RESULT"
 
-  log "start (wait=$WAIT, timeout=$TERMINAL_TIMEOUT s, font=$TERMINAL_FONT_SIZE, alpha=${TERMINAL_ALPHA:-stock})"
+  log "start (wait=$WAIT, timeout=$TERMINAL_TIMEOUT s, font=$TERMINAL_FONT_SIZE, widescreen=$WIDESCREEN, alpha=${TERMINAL_ALPHA:-stock})"
   (
     export ENV="$RC"
     [ "$TERMINAL_TIMEOUT" -gt 0 ] && export MZD_KBD_MAX_SECONDS="$TERMINAL_TIMEOUT"
@@ -298,6 +303,19 @@ wait_until_open() {
   fi
 
   log "open"
+}
+
+# Adjust source and destination dimensions of the Terminal surface (e.g. aspect-ratio scaling on wider displays).
+configure_surface() {
+  if [ -n "$TERMINAL_SRC_SIZE" ]; then
+    XDG_RUNTIME_DIR=/tmp "$MZD_IVI" -s "Wayland Terminal:${TERMINAL_SRC_SIZE}" > /dev/null 2>&1
+    log "surface -s rc=$?"
+  fi
+  if [ -n "$TERMINAL_DST_SIZE" ]; then
+    XDG_RUNTIME_DIR=/tmp "$MZD_IVI" -d "Wayland Terminal:${TERMINAL_DST_SIZE}" > /dev/null 2>&1
+    log "surface -d rc=$?"
+  fi
+  return 0
 }
 
 # Waits until the Terminal is closed and the hook has run. Normally the hook writes FLAG. After the time limit the Terminal is
@@ -358,6 +376,9 @@ write_hook
 patch_stock_script
 run_stock_script
 wait_until_open
+if [ "$WIDESCREEN" -eq 1 ]; then
+  configure_surface
+fi
 
 [ "$WAIT" -eq 1 ] || exit 0
 

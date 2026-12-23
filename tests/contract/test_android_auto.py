@@ -44,9 +44,9 @@ def fixture(patch, installed=False):
     return ''.join(lines)
 
 
-assert hashlib.sha256((ROOT / 'usb/tweaks/android-auto/assets/libpatch-aap_service.so').read_bytes()).hexdigest() == 'bc81fe33eef5012f259b6d695ee666830e344e482c0f8e3a28d0bd0059e66c4f'
-assert hashlib.sha256((ROOT / 'usb/tweaks/android-auto/assets/libpatch-blmjciaapa.so').read_bytes()).hexdigest() == '977f0b7d471787e97d791e258d17d5dd3919f3696fe57fcdf99cf1f06295fa68'
-assert hashlib.sha256((ROOT / 'usb/tweaks/android-auto/assets/libpatch-svcjcinavi.so').read_bytes()).hexdigest() == '4331c9581f18ee69b8b92fbf6a67c395f47386ee35ee591812fb7bfcbba77478'
+assert hashlib.sha256((ROOT / 'usb/tweaks/android-auto/assets/libpatch-aap_service.so').read_bytes()).hexdigest() == '3cfc37face1c35289bd91fbe2ad039f288abb1a7538eee6de5cf4787e630e541'
+assert hashlib.sha256((ROOT / 'usb/tweaks/android-auto/assets/libpatch-blmjciaapa.so').read_bytes()).hexdigest() == 'eab4fc5b5470b4898f2e17e1a5075f8905a6f849b8feeea9842d7eea24de07b7'
+assert hashlib.sha256((ROOT / 'usb/tweaks/android-auto/assets/libpatch-svcjcinavi.so').read_bytes()).hexdigest() == '8d836ebdffd95fb9ff21cfe9af6d8e06c0cb3aa53a4c5818bce17c0fd23acb00'
 
 checks = 0
 with tempfile.TemporaryDirectory(prefix='cmu-aa-') as temporary:
@@ -514,12 +514,28 @@ esac
     assert second.read_text() == foreign_wcp and not payload_dir.exists()
     write(second, stock)
 
-    # Cluster-language shim must not block android-auto
+    # Cluster-language and CarPlay HUD shims must not block android-auto
     cluster_shim = stock.replace('<dependency value="other"/>', '<environ_var env_name="LD_PRELOAD" env_value="/data_persist/cluster-language/libpatch-svcjciblmsettings.so"/>', 1)
     write(config, cluster_shim)
     r = call(['preflight-info', 'android-auto'])
     assert 'info\tDetected supported Windshield HUD' in r.stdout and 'already referenced' not in r.stdout
+    carplay_shim = stock.replace('<dependency value="other"/>', '<environ_var env_name="LD_PRELOAD" env_value="' + bp(persist) + '/mzd-tweaks/shims/carplay-hud/libpatch-blmjcicarplay.so"/>', 1)
+    write(config, carplay_shim)
+    write(second, carplay_shim)
+    r = call(['preflight-info', 'android-auto'])
+    assert 'info\tDetected supported Windshield HUD' in r.stdout and 'already referenced' not in r.stdout
+    # Non-oem-aa-mod libpatch-svcjcinavi.so (e.g. cp-hud-mod) must not block android-auto
+    cp_navi_shim = stock.replace(
+        '<service name="jcinavi" path="/jci/navi/example.so">\n        <dependency value="other"/>',
+        '<service name="jcinavi" path="/jci/navi/example.so">\n        <environ_var env_name="LD_PRELOAD" env_value="/data_persist/cp-hud-mod/libpatch-svcjcinavi.so"/>\n        <dependency value="other"/>',
+        1,
+    )
+    write(config, cp_navi_shim)
+    write(second, cp_navi_shim)
+    r = call(['preflight-info', 'android-auto'])
+    assert 'info\tDetected supported Windshield HUD' in r.stdout and 'already referenced' not in r.stdout
     write(config, stock)
+    write(second, stock)
 
     # Manifest settings defaults
     info = call(['settings-info', 'android-auto']).stdout
@@ -609,6 +625,23 @@ esac
         assert 'libpatch-svcjcinavi.so' in navi
         assert 'libpatch-aap_service.so' in aaps
         assert 'libpatch-' not in mmui
+
+    # Own installed shims must not be flagged as a foreign upstream installer
+    r = call(['preflight-info', 'android-auto'])
+    assert 'already referenced' not in r.stdout, r.stdout
+
+    # Verify bundled libpatch.conf defaults and absence of aa_speed_limit
+    bundled_conf = (ROOT / 'usb/tweaks/android-auto/assets/libpatch.conf').read_text()
+    for expected_line in [
+        'force_street_name = true',
+        'compass_always_on = true',
+        'roundabout_prepend_exit_number = true',
+        'aa_hub_override = true',
+        'aa_iface = wlan0',
+        'aa_channel = 6',
+    ]:
+        assert expected_line in bundled_conf, expected_line
+    assert 'aa_speed_limit' not in bundled_conf
 
     # Verify dynamic patch applied DPI=153 and PAR=15880 into XML targets
     std_patched = xml_std.read_text()
@@ -1115,7 +1148,9 @@ exec {real_mv} "$@"
     no_hud_conf = (payload_dir / 'libpatch.conf').read_text()
     assert '\nhud = false\n' in no_hud_conf
     assert '\nuse_protocol_v1_6 = false\n' in no_hud_conf
-    assert '\nhud_fold_latin = true\n' in no_hud_conf
+    assert '\nhud_fold_latin = false\n' in no_hud_conf
+    assert '\nforce_street_name = false\n' in no_hud_conf
+    assert '\nroundabout_prepend_exit_number = false\n' in no_hud_conf
     call(['action', 'android-auto', 'uninstall'])
     env['TEST_HUD'] = 'whud'
     assert not payload_dir.exists() and bds.read_text() == orig_bds
@@ -1341,7 +1376,19 @@ assert(not pcall(dpi_service.request, "set", {{ key = "resolution_dpi", value = 
 local w_conf = conf .. ".wireless"
 local w_svc = factory({{ files = files, data = staging, config = {{ libpatch = w_conf }} }})
 local w_def = w_svc.request("get")
-assert(w_def.settings.wireless == false and w_def.settings.aa_iface == "wlan1" and w_def.settings.aa_channel == 36, "Expected wireless defaults")
+assert(w_def.settings.wireless == false and w_def.settings.aa_iface == "wlan0" and w_def.settings.aa_channel == 6, "Expected wireless defaults")
+assert(w_def.settings.force_street_name == true and w_def.settings.roundabout_prepend_exit_number == true and w_def.settings.compass_always_on == true, "Expected HUD/compass defaults")
+assert(w_def.settings.aa_hub_override == true and w_def.settings.aa_speed_limit == false, "Expected aa_hub_override and aa_speed_limit defaults")
+
+-- aa_hub_override and aa_speed_limit can be read and updated in libpatch.conf
+local hub_off = w_svc.request("set", {{ key = "aa_hub_override", value = false }})
+assert(hub_off.settings.aa_hub_override == false and files.read(w_conf):find("aa_hub_override = false", 1, true), "Expected aa_hub_override = false")
+local tsr_on = w_svc.request("set", {{ key = "aa_speed_limit", value = true }})
+assert(tsr_on.settings.aa_speed_limit == true and files.read(w_conf):find("aa_speed_limit = true", 1, true), "Expected aa_speed_limit = true")
+assert(w_svc.request("get").settings.aa_speed_limit == true, "Expected aa_speed_limit read back as true")
+w_svc.request("set", {{ key = "aa_hub_override", value = true }})
+w_svc.request("set", {{ key = "aa_speed_limit", value = false }})
+os.remove(w_conf)
 
 -- Mismatched or removed channel/iface in libpatch.conf normalizes on read regardless of key order without writing disk
 files.write_new(w_conf, "aa_channel = 36\\naa_iface = wlan0\\nwireless = true\\n")
@@ -1399,6 +1446,76 @@ assert(files.read(w_conf):find("wireless = false", 1, true), "Refused change kee
         r = subprocess.run([lua, '-e', lua_code], capture_output=True, text=True)
         assert r.returncode == 0, (r.returncode, r.stdout, r.stderr)
         checks += 1
+
+    # Regional EU/JP zero-fuzz regression: ensure all three XML patches apply and
+    # reverse cleanly with 0 fuzz on both EU and JP surrounding contexts, so
+    # restoring 3-line default diff context (which breaks CMU BusyBox 1.19.2 on
+    # JP) is caught immediately in both Ubuntu (GNU patch -F 0) and BusyBox.
+    patch_ver = subprocess.run([SHELL, '-c', 'patch --version 2>&1 || true'], env=env, capture_output=True, text=True, timeout=15).stdout
+    patch_fuzz_flag = '-F 0' if 'GNU' in patch_ver else ''
+
+    def assert_regional_patch_roundtrip(patch_asset, variants, dpi='141', par='10670', wireless='false'):
+        global checks
+        probe_dir = base / ('regional-probe-' + str(checks))
+        probe_dir.mkdir(parents=True)
+        settings_f = probe_dir / 'settings.conf'
+        libpatch_f = probe_dir / 'libpatch.conf'
+        prepared_f = probe_dir / 'prepared.patch'
+        write(settings_f, f'resolution_dpi={dpi}\nresolution_par={par}\n')
+        write(libpatch_f, f'wireless = {wireless}\n')
+        prep_cmd = (
+            f'ROOT={shlex.quote(bp(usb))} HERE={shlex.quote(bp(folder))} '
+            f'MZD_SETTINGS_FILE={shlex.quote(bp(settings_f))} MZD_AA_LIBPATCH={shlex.quote(bp(libpatch_f))} '
+            f'. {shlex.quote(bp(usb / "lib/settings.sh"))} && '
+            f'. {shlex.quote(bp(folder / "settings-patch.sh"))} && '
+            f'mzd_bundle_patch {shlex.quote(bp(patch_asset))} {shlex.quote(bp(prepared_f))}'
+        )
+        r = subprocess.run([SHELL, '-c', prep_cmd], env=env, capture_output=True, text=True, timeout=30)
+        assert r.returncode == 0, (patch_asset.name, r.returncode, r.stdout, r.stderr)
+        for region, content in variants.items():
+            work = probe_dir / region
+            work.mkdir()
+            target_f = work / 'target.data'
+            write(target_f, content)
+            fwd = subprocess.run(
+                [SHELL, '-c', f'cd {shlex.quote(bp(work))} && patch -N {patch_fuzz_flag} -p0 -i {shlex.quote(bp(prepared_f))} < /dev/null'],
+                env=env, capture_output=True, text=True, timeout=30,
+            )
+            assert fwd.returncode == 0, (patch_asset.name, region, dpi, par, wireless, fwd.stdout, fwd.stderr)
+            patched = target_f.read_text(encoding='utf-8')
+            assert patched != content, (patch_asset.name, region, 'patch made no change')
+            rev = subprocess.run(
+                [SHELL, '-c', f'cd {shlex.quote(bp(work))} && patch -N -R {patch_fuzz_flag} -p0 -i {shlex.quote(bp(prepared_f))} < /dev/null'],
+                env=env, capture_output=True, text=True, timeout=30,
+            )
+            assert rev.returncode == 0, (patch_asset.name, region, 'reverse failed', rev.stdout, rev.stderr)
+            assert target_f.read_text(encoding='utf-8') == content, (patch_asset.name, region, 'roundtrip mismatch')
+            checks += 1
+
+    for aap_asset in [folder / 'assets/aap_system_attributes.patch', folder / 'assets/aap_system_attributes_UCP.patch']:
+        aap_lines = fixture(aap_asset.read_text(encoding='utf-8')).splitlines(keepends=True)
+        mp_end = aap_lines.index('            </media_playback>\n')
+        assert mp_end >= 2
+        aap_variants = {
+            'EU': ''.join(aap_lines[:mp_end - 2] + ['            <media_playback>\n', '                <subscribe>FALSE</subscribe>\n'] + aap_lines[mp_end:]),
+            'JP': ''.join(aap_lines[:mp_end - 2] + ['            <media_playback>\n', '                <subscribe>TRUE</subscribe>\n'] + aap_lines[mp_end:]),
+        }
+        for dpi, par in [('141', '10670'), ('122', '10871')]:
+            assert_regional_patch_roundtrip(aap_asset, aap_variants, dpi=dpi, par=par)
+
+    bds_asset = folder / 'assets/BdsConfiguration.patch'
+    bds_lines = fixture(bds_asset.read_text(encoding='utf-8')).splitlines(keepends=True)
+    vdt_idx = next(i for i, line in enumerate(bds_lines) if 'serialPort id="14"' in line)
+    assert vdt_idx >= 2
+    bds_id11 = '       <serialPort id="11" name="Stitcher" noOfInstances="1" critical="false" enabled="true" uuidServer="B3093027F77A4C37860A6502360DDA76" uuidClient="B3093027F77A4C37860A6502360DDA76" writeDelay="3"/>\n'
+    bds_id12 = '       <serialPort id="12" name="AHA Radio" noOfInstances="1" critical="false" enabled="true" uuidServer="143DD5D09C4811E090579CDF03414841" uuidClient="143DD5D09C4811E090579CDF03414841" writeDelay="3"/>\n'
+    bds_id13_jp = '       <serialPort id="13" name="NaviBridge" noOfInstances="3" critical="false" enabled="true" uuidServer="DAE3E1931DE645CC96F40BA1070B55F8" uuidClient="DAE3E1931DE645CC96F40BA1070B55F8" writeDelay="3"/>\n'
+    bds_variants = {
+        'EU': ''.join(bds_lines[:vdt_idx - 2] + [bds_id11, bds_id12] + bds_lines[vdt_idx:]),
+        'JP': ''.join(bds_lines[:vdt_idx - 2] + [bds_id11, bds_id12, bds_id13_jp] + bds_lines[vdt_idx:]),
+    }
+    for wireless in ['false', 'true']:
+        assert_regional_patch_roundtrip(bds_asset, bds_variants, wireless=wireless)
 
     print('ANDROID_AUTO_PASSED:', checks, 'real package checks; shims, XML patch hook, user settings defaults and asset overrides, saved uninstall.')
     # Test each resolution via explicit arguments

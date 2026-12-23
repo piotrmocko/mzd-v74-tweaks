@@ -1,0 +1,25 @@
+name: contract-setup
+description: >
+  The tools the contract jobs of "Validate tweaks" need on a fresh ubuntu runner: Python 3.12 and, unless
+  apt is 'false', the full static BusyBox (patch and diff applets) and Lua 5.1. Used by every contract-* job
+  after its checkout, so the setup is written once. tools/container/run-ci-steps.py skips it (it has no run
+  step of its own in the workflow, and the test image already holds these tools).
+inputs:
+  apt:
+    description: Install busybox-static and lua5.1 via apt-get
+    required: false
+    default: 'true'
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-python@v5
+      with:
+        python-version: '3.12'
+    - name: Install full static BusyBox test applets and Lua
+      if: inputs.apt != 'false'
+      shell: bash
+      run: |
+        sudo apt-get update -qq
+        sudo apt-get install -y busybox-static lua5.1
+        busybox patch --help
+        busybox diff --help

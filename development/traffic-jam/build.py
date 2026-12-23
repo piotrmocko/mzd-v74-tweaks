@@ -1,4 +1,4 @@
-"""Copy first-party view sources into two independent, ready-to-run packages."""
+"""Copy first-party view sources into independent, ready-to-run packages."""
 from pathlib import Path
 import json
 
@@ -8,31 +8,35 @@ SOURCE = Path(__file__).resolve().parent
 EN = {
     'gui.menu.0':'Traffic Jam', 'gui.back':'Back', 'gui.backToApplications':'Back to Applications',
     'score':'Score', 'time':'Time', 'highscore':'High score', 'bestTime':'Best time', 'notSaved':'not saved',
-    'flags':'Flags', 'continue':'Continue', 'newGame':'New game', 'exit':'Exit', 'paused':'Paused',
+    'flags':'Flags', 'moves':'Moves', 'continue':'Continue', 'newGame':'New game', 'exit':'Exit', 'paused':'Paused',
     'won':'You won!', 'gameOver':'Game over',
     'resultHint':'Press / Back: menu',
     'snakeControls':'Tilt: steer\nPress / Back: pause',
     'mineControls':'Tilt: move cursor\nPress: open\nTurn right: set flag\nTurn left: remove flag\nBack: pause',
     'snakeKeys':'Keyboard: arrows steer, Enter / Esc pause',
     'mineKeys':'Keyboard: arrows move, Enter opens, M sets flag, N removes flag, Esc pauses',
+    'solitaireControls':'Tilt: move cursor\nPress: pick up / place\nTurn right: draw card\nTurn left: to foundation\nBack: pause',
+    'solitaireKeys':'Keyboard: arrows move, Enter picks up / places, M draws, N to foundation, Esc pauses',
 }
 DE = {
     'gui.menu.0':'Traffic Jam', 'gui.back':'Zurück', 'gui.backToApplications':'Zurück zu Anwendungen',
     'score':'Punkte', 'time':'Zeit', 'highscore':'Rekord', 'bestTime':'Bestzeit', 'notSaved':'nicht gespeichert',
-    'flags':'Flaggen', 'continue':'Fortsetzen', 'newGame':'Neues Spiel', 'exit':'Beenden', 'paused':'Pause',
+    'flags':'Flaggen', 'moves':'Züge', 'continue':'Fortsetzen', 'newGame':'Neues Spiel', 'exit':'Beenden', 'paused':'Pause',
     'won':'Gewonnen!', 'gameOver':'Spiel vorbei',
     'resultHint':'Drücken / Zurück: Menü',
     'snakeControls':'Kippen: Richtung\nDrücken / Zurück: Pause',
     'mineControls':'Kippen: Cursor bewegen\nDrücken: Aufdecken\nRechts drehen: Flagge setzen\nLinks drehen: Flagge entfernen\nZurück: Pause',
     'snakeKeys':'Tastatur: Pfeile steuern, Enter / Esc Pause',
     'mineKeys':'Tastatur: Pfeile bewegen, Enter öffnet, M setzt Flagge, N entfernt sie, Esc pausiert',
+    'solitaireControls':'Kippen: Cursor bewegen\nDrücken: Aufnehmen / Ablegen\nRechts drehen: Karte ziehen\nLinks drehen: Auf Ablagestapel\nZurück: Pause',
+    'solitaireKeys':'Tastatur: Pfeile bewegen, Enter nimmt auf / legt ab, M zieht, N legt ab, Esc pausiert',
 }
 
 def write(path, data):
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(data, encoding='utf-8', newline='\n')
 
-for id_, label in [('snake','Snake'), ('minesweeper','Minesweeper')]:
+for id_, label in [('snake','Snake'), ('minesweeper','Minesweeper'), ('solitaire','Solitaire')]:
     assets = ROOT/'usb/tweaks'/id_/'assets'
     for name in ['app.js','style.css']:
         write(assets/name, (SOURCE/name).read_text(encoding='utf-8'))

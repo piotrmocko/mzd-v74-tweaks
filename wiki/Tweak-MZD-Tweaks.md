@@ -1,13 +1,13 @@
 # 🎨 MZD Tweaks
 
-*Part of [All Tweaks](Tweaks) (Interface)* · Version **1.3.0** · Firmware **74.00.324 / 74.00.333**
+*Part of [All Tweaks](Tweaks) (Interface)* · Version **1.3.0** · Firmware **74.00.324 / 74.00.331 / 74.00.333**
 
 Adds interface customization options directly inside **Applications > MZD Tweaks** on your car screen — including custom color themes, flat main menu layout, icon sizing and ordering, list behavior, status bar date, and notification controls. Changes apply immediately in memory without modifying stock system files.
 
 ## ✨ Features
 
 ### 🎨 Theme
-- **Theme**: Change the red accent color across menus, glows, sliders, buttons, and media controls (**Stock Red (default)**, **Soul Red**, **Cobalt Blue**, **Emerald Green**, **Amber Orange**, **Neon Violet**, **Hot Pink**, **Titanium Silver**, **Sunset Gold**, **Electric Cyan**). Custom themes cover about **95% of UI elements**, leaving out the **backup camera and 360° view settings**, the **FM radio frequency dial**, and the **intro animation** (on factory 7-inch and 8-inch screens, pair with [Boot Animation](Tweak-Boot-Animation) to replace the stock red-coins transition with a neutral fading Mazda logo).
+- **Theme**: Change the red accent color across menus, glows, sliders, buttons, and media controls (**Stock Red (default)**, **Soul Red**, **Cobalt Blue**, **Emerald Green**, **Amber Orange**, **Amethyst Purple**, **Hot Pink**, **Titanium Silver**, **Sunset Gold**, **Electric Cyan**). Custom themes cover about **95% of UI elements**, leaving out the **backup camera and 360° view settings**, the **FM radio frequency dial**, and the **intro animation** (on factory 7-inch and 8-inch screens, pair with [Boot Animation](Tweak-Boot-Animation) to replace the stock red-coins transition with a neutral fading Mazda logo).
 - **Icons package**: **Original** keeps the factory icons. **Modern** replaces the 5 main menu icons and the status bar icons: the Home button, the section icon shown next to the screen title, and the battery, phone signal and Bluetooth indicators.
 
 ### 🏠 Main Menu

@@ -1,6 +1,6 @@
 # 🏎️ DriveDash
 
-*Part of [All Tweaks](Tweaks) (Interface)* · Version **1.1.1** · Firmware **74.00.324 / 74.00.333**
+*Part of [All Tweaks](Tweaks) (Interface)* · Version **1.1.1** · Firmware **74.00.324 / 74.00.331 / 74.00.333**
 
 Adds a configurable instrument display under **Applications > DriveDash** with multiple visual themes, automatic or manual language and unit choices, and no background recording. **DriveDash** is the modern, higher-performance native alternative to the legacy **Speedometer** app from **MZD-AIO**.
 
@@ -24,6 +24,10 @@ GPS altitude requires a **3D fix**. A 2D or dead-reckoned position can still sup
 | Sakura | Midnight Rose | Venom |
 | --- | --- | --- |
 | ![Sakura](images/drivedash/skin-sakura.png) | ![Midnight Rose](images/drivedash/skin-midnight-rose.png) | ![Venom](images/drivedash/skin-venom.png) |
+
+| Original Analog | Original Digital | Original Bar |
+| --- | --- | --- |
+| ![Original Analog](images/drivedash/skin-original-analog.png) | ![Original Digital](images/drivedash/skin-original-digital.png) | ![Original Bar](images/drivedash/skin-original-bar.png) |
 
 ## ⚙️ Settings
 

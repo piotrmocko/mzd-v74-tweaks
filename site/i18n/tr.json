@@ -1,0 +1,509 @@
+{
+  "meta": {
+    "lang": "tr",
+    "siteName": "MZD Tweaks",
+    "title": "MZD Tweaks — Mazda Connect Sisteminize Yeni Bir Hayat Verin (Ücretsiz USB Yükleyici)",
+    "description": "Mazda Connect Gen 1 (v74.00.324, v74.00.331, v74.00.333) için ücretsiz, tak-çalıştır USB yükleyici. Android Auto ve Apple CarPlay için ön cam HUD navigasyonu, sürüş sırasında dokunmatik ekran, özel temalar, DriveDash göstergeleri ve daha fazlasını açın — kodlama gerekmez."
+  },
+  "nav": {
+    "home": "Ana Sayfa",
+    "showcase": "Özellikler",
+    "compatibility": "Uyumluluk",
+    "tweaks": "Eklentiler",
+    "start": "Başlangıç",
+    "wiki": "Kullanım Kılavuzu (EN)",
+    "download": "Son Sürümü İndir",
+    "langLabel": "Dili değiştir"
+  },
+  "hero": {
+    "eyebrow": "%100 Ücretsiz · Tak & Çalıştır USB Yükleyici · Kodlama Gerektirmez",
+    "title": "MZD Tweaks",
+    "subtitle": "Sürüşünüzü Kişiselleştirin",
+    "lead": "Mazda Connect Gen 1 ekranınıza doğrudan sürücü koltuğundan taze ve modern bir hayat verin. Android Auto ve Apple CarPlay için HUD navigasyonu, sürüş sırasında dokunmatik ekran, özel temalar, canlı DriveDash göstergeleri ve daha fazlasının kilidini açın.",
+    "firmwareLabel": "Desteklenen Yazılım Sürümleri ve Bölgeler",
+    "installerNote": "USB Yükleyici — Tak & Çalıştır",
+    "ctaPrimary": "Son Sürümü İndir",
+    "ctaSecondary": "Özellikleri Gör",
+    "ctaWiki": "Kullanım Kılavuzunu Oku (EN)",
+    "releaseNote": "Önce değişiklik günlüğünü ve yükseltme notlarını inceleyebilmeniz için her zaman en son GitHub sürümünü açar."
+  },
+  "pillars": [
+    {
+      "icon": "usb",
+      "title": "Dizüstü Bilgisayar veya Kodlama Yok",
+      "text": "Dosyaları FAT32 formatlı bir USB belleğe kopyalayın, Mazda aracınıza takın ve istediğinizi doğrudan ekrandan seçin."
+    },
+    {
+      "icon": "shield-check",
+      "title": "Yedekleme ve Geri Dönüş",
+      "text": "Dahili Backup System önce fabrika dosyalarınızı USB'ye kaydeder; Restore System ise aracınızı istediğiniz zaman orijinal haline döndürür."
+    },
+    {
+      "icon": "globe",
+      "title": "Araç İçi 41 Dil",
+      "text": "Yükleyici ve kılavuz İngilizcedir; desteklenen araç içi uygulamalar ise Mazda aracınızın diliyle (41 dil) otomatik olarak eşleşir."
+    },
+    {
+      "icon": "heart",
+      "title": "Sonsuza Dek %100 Ücretsiz",
+      "text": "Mazda tutkunları tarafından Mazda sürücüleri için geliştirildi. Kullanmak ve paylaşmak ücretsizdir — bu yazılım veya kurulumu için asla ödeme yapmayın."
+    }
+  ],
+  "showcase": {
+    "eyebrow": "Yenilikleri Görün",
+    "title": "Multimedya Sisteminizi Yeniden Keşfedin",
+    "lead": "Önizlemelere göz atmak ve MZD Tweaks'in günlük sürüşünüzü nasıl dönüştürdüğünü görmek için yan okları kullanın.",
+    "prevLabel": "Önceki önizleme",
+    "nextLabel": "Sonraki önizleme",
+    "tabs": [
+      {
+        "id": "mzd-tweaks",
+        "icon": "palette",
+        "label": "MZD Tweaks",
+        "title": "Özel Renk Temaları, Düz Alt Menü ve Canlı Kişiselleştirme",
+        "description": "Fabrika çıkışı kırmızı parıltıyı net renk temalarıyla değiştirin, modern düz alt menülü ana ekrana geçin, simgeleri yeniden sıralayın veya boyutlandırın, durum çubuğuna tarih ekleyin ve özel duvar kağıtları ayarlayın — hepsi aracınızın içinde canlı olarak.",
+        "highlights": [
+          "Renk temaları: Kırmızı, Mavi, Yeşil, Mor, Turuncu, Pembe, Altın, Camgöbeği, Gümüş",
+          "Modern düz alt menü düzeni, özel simge sırası ve durum çubuğunda tarih",
+          "Özel duvar kağıtları, slayt gösterileri ve sade açılış Mazda logosu"
+        ],
+        "linkText": "MZD Tweaks'i İncele (EN)",
+        "linkSlug": "Tweak-MZD-Tweaks",
+        "images": [
+          {
+            "src": "wiki/images/mzd-tweaks/mzd-home-custom-order-pink.png",
+            "alt": "Özel simge sırası ve Pembe temalı Mazda Connect ana ekranı",
+            "caption": "Özel simge sırası — Pembe tema"
+          },
+          {
+            "src": "wiki/images/mzd-tweaks/mzd-tweaks-theme-colors.png",
+            "alt": "Araç içi MZD Tweaks tema rengi seçim menüsü",
+            "caption": "Aracınızda canlı olarak dahili renk temalarından birini seçin"
+          },
+          {
+            "src": "wiki/images/mzd-tweaks/mzd-media-theme-pink.png",
+            "alt": "Pembe temalı Mazda Connect medya ekranı",
+            "caption": "Özel Pembe temayla stillendirilmiş medya oynatıcı"
+          },
+          {
+            "src": "wiki/images/mzd-tweaks/mzd-settings-theme-orange.png",
+            "alt": "Turuncu temalı Mazda Connect ayarlar ekranı",
+            "caption": "Özel Turuncu temayla stillendirilmiş ayarlar arayüzü"
+          },
+          {
+            "src": "wiki/images/mzd-tweaks/mzd-tweaks-main-menu.png",
+            "alt": "Uygulamalar altında MZD Tweaks ana yapılandırma menüsü",
+            "caption": "Uygulamalar altında MZD Tweaks canlı yapılandırma menüsü"
+          },
+          {
+            "src": "wiki/images/mzd-tweaks/mzd-tweaks-list-menu.png",
+            "alt": "MZD Tweaks liste menüsü düzen seçenekleri",
+            "caption": "Menüleri ve arayüz seçeneklerini anında özelleştirin"
+          },
+          {
+            "src": "wiki/images/mzd-tweaks/mzd-tweaks-status-bar.png",
+            "alt": "MZD Tweaks durum çubuğu özelleştirme seçenekleri",
+            "caption": "Durum çubuğunu ve tarih görünürlüğünü özelleştirin"
+          },
+          {
+            "src": "wiki/images/mzd-tweaks/mzd-tweaks-date-format.png",
+            "alt": "MZD Tweaks durum çubuğu tarih formatı seçici",
+            "caption": "Durum çubuğu için tercih ettiğiniz tarih formatını seçin"
+          },
+          {
+            "src": "wiki/images/mzd-tweaks/mzd-tweaks-entertainment-order.png",
+            "alt": "MZD Tweaks Eğlence ses kaynakları sıralaması",
+            "caption": "Eğlence ses kaynaklarını istediğiniz sıraya dizin"
+          },
+          {
+            "src": "wiki/images/mzd-tweaks/mzd-home-flat-purple.png",
+            "alt": "Düz alt menülü ve Mor temalı Mazda Connect ana ekranı",
+            "caption": "Düz alt menülü ana ekran — Mor tema"
+          }
+        ]
+      },
+      {
+        "id": "android-auto",
+        "icon": "smartphone",
+        "label": "Android Auto",
+        "title": "Android Auto HUD Navigasyonu, Kablosuz Bağlantı ve Ses Düzeltmeleri",
+        "description": "Google Maps ve Waze dönüş oklarını, şerit rehberliğini, sokak adlarını ve SD kart hız sınırlarını ön cam HUD ekranınıza taşıyın; sürüş sırasında dokunmatik ekranı açın, Kablosuz Android Auto'yu etkinleştirin ve kesilen sesli yönlendirmeleri düzeltin.",
+        "highlights": [
+          "Active Driving Display üzerinde dönüş okları, şeritler, sokak adları ve hız sınırları",
+          "Android Auto içinde sürüş sırasında kilitsiz dokunmatik ekran",
+          "İsteğe bağlı Kablosuz Android Auto (AAW) ve navigasyon sesi düzeltmeleri"
+        ],
+        "linkText": "Android Auto Mod'u İncele (EN)",
+        "linkSlug": "Tweak-Android-Auto",
+        "images": [
+          {
+            "src": "wiki/images/android-auto/aa-feature-hud-touch.jpg",
+            "alt": "Mazda Connect'te Android Auto adım adım HUD navigasyonu ve sürüş sırasında açık dokunmatik ekran",
+            "caption": "HUD dönüş oku, hız sınırı ve sürüş sırasında açık dokunmatik ekran"
+          },
+          {
+            "src": "wiki/images/android-auto/aa-feature-wireless.jpg",
+            "alt": "Konsolda kablosuz telefonla Mazda Connect'te çalışan Kablosuz Android Auto",
+            "caption": "Android Auto Wireless (AAW) — USB kablosunu geride bırakın"
+          },
+          {
+            "src": "wiki/images/android-auto/aa-settings-display-wireless.png",
+            "alt": "Araç içi Android Auto Mod ekran ve kablosuz ayarları",
+            "caption": "Mazda Connect içinde Android Auto Wireless (AAW) ve ekran ayarları"
+          },
+          {
+            "src": "wiki/images/android-auto/aa-settings-navigation.png",
+            "alt": "Araç içi Android Auto Mod navigasyon ayarları menüsü",
+            "caption": "HUD navigasyonunu ve hız sınırlarını doğrudan araç ekranından yapılandırın"
+          },
+          {
+            "src": "wiki/images/android-auto/aa-settings-bluetooth-pairing.png",
+            "alt": "Araç içi Android Auto Wireless Bluetooth eşleştirme talimatları",
+            "caption": "Kablosuz Android Auto için basit Bluetooth eşleştirme akışı"
+          }
+        ]
+      },
+      {
+        "id": "carplay",
+        "icon": "navigation",
+        "label": "CarPlay",
+        "title": "Apple CarPlay HUD Yönlendirmesi, Kablosuz ve Geniş Ekran Ölçekleme",
+        "description": "Apple CarPlay'i adım adım HUD okları ve sokak adlarıyla yükseltin, uyumlu CMU150 ünitelerinde yerleşik Kablosuz Apple CarPlay'i etkinleştirin ve CarPlay'i 7\", 8\", 10.25\" veya 12.3\" ekranlar için net biçimde ölçekleyin.",
+        "highlights": [
+          "CarPlay dönüş okları, mesafeler ve sokak adları HUD ekranınızda",
+          "Uyumlu CMU150 donanımında yerleşik Kablosuz Apple CarPlay",
+          "Fabrika çıkışı ve sonradan takılan geniş ekranlar için doğru CarPlay ölçeklemesi"
+        ],
+        "linkText": "CarPlay HUD Mod'u İncele (EN)",
+        "linkSlug": "Tweak-CarPlay-HUD",
+        "images": [
+          {
+            "src": "wiki/images/hud/carplay-feature-hud.jpg",
+            "alt": "Mazda ön cam HUD ekranına yansıtılan Apple CarPlay adım adım navigasyonu",
+            "caption": "Ön cam HUD ekranınıza yansıtılan CarPlay dönüş okları ve mesafe bilgisi"
+          },
+          {
+            "src": "wiki/images/hud/carplay-feature-wireless.jpg",
+            "alt": "Kablosuz iPhone ile 2014 Mazda 3 BM'de çalışan yerleşik Kablosuz Apple CarPlay",
+            "caption": "Uyumlu CMU150'de yerleşik Kablosuz Apple CarPlay — eski Mazda 3 BM'de bile çalışır"
+          }
+        ]
+      },
+      {
+        "id": "drivedash",
+        "icon": "gauge",
+        "label": "DriveDash",
+        "title": "DriveDash — Canlı Dijital Gösterge Paneli",
+        "description": "Mazda Connect için özel olarak geliştirilmiş akıcı ve modern bir yerleşik gösterge uygulaması. Otomatik km/h veya mph birimleri ve tam kumanda düğmesi desteğiyle canlı sürüş verilerini 9 görsel temada takip edin.",
+        "highlights": [
+          "Hızlı yerleşik performans — eski Speedometer uygulamalarına modern alternatif",
+          "9 görsel tema: OEM Style, Classic, Motorsport, Sakura, Midnight Rose, Venom, Original Analog, Original Digital ve Original Bar",
+          "Otomatik metrik/emperyal birimler ve araç içi 41 dil desteği"
+        ],
+        "linkText": "DriveDash'i İncele (EN)",
+        "linkSlug": "Tweak-DriveDash",
+        "images": [
+          {
+            "src": "wiki/images/drivedash/skin-oem-style.png",
+            "alt": "Mazda Connect üzerinde DriveDash OEM Style göstergeleri",
+            "caption": "DriveDash — OEM Style (1 / 9)"
+          },
+          {
+            "src": "wiki/images/drivedash/skin-classic.png",
+            "alt": "Mazda Connect üzerinde DriveDash Classic göstergeleri",
+            "caption": "DriveDash — Classic (2 / 9)"
+          },
+          {
+            "src": "wiki/images/drivedash/skin-motorsport.png",
+            "alt": "Mazda Connect üzerinde DriveDash Motorsport dijital göstergeleri",
+            "caption": "DriveDash — Motorsport (3 / 9)"
+          },
+          {
+            "src": "wiki/images/drivedash/skin-sakura.png",
+            "alt": "Mazda Connect üzerinde DriveDash Sakura göstergeleri",
+            "caption": "DriveDash — Sakura (4 / 9)"
+          },
+          {
+            "src": "wiki/images/drivedash/skin-midnight-rose.png",
+            "alt": "Mazda Connect üzerinde DriveDash Midnight Rose göstergeleri",
+            "caption": "DriveDash — Midnight Rose (5 / 9)"
+          },
+          {
+            "src": "wiki/images/drivedash/skin-venom.png",
+            "alt": "Mazda Connect üzerinde DriveDash Venom göstergeleri",
+            "caption": "DriveDash — Venom (6 / 9)"
+          },
+          {
+            "src": "wiki/images/drivedash/skin-original-analog.png",
+            "alt": "Mazda Connect üzerinde yapılandırılabilir DriveDash Original Analog göstergeleri",
+            "caption": "DriveDash — Original Analog (7 / 9)"
+          },
+          {
+            "src": "wiki/images/drivedash/skin-original-digital.png",
+            "alt": "Mazda Connect üzerinde yapılandırılabilir DriveDash Original Digital göstergeleri",
+            "caption": "DriveDash — Original Digital (8 / 9)"
+          },
+          {
+            "src": "wiki/images/drivedash/skin-original-bar.png",
+            "alt": "Mazda Connect üzerinde yapılandırılabilir DriveDash Original Bar göstergeleri",
+            "caption": "DriveDash — Original Bar (9 / 9)"
+          }
+        ]
+      },
+      {
+        "id": "touchscreen",
+        "icon": "hand",
+        "label": "Dokunmatik Ekran",
+        "title": "Sürüş Sırasında Dokunmatik Ekran ve Menülerin Kilidini Açın",
+        "description": "Araç hareket ettiği anda ekranınızın kilitlenmesine son verin. Fabrika GPS ve pusula normal şekilde çalışmaya devam ederken yolcular her an menülere dokunabilir, çalma listelerinde gezinebilir ve hedef yazabilir.",
+        "highlights": [
+          "Hareket halindeyken Mazda Connect dokunmatik ekranını ve pasif menüleri açar",
+          "Fabrika GPS navigasyonunu, pusulayı ve hıza bağlı özellikleri bozmadan korur",
+          "Android Auto ve Apple CarPlay ile sorunsuz birlikte çalışır"
+        ],
+        "linkText": "Touchscreen While Driving'i İncele (EN)",
+        "linkSlug": "Tweak-Touchscreen-While-Driving",
+        "images": [
+          {
+            "src": "wiki/images/mzd-tweaks/touchscreen-feature-driving.jpg",
+            "alt": "Sürüş sırasında kilidi açılmış Mazda Connect dokunmatik ekranına dokunan sürücü veya yolcu",
+            "caption": "Araç hareket halindeyken bile Mazda Connect menülerine ve simgelerine rahatça dokunun"
+          }
+        ]
+      },
+      {
+        "id": "safety-warnings",
+        "icon": "shield",
+        "label": "Güvenlik Uyarılarını Kaldır",
+        "title": "Açılış Uyarı Ekranını ve Kamera Bandını Atlayın",
+        "description": "Mazda Connect açıldığı saniye doğrudan müziğinize veya navigasyonunuza geçin — artık açılış yasal uyarı ekranını beklemek yok ve geri görüş kamerasını kapatan siyah uyarı şeridi yok.",
+        "highlights": [
+          "Açılıştaki yasal uyarı ekranını otomatik olarak atlar",
+          "Park kılavuz çizgilerini koruyarak geri görüş kamerasındaki engelleyici uyarı şeridini gizler",
+          "USB yükleyiciden istediğiniz zaman temiz biçimde geri alınabilir"
+        ],
+        "linkText": "Remove Safety Warnings'i İncele (EN)",
+        "linkSlug": "Tweak-Remove-Safety-Warnings",
+        "images": [
+          {
+            "src": "wiki/images/remove-safety-warnings/safety-warnings-feature.jpg",
+            "alt": "Üzeri çizilmiş ve kaldırılmış Mazda Connect açılış güvenlik uyarısı",
+            "caption": "Açılış güvenlik uyarısı her kontak açılışında otomatik olarak atlanır"
+          },
+          {
+            "src": "wiki/images/remove-safety-warnings/safety-warnings-camera.jpg",
+            "alt": "Şeffaf uyarı bandı arka planı ve net park kılavuz çizgileriyle Mazda Connect geri görüş kamerası",
+            "caption": "Temiz geri görüş kamerası — kılavuz çizgileri korunarak opak uyarı şeridi kaldırıldı"
+          }
+        ]
+      },
+      {
+        "id": "installer",
+        "icon": "usb",
+        "label": "USB MZD Yükleyici",
+        "title": "Doğrudan Araç Ekranınızda Tak & Çalıştır Yükleyici",
+        "description": "Yolcu koltuğunda dizüstü bilgisayar yok, karmaşık komutlar yok. FAT32 USB belleğinizi takın, dokunmatik ekran veya kumanda düğmesiyle eklentilere kategoriye göre göz atın, sisteminizi yedekleyin ve güvenle kurun veya kaldırın.",
+        "highlights": [
+          "Herhangi bir dosyayı değiştirmeden önce otomatik yazılım ve sistem kontrolleri",
+          "Düzenli sekmeler: Interface, System, Tools ve Traffic Jam",
+          "Dahili Backup System, Restore System ve Log Collector"
+        ],
+        "linkText": "Yükleyicinin Nasıl Çalıştığını Görün (EN)",
+        "linkSlug": "Using-the-installer",
+        "images": [
+          {
+            "src": "wiki/images/installer/installer-tab-interface.png",
+            "alt": "MZD Tweaks araç içi USB yükleyici Interface sekmesi",
+            "caption": "Interface sekmesi — temalar, DriveDash, Wallpaper Manager, Widescreen ve daha fazlası"
+          },
+          {
+            "src": "wiki/images/installer/installer-tab-system.png",
+            "alt": "MZD Tweaks USB yükleyici System sekmesi",
+            "caption": "System sekmesi — Android Auto, CarPlay, Gösterge Dili ve Wi-Fi"
+          },
+          {
+            "src": "wiki/images/installer/installer-tab-tools.png",
+            "alt": "MZD Tweaks USB yükleyici Tools sekmesi",
+            "caption": "Tools sekmesi — Backup System, Restore System, Log Collector ve SSH"
+          },
+          {
+            "src": "wiki/images/installer/installer-tab-games.png",
+            "alt": "MZD Tweaks USB yükleyici Traffic Jam sekmesi",
+            "caption": "Traffic Jam sekmesi — Mayın Tarlası, Snake, Solitaire ve Tetris"
+          },
+          {
+            "src": "wiki/images/installer/installer-tweak.png",
+            "alt": "Android Auto Mod için MZD Tweaks ayrıntılı eklenti penceresi",
+            "caption": "Açıklama, ayarlar ve tek dokunuşla Kur / Kaldır sunan ayrıntılı eklenti görünümü"
+          }
+        ]
+      }
+    ]
+  },
+  "compatibility": {
+    "eyebrow": "Başlamadan Önce",
+    "title": "MZD Tweaks Sizin Mazda Aracınızda Çalışır mı?",
+    "lead": "Uyumluluğu tek başına model yılı belirlemez — önemli olan desteklenen v74 yazılım sürümlerinden birini çalıştıran MZD Connect 1. Nesil (Gen 1) ana üniteye sahip olmanızdır.",
+    "gen1Title": "Desteklenen: MZD Connect Gen 1",
+    "gen1Text": "Kırmızı parıltılı kavisli yay üzerinde yuvarlak simgeler — Mazda 2, 3, 6, CX-3, CX-5, CX-8, CX-9 ve MX-5 (ND) modellerinde bulunur.",
+    "gen2Title": "Desteklenmeyen: Mazda Connect Gen 2 ve Çin Pazarı Üniteleri",
+    "gen2Text": "Daha yeni Gen 2 geniş ekran sistemler (solda dikey tekerlek menü, sağda analog saat) ve Çin pazarı üniteleri (KD5J, GW3S, GW7D / Desay SV) farklı donanım kullanır ve desteklenmez.",
+    "matrixTitle": "Desteklenen Yazılım Sürümleri ve Bölgeler",
+    "matrix": [
+      {
+        "firmware": "74.00.324 / 74.00.324A",
+        "regions": ["EU", "NA", "JP"],
+        "status": "Destekleniyor",
+        "note": "Araçlar ve yazılım güncelleme paketleri üzerinde doğrulandı"
+      },
+      {
+        "firmware": "74.00.331 / 74.00.331A",
+        "regions": ["4A / ADR"],
+        "status": "Destekleniyor",
+        "note": "CMU sistem yedeği ile doğrulandı — sürüm düşürmeye gerek yok"
+      },
+      {
+        "firmware": "74.00.333 / 74.00.333A",
+        "regions": ["4A / ADR"],
+        "status": "Destekleniyor",
+        "note": "Araçlar ve güncelleme paketleri üzerinde doğrulandı — sürüm düşürmeye gerek yok"
+      },
+      {
+        "firmware": "Diğer bölgeler (örn. CH)",
+        "regions": ["CH"],
+        "status": "Doğrulanmadı",
+        "note": "Şu an bilinmiyor / doğrulanmadı — uyumluluk kılavuzuna bakın"
+      }
+    ],
+    "olderFirmwareNote": "Daha eski 59.xx, 70.xx veya önceki 74.00.xxx sürümlerinden birini mi (ör. 74.00.200, .230, .310 veya .311) kullanıyorsunuz? Önce orijinal 74.00.324 sürümüne güncelleyin.",
+    "aioWarningTitle": "Kritik: MZD-AIO (AIO Tweaks) ile Uyumlu Değildir",
+    "aioWarningText": "Aracınıza daha önce MZD-AIO (AIO Tweaks) veya eski bağımsız eklentiler kurulduysa, bunların üzerine kesinlikle MZD Tweaks KURMAYIN. Kalan AIO modları (özellikle No More Disclaimer ve Order of Audio Sources) Kablosuz CarPlay'i ve sistem kararlılığını bozabilir. Önce MZD-AIO'nun Full Restore betiğini çalıştırın ve orijinal 74.00.324 veya 74.00.333 yazılımını yeniden yükleyin.",
+    "aioWarningLink": "MZD-AIO'yu güvenle kaldırmayı ve uyumluluğu kontrol etmeyi öğrenin (EN)",
+    "guideLink": "Tam Uyumluluk ve Yazılım Güncelleme Kılavuzu (EN)"
+  },
+  "tweaks": {
+    "eyebrow": "Tüm Eklentiler Dahil",
+    "title": "Yalnızca İstediğinizi Seçin",
+    "lead": "Her eklenti isteğe bağlıdır, ekranda açıkça anlatılır ve temiz biçimde kaldırılabilir. Tam kılavuzu ve ekran görüntülerini görmek için herhangi bir eklentiye tıklayın (Kılavuz İngilizcedir).",
+    "searchPlaceholder": "Eklentileri filtrele (örn. HUD, CarPlay, tema, wireless, widescreen)...",
+    "allTab": "Tüm Eklentiler",
+    "readMore": "Kılavuzu Gör",
+    "emptyMessage": "Filtrenizle eşleşen eklenti bulunamadı. Farklı bir anahtar kelime deneyin.",
+    "categoryNames": {
+      "interface": "Arayüz",
+      "system": "Sistem",
+      "tools": "Araçlar",
+      "traffic-jam": "Trafik (Oyunlar)"
+    }
+  },
+  "start": {
+    "eyebrow": "Dakikalar İçinde Hazır",
+    "title": "MZD Tweaks Nasıl Kurulur?",
+    "lead": "Tek ihtiyacınız sıradan bir USB flash bellek (en fazla 32 GB, FAT32 formatlı) ve güvenli biçimde park edilmiş bir araçtır.",
+    "steps": [
+      {
+        "num": "01",
+        "title": "Son Sürümü İndirin",
+        "text": "En son GitHub sürümünü açın, değişiklik günlüğünü ve yükseltme uyarılarını okuyun, ardından Assets bölümünü genişletip mzd-v74-tweaks-X.Y.Z.zip dosyasını indirin (GitHub'ın Source code zip dosyasını değil)."
+      },
+      {
+        "num": "02",
+        "title": "Doğrudan FAT32 USB Belleğe Çıkarın",
+        "text": "mzd-v74-tweaks-X.Y.Z.zip içeriğini doğrudan FAT32 formatlı bir USB belleğin (en fazla 32 GB) kök (ana) dizinine çıkarın."
+      },
+      {
+        "num": "03",
+        "title": "Park Halindeki Mazda'nıza Takın",
+        "text": "Aracı ACC moduna alın (fren/debriyaja basmadan Start düğmesine bir kez basın), ana menü simgelerinin yüklenmesini ve kumanda düğmesinin yanıt vermesini bekleyin, ardından USB belleği takıp OK'e dokunun."
+      },
+      {
+        "num": "04",
+        "title": "Önce Yedekleyin, Sonra Özelleştirin",
+        "text": "İlk eklentinizden önce Tools sekmesini açın ve aracınızın /jci ve /etc dosyalarının doğrulanmış bir kopyasını USB'ye kaydetmek için Backup System'i (20–30 dk) çalıştırın. USB belleği çıkarmadan önce yükleyicide her zaman Exit veya Restart'a dokunun."
+      }
+    ],
+    "ctaPrimary": "Son Sürümü İndir",
+    "links": [
+      { "label": "Adım Adım Başlangıç Kılavuzu (EN)", "slug": "Getting-started" },
+      { "label": "Yükleyiciyi Kullanma (EN)", "slug": "Using-the-installer" },
+      { "label": "Yedekleme ve Geri Yükleme Kılavuzu (EN)", "slug": "Backup-and-restore" }
+    ]
+  },
+  "license": {
+    "eyebrow": "Ücretsiz ve Topluluk Odaklı",
+    "title": "%100 Ücretsiz — Yalnızca Ticari Olmayan Kullanım İçin",
+    "body": "MZD Tweaks, dünya çapındaki Mazda sürücüleri için Creative Commons Attribution-NonCommercial-ShareAlike 4.0 International Lisansı (CC BY-NC-SA 4.0) kapsamında ücretsiz olarak paylaşılmaktadır. Özgürce kullanabilir ve paylaşabilirsiniz; ancak ticari kullanım kesinlikle yasaktır — bu yazılımı satmak, ücretli ürünlerle paketlemek veya para karşılığında MZD Tweaks kurulum hizmeti sunmak buna dahildir (lisans tarafından açıkça izin verilmediği sürece).",
+    "disclaimer": "Sorumluluk Reddi: Aracınızın multimedya sisteminde değişiklik yapmak tamamen kendi sorumluluğunuzdadır. Her zaman önce doğrulanmış bir Backup System yedeği alın ve yükleyiciyi yalnızca güvenli biçimde park halindeyken kullanın.",
+    "licenseLink": "Tam CC BY-NC-SA 4.0 Lisansını Oku"
+  },
+  "community": {
+    "eyebrow": "Topluluk ve Destek",
+    "title": "Yardıma mı İhtiyacınız Var, Bir Fikriniz mi Var veya Katkıda mı Bulunmak İstiyorsunuz?",
+    "cards": [
+      {
+        "icon": "message-square",
+        "title": "Tartışmalarda Sorun",
+        "text": "Sorular, uyumluluk kontrolleri, USB yardımı veya özellik fikirleri — GitHub Discussions'ta diğer Mazda sahiplerine katılın.",
+        "linkText": "GitHub Discussions'ı Aç",
+        "href": "https://github.com/piotrmocko/mzd-v74-tweaks/discussions"
+      },
+      {
+        "icon": "bug",
+        "title": "Hata Bildirin",
+        "text": "Tekrarlanabilir bir hata mı buldunuz? Geliştiricilerin düzeltme için gereken her şeye sahip olması adına rehberli hata şablonlarımızı kullanın.",
+        "linkText": "Issue Aç",
+        "href": "https://github.com/piotrmocko/mzd-v74-tweaks/issues"
+      },
+      {
+        "icon": "play",
+        "title": "Video Rehberler ve Mazda Modları",
+        "text": "Piotr Moćko'nun YouTube kanalında adım adım kurulum rehberlerini ve Mazda retrofit videolarını izleyin.",
+        "linkText": "YouTube'da İzle",
+        "href": "https://www.youtube.com/@pmocko"
+      }
+    ],
+    "wikiGuideLabel": "Issue mu yoksa Discussion mı açacağınızdan emin değil misiniz?",
+    "wikiGuideLink": "Issues ve Discussions Rehberini Oku (EN)"
+  },
+  "contributors": {
+    "eyebrow": "Tutkunlar Tarafından Geliştirildi",
+    "title": "Katkıda Bulunanlar ve Kaynak Projeler",
+    "coreTitle": "Ana Katkıda Bulunanlar",
+    "upstreamTitle": "Kaynak ve Orijinal Proje Katkıda Bulunanları",
+    "devTitle": "Geliştiriciler ve Yapay Zeka Ajanları",
+    "devText": "Yeni bir eklenti geliştirmek, worker sözleşmesini incelemek veya konteyner içi kontrolleri çalıştırmak mı istiyorsunuz? Her şey GitHub'da belgelenmiştir."
+  },
+  "wiki": {
+    "searchPlaceholder": "Kullanım kılavuzunda ve eklentilerde ara...",
+    "sidebarTitle": "Kullanım Kılavuzu",
+    "editOnGithub": "GitHub'da Düzenle",
+    "viewGithubWiki": "GitHub Wiki",
+    "backToHome": "Genel Bakışa Dön",
+    "tocTitle": "Bu sayfada"
+  },
+  "footer": {
+    "tagline": "Mazda Connect Gen 1 (v74.00.324, v74.00.331, v74.00.333) için ücretsiz, ticari olmayan USB yükleyici.",
+    "nonCommercial": "CC BY-NC-SA 4.0 lisansı kapsamındadır (Yalnızca Ticari Olmayan Kullanım — lisans izin vermediği sürece ücretli kurulum hizmeti yasaktır)."
+  },
+  "consent": {
+    "title": "Gizlilik ve Analiz Çerezleri",
+    "summary": "Bu site, yalnızca kabul etmeniz halinde isteğe bağlı Google Analytics (Google Tag Manager aracılığıyla) kullanır. Siz onay verene kadar hiçbir analiz betiği yüklenmez, çerez ayarlanmaz ve Google'a veri gönderilmez. Reklam ve yeniden pazarlama devre dışı kalır.",
+    "detailsToggle": "Gizlilik ayrıntıları",
+    "detailsProviderLabel": "Sağlayıcı:",
+    "detailsProvider": "Google Ireland Limited / Google LLC (Google Tag Manager ve Google Analytics). Veriler, Google'ın standart güvenceleri kapsamında AEA dışına aktarılabilir.",
+    "detailsPurposeLabel": "Amaç:",
+    "detailsPurpose": "Hangi kılavuzların ve eklentilerin en faydalı olduğunu anlamak için toplu ziyaretçi istatistikleri.",
+    "detailsStorageLabel": "Depolama:",
+    "detailsStorage": "Tarayıcının localStorage alanındaki mzd_analytics_consent seçiminizi kaydeder. Analiz çerezleri (_ga, _ga_*) yalnızca kabul ettikten sonra ayarlanır.",
+    "detailsBasisLabel": "Hukuki dayanak:",
+    "detailsBasis": "Açık rızanız (GDPR Art. 6(1)(a)). Bunu istediğiniz zaman altbilgideki Çerez ayarları bağlantısından geri çekebilir veya değiştirebilirsiniz.",
+    "privacyPolicyLink": "Google Gizlilik Politikası",
+    "accept": "Analizi kabul et",
+    "decline": "Reddet",
+    "manageLink": "Çerez ayarları",
+    "statusLabel": "Mevcut seçim:",
+    "statusNotSet": "Seçilmedi (analiz kapalı)",
+    "statusGranted": "Kabul edildi (analiz açık)",
+    "statusDenied": "Reddedildi (analiz kapalı)"
+  }
+}

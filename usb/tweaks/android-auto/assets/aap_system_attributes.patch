@@ -38,8 +38,7 @@
          </video>
          <audio>
              <stream_media>
-@@ -77,7 +85,8 @@
-                 <subscribe>FALSE</subscribe>
+@@ -78,6 +86,7 @@
              </media_playback>
              <navigation>
 -                <subscribe>FALSE</subscribe>

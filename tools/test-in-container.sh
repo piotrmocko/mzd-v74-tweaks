@@ -9,6 +9,8 @@
 #   tools/test-in-container.sh busybox CMD...   one command in the test image (only the CMU-like BusyBox)
 #
 # CMU_TEST_ONLY=<tweak-id> limits the worker suite to one tweak.
+# Without CMU_TEST_ONLY, the worker suite runs one case per container, MZD_WORKER_JOBS at a time (default: half
+# the CPUs Docker has, at most 8).
 # The worker suite and "busybox" use the same scripts as the CI jobs busybox and workers
 # (tools/busybox/README.md): the BusyBox is built and checked once, then reused while its files do not change.
 # On an x86 machine or an Apple Silicon Mac the ARM BusyBox runs through qemu (Docker Desktop has it); give
@@ -38,10 +40,11 @@ export MSYS_NO_PATHCONV
 HOST_ROOT=$ROOT
 if (cd "$ROOT" && pwd -W) >/dev/null 2>&1; then HOST_ROOT=$(cd "$ROOT" && pwd -W); fi
 
+# Always runs docker build: with the layer cache it takes a moment when nothing changed, and a changed
+# Dockerfile is picked up without deleting the image by hand.
 build() {
-    docker image inspect "$IMAGE:$1" >/dev/null 2>&1 || \
-        docker build -q --target "$1" -t "$IMAGE:$1" -f "$HOST_ROOT/tools/container/Dockerfile" \
-            "$HOST_ROOT/tools/container" >/dev/null
+    docker build -q --target "$1" -t "$IMAGE:$1" -f "$HOST_ROOT/tools/container/Dockerfile" \
+        "$HOST_ROOT/tools/container" >/dev/null
 }
 
 # Same isolation as the CI worker step: no network, read-only repository.
@@ -86,18 +89,48 @@ cmu_image() {
         sh "$ROOT/tools/busybox/image/make-image.sh" "$ROOT/.cache/cmu-busybox/busybox" cmu-tweak-test:local
 }
 
+# workers: the worker suite, split into units and run in parallel by tools/busybox/image/run-workers.sh (the same
+# script the CI job workers runs; see its header for CMU_TEST_ONLY, MZD_WORKER_JOBS and how the units are chosen).
 workers() {
     echo "=== workers: worker suite in the test image (only the CMU-like BusyBox, user cmu, 128 kB stack)"
-    cmu_image &&
-        sh "$ROOT/tools/busybox/image/run.sh" /usr/local/bin/python3 tests/contract/test_workers.py
+    cmu_image && sh "$ROOT/tools/busybox/image/run-workers.sh"
 }
 
+# run_bg NAME COMMAND...: runs COMMAND in the background, with its output in the log folder and its exit status
+# in NAME.status. Each job has its own container, so its /tmp is its own (the tests use fixed /tmp paths).
+run_bg() {
+    name=$1; shift
+    rc=0
+    ( "$@" ) >"$logdir/$name.log" 2>&1 || rc=$?
+    echo "$rc" >"$logdir/$name.status"
+}
+
+# all: the CI jobs of the ubuntu container run concurrently, each in its own container, together with the worker
+# suite (the slowest part, which does not need the others). Their output is shown per job when they finish.
 case "${1:-all}" in
     all)
         status=0
-        run_in ubuntu python tools/container/run-ci-steps.py || status=1
+        logdir=$(mktemp -d "${TMPDIR:-/tmp}/mzd-checks.XXXXXX")
+        trap 'rm -rf "$logdir"' EXIT
+        build ubuntu
+        jobs=$(run_in ubuntu python tools/container/run-ci-steps.py --list-jobs)
+        for job in $jobs; do
+            run_bg "$job" run_in ubuntu python tools/container/run-ci-steps.py --only "$job" &
+        done
+        run_bg workers workers &
+        wait
+        for name in $jobs workers; do
+            cat "$logdir/$name.log"
+            if [ "$(cat "$logdir/$name.status")" != 0 ]; then
+                status=1
+                if [ "$name" = workers ]; then
+                    echo "FAILED worker suite on the CMU-like BusyBox"
+                else
+                    echo "FAILED job: $name"
+                fi
+            fi
+        done
         online || status=1
-        workers || { echo "FAILED worker suite on the CMU-like BusyBox"; status=1; }
         [ "$status" = 0 ] && echo "=== All checks passed in containers."
         exit "$status" ;;
     online) online ;;

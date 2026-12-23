@@ -46,7 +46,7 @@ line has five nonempty tab-separated fields. `-` means unused:
 | patch | absolute existing target | assets/change.patch | - | original fingerprint(s) |
 | check | absolute native module | - | - | supported fingerprint(s) |
 
-`loader`, `patch` and `check` records accept one or more comma-separated 32-character lowercase hex MD5 fingerprints (at most 16, no duplicates), allowing a single component row to cover regional firmware variants. The manifest primary target/fingerprint still uses a single MD5 matching `oem_backup_md5`.
+`loader`, `patch` and `check` records accept one or more comma-separated 32-character lowercase hex MD5 fingerprints (at most 16, no duplicates), allowing a single component row to cover regional firmware variants. The primary component target must match the manifest `target` and `oem_backup_md5` fingerprint list exactly; use the same list in both places when the primary target differs by region.
 
 Shims are inserted into their named services in every declared loader file.
 Different shims may use different services, or share a service. Existing preload

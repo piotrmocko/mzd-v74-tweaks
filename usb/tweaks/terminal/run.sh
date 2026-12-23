@@ -23,6 +23,20 @@ esac
 # Exact line comparison; the CMU's BusyBox grep has no -x.
 line_is() { awk -v expected="$1" '$0 == expected {found=1} END {exit !found}' "$2"; }
 
+# True when the Widescreen tweak is registered as installed in MZD_PACKAGE_STORE.
+terminal_widescreen_installed() {
+    store=${MZD_PACKAGE_STORE:-/tmp/mnt/data_persist/mzd-tweaks/installed}
+    state_file="$store/widescreen/state.conf"
+    [ -f "$state_file" ] && [ ! -L "$state_file" ] || return 1
+    awk '
+        $0 == "format=1" {format++; next}
+        $0 == "state=installed" {installed++; next}
+        /^state=/ {other++; next}
+        {bad=1}
+        END {exit !(!bad && format == 1 && installed == 1 && !other)}
+    ' "$state_file"
+}
+
 # Prints "uninstalled" (ready) or "unavailable" with the reason on stderr. Returns 1 only if the inspection itself fails.
 # Read only: it looks at what terminal.sh needs, so that a CMU that cannot run it is reported before Run.
 terminal_status() {
@@ -103,9 +117,14 @@ run_terminal() {
     MZD_RETURN_SURFACE=${MZD_RETURN_SURFACE-10}
     export MZD_SURFACE MZD_RETURN_SURFACE
 
+    set -- --wait --hold
+    if terminal_widescreen_installed; then
+        set -- "$@" --widescreen
+    fi
+
     # The hint is printed first in the Terminal: not everybody knows how to leave it. | starts a new line: the window is
     # about 38 characters wide, so the break is made here rather than in the middle of a word.
-    sh "$HERE/assets/terminal.sh" --wait --hold --hint "To exit: type exit + ENTER|or press HOME on controller"
+    sh "$HERE/assets/terminal.sh" "$@" --hint "To exit: type exit + ENTER|or press HOME on controller"
     code=$?
 
     # Exit code 2 would be reported as a critical failure and block the launcher. Nothing here is critical: every refusal and

@@ -1,6 +1,6 @@
 # kind	target	source	service	oem-md5
-patch	/jci/sm/sm.conf	assets/sm.conf.patch	-	74d9fc389b74fb01d0cfc2615a82c782
-patch	/jci/sm/sm_WCP.conf	assets/sm_WCP.conf.patch	-	030e918f5d6edcd62d196ee37b86fe99
+patch	/jci/sm/sm.conf	assets/sm.conf.patch	-	74d9fc389b74fb01d0cfc2615a82c782,86b431c01dd9adb797f11d76286dd82a
+patch	/jci/sm/sm_WCP.conf	assets/sm_WCP.conf.patch	-	030e918f5d6edcd62d196ee37b86fe99,85ba50402228c52f44d43ab5baa15738
 file	/tmp/mnt/data_persist/mzd-tweaks/wl/rtl8812au.ko	assets/rtl8812au.ko	-	-
 executable	/tmp/mnt/data_persist/mzd-tweaks/wl/load-wlan1.sh	assets/load-wlan1.sh	-	-
 file	/tmp/mnt/data_persist/mzd-tweaks/wl/dongle.conf	assets/dongle.conf	-	-

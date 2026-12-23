@@ -252,6 +252,13 @@ esac
     call(['action','carplay-hud','install'],1);assert config.read_text()==foreign and not payload_dir.exists()
     write(config,stock)
 
+    # Android Auto Mod shims must not block carplay-hud
+    aa_shim=stock.replace('<dependency value="other"/>','<environ_var env_name="LD_PRELOAD" env_value="'+bp(persist)+'/mzd-tweaks/shims/android-auto/libpatch-blmjciaapa.so"/>',1)
+    write(config,aa_shim);write(second,aa_shim)
+    r=call(['preflight-info','carplay-hud'])
+    assert 'already referenced' not in r.stdout,r.stdout
+    write(config,stock);write(second,stock)
+
     # Unsupported checked native module refuses safely without changes
     orig_carplay=carplay_mod.read_bytes()
     carplay_mod.write_bytes(b'unsupported carplay module')
@@ -276,6 +283,9 @@ esac
 
     # Status check
     call(['action','carplay-hud','status'])
+    # Own installed shim must not be flagged as a foreign upstream installer
+    r=call(['preflight-info','carplay-hud'])
+    assert 'already referenced' not in r.stdout,r.stdout
     saved=store/'carplay-hud/package'
     deep(saved/'tweaks/carplay-hud/run.sh','installed')
 

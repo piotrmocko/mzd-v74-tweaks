@@ -26,7 +26,7 @@ Evaluate changes across five specialized dimensions. If running in an environmen
    - C Shim compilation & ELF 32-bit ARM compatibility via m3-toolchain (.github/workflows/build-shims.yml).
 
 2. **Contract, Manifest & Invariants** (@type-design-analyzer)
-   - Manifest schema: contract_version=1, id matches folder name in usb/tweaks/<id>, explicit single firmware scope as defined in development/Manifest-format.md, valid keys, never sourced or eval'd.
+   - Manifest schema: contract_version=1, id matches folder name in usb/tweaks/<id>, explicit firmware scope as defined in development/Manifest-format.md, valid keys, never sourced or eval'd.
    - Worker lifecycle status contract: successful inspections output one token (installed, uninstalled, unavailable, broken) with newline and exit 0. Inspection failures exit 1 with empty stdout and a reason on stderr.
    - Unavailable and broken states MUST output clear, actionable explanations to stderr.
    - Status inspections must be strictly read-only (private /tmp scratch directories, cleaned up on exit and catchable signals, no locks, no storage remounts, no reboots).
