@@ -258,6 +258,13 @@ mzd_extract_settings_json() {
             fi
         fi
     fi
+    if [ -f "$_tweak_dir/assets/libpatch.conf" ] && ! printf '%s' "$_settings_json" | grep -q '"aa_speed_limit"'; then
+        if [ "$_settings_json" = "{}" ]; then
+            _settings_json='{"aa_speed_limit":false}'
+        else
+            _settings_json=$(printf '%s' "$_settings_json" | sed 's/^{/{"aa_speed_limit":false,/')
+        fi
+    fi
     printf '%s' "$_settings_json"
 }
 
@@ -284,8 +291,11 @@ if [ "$USE_EMU" -eq 1 ]; then
     fi
 
     echo "Syncing shared GUI runtime to $EMU_DIR..."
-    mkdir -p "$EMU_DIR/data/integration/mzd-gui-runtime"
-    cp -R "$REPO_DIR/usb/lib/gui-runtime/"* "$EMU_DIR/data/integration/mzd-gui-runtime/"
+    # The CMU serves the shared GUI from /data_persist (mzd-emu needs a /data_persist/ mount);
+    # only the Opera developer hook stays in /data/integration.
+    EMU_GUI="$EMU_DIR/data_persist/mzd-tweaks/gui"
+    mkdir -p "$EMU_GUI/runtime" "$EMU_DIR/data/integration"
+    cp -R "$REPO_DIR/usb/lib/gui-runtime/"* "$EMU_GUI/runtime/"
 
     # Restore any previously patched OEM/emulator files if .orig backups exist in the emulator.
     for target_rel in /jci/gui/index.html /jci/gui/common/controls/List2/js/List2Ctrl.js /jci/gui/apps/system/controls/MainMenu/js/MainMenuCtrl.js /jci/gui/apps/system/js/systemApp.js /client/ui-polyfills.html; do
@@ -309,18 +319,39 @@ if [ "$USE_EMU" -eq 1 ]; then
     fi
     for tweak_manifest in "$REPO_DIR/usb/tweaks/"*/manifest.conf; do
         [ -f "$tweak_manifest" ] || continue
+        tweak_root=$(dirname "$tweak_manifest")
         target_rel=$(awk -F= '$1=="target"{print $2; exit}' "$tweak_manifest")
         if [ -n "$target_rel" ] && [ -f "$EMU_DIR$target_rel.orig" ]; then
             cp "$EMU_DIR$target_rel.orig" "$EMU_DIR$target_rel"
             rm -f "$EMU_DIR$target_rel.orig"
             echo "Restored original $target_rel in emulator"
         fi
+        comp_file=$(awk -F= '$1=="components"{print $2; exit}' "$tweak_manifest")
+        if [ -n "$comp_file" ] && [ -f "$tweak_root/$comp_file" ]; then
+            while IFS="$(printf '\t')" read -r c_type c_target _c_rest || [ -n "$c_type" ]; do
+                case "$c_type" in ''|'#'*) continue ;; esac
+                [ "$c_type" = "patch" ] || continue
+                case "$c_target" in
+                    /*) c_emu="$EMU_DIR$c_target" ;;
+                    *) c_emu="$EMU_DIR/$c_target" ;;
+                esac
+                if [ -f "$c_emu.orig" ]; then
+                    cp "$c_emu.orig" "$c_emu"
+                    rm -f "$c_emu.orig" "$c_emu.rej"
+                    echo "Restored original $c_target in emulator"
+                fi
+            done < "$tweak_root/$comp_file"
+        fi
     done
     rm -f "$EMU_DIR/jci/gui/common/css/widescreen.css" \
-        "$EMU_DIR/jci/fonts/SairaExtraCondensed-Regular.ttf" \
-        "$EMU_DIR/jci/fonts/SairaExtraCondensed-Medium.ttf" \
-        "$EMU_DIR/jci/fonts/CHN/SairaExtraCondensed-Regular.ttf" \
-        "$EMU_DIR/jci/fonts/CHN/SairaExtraCondensed-Medium.ttf"
+        "$EMU_DIR/jci/fonts/Tipperary_ExtraCondensed.ttf" \
+        "$EMU_DIR/jci/fonts/Tipperary_ExtraCondensed-Bold.ttf" \
+        "$EMU_DIR/jci/fonts/Tipperary_ExtraCondensed-BoldItalic.ttf" \
+        "$EMU_DIR/jci/fonts/Tipperary_ExtraCondensed-Italic.ttf" \
+        "$EMU_DIR/jci/fonts/CHN/Tipperary_ExtraCondensed.ttf" \
+        "$EMU_DIR/jci/fonts/CHN/Tipperary_ExtraCondensed-Bold.ttf" \
+        "$EMU_DIR/jci/fonts/CHN/Tipperary_ExtraCondensed-BoldItalic.ttf" \
+        "$EMU_DIR/jci/fonts/CHN/Tipperary_ExtraCondensed-Italic.ttf"
 
     if [ "$WIDESCREEN" -eq 1 ]; then
         ws_dir="$REPO_DIR/usb/tweaks/widescreen"
@@ -338,8 +369,10 @@ if [ "$USE_EMU" -eq 1 ]; then
         fi
         mkdir -p "$EMU_DIR/jci/gui/common/css" "$EMU_DIR/jci/fonts/CHN"
         cp "$ws_dir/assets/widescreen.css" "$EMU_DIR/jci/gui/common/css/widescreen.css"
-        cp "$ws_dir/assets/fonts/SairaExtraCondensed-Regular.ttf" "$EMU_DIR/jci/fonts/CHN/"
-        cp "$ws_dir/assets/fonts/SairaExtraCondensed-Medium.ttf" "$EMU_DIR/jci/fonts/CHN/"
+        cp "$ws_dir/assets/fonts/Tipperary_ExtraCondensed.ttf" "$EMU_DIR/jci/fonts/CHN/"
+        cp "$ws_dir/assets/fonts/Tipperary_ExtraCondensed-Bold.ttf" "$EMU_DIR/jci/fonts/CHN/"
+        cp "$ws_dir/assets/fonts/Tipperary_ExtraCondensed-BoldItalic.ttf" "$EMU_DIR/jci/fonts/CHN/"
+        cp "$ws_dir/assets/fonts/Tipperary_ExtraCondensed-Italic.ttf" "$EMU_DIR/jci/fonts/CHN/"
         ws_polyfills="$EMU_DIR/client/ui-polyfills.html"
         if [ -f "$ws_polyfills" ]; then
             cp "$ws_polyfills" "$ws_polyfills.orig"
@@ -348,16 +381,28 @@ if [ "$USE_EMU" -eq 1 ]; then
                 BEGIN { q = sprintf("%c", 39) }
                 !inserted && /<\/style>/ {
                     print "    @font-face {"
-                    print "        font-family: " q "Saira ExtraCondensed" q ";"
-                    print "        src: url(" q "../fonts/CHN/SairaExtraCondensed-Regular.ttf" q ") format(" q "truetype" q ");"
+                    print "        font-family: " q "Tipperary ExtraCondensed" q ";"
+                    print "        src: url(" q "../fonts/CHN/Tipperary_ExtraCondensed.ttf" q ") format(" q "truetype" q ");"
                     print "        font-weight: normal;"
                     print "        font-style: normal;"
                     print "    }"
                     print "    @font-face {"
-                    print "        font-family: " q "Saira ExtraCondensed" q ";"
-                    print "        src: url(" q "../fonts/CHN/SairaExtraCondensed-Medium.ttf" q ") format(" q "truetype" q ");"
+                    print "        font-family: " q "Tipperary ExtraCondensed" q ";"
+                    print "        src: url(" q "../fonts/CHN/Tipperary_ExtraCondensed-Bold.ttf" q ") format(" q "truetype" q ");"
                     print "        font-weight: bold;"
                     print "        font-style: normal;"
+                    print "    }"
+                    print "    @font-face {"
+                    print "        font-family: " q "Tipperary ExtraCondensed" q ";"
+                    print "        src: url(" q "../fonts/CHN/Tipperary_ExtraCondensed-Italic.ttf" q ") format(" q "truetype" q ");"
+                    print "        font-weight: normal;"
+                    print "        font-style: italic;"
+                    print "    }"
+                    print "    @font-face {"
+                    print "        font-family: " q "Tipperary ExtraCondensed" q ";"
+                    print "        src: url(" q "../fonts/CHN/Tipperary_ExtraCondensed-BoldItalic.ttf" q ") format(" q "truetype" q ");"
+                    print "        font-weight: bold;"
+                    print "        font-style: italic;"
                     print "    }"
                     print "    body.widescreen {"
                     print "        transform: scaleX(1.492537);"
@@ -400,7 +445,7 @@ if [ "$USE_EMU" -eq 1 ]; then
     fi
 
     # Overwrite target XML files with fresh copies from src/mazda/cmu/etc directory if they exist in emulator.
-    if [ -d "$REPO_DIR/src/mazda/cmu/etc" ]; then
+    if [ -d "$REPO_DIR/src/mazda/cmu" ] && [ -d "$REPO_DIR/src/mazda/cmu/etc" ]; then
         for fresh_xml in "$REPO_DIR/src/mazda/cmu/etc/"*.xml; do
             [ -f "$fresh_xml" ] || continue
             xml_name=$(basename "$fresh_xml")
@@ -469,15 +514,15 @@ if [ "$USE_EMU" -eq 1 ]; then
         fi
 
         echo "Staging $NAME ($tid) assets to $EMU_DIR..."
-        mkdir -p "$EMU_DIR/data/integration/mzd-gui-modules/$ID"
-        cp "$manifest_conf" "$EMU_DIR/data/integration/mzd-gui-modules/$ID/"
-        cp -R "$tweak_dir/assets" "$EMU_DIR/data/integration/mzd-gui-modules/$ID/"
+        mkdir -p "$EMU_GUI/modules/$ID"
+        cp "$manifest_conf" "$EMU_GUI/modules/$ID/"
+        cp -R "$tweak_dir/assets" "$EMU_GUI/modules/$ID/"
 
         resident=-; service=-; translations=-
-        [ -z "$GUI_RESIDENT" ] || resident="/data/integration/mzd-gui-modules/$ID/$GUI_RESIDENT"
+        [ -z "$GUI_RESIDENT" ] || resident="/data_persist/mzd-tweaks/gui/modules/$ID/$GUI_RESIDENT"
         [ -z "$GUI_SERVICE" ] || service=$GUI_SERVICE
-        [ -z "$GUI_TRANSLATIONS" ] || translations="/data/integration/mzd-gui-modules/$ID/$GUI_TRANSLATIONS"
-        printf '%s\t%s\t%s\t/data/integration/mzd-gui-modules/%s/%s\t%s\t%s\t%s\n' \
+        [ -z "$GUI_TRANSLATIONS" ] || translations="/data_persist/mzd-tweaks/gui/modules/$ID/$GUI_TRANSLATIONS"
+        printf '%s\t%s\t%s\t/data_persist/mzd-tweaks/gui/modules/%s/%s\t%s\t%s\t%s\n' \
             "$ID" "$GUI_MENU_PATH" "$GUI_LABEL" "$ID" "$GUI_ENTRYPOINT" "$resident" "$service" "$translations" >> "$REGISTRY_TMP"
 
         t_json=$(mzd_extract_settings_json "$tweak_dir" "$manifest_conf")
@@ -536,23 +581,36 @@ if [ "$USE_EMU" -eq 1 ]; then
                     *) emu_target="$EMU_DIR/$comp_target" ;;
                 esac
                 patch_file="$tweak_dir/$comp_source"
-                case "$comp_target" in
-                    *.xml)
-                        target_name=$(basename "$comp_target")
-                        fresh_xml=""
-                        if [ -f "$REPO_DIR/src/mazda/cmu/etc/$target_name" ]; then
-                            fresh_xml="$REPO_DIR/src/mazda/cmu/etc/$target_name"
-                        elif [ -f "$REPO_DIR/src/mazda/cmu$comp_target" ]; then
-                            fresh_xml="$REPO_DIR/src/mazda/cmu$comp_target"
-                        fi
-                        if [ -f "$emu_target" ] && [ -n "$fresh_xml" ] && [ -f "$fresh_xml" ]; then
-                            cp "$fresh_xml" "$emu_target"
-                            rm -f "$emu_target.orig" "$emu_target.rej"
-                        fi
-                        ;;
-                esac
+                if [ -d "$REPO_DIR/src/mazda/cmu" ]; then
+                    case "$comp_target" in
+                        *.xml)
+                            target_name=$(basename "$comp_target")
+                            fresh_xml=""
+                            if [ -f "$REPO_DIR/src/mazda/cmu/etc/$target_name" ]; then
+                                fresh_xml="$REPO_DIR/src/mazda/cmu/etc/$target_name"
+                            elif [ -f "$REPO_DIR/src/mazda/cmu$comp_target" ]; then
+                                fresh_xml="$REPO_DIR/src/mazda/cmu$comp_target"
+                            fi
+                            if [ -f "$emu_target" ] && [ -n "$fresh_xml" ] && [ -f "$fresh_xml" ]; then
+                                cp "$fresh_xml" "$emu_target"
+                                rm -f "$emu_target.orig" "$emu_target.rej"
+                            fi
+                            ;;
+                    esac
+                fi
                 if [ -f "$emu_target" ] && [ -f "$patch_file" ]; then
-                    if ! grep -q 'mzdTweaks' "$emu_target"; then
+                    already_patched=0
+                    if grep -q 'mzdTweaks' "$emu_target"; then
+                        already_patched=1
+                    else
+                        patch_check_tmp=$(mktemp "${TMPDIR:-/tmp}/mzd-preview-patch.XXXXXX")
+                        cp "$emu_target" "$patch_check_tmp"
+                        if patch -p0 -f -R -i "$patch_file" "$patch_check_tmp" < /dev/null >/dev/null 2>&1; then
+                            already_patched=1
+                        fi
+                        rm -f "$patch_check_tmp" "$patch_check_tmp.orig" "$patch_check_tmp.rej"
+                    fi
+                    if [ "$already_patched" -eq 0 ]; then
                         if [ ! -f "$emu_target.orig" ]; then
                             cp "$emu_target" "$emu_target.orig"
                             echo "Backed up $comp_target to $comp_target.orig"
@@ -572,7 +630,7 @@ if [ "$USE_EMU" -eq 1 ]; then
         fi
     done
 
-    awk -f "$REPO_DIR/usb/lib/gui-registry.awk" "$REGISTRY_TMP" > "$EMU_DIR/data/integration/mzd-gui-registry.js"
+    awk -f "$REPO_DIR/usb/lib/gui-registry.awk" "$REGISTRY_TMP" > "$EMU_GUI/registry.js"
     rm -f "$REGISTRY_TMP"
 
     # The Lua GUI services do not run in mzd-emu. The hook emulates them, then
@@ -655,12 +713,12 @@ BEGIN {
     while ((getline l < settings_view_file) > 0) settings_view = settings_view (settings_view ? "\n" : "") l
     close(settings_view_file)
 }
-/<script[ \t]+src="\/data\/integration\/mzd-gui-runtime\/sdk\.js"/ {
+/<script[ \t]+src="\/data_persist\/mzd-tweaks\/gui\/runtime\/sdk\.js"/ {
     print "<script>\n" sdk "\n</script>"
     skip_script = 1
     next
 }
-/<script[ \t]+src="\/data\/integration\/mzd-gui-runtime\/settings-view\.js"/ {
+/<script[ \t]+src="\/data_persist\/mzd-tweaks\/gui\/runtime\/settings-view\.js"/ {
     print "<script>\n" settings_view "\n</script>"
     skip_script = 1
     next

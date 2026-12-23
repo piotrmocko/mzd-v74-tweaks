@@ -7,6 +7,7 @@ ROOT=$(CDPATH= cd "$HERE/../.." && pwd) || exit 1
 . "$ROOT/lib/bundle.sh" || exit 1
 . "$ROOT/lib/vehicle.sh" || exit 1
 . "$HERE/settings-patch.sh" || exit 1
+. "$HERE/diagnostics.sh" || exit 1
 
 aa_touch_read() (
     TOUCH_NVRAM=/sys/class/nvram/nv-config
@@ -37,11 +38,11 @@ mzd_bundle_prerequisites() (
           }
           index($0,"libpatch-") {
             n=split($0,tokens,/[" :<>\t=]+/)
-            for(i=1;i<=n;i++)if(tokens[i] ~ /(^|\/)libpatch-(blmjciaapa|svcjcinavi|aap_service)\.so$/ && !(tokens[i] in own_set))bad=1
+            for(i=1;i<=n;i++)if(tokens[i] ~ /(^|\/)oem-aa-mod\/libpatch-(blmjciaapa|svcjcinavi|aap_service)\.so$/ && !(tokens[i] in own_set))bad=1
           }
           END{exit bad}
         ' "$config"; then
-            printf 'block\tAnother Android Auto Mod shim is already referenced. Uninstall it with its original installer before using this tweak.\n'
+            printf 'block\tAnother Android Auto Mod shim is already referenced. Uninstall it with its original installer, or remove it with Tools > Restore System and "Everything, including other mods", before using this tweak.\n'
             exit 0
         fi
     done
@@ -49,7 +50,13 @@ mzd_bundle_prerequisites() (
     hud=$(mzd_vehicle_hud)
     case "$hud" in
         WHUD_color)
-            printf 'info\tDetected supported Windshield HUD. Displaying street names should work.\n'
+            lang_code=$(mzd_vehicle_display_language)
+            lang_name=$(mzd_vehicle_hud_blocked_language_name "$lang_code" 2>/dev/null || :)
+            if [ -n "$lang_name" ] && ! mzd_vehicle_cluster_language_english_installed; then
+                printf 'warning\tDetected Windshield HUD with %s CMU language. Install Instrument Cluster and HUD Language tweak with English language for street names to appear on HUD.\n' "$lang_name"
+            else
+                printf 'info\tDetected supported Windshield HUD. Displaying street names should work.\n'
+            fi
             ;;
         CHUD_mono)
             printf 'warning\tDetected Combiner HUD (monochrome). Displaying street names will not work.\n'
@@ -90,32 +97,50 @@ aa_seed_psk() (
         mv "$tmp" "$conf" || { rm -f "$tmp"; exit 1; }
 )
 
-aa_disable_hud_if_absent() (
-    [ "$(mzd_vehicle_hud)" = none ] || exit 0
+aa_disable_unsupported_hud_options() (
+    hud_type=$(mzd_vehicle_hud)
+    # The street name, exit number and Latin-folding options need a windshield
+    # color HUD. An undetected type ('unknown') leaves the defaults untouched.
+    case "$hud_type" in
+        none) no_hud=1; no_whud=1 ;;
+        CHUD_mono|CHUD_color) no_hud=0; no_whud=1 ;;
+        *) exit 0 ;;
+    esac
     . "$ROOT/lib/manifest.sh" && . "$ROOT/lib/config-data.sh" || exit 1
     records=$(mzd_config_records "$HERE") || exit 1
     conf=$(printf '%s\n' "$records" | awk -F "$(printf '\t')" '$1=="libpatch" && $2=="file"{print $3}') || exit 1
     [ -n "$conf" ] && [ -f "$conf" ] && [ ! -L "$conf" ] || exit 0
     tmp="$conf.hud$$.tmp"
-    (umask 077 && awk '
-        BEGIN { seen_hud = 0; seen_v16 = 0 }
+    (umask 077 && awk -v no_hud="$no_hud" -v no_whud="$no_whud" '
+        BEGIN { seen_hud = 0; seen_v16 = 0; seen_street = 0; seen_exit = 0; seen_latin = 0 }
         {
             raw = $0
             sub(/\r$/, "", raw)
-            if (raw ~ /^[ \t]*hud[ \t]*=/) { print "hud = false"; seen_hud = 1; next }
-            if (raw ~ /^[ \t]*use_protocol_v1_6[ \t]*=/) { print "use_protocol_v1_6 = false"; seen_v16 = 1; next }
+            if (no_hud == 1 && raw ~ /^[ \t]*hud[ \t]*=/) { print "hud = false"; seen_hud = 1; next }
+            if (no_hud == 1 && raw ~ /^[ \t]*use_protocol_v1_6[ \t]*=/) { print "use_protocol_v1_6 = false"; seen_v16 = 1; next }
+            if (no_whud == 1 && raw ~ /^[ \t]*force_street_name[ \t]*=/) { print "force_street_name = false"; seen_street = 1; next }
+            if (no_whud == 1 && raw ~ /^[ \t]*roundabout_prepend_exit_number[ \t]*=/) { print "roundabout_prepend_exit_number = false"; seen_exit = 1; next }
+            if (no_whud == 1 && raw ~ /^[ \t]*hud_fold_latin[ \t]*=/) { print "hud_fold_latin = false"; seen_latin = 1; next }
             print
         }
         END {
-            if (!seen_hud) print "hud = false"
-            if (!seen_v16) print "use_protocol_v1_6 = false"
+            if (no_hud == 1 && !seen_hud) print "hud = false"
+            if (no_hud == 1 && !seen_v16) print "use_protocol_v1_6 = false"
+            if (no_whud == 1 && !seen_street) print "force_street_name = false"
+            if (no_whud == 1 && !seen_exit) print "roundabout_prepend_exit_number = false"
+            if (no_whud == 1 && !seen_latin) print "hud_fold_latin = false"
         }
     ' "$conf" > "$tmp") && mv "$tmp" "$conf" || { rm -f "$tmp"; exit 1; }
 )
 
 if [ "${1:-}" = install ]; then
     aa_seed_psk || { printf 'Cannot generate the wireless AP passphrase in libpatch.conf.\n' >&2; exit 1; }
-    aa_disable_hud_if_absent || { printf 'Cannot update HUD defaults in libpatch.conf.\n' >&2; exit 1; }
+    aa_disable_unsupported_hud_options || { printf 'Cannot update HUD defaults in libpatch.conf.\n' >&2; exit 1; }
 fi
 
 mzd_bundle_main "$@"
+code=$?
+if [ "$code" = 0 ] && [ "${1:-}" = uninstall ] && [ "${MZD_PRESERVE_CONFIG:-0}" != 1 ]; then
+    aa_diagnostics_remove || printf 'Warning: Could not remove all Android Auto diagnostic logs.\n' >&2
+fi
+exit "$code"

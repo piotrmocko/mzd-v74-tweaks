@@ -29,6 +29,76 @@ mzd_vehicle_hud() (
         *) printf 'unknown\n' ;;
     esac
 )
+mzd_vehicle_display_language() (
+    # Read SystemSettings/LanguageDisplay (S16, 0..45) from com.jci.settings.
+    # key_actions = (59 << 16) | 0x201 = 3867137 (ID 59 in blm_settings-system.xml).
+    command -v dbus-send >/dev/null 2>&1 || { printf 'unknown\n'; exit 0; }
+    reply=$(dbus-send --address=unix:path=/tmp/dbus_hmi_socket --print-reply --reply-timeout=1500 \
+        --dest=com.jci.settings /com/jci/settings com.jci.settings.Get_Settings_S16 \
+        string:com/jci/blm/settings string:SystemSettings string:LanguageDisplay \
+        uint32:0 uint32:3867137 2>/dev/null) || { printf 'unknown\n'; exit 0; }
+    code=$(printf '%s\n' "$reply" | awk '
+        $1=="int16" && $2~/^[0-9]+$/ && val=="" { val=$2 }
+        $1=="uint32" && $2~/^[0-9]+$/ { u++; st=$2 }
+        END { if (val!="" && u==2 && st=="100") print val }
+    ')
+    case "$code" in ''|*[!0-9]*) printf 'unknown\n'; exit 0 ;; esac
+    [ "$code" -le 45 ] || { printf 'unknown\n'; exit 0; }
+    printf '%s\n' "$code"
+)
+mzd_vehicle_hud_blocked_language_name() {
+    # SystemSettings/LanguageDisplay (S16) enum values (LANGS_language_e, 0..45)
+    # whose stock Display Characters code hides street names on a color windshield HUD.
+    # To check a code on the CMU (switch CMU language first):
+    #   dbus-send --address=unix:path=/tmp/dbus_hmi_socket --print-reply \
+    #     --dest=com.jci.settings /com/jci/settings com.jci.settings.Get_Settings_S16 \
+    #     string:com/jci/blm/settings string:SystemSettings string:LanguageDisplay \
+    #     uint32:0 uint32:3867137
+    # Full LANGS_language_e table (from /jci/mmui/uia/libjciuiasyssettings.so):
+    #   -1 LANGS_NO_VR          0 LANGS_US_ENGLISH     1 LANGS_NA_SPANISH
+    #    2 LANGS_CN_FRENCH      3 LANGS_MN_CHINESE     4 LANGS_UK_ENGLISH
+    #    5 LANGS_JA_JAPANESE    6 LANGS_BR_PORTUGUESE  7 LANGS_SP_SPANISH
+    #    8 LANGS_FR_FRENCH      9 LANGS_IT_ITALIAN    10 LANGS_DE_GERMAN
+    #   11 LANGS_NL_DUTCH      12 LANGS_PT_PORTUGUESE 13 LANGS_AU_ENGLISH
+    #   14 LANGS_RU_RUSSIAN    15 LANGS_FI_FINNISH    16 LANGS_SW_SWEDISH
+    #   17 LANGS_DA_DANISH     18 LANGS_KO_KOREAN     19 LANGS_TW_CHINESE
+    #   20 LANGS_CN_CHINESE    21 LANGS_CH_CANTONESE  22 LANGS_GCC_ARABIC
+    #   23 LANGS_CZ_CZECH      24 LANGS_HU_HUNGARIAN  25 LANGS_NO_NORWEGIAN
+    #   26 LANGS_PL_POLISH     27 LANGS_SK_SLOVAK     28 LANGS_TR_TURKISH
+    #   29 LANGS_ADR_ENGLISH   30 LANGS_ET_ESTONIAN   31 LANGS_LV_LATVIAN
+    #   32 LANGS_LT_LITHUANIAN 33 LANGS_GR_GREEK      34 LANGS_CN_CROATIAN
+    #   35 LANGS_BG_BULGARIAN  36 LANGS_RO_ROMANIAN   37 LANGS_SE_SERBIAN
+    #   38 LANGS_HB_HEBREW     39 LANGS_BS_MALAYSIA   40 LANGS_ML_MALAY
+    #   41 LANGS_TH_THAI       42 LANGS_IN_INDONESIA  43 LANGS_HK_CANTONESE
+    #   44 LANGS_TW_MANDARIN   45 LANGS_UK_UKRAINIAN
+    case "${1:-}" in
+        24) printf 'Hungarian\n' ;;
+        *) return 1 ;;
+    esac
+}
+mzd_vehicle_cluster_language_english_installed() (
+    [ -n "${ROOT:-}" ] && . "$ROOT/lib/packages.sh" || exit 1
+    entry="$MZD_PACKAGE_STORE/cluster-language"
+    [ -d "$entry" ] && [ ! -L "$entry" ] || exit 1
+    [ "$(mzd_package_state "$entry" 2>/dev/null || :)" = installed ] || exit 1
+    package="$entry/package"
+    [ -d "$package" ] && [ ! -L "$package" ] || exit 1
+    settings="$package/settings.conf"
+    [ -f "$settings" ] && [ ! -L "$settings" ] && [ -r "$settings" ] || exit 1
+    awk '
+        BEGIN { lang = ""; code = "0" }
+        { sub(/\r$/, "") }
+        /^hud_display_language=/ { lang = substr($0, 22); next }
+        /^hud_display_code=/ { code = substr($0, 18); next }
+        END {
+            if (code ~ /^[0-9]+$/ && (code + 0) > 0) {
+                c = code + 0
+                exit !(c == 2 || c == 4 || c == 7)
+            }
+            exit !(lang == "en-uk" || lang == "en-us" || lang == "en-au")
+        }
+    ' "$settings"
+)
 mzd_vehicle_wcp_hardware() (
     tp1056=/sys/class/gpio/DI_TP1056/value
     tp1029=/sys/class/gpio/DI_TP1029/value

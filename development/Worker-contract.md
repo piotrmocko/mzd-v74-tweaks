@@ -134,7 +134,7 @@ Contract compliance and feature correctness are separate review responsibilities
 
 System export commands declare `actions=run status`. A ready command returns `uninstalled`; the launcher labels this Ready. It does not claim an installed state after exporting. Unavailable sources, firmware, tools or USB space return `unavailable` with a reason. Status never copies data or scans the entire source tree for its size.
 
-Export workers define `EXPORT_SOURCE` (the directory to be exported), along with optional `EXPORT_TOOLS`, `EXPORT_OWN_FILES` and `EXPORT_MIN_KB`. Shared `lib/export.sh` does not load manifests or use `target`/`APP`; it operates directly on `EXPORT_SOURCE`.
+Export workers load their manifest first (supported firmware comes from it; there is no built-in default) and define `EXPORT_SOURCE` (the directory to be exported) or `EXPORT_SOURCES` (space-separated directories, all must be readable), along with optional `EXPORT_TOOLS`, `EXPORT_OWN_FILES` and `EXPORT_MIN_KB`. Shared `lib/export.sh` does not load manifests or use `target`/`APP`; it operates directly on the sources, and free space is checked against their combined size.
 
 With optional `progress=true`, Run executes as a background job. Shared export workers call `mzd_export_progress <done> <total> <message>`; zero total means a phase without a meaningful percentage. Progress is written atomically in RAM. Completion retains the worker exit code, stdout and stderr for the usual result dialog. Only one progress job runs per session; Exit is disabled while working. Launcher cleanup waits for an active export before restoring storage state. Direct shell `run` remains synchronous.
 
@@ -148,8 +148,11 @@ overlapping saved installation. It never adopts or uninstalls unknown services.
 See [Target recovery](Target-recovery.md) for the controller protocol and guards.
 Worker status/action interfaces remain unchanged.
 
-`System > Restore originals` resets `.org` snapshots on internal Linux filesystems
-and runs registered cleanup hooks. This is a separately confirmed command, never
+`Tools > Restore System` resets `.org` snapshots on internal Linux filesystems
+and runs registered cleanup hooks. Its `scope` setting selects saved GUI
+uninstallers only (`gui`), saved MZD Tweaks installations and their `.org`
+backups (`tweaks`), or every backup and upstream folder (`all`); see
+[Restore System](tweaks/restore-system.md). This is a separately confirmed command, never
 an automatic response to broken/unavailable status. Known backups require the OEM
 hash; uncatalogued old snapshots have no guarantee of OEM provenance. Preserve
 both current files and backup data on USB, verify writes, then remove internal
@@ -167,8 +170,12 @@ Workers that create persistent extras declare `reset_entrypoint=reset.sh` with:
   inside hooks. Failure retains remaining `.org` backups and reports the phase.
 
 Hooks are trusted repository code, never arbitrary files discovered on the CMU.
-Missing files may be repairable; unknown/changed payloads must not be blindly
-removed. A new service/files worker must provide an entrypoint hook and isolated
+Missing files may be repairable; during normal uninstall, unknown/changed payloads
+must not be blindly removed. During `Tools > Restore System` (`MZD_PACKAGE_STATE=restoring`),
+stray or altered non-symlink regular files inside an owned tweak folder may be archived
+verbatim to USB (`MZD_RESET_DIR`) with a warning and removed so one stray file cannot block
+recovery of the whole CMU; symlinks and altered executable supervisor scripts remain refused.
+A new service/files worker must provide an entrypoint hook and isolated
 behavior tests. Old installer extras need an explicit reviewed hook; a generic
 `.org` reset cannot discover their ownership. No automatic reboot.
 

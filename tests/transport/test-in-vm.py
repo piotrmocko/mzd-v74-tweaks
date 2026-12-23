@@ -25,7 +25,7 @@ def main():
  mode.add_argument('--probe',action='store_true')
  mode.add_argument('--packages',action='store_true',help='Run only persistent packages with the original CMU shell')
  mode.add_argument('--touch-reader',action='store_true',help='Exercise Touch prerequisite reads using original CMU ash')
- mode.add_argument('--traffic-jam',action='store_true',help='Test Snake and Minesweeper records with original CMU Lua')
+ mode.add_argument('--traffic-jam',action='store_true',help='Test Snake, Minesweeper and Solitaire records with original CMU Lua')
  mode.add_argument('--tetris',action='store_true',help='Test Tetris high score storage using original CMU Lua modules')
  mode.add_argument('--transport',action='store_true',help='Run HTTP/process checks without repeating the saved-package roundtrip')
  args=parser.parse_args()
@@ -86,7 +86,7 @@ progress=true
   if path.is_file():add('experiment/package/tweaks/shim-example/'+path.relative_to(REPO/'development/examples/shim').as_posix(),path.read_bytes(),0o755 if path.suffix=='.sh' else 0o644)
  for path in (REPO/'development/examples/bundle').rglob('*'):
   if path.is_file():add('experiment/package/tweaks/bundle-example/'+path.relative_to(REPO/'development/examples/bundle').as_posix(),path.read_bytes(),0o755 if path.suffix=='.sh' else 0o644)
- for name in ['lib/export.sh','tweaks/backup-jci/run.sh','tweaks/backup-jci/manifest.conf']:
+ for name in ['lib/export.sh','tweaks/backup-cmu/run.sh','tweaks/backup-cmu/manifest.conf']:
   add('experiment/package/'+name,(REPO/'usb'/name).read_bytes(),0o755 if name.endswith('.sh') else 0o644)
  for folder in ['lib','tweaks']:
   for path in (REPO/'usb'/folder).rglob('*'):

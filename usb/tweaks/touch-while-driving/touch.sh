@@ -1,6 +1,6 @@
 #!/bin/sh
-# Private helpers shared by the saved worker and Restore originals hook.
-TOUCH_STATE=/tmp/mnt/resources/mzd-tweaks/touch-while-driving
+# Private helpers shared by the saved worker and Restore System hook.
+TOUCH_STATE=/tmp/mnt/data_persist/mzd-tweaks/touch-while-driving
 TOUCH_NVRAM=/sys/class/nvram/nv-config
 TOUCH_SCRIPTS=/jci/scripts
 
@@ -85,7 +85,8 @@ touch_pair() {
 }
 touch_remove() {
     touch_baseline || return 1
-    rm "$TOUCH_STATE/original.txt" && rmdir "$TOUCH_STATE"
+    rm "$TOUCH_STATE/original.txt" && rmdir "$TOUCH_STATE" || return 1
+    rmdir "$(dirname "$TOUCH_STATE")" 2>/dev/null || :
 }
 touch_cleanup() {
     result=0

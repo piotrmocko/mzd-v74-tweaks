@@ -1,7 +1,7 @@
 #!/bin/sh
-# Restore originals hook for widescreen: removes created CSS/fonts and requires
+# Restore System hook for widescreen: removes created CSS/fonts and requires
 # a .org backup matching the OEM hash for every modified animation resource.
-# Current animation content is not checked: Restore originals archives it on
+# Current animation content is not checked: Restore System archives it on
 # USB and restores the verified backup.
 set -u
 [ "$#" = 1 ] || exit 1
@@ -9,7 +9,7 @@ case "$1" in check|prepare|finish) phase=$1 ;; *) exit 1 ;; esac
 SELF=$(readlink -f "$0") || exit 1
 HERE=$(dirname "$SELF")
 ROOT=$(CDPATH= cd "$HERE/../.." && pwd) || exit 1
-for lib in report system manifest shim; do . "$ROOT/lib/$lib.sh" || exit 1; done
+for lib in report system manifest shim restore; do . "$ROOT/lib/$lib.sh" || exit 1; done
 mzd_manifest_load "$HERE/manifest.conf" || exit 1
 mzd_require_tools awk md5sum cp cmp rm cut || exit 1
 mzd_validate_firmware "$FIRMWARE" || exit 1
@@ -22,10 +22,14 @@ ANIM_TABLE="$HERE/assets/animations.tsv"
 
 widescreen_reset_pairs() {
     printf '%s\t%s\n' "$GUI_CSS_DIR/widescreen.css" "$HERE/assets/widescreen.css"
-    printf '%s\t%s\n' "$FONT_BASE_DIR/SairaExtraCondensed-Regular.ttf" "$HERE/assets/fonts/SairaExtraCondensed-Regular.ttf"
-    printf '%s\t%s\n' "$FONT_BASE_DIR/SairaExtraCondensed-Medium.ttf" "$HERE/assets/fonts/SairaExtraCondensed-Medium.ttf"
-    printf '%s\t%s\n' "$FONT_CHN_DIR/SairaExtraCondensed-Regular.ttf" "$HERE/assets/fonts/SairaExtraCondensed-Regular.ttf"
-    printf '%s\t%s\n' "$FONT_CHN_DIR/SairaExtraCondensed-Medium.ttf" "$HERE/assets/fonts/SairaExtraCondensed-Medium.ttf"
+    printf '%s\t%s\n' "$FONT_BASE_DIR/Tipperary_ExtraCondensed.ttf" "$HERE/assets/fonts/Tipperary_ExtraCondensed.ttf"
+    printf '%s\t%s\n' "$FONT_BASE_DIR/Tipperary_ExtraCondensed-Bold.ttf" "$HERE/assets/fonts/Tipperary_ExtraCondensed-Bold.ttf"
+    printf '%s\t%s\n' "$FONT_BASE_DIR/Tipperary_ExtraCondensed-BoldItalic.ttf" "$HERE/assets/fonts/Tipperary_ExtraCondensed-BoldItalic.ttf"
+    printf '%s\t%s\n' "$FONT_BASE_DIR/Tipperary_ExtraCondensed-Italic.ttf" "$HERE/assets/fonts/Tipperary_ExtraCondensed-Italic.ttf"
+    printf '%s\t%s\n' "$FONT_CHN_DIR/Tipperary_ExtraCondensed.ttf" "$HERE/assets/fonts/Tipperary_ExtraCondensed.ttf"
+    printf '%s\t%s\n' "$FONT_CHN_DIR/Tipperary_ExtraCondensed-Bold.ttf" "$HERE/assets/fonts/Tipperary_ExtraCondensed-Bold.ttf"
+    printf '%s\t%s\n' "$FONT_CHN_DIR/Tipperary_ExtraCondensed-BoldItalic.ttf" "$HERE/assets/fonts/Tipperary_ExtraCondensed-BoldItalic.ttf"
+    printf '%s\t%s\n' "$FONT_CHN_DIR/Tipperary_ExtraCondensed-Italic.ttf" "$HERE/assets/fonts/Tipperary_ExtraCondensed-Italic.ttf"
 }
 
 widescreen_reset_anim_table() {
@@ -57,7 +61,10 @@ while IFS="$tab" read -r name hash asset; do
     target="$RESOURCES_DIR/$name"
     mzd_shim_parent_ok "$target" && mzd_asset_readable "$target" ||
         widescreen_reset_fail "Missing or unsupported widescreen animation resource: $target"
-    if [ -e "$target.org" ] || [ -L "$target.org" ]; then
+    has_oem=0
+    if mzd_restore_has_oem_backup "$target" "$hash"; then
+        has_oem=1
+    elif [ -e "$target.org" ] || [ -L "$target.org" ]; then
         mzd_asset_readable "$target.org" && [ "$(mzd_hash "$target.org")" = "$hash" ] ||
             widescreen_reset_fail "Invalid widescreen resource OEM backup: $target.org"
     fi
@@ -65,7 +72,7 @@ while IFS="$tab" read -r name hash asset; do
     [ "${#current}" = 32 ] || widescreen_reset_fail "Cannot hash widescreen animation resource: $target"
     [ "$current" != "$hash" ] || continue
     [ "$phase" != finish ] || widescreen_reset_fail "Unknown or unrestored widescreen animation resource: $target"
-    mzd_asset_readable "$target.org" ||
+    [ "$has_oem" = 1 ] ||
         widescreen_reset_fail "Widescreen animation resource has no verified OEM backup: $target"
 done < "$ANIM_TABLE"
 

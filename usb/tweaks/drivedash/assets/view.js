@@ -3,7 +3,7 @@
     var sdk = window.MzdGuiModule, model = window.DriveDashModel, skins = window.DriveDashSkins;
     var session = window.DriveDashData.createSession();
     var needle = new window.DriveDashNeedle(), needleTimer = null;
-    var source, data = null, ended = false, suspended = false, initialized = false, page = 'gauge', focus = 0;
+    var source, data = null, ended = false, suspended = false, initialized = false, page = 'gauge', focus = 0, skinRoute = '';
     var storageKey = 'mzd-drivedash-design-preview-v1', language = 'en_US', context = document.getElementById('gauge').getContext('2d');
     var token = (sdk && sdk.token) ? sdk.token : ((/(?:^|[&#])mzdgui=([a-zA-Z0-9-]+)(?:&|$)/.exec(window.location.hash) || ['',''])[1]);
     var live = window.location.protocol === 'file:' || /[?&]data=cmu(?:&|$)/.test(window.location.search);
@@ -102,7 +102,7 @@
         document.getElementById('settings').title = t('settings');
         document.getElementById('settings').setAttribute('aria-label',t('settings'));
         var now = new Date().getTime(), display = model.display(data,config,t,system);
-        display.rpm = needle.value(now);
+        display.rpm = needle.value(now); display.locale = language;
         skins.get(config.design).draw(context,display,t);
         if (needle.moving(now) && needleTimer === null) {
             needleTimer = window.setTimeout(function () { needleTimer = null; renderGauge(); },33);
@@ -124,10 +124,13 @@
             if (!preferencesLoaded) { for (i = 0; i < settings.length; i += 1) { settings[i].disabled = true; } }
             if (preferenceError) { settings.splice(0,0,{id:'settingsError',label:t(preferenceError),disabled:true}); }
             if (!live) { settings.splice(4,0,{id:'animated',label:t('animate'),detail:t(config.animated ? 'on' : 'off')}); }
+            var skin = skins.get(config.design);
+            if (skin.configMenu) { settings.push({id:'skinOptions',label:t('original.options'),caret:true,disabled:!preferencesLoaded}); }
             settings.push({id:'exit',label:t('exit')});
             return settings;
         }
-        if (page === 'language') {
+        if (page === 'skinOptions') { return skins.get(config.design).configMenu(skinRoute,config,t).rows;
+        } else if (page === 'language') {
             values = ['auto'].concat(Object.keys(window.DriveDashLanguages));
             for (i = 0; i < values.length; i += 1) { result.push({id:values[i],label:(values[i] === 'auto' ? t('auto') : window.DriveDashLanguageNames[values[i]]),radio:true,checkable:true,checked:config.language === values[i]}); }
         } else if (page === 'design') {
@@ -140,7 +143,8 @@
     }
     function renderMenu() {
         if (ended || suspended) { return; }
-        var list = rows(), title = t(page === 'settings' ? 'settings' : page === 'speed' ? 'speedUnits' : page === 'temperature' ? 'temperatureUnits' : page === 'language' ? 'language' : 'design');
+        var list = rows(), title = t(page === 'settings' ? 'settings' : page === 'speed' ? 'speedUnits' : page === 'temperature' ? 'temperatureUnits' : page === 'language' ? 'language' : page === 'skinOptions' ? 'original.options' : 'design');
+        if (page === 'skinOptions') { title=skins.get(config.design).configMenu(skinRoute,config,t).title; }
         var root = document.getElementById('menu-rows'), i, row, label, detail;
         document.getElementById('settings').textContent = t('settings');
         if (focus >= list.length) { focus = 0; }
@@ -160,15 +164,17 @@
         if (sdk && sdk.setLayout) { sdk.setLayout('with-status-bar'); }
         document.getElementById('fallback-menu').style.display = 'none'; page = 'gauge'; start();
     }
-    function back() { if (page === 'gauge') { return false; } if (page === 'settings') { resume(); } else { open('settings'); } return true; }
+    function back() { if (page === 'skinOptions') { var previous=skins.get(config.design).configBack(skinRoute);if(previous!==null) { skinRoute=previous;focus=0;renderMenu();return true; } } if (page === 'gauge') { return false; } if (page === 'settings') { resume(); } else { open('settings'); } return true; }
     function choose(position) {
         var row = rows()[position]; if (!row || row.disabled || ended) { return; }
         if (page === 'settings' && row.id === 'exit') { dispose(); if (sdk && sdk.close) { sdk.close(); } return; }
         if (!preferencesLoaded) { return; } focus = position;
         if (page === 'settings') {
             if (row.id === 'animated') { config.animated = !config.animated; save(); renderMenu(); return; }
+            if (row.id === 'skinOptions') { skinRoute=''; }
             open(row.id); return;
         }
+        if (page === 'skinOptions') { var oldRoute=skinRoute,change=skins.get(config.design).configure(skinRoute,row.id,config);skinRoute=change.route;if(change.changed) { save(); }if(oldRoute!==skinRoute) { focus=0; }renderMenu();return; }
         if (page === 'language') { config.language = row.id; applyLanguage(); } else if (page === 'design') { config.design = row.id; } else if (page === 'speed') { config.speedUnit = row.id; } else { config.tempUnit = row.id; }
         save(); requestSystem(); renderMenu();
     }
@@ -176,7 +182,7 @@
         if (ended || suspended) { return false; }
         if (!initialized) { return action !== 'back'; }
         if (action === 'back') { return phase === 'press' ? page !== 'gauge' : back(); }
-        if (page === 'gauge') { if (action === 'select' && phase !== 'press') { open('settings'); } return true; }
+        if (page === 'gauge') { var activeSkin = skins.get(config.design); if (activeSkin.input) { var oldOptions=JSON.stringify(config);if(activeSkin.input(action,phase,config)) { if(oldOptions!==JSON.stringify(config)) { save(); }renderGauge();return true; } } if (action === 'select' && phase !== 'press') { open('settings'); } return true; }
         if (nativeMenu) { post({type:'drivedash-native-input',action:action,phase:phase}); return true; }
         if (phase === 'press') { return true; }
         if (action === 'select') { choose(focus); }

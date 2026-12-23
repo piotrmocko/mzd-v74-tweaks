@@ -1,5 +1,5 @@
 #!/bin/sh
-# Restore originals archives the baseline before restoring the OEM settings.
+# Restore System archives the baseline before restoring the OEM settings.
 set -u
 SELF=$(readlink -f "$0") || exit 1
 HERE=$(dirname "$SELF")
@@ -55,6 +55,6 @@ else
     [ "$(touch_read bus_bcm_speed_restriction)" = "$BASE_BUS" ] &&
         [ "$(touch_read lvds_speed_restriction)" = "$BASE_LVDS" ] ||
         mzd_fatal 'Original touch settings could not be verified. Do NOT reboot.'
-    mzd_system_remount_rw /tmp/mnt/resources || exit 1
+    mzd_system_remount_rw /tmp/mnt/data_persist || exit 1
     touch_remove || exit 1
 fi

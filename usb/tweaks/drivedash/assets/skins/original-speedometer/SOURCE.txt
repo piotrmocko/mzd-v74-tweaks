@@ -1,0 +1,18 @@
+Original MZD Speedometer artwork by Trevelopment and contributors.
+Source: https://github.com/Trevelopment/MZD_Speedometer
+Commit: 1ec071a9f1f07e17c078a36dff0481d8ee49140f
+Path: config/jci/gui/apps/_speedometer/templates/SpeedoMeter/images/
+These bitmap assets are licensed under GPL-3.0; see LICENSE.
+The repository-wide license does not replace this upstream asset license.
+
+Additional color variants originate from:
+https://github.com/Trevelopment/MZD-AIO
+Commit: 409c724ed860497b2a34f9367cb4a019287846ea
+Path: app/files/tweaks/config/speedometer/jci/gui/apps/_speedometer/templates/SpeedoMeter/color/
+crystal-digits.png and ../original-glyphs.js are generated from MZD_Speedometer/config/jci/fonts/Crysta.ttf
+by development/drivedash/render-original-glyphs.py. The font itself is not shipped or loaded.
+The original PNGs have been recompressed/palette optimized with dimensions retained.
+
+Optimization: libimagequant (quality 95-100) and ZopfliPNG; original PNG payload reduced
+from 579568 to 213257 bytes (63.2%). Dimensions are unchanged; transparency is retained.
+The derived glyph atlas is losslessly recompressed and uses a single reusable tint canvas.

@@ -28,7 +28,7 @@ with tempfile.TemporaryDirectory(prefix='cmu-packages-') as directory:
     source=pkg.read_text().replace('MZD_PACKAGE_STORE=/tmp/mnt/data_persist/mzd-tweaks/installed','MZD_PACKAGE_STORE='+shlex.quote(bp(store))).replace('MZD_PACKAGE_MOUNT=/tmp/mnt/data_persist','MZD_PACKAGE_MOUNT='+shlex.quote(bp(persist))).replace('MZD_PACKAGE_MOUNTS=/proc/mounts','MZD_PACKAGE_MOUNTS='+shlex.quote(bp(mounts))).replace('MZD_PACKAGE_LOCK=/tmp/mzd-packages.lock','MZD_PACKAGE_LOCK='+shlex.quote(bp(lock)))
     write(pkg,source.replace('/jci/version.ini',bp(version)))
     for lib in (usb/'lib').glob('*.sh'):
-        write(lib,lib.read_text().replace('/proc/mounts',bp(mounts)).replace('/tmp/mnt/data_persist',bp(persist)).replace('/sys/class/gpio/Watchdog\\ Disable/value',bp(base/'watchdog')))
+        write(lib,lib.read_text().replace('/proc/mounts',bp(mounts)).replace('/tmp/mnt/data_persist',bp(persist)).replace('/jci/version.ini',bp(version)).replace('/sys/class/gpio/Watchdog\\ Disable/value',bp(base/'watchdog')))
     write(base/'watchdog','0\n')
     write(bins/'mount', """#!/bin/sh
 [ "$2" != ro,remount ] || [ ! -f FAIL ] || exit 1
@@ -550,5 +550,11 @@ esac
     assert_restored()
     cleanup_reports=list((usb/'reports/cleanup-a').glob('uninstall-cleanup-*'))
     assert cleanup_reports and all((r/'originals.tsv').exists() for r in cleanup_reports)
+    # A refused install must not leave an empty package store directory behind (V-7).
+    if store.exists():store.rmdir()
+    write(version,'JCI_SW_VER="MAZ_CMU-150_70.00.100"\n')
+    action('cleanup-a','install',1)
+    assert not store.exists(),'Refused install created an empty package store directory'
+    write(version,'JCI_SW_VER="MAZ_CMU-150_74.00.324"\n')
     print('ORIGINAL_CLEANUP_PASSED: shared owners in both removal orders, exact timestamps/mode/UID/GID, backup deletion failure/retry and Update.')
 print('PERSISTENT_PACKAGES_PASSED:',checks,'real adapter checks; snapshots, fast status, versions, failures, space, ownership, requirements and no legacy adoption.')

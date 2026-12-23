@@ -18,6 +18,12 @@ def read(manifest, values):
     def safe(path, absolute=True):
         return bool(re.fullmatch(r'/[A-Za-z0-9_./-]+' if absolute else r'assets/[A-Za-z0-9_./-]+', path)) and not any(p in ('.', '..') for p in path.split('/')) and '//' not in path
 
+    def hash_list(value):
+        parts = value.split(',')
+        return (1 <= len(parts) <= 16
+                and all(re.fullmatch('[0-9a-f]{32}', part) for part in parts)
+                and len(set(parts)) == len(parts))
+
     for line in table.read_bytes().decode('utf-8').split('\n'):
         line = line.removesuffix('\r')
         if not line or line.startswith('#'):
@@ -73,7 +79,7 @@ def read(manifest, values):
         if not safe(target):
             raise ValueError('Invalid component target.')
         if kind == 'check':
-            if source != '-' or service != '-' or not re.fullmatch('[0-9a-f]{32}', md5) or target in checks:
+            if source != '-' or service != '-' or not hash_list(md5) or target in checks:
                 raise ValueError('Invalid native module check.')
             checks.add(target)
         else:
@@ -81,7 +87,7 @@ def read(manifest, values):
                 raise ValueError('Duplicate component target.')
             seen.add(target)
             if kind in ('loader', 'patch'):
-                if not re.fullmatch('[0-9a-f]{32}', md5) or service != '-':
+                if not hash_list(md5) or service != '-':
                     raise ValueError('Missing OEM fingerprint.')
                 if target == values['target'] and md5 == values['oem_backup_md5']:
                     primary += 1

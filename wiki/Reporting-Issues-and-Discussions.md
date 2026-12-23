@@ -15,7 +15,7 @@ When posting in **Q&A** or **General**, the discussion form will ask for your CM
 ### 🐛 Use [GitHub Issues](https://github.com/piotrmocko/mzd-v74-tweaks/issues) for:
 - 🐞 **Reproducible bugs** in a specific tweak or in the MZD Tweaks USB installer
 - ❌ **Installation/uninstallation errors** (with logs/reports from your USB drive)
-- ⚠️ **Incorrect behavior** on firmware `74.00.324` after following the tweak's guide
+- ⚠️ **Incorrect behavior** on supported firmware (`74.00.324` / `74.00.331` / `74.00.333`) after following the tweak's guide
 
 ---
 
@@ -24,7 +24,7 @@ When posting in **Q&A** or **General**, the discussion form will ask for your CM
 When you open an issue, GitHub will load a form asking for the details below. Providing them up front saves back-and-forth and lets the tweak's author test and find the root cause:
 
 ### 1. ✅ Required for Every Issue
-- **CMU firmware version** (e.g., `74.00.324 EU` or `74.00.324 NA`)
+- **CMU firmware version** (e.g., `74.00.324 EU`, `74.00.324 NA`, `74.00.331 4A`, or `74.00.333 4A`)
 - **Vehicle model, year, and HUD type** (Windshield HUD, Combiner flip-up HUD, or No HUD)
 - **Which tweak** is affected (or **MZD Tweaks USB Installer**) and its version
 - **What happened vs. what you expected** + **step-by-step instructions** to reproduce it
@@ -45,9 +45,9 @@ When you open an issue, GitHub will load a form asking for the details below. Pr
   - Selected **CMU language** and units (km/h vs mph, L/100km vs mpg)
   - A **photo or screenshot** of the car screen showing the problem (see 📸 [Taking Screenshots](Taking-Screenshots))
   - Whether other tweaks (or legacy MZD-AIO tweaks) are also installed
-- **Traffic Jam Games (Minesweeper, Snake, Tetris):**
+- **Traffic Jam Games (Minesweeper, Snake, Solitaire, Tetris):**
   - Which game, what input triggered it (tilt/rotate/press/Back), and whether a phone call or navigation prompt interrupted it
-- **Tools (Backup JCI, Log Collector, Restore Originals, SSH Access):**
+- **Tools (Backup System, Log Collector, Restore System, SSH Access):**
   - USB drive size and format (FAT32), free space, and the exact folder under `exports/` or `reports/`
 
 > [!CAUTION]

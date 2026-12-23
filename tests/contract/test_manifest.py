@@ -55,9 +55,44 @@ with tempfile.TemporaryDirectory(prefix='cmu-manifest-') as temporary:
         ('bad contract', original.replace('contract_version=1', 'contract_version=2'), False),
         ('bad ID', original.replace('id=patch-example', 'id=../escape'), False),
         ('bad firmware', original.replace('firmware=74.00.324', 'firmware=unknown'), False),
+        ('any firmware', original.replace('firmware=74.00.324', 'firmware=any'), True),
+        ('any with version firmware', original.replace('firmware=74.00.324', 'firmware=any 74.00.324'), False),
+        ('multi firmware', original.replace('firmware=74.00.324', 'firmware=74.00.324 74.00.333'), True),
+        ('duplicate firmware', original.replace('firmware=74.00.324', 'firmware=74.00.324 74.00.324'), False),
+        ('empty firmware', original.replace('firmware=74.00.324', 'firmware='), False),
+        ('leading space firmware', original.replace('firmware=74.00.324', 'firmware= 74.00.324'), False),
+        ('trailing space firmware', original.replace('firmware=74.00.324', 'firmware=74.00.324 '), False),
+        ('double space firmware', original.replace('firmware=74.00.324', 'firmware=74.00.324  74.00.333'), False),
+        ('bad second firmware', original.replace('firmware=74.00.324', 'firmware=74.00.324 bad'), False),
+        ('too many firmware versions', original.replace('firmware=74.00.324', 'firmware=' + ' '.join(f'74.00.{i}' for i in range(17))), False),
         ('bad actions', original.replace('actions=install uninstall status', 'actions=reboot'), False),
         ('bad boolean', original.replace('reboot_required=true', 'reboot_required=yes'), False),
         ('bad OEM hash', original.replace('oem_backup_md5=', 'oem_backup_md5=bad'), False),
+        ('multi OEM hash', original.replace(
+            'oem_backup_md5=e111883b9dcbeb6bb154521826fcacac',
+            'oem_backup_md5=e111883b9dcbeb6bb154521826fcacac,057ed26c9aff007d2e3279ca4d8431e4',
+        ), True),
+        ('duplicate OEM hash', original.replace(
+            'oem_backup_md5=e111883b9dcbeb6bb154521826fcacac',
+            'oem_backup_md5=e111883b9dcbeb6bb154521826fcacac,e111883b9dcbeb6bb154521826fcacac',
+        ), False),
+        ('leading comma OEM hash', original.replace('oem_backup_md5=', 'oem_backup_md5=,'), False),
+        ('trailing comma OEM hash', original.replace(
+            'oem_backup_md5=e111883b9dcbeb6bb154521826fcacac',
+            'oem_backup_md5=e111883b9dcbeb6bb154521826fcacac,',
+        ), False),
+        ('double comma OEM hash', original.replace(
+            'oem_backup_md5=e111883b9dcbeb6bb154521826fcacac',
+            'oem_backup_md5=e111883b9dcbeb6bb154521826fcacac,,057ed26c9aff007d2e3279ca4d8431e4',
+        ), False),
+        ('bad second OEM hash', original.replace(
+            'oem_backup_md5=e111883b9dcbeb6bb154521826fcacac',
+            'oem_backup_md5=e111883b9dcbeb6bb154521826fcacac,bad',
+        ), False),
+        ('too many OEM hashes', original.replace(
+            'oem_backup_md5=e111883b9dcbeb6bb154521826fcacac',
+            'oem_backup_md5=' + ','.join(f'{i:032x}' for i in range(17)),
+        ), False),
         ('control character', original + '# tab\t\n', False),
         ('preflight true', original + 'preflight=true\n', True),
         ('preflight false', original + 'preflight=false\n', True),
@@ -80,14 +115,14 @@ with tempfile.TemporaryDirectory(prefix='cmu-manifest-') as temporary:
     gui=(ROOT/'development/examples/gui-extension/manifest.conf').read_text()
     cases += [('GUI extension',gui,True),
               ('GUI game container',gui.replace('gui_menu_path=','gui_menu_path=Games'),True),
-              ('GUI API level 2',gui.replace('gui_api=1','gui_api=2'),True),
-              ('GUI API level 12',gui.replace('gui_api=1','gui_api=12'),True),
-              ('GUI API zero',gui.replace('gui_api=1','gui_api=0'),False),
-              ('GUI API leading zero',gui.replace('gui_api=1','gui_api=01'),False),
-              ('GUI API negative',gui.replace('gui_api=1','gui_api=-1'),False),
-              ('GUI API decimal',gui.replace('gui_api=1','gui_api=1.0'),False),
-              ('GUI API prefixed',gui.replace('gui_api=1','gui_api=v1'),False),
-              ('GUI API empty',gui.replace('gui_api=1','gui_api='),False),
+              ('GUI API level 2',gui.replace('gui_api=6','gui_api=2'),True),
+              ('GUI API level 12',gui.replace('gui_api=6','gui_api=12'),True),
+              ('GUI API zero',gui.replace('gui_api=6','gui_api=0'),False),
+              ('GUI API leading zero',gui.replace('gui_api=6','gui_api=01'),False),
+              ('GUI API negative',gui.replace('gui_api=6','gui_api=-1'),False),
+              ('GUI API decimal',gui.replace('gui_api=6','gui_api=1.0'),False),
+              ('GUI API prefixed',gui.replace('gui_api=6','gui_api=v1'),False),
+              ('GUI API empty',gui.replace('gui_api=6','gui_api='),False),
               ('nested menu path',gui.replace('gui_menu_path=','gui_menu_path=Tools/Examples'),True),
               ('empty path segment',gui.replace('gui_menu_path=','gui_menu_path=Tools//Examples'),False),
               ('path traversal',gui.replace('gui_menu_path=','gui_menu_path=Tools/../Examples'),False),
@@ -144,6 +179,21 @@ with tempfile.TemporaryDirectory(prefix='cmu-manifest-') as temporary:
                           'mzd_manifest_load "$2" || exit 1\n[ -z "$PAYLOAD_DIR" ] || exit 1\n',
                           encoding='utf-8', newline='\n')
     r = subprocess.run([SHELL, bp(seq_driver), bp(manifest_a), bp(manifest_b)], capture_output=True, text=True, timeout=15)
+    assert r.returncode == 0, (r.stdout, r.stderr)
+    checks += 1
+    # Direct mzd_firmware_contains checks for any and explicit version lists.
+    fw_driver = base / 'fw.sh'
+    fw_driver.write_text(
+        '. ' + shlex.quote(bp(ROOT / 'usb/lib/manifest.sh')) + '\n'
+        'mzd_firmware_contains any 74.00.324 || exit 1\n'
+        'mzd_firmware_contains any 59.00.502 || exit 1\n'
+        '! mzd_firmware_contains any "" || exit 1\n'
+        '! mzd_firmware_contains any "74.00.324 74.00.333" || exit 1\n'
+        'mzd_firmware_contains "74.00.324 74.00.333" 74.00.333 || exit 1\n'
+        '! mzd_firmware_contains "74.00.324 74.00.333" 74.00.999 || exit 1\n',
+        encoding='utf-8', newline='\n',
+    )
+    r = subprocess.run([SHELL, bp(fw_driver)], capture_output=True, text=True, timeout=15)
     assert r.returncode == 0, (r.stdout, r.stderr)
     checks += 1
     # Test the real installer adapter; it validates and forwards the same raw data.

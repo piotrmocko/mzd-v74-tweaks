@@ -216,7 +216,7 @@ trap finish 0
 trap 'exit 0' INT TERM
 # Car time for the runtime log name and its Start line (see development/CMU-time.md).
 # Why a copy of usb/lib/datetime.sh and not `. usb/lib/datetime.sh`:
-#   - the service is installed alone into /tmp/mnt/resources/mzd-tweaks/ssh (only
+#   - the service is installed alone into /tmp/mnt/data_persist/mzd-tweaks/ssh (only
 #     service.sh, sshd_config, password.hash and authentication data) and starts there,
 #     often without any USB stick, so usb/lib is not there to be sourced;
 #   - logging must never wait for D-Bus or delay the bounded readiness check.

@@ -1,6 +1,6 @@
 # 🤖 Android Auto Mod
 
-*Part of [All Tweaks](Tweaks) (System)* · Version **2.0.0** (bundles OEM AA Mod **0.10.0**) · Firmware **74.00.324**
+*Part of [All Tweaks](Tweaks) (System)* · Version **2.1.0** (bundles OEM AA Wireless Mod **2.1.0**) · Firmware **74.00.324 / 74.00.331 / 74.00.333**
 
 Unlocks touchscreen input while driving in Android Auto, forwards turn-by-turn navigation, lane guidance, and street names to the Active Driving Display (HUD), keeps factory SD-card speed limits visible, enables Android Auto Wireless, and fixes cut-off navigation voice prompts.
 
@@ -13,6 +13,10 @@ Unlocks touchscreen input while driving in Android Auto, forwards turn-by-turn n
 - **Media control & audio fixes**: Pauses music when muted and resumes on unmute, prevents unwanted auto-play, and uses a low-latency ALSA audio pipeline with amp mix hold to prevent clipped navigation voice prompts.
 - **Display scaling**: Supports factory 7-inch and 8-inch screens as well as aftermarket 10.25-inch and 12.3-inch displays.
 - **Google Automotive Link (GAL) v1.6 support**: Protocol negotiation for modern Android Auto capabilities.
+
+| HUD Navigation & Touchscreen | Android Auto Wireless |
+| --- | --- |
+| ![Android Auto HUD Navigation and Touchscreen](images/android-auto/aa-feature-hud-touch.jpg) | ![Wireless Android Auto](images/android-auto/aa-feature-wireless.jpg) |
 
 ## ⚙️ Settings
 
@@ -46,15 +50,14 @@ Once installed, open **Applications > Android Auto Settings** directly on your M
 - **Touchscreen in Android Auto** (`touch`): Enables touchscreen in the Android Auto interface, with a secondary hint line (*Requires Touchscreen While Driving tweak installation*).
 
 #### 📶 Wireless Connection
-- **Android Auto Wireless** (`wireless`: default `false`, `aa_iface`: `wlan0` / `wlan1` default `wlan1`, `aa_channel`: `1`–`13` grouped with hints for `wlan0` default `6`, or `36`–`48` / `149`–`165` grouped with hints for `wlan1` default `36`): Opens a subpage to configure **Android Auto Wireless**, **Wi-Fi adapter** (**MZD built-in 2.4 GHz** with hint *Turn off MZD Wi-Fi and CPW, pair only one phone*, or **External USB 5 GHz** with hint *TP-Link Archer T2U requires RTL8811AU driver*, which requires [TP-Link Archer T2U Wi-Fi 5GHz RTL8811AU Driver](Tweak-TP-Link-RTL8811AU)), **Wi-Fi channel**, and **Read more about AA Wireless** (a modal summarizing Bluetooth re-pairing, MZD Wi-Fi/CPW and wireless dongle requirements, and external USB Wi-Fi adapter requirements). Adapter and channel rows are disabled while Wireless AA is off, only channels valid for the selected adapter are shown, and switching adapters automatically resets an out-of-range channel to that adapter's default. Changes commit when leaving the subpage (with a spinner) and require a CMU reboot. When Wireless AA is enabled on **MZD built-in 2.4 GHz (`wlan0`)**, up to two conditional hint rows appear directly under **Android Auto Wireless** on the main settings page: *Turn off MZD Wi-Fi and CPW* (when MZD Wi-Fi or CarPlay Wireless is not off) and *Pair only one phone with MZD Bluetooth* (when more than one Bluetooth phone is paired).
-  - **Credentials & setup**: The phone receives the Wi-Fi name (`aa_ssid`, default `MazdaAA`) and password (`aa_psk`) over Bluetooth, so nobody types them. The installer replaces the template password with a random one when it creates `libpatch.conf`; an existing password is kept.
-  - **Built-in 2.4 GHz (`wlan0`) requirements**: You must turn off **both MZD Wi-Fi and MZD built-in CarPlay Wireless (CPW)**. Built-in CarPlay Wireless runs an OEM Wi-Fi access point on the same `wlan0` radio, so leaving either **Apple CarPlay (CarPlay Wireless / CPW)** or **Wi-Fi Connected Services** enabled in MZD **Settings > Devices > Network Management (Wi-Fi)** prevents Android Auto Wireless with the built-in 2.4 GHz adapter from working (if the [CarPlay Wireless](Tweak-CarPlay-Wireless) tweak is installed, you can also disable CPW without uninstalling by creating `/data_persist/wcp_force_off` and rebooting). To keep SSH access, reinstall the SSH tweak with MZD Wi-Fi turned off.
-  - **External USB 5 GHz (`wlan1`) vs. AAW dongles**: With `wlan1`, the TP-Link driver tweak loads the adapter driver and starts `start-aa-ap.sh` on `wlan1` at boot. You cannot use MZD's built-in AAW at the same time as an external AAW dongle connected to USB. Choose one setup:
-    1. Use an external AAW dongle or aftermarket wireless hub and keep **Android Auto Wireless** disabled in MZD, **or**
-    2. Use MZD built-in 2.4 GHz AAW and unplug any USB AAW dongle (and disable wireless AAW in any aftermarket USB hub), **or**
-    3. Use MZD AAW with an external USB 5 GHz Wi-Fi network adapter (not an AAW dongle—only a Wi-Fi network card/adapter such as TP-Link Archer T2U with the RTL8811AU driver).
-  - **Connecting / troubleshooting**: Unpair **all phones** in MZD's vehicle Bluetooth settings, and unpair the Mazda Bluetooth device on **all those phones**. Restart MZD (hold **NAV + MUTE**), then **pair again, but ONLY ONE phone to Mazda** (reboot once more if AAW still does not connect). Do not use built-in AAW together with an external AAW USB dongle or wireless aftermarket hub: either disable **Android Auto Wireless** in MZD when using a dongle/hub, or unplug the dongle / disable hub wireless when using MZD AAW (built-in 2.4 GHz or with an external USB 5 GHz Wi-Fi adapter), and make sure MZD Wi-Fi is disabled when using built-in 2.4 GHz.
-  - **CMU CPU stability**: On lower-powered CMU units **792 MHz** CPU, the AAW connection may drop out and be less stable. Dropouts can also occur on higher-powered 996 MHz CPU units, but less likely.
+- **Android Auto Wireless** (`wireless`): Turns wireless Android Auto on or off and opens a subpage with the **Wi-Fi adapter** (`aa_iface`), **Wi-Fi channel** (`aa_channel`), and **Read more about AA Wireless** options (defaults to **MZD built-in 2.4 GHz** on channel `6`). The adapter and channel options are only available when wireless Android Auto is turned on, and switching adapters automatically resets an incompatible channel to that adapter's default. Changes are saved when leaving the subpage and take effect after a CMU reboot. The phone receives the Wi-Fi name (`aa_ssid`, default `MazdaAA`) and auto-generated password (`aa_psk`) automatically over Bluetooth, so you do not need to enter them.
+  - **MZD built-in 2.4 GHz** (`wlan0`): Uses the car's built-in Wi-Fi radio. Both **Wi-Fi Connected Services** and **Apple CarPlay (CarPlay Wireless / CPW)** must be turned off in **Settings > Devices > Network Management (Wi-Fi)** because CarPlay Wireless shares the same radio (if the [CarPlay Wireless](Tweak-CarPlay-Wireless) tweak is installed, you can also disable it without uninstalling by creating `/data_persist/wcp_force_off` and rebooting), and only one phone should be paired with Mazda Bluetooth. The menu will warn you on the main settings page if either requirement is not met. To keep SSH access, reinstall the SSH tweak with MZD Wi-Fi turned off.
+    - **Channels** (`aa_channel`): `1`–`11` (standard, works everywhere; **`1`, `6`, `11`** are the best choices, default `6`) and `12`–`13` (EU/Japan only; not allowed in the US).
+  - **External USB 5 GHz** (`wlan1`): Uses a supported external USB Wi-Fi network adapter (such as a TP-Link Archer T2U — not an Android Auto Wireless dongle) and requires the [TP-Link Archer T2U Wi-Fi 5GHz RTL8811AU Driver](Tweak-TP-Link-RTL8811AU) tweak to be installed.
+    - **Channels** (`aa_channel`): `36`, `40`, `44`, `48` (**best compatibility**, works everywhere; default `36`) and `149`, `153`, `157`, `161`, `165` (no radar check; not legal everywhere).
+  - **Connecting / troubleshooting**: Unpair **all phones** from Mazda's Bluetooth settings and remove the Mazda device from **all those phones**. Reboot MZD (hold **NAV + MUTE**), then pair **only one phone** back to Mazda (reboot once more if it still does not connect). Do not use MZD's built-in wireless Android Auto at the same time as an external AAW USB dongle or aftermarket wireless hub: either keep **Android Auto Wireless** turned off in MZD when using a dongle/hub, or unplug the dongle / disable hub wireless when using MZD's wireless Android Auto (built-in 2.4 GHz or an external USB 5 GHz Wi-Fi adapter).
+  - **CMU CPU stability**: On lower-powered **792 MHz** CMU units, the wireless connection may drop out and be less stable. Dropouts can also happen on **996 MHz** units, though less often.
+- **Enable AAW on non-AA USB hub** (`aa_hub_override`): Reports an AA-capable USB hub to the system so cars with a legacy non-AA USB hub can use **Android Auto Wireless (AAW)**. Wired Android Auto still requires an AA USB hub; cars that already have an AA USB hub are unaffected. With a legacy non-AA USB hub, the CarPlay tile may show too and the USB diagnostics service may store a USB fault code.
 
 #### 🧭 Navigation
 - **Show navigation on HUD** (`hud`): Forwards turn-by-turn arrows and distance to the HUD. When off, navigation stays on the center display only.
@@ -63,8 +66,11 @@ Once installed, open **Applications > Android Auto Settings** directly on your M
 - **Fix accented HUD letters** (`hud_fold_latin`): Replaces accented letters (such as Vietnamese or Eastern European diacritics) with base letters so they do not appear as blank spaces due to limited HUD font support.
 - **Detailed HUD turns & lanes** (`use_protocol_v1_6`): Enables Google Automotive Link (GAL) 1.6 for lane recommendations, detailed junction maneuvers, and distance countdowns.
 - **Show roundabout exit number** (`roundabout_prepend_exit_number`): Prepends the exit number before the street name (e.g. `"(2) Main St"`) when exit angles are not provided by the navigation app (Waze). Compatible with **windshield color HUD only**.
-- **Show HUD turns within** (`hud_maneuver_max_distance_m`: `500`, `1000`, `1500`, `2000`, `3000`, `5000`, `7500`, `10000`, `20000`, `0` = **Always** [default]): Hides arrows, distance, and street name on long highway stretches until within the selected distance. Opens a dedicated single-choice submenu with checkmarks where selecting saves and returns.
+- **Show HUD turns within** (`hud_maneuver_max_distance_m`: `500`, `1000`, `1500`, `2000`, `3000`, `5000`, `7500`, `10000`, `20000`, `0` = **Always**): Hides arrows, distance, and street name on long highway stretches until within the selected distance. Opens a dedicated single-choice submenu with checkmarks where selecting saves and returns.
 - **Cluster compass always on** (`compass_always_on`): Keeps the instrument cluster digital compass active at low speed and preserves direction when stopped.
+
+#### 🚦 Traffic Sign Recognition *Coming soon*
+- **Show speed limit from AA navigation** (`aa_speed_limit`): Currently disabled; reserved for showing speed limits from Android Auto navigation.
 
 #### 📡 Bluetooth Pairing
 - **Allow unknown wireless adapters** (`bt_pairing_bypass_all_devices`): Allows aftermarket wireless AA dongles not in the recognized devices list to connect. Enable if a wireless adapter gets stuck connecting.
@@ -85,9 +91,15 @@ You can also place a replacement `user/android-auto/libpatch.conf` on your USB d
 
 ## ✅ Compatibility
 
-- Requires **MZD Connect 1** on firmware **74.00.324** with an official or aftermarket Apple CarPlay / Android Auto USB hub installed (see [Compatibility & Firmware Update](Compatibility-and-Firmware-Update) for supported models).
-- **Windshield Color HUD (`WHUD_color`)**: Fully supported (turn arrows, distances, lane guidance, street names, and SD speed limits).
+- Requires **MZD Connect 1** on firmware **74.00.324** (`74.00.324A`), **74.00.331** (`74.00.331A`), or **74.00.333** (`74.00.333A`) (see [Compatibility & Firmware Update](Compatibility-and-Firmware-Update) for supported models).
+- **Will my car gain Android Auto (AA) or Android Auto Wireless (AAW)?**
+  - **Both cars with wired OEM Android Auto (AA USB hub) and cars without OEM Android Auto (legacy non-AA USB hub) gain Android Auto Wireless (AAW) functionality. A legacy non-AA USB hub will not gain a wired Android Auto (AA) connection:**
+    - **If your car does NOT have OEM Android Auto** (legacy non-AA USB hub): firmware `74.00.324` / `74.00.331` / `74.00.333` already includes Mazda's native Android Auto stack, so installing **Android Auto Mod** (with **Enable AAW on non-AA USB hub** enabled by default) gives you **Android Auto Wireless (AAW)** (via the CMU's built-in 2.4 GHz Wi-Fi or an external 5 GHz USB Wi-Fi adapter), alongside touchscreen while driving, HUD navigation, and audio/media fixes — without requiring an upgraded CarPlay/AA USB hub. Wired **Android Auto (AA)** over USB is **not** supported on a non-AA hub.
+    - **If your car already has wired OEM Android Auto** (AA USB hub installed): installing **Android Auto Mod** keeps wired AA and **adds native Android Auto Wireless (AAW)**, touchscreen while driving, HUD navigation, and audio/media fixes.
+- **Stock MZD Connect only (not Android head units):** Works only with **stock MZD Connect** (including aftermarket 10.25" / 12.3" replacement screens when viewing the stock MZD system over LVDS). It does **not** work with navigation apps or Android Auto running natively inside an aftermarket Android head unit's Android OS side.
+- **Windshield Color HUD (`WHUD_color`)**: Fully supported (turn arrows, distances, lane guidance, street names, and SD speed limits). If the CMU language is Hungarian (`Display Characters = 21`), preflight recommends installing [Instrument Cluster and HUD Language](Tweak-Cluster-Language) with English; this warning does not block Android Auto Mod installation.
 - **Combiner HUD (`CHUD_color` / `CHUD_mono`)**: Supports turn arrows and distances; street names are not supported on combiner hardware. In addition, the early monochrome/blue combiner HUD (`CHUD_mono`) does not support displaying SD-card speed limits alongside AA navigation.
+- **Turn-by-turn navigation only (no map on HUD)**: Does **not** display a map on the HUD — it only displays turn-by-turn navigation in the exact same way as stock Mazda navigation. If your stock navigation does not display something on the HUD, this tweak will not display it either.
 - **No HUD**: Touchscreen, wireless, and audio fixes all work normally.
 
 ## 🔧 Common Issues & Solutions
@@ -96,7 +108,7 @@ You can also place a replacement `user/android-auto/libpatch.conf` on your USB d
 - **Disappearing or missing street names on HUD**:
   - Turn on **Show street name on HUD** (`force_street_name = true`) in **Android Auto Settings**.
   - Cars imported from North America into Europe with changed language may have street info disabled in hidden menus — install [HUD Hidden Street Name Menu](Tweak-HUD-Street-Name) (color windshield HUD).
-  - Some CMU languages (such as Hungarian) lack full HUD street-line font support — use [Instrument Cluster and HUD Language](Tweak-Cluster-Language) to set the cluster/HUD to English.
+  - Some CMU languages (such as Hungarian, `Display Characters = 21`) lack full HUD street-line font support — set the cluster/HUD to English with [Instrument Cluster and HUD Language](Tweak-Cluster-Language), while keeping the CMU interface in its original language.
   - Turn on **Fix accented HUD letters** (`hud_fold_latin = true`) if diacritics appear as blank spaces.
 - **Wrong roundabout exit arrow in Waze**: Waze omits exact exit angles over the AA protocol, so the HUD shows a best-guess arrow. Turn on **Show roundabout exit number** (`roundabout_prepend_exit_number = true`) to prepend the exit number before the street name (e.g. `"(2) Main St"`).
 - **Stretched image on aftermarket 10.25-inch displays**: Because 1920×720 screens stretch the stock 800×480 CMU output at the default `10670` PAR, set `resolution_par` to `15880` and `resolution_dpi` to `153`.
@@ -111,6 +123,11 @@ You can also place a replacement `user/android-auto/libpatch.conf` on your USB d
   - Lower-powered **792 MHz** CMU units are more prone to AAW dropouts/instability than **996 MHz** units.
 - **Coexistence with legacy AIO Tweaks**: If touchscreen while driving was already unlocked via AIO, do not reapply speed restriction toggles. Never run legacy AIO scripts on v74, and remove *No More Disclaimer* / *Order of Audio Sources* if previously installed.
 - **Spurious "Enable Android Auto" prompt upon startup**: Often a GAL 1.6 race condition (e.g. Google Pixel or wireless dongles) or legacy AIO conflict. Turn off **Detailed HUD turns & lanes** (`use_protocol_v1_6 = false`), try turning off **Fix cut-off navigation voice** (`aa_audio_low_latency = false`), unpair your phone from Mazda's native Bluetooth menu, and enable **Auto Video Focus** in AAWireless Advanced Settings.
+- **"Enable Android Auto" pop-up flashes or keeps reappearing (greyed-out Android Auto in Settings → Devices)**: On a new phone or wireless dongle (or after a factory reset or unchecking Android Auto), it can launch Android Auto so fast that it covers the **"Enable Android Auto"** pop-up before you can tap **Agree**, leaving the device unregistered.
+  1. In **Applications > Android Auto Settings**, turn off **Detailed HUD turns & lanes** (`use_protocol_v1_6`) and select **Reboot to apply changes** (or turn the ignition off for 3 minutes).
+  2. Connect **only** the affected phone or dongle. The pop-up will now stay on screen — tap **Agree** and let Android Auto open.
+  3. Turn the ignition **off** and wait **3 minutes** so the car saves your choice (do **not** force a reboot right after tapping **Agree**).
+  4. Turn the ignition back on, re-enable **Detailed HUD turns & lanes** (`use_protocol_v1_6`) in **Applications > Android Auto Settings**, and select **Reboot to apply changes** (or cycle the ignition). Future connections will open automatically without the pop-up.
 - **Calls kick back to Mazda UI or freeze AA**: Unpair your phone from Mazda's native Bluetooth menu or turn off **Incoming Call Notifications** in **MZD Communication Settings**. You can also try switching between 2.4 GHz and 5 GHz Wi-Fi, plugging in with a direct USB cable, or using Android Auto Wireless with Mazda's built-in 2.4 GHz Wi-Fi adapter. If the issue persists, try turning off **Detailed HUD turns & lanes** (`use_protocol_v1_6 = false`), **Fix cut-off navigation voice** (`aa_audio_low_latency = false`), **Pause media when muted** (`mute_pauses_phone`), **Force play on unmute** (`unmute_starts_playback`), and **Prevent car media auto-play** (`block_headunit_media_play`).
 - **Music stays paused after phone calls**: Turn off **Pause media when muted** (`mute_pauses_phone = false`) in **Android Auto Settings**.
 - **Need to restart**: Hold down **NAV + MUTE** for a few seconds to reboot the CMU, then wait 30–120 seconds for the system to restart.
@@ -119,6 +136,21 @@ You can also place a replacement `user/android-auto/libpatch.conf` on your USB d
 
 - **Install**: Select **System > Android Auto Mod** in the MZD Tweaks installer and choose **Install**. Restart the CMU when prompted.
 - **Uninstall**: Select **Uninstall** in the installer and restart the CMU.
+
+### 🧹 Uninstalling a Previous Standalone `oem-aa-mod` Installation
+If MZD Tweaks blocks installation because another Android Auto Mod shim (`libpatch-blmjciaapa.so`, `libpatch-svcjcinavi.so`, or `libpatch-aap_service.so`) is already loaded from an older standalone installer:
+
+- **Option A — If installed via MZD Tweaks v1.0.x (`android-auto.sh`) or Bijan-A's USB installer:**
+  1. Download the v1.0.1 USB package directly: [`mzd-v74-tweaks-1.0.1.zip`](https://github.com/piotrmocko/mzd-v74-tweaks/releases/download/1.0.1/mzd-v74-tweaks-1.0.1.zip) (or use the original `Bijan-A/oem-aa-mod-installer` package you originally used).
+  2. Extract its contents directly to the root of a **FAT32** USB drive.
+  3. Put the car in **ACC** mode, wait for Mazda Connect to finish booting, and plug in the USB drive.
+  4. In the v1.0.x launcher, choose **Next** until **`android-auto.sh`** appears and tap **Open** (or wait for the `oem-aa-mod` dialog if using Bijan-A's installer).
+  5. Select **Uninstall**, wait for confirmation, and choose **Reboot now** (or hold **NAV + MUTE** for ~10 seconds).
+- **Option B — If installed via upstream `oem-aa-mod` over SSH (`install.sh`):**
+  1. Connect to your CMU over SSH (`ssh jci@192.168.53.1` or your car's Wi-Fi IP).
+  2. Run `sh uninstall.sh` from your original `oem-aa-mod` package folder (which removes the `sm.conf` / `sm_WCP.conf` shim lines, restores `/etc/aap_system_attributes*.xml.orig`, and deletes `/data_persist/oem-aa-mod/`), then run `reboot`.
+- **Option C — [Restore System](Tweak-Restore-System):** Select **Tools > Restore System**, choose **Everything, including other mods** and run it. It restores `sm.conf`, `sm_WCP.conf` and `/etc/aap_system_attributes*.xml` from their backups, deletes `/data_persist/oem-aa-mod/` and archives everything to your USB drive first. It restores whole files, so other changes to them (including other MZD Tweaks) are reset too; reinstall the tweaks you want afterwards.
+- **Fallback:** If no verified backup exists, re-flash stock firmware (**`74.00.324`** or **`74.00.333`**; see [Compatibility & Firmware Update](Compatibility-and-Firmware-Update)).
 
 ## 📂 Files and Diagnostics
 
@@ -136,13 +168,13 @@ You can also place a replacement `user/android-auto/libpatch.conf` on your USB d
 
 ## 🙏 Credits and License
 
-- Authors: [@PingusPepan](https://github.com/PingusPepan) ([OEM AA Wireless Mod](https://github.com/PingusPepan/oem-aa-mod), release [2.0.0](https://github.com/PingusPepan/oem-aa-mod/releases/tag/2.0.0)), [@VitaliyKurokhtin](https://github.com/VitaliyKurokhtin) ([OEM Android Auto Mods](https://github.com/VitaliyKurokhtin/oem-aa-mod)), [@patrikguth](https://github.com/patrikguth), [@piotrmocko](https://github.com/piotrmocko), and [@Bijan-A](https://github.com/Bijan-A) ([Bijan-A/oem-aa-mod-installer](https://github.com/Bijan-A/oem-aa-mod-installer))
+- Authors: [@PingusPepan](https://github.com/PingusPepan) ([OEM AA Wireless Mod](https://github.com/PingusPepan/oem-aa-mod), release [2.1.0](https://github.com/PingusPepan/oem-aa-mod/releases/tag/2.1.0)), [@VitaliyKurokhtin](https://github.com/VitaliyKurokhtin) ([OEM Android Auto Mods](https://github.com/VitaliyKurokhtin/oem-aa-mod)), [@patrikguth](https://github.com/patrikguth), [@piotrmocko](https://github.com/piotrmocko), and [@Bijan-A](https://github.com/Bijan-A) ([Bijan-A/oem-aa-mod-installer](https://github.com/Bijan-A/oem-aa-mod-installer))
 - Discussion & issues: [v74 OEM Android Auto mod (multi-touch, HUD, SD card speed limit) | Mazda 3 Forum](https://www.mazda3revolution.com/threads/v74-oem-android-auto-mod-multi-touch-hud-sd-card-speed-limit.257358/) · [VitaliyKurokhtin/oem-aa-mod/issues](https://github.com/VitaliyKurokhtin/oem-aa-mod/issues) · [PingusPepan/oem-aa-mod/issues](https://github.com/PingusPepan/oem-aa-mod/issues)
-- Upstream source & license: AGPL-3.0-or-later (the complete source is the upstream [`2.0.0` tag](https://github.com/PingusPepan/oem-aa-mod/tree/2.0.0), commit `a326335b`, built with `make -C mazda release tools` using the upstream CMU `m3-toolchain`; the source archive does not contain Git submodules, so the toolchain must be obtained separately. The libraries are unchanged; launcher integration, Applications menu settings view, and separate generated configuration are new).
-  - Release ZIP SHA256 (`oem-aa-mod-2.0.0.zip`): `e0700f62c999d75b938203253aa0c1ed926fe9fd8215b5ed00d9142600422aac`
-  - `libpatch-aap_service.so`: `bc81fe33eef5012f259b6d695ee666830e344e482c0f8e3a28d0bd0059e66c4f`
-  - `libpatch-blmjciaapa.so`: `977f0b7d471787e97d791e258d17d5dd3919f3696fe57fcdf99cf1f06295fa68`
-  - `libpatch-svcjcinavi.so`: `4331c9581f18ee69b8b92fbf6a67c395f47386ee35ee591812fb7bfcbba77478`
+- Upstream source & license: AGPL-3.0-or-later (the complete source is the upstream [`2.1.0` tag](https://github.com/PingusPepan/oem-aa-mod/tree/2.1.0), commit `eea61619`, built with `make -C mazda release tools` using the upstream CMU `m3-toolchain`; the source archive does not contain Git submodules, so the toolchain must be obtained separately. The libraries are unchanged; launcher integration, Applications menu settings view, and separate generated configuration are new).
+  - Release ZIP SHA256 (`oem-aa-mod-2.1.0.zip`): `48ee6c9c4e0eeb7f5c06d3623468e96133644b1f8a51501a24036de1b82cb1c8`
+  - `libpatch-aap_service.so`: `3cfc37face1c35289bd91fbe2ad039f288abb1a7538eee6de5cf4787e630e541`
+  - `libpatch-blmjciaapa.so`: `eab4fc5b5470b4898f2e17e1a5075f8905a6f849b8feeea9842d7eea24de07b7`
+  - `libpatch-svcjcinavi.so`: `8d836ebdffd95fb9ff21cfe9af6d8e06c0cb3aa53a4c5818bce17c0fd23acb00`
   - `aaw_listend`: `15eef1c1a578f6b5e0d895c39fe3eddb6f2e87efd9f5327bf2230ccabdb609de`
   - `aaw_handler`: `d87343b735c377a0ef727dd6cc13d16f7f66a71dc47cc7bb7219ed403dc881fc`
   - `start-aa-ap.sh` and the `BdsConfiguration.xml` record are upstream's `resources/wl/start-aa-ap.sh` and `resources/BdsConfiguration.xml.patch` at the same commit.

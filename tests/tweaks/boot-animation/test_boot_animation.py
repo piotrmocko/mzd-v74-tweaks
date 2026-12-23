@@ -36,7 +36,7 @@ manifest_fields = dict(line.split('=', 1) for line in manifest_raw.splitlines() 
 assert manifest_fields['id'] == 'boot-animation'
 assert manifest_fields['type'] == 'files'
 assert manifest_fields['group'] == 'interface'
-assert manifest_fields['firmware'] == '74.00.324'
+assert manifest_fields['firmware'] == '74.00.324 74.00.331 74.00.333'
 assert manifest_fields['target'] == '/jci/resources/TranLogo.ivf'
 assert manifest_fields['oem_backup_md5'] == 'f65c203f3ca52d8fcc03ad14aa040051'
 assert manifest_fields['lock_group'] == 'jci-resources'
@@ -106,7 +106,7 @@ with tempfile.TemporaryDirectory(prefix='cmu-boot-animation-') as directory:
     ws_worker = usb / 'tweaks/widescreen'
     shutil.copytree(SOURCE, worker)
     shutil.copytree(WIDESCREEN_SOURCE, ws_worker)
-    shutil.copytree(ROOT / 'usb/tweaks/restore-originals', usb / 'tweaks/restore-originals')
+    shutil.copytree(ROOT / 'usb/tweaks/restore-system', usb / 'tweaks/restore-system')
 
     gui_css_dir = internal / 'jci/gui/common/css'
     font_base_dir = internal / 'jci/fonts'
@@ -179,7 +179,7 @@ with tempfile.TemporaryDirectory(prefix='cmu-boot-animation-') as directory:
         .replace('0ad187b787e242953a9a7612f55bfcfb', md5(stock_index.encode('utf-8'))),
     )
 
-    rp = usb / 'tweaks/restore-originals/manifest.conf'
+    rp = usb / 'tweaks/restore-system/manifest.conf'
     write(rp, rp.read_text(encoding='utf-8').replace('target=/jci', 'target=' + bp(internal / 'jci')))
 
     version = b / 'version'
@@ -206,7 +206,7 @@ with tempfile.TemporaryDirectory(prefix='cmu-boot-animation-') as directory:
         '/proc/mounts': bp(mounts),
         '/jci/version.ini': bp(version),
         '/tmp/mzd-packages.lock': bp(b / 'packages.lock'),
-        '/tmp/mzd-restore-originals.lock': bp(b / 'restore.lock'),
+        '/tmp/mzd-restore-system.lock': bp(b / 'restore.lock'),
         '/tmp/mzd-$LOCK_GROUP-tweak.lock': bp(locks) + '/$LOCK_GROUP.lock',
         '/sys/class/gpio/Watchdog\\ Disable/value': shlex.quote(bp(gpio)),
         'MZD_SHIM_ROOT=/': 'MZD_SHIM_ROOT=' + bp(internal),
@@ -282,8 +282,8 @@ with tempfile.TemporaryDirectory(prefix='cmu-boot-animation-') as directory:
     for name in expected_oem_hashes:
         assert (resources_dir / name).read_bytes() == seen_anims[name]
 
-    # 3. Restore Originals succeeds with boot-animation installed and widescreen uninstalled on the same USB.
-    call('restore-originals', 'run')
+    # 3. Restore System succeeds with boot-animation installed and widescreen uninstalled on the same USB.
+    call('restore-system', 'run')
     assert call('boot-animation', 'status', direct=True).stdout.strip() == 'uninstalled'
     assert call('widescreen', 'status', direct=True).stdout.strip() == 'uninstalled'
     for name in all_ws_anims:
@@ -310,7 +310,7 @@ with tempfile.TemporaryDirectory(prefix='cmu-boot-animation-') as directory:
         assert not (resources_dir / f'{name}.org').exists(), 'Rollback must remove OEM backups created by the failed run'
 
     # 5. While widescreen is installed, installing boot-animation is refused via conflicts=widescreen,
-    #    and Restore Originals still succeeds with boot-animation uninstalled on the same USB.
+    #    and Restore System still succeeds with boot-animation uninstalled on the same USB.
     call('widescreen', 'install')
     assert call('widescreen', 'status', direct=True).stdout.strip() == 'installed'
     ba_status = call('boot-animation', 'status', direct=True)
@@ -322,7 +322,7 @@ with tempfile.TemporaryDirectory(prefix='cmu-boot-animation-') as directory:
     assert 'Conflicting or unresolved tweak: widescreen.' in res_conflict.stderr
     for name in expected_oem_hashes:
         assert (resources_dir / name).read_bytes() == (WIDESCREEN_SOURCE / 'assets/animations' / name).read_bytes()
-    call('restore-originals', 'run')
+    call('restore-system', 'run')
     assert call('widescreen', 'status', direct=True).stdout.strip() == 'uninstalled'
     assert call('boot-animation', 'status', direct=True).stdout.strip() == 'uninstalled'
     assert index_target.read_text(encoding='utf-8') == stock_index

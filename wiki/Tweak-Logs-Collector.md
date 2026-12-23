@@ -1,6 +1,6 @@
 # 📋 Log Collector
 
-*Part of [All Tweaks](Tweaks) (Tools)* · Version **0.9.1** · Firmware **74.00.324**
+*Part of [All Tweaks](Tweaks) (Tools)* · Version **1.0.0** · Firmware **74.00.324 / 74.00.331 / 74.00.333**
 
 Copies the car's running logs to your USB drive for troubleshooting, or increases the log rotation size so more diagnostic history is kept.
 
@@ -24,6 +24,8 @@ Configurable in the MZD Tweaks installer before selecting **Run**:
 ## 🚀 How to Run
 
 - Select **Tools > Log Collector > Run** in the MZD Tweaks installer and keep the USB drive connected until completion.
+
+![Log Collector screen with the Logs rotation size setting](images/troubleshooting/logs-collector.png)
 
 ## 📂 Files and Diagnostics
 

@@ -6,7 +6,11 @@ patch	/jci/resources/TranLogo.ivf
 patch	/jci/resources/TranLogoEnd.ivf
 patch	/jci/resources/Mazda.png
 create	/jci/gui/common/css/widescreen.css
-create	/jci/fonts/SairaExtraCondensed-Regular.ttf
-create	/jci/fonts/SairaExtraCondensed-Medium.ttf
-create	/jci/fonts/CHN/SairaExtraCondensed-Regular.ttf
-create	/jci/fonts/CHN/SairaExtraCondensed-Medium.ttf
+create	/jci/fonts/Tipperary_ExtraCondensed.ttf
+create	/jci/fonts/Tipperary_ExtraCondensed-Bold.ttf
+create	/jci/fonts/Tipperary_ExtraCondensed-BoldItalic.ttf
+create	/jci/fonts/Tipperary_ExtraCondensed-Italic.ttf
+create	/jci/fonts/CHN/Tipperary_ExtraCondensed.ttf
+create	/jci/fonts/CHN/Tipperary_ExtraCondensed-Bold.ttf
+create	/jci/fonts/CHN/Tipperary_ExtraCondensed-BoldItalic.ttf
+create	/jci/fonts/CHN/Tipperary_ExtraCondensed-Italic.ttf

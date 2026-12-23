@@ -1,10 +1,10 @@
 # 💿 Using the Installer
 
-When you plug in the prepared USB drive, the **MZD Tweaks** installer opens automatically on your Mazda screen.
+When you plug in the prepared USB drive, the **MZD Tweaks** installer opens automatically on your Mazda screen. The installer UI is in **English only** (supported in-car tweaks use Mazda Connect's 41 languages once installed).
 
 ![MZD Tweaks Welcome Notice](images/installer/installer-welcome.png)
 
-Tap **OK** to load the tweak menu, or **Exit** to return to Mazda Connect without changing anything.
+Tap **OK** to load the tweak menu, or **Exit** to return to Mazda Connect without changing anything. Firmware-specific tweaks automatically verify `/jci/version.ini` for supported firmware (**`74.00.324`** / `74.00.324A`, **`74.00.331`** / `74.00.331A` or **`74.00.333`** / `74.00.333A`) and show **Unavailable** if your firmware does not match; firmware-independent tools (**Backup System** and **Scripts Runner**) remain available on any firmware.
 
 ## 🗂️ Browsing Tabs & Tweaks
 
@@ -13,6 +13,10 @@ Tweaks are organized into four tabs matching their purpose: 🎨 **Interface**, 
 ![MZD Tweaks Interface Tab](images/installer/installer-tab-interface.png)
 
 ![MZD Tweaks System Tab](images/installer/installer-tab-system.png)
+
+![MZD Tweaks Tools Tab](images/installer/installer-tab-tools.png)
+
+![MZD Tweaks Traffic Jam Tab](images/installer/installer-tab-games.png)
 
 ### 🎛️ Controls
 - 👆 **Touchscreen:** Tap any tab, tweak row, or button.
@@ -26,6 +30,12 @@ Tweaks are organized into four tabs matching their purpose: 🎨 **Interface**, 
 | 🟡 **Amber — Unavailable** | A requirement is not met (for example, your car has no HUD). Open the tweak to read why. |
 | 🔴 **Red — Broken installation / Error** | A saved installation is incomplete or a check failed. Open the tweak to read details. |
 
+For example, on an unsupported firmware such as `74.00.300A EU N`, firmware-specific tweaks show **Unavailable** (while **Backup System** and **Scripts Runner** stay available under **Tools**). Open a tweak to read the required firmware:
+
+![MZD Tweaks showing every tweak as Unavailable on unsupported firmware](images/installer/installer-unsupported-firmware.png)
+
+![Tweak details showing Requires firmware 74.00.324, 74.00.331, 74.00.333](images/installer/installer-unsupported-firmware-details.png)
+
 ## ⚙️ Installing, Updating, and Uninstalling
 
 ![MZD Tweaks Tweak Details](images/installer/installer-tweak.png)
@@ -35,7 +45,14 @@ Tweaks are organized into four tabs matching their purpose: 🎨 **Interface**, 
 3. Wait for the action to finish while keeping vehicle power on and the USB drive plugged in.
 4. Always tap **OK** on the result message to return to the list.
 5. **Updating a tweak:** If your USB drive has a newer version than what is installed, tap **Uninstall** first, then **Install** the new version. Settings for tweaks that support configuration are preserved automatically on update.
-6. **Restarting:** When leaving the installer after changes that need a reboot, tap **Restart** (or **Exit** to reboot later by holding **NAV + MUTE**).
+6. **Restarting & Exiting:** When leaving the installer after changes that need a reboot, tap **Restart** (or **Exit** to reboot later by holding **NAV + MUTE**).
+
+![Restart recommended dialog with Exit and Restart buttons](images/installer/installer-restart-on-exit.png)
+
+> [!WARNING]
+> **Always tap Exit (or Restart) BEFORE unplugging the USB drive!**
+> The **Exit** button runs a cleanup script from the USB drive (`installer.sh`). If you unplug the USB drive while the installer menu is still open, the **Exit** button stops working (`Exit failed; retry Exit`).
+> - **How to recover:** Plug the same USB drive back in, wait a few seconds for it to reconnect, and tap **Exit** — or hold **NAV + MUTE** for ~10 seconds to manually reboot the CMU (only if no install/uninstall/backup action is running).
 
 ## 📱 After Installation: Applications Menu
 

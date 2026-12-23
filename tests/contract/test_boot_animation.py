@@ -176,7 +176,6 @@ with tempfile.TemporaryDirectory(prefix='cmu-boot-animation-') as temporary:
     for script_name, pairs in [
         ('run.sh', [
             ('RESOURCES_DIR=/jci/resources', 'RESOURCES_DIR=' + shlex.quote(bp(resources_dir))),
-            ('/jci/version.ini', bp(version)),
         ]),
         ('reset.sh', [('RESOURCES_DIR=/jci/resources', 'RESOURCES_DIR=' + shlex.quote(bp(resources_dir)))]),
     ]:
@@ -384,7 +383,7 @@ with tempfile.TemporaryDirectory(prefix='cmu-boot-animation-') as temporary:
     for missing, reason in [('ACTION', 'ACTION=run'), ('MZD_RESET_DIR', 'MZD_RESET_DIR'), ('MZD_SYSTEM', 'MZD_SYSTEM')]:
         r = run_reset('prepare', 1, dict(reset_env, **{missing: ''}))
         assert reason in r.stderr, r.stderr
-    # Current content is irrelevant while a verified OEM backup exists: Restore originals
+    # Current content is irrelevant while a verified OEM backup exists: Restore System
     # archives it and restores the backup. No peer payload hashes are hard-coded.
     for name in anim_names:
         anim_targets[name].write_bytes(peer_payload[name])

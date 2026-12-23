@@ -299,7 +299,7 @@ mzd_shim_reset_main() (
         }
     fi
     targets=$(mzd_shim_targets) || exit 1
-    # System Restore owns restoration of the configuration files and .org cleanup.
+    # Restore System owns restoration of the configuration files and .org cleanup.
     for pair in $targets; do
         target=${pair%:*}; original=${pair##*:}
         mzd_asset_readable "$target" || exit 1
@@ -318,7 +318,7 @@ mzd_shim_reset_main() (
     done
     [ "$phase" != check ] || exit 0
     [ "${ACTION:-}" = run ] && [ -d "${MZD_RESET_DIR:-}" ] && [ -d "${MZD_SYSTEM:-}" ] || {
-        mzd_shim_error 'Use System Restore for shim cleanup.'; exit 1;
+        mzd_shim_error 'Use Restore System for shim cleanup.'; exit 1;
     }
     if [ "$phase" = prepare ]; then
         if [ -e "$SHIM_PATH" ]; then
@@ -343,7 +343,7 @@ mzd_shim_main() (
         . "$ROOT/lib/manifest.sh" && . "$ROOT/lib/packages.sh" || exit 1
         mzd_package_action "$ROOT" "${HERE##*/}" "$ACTION"; exit $?
     fi
-    for library in manifest report system restore; do . "$ROOT/lib/$library.sh" || exit 1; done
+    for library in manifest report restore system; do . "$ROOT/lib/$library.sh" || exit 1; done
     mzd_manifest_load "$HERE/manifest.conf" || exit 1
     [ -n "$SHIM_ASSET$SHIM_PATH$SHIM_SERVICE" ] || exit 1
     mzd_require_tools awk md5sum cut cmp cp dd od mktemp readlink cat dirname rm || exit 1

@@ -43,7 +43,7 @@ def fixture(patch, installed=False):
                 lines.append(line[1:])
     return ''.join(lines)
 
-if not os.environ.get("CMU_TEST_ONLY") or os.environ["CMU_TEST_ONLY"]=="restore-originals":
+if not os.environ.get("CMU_TEST_ONLY") or os.environ["CMU_TEST_ONLY"]=="restore-system":
     subprocess.run([sys.executable,str(Path(__file__).with_name("test_restore_locks.py"))],check=True)
 
 checks = 0
@@ -127,6 +127,7 @@ esac
         source = source.replace('mzd_manifest_load "$HERE/manifest.conf" || exit 1',
             'mzd_manifest_load "$HERE/manifest.conf" || exit 1\nLOCK=' + shlex.quote(bp(lock)))
         source = re.sub(r'^SERVICE=.*$', 'SERVICE=' + shlex.quote(bp(service)), source, flags=re.M)
+        source = re.sub(r'^RAM=.*$', 'RAM=' + shlex.quote(bp(base / 'ssh-runtime')), source, flags=re.M)
         write(p, source)
         for lib in (usb / 'lib').glob('*.sh'):
             text = lib.read_text(encoding='utf-8').replace('/jci/version.ini', bp(version))
@@ -282,6 +283,7 @@ esac
             write(lib, text)
         modified = source
         modified = modified.replace('mzd_system_remount_rw /tmp/mnt/resources', 'mzd_system_remount_rw ' + bp(resources))
+        modified = modified.replace('mzd_system_remount_rw /tmp/mnt/data_persist', 'mzd_system_remount_rw ' + bp(resources))
         write(p, modified)
         write(bins / 'sync', '#!/bin/sh\nprintf "sync\\n" >> ' + shlex.quote(bp(events)) + '\n')
         write(bins / 'mount', '''#!/bin/sh
@@ -303,7 +305,9 @@ exec /bin/cat "$@"
 case "$1" in
  check) exit 0 ;;
  check-auth) if [ -n "${MZD_SETTINGS_FILE:-}" ] && grep -q '^ssh_key=install$' "$MZD_SETTINGS_FILE"; then [ -s "$(dirname "$0")/public.key" ] || exit 1; fi ;;
- boot) [ ! -f FAIL_START ] || exit 1; : > RUNNING ;;
+ boot) [ ! -f FAIL_START ] || exit 1; echo $$ > RUNNING
+  # Like the real supervisor, stay alive until stopped: run.sh treats an exited start process as failed.
+  while read -r pid 2>/dev/null < RUNNING && [ "$pid" = $$ ]; do sleep 1; done ;;
  status) [ -f RUNNING ] ;;
  stop) [ ! -f FAIL_STOP ] || exit 1; rm -f RUNNING ;;
  *) exit 1 ;;
@@ -327,6 +331,7 @@ esac
             assert bp(report) in r.stdout + r.stderr, "Displayed report path does not match output directory."
             assert not (usb / "reports/diffpatch").exists()
             assert not lock.exists() and gpio.read_text().strip() == '0'
+            assert not list(base.glob('*.mzd-restore-*'))
             if code == 2: assert 'Do NOT reboot' in r.stderr, (id_, r.stderr)
             elif code: assert 'completed.' not in r.stdout
             if code != 2: assert 'root / relfs ro ' in mounts.read_text()
@@ -346,13 +351,52 @@ esac
         write(base / 'fail-write', 'yes')
         mutate('install', 1); assert target.read_text() == original + '// unrelated sentinel\n'
         write(base / 'fail-rollback', 'yes')
+        # When write fails before replacing the target, rollback is skipped and exit stays 1 without Do NOT reboot.
+        r = mutate('install', 1)
+        assert 'Do NOT reboot' not in r.stderr, r.stderr
+        assert target.read_text() == original + '// unrelated sentinel\n'
+        (base / 'fail-write').unlink()
+        real_mv = (shlex.quote(bp(shutil.which('busybox'))) + ' mv') if os.environ.get('CMU_TEST_BUSYBOX') else shlex.quote(bp(shutil.which('mv') or '/bin/mv'))
+        write(bins / 'mv', '#!/bin/sh\nif [ -f ' + shlex.quote(bp(base / 'corrupt-target')) + ' ]; then\n  for a do case "$a" in *.mzd-restore-*) printf corrupt > ' + shlex.quote(bp(target)) + '; rm -f "$a"; exit 1 ;; esac; done\nfi\nexec ' + real_mv + ' "$@"\n')
+        write(base / 'corrupt-target', 'yes')
         mutate('install', 2)
-        (base / 'fail-write').unlink(); (base / 'fail-rollback').unlink()
+        (base / 'corrupt-target').unlink(); (base / 'fail-rollback').unlink(); (bins / 'mv').unlink()
         write(target, original + '// unrelated sentinel\n')
         write(base / 'fail-cleanup', 'yes')
         mutate('install', 2)
         (base / 'fail-cleanup').unlink(); write(mounts, mount_text)
         mutate('uninstall')
+        if id_ == 'fuel-consumption-values':
+            # Persistent atomic publish failure during mv leaves target, mode, and pre-existing .org intact without *.mzd-restore-* leftovers or Do NOT reboot.
+            target.chmod(0o640)
+            orig_bytes = target.read_bytes()
+            backup = Path(str(target) + '.org')
+            assert backup.exists()
+            write(bins / 'mv', '#!/bin/sh\nfor a do case "$a" in *.mzd-restore-*) exit 1 ;; esac; done\nexec ' + real_mv + ' "$@"\n')
+            r = mutate('install', 1)
+            assert 'Do NOT reboot' not in r.stderr, r.stderr
+            assert target.read_bytes() == orig_bytes and (target.stat().st_mode & 0o777) == 0o640
+            assert backup.exists() and not list(base.glob('*.mzd-restore-*'))
+            (bins / 'mv').unlink()
+            # Low free space before creating .org fails cleanly without leaving .org behind or emitting Do NOT reboot.
+            backup.unlink()
+            write(target, original); target.chmod(0o640)
+            one_copy_kb = ((len(original.encode()) + 4095) // 4096) * 4
+            write(bins / 'df', '#!/bin/sh\nprintf "Filesystem 1024-blocks Used Available Capacity Mounted on\\nmock 1000 900 %d /\\n"\n' % one_copy_kb)
+            r = mutate('install', 1)
+            assert 'Do NOT reboot' not in r.stderr, r.stderr
+            assert 'Not enough free space' in r.stderr, r.stderr
+            assert not backup.exists() and target.read_text() == original and (target.stat().st_mode & 0o777) == 0o640
+            (bins / 'df').unlink()
+            # Write failure after .org creation (e.g. ENOSPC race) with fail-rollback active leaves target untouched, removes newly-created .org, and exits 1 without Do NOT reboot.
+            write(bins / 'mv', '#!/bin/sh\nfor a do case "$a" in ' + shlex.quote(bp(target)) + '.mzd-restore-*) exit 1 ;; esac; done\nexec ' + real_mv + ' "$@"\n')
+            write(base / 'fail-rollback', 'yes')
+            r = mutate('install', 1)
+            assert 'Do NOT reboot' not in r.stderr, r.stderr
+            assert not backup.exists() and target.read_text() == original and (target.stat().st_mode & 0o777) == 0o640
+            assert not list(base.glob('*.mzd-restore-*'))
+            (bins / 'mv').unlink(); (base / 'fail-rollback').unlink()
+            target.chmod(0o755)
         if id_ == 'ssh':
             write(base / 'fail-start', 'yes')
             mutate('install', 1)
@@ -370,7 +414,7 @@ esac
             write(package_lib,package_source)
             if id_=='ssh':
                 paths=worker/'managed-paths.tsv'
-                write(paths,paths.read_text().replace('/tmp/mnt/resources/mzd-tweaks/ssh',bp(service)))
+                write(paths,paths.read_text().replace('/tmp/mnt/data_persist/mzd-tweaks/ssh',bp(service)))
             adapter=usb/'installer.sh'
             write(adapter,(ROOT/'installer.sh').read_text().replace('#!/bin/sh\n','#!/bin/sh\nPATH='+shlex.quote(bp(bins)+':/usr/bin:/bin')+'\nexport PATH\n',1))
             def managed(action, expected=None, settings=(), code=0):
@@ -410,6 +454,20 @@ esac
                 r = subprocess.run([SHELL, bp(adapter), 'preflight-info', id_], env=env, capture_output=True, text=True, timeout=15)
                 assert r.returncode == 1 and 'block\tDetected unsupported Combiner HUD (color).' in r.stdout
                 checks += 1
+                # Multi-firmware 74.00.333 + multi-hash oem_backup_md5 support (secondary OEM hash).
+                env['TEST_HUD'] = 'whud'
+                saved_manifest = (worker / 'manifest.conf').read_text(encoding='utf-8')
+                write(version, 'JCI_SW_VER="MAZ_CMU-150_74.00.333"\n')
+                write(worker / 'manifest.conf', re.sub(
+                    r'^oem_backup_md5=.*$',
+                    'oem_backup_md5=' + '0' * 32 + ',' + hashlib.md5(original.encode()).hexdigest(),
+                    saved_manifest,
+                    flags=re.M,
+                ))
+                managed('install'); managed('status', 'installed'); managed('uninstall')
+                assert target.read_text() == original + '// unrelated sentinel\n' and not (persist / 'installed' / id_).exists()
+                write(version, 'JCI_SW_VER="MAZ_CMU-150_74.00.324"\n')
+                write(worker / 'manifest.conf', saved_manifest)
                 for bad_hud in ['combiner', 'unknown']:
                     env['TEST_HUD'] = 'whud'
                     managed('install'); managed('status', 'installed')
@@ -431,7 +489,7 @@ esac
                     orig_manifest=manifest.read_text()
                     orig_settings=(worker/'assets/settings.conf').read_text()
                     legacy_manifest='\n'.join(l for l in orig_manifest.splitlines() if not l.startswith('setting.wifi_on_start.'))+'\n'
-                    legacy_manifest=legacy_manifest.replace('version=1.0.0','version=0.8.12').replace('settings=ssh_key ssh_password wifi_on_start','settings=ssh_key ssh_password')
+                    legacy_manifest=legacy_manifest.replace('version=1.1.0','version=0.8.12').replace('settings=ssh_key ssh_password wifi_on_start','settings=ssh_key ssh_password')
                     write(manifest,legacy_manifest)
                     write(worker/'assets/settings.conf','ssh_key=ignore\nssh_password=enabled\n')
                     key='ssh-rsa AAAAB3NzaC1yc2EAAAADAQABAAABAQCTest fixture\n'
@@ -462,6 +520,48 @@ esac
                     assert not (snapshot/'tweaks/ssh/assets/public.key').read_text()
                     assert list(snapshot.rglob('public.key'))==[snapshot/'tweaks/ssh/assets/public.key']
                     managed('uninstall')
+                    # Post-firmware-flash recovery: stock stage_wifi.sh without .org backup.
+                    saved_target=target.read_bytes()
+                    saved_backup=backup.read_bytes() if backup.exists() else None
+                    ssh_ram=base/'ssh-runtime'
+                    def simulate_ssh_reflash():
+                        write(target,original)
+                        backup.unlink(missing_ok=True)
+                    write(target,original);backup.unlink(missing_ok=True)
+                    managed('install');managed('status','installed')
+                    simulate_ssh_reflash()
+                    events.unlink(missing_ok=True)
+                    run(['status'],'broken',reason=True)
+                    managed('uninstall')
+                    assert target.read_text()==original and not backup.exists()
+                    assert not service.exists() and not (persist/'installed/ssh').exists()
+                    managed('install');simulate_ssh_reflash()
+                    (service/'service.sh').unlink()
+                    managed('uninstall')
+                    assert not service.exists() and not (persist/'installed/ssh').exists()
+                    managed('install');simulate_ssh_reflash()
+                    shutil.rmtree(service)
+                    managed('status','broken')
+                    managed('uninstall')
+                    assert not (persist/'installed/ssh').exists()
+                    managed('install');simulate_ssh_reflash()
+                    orig_cfg=(service/'sshd_config').read_bytes()
+                    write(service/'sshd_config','foreign config\n')
+                    managed('uninstall',code=1)
+                    assert (service/'sshd_config').read_text()=='foreign config\n' and (persist/'installed/ssh').exists()
+                    (service/'sshd_config').write_bytes(orig_cfg)
+                    write(service/'custom.txt','keep me\n')
+                    managed('uninstall',code=1)
+                    assert (service/'custom.txt').read_text()=='keep me\n' and (persist/'installed/ssh').exists()
+                    (service/'custom.txt').unlink()
+                    (service/'service.sh').unlink();ssh_ram.mkdir()
+                    managed('uninstall',code=1)
+                    assert service.exists() and (persist/'installed/ssh').exists()
+                    ssh_ram.rmdir()
+                    managed('uninstall')
+                    assert not service.exists() and not (persist/'installed/ssh').exists()
+                    target.write_bytes(saved_target)
+                    if saved_backup is not None: backup.write_bytes(saved_backup)
                     key='ssh-rsa AAAAB3NzaC1yc2EAAAADAQABAAABAQCTest fixture\n'
                     write(usb/'user/ssh/public.key',key)
                     managed('install',settings=('ssh_key=install','ssh_password=disabled','wifi_on_start=true'))
@@ -473,7 +573,7 @@ esac
                     assert (snapshot/'settings.conf').read_bytes()==(service/'settings.conf').read_bytes()
                     (usb/'user/ssh/public.key').unlink()
                     manifest=worker/'manifest.conf'
-                    write(manifest,manifest.read_text().replace('version=1.0.0','version=1.0.1'))
+                    write(manifest,manifest.read_text().replace('version=1.1.0','version=1.1.1'))
                     managed('update',code=1)
                     assert (service/'public.key').read_text()==key
                     managed('status','installed')

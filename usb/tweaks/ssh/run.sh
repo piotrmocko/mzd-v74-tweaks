@@ -72,20 +72,21 @@ fi
 PATCH_FILE="$HERE/assets/change.patch"
 
 # --- SSH payload preparation ------------------------------------------------
-# SSH owns a resources directory in addition to its patched startup hook.
+# SSH owns a data_persist directory in addition to its patched startup hook.
 # Keep service provisioning separate from the generic file-patching workflow.
-SERVICE=/tmp/mnt/resources/mzd-tweaks/ssh
+SERVICE=/tmp/mnt/data_persist/mzd-tweaks/ssh
+RAM=/tmp/mzd-ssh
 PAYLOAD="$HERE/assets"
 PATCH_MODE=additive
 
-resources_rw() {
-    mzd_system_remount_rw /tmp/mnt/resources || exit 1
+service_rw() {
+    mzd_system_remount_rw /tmp/mnt/data_persist || exit 1
 }
 
 # The additive hook must occur exactly once, as an adjacent marker/command pair.
 # Some patch versions otherwise accept inserting the same block a second time.
 ssh_hook_ok() {
-    awk -v command='sh /tmp/mnt/resources/mzd-tweaks/ssh/service.sh boot >/dev/null 2>&1 &' '
+    awk -v command='sh /tmp/mnt/data_persist/mzd-tweaks/ssh/service.sh boot >/dev/null 2>&1 &' '
       $0 == "# MZD v74 SSH" {markers++; adjacent=1; next}
       $0 == command {commands++; if (adjacent) pairs++}
       {adjacent=0}
@@ -104,7 +105,7 @@ mzd_worker_patch() {
         awk '$0=="# MZD v74 SSH" {getline; next} {print}' "$APP" > "$hook_dir/off" || exit 1
     else
         cp "$APP" "$hook_dir/off" || exit 1
-        awk 'NR==1 {print; print "# MZD v74 SSH"; print "sh /tmp/mnt/resources/mzd-tweaks/ssh/service.sh boot >/dev/null 2>&1 &"; next} {print}' "$APP" > "$hook_dir/on" || exit 1
+        awk 'NR==1 {print; print "# MZD v74 SSH"; print "sh /tmp/mnt/data_persist/mzd-tweaks/ssh/service.sh boot >/dev/null 2>&1 &"; next} {print}' "$APP" > "$hook_dir/on" || exit 1
     fi
     diff -u "$hook_dir/off" "$hook_dir/on" > "$hook_dir/raw.patch"
     diff_code=$?
@@ -118,7 +119,7 @@ mzd_worker_patch() {
 mzd_worker_original() (
     source=$1; output=$2
     marker='# MZD shared GUI services'
-    command='sh /data/integration/mzd-gui-runtime/service/supervisor.sh boot >/dev/null 2>&1 &'
+    command='sh /data_persist/mzd-tweaks/gui/runtime/service/supervisor.sh boot >/dev/null 2>&1 &'
     awk -v marker="$marker" -v command="$command" '
       $0==marker {
         markers++
@@ -159,11 +160,40 @@ ssh_payload_ok() {
     done
 }
 
+# Check whether an existing SSH payload directory contains only verified files
+# belonging to this saved package and can be safely stopped/removed.
+ssh_payload_removable() {
+    [ ! -L "$SERVICE" ] || return 1
+    if [ ! -e "$SERVICE" ]; then
+        [ ! -e "$RAM" ] && [ ! -L "$RAM" ] || return 1
+        return 0
+    fi
+    [ -d "$SERVICE" ] || return 1
+    for _path in "$SERVICE"/* "$SERVICE"/.[!.]* "$SERVICE"/..?*; do
+        [ -e "$_path" ] || [ -L "$_path" ] || continue
+        case "${_path##*/}" in
+            service.sh|sshd_config|password.hash|public.key)
+                [ -f "$_path" ] && [ ! -L "$_path" ] && cmp -s "$_path" "$PAYLOAD/${_path##*/}" || return 1 ;;
+            settings.conf)
+                _source=$(ssh_payload_source settings.conf) || return 1
+                [ -f "$_path" ] && [ ! -L "$_path" ] && cmp -s "$_path" "$_source" || return 1 ;;
+            enabled)
+                [ -f "$_path" ] && [ ! -L "$_path" ] && mzd_line_is enabled "$_path" || return 1 ;;
+            *) return 1 ;;
+        esac
+    done
+    if [ -e "$RAM" ] || [ -L "$RAM" ]; then
+        [ -f "$SERVICE/service.sh" ] && [ ! -L "$SERVICE/service.sh" ] &&
+            [ -f "$SERVICE/sshd_config" ] && [ ! -L "$SERVICE/sshd_config" ] || return 1
+    fi
+    return 0
+}
+
 # The supervisor's check action only reads prerequisites/configuration/ports.
 # Use its deployed path when present so it recognizes its own running listener.
 mzd_check_prerequisites() {
     check_dir=$PAYLOAD
-    [ ! -d "$SERVICE" ] || check_dir=$SERVICE
+    [ ! -f "$SERVICE/service.sh" ] || [ -L "$SERVICE/service.sh" ] || check_dir=$SERVICE
     sh "$check_dir/service.sh" check
 }
 
@@ -191,6 +221,8 @@ mzd_check_status() {
     elif [ "$1" = installed ]; then
         if ! ssh_hook_ok; then
             mzd_status_emit broken 'The SSH startup hook is duplicated or incomplete.'
+        elif [ "$ACTION" = uninstall ] && ssh_payload_removable; then
+            mzd_status_emit installed
         elif ! ssh_payload_ok; then
             mzd_status_emit broken 'SSH hook is present but its service files are missing or changed.'
         elif [ ! -f "$SERVICE/enabled" ] || [ -L "$SERVICE/enabled" ] || ! mzd_line_is enabled "$SERVICE/enabled"; then
@@ -198,8 +230,12 @@ mzd_check_status() {
         else
             mzd_status_emit installed
         fi
+    elif [ "$ACTION" = uninstall ] && [ "$1" = uninstalled ] && ssh_payload_removable; then
+        mzd_status_emit uninstalled
     elif [ -e "$SERVICE/enabled" ] || [ -L "$SERVICE/enabled" ]; then
         mzd_status_emit broken 'SSH payload is enabled but its startup hook is missing or incompatible.'
+    elif [ "$ACTION" = uninstall ] && { [ -e "$SERVICE" ] || [ -L "$SERVICE" ] || [ -e "$RAM" ] || [ -L "$RAM" ]; }; then
+        mzd_status_emit broken 'SSH service payload or runtime is altered, incomplete or cannot be safely removed.'
     else
         mzd_status_emit "$1"
     fi
@@ -211,7 +247,12 @@ ssh_prepare() {
         mzd_asset_readable "$PAYLOAD/$_file" || mzd_fail 'SSH asset is missing or unreadable.'
     done
 
-    if [ -e "$SERVICE" ]
+    if [ "$ACTION" = uninstall ]; then
+        ssh_payload_removable || mzd_fail 'Existing SSH service files differ or cannot be safely removed. Nothing deleted.'
+        return 0
+    fi
+
+    if [ -e "$SERVICE" ] || [ -L "$SERVICE" ]
     then
         ssh_payload_ok || mzd_fail 'Existing SSH service files differ. Nothing overwritten.'
     elif [ "$STATE" = installed ]
@@ -219,13 +260,8 @@ ssh_prepare() {
         mzd_fail 'The SSH boot hook is installed but the service payload is missing.'
     fi
 
-    if [ "$ACTION" != install ]
-    then
-        return 0
-    fi
-
     # Check account layout, executable/config compatibility and port ownership
-    # before copying anything into resources or changing the startup hook.
+    # before copying anything into data_persist or changing the startup hook.
     _check=$PAYLOAD
     if [ -d "$SERVICE" ]
     then
@@ -235,7 +271,7 @@ ssh_prepare() {
 
     if [ ! -e "$SERVICE" ]
     then
-        resources_rw
+        service_rw
         mkdir -p "$(dirname "$SERVICE")" || mzd_fail 'Cannot create SSH parent directory.'
         _stage="$SERVICE.new-$$"
         mkdir "$_stage" || mzd_fail 'Cannot prepare SSH service directory.'
@@ -291,7 +327,7 @@ ssh_wait_ready() {
 ssh_complete() {
     if [ "$ACTION" = install ]
     then
-        resources_rw
+        service_rw
         if ! printf 'enabled\n' > "$SERVICE/enabled"
         then
             rm -f "$SERVICE/enabled"
@@ -327,15 +363,24 @@ ssh_complete() {
     then
         # The generic inverse patch has already removed the startup hook.
         # Stop the owned service before removing only its verified payload.
-        resources_rw
+        service_rw
         rm -f "$SERVICE/enabled"
         sync
-        sh "$SERVICE/service.sh" stop || mzd_fatal 'Boot hook removed; service cleanup failed. Do NOT reboot.'
+        if [ -f "$SERVICE/service.sh" ]; then
+            sh "$SERVICE/service.sh" stop || mzd_fatal 'Boot hook removed; service cleanup failed. Do NOT reboot.'
+        elif [ -e "$RAM" ] || [ -L "$RAM" ]; then
+            mzd_fatal 'Boot hook removed; SSH runtime exists without service.sh. Do NOT reboot.'
+        fi
+        [ ! -e "$RAM" ] && [ ! -L "$RAM" ] || mzd_fatal 'SSH runtime still exists; payload retained. Do NOT reboot.'
         for _file in service.sh sshd_config password.hash public.key settings.conf
         do
             rm -f "$SERVICE/$_file"
         done
         rmdir "$SERVICE" || mzd_fail 'SSH stopped; service directory is not empty.'
+        if [ "$(basename "$(dirname "$SERVICE")")" = mzd-tweaks ]; then
+            rmdir "$(dirname "$SERVICE")" 2>/dev/null || :
+        fi
+        SSH_REMOVED=1
         printf 'Managed SSH service, password overlay and firewall access removed.\n' >&3
     fi
 }
@@ -368,6 +413,7 @@ STATE=$(mzd_patch_state "$CONTEXT") || exit 1
 
 # Repeated install/uninstall is a successful no-op for the patch itself.
 NO_CHANGE=0
+SSH_REMOVED=0
 case "$ACTION:$STATE" in
     install:installed|uninstall:uninstalled) NO_CHANGE=1 ;;
 esac
@@ -391,7 +437,7 @@ fi
 ssh_complete || exit $?
 
 # Report completion; the launcher owns dialogs and any reboot decision.
-if [ "$NO_CHANGE" = 1 ]
+if [ "$NO_CHANGE" = 1 ] && [ "$SSH_REMOVED" = 0 ]
 then
     MZD_SUCCESS="Requested setting is already present.
 Reports: $MZD_REPORT"

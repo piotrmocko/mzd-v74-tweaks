@@ -4,6 +4,11 @@ mzd_manifest_error() { printf 'Manifest: %s\n' "$*" >&2; return 1; }
 mzd_manifest_id() {
     case "$1" in ''|*[!a-z0-9-]*|-*|*-|*--*) return 1 ;; esac
 }
+mzd_firmware_contains() {
+    case "$2" in ''|*' '*) return 1 ;; esac
+    [ "$1" = any ] && return 0
+    case " $1 " in *" $2 "*) return 0 ;; *) return 1 ;; esac
+}
 mzd_manifest_load() {
     mzd_manifest_file=$1
     [ -f "$mzd_manifest_file" ] && [ ! -L "$mzd_manifest_file" ] || {
@@ -15,6 +20,15 @@ mzd_manifest_load() {
       function fail(message) {print message; exit 1}
       function asset(path, suffix) {
           return path ~ ("^assets/[A-Za-z0-9_./-]+[.]" suffix "$") && path !~ /(^|\/)\.\.?($|\/)/
+      }
+      function hash_list(text,    count, parts, i, j) {
+          count=split(text,parts,",")
+          if(count<1 || count>16)return 0
+          for(i=1;i<=count;i++) {
+              if(parts[i]!~/^[0-9a-f]+$/ || length(parts[i])!=32)return 0
+              for(j=1;j<i;j++)if(parts[j]==parts[i])return 0
+          }
+          return 1
       }
       function shim_records(text, limit, group, primary, count, records, i, pair) {
           count=split(text,records," ")
@@ -36,9 +50,20 @@ mzd_manifest_load() {
       }
       END {
           if(controls)fail("Control characters are not allowed.")
-          if(("version" in field && field["version"]!~/^[0-9]+\.[0-9]+\.[0-9]+$/) ||
-             ("firmware" in field && field["firmware"]!~/^[0-9]+\.[0-9]+\.[0-9]+$/))
-              fail("Version and firmware must have three numeric components.")
+          if("version" in field && field["version"]!~/^[0-9]+\.[0-9]+\.[0-9]+$/)
+              fail("Version must have three numeric components.")
+          if("firmware" in field) {
+              if(field["firmware"]!="any" && field["firmware"]!~/^[0-9]+\.[0-9]+\.[0-9]+( [0-9]+\.[0-9]+\.[0-9]+)*$/)
+                  fail("Firmware must be any or one or more space-separated three-component versions.")
+              fw_count=split(field["firmware"],fw_list," ")
+              if(fw_count<1 || fw_count>16)
+                  fail("Too many firmware versions.")
+              for(fw_i=1;fw_i<=fw_count;fw_i++)
+                  if(fw_seen[fw_list[fw_i]]++)
+                      fail("Duplicate firmware version.")
+          }
+          if("oem_backup_md5" in field && field["oem_backup_md5"]!="" && !hash_list(field["oem_backup_md5"]))
+              fail("Invalid OEM backup checksum.")
           if(field["requires"]!~/^[a-z0-9 -]*$/ || field["conflicts"]!~/^[a-z0-9 -]*$/)
               fail("Invalid dependency list.")
           if(field["shim_asset"] field["shim_path"] field["shim_service"] field["shim_extra_targets"] field["shim_checks"]!="") {
@@ -197,8 +222,7 @@ mzd_manifest_load() {
     fi
     if [ "$TYPE" != command ] && [ "$TYPE" != gui-extension ]; then
         case "$APP" in /*) ;; *) mzd_manifest_error 'An absolute target is required.'; return 1 ;; esac
-        case "$ORIGINAL" in ''|*[!0-9a-f]*) mzd_manifest_error 'Invalid OEM backup checksum.'; return 1 ;; esac
-        [ "${#ORIGINAL}" = 32 ] || { mzd_manifest_error 'Expected a 32-character OEM backup checksum.'; return 1; }
+        [ -n "$ORIGINAL" ] || { mzd_manifest_error 'Invalid OEM backup checksum.'; return 1; }
         case "$LOCK_GROUP" in ''|*[!A-Za-z0-9_-]*) mzd_manifest_error 'Invalid lock group.'; return 1 ;; esac
         LOCK="/tmp/mzd-$LOCK_GROUP-tweak.lock"
     fi

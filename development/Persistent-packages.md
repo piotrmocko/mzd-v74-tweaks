@@ -136,15 +136,27 @@ provide their own validated, selective rollback.
 Package mutations and Restore share `/tmp/mzd-packages.lock`; workers retain their
 existing global target locks. Do not replace or delete somebody else's lock.
 
-## Restore originals
+## Restore System
 
 Restore selects reset hooks/manifests from saved packages, even when the USB has
-different code. Consumers are stopped before providers using registered
-requirements and path ownership; cycles refuse reset. Snapshots are excluded
-from `.org` discovery. Receipts become `restoring` before modifications and are
-archived on USB and removed only after target/reset-hook and uninstalled-state
-verification. Unavailable post-reset prerequisites do not prevent forgetting a
-tweak when its target is proven byte-identical to its recorded OEM original.
+different code. When an older saved GUI or GUI-bundle reset hook exits `1` because
+`/jci/scripts/stage_wifi.sh` or `/jci/scripts/start_normal_mode.sh` is already stock or
+`/tmp/mnt/data/integration/` was wiped/partially removed after a firmware reflash or a
+Factory Reset, Restore falls back to the USB's
+current verified GUI/bundle reset helper using the saved package's own manifest,
+assets, and settings (critical exit `2` is never bypassed). Consumers are stopped
+before providers using registered requirements and path ownership; cycles refuse reset.
+Snapshots are excluded from `.org` discovery. Receipts become `restoring` before
+modifications and are archived on USB and removed only after target/reset-hook and
+uninstalled-state verification. Unavailable post-reset prerequisites (including missing
+`/tmp/mnt/data/integration/` for verified GUI packages) do not prevent forgetting a
+tweak when its targets are proven back at their recorded OEM/absent state. Any
+verified orphaned `gui-provider` support left after all GUI receipts are gone is
+archived and removed as well, and empty framework containers (and stale `.stage-*`
+directories) are pruned. When no receipt remains and the boot files are stock,
+orphaned payloads are archived and removed too; `data/`, `gui-data/` and retained
+configs stay. Scope `tweaks` selects only saved packages' hooks and `.org` backups;
+scope `gui` runs saved GUI uninstallers instead (see [Restore System](tweaks/restore-system.md)).
 Corrupt packages and unknown extras remain protected for manual investigation.
 
 ## First deployment
@@ -201,7 +213,7 @@ For a declared `shim_path`, ownership additionally includes its per-tweak
 persistent directory and all `shim_extra_targets`. The snapshot contains the
 matching original library asset and helpers. Normal uninstall removes only this
 library's preload token, preserving other shims in the service's LD_PRELOAD list.
-System Restore adds all declared loader/OEM pairs to its catalog and runs the
+Restore System adds all declared loader/OEM pairs to its catalog and runs the
 saved reset hook before forgetting the package. Unknown payload bytes or a
 remaining loader reference prevent deletion. A configured shim is not evidence
 that the running process has loaded it; restart is required for changes.

@@ -1,0 +1,488 @@
+{
+  "meta": {
+    "lang": "id",
+    "siteName": "MZD Tweaks",
+    "title": "MZD Tweaks — Beri Kehidupan Baru untuk Mazda Connect Anda (Installer USB Gratis)",
+    "description": "Installer USB gratis dan plug-and-play untuk Mazda Connect Gen 1 (v74.00.324, v74.00.331, v74.00.333). Aktifkan navigasi HUD di kaca depan untuk Android Auto & Apple CarPlay, layar sentuh saat berkendara, tema warna, gauge DriveDash, dan lainnya — tanpa coding."
+  },
+  "nav": {
+    "home": "Beranda",
+    "showcase": "Fitur",
+    "compatibility": "Kompatibilitas",
+    "tweaks": "Tweak",
+    "start": "Mulai",
+    "wiki": "Panduan Pengguna (EN)",
+    "download": "Unduh Terbaru",
+    "langLabel": "Ganti bahasa"
+  },
+  "hero": {
+    "eyebrow": "100% Gratis · Installer USB Plug & Play · Tanpa Coding",
+    "title": "MZD Tweaks",
+    "subtitle": "Personalisasi Perjalanan Anda",
+    "lead": "Beri layar Mazda Connect Gen 1 Anda tampilan segar dan modern — langsung dari kursi pengemudi. Aktifkan navigasi HUD untuk Android Auto & Apple CarPlay, layar sentuh saat berkendara, tema khusus, gauge DriveDash real-time, dan lainnya.",
+    "firmwareLabel": "Firmware & Wilayah yang Didukung",
+    "installerNote": "Installer USB — Plug & Play",
+    "ctaPrimary": "Unduh Rilis Terbaru",
+    "ctaSecondary": "Lihat Fiturnya",
+    "ctaWiki": "Baca Panduan Pengguna (EN)",
+    "releaseNote": "Selalu membuka GitHub Release terbaru agar Anda dapat membaca changelog dan catatan pembaruan terlebih dahulu."
+  },
+  "pillars": [
+    {
+      "icon": "usb",
+      "title": "Tanpa Laptop atau Coding",
+      "text": "Salin file ke flashdisk USB FAT32, colokkan ke Mazda Anda, lalu ketuk fitur yang diinginkan langsung di layar mobil."
+    },
+    {
+      "icon": "shield-check",
+      "title": "Backup & Bisa Dikembalikan",
+      "text": "Backup System bawaan menyimpan file pabrik Anda ke USB terlebih dahulu, dan Restore System mengembalikan mobil ke kondisi standar kapan saja."
+    },
+    {
+      "icon": "globe",
+      "title": "41 Bahasa di Dalam Mobil",
+      "text": "Installer dan panduan berbahasa Inggris, sementara aplikasi bawaan yang didukung otomatis mengikuti bahasa Mazda Anda (41 bahasa)."
+    },
+    {
+      "icon": "heart",
+      "title": "100% Gratis Selamanya",
+      "text": "Dibuat oleh penggemar Mazda untuk pengemudi Mazda. Gratis digunakan dan dibagikan — jangan pernah membayar untuk perangkat lunak ini atau pemasangannya."
+    }
+  ],
+  "showcase": {
+    "eyebrow": "Lihat Peningkatannya",
+    "title": "Wajah Baru Sistem Infotainment Anda",
+    "lead": "Gunakan panah di samping untuk melihat pratinjau dan rasakan bagaimana MZD Tweaks mengubah perjalanan harian Anda.",
+    "prevLabel": "Pratinjau sebelumnya",
+    "nextLabel": "Pratinjau berikutnya",
+    "tabs": [
+      {
+        "id": "mzd-tweaks",
+        "icon": "palette",
+        "label": "MZD Tweaks",
+        "title": "Tema Warna Khusus, Flat Dock & Kustomisasi Langsung",
+        "description": "Ganti pendar merah bawaan pabrik dengan tema warna yang tajam, beralih ke layar utama flat dock modern, atur urutan atau ukuran ikon, tambahkan tanggal di bilah status, dan pasang wallpaper khusus — semua diatur langsung di dalam mobil.",
+        "highlights": [
+          "Tema warna: Merah, Biru, Hijau, Ungu, Oranye, Merah Muda, Emas, Sian, Perak",
+          "Tampilan flat dock modern, urutan ikon khusus, dan tanggal di bilah status",
+          "Wallpaper khusus, slideshow, dan logo boot Mazda yang memudar netral"
+        ],
+        "linkText": "Jelajahi MZD Tweaks (EN)",
+        "linkSlug": "Tweak-MZD-Tweaks",
+        "images": [
+          {
+            "src": "wiki/images/mzd-tweaks/mzd-home-custom-order-pink.png",
+            "alt": "Layar utama Mazda Connect dengan urutan ikon khusus dan tema Pink",
+            "caption": "Urutan ikon khusus — tema Pink"
+          },
+          {
+            "src": "wiki/images/mzd-tweaks/mzd-tweaks-theme-colors.png",
+            "alt": "Menu pemilihan warna tema MZD Tweaks di dalam mobil",
+            "caption": "Pilih dari tema warna bawaan langsung di mobil Anda"
+          },
+          {
+            "src": "wiki/images/mzd-tweaks/mzd-media-theme-pink.png",
+            "alt": "Layar pemutar media Mazda Connect dalam tema Pink",
+            "caption": "Pemutar media bergaya tema Pink khusus"
+          },
+          {
+            "src": "wiki/images/mzd-tweaks/mzd-settings-theme-orange.png",
+            "alt": "Layar pengaturan Mazda Connect dalam tema Oranye",
+            "caption": "Antarmuka pengaturan bergaya tema Oranye khusus"
+          },
+          {
+            "src": "wiki/images/mzd-tweaks/mzd-tweaks-main-menu.png",
+            "alt": "Menu konfigurasi utama MZD Tweaks di bawah Aplikasi",
+            "caption": "Menu konfigurasi langsung MZD Tweaks di bawah Aplikasi"
+          },
+          {
+            "src": "wiki/images/mzd-tweaks/mzd-tweaks-list-menu.png",
+            "alt": "Opsi tata letak menu daftar MZD Tweaks",
+            "caption": "Sesuaikan menu dan opsi antarmuka kapan saja"
+          },
+          {
+            "src": "wiki/images/mzd-tweaks/mzd-tweaks-status-bar.png",
+            "alt": "Opsi kustomisasi bilah status MZD Tweaks",
+            "caption": "Sesuaikan bilah status dan tampilan tanggal"
+          },
+          {
+            "src": "wiki/images/mzd-tweaks/mzd-tweaks-date-format.png",
+            "alt": "Pemilih format tanggal bilah status MZD Tweaks",
+            "caption": "Pilih format tanggal bilah status yang Anda sukai"
+          },
+          {
+            "src": "wiki/images/mzd-tweaks/mzd-tweaks-entertainment-order.png",
+            "alt": "Pengurutan sumber audio Hiburan di MZD Tweaks",
+            "caption": "Atur ulang urutan sumber audio Hiburan sesuai keinginan Anda"
+          },
+          {
+            "src": "wiki/images/mzd-tweaks/mzd-home-flat-purple.png",
+            "alt": "Layar utama Mazda Connect dengan flat dock dan tema Ungu",
+            "caption": "Layar utama flat dock — tema Ungu"
+          }
+        ]
+      },
+      {
+        "id": "android-auto",
+        "icon": "smartphone",
+        "label": "Android Auto",
+        "title": "Navigasi HUD Android Auto, Nirkabel & Perbaikan Audio",
+        "description": "Tampilkan panah belokan Google Maps dan Waze, panduan lajur, nama jalan, serta batas kecepatan dari kartu SD ke HUD kaca depan Anda, buka layar sentuh saat berkendara, aktifkan Wireless Android Auto, dan perbaiki suara panduan yang terpotong.",
+        "highlights": [
+          "Panah belokan, lajur, nama jalan & batas kecepatan di Active Driving Display",
+          "Layar sentuh terbuka saat berkendara di dalam Android Auto",
+          "Opsional Wireless Android Auto (AAW) & perbaikan audio navigasi"
+        ],
+        "linkText": "Jelajahi Android Auto Mod (EN)",
+        "linkSlug": "Tweak-Android-Auto",
+        "images": [
+          {
+            "src": "wiki/images/android-auto/aa-feature-hud-touch.jpg",
+            "alt": "Navigasi HUD Android Auto dan layar sentuh terbuka saat berkendara di Mazda Connect",
+            "caption": "Panah belokan HUD, batas kecepatan & layar sentuh terbuka saat berkendara"
+          },
+          {
+            "src": "wiki/images/android-auto/aa-feature-wireless.jpg",
+            "alt": "Wireless Android Auto berjalan di Mazda Connect dengan ponsel tanpa kabel di konsol",
+            "caption": "Android Auto Wireless (AAW) — tidak perlu lagi kabel USB"
+          },
+          {
+            "src": "wiki/images/android-auto/aa-settings-display-wireless.png",
+            "alt": "Pengaturan tampilan dan nirkabel Android Auto Mod di dalam mobil",
+            "caption": "Pengaturan Android Auto Wireless (AAW) dan tampilan di Mazda Connect"
+          },
+          {
+            "src": "wiki/images/android-auto/aa-settings-navigation.png",
+            "alt": "Menu pengaturan navigasi Android Auto Mod di dalam mobil",
+            "caption": "Atur navigasi HUD dan batas kecepatan langsung dari layar mobil"
+          },
+          {
+            "src": "wiki/images/android-auto/aa-settings-bluetooth-pairing.png",
+            "alt": "Petunjuk pemasangan Bluetooth untuk Android Auto Wireless di dalam mobil",
+            "caption": "Alur pemasangan Bluetooth yang mudah untuk Android Auto Wireless"
+          }
+        ]
+      },
+      {
+        "id": "carplay",
+        "icon": "navigation",
+        "label": "CarPlay",
+        "title": "Panduan HUD Apple CarPlay, Nirkabel & Skala Layar Lebar",
+        "description": "Tingkatkan Apple CarPlay dengan panah belokan dan nama jalan di HUD, aktifkan Wireless Apple CarPlay bawaan pada unit CMU150 yang kompatibel, dan skalakan tampilan CarPlay dengan rapi untuk layar 7\", 8\", 10.25\", atau 12.3\".",
+        "highlights": [
+          "Panah belokan, jarak & nama jalan CarPlay di layar HUD Anda",
+          "Wireless Apple CarPlay bawaan pada perangkat keras CMU150 yang kompatibel",
+          "Skala tampilan CarPlay yang presisi untuk layar pabrik maupun layar lebar aftermarket"
+        ],
+        "linkText": "Jelajahi CarPlay HUD Mod (EN)",
+        "linkSlug": "Tweak-CarPlay-HUD",
+        "images": [
+          {
+            "src": "wiki/images/hud/carplay-feature-hud.jpg",
+            "alt": "Navigasi belokan Apple CarPlay diproyeksikan ke HUD kaca depan Mazda",
+            "caption": "Panah belokan dan jarak CarPlay diproyeksikan ke HUD kaca depan Anda"
+          },
+          {
+            "src": "wiki/images/hud/carplay-feature-wireless.jpg",
+            "alt": "Wireless Apple CarPlay bawaan berjalan di Mazda 3 BM 2014 dengan iPhone tanpa kabel",
+            "caption": "Wireless Apple CarPlay bawaan pada CMU150 yang kompatibel — bekerja bahkan di Mazda 3 BM lama"
+          }
+        ]
+      },
+      {
+        "id": "drivedash",
+        "icon": "gauge",
+        "label": "DriveDash",
+        "title": "DriveDash — Panel Instrumen Digital Real-Time",
+        "description": "Aplikasi gauge bawaan yang mulus dan modern, dirancang khusus untuk Mazda Connect. Pantau telemetri berkendara langsung dalam 9 tema visual dengan satuan km/h atau mph otomatis dan kontrol penuh kenop komando.",
+        "highlights": [
+          "Performa bawaan yang cepat — alternatif modern untuk aplikasi Speedometer lama",
+          "9 tema visual: OEM Style, Classic, Motorsport, Sakura, Midnight Rose, Venom, Original Analog, Original Digital & Original Bar",
+          "Satuan metrik/imperial otomatis dan 41 bahasa di dalam mobil"
+        ],
+        "linkText": "Jelajahi DriveDash (EN)",
+        "linkSlug": "Tweak-DriveDash",
+        "images": [
+          {
+            "src": "wiki/images/drivedash/skin-oem-style.png",
+            "alt": "Gauge DriveDash OEM Style di Mazda Connect",
+            "caption": "DriveDash — OEM Style (1 dari 9)"
+          },
+          {
+            "src": "wiki/images/drivedash/skin-classic.png",
+            "alt": "Gauge DriveDash Classic di Mazda Connect",
+            "caption": "DriveDash — Classic (2 dari 9)"
+          },
+          {
+            "src": "wiki/images/drivedash/skin-motorsport.png",
+            "alt": "Gauge instrumen digital DriveDash Motorsport di Mazda Connect",
+            "caption": "DriveDash — Motorsport (3 dari 9)"
+          },
+          {
+            "src": "wiki/images/drivedash/skin-sakura.png",
+            "alt": "Gauge DriveDash Sakura di Mazda Connect",
+            "caption": "DriveDash — Sakura (4 dari 9)"
+          },
+          {
+            "src": "wiki/images/drivedash/skin-midnight-rose.png",
+            "alt": "Gauge DriveDash Midnight Rose di Mazda Connect",
+            "caption": "DriveDash — Midnight Rose (5 dari 9)"
+          },
+          {
+            "src": "wiki/images/drivedash/skin-venom.png",
+            "alt": "Gauge DriveDash Venom di Mazda Connect",
+            "caption": "DriveDash — Venom (6 dari 9)"
+          },
+          {
+            "src": "wiki/images/drivedash/skin-original-analog.png",
+            "alt": "Gauge DriveDash Original Analog yang dapat dikonfigurasi di Mazda Connect",
+            "caption": "DriveDash — Original Analog (7 dari 9)"
+          },
+          {
+            "src": "wiki/images/drivedash/skin-original-digital.png",
+            "alt": "Gauge DriveDash Original Digital yang dapat dikonfigurasi di Mazda Connect",
+            "caption": "DriveDash — Original Digital (8 dari 9)"
+          },
+          {
+            "src": "wiki/images/drivedash/skin-original-bar.png",
+            "alt": "Gauge DriveDash Original Bar yang dapat dikonfigurasi di Mazda Connect",
+            "caption": "DriveDash — Original Bar (9 dari 9)"
+          }
+        ]
+      },
+      {
+        "id": "touchscreen",
+        "icon": "hand",
+        "label": "Layar Sentuh",
+        "title": "Buka Layar Sentuh & Menu Saat Berkendara",
+        "description": "Tidak perlu lagi terkunci dari layar Anda begitu mobil mulai melaju. Penumpang dapat mengetuk menu, menelusuri daftar putar, dan mengetik tujuan kapan saja sementara GPS pabrik dan kompas tetap berfungsi normal.",
+        "highlights": [
+          "Membuka layar sentuh Mazda Connect dan menu yang dinonaktifkan saat melaju",
+          "Menjaga navigasi GPS pabrik, kompas, dan fitur berbasis kecepatan tetap utuh",
+          "Bekerja mulus bersama Android Auto dan Apple CarPlay"
+        ],
+        "linkText": "Jelajahi Touchscreen While Driving (EN)",
+        "linkSlug": "Tweak-Touchscreen-While-Driving",
+        "images": [
+          {
+            "src": "wiki/images/mzd-tweaks/touchscreen-feature-driving.jpg",
+            "alt": "Pengemudi atau penumpang mengetuk layar sentuh Mazda Connect yang terbuka saat berkendara",
+            "caption": "Ketuk menu dan ikon Mazda Connect dengan lancar bahkan saat mobil melaju"
+          }
+        ]
+      },
+      {
+        "id": "safety-warnings",
+        "icon": "shield",
+        "label": "Hapus Peringatan Keamanan",
+        "title": "Lewati Peringatan Awal & Spanduk Kamera",
+        "description": "Langsung masuk ke musik atau navigasi begitu Mazda Connect menyala — tidak perlu lagi menunggu layar peringatan awal hilang, dan tidak ada bilah hitam yang menghalangi kamera mundur Anda.",
+        "highlights": [
+          "Melewati layar peringatan hukum saat startup secara otomatis",
+          "Menyembunyikan bilah peringatan yang menghalangi di kamera mundur sambil mempertahankan garis parkir",
+          "Dapat dikembalikan dengan bersih kapan saja dari installer USB"
+        ],
+        "linkText": "Jelajahi Remove Safety Warnings (EN)",
+        "linkSlug": "Tweak-Remove-Safety-Warnings",
+        "images": [
+          {
+            "src": "wiki/images/remove-safety-warnings/safety-warnings-feature.jpg",
+            "alt": "Peringatan keamanan startup Mazda Connect dicoret dan dihilangkan",
+            "caption": "Peringatan keamanan awal dilewati otomatis setiap kali mesin dinyalakan"
+          },
+          {
+            "src": "wiki/images/remove-safety-warnings/safety-warnings-camera.jpg",
+            "alt": "Kamera mundur Mazda Connect dengan latar peringatan transparan dan garis parkir jelas",
+            "caption": "Kamera mundur bersih — bilah peringatan buram dihapus, garis panduan tetap utuh"
+          }
+        ]
+      },
+      {
+        "id": "installer",
+        "icon": "usb",
+        "label": "Installer USB MZD",
+        "title": "Installer Plug & Play Langsung di Layar Mobil Anda",
+        "description": "Tanpa laptop di kursi penumpang dan tanpa perintah rumit. Colokkan flashdisk USB FAT32 Anda, jelajahi tweak berdasarkan kategori dengan layar sentuh atau kenop komando, cadangkan sistem Anda, lalu pasang atau hapus dengan aman.",
+        "highlights": [
+          "Pemeriksaan firmware & sistem otomatis sebelum mengubah file apa pun",
+          "Tab rapi: Interface, System, Tools, dan Traffic Jam",
+          "Backup System, Restore System, dan Log Collector bawaan"
+        ],
+        "linkText": "Lihat Cara Kerja Installer (EN)",
+        "linkSlug": "Using-the-installer",
+        "images": [
+          {
+            "src": "wiki/images/installer/installer-tab-interface.png",
+            "alt": "Tab Interface pada installer USB MZD Tweaks di dalam mobil",
+            "caption": "Tab Interface — tema, DriveDash, Wallpaper Manager, Widescreen & lainnya"
+          },
+          {
+            "src": "wiki/images/installer/installer-tab-system.png",
+            "alt": "Tab System pada installer USB MZD Tweaks",
+            "caption": "Tab System — Android Auto, CarPlay, Bahasa Cluster & Wi-Fi"
+          },
+          {
+            "src": "wiki/images/installer/installer-tab-tools.png",
+            "alt": "Tab Tools pada installer USB MZD Tweaks",
+            "caption": "Tab Tools — Backup System, Restore System, Log Collector & SSH"
+          },
+          {
+            "src": "wiki/images/installer/installer-tab-games.png",
+            "alt": "Tab Traffic Jam pada installer USB MZD Tweaks",
+            "caption": "Tab Traffic Jam — Minesweeper, Snake, Solitaire & Tetris"
+          },
+          {
+            "src": "wiki/images/installer/installer-tweak.png",
+            "alt": "Tampilan detail tweak untuk Android Auto Mod di MZD Tweaks",
+            "caption": "Tampilan detail tweak dengan deskripsi, pengaturan, dan Pasang / Hapus sekali ketuk"
+          }
+        ]
+      }
+    ]
+  },
+  "compatibility": {
+    "eyebrow": "Sebelum Memulai",
+    "title": "Apakah MZD Tweaks Bekerja di Mazda Anda?",
+    "lead": "Tahun produksi saja tidak menentukan kompatibilitas — yang terpenting adalah memiliki head unit MZD Connect Generasi 1 (Gen 1) dengan salah satu versi firmware v74 yang didukung.",
+    "gen1Title": "Didukung: MZD Connect Gen 1",
+    "gen1Text": "Ikon melingkar di atas lengkungan dengan pendar merah — terdapat pada Mazda 2, 3, 6, CX-3, CX-5, CX-8, CX-9, dan MX-5 (ND).",
+    "gen2Title": "Tidak Didukung: Mazda Connect Gen 2 & Unit Pasar Tiongkok",
+    "gen2Text": "Sistem layar lebar Gen 2 yang lebih baru (menu roda vertikal di kiri, jam analog di kanan) dan unit pasar Tiongkok (KD5J, GW3S, GW7D / Desay SV) menggunakan perangkat keras berbeda dan tidak didukung.",
+    "matrixTitle": "Firmware & Wilayah yang Didukung",
+    "matrix": [
+      {
+        "firmware": "74.00.324 / 74.00.324A",
+        "regions": ["EU", "NA", "JP"],
+        "status": "Didukung",
+        "note": "Terverifikasi pada kendaraan dan paket pembaruan firmware"
+      },
+      {
+        "firmware": "74.00.331 / 74.00.331A",
+        "regions": ["4A / ADR"],
+        "status": "Didukung",
+        "note": "Terverifikasi dari cadangan sistem CMU — tidak perlu downgrade"
+      },
+      {
+        "firmware": "74.00.333 / 74.00.333A",
+        "regions": ["4A / ADR"],
+        "status": "Didukung",
+        "note": "Terverifikasi pada kendaraan dan paket pembaruan firmware — tidak perlu downgrade"
+      },
+      {
+        "firmware": "Wilayah lain (mis. CH)",
+        "regions": ["CH"],
+        "status": "Belum diverifikasi",
+        "note": "Saat ini belum diketahui / belum diverifikasi — periksa panduan kompatibilitas"
+      }
+    ],
+    "olderFirmwareNote": "Masih menggunakan versi 59.xx, 70.xx, atau 74.00.xxx yang lebih lama (seperti 74.00.200, .230, .310, atau .311)? Perbarui dulu ke firmware standar 74.00.324.",
+    "aioWarningTitle": "Kritis: Tidak Kompatibel dengan MZD-AIO (AIO Tweaks)",
+    "aioWarningText": "Jika MZD-AIO (AIO Tweaks) atau tweak lama lainnya pernah terpasang di mobil Anda, JANGAN pasang MZD Tweaks di atasnya. Sisa mod AIO (terutama No More Disclaimer dan Order of Audio Sources) dapat merusak CarPlay Wireless dan stabilitas sistem. Jalankan dulu skrip Full Restore milik MZD-AIO lalu pasang ulang firmware standar 74.00.324 atau 74.00.333.",
+    "aioWarningLink": "Pelajari cara menghapus MZD-AIO dengan aman & memeriksa kompatibilitas (EN)",
+    "guideLink": "Panduan Lengkap Kompatibilitas & Pembaruan Firmware (EN)"
+  },
+  "tweaks": {
+    "eyebrow": "Semua Tweak Tersedia",
+    "title": "Pilih Hanya yang Anda Inginkan",
+    "lead": "Setiap tweak bersifat opsional, dijelaskan dengan jelas di layar, dan dapat dihapus dengan bersih. Klik tweak mana saja untuk membaca panduan lengkap dan tangkapan layarnya (Panduan berbahasa Inggris).",
+    "searchPlaceholder": "Saring tweak (mis. HUD, CarPlay, tema, wireless, widescreen)...",
+    "allTab": "Semua Tweak",
+    "readMore": "Baca Panduan",
+    "emptyMessage": "Tidak ada tweak yang cocok dengan pencarian Anda. Coba kata kunci lain.",
+    "categoryNames": {
+      "interface": "Antarmuka",
+      "system": "Sistem",
+      "tools": "Alat",
+      "traffic-jam": "Macet (Game)"
+    }
+  },
+  "start": {
+    "eyebrow": "Siap dalam Hitungan Menit",
+    "title": "Cara Memasang MZD Tweaks",
+    "lead": "Anda hanya memerlukan flashdisk USB biasa (hingga 32 GB, format FAT32) dan mobil yang diparkir dengan aman.",
+    "steps": [
+      {
+        "num": "01",
+        "title": "Unduh Rilis Terbaru",
+        "text": "Buka GitHub Release terbaru, baca changelog dan catatan pembaruan, lalu buka bagian Assets dan unduh mzd-v74-tweaks-X.Y.Z.zip (bukan Source code zip dari GitHub)."
+      },
+      {
+        "num": "02",
+        "title": "Ekstrak Langsung ke Flashdisk USB FAT32",
+        "text": "Ekstrak isi mzd-v74-tweaks-X.Y.Z.zip langsung ke folder root (utama) flashdisk USB berformat FAT32 (hingga 32 GB)."
+      },
+      {
+        "num": "03",
+        "title": "Colokkan ke Mazda yang Diparkir",
+        "text": "Aktifkan mode ACC (tekan tombol Start sekali tanpa menginjak rem/kopling), tunggu hingga ikon menu utama selesai dimuat dan kenop komando merespons, lalu colokkan USB dan ketuk OK."
+      },
+      {
+        "num": "04",
+        "title": "Backup Dulu, Baru Kustomisasi",
+        "text": "Sebelum memasang tweak pertama, buka tab Tools dan jalankan Backup System (20–30 menit) untuk menyimpan salinan terverifikasi file /jci dan /etc mobil Anda ke USB. Selalu ketuk Exit atau Restart di installer sebelum mencabut flashdisk USB."
+      }
+    ],
+    "ctaPrimary": "Unduh Rilis Terbaru",
+    "links": [
+      { "label": "Panduan Memulai Langkah demi Langkah (EN)", "slug": "Getting-started" },
+      { "label": "Menggunakan Installer (EN)", "slug": "Using-the-installer" },
+      { "label": "Panduan Backup & Restore (EN)", "slug": "Backup-and-restore" }
+    ]
+  },
+  "license": {
+    "eyebrow": "Gratis & Didukung Komunitas",
+    "title": "100% Gratis — Khusus Penggunaan Non-Komersial",
+    "body": "MZD Tweaks dibagikan gratis bagi pengemudi Mazda di seluruh dunia di bawah Lisensi Creative Commons Attribution-NonCommercial-ShareAlike 4.0 International (CC BY-NC-SA 4.0). Anda bebas menggunakan dan membagikannya, tetapi penggunaan komersial dilarang keras — termasuk menjual perangkat lunak ini, menggabungkannya dengan produk berbayar, atau menawarkan jasa pemasangan MZD Tweaks berbayar demi uang (kecuali diizinkan secara tegas oleh lisensi).",
+    "disclaimer": "Penafian: Memodifikasi sistem infotainment kendaraan Anda sepenuhnya menjadi tanggung jawab Anda sendiri. Selalu buat salinan Backup System yang terverifikasi terlebih dahulu dan gunakan installer hanya saat parkir dengan aman.",
+    "licenseLink": "Baca Lisensi CC BY-NC-SA 4.0 Lengkap"
+  },
+  "community": {
+    "eyebrow": "Komunitas & Dukungan",
+    "title": "Butuh Bantuan, Punya Ide, atau Ingin Berkontribusi?",
+    "cards": [
+      {
+        "icon": "message-square",
+        "title": "Tanya di Diskusi",
+        "text": "Pertanyaan, cek kompatibilitas, bantuan USB, atau ide fitur — bergabunglah dengan sesama pemilik Mazda di GitHub Discussions.",
+        "linkText": "Buka GitHub Discussions",
+        "href": "https://github.com/piotrmocko/mzd-v74-tweaks/discussions"
+      },
+      {
+        "icon": "bug",
+        "title": "Laporkan Bug",
+        "text": "Menemukan bug yang dapat direproduksi? Gunakan templat laporan terpandu kami agar pengelola memiliki semua informasi untuk memperbaikinya.",
+        "linkText": "Buka Issue",
+        "href": "https://github.com/piotrmocko/mzd-v74-tweaks/issues"
+      },
+      {
+        "icon": "play",
+        "title": "Panduan Video & Mod Mazda",
+        "text": "Tonton panduan pemasangan langkah demi langkah dan video retrofit Mazda di kanal YouTube Piotr Moćko.",
+        "linkText": "Tonton di YouTube",
+        "href": "https://www.youtube.com/@pmocko"
+      }
+    ],
+    "wikiGuideLabel": "Bingung harus membuka Issue atau Discussion?",
+    "wikiGuideLink": "Baca Panduan Issues vs. Discussions (EN)"
+  },
+  "contributors": {
+    "eyebrow": "Dibangun oleh Penggemar",
+    "title": "Kontributor & Proyek Sumber",
+    "coreTitle": "Kontributor Inti",
+    "upstreamTitle": "Kontributor Proyek Upstream & Asli",
+    "devTitle": "Pengembang & Agen AI",
+    "devText": "Ingin membuat tweak baru, mempelajari kontrak worker, atau menjalankan pengujian dalam kontainer? Semuanya terdokumentasi di GitHub."
+  },
+  "wiki": {
+    "searchPlaceholder": "Cari panduan pengguna & tweak...",
+    "sidebarTitle": "Panduan Pengguna",
+    "editOnGithub": "Edit di GitHub",
+    "viewGithubWiki": "GitHub Wiki",
+    "backToHome": "Kembali ke Ringkasan",
+    "tocTitle": "Di halaman ini"
+  },
+  "footer": {
+    "tagline": "Installer USB gratis dan non-komersial untuk Mazda Connect Gen 1 (v74.00.324, v74.00.331, v74.00.333).",
+    "nonCommercial": "Dilisensikan di bawah CC BY-NC-SA 4.0 (Khusus Penggunaan Non-Komersial — dilarang menawarkan jasa pemasangan berbayar kecuali diizinkan oleh lisensi)."
+  }
+}

@@ -27,7 +27,7 @@ mzd_recovery_mount() (
 mzd_recovery_owners() (
     case "$APP/" in "$MZD_PACKAGE_STORE/"*) mzd_recovery_error 'Saved package files cannot be restored this way.'; exit 1 ;; esac
     [ ! -e "$MZD_PACKAGE_STORE/$ID" ] && [ ! -L "$MZD_PACKAGE_STORE/$ID" ] || {
-        mzd_recovery_error 'This tweak has a saved installation. Use Uninstall or System > Restore originals.'; exit 1;
+        mzd_recovery_error 'This tweak has a saved installation. Use Uninstall or Tools > Restore System.'; exit 1;
     }
     for entry in "$MZD_PACKAGE_STORE"/*; do
         [ -e "$entry" ] || [ -L "$entry" ] || continue
@@ -36,16 +36,20 @@ mzd_recovery_owners() (
         # Resolve registered aliases as well as the recovery target. Otherwise
         # two different path spellings could refer to the same managed file.
         paths=$(while IFS="$(printf '\t')" read -r kind owned; do
-            canonical=$(readlink -f "$owned") && [ -e "$canonical" ] || exit 1
+            if [ -e "$owned" ] || [ -L "$owned" ]; then
+                canonical=$(readlink -f "$owned") && [ -e "$canonical" ] || exit 1
+            else
+                canonical=$(mzd_restore_canonical_path "$owned") || exit 1
+            fi
             printf '%s\t%s\n' "$kind" "$canonical" || exit 1
         done < "$entry/paths.tsv") || {
-            mzd_recovery_error "Registered paths cannot be verified for saved tweak: ${entry##*/}. Use Uninstall or System > Restore originals."; exit 1;
+            mzd_recovery_error "Registered paths cannot be verified for saved tweak: ${entry##*/}. Use Uninstall or Tools > Restore System."; exit 1;
         }
         printf '%s\n' "$paths" | awk -F "$(printf '\t')" -v target="$APP" '
           {p=$2; if(target==p || index(target,p "/")==1 || index(p,target "/")==1 || target ".org"==p) used=1}
           END {exit used}
         ' || {
-            mzd_recovery_error "A saved tweak uses this file: ${entry##*/}. Use Uninstall or System > Restore originals."; exit 1;
+            mzd_recovery_error "A saved tweak uses this file: ${entry##*/}. Use Uninstall or Tools > Restore System."; exit 1;
         }
     done
 )
@@ -59,7 +63,7 @@ mzd_recovery_validate() {
     # A stock target needs no recovery, even when no .org backup exists yet.
     # Only the read-only check accepts this outcome; Restore still refuses it.
     if [ "${1:-}" = inspect ] && mzd_asset_readable "$APP" &&
-        [ ! -L "$APP" ] && [ "$(mzd_hash "$APP")" = "$ORIGINAL" ]; then
+        [ ! -L "$APP" ] && mzd_hash_matches "$(mzd_hash "$APP")" "$ORIGINAL"; then
         RECOVERY_ALREADY_ORIGINAL=1
         return 0
     fi
@@ -88,7 +92,7 @@ mzd_recovery_validate() {
     [ "${#RECOVERY_BACKUP_HASH}" = 32 ] || {
         mzd_recovery_error 'Cannot read a valid MD5 from the .org backup.'; return 1;
     }
-    [ "$RECOVERY_BACKUP_HASH" = "$ORIGINAL" ] || {
+    mzd_hash_matches "$RECOVERY_BACKUP_HASH" "$ORIGINAL" || {
         mzd_recovery_error "The .org backup has an unexpected MD5.
 Expected MD5: $ORIGINAL
 Actual MD5: $RECOVERY_BACKUP_HASH"; return 1;
@@ -96,7 +100,7 @@ Actual MD5: $RECOVERY_BACKUP_HASH"; return 1;
     RECOVERY_OBSERVED=$(mzd_hash "$APP")
     case "$RECOVERY_OBSERVED" in ''|*[!0-9a-f]*) return 1 ;; esac
     [ "${#RECOVERY_OBSERVED}" = 32 ] || return 1
-    [ "$RECOVERY_OBSERVED" != "$ORIGINAL" ] || {
+    ! mzd_hash_matches "$RECOVERY_OBSERVED" "$ORIGINAL" || {
         mzd_recovery_error 'The target is already the original file.'; return 1;
     }
     # Bind consent to the displayed file AND the expected backup/version, not
@@ -111,7 +115,7 @@ mzd_recovery_run() (
     mzd_system_begin
     RESTORE_COMMITTED=0
     : > "$MZD_REPORT/changed"
-    mzd_system_lock /tmp/mzd-restore-originals.lock || exit 1
+    mzd_system_lock /tmp/mzd-restore-system.lock || exit 1
     mzd_system_lock "$MZD_PACKAGE_LOCK" || exit 1
     mzd_system_lock "$LOCK" || exit 1
     mzd_recovery_validate || exit 1
@@ -125,12 +129,12 @@ mzd_recovery_run() (
     folder="$MZD_REPORT/files/1"
     printf '%s\n' "$APP" > "$folder/target.path"
     printf '%s\n' "$RECOVERY_OBSERVED" > "$folder/before.hash"
-    printf '%s\n' "$ORIGINAL" > "$folder/original.hash"
+    printf '%s\n' "$RECOVERY_BACKUP_HASH" > "$folder/original.hash"
     # USB may be FAT; preserve bytes without requiring Unix metadata support.
     cp "$APP" "$folder/before.data" && cp "$APP.org" "$folder/original.data" || mzd_fail 'Cannot archive both files; nothing restored.'
     cmp -s "$APP" "$folder/before.data" && cmp -s "$APP.org" "$folder/original.data" &&
         [ "$(mzd_hash "$folder/before.data")" = "$RECOVERY_OBSERVED" ] &&
-        [ "$(mzd_hash "$folder/original.data")" = "$ORIGINAL" ] || mzd_fail 'USB archive verification failed; nothing restored.'
+        [ "$(mzd_hash "$folder/original.data")" = "$RECOVERY_BACKUP_HASH" ] || mzd_fail 'USB archive verification failed; nothing restored.'
     available=$(df -Pk "$RECOVERY_MOUNT" | awk 'NR==2 {print $4}')
     needed=$(du -sk "$APP" "$APP.org" | awk '{n+=$1} END {print n+1024}')
     case "$available:$needed" in *[!0-9:]*|:*|*:) mzd_fail 'Cannot determine internal temporary space.' ;; esac
@@ -140,8 +144,8 @@ mzd_recovery_run() (
     mzd_system_watchdog_disable || exit 1
     mzd_system_remount_rw "$RECOVERY_MOUNT" || exit 1
     printf '1\n' > "$MZD_REPORT/changed" || exit 1
-    mzd_restore_write "$APP" "$folder/original.data" || mzd_fail 'Restore write failed; rolling back.'
-    [ "$(mzd_hash "$APP")" = "$ORIGINAL" ] || mzd_fail 'Restored file verification failed; rolling back.'
+    mzd_restore_write "$APP" "$folder/original.data" "$APP.org" preserve-mtime || mzd_fail 'Restore write failed; rolling back.'
+    [ "$(mzd_hash "$APP")" = "$RECOVERY_BACKUP_HASH" ] || mzd_fail 'Restored file verification failed; rolling back.'
     RESTORE_COMMITTED=1
     cmp -s "$APP" "$folder/original.data" || mzd_fatal 'Restored file changed before backup removal. Do NOT reboot.'
     cmp -s "$APP.org" "$folder/original.data" || mzd_fatal 'Original restored, but backup changed before removal. Do NOT reboot.'
@@ -170,7 +174,7 @@ mzd_recovery_main() (
     confirmed=$3
     case "$confirmed" in ''|*[!0-9a-f]*) exit 1 ;; esac
     [ "${#confirmed}" = 32 ] || exit 1
-    mzd_require_tools cp cmp mktemp df du mv mount sync date || exit 1
+    mzd_require_tools cp cmp mktemp df du mv mount sync date touch || exit 1
     mzd_export_mount || exit 1
     # Leave the USB writable; the report lifecycle flushes its writes.
     trap 'exit 2' INT TERM

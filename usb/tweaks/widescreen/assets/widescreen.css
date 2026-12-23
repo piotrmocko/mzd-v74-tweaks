@@ -24,7 +24,7 @@ button,
 input,
 select,
 textarea {
-    font-family: 'Saira ExtraCondensed', "Tipperary", Arial, Helvetica, sans-serif !important;
+    font-family: 'Tipperary ExtraCondensed', "Tipperary", Arial, Helvetica, sans-serif !important;
 }
 
 /*
@@ -324,26 +324,10 @@ body.widescreen .ScreenSettings2CtrlRHDCVCBtn_Ds {
     left: 666px !important;
 }
 
-body.widescreen .InCall2ContactName,
-body.widescreen .InCall2ContactElapsedTime,
-body.widescreen .ClockSettings2CtrlHoursTensDigit,
-body.widescreen .ClockSettings2CtrlHoursOnesDigit,
-body.widescreen .ClockSettings2CtrlMinutesTensDigit,
-body.widescreen .ClockSettings2CtrlMinutesOnesDigit {
-    line-height: 100% !important;
-}
-
-body.widescreen .Ump3CtrlTooltipBalloon {
-    line-height: 120% !important;
-}
-
-body.widescreen .TemplateWithStatus {
-    line-height: 250% !important;
-}
-
 body.widescreen .ClockSettings2CtrlHoursTensDigitFrame,
 body.widescreen .ClockSettings2CtrlHoursOnesDigitFrame,
 body.widescreen .ClockSettings2CtrlMinutesTensDigitFrame,
 body.widescreen .ClockSettings2CtrlMinutesOnesDigitFrame {
     text-align: center !important;
 }
+

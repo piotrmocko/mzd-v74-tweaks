@@ -11,7 +11,7 @@ case "${1:-}" in
         printf 'Usage: sh run.sh <run|status|settings> [script=<token>] [timeout=30|60|300|0]\n'
         printf 'Actions:\n'
         printf '  run       Execute the selected .sh script from scripts/ on USB\n'
-        printf '  status    Check firmware and whether any .sh scripts are available\n'
+        printf '  status    Check whether any .sh scripts are available\n'
         printf '  settings  List available .sh scripts from scripts/ on USB\n'
         exit 0
         ;;
@@ -19,21 +19,6 @@ esac
 
 . "$ROOT/lib/manifest.sh" || exit 1
 mzd_manifest_load "$HERE/manifest.conf" || exit 1
-
-scripts_runner_line_is() {
-    awk -v expected="$1" '$0 == expected {found=1} END {exit !found}' "$2"
-}
-
-scripts_runner_check_firmware() {
-    if [ ! -r /jci/version.ini ]; then
-        printf 'Cannot read firmware version.\n' >&2
-        return 1
-    fi
-    if ! scripts_runner_line_is "JCI_SW_VER=\"MAZ_CMU-150_$FIRMWARE\"" /jci/version.ini; then
-        return 2
-    fi
-    return 0
-}
 
 scripts_runner_list() {
     [ -d "$SCRIPTS_DIR" ] && [ ! -L "$SCRIPTS_DIR" ] || return 0
@@ -123,16 +108,6 @@ scripts_runner_progress() {
 }
 
 scripts_runner_status() {
-    fw_rc=0
-    scripts_runner_check_firmware || fw_rc=$?
-    case "$fw_rc" in
-        1) return 1 ;;
-        2)
-            printf 'unavailable\n'
-            printf 'Requires firmware %s.\n' "$FIRMWARE" >&2
-            return 0
-            ;;
-    esac
     first=$(scripts_runner_list | sed -n '1p')
     if [ -z "$first" ]; then
         printf 'unavailable\n'
@@ -160,13 +135,6 @@ case "${1:-}" in
         printf 'Unsupported action. Use run, status or settings.\n' >&2
         exit 1
         ;;
-esac
-
-fw_rc=0
-scripts_runner_check_firmware || fw_rc=$?
-case "$fw_rc" in
-    1) exit 1 ;;
-    2) printf 'Requires firmware %s.\n' "$FIRMWARE" >&2; exit 1 ;;
 esac
 
 . "$ROOT/lib/settings.sh" || exit 1

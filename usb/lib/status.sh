@@ -93,10 +93,13 @@ mzd_read_status() (
     mzd_status_lock_available || mzd_fail 'Target is busy; retry status after the other operation.'
     mzd_require_assets "$SELF" "$HERE/manifest.conf" "$PATCH_FILE" || exit 1
     if command -v mzd_status_assets >/dev/null 2>&1; then mzd_status_assets || exit 1; fi
-    [ -r /jci/version.ini ] || mzd_fail 'Cannot read the firmware version.'
-    if ! mzd_line_is "JCI_SW_VER=\"MAZ_CMU-150_$FIRMWARE\"" /jci/version.ini; then
-        mzd_status_emit unavailable "Requires firmware $FIRMWARE."; exit 0
-    fi
+    rc=0
+    mzd_check_firmware "$FIRMWARE" || rc=$?
+    case "$rc" in
+        0) ;;
+        1) mzd_fail 'Cannot read the firmware version.' ;;
+        *) mzd_status_emit unavailable "Requires firmware $FIRMWARE."; exit 0 ;;
+    esac
     if [ ! -f "$APP" ] || [ -L "$APP" ]; then
         if command -v mzd_status_target_missing >/dev/null 2>&1; then
             mzd_status_target_missing
@@ -113,7 +116,7 @@ mzd_read_status() (
     mzd_require_tools awk md5sum cp cmp || exit 1
     awk '/^--- / {old++; if ($0!="--- target.data") bad=1} /^\+\+\+ / {new++; if ($0!="+++ target.data") bad=1} END {exit (bad || old!=1 || new!=1)}' "$PATCH_FILE" || mzd_fail 'Invalid patch target.'
     observed=$(mzd_hash "$APP")
-    if [ "$observed" = "$ORIGINAL" ]; then
+    if mzd_hash_matches "$observed" "$ORIGINAL"; then
         # The complete file is byte-identical to OEM: no patch probe is needed.
         fast_original=1;state=uninstalled
         mkdir "$MZD_REPORT/target" || exit 1

@@ -1,6 +1,6 @@
 # 📜 Scripts Runner
 
-*Part of [All Tweaks](Tweaks) (Tools)* · Version **1.0.0** · Firmware **74.00.324**
+*Part of [All Tweaks](Tweaks) (Tools)* · Version **1.0.0** · Firmware **any**
 
 Runs custom POSIX shell (`.sh`) scripts placed in the `scripts/` folder on your USB drive directly from the installer menu and displays the exit code and last line of output.
 
@@ -26,6 +26,8 @@ Configurable in the MZD Tweaks installer before selecting **Run**:
 2. Copy one or more `.sh` files into `scripts/` (use Unix LF line endings and BusyBox-compatible POSIX `sh`).
 3. In the installer, select **Tools > Scripts Runner**, pick a file under **Script**, adjust **Timeout** if needed, and select **Run**.
 4. Review the reported **Exit code** and **Last output** line in the result dialog.
+
+![Scripts Runner screen with the Script and Timeout settings](images/troubleshooting/scripts-runner.png)
 
 ## 📂 Notes and Diagnostics
 

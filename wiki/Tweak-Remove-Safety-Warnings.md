@@ -1,6 +1,6 @@
 # 🛡️ Remove Safety Warnings
 
-*Part of [All Tweaks](Tweaks) (Interface)* · Version **0.1.0** · Firmware **74.00.324**
+*Part of [All Tweaks](Tweaks) (Interface)* · Version **1.0.1** · Firmware **74.00.324 / 74.00.331 / 74.00.333**
 
 Automatically dismisses the startup safety disclaimer and hides the reversing-camera warning banner using transparent images, without touching native binaries or camera guidelines.
 
@@ -9,11 +9,15 @@ Automatically dismisses the startup safety disclaimer and hides the reversing-ca
 - **Skip startup disclaimer**: Automatically acknowledges the MZD Connect startup warning screen.
 - **Clean reversing camera**: Replaces the 46 reversing-camera warning overlay images with transparent PNGs of the exact same dimensions while keeping camera guidelines intact.
 
+| Startup Disclaimer Removed | Clean Reversing Camera |
+| --- | --- |
+| ![Safety Warnings Removed](images/remove-safety-warnings/safety-warnings-feature.jpg) | ![Clean Reversing Camera](images/remove-safety-warnings/safety-warnings-camera.jpg) |
+
 ![MZD Connect startup disclaimer](images/remove-safety-warnings/mzd-disclaimer.jpg)
 
 ## ✅ Compatibility
 
-- Requires stock `systemApp.js` and stock reversing-camera warning images on firmware **74.00.324**.
+- Requires stock `systemApp.js` and stock reversing-camera warning images on firmware **74.00.324 / 74.00.331 / 74.00.333**.
 - If you previously installed an older `no-more-disclaimer` test package, uninstall it with its saved uninstaller first.
 
 ## 💿 Installation and Removal

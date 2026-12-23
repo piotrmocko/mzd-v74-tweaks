@@ -13,6 +13,7 @@ Runtime source remains in `usb/`, executable tests in `tests/`, and tools in `to
 - [Worker contract](Worker-contract.md)
 - [Persistent packages and versioned uninstall](Persistent-packages.md)
 - [Confirmed recovery of an unmanaged patch target](Target-recovery.md)
+- [Startup system check and install block](System-check.md)
 - [Shared runtime](Shared-runtime.md)
 - [Native Lua transport](Lua-transport.md)
 - [CMU BusyBox: the version to target and its limits](CMU-BusyBox.md)
@@ -39,7 +40,9 @@ the paths used after copying into the USB layout.
 - [Vehicle test procedure](Vehicle-testing.md)
 - [Reviewed test runs and template](test-runs/README.md)
 - [Wiki publishing](Wiki-publishing.md)
+- [Website build and local preview](Website.md)
 - [Tweak implementation notes](tweaks/)
-- [Traffic Jam games: Snake and Minesweeper](traffic-jam/README.md)
+- [Traffic Jam games: Snake, Minesweeper and Solitaire](traffic-jam/README.md)
+- [Picture sharpening without halos or stair-steps](picture-sharpening/README.md)
 
 Component bundles: [multiple shims, configuration and patches](examples/bundle/README.md).

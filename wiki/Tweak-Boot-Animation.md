@@ -1,6 +1,6 @@
 # 🎬 Boot Animation
 
-*Part of [All Tweaks](Tweaks) (Interface)* · Version **1.0.0** · Firmware **74.00.324**
+*Part of [All Tweaks](Tweaks) (Interface)* · Version **1.0.1** · Firmware **74.00.324 / 74.00.331 / 74.00.333**
 
 Replaces the stock Mazda Connect boot transition (`TranLogo.ivf` and `TranLogoEnd.ivf`) — which transitions from the Mazda logo into the red-coins ellipse main menu — with a continued, neutral Mazda logo animation that fades out smoothly into the main screen.
 
@@ -8,6 +8,12 @@ Replaces the stock Mazda Connect boot transition (`TranLogo.ivf` and `TranLogoEn
 
 - **Neutral fading Mazda logo transition**: Instead of animating into the factory red-colored icons arranged on an ellipse arc, the intro Mazda logo continues cleanly and fades out smoothly into your MZD Connect main screen.
 - **Minimal system footprint**: Replaces only `/jci/resources/TranLogo.ivf` and `/jci/resources/TranLogoEnd.ivf` — no CSS, font, `index.html`, or other startup/exit animation files are modified.
+
+## 🎞️ Before & After Comparison
+
+| Stock (Red Coins Ellipse) | Boot Animation Tweak (Neutral Fading Logo) |
+| --- | --- |
+| ![Stock Mazda Connect boot animation with red coins](images/boot-animations/TranLogo-stock.gif) | ![Boot Animation tweak with neutral fading Mazda logo](images/boot-animations/TranLogo-logo-fade-out.gif) |
 
 ## 🎨 Why It Pairs Best with MZD Tweaks
 
@@ -17,7 +23,7 @@ With **Boot Animation**, the neutral fading Mazda logo blends cleanly with **eve
 
 ## ✅ Compatibility
 
-- Designed for factory **7-inch** and **8-inch** displays running firmware **74.00.324**.
+- Designed for factory **7-inch** and **8-inch** displays running firmware **74.00.324 / 74.00.331 / 74.00.333**.
 - **Conflicts with [Widescreen](Tweak-Widescreen)**: **Widescreen** already replaces the startup, loop, transition, and exit animations and the Mazda logo with widescreen-scaled versions for aftermarket 10.25-inch and 12.3-inch displays. The installer blocks installing one while the other is installed; uninstall one before installing the other.
 
 ## 💿 Installation and Removal

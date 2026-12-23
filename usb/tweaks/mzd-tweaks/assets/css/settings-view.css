@@ -55,9 +55,9 @@
 
 /* Purple */
 .mzd-custom-menu .List2Ctrl .ListItem.mzd-theme-row-purple .line1:before {
-    border: 1px solid #c840f0;
-    background-image: -o-linear-gradient(left, rgba(92, 0, 128, 0.08) 0%, rgba(176, 32, 224, 0.85) 15%, rgba(92, 0, 128, 0.75) 60%, transparent 100%);
-    background-image: linear-gradient(to right, rgba(92, 0, 128, 0.08) 0%, rgba(176, 32, 224, 0.85) 15%, rgba(92, 0, 128, 0.75) 60%, transparent 100%);
+    border: 1px solid #7925c7;
+    background-image: -o-linear-gradient(left, rgba(61, 0, 125, 0.08) 0%, rgba(113, 0, 199, 0.85) 15%, rgba(61, 0, 125, 0.75) 60%, transparent 100%);
+    background-image: linear-gradient(to right, rgba(61, 0, 125, 0.08) 0%, rgba(113, 0, 199, 0.85) 15%, rgba(61, 0, 125, 0.75) 60%, transparent 100%);
 }
 
 /* Pink */

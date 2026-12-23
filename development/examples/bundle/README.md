@@ -25,7 +25,7 @@ renderer; do not embed shell substitutions or executable templates in metadata.
 For tweaks that require interactive runtime configuration updates directly on the
 CMU (such as Android Auto Mod), prefer declaring mutable configuration
 (`config.<name>.path` and `config.<name>.source`) coupled with an in-car GUI
-extension (`gui_api=2`) and a Lua service backend rather than a static component.
+extension (`gui_api=6`) and a Lua service backend rather than a static component.
 Existing foreign settings are not imported automatically. A future explicit
 import must validate each supported value against the manifest before use.
 
@@ -36,15 +36,17 @@ line has five nonempty tab-separated fields. `-` means unused:
 
 | Kind | Target | Source | Service | Options / OEM MD5 |
 | --- | --- | --- | --- | --- |
-| loader | absolute SM config | - | - | original fingerprint |
+| loader | absolute SM config | - | - | original fingerprint(s) |
 | shim | private persistent .so | assets/name.so | service name | - |
 | loader_env | `NAME=VALUE` | - | service name | - |
 | loader_attr | `NAME=VALUE` | - | service name | `set`, `remove_val`, `remove_attr` |
 | config | private persistent config | assets/name.map | - | - |
 | file | private persistent file | assets/name | - | - |
 | executable | private persistent file, mode 0755 | assets/name | - | - |
-| patch | absolute existing target | assets/change.patch | - | original fingerprint |
-| check | absolute native module | - | - | supported fingerprint |
+| patch | absolute existing target | assets/change.patch | - | original fingerprint(s) |
+| check | absolute native module | - | - | supported fingerprint(s) |
+
+`loader`, `patch` and `check` records accept one or more comma-separated 32-character lowercase hex MD5 fingerprints (at most 16, no duplicates), allowing a single component row to cover regional firmware variants. The primary component target must match the manifest `target` and `oem_backup_md5` fingerprint list exactly; use the same list in both places when the primary target differs by region.
 
 Shims are inserted into their named services in every declared loader file.
 Different shims may use different services, or share a service. Existing preload
@@ -119,7 +121,7 @@ It never loads the .so or restarts a service itself.
 
 Saved code, assets and normalized settings reconstruct the exact configuration
 for uninstall and reset. A newer USB config cannot redefine the saved package.
-System Restore archives matching payloads, restores OEM targets and only then
+Restore System archives matching payloads, restores OEM targets and only then
 deletes verified owned files. Unknown files or changed payloads block cleanup.
 
 The transaction covers one worker install/uninstall. The existing package

@@ -1,6 +1,6 @@
 # 📶 CarPlay Wireless
 
-*Part of [All Tweaks](Tweaks) (System)* · Version **1.0.0** · Firmware **74.00.324**
+*Part of [All Tweaks](Tweaks) (System)* · Version **1.0.0** · Firmware **74.00.324 / 74.00.331 / 74.00.333**
 
 Enables native Wireless Apple CarPlay on compatible Mazda **CMU150** head units that originally only supported wired CarPlay.
 
@@ -9,7 +9,9 @@ Enables native Wireless Apple CarPlay on compatible Mazda **CMU150** head units 
 - **Native Wireless CarPlay**: Unlocks factory wireless CarPlay mode without external wireless dongles.
 - **GPS & fault protection**: Tunes `sm_WCP.conf` and `/usr/bin/autostart` to avoid u-blox GPS conflicts and DTC fault `B119F`.
 
-## ✅ Compatibility
+![Native Wireless Apple CarPlay](images/hud/carplay-feature-wireless.jpg)
+
+## ✅ Hardware check
 
 Before installing, the installer checks your hardware GPIO pins (`DI_TP1056` and `DI_TP1029`):
 - **Legacy CMU150 (GPIO 0/0)**: Compatible; installation proceeds.
@@ -18,7 +20,7 @@ Before installing, the installer checks your hardware GPIO pins (`DI_TP1056` and
 
 ## 🔧 Issues
 
-- **AIO Tweaks removes CarPlay Wireless:** If you previously installed **MZD-AIO (AIO Tweaks)** (such as *No More Disclaimer* or *Order of Audio Sources List*), it removes CarPlay Wireless entirely from the CMU. Firmware **`74.00.324` must be re-flashed** to restore it before this tweak can work. See [MZD-AIO tweak on FW 74+ | Page 16 | Mazda 3 Forum](https://www.mazda3revolution.com/threads/mzd-aio-tweak-on-fw-74.252435/page-16?post_id=2607828#post-2607828).
+- **AIO Tweaks removes CarPlay Wireless:** If you previously installed **MZD-AIO (AIO Tweaks)** (such as *No More Disclaimer* or *Order of Audio Sources List*), it removes CarPlay Wireless entirely from the CMU. Stock firmware (**`74.00.324`** or **`74.00.333`**) **must be re-flashed** to restore it before this tweak can work. See [MZD-AIO tweak on FW 74+ | Page 16 | Mazda 3 Forum](https://www.mazda3revolution.com/threads/mzd-aio-tweak-on-fw-74.252435/page-16?post_id=2607828#post-2607828).
 - **Temporarily disable wireless CarPlay**: Creating `/data_persist/wcp_force_off` and rebooting acts as a kill-switch to keep wireless CarPlay disabled without uninstalling (applies only when this tweak is installed).
 - **Built-in 2.4 GHz Android Auto Wireless (`wlan0`) conflict**: MZD built-in CarPlay Wireless (CPW) uses the CMU's built-in `wlan0` Wi-Fi radio. To use [Android Auto Mod](Tweak-Android-Auto)'s built-in 2.4 GHz Android Auto Wireless (`wlan0`), turn off both MZD Wi-Fi and built-in CarPlay Wireless in MZD **Settings > Devices > Network Management (Wi-Fi)** (or, when this tweak is installed, disable CPW with `/data_persist/wcp_force_off` and reboot). External USB 5 GHz AAW (`wlan1`) does not share `wlan0`.
 

@@ -1,9 +1,10 @@
-param([switch]$NoOpen, [switch]$Settings, [switch]$SettingsWarning, [switch]$Restore, [switch]$RestoreDenied, [switch]$BrokenUninstall, [switch]$KeepConfig, [switch]$Contributors, [switch]$Widescreen)
+param([switch]$NoOpen, [switch]$Settings, [switch]$SettingsWarning, [switch]$Restore, [switch]$RestoreDenied, [switch]$BrokenUninstall, [switch]$KeepConfig, [switch]$Contributors, [switch]$Widescreen, [ValidateSet('legacy_mzd','post_reflash','gui_update','aio_installed','upstream_or_modified')][string]$SystemCheck)
 $ErrorActionPreference = 'Stop'
 if ($SettingsWarning) { $Settings = $true }
 if ($Settings -and ($Restore -or $RestoreDenied)) { throw 'Choose either -Settings or -Restore.' }
 if ($BrokenUninstall -and $KeepConfig) { throw 'Choose one preview scenario.' }
 if (($BrokenUninstall -or $KeepConfig) -and ($Settings -or $Restore -or $RestoreDenied)) { throw 'Choose one preview scenario.' }
+if ($SystemCheck -and ($Settings -or $Restore -or $RestoreDenied -or $BrokenUninstall -or $KeepConfig)) { throw 'Choose one preview scenario.' }
 $repo = Split-Path $PSScriptRoot -Parent
 $ui = Join-Path $repo 'usb/ui'
 $manifests = @{}
@@ -37,25 +38,52 @@ $settingsDemo = if ($Settings) { 'true' } else { 'false' }
 $settingsWarningDemo = if ($SettingsWarning) { 'true' } else { 'false' }
 $recoveryDeniedDemo = if ($RestoreDenied) { 'true' } else { 'false' }
 $recoveryDemo = if ($Restore -or $RestoreDenied) { 'true' } else { 'false' }
+$systemCheckMode = if ($SystemCheck) { "'$SystemCheck'" } else { "''" }
+$fontFaces = @()
+$emuFontsDir = Join-Path $repo 'mzd-emu/jci/fonts'
+$emuFontSpecs = @(
+    @{ File = 'Tipperary.ttf'; Weight = 'normal'; Style = 'normal' },
+    @{ File = 'TipperaryBold.ttf'; Weight = 'bold'; Style = 'normal' },
+    @{ File = 'TipperaryItalic.ttf'; Weight = 'normal'; Style = 'italic' },
+    @{ File = 'TipperaryBoldItalic.ttf'; Weight = 'bold'; Style = 'italic' }
+)
+foreach ($spec in $emuFontSpecs) {
+    $fontPath = Join-Path $emuFontsDir $spec.File
+    if (Test-Path -LiteralPath $fontPath) {
+        $b64 = [Convert]::ToBase64String([System.IO.File]::ReadAllBytes($fontPath))
+        $fontFaces += "@font-face{font-family:'Tipperary';src:url('data:font/ttf;base64,$b64') format('truetype');font-weight:$($spec.Weight);font-style:$($spec.Style);}"
+    }
+}
+$fontsDir = Join-Path $repo 'usb/tweaks/widescreen/assets/fonts'
+$fontSpecs = @(
+    @{ File = 'Tipperary_ExtraCondensed.ttf'; Weight = 'normal'; Style = 'normal' },
+    @{ File = 'Tipperary_ExtraCondensed-Bold.ttf'; Weight = 'bold'; Style = 'normal' },
+    @{ File = 'Tipperary_ExtraCondensed-Italic.ttf'; Weight = 'normal'; Style = 'italic' },
+    @{ File = 'Tipperary_ExtraCondensed-BoldItalic.ttf'; Weight = 'bold'; Style = 'italic' }
+)
+foreach ($spec in $fontSpecs) {
+    $fontPath = Join-Path $fontsDir $spec.File
+    if (-not (Test-Path -LiteralPath $fontPath)) {
+        if ($Widescreen) {
+            throw "Widescreen font assets not found in $fontsDir"
+        }
+        continue
+    }
+    $b64 = [Convert]::ToBase64String([System.IO.File]::ReadAllBytes($fontPath))
+    $fontFaces += "@font-face{font-family:'Tipperary ExtraCondensed';src:url('data:font/ttf;base64,$b64') format('truetype');font-weight:$($spec.Weight);font-style:$($spec.Style);}"
+}
 $widescreenCss = ''
 if ($Widescreen) {
-    $fontsDir = Join-Path $repo 'usb/tweaks/widescreen/assets/fonts'
-    $regFont = Join-Path $fontsDir 'SairaExtraCondensed-Regular.ttf'
-    $medFont = Join-Path $fontsDir 'SairaExtraCondensed-Medium.ttf'
-    if (-not (Test-Path -LiteralPath $regFont) -or -not (Test-Path -LiteralPath $medFont)) {
-        throw "Widescreen font assets not found in $fontsDir"
-    }
-    $regB64 = [Convert]::ToBase64String([System.IO.File]::ReadAllBytes($regFont))
-    $medB64 = [Convert]::ToBase64String([System.IO.File]::ReadAllBytes($medFont))
-    $widescreenCss = "<style>@font-face{font-family:'Saira ExtraCondensed';src:url('data:font/ttf;base64,$regB64') format('truetype');font-weight:normal;font-style:normal;}@font-face{font-family:'Saira ExtraCondensed';src:url('data:font/ttf;base64,$medB64') format('truetype');font-weight:bold;font-style:normal;}html{width:1195px}body.widescreen{transform:scaleX(1.492537);transform-origin:0 0}</style>"
+    $widescreenCss = 'html{width:1195px}body.widescreen{transform:scaleX(1.492537);transform-origin:0 0}'
     $html = $html.Replace('<body>', '<body class="widescreen">')
 }
-$html = $html.Replace('<link rel="stylesheet" href="style.css">', "<style>$css</style>$widescreenCss")
+$extraCss = if ($fontFaces.Count -gt 0 -or $widescreenCss) { "<style>$($fontFaces -join '')$widescreenCss</style>" } else { '' }
+$html = $html.Replace('<link rel="stylesheet" href="style.css">', "<style>$css</style>$extraCss")
 $installerVersion = [System.IO.File]::ReadAllText((Join-Path $repo 'usb/VERSION')).Trim()
 if ($installerVersion -notmatch '^[0-9]+[.][0-9]+[.][0-9]+$') { throw 'Invalid installer VERSION.' }
 $html = $html.Replace('@INSTALLER_VERSION@', $installerVersion)
 $html = $html.Replace('@ORIGIN@', 'preview').Replace('@TOKEN@', 'preview')
-$html = $html.Replace('<script src="app.js"></script>', "<script>window.previewManifests=$json;window.previewSettingsDemo=$settingsDemo;window.previewSettingsWarningDemo=$settingsWarningDemo;window.previewBrokenUninstallDemo=$brokenUninstallDemo;window.previewKeepConfigDemo=$keepConfigDemo;window.previewRecoveryDemo=$recoveryDemo;window.previewRecoveryDeniedDemo=$recoveryDeniedDemo;</script><script>$settingsScript</script><script>$mock</script><script>$app</script>")
+$html = $html.Replace('<script src="app.js"></script>', "<script>window.previewManifests=$json;window.previewSettingsDemo=$settingsDemo;window.previewSettingsWarningDemo=$settingsWarningDemo;window.previewBrokenUninstallDemo=$brokenUninstallDemo;window.previewKeepConfigDemo=$keepConfigDemo;window.previewRecoveryDemo=$recoveryDemo;window.previewRecoveryDeniedDemo=$recoveryDeniedDemo;window.previewSystemCheck=$systemCheckMode;</script><script>$settingsScript</script><script>$mock</script><script>$app</script>")
 $html = $html.Replace('<title>MZD Tweaks</title>', '<title>MZD Tweaks - OFFLINE PREVIEW</title>')
 $previewPath = Join-Path ([System.IO.Path]::GetTempPath()) 'cmu-tweaks-preview.html'
 [System.IO.File]::WriteAllText($previewPath, $html, (New-Object System.Text.UTF8Encoding($false)))

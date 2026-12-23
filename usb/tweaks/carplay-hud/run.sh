@@ -22,11 +22,11 @@ mzd_bundle_prerequisites() (
           }
           index($0,"libpatch-") {
             n=split($0,tokens,/[" :<>\t=]+/)
-            for(i=1;i<=n;i++)if(tokens[i] ~ /(^|\/)libpatch-blmjcicarplay\.so$/ && !(tokens[i] in own_set))bad=1
+            for(i=1;i<=n;i++)if(tokens[i] ~ /(^|\/)cp-hud-mod\/libpatch-blmjcicarplay\.so$/ && !(tokens[i] in own_set))bad=1
           }
           END{exit bad}
         ' "$config"; then
-            printf 'block\tAnother CarPlay HUD Mod shim is already referenced. Uninstall it with its original installer before using this tweak.\n'
+            printf 'block\tAnother CarPlay HUD Mod shim is already referenced. Uninstall it with its original installer, or remove it with Tools > Restore System and "Everything, including other mods", before using this tweak.\n'
             exit 0
         fi
     done
@@ -34,7 +34,13 @@ mzd_bundle_prerequisites() (
     hud=$(mzd_vehicle_hud)
     case "$hud" in
         WHUD_color)
-            printf 'info\tDetected supported Windshield HUD. Displaying street names should work.\n'
+            lang_code=$(mzd_vehicle_display_language)
+            lang_name=$(mzd_vehicle_hud_blocked_language_name "$lang_code" 2>/dev/null || :)
+            if [ -n "$lang_name" ] && ! mzd_vehicle_cluster_language_english_installed; then
+                printf 'warning\tDetected Windshield HUD with %s CMU language. Install Instrument Cluster and HUD Language tweak with English language for street names to appear on HUD.\n' "$lang_name"
+            else
+                printf 'info\tDetected supported Windshield HUD. Displaying street names should work.\n'
+            fi
             ;;
         CHUD_mono)
             printf 'warning\tDetected Combiner HUD (monochrome). Displaying street names will not work.\n'

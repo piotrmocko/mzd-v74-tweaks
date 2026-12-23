@@ -73,7 +73,7 @@
         if (ended) { return; }
         for (i = 0; i < entries.length; i += 1) {
             entry = entries[i]; if (!entry.translations || records['$'+entry.id]) { continue; }
-            if (typeof entry.translations !== 'string' || entry.translations.indexOf('/data/integration/mzd-gui-modules/'+entry.id+'/assets/') !== 0 || !/^\/data\/integration\/mzd-gui-modules\/[a-z0-9-]+\/assets\/[A-Za-z0-9_.\/-]+\.js$/.test(entry.translations) || /(^|\/)\.\.?($|\/)/.test(entry.translations)) { continue; }
+            if (typeof entry.translations !== 'string' || entry.translations.indexOf('/data_persist/mzd-tweaks/gui/modules/'+entry.id+'/assets/') !== 0 || !/^\/data_persist\/mzd-tweaks\/gui\/modules\/[a-z0-9-]+\/assets\/[A-Za-z0-9_.\/-]+\.js$/.test(entry.translations) || /(^|\/)\.\.?($|\/)/.test(entry.translations)) { continue; }
             record = {languages:{},listeners:[],script:null,ready:false}; records['$'+entry.id] = record; load(entry,record);
         }
     }

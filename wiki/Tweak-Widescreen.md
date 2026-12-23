@@ -1,12 +1,12 @@
 # 🖥️ Widescreen
 
-*Part of [All Tweaks](Tweaks) (Interface)* · Version **1.0.0** · Firmware **74.00.324**
+*Part of [All Tweaks](Tweaks) (Interface)* · Version **1.1.0** · Firmware **74.00.324 / 74.00.331 / 74.00.333**
 
-Compensates for horizontal stretching of the Mazda Connect interface on aftermarket **10.25-inch** and **12.3-inch** widescreen displays using a condensed font (*Saira ExtraCondensed*) and icon scaling.
+Compensates for horizontal stretching of the Mazda Connect interface on aftermarket **10.25-inch** and **12.3-inch** widescreen displays using a condensed font (*Tipperary ExtraCondensed*) and icon scaling.
 
 ## ✨ Features
 
-- **Crisp, undistorted text**: Installs *Saira ExtraCondensed* fonts into `/jci/fonts/` and `/jci/fonts/CHN/` so text looks natural on wide screens.
+- **Crisp, undistorted text**: Installs *Tipperary ExtraCondensed* fonts into `/jci/fonts/` and `/jci/fonts/CHN/` so text looks natural on wide screens.
 - **Properly proportioned icons**: Applies horizontal scaling (`scaleX(0.67)` on main menu icons and `scaleX(0.63)` on bottom bar, status bar, and notification icons) via `/jci/gui/common/css/widescreen.css`.
 - **UI coverage**: Scales about **95% of all UI elements** on Mazda Connect.
 
@@ -24,6 +24,21 @@ Compensates for horizontal stretching of the Mazda Connect interface on aftermar
 
 ![Widescreen Tweak Real In-Car Photo](images/widescreen/widescreen-real-picture.jpg)
 
+## 🖼️ Preparing Custom Wallpapers for Widescreen Displays
+
+Because Mazda Connect outputs an **`800 x 480`** image that aftermarket **10.25-inch** and **12.3-inch** widescreen displays (`1920 x 720`, ~8:3 aspect ratio) stretch horizontally across the wider panel, a normal `800 x 480` wallpaper will look noticeably stretched.
+
+To create a properly proportioned wallpaper (for example to import with [Wallpaper Manager](Tweak-Wallpaper-Manager)):
+1. **Create or crop** your picture at **`1270 x 480`** pixels (matching the stretched widescreen aspect ratio).
+2. **Resize (compress horizontally without keeping aspect ratio)** the `1270 x 480` image down to **`800 x 480`** pixels and save it as a **`.png`** file (under **1 MiB** for Wallpaper Manager).
+3. When displayed on the widescreen unit, the display stretches `800 x 480` back out to full width so cars, logos, and circles look natural and unstretched.
+
+### Example Pre-Scaled Widescreen Wallpapers (`800 x 480` PNG, prepared from `1270 x 480`)
+
+| Racing Wallpaper 1 | Racing Wallpaper 2 |
+| --- | --- |
+| ![Mazda 6 widescreen wallpaper example 1](images/wallpapers/Mazda6-racing-widescreen-1.png) | ![Mazda 6 widescreen wallpaper example 2](images/wallpapers/Mazda6-racing-widescreen-2.png) |
+
 ## ✅ Compatibility
 
 - Designed for aftermarket **10.25-inch** and **12.3-inch** widescreen displays (not needed on factory 7-inch or 8-inch 16:9 screens). See [Replacing the 7" and 8" factory display with 10.25" high-resolution 1920x720 aftermarket display | Mazda 6 Forums](https://www.mazda6club.com/threads/replacing-the-7-and-8-factory-display-with-10-25-high-resolution-1920x720-aftermarket-display.453289/).
@@ -38,7 +53,7 @@ Compensates for horizontal stretching of the Mazda Connect interface on aftermar
 
 ## 📂 Files and Diagnostics
 
-- **Fonts**: `/jci/fonts/` and `/jci/fonts/CHN/` (`SairaExtraCondensed-Regular.ttf`, `SairaExtraCondensed-Medium.ttf`)
+- **Fonts**: `/jci/fonts/` and `/jci/fonts/CHN/` (`Tipperary_ExtraCondensed(-Bold|-BoldItalic|-Italic).ttf`)
 - **Stylesheet**: `/jci/gui/common/css/widescreen.css`
 - **Patched file**: `/jci/gui/index.html`
 - **Action reports**: Saved on the USB drive under `reports/widescreen/<action>-<timestamp>-<unique>/`.

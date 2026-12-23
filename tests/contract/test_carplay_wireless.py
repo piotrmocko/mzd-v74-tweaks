@@ -2,6 +2,7 @@
 from pathlib import Path
 import hashlib
 import os
+import re
 import shlex
 import shutil
 import subprocess
@@ -20,6 +21,20 @@ def write(p, s):
     p.chmod(0o755)
 
 def md5(b): return hashlib.md5(b).hexdigest()
+
+def fixture(patch, installed=False, shebang=None):
+    lines = [shebang] if shebang else []
+    position = 0
+    for line in patch.splitlines(keepends=True):
+        if line.startswith('@@ '):
+            match = re.match(r'@@ -(\d+)', line)
+            while len(lines) < int(match.group(1)) - 1:
+                lines.append('# gap %d\n' % len(lines))
+            position += 1
+        elif position and line[:1] in [' ', '+', '-']:
+            if line[:1] == ' ' or line[:1] == ('+' if installed else '-'):
+                lines.append(line[1:])
+    return ''.join(lines)
 
 checks = 0
 
@@ -43,18 +58,16 @@ with tempfile.TemporaryDirectory(prefix='cmu-carplay-wireless-') as temporary:
         '    <service name="jcinavi" path="/jci/navi/svcjcinavi.so" autorun="yes" reset_board="yes" args="wcp">\n'
         '        <dependency type="service" value="stage_navi"/>\n'
         '    </service>\n'
-        '    <service name="jciLDS" path="/jci/lds/svcjcilds.so" autorun="yes" reset_board="yes" args="/jci/lds/lds ConfigFile=/jci/lds/lds.xml GPS=UBLOX">\n'
+        '    <service name="jciLDS" path="/jci/lds/svcjcilds.so" autorun="yes" reset_board="yes" args="/jci/lds/lds ConfigFile=/jci/lds/lds.xml GPS=UBLOX Region=JP">\n'
         '        <dependency type="service" value="stage_navi"/>\n'
         '    </service>\n'
         '</services>\n'
     )
 
-    with open(ROOT / 'src/mazda/cmu/jci/scripts/get_board_type.sh', 'rb') as f:
-        stock_gbt = f.read().decode('utf-8')
+    stock_gbt = fixture((ROOT / 'usb/tweaks/carplay-wireless/assets/get_board_type.patch').read_text(), shebang='#!/bin/sh\n')
     gbt = internal / 'get_board_type.sh'
 
-    with open(ROOT / 'src/mazda/cmu/usr/bin/autostart', 'rb') as f:
-        stock_autostart = f.read().decode('utf-8')
+    stock_autostart = fixture((ROOT / 'usb/tweaks/carplay-wireless/assets/autostart.patch').read_text(), shebang='#!/bin/sh\n')
     autostart = internal / 'autostart'
 
     gpio1056 = internal / 'sys/class/gpio/DI_TP1056/value'
@@ -147,7 +160,7 @@ with tempfile.TemporaryDirectory(prefix='cmu-carplay-wireless-') as temporary:
     # 2b. Prerequisites: Standalone mod in autostart blocks install
     write(autostart, stock_autostart.replace('test ! -e "$UBLOX_FILE" && touch "$UBLOX_FILE"', 'test -e "$UBLOX_FILE" && rm -f "$UBLOX_FILE" # WCP mod: do not create ublox.txt'))
     r_wcp_auto = call(['preflight-info', 'carplay-wireless'], expected_code=1)
-    assert 'Another Wireless CarPlay mod is already referenced' in r_wcp_auto.stdout
+    assert 'Another Wireless CarPlay mod is already referenced' in r_wcp_auto.stdout and 'Tools > Restore System and "Everything, including other mods"' in r_wcp_auto.stdout, r_wcp_auto.stdout
     write(autostart, stock_autostart)
 
     # 2c. Prerequisites: Standalone mod in get_board_type.sh (patched without MZD Tweaks comment) blocks install
@@ -191,9 +204,9 @@ with tempfile.TemporaryDirectory(prefix='cmu-carplay-wireless-') as temporary:
     assert 'args=""' in sm_text
     assert 'args="wcp"' not in sm_text
     assert '<!-- mzd-attr-args:removed=wcp -->' in sm_text
-    assert 'args="/jci/lds/lds ConfigFile=/jci/lds/lds.xml"' in sm_text
+    assert 'args="/jci/lds/lds ConfigFile=/jci/lds/lds.xml Region=JP"' in sm_text
     assert 'GPS=UBLOX' not in sm_text
-    assert '<!-- mzd-attr-GPS:removed_args=UBLOX -->' in sm_text
+    assert '<!-- mzd-attr-GPS:removed_args=UBLOX:3 -->' in sm_text
     assert sm_text.count('reset_board="no"') == 2
     assert sm_text.count('<!-- mzd-attr-reset_board:yes -->') == 2
 
@@ -262,7 +275,7 @@ with tempfile.TemporaryDirectory(prefix='cmu-carplay-wireless-') as temporary:
     extra_log = Path('/tmp/wcp_board.log')
     write(extra_log, 'test\n')
     saved_autostart = autostart.read_text()
-    write(autostart, stock_autostart)  # Unexpected modification to target triggers uninstall failure
+    write(autostart, '# unexpected modification\n')  # Unexpected modification to target triggers uninstall failure
 
     r_uninst_fail = call(['action', 'carplay-wireless', 'uninstall'], expected_code=1)
     assert extra_force.exists()
@@ -329,6 +342,20 @@ with tempfile.TemporaryDirectory(prefix='cmu-carplay-wireless-') as temporary:
     r = subprocess.run([SHELL, bp(runner), 'uninstall', bp(added_file), bp(inverse_file), bp(tab_file), bp(target_file)], capture_output=True, text=True)
     assert r.returncode == 0, (r.stdout, r.stderr)
     assert inverse_file.read_text() == shared_stock, (inverse_file.read_text(), shared_stock)
+    checks += 2
+
+    # EU/NA layout (GPS=UBLOX last, no Region=JP) round-trips exactly too;
+    # the JP layout above must not replace EU/NA coverage.
+    eu_stock = stock_sm.replace(' GPS=UBLOX Region=JP', ' Region=EU GPS=UBLOX')
+    eu_in = base / 'eu-in.xml'; eu_added = base / 'eu-added.xml'; eu_inverse = base / 'eu-inverse.xml'
+    write(eu_in, eu_stock)
+    r = subprocess.run([SHELL, bp(runner), 'install', bp(eu_in), bp(eu_added), bp(tab_file), bp(eu_in)], capture_output=True, text=True)
+    assert r.returncode == 0, (r.stdout, r.stderr)
+    assert 'GPS=UBLOX' not in eu_added.read_text()
+    assert '<!-- mzd-attr-GPS:removed_args=UBLOX:4 -->' in eu_added.read_text()
+    r = subprocess.run([SHELL, bp(runner), 'uninstall', bp(eu_added), bp(eu_inverse), bp(tab_file), bp(eu_in)], capture_output=True, text=True)
+    assert r.returncode == 0, (r.stdout, r.stderr)
+    assert eu_inverse.read_bytes() == eu_stock.encode()
     checks += 2
 
     attr_runner = base / 'attr-runner.sh'
@@ -449,5 +476,124 @@ with tempfile.TemporaryDirectory(prefix='cmu-carplay-wireless-') as temporary:
     assert r_v_uninst.returncode == 0, (r_v_uninst.stdout, r_v_uninst.stderr)
     assert r_v_uninst.stdout == colon_val_stock
     checks += 2
+
+    # 9. loader-attr.awk remove_attr token-position reversibility on synthetic files.
+    # Regression for issue #98: JP sm_WCP.conf has GPS=UBLOX before Region=JP, so
+    # restoring the removed token at the end broke byte-exact reversibility.
+    def stock(args):
+        return ('<services>\n'
+                '    <service name="jciLDS" path="/jci/lds/svcjcilds.so" autorun="yes" reset_board="yes" args="' + args + '">\n'
+                '    </service>\n'
+                '</services>\n')
+
+    def transform(text, mode, spec='GPS=UBLOX'):
+        # Byte-exact: fixtures and results stay bytes end to end, so a
+        # CRLF/CR change cannot be hidden by text-mode normalization.
+        src = base / 'in.xml'
+        src.write_bytes(text if isinstance(text, bytes) else text.encode())
+        r = subprocess.run([SHELL, bp(attr_runner), bp(src), mode, 'jciLDS', spec, 'remove_attr'],
+                           capture_output=True)
+        assert r.returncode == 0, (r.stdout, r.stderr, mode)
+        return r.stdout
+
+    def transform_fails(text, mode, spec='GPS=UBLOX'):
+        src = base / 'in.xml'
+        src.write_bytes(text if isinstance(text, bytes) else text.encode())
+        r = subprocess.run([SHELL, bp(attr_runner), bp(src), mode, 'jciLDS', spec, 'remove_attr'],
+                           capture_output=True)
+        assert r.returncode != 0, (r.stdout, r.stderr, mode)
+        # Fail closed: nothing on stdout, diagnostic on stderr.
+        assert r.stdout == b'', (r.stdout, r.stderr, mode)
+        assert b'LoaderAttr:' in r.stderr, (r.stdout, r.stderr, mode)
+        return r
+
+    # Token at end (EU/NA layout): install removes it, uninstall restores byte-identical.
+    eu = stock('/jci/lds/lds ConfigFile=/jci/lds/lds.xml GPS=UBLOX')
+    installed = transform(eu, 'install')
+    assert b'GPS=UBLOX' not in installed.split(b'<!--')[0]
+    assert transform(installed, 'uninstall') == eu.encode()
+    checks += 2
+
+    # Token before another argument (JP layout, issue #98).
+    jp = stock('/jci/lds/lds ConfigFile=/jci/lds/lds.xml GPS=UBLOX Region=JP')
+    installed = transform(jp, 'install')
+    assert b'GPS=UBLOX Region=JP' not in installed
+    assert b'Region=JP' in installed
+    assert transform(installed, 'uninstall') == jp.encode()
+    checks += 3
+
+    # Token first.
+    first = stock('GPS=UBLOX Region=JP')
+    assert transform(transform(first, 'install'), 'uninstall') == first.encode()
+    checks += 1
+
+    # Token absent: install marks absent, uninstall restores byte-identical.
+    absent = stock('/jci/lds/lds Region=JP')
+    installed = transform(absent, 'install')
+    assert b'removed_args=absent' in installed
+    assert transform(installed, 'uninstall') == absent.encode()
+    checks += 2
+
+    # Legacy marker without token index: uninstall appends (old behaviour).
+    legacy = stock('/jci/lds/lds Region=JP').replace(
+        '">\n', '"> <!-- mzd-attr-GPS:removed_args=UBLOX -->\n', 1)
+    restored = transform(legacy, 'uninstall')
+    assert b'Region=JP GPS=UBLOX' in restored
+    assert b'<!-- mzd-attr-' not in restored
+    checks += 2
+
+    # GPS as the only argument.
+    only = stock('GPS=UBLOX')
+    assert transform(transform(only, 'install'), 'uninstall') == only.encode()
+    checks += 1
+
+    def marked(args, marker):
+        return stock(args).replace('">\n', '"> <!-- mzd-attr-GPS:removed_args=' + marker + ' -->\n', 1)
+
+    # Indexed marker validation fails closed (no silent drop or legacy fallback).
+    transform_fails(marked('/jci/lds/lds Region=JP', 'UBLOX:99'), 'uninstall')
+    transform_fails(marked('/jci/lds/lds Region=JP', 'UBLOX:0'), 'uninstall')
+    transform_fails(marked('/jci/lds/lds Region=JP', 'UBLOX:x'), 'uninstall')
+    transform_fails(marked('/jci/lds/lds Region=JP', 'UBLOX:1:2'), 'uninstall')
+    transform_fails(marked('/jci/lds/lds Region=JP', 'OTHER:1'), 'uninstall')
+    checks += 5
+
+    # Duplicate token is ambiguous on install and on uninstall.
+    transform_fails(stock('GPS=UBLOX Region=JP GPS=UBLOX'), 'install')
+    transform_fails(marked('GPS=UBLOX Region=JP', 'UBLOX:2'), 'uninstall')
+    checks += 2
+
+    # Whitespace variants cannot round-trip byte-exactly; safely rejected.
+    transform_fails(stock('/jci/lds/lds  GPS=UBLOX Region=JP'), 'install')
+    transform_fails(stock('/jci/lds/lds\tGPS=UBLOX Region=JP'), 'install')
+    transform_fails(stock('GPS=UBLOX Region=JP\r'), 'install')
+    transform_fails(stock(' GPS=UBLOX Region=JP'), 'install')
+    transform_fails(stock('GPS=UBLOX Region=JP '), 'install')
+    transform_fails(marked('/jci/lds/lds  Region=JP', 'UBLOX:2'), 'uninstall')
+    transform_fails(marked('/jci/lds/lds Region=JP\r', 'UBLOX:2'), 'uninstall')
+    checks += 7
+
+    # Token values may contain colons: indexed marker splits at the last
+    # colon, and a legacy marker equal to the token still appends.
+    colon = stock('/jci/lds/lds GPS=12:34 Region=JP')
+    installed = transform(colon, 'install', 'GPS=12:34')
+    assert b'removed_args=12:34:2' in installed
+    assert transform(installed, 'uninstall', 'GPS=12:34') == colon.encode()
+    legacy_colon = stock('/jci/lds/lds Region=JP').replace(
+        '">\n', '"> <!-- mzd-attr-GPS:removed_args=12:34 -->\n', 1)
+    assert b'Region=JP GPS=12:34' in transform(legacy_colon, 'uninstall', 'GPS=12:34')
+    checks += 3
+
+    # Token values are data, not regex patterns: metacharacters in the
+    # token must match literally and must not match a look-alike token.
+    meta = stock('/jci/lds/lds GPS=U.B+LOX Region=JP')
+    installed = transform(meta, 'install', 'GPS=U.B+LOX')
+    assert b'GPS=U.B+LOX' not in installed.split(b'<!--')[0]
+    assert transform(installed, 'uninstall', 'GPS=U.B+LOX') == meta.encode()
+    lookalike = stock('/jci/lds/lds GPS=UXBLOX Region=JP')
+    installed = transform(lookalike, 'install', 'GPS=U.B+LOX')
+    assert b'removed_args=absent' in installed
+    assert b'GPS=UXBLOX' in installed
+    checks += 3
 
 print('CARPLAY_WIRELESS_PASSED:', checks, 'contract, preflight, install, status, and coexistence checks.')

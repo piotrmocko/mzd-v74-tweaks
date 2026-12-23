@@ -19,24 +19,35 @@ mzd_export_mount() {
     esac
 }
 mzd_export_check() {
-    [ -r /jci/version.ini ] || { printf 'Cannot read firmware version.\n' >&2; return 1; }
-    EXPORT_FIRMWARE=${FIRMWARE:-74.00.324}
-    awk -v expected="JCI_SW_VER=\"MAZ_CMU-150_$EXPORT_FIRMWARE\"" '$0==expected {found=1} END {exit !found}' /jci/version.ini || {
-        printf 'Requires firmware %s.\n' "$EXPORT_FIRMWARE" >&2; return 2;
-    }
+    . "$ROOT/lib/report.sh" || return 1
+    # The worker loads its manifest first; there is no built-in firmware fallback.
+    [ -n "${FIRMWARE:-}" ] || { printf 'Supported firmware is not loaded from the manifest.\n' >&2; return 1; }
+    rc=0
+    mzd_check_firmware "$FIRMWARE" || rc=$?
+    case "$rc" in
+        0) ;;
+        1) printf 'Cannot read firmware version.\n' >&2; return 1 ;;
+        *) printf 'Requires firmware %s.\n' "$FIRMWARE" >&2; return 2 ;;
+    esac
     mzd_export_mount || return 2
-    [ -n "${EXPORT_SOURCE:-}" ] && [ -d "$EXPORT_SOURCE" ] && [ -r "$EXPORT_SOURCE" ] || {
-        printf 'Source directory is unavailable: %s\n' "${EXPORT_SOURCE:-}" >&2; return 2;
-    }
+    # EXPORT_SOURCES (space-separated directories) defaults to the single EXPORT_SOURCE.
+    EXPORT_SOURCES=${EXPORT_SOURCES:-${EXPORT_SOURCE:-}}
+    [ -n "$EXPORT_SOURCES" ] || { printf 'Source directory is unavailable: \n' >&2; return 2; }
+    resolved=
+    for source in $EXPORT_SOURCES; do
+        [ -d "$source" ] && [ -r "$source" ] || { printf 'Source directory is unavailable: %s\n' "$source" >&2; return 2; }
+        source=$(readlink -f "$source") || return 1
+        resolved="${resolved:+$resolved }$source"
+    done
+    EXPORT_SOURCES=$resolved; EXPORT_SOURCE=${EXPORT_SOURCES%% *}
     for tool in df du awk find cp mv mkdir date sync ${EXPORT_TOOLS:-}; do
         command -v "$tool" >/dev/null 2>&1 || { printf 'Required tool is missing: %s\n' "$tool" >&2; return 2; }
     done
-    EXPORT_SOURCE=$(readlink -f "$EXPORT_SOURCE") || return 1
     if command -v mzd_export_ready >/dev/null 2>&1; then mzd_export_ready || return $?; fi
     NEEDED_KB=${EXPORT_MIN_KB:-16384}
     # Status stays cheap: only run scans the source tree for a size estimate.
     if [ "$1" = run ]; then
-        SOURCE_KB=$(du -sk "$EXPORT_SOURCE" | awk 'NR==1 {print $1}')
+        SOURCE_KB=$(for source in $EXPORT_SOURCES; do du -sk "$source"; done | awk '{sum += $1} END {print sum + 0}')
         case "$SOURCE_KB" in ''|*[!0-9]*) printf 'Cannot determine source size.\n' >&2; return 1 ;; esac
         [ "$((SOURCE_KB + 16384))" -le "$NEEDED_KB" ] || NEEDED_KB=$((SOURCE_KB + 16384))
     fi
@@ -94,7 +105,7 @@ mzd_export_main() {
     EXPORT_PARTIAL=$(mktemp -d "$EXPORT_MOUNT/exports/$EXPORT_ID/$(mzd_datetime_name)-XXXXXX") || return 1
     EXPORT_OUTPUT="$EXPORT_PARTIAL-complete"
     { mzd_datetime_start
-      printf 'Installer version: %s\nExport source: %s\nOriginating USB: %s\n' "${MZD_INSTALLER_VERSION:-unknown}" "$EXPORT_SOURCE" "$EXPORT_MOUNT"; } > "$EXPORT_PARTIAL/run.log"
+      printf 'Installer version: %s\nExport source: %s\nOriginating USB: %s\n' "${MZD_INSTALLER_VERSION:-unknown}" "$EXPORT_SOURCES" "$EXPORT_MOUNT"; } > "$EXPORT_PARTIAL/run.log"
     if [ -n "${MZD_SETTINGS_FILE:-}" ] && [ -s "$MZD_SETTINGS_FILE" ]; then
         [ ! -L "$MZD_SETTINGS_FILE" ] && cp "$MZD_SETTINGS_FILE" "$EXPORT_PARTIAL/settings.conf" && cmp -s "$MZD_SETTINGS_FILE" "$EXPORT_PARTIAL/settings.conf" || return 1
     fi

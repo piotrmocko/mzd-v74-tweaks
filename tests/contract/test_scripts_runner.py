@@ -90,6 +90,8 @@ class FakeUsb:
             .replace("/jci/version.ini", shell_path(self.version)),
             0o755,
         )
+        rpt = self.usb / "lib/report.sh"
+        write(rpt, rpt.read_text(encoding="utf-8").replace("/jci/version.ini", shell_path(self.version)), 0o755)
 
         self.scripts_dir = self.usb / "scripts"
         self.env = dict(os.environ, INSTALLER_STATE=shell_path(self.session))
@@ -160,17 +162,19 @@ def test_empty_and_missing_scripts_dir(fx):
 
 def test_firmware_checks(fx):
     write(fx.scripts_dir / "ok.sh", "#!/bin/sh\necho ok\n")
+    tok = script_token("ok.sh")
     assert fx.run_worker(["status"], 0, "uninstalled\n").stderr == ""
 
+    # firmware=any: unsupported or unreadable firmware never blocks status or run.
     with replaced(fx.version, 'JCI_SW_VER="MAZ_CMU-150_99.00.000"\n'):
-        r = fx.run_worker(["status"], 0, "unavailable\n")
-        assert "Requires firmware" in r.stderr
-        r = fx.run_worker(["run"], 1, "")
-        assert "Requires firmware" in r.stderr
+        assert fx.run_worker(["status"], 0, "uninstalled\n").stderr == ""
+        r = fx.run_worker(["run", f"script={tok}"], 0)
+        assert r.stdout == "Script: ok.sh\nExit code: 0\nLast output: ok\n", r.stdout
 
     with moved_away(fx.version):
-        fx.run_worker(["status"], 1, "")
-        fx.run_worker(["run"], 1, "")
+        assert fx.run_worker(["status"], 0, "uninstalled\n").stderr == ""
+        r = fx.run_worker(["run", f"script={tok}"], 0)
+        assert r.stdout == "Script: ok.sh\nExit code: 0\nLast output: ok\n", r.stdout
 
 
 def test_discovery_execution_and_exit_codes(fx):

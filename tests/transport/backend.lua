@@ -15,10 +15,10 @@ end
 local settings=process.run("/usr/bin/qemu-arm",{"-L","/cmu","/cmu/lib/ld-linux.so.3","--library-path","/cmu/lib:/cmu/usr/lib","/cmu/bin/busybox","sh","/experiment/tests/settings-test.sh"})
 print("ORIGINAL_SHELL_SETTINGS",protocol.result(settings));io.stdout:flush()
 check(settings.exitCode==0 and settings.stdout:find("ORIGINAL_SETTINGS_PASSED",1,true),"settings schema and values with original CMU BusyBox")
-local originalShell=process.run("/usr/bin/qemu-arm",{"-L","/cmu","/cmu/lib/ld-linux.so.3","--library-path","/cmu/lib:/cmu/usr/lib","/cmu/bin/busybox","sh","/experiment/package/tweaks/backup-jci/run.sh","status"})
+local originalShell=process.run("/usr/bin/qemu-arm",{"-L","/cmu","/cmu/lib/ld-linux.so.3","--library-path","/cmu/lib:/cmu/usr/lib","/cmu/bin/busybox","sh","/experiment/package/tweaks/backup-cmu/run.sh","status"})
 print("ORIGINAL_SHELL_BACKUP_STATUS",protocol.result(originalShell))
 check(originalShell.exitCode==0 and originalShell.stdout=="unavailable\n","actual CMU shell must inspect without critical exit")
-for _,id in ipairs({"patch-example","restore-originals"}) do
+for _,id in ipairs({"patch-example","restore-system"}) do
  local original=process.run("/usr/bin/qemu-arm",{"-L","/cmu","/cmu/lib/ld-linux.so.3","--library-path","/cmu/lib:/cmu/usr/lib","/cmu/bin/busybox","sh","/experiment/package/tweaks/"..id.."/run.sh","status"})
  print("ORIGINAL_SHELL_STATUS",id,protocol.result(original))
  check(original.exitCode==0,"actual CMU shell worker failed: "..id)

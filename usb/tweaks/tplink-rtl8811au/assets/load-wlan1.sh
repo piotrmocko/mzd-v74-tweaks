@@ -12,7 +12,7 @@
 #
 # Idempotent: no-ops if the module is already loaded, so an sm retry is safe.
 
-DIR=/data_persist/wl
+DIR=/data_persist/mzd-tweaks/wl
 [ -r "$DIR/dongle.conf" ] || { echo "load-wlan1: ERROR: $DIR/dongle.conf missing"; exit 1; }
 . "$DIR/dongle.conf"
 

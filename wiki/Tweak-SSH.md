@@ -1,6 +1,6 @@
 # 🔐 SSH Access
 
-*Part of [All Tweaks](Tweaks) (Tools)* · Version **1.0.0** · Firmware **74.00.324**
+*Part of [All Tweaks](Tweaks) (Tools)* · Version **1.1.0** · Firmware **74.00.324 / 74.00.331 / 74.00.333**
 
 Enables SSH access to the CMU on port **22** (default login: `cmu` / `jci`) with optional automatic Wi-Fi activation at unit start.
 
@@ -12,6 +12,8 @@ Enables SSH access to the CMU on port **22** (default login: `cmu` / `jci`) with
 - **SSH on port 22**: Allows remote shell access over Wi-Fi for advanced troubleshooting and development.
 - **Optional Wi-Fi on unit start**: Optionally enables MZD Wi-Fi client mode once at startup (off by default to keep built-in 2.4 GHz Wireless Android Auto working).
 - **Optional public-key login**: Supports SSH key authentication and optionally disabling password login.
+
+![SSH Access screen with the SSH public key and password login settings](images/troubleshooting/ssh-gateway.png)
 
 ## ⚙️ Settings
 
@@ -38,11 +40,6 @@ wifi_on_start=true
 - Connect your CMU to a saved Wi-Fi network with automatic connection enabled in the Mazda **Settings > Devices > Wi-Fi** menu, and ensure Wi-Fi is turned on (either manually or by setting **Turn Wi-Fi on unit start** to **On**).
 - If you use **Android Auto Wireless** with the **MZD built-in 2.4 GHz (`wlan0`)** adapter, leave **Turn Wi-Fi on unit start** set to **Off** so MZD Wi-Fi stays off.
 - Note: The "Installed" status in the installer only means SSH is installed, not that Wi-Fi is currently connected.
-
-## 💿 Installation and Removal
-
-- **Install**: Select **Tools > SSH Access** in the MZD Tweaks installer, adjust settings if desired, and choose **Install**.
-- **Uninstall**: Select **Uninstall** in the installer to remove the SSH service and startup hook.
 
 ## 📂 Files and Diagnostics
 

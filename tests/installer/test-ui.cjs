@@ -70,14 +70,17 @@ function boot(
   keepDisclaimer,
   includeExports,
   includeSettings,
-  includeBundle
+  includeBundle,
+  systemCheck
 ) {
   const usb = {
       ids: null,
       manifests: {},
       installedVersions: {},
       updateOffers: {},
-      readmes: {}
+      readmes: {},
+      systemCheck:
+        systemCheck || "mode\tclean\nblock_installs\tfalse\naction\tnone\t\n"
     },
     recovery = {},
     restoreOutcomes = {},
@@ -92,8 +95,8 @@ function boot(
     intervals = [],
     listeners = {},
     states = {
-      "restore-originals": "uninstalled",
-      "backup-jci": "uninstalled",
+      "restore-system": "uninstalled",
+      "backup-cmu": "uninstalled",
       "logs-collector": "uninstalled",
       hello: "uninstalled",
       "patch-example": "uninstalled",
@@ -151,6 +154,8 @@ function boot(
     "dialog-title",
     "dialog-welcome",
     "dialog-body",
+    "dialog-position",
+    "dialog-thumb",
     "dialog-state",
     "dialog-description",
     "dialog-settings",
@@ -193,6 +198,10 @@ function boot(
   nodes["detail-loading"].appendChild(nodes["detail-loading-text"]);
   nodes["detail-loading"].className = "hidden";
   nodes.dialog.appendChild(nodes["dialog-body"]);
+  nodes.dialog.appendChild(nodes["dialog-position"]);
+  nodes["dialog-position"].className = "dialog-position hidden";
+  nodes["dialog-position"].appendChild(nodes["dialog-thumb"]);
+  nodes["dialog-thumb"].className = "list-segment active";
   nodes["dialog-body"].appendChild(nodes["dialog-welcome"]);
   for (const id of [
     "dialog-state",
@@ -411,6 +420,17 @@ function boot(
             "value.log_rotation_size=512\n"
         );
       }
+      if (a[1] === "restore-system") {
+        const text = fs.readFileSync(
+          path.join(ROOT, "tweaks/restore-system/manifest.conf"),
+          "utf8"
+        );
+        return ok(
+          "settings_saved=false\n" +
+            text.slice(text.indexOf("settings=")) +
+            "value.scope=tweaks\n"
+        );
+      }
       if (a[1] === "scripts-runner") {
         return ok(
           savedSettings.scriptsRunnerInfo ||
@@ -450,7 +470,7 @@ function boot(
       return ok(
         "cpu\t1000\t700\t" +
           (a[1] === "0" ? "-" : "30") +
-          "\ndisk\t/\t42\ndisk\t/tmp/mnt/resources\t18\ndisk\t/tmp/mnt/sdb1\t80\n"
+          "\ndisk\t/\t42\ndisk\t/tmp/mnt/resources\t30\ndisk\t/tmp/mnt/data_persist\t18\ndisk\t/tmp/mnt/sdb1\t80\n"
       );
     if (a[0] === "start-run") {
       background = a[1];
@@ -480,7 +500,7 @@ function boot(
           "patch-example\nsecond-patch\nssh\nbroken\n" +
           (includeCommand ? "hello\n" : "") +
           (includeExports
-            ? "backup-jci\nlogs-collector\nrestore-originals\n"
+            ? "backup-cmu\nlogs-collector\nrestore-system\n"
             : "") +
           (Object.prototype.hasOwnProperty.call(usb.manifests, "scripts-runner")
             ? "scripts-runner\n"
@@ -525,6 +545,7 @@ function boot(
         );
       return ok(m);
     }
+    if (a[0] === "system-check") return ok(usb.systemCheck);
     if (a[0] === "statuses")
       return ok(
         a[1]
@@ -1021,6 +1042,21 @@ test("CONTRACT_V1_UI", async (t) => {
     }
   );
 
+  await t.test("required firmware versions are separated by commas", () => {
+    x = boot();
+    x.states.ssh = "unavailable";
+    x.reasons.ssh = "Requires firmware 74.00.324 74.00.333.";
+    x.click("refresh");
+    x.pump();
+    x.nodes.tabs.children
+      .find((n) => n.textContent.indexOf("Tools") === 0)
+      .onclick();
+    x.click("tweak-ssh");
+    // The fixture still shows the welcome disclaimer state first, so match the reason itself.
+    assert.match(x.nodes["dialog-state"].textContent, /Requires firmware: 74\.00\.324, 74\.00\.333\.$/);
+    assert.doesNotMatch(x.nodes["dialog-state"].textContent, /74\.00\.324 74\.00\.333/);
+  });
+
   await t.test("a state without a reason is reported as such", () => {
     x = boot();
     x.states.ssh = "unavailable";
@@ -1447,7 +1483,7 @@ test("EXPORT_PROGRESS_UI", async (t) => {
     "an export runs in the background and shows its progress and output",
     async (t) => {
       // Export jobs release the serial bridge and update progress between polls.
-      for (const id of ["backup-jci", "logs-collector"]) {
+      for (const id of ["backup-cmu", "logs-collector"]) {
         await t.test(id, () => {
           x = boot(undefined, false, false, true);
           x.nodes.tabs.children
@@ -1487,11 +1523,19 @@ test("EXPORT_PROGRESS_UI", async (t) => {
 test("SYSTEM_METRICS_UI", async (t) => {
   await t.test("shows CPU and free space and refreshes them", () => {
     // Read-only header telemetry, periodic refresh and no polling during a worker.
-    x = boot();
+    x = boot(undefined, false, false, false, false, false,
+      "mode\tclean\nblock_installs\tfalse\naction\tnone\t\nfirmware\t74.00.324A EU N\n");
+    assert.equal(x.nodes["system-info"].children[0].className, "system-firmware");
+    assert.equal(x.nodes["system-info"].children[0].children[1].className, "mono");
+    assert.equal(x.nodes["system-info"].children[0].children[1].textContent, "74.00.324A EU N");
+    assert.equal(x.nodes["system-info"].children[1].className, "system-metrics");
+    assert.match(x.nodes["system-info"].textContent, /Firmware: 74\.00\.324A EU N/);
     assert.match(x.nodes["system-info"].textContent, /CPU: --/);
-    assert.match(x.nodes["system-info"].textContent, /Resources: 18% free/);
+    assert.match(x.nodes["system-info"].textContent, /Data: 18% free/);
+    assert.doesNotMatch(x.nodes["system-info"].textContent, /Resources/);
     x.intervals[0]();
     x.pump();
+    assert.match(x.nodes["system-info"].textContent, /Firmware: 74\.00\.324A EU N/);
     assert.match(x.nodes["system-info"].textContent, /CPU: 30%/);
   });
 
@@ -1529,23 +1573,69 @@ test("RESTORE_UI", async (t) => {
     x.nodes.tabs.children
       .find((n) => n.textContent.indexOf("Tools") === 0)
       .onclick();
-    x.click("tweak-restore-originals");
+    x.click("tweak-restore-system");
     x.click("action");
     assert.match(x.nodes["dialog-title"].textContent, /Confirm:/);
     assert.match(
       x.nodes["dialog-description"].textContent,
       /Tweak services may stop/
     );
+    // The three scopes are bullet points, each with its name in bold.
+    assert.equal(x.nodes["dialog-description"].getElementsByTagName("ul").length, 1);
+    assert.equal(x.nodes["dialog-description"].getElementsByTagName("li").length, 3);
+    // The confirmation names the selected scope in bold.
+    assert(x.nodes["dialog-description"].getElementsByTagName("strong").length >= 1);
+    assert.match(
+      x.nodes["dialog-description"].textContent,
+      /What to remove: All MZD Tweaks$/
+    );
+    assert.equal(x.nodes["dialog-body"].className, "custom-scroll");
     assert.equal(x.nodes.action.textContent, "Continue");
     assert(!x.calls.some((a) => a[0] === "start-run"));
     x.click("back");
     assert.equal(x.nodes.action.textContent, "Run");
   });
 
+  await t.test("Restore confirmation scrolls with rotation like the system check", () => {
+    // Uses its own fixture so the Restore tests that follow keep their state.
+    const shared = x;
+    x = boot(undefined, false, false, true);
+    x.nodes.tabs.children
+      .find((n) => n.textContent.indexOf("Tools") === 0)
+      .onclick();
+    x.click("tweak-restore-system");
+    x.click("action");
+    assert.match(x.nodes["dialog-title"].textContent, /Confirm:/);
+    const body = x.nodes["dialog-body"];
+    body.clientHeight = 200;
+    body.scrollHeight = 300;
+    const focused = x.doc.activeElement;
+    // Clockwise scrolls down while text remains, keeping the focused button.
+    controller("onkeydown", 77);
+    assert.equal(body.scrollTop, 70);
+    assert.equal(x.doc.activeElement, focused);
+    controller("onkeydown", 77);
+    assert.equal(body.scrollTop, 100);
+    // At the end of the text, rotation moves between Cancel and Restore.
+    controller("onkeydown", 77);
+    assert.equal(body.scrollTop, 100);
+    assert.equal(x.doc.activeElement, x.nodes.action);
+    // Counterclockwise scrolls back up first, then moves between the buttons.
+    controller("onkeydown", 78);
+    assert.equal(body.scrollTop, 30);
+    controller("onkeydown", 78);
+    assert.equal(body.scrollTop, 0);
+    controller("onkeydown", 78);
+    assert.equal(x.doc.activeElement, x.nodes.back);
+    x = shared;
+  });
+
   await t.test("Restore runs and then refreshes every status", () => {
     x.click("action");
     x.click("action");
     x.pump();
+    const started = x.calls.find((a) => a[0] === "start-run");
+    assert.equal(started.slice(1).join(" "), "restore-system scope=tweaks");
     while (x.timers.length) {
       x.timers.shift()();
       x.pump();
@@ -1570,8 +1660,147 @@ test("RESTORE_UI", async (t) => {
     x.pump();
   });
 
+  await t.test("system check opens after the Welcome screen and Back closes it", () => {
+    x = boot(undefined, false, true, true, false, false,
+      "mode\tlegacy_mzd\nblock_installs\ttrue\naction\trestore-system:tweaks\tOlder version found.\n");
+    assert.equal(x.nodes["dialog-title"].textContent, "MZD Tweaks - Before you begin");
+    assert(x.calls.some((a) => a[0] === "system-check"));
+    x.click("action");
+    x.pump();
+    assert.equal(x.nodes["dialog-title"].textContent, "MZD Tweaks - System check");
+    assert.equal(x.nodes["dialog-state"].textContent, "Installing tweaks is blocked until this is fixed.");
+    assert.equal(x.nodes["dialog-description"].textContent, "Older version found.");
+    assert.equal(x.doc.activeElement, x.nodes.action);
+    controller("onkeyup", 8);
+    assert(x.nodes.overlay.className.includes("hidden"));
+  });
+
+  await t.test("system check scrolls with rotation, then moves between its buttons", () => {
+    x = boot(undefined, false, false, true, false, false,
+      "mode\tgui_update\nblock_installs\tfalse\naction\trestore-system:gui\tUpdate GUI tweaks.\n");
+    const body = x.nodes["dialog-body"];
+    assert.equal(x.nodes["dialog-title"].textContent, "MZD Tweaks - System check");
+    assert.equal(x.doc.activeElement, x.nodes.action);
+    body.clientHeight = 200;
+    body.scrollHeight = 300;
+    // Clockwise scrolls down while text remains, keeping the focused button.
+    controller("onkeydown", 77);
+    assert.equal(body.scrollTop, 70);
+    assert.equal(x.doc.activeElement, x.nodes.action);
+    controller("onkeydown", 77);
+    assert.equal(body.scrollTop, 100);
+    // At the end of the text, rotation moves between the buttons.
+    controller("onkeydown", 77);
+    assert.equal(body.scrollTop, 100);
+    assert.equal(x.doc.activeElement, x.nodes.back);
+    // Counterclockwise scrolls back up first, then moves between the buttons.
+    controller("onkeydown", 78);
+    assert.equal(body.scrollTop, 30);
+    controller("onkeydown", 78);
+    assert.equal(body.scrollTop, 0);
+    assert.equal(x.doc.activeElement, x.nodes.back);
+    controller("onkeydown", 78);
+    assert.equal(x.doc.activeElement, x.nodes.action);
+    // Tilt keeps working: down scrolls, left/right moves between the buttons anywhere.
+    controller("onkeydown", 40);
+    assert.equal(body.scrollTop, 70);
+    controller("onkeydown", 37);
+    assert.equal(x.doc.activeElement, x.nodes.back);
+    assert.equal(body.scrollTop, 70);
+  });
+
+  await t.test("system check blocks installs until a refresh reports clean", () => {
+    x = boot(undefined, false, false, true, false, false,
+      "mode\tpost_reflash\nblock_installs\ttrue\naction\trestore-system:tweaks\tRun Restore System first.\n" +
+        "finding\tpost_reflash\tssh: /jci/a.js is back to its state before installation.\n");
+    assert.equal(x.nodes["dialog-title"].textContent, "MZD Tweaks - System check");
+    assert.equal(
+      x.nodes["dialog-description"].textContent,
+      "Run Restore System first.\n\nFound:\nssh: /jci/a.js is back to its state before installation."
+    );
+    assert.equal(x.nodes.back.textContent, "Continue");
+    assert.equal(x.nodes.action.textContent, "Go to Restore");
+    x.click("back");
+    assert(x.nodes.overlay.className.includes("hidden"));
+    x.nodes.tabs.children.find((n) => n.textContent.indexOf("Interface") === 0).onclick();
+    x.click("tweak-patch-example");
+    x.pump();
+    assert.equal(x.nodes.action.textContent, "Install");
+    assert(x.nodes.action.disabled, "install must stay blocked");
+    assert.match(x.nodes["dialog-description"].textContent, /Cannot install: Run Restore System first\./);
+    x.click("back");
+    // The same finding is not shown again on refresh.
+    x.click("refresh");
+    x.pump();
+    assert(x.nodes.overlay.className.includes("hidden"));
+    x.usb.systemCheck = "mode\tclean\nblock_installs\tfalse\naction\tnone\t\n";
+    x.click("refresh");
+    x.pump();
+    x.nodes.tabs.children.find((n) => n.textContent.indexOf("Interface") === 0).onclick();
+    x.click("tweak-patch-example");
+    x.pump();
+    assert(!x.nodes.action.disabled, "a clean check lifts the block");
+    assert.doesNotMatch(x.nodes["dialog-description"].textContent, /Cannot install/);
+  });
+
+  await t.test("system check shortcut opens Restore System with the suggested scope", () => {
+    x = boot(undefined, false, false, true, false, false,
+      "mode\tupstream_or_modified\nblock_installs\tfalse\naction\trestore-system:all\tOther mods changed system files.\n" +
+        "firmware\t74.00.324A EU N\n" +
+        "finding\tshim\tsm.conf loads a library of another mod: /data_persist/oem-aa-mod/libpatch-blmjciaapa.so\n");
+    assert.equal(x.nodes["dialog-state"].textContent, "Read this before installing tweaks.");
+    const fwRow = x.nodes["dialog-description"].children[0];
+    assert.equal(fwRow.className, "dialog-firmware");
+    assert.equal(fwRow.children[1].className, "mono");
+    assert.equal(fwRow.children[1].textContent, "74.00.324A EU N");
+    assert.match(x.nodes["dialog-description"].textContent, /Detected firmware version 74\.00\.324A EU N/);
+    x.click("action");
+    x.pump();
+    assert.match(x.nodes["dialog-title"].textContent, /^Restore System - /);
+    assert.equal(
+      x.nodes.tabs.children.find((n) => n.className.includes("selected")).textContent.indexOf("Tools"),
+      0
+    );
+    assert.equal(x.doc.getElementById("setting-scope-choice").textContent, "Everything, including other mods");
+    x.click("action");
+    assert.match(x.nodes["dialog-description"].textContent, /What to remove: Everything, including other mods$/);
+    x.click("back");
+    // A warning does not block installs.
+    x.click("back");
+    x.nodes.tabs.children.find((n) => n.textContent.indexOf("Interface") === 0).onclick();
+    x.click("tweak-patch-example");
+    x.pump();
+    assert(!x.nodes.action.disabled);
+  });
+
+  await t.test("system check without its tool on the USB offers only Continue", () => {
+    x = boot(undefined, false, false, true, false, false,
+      "mode\taio_installed\nblock_installs\tfalse\naction\tnone\tMZD-AIO was found.\nfinding\taio\tMZD-AIO file: /jci/gui/apps/custom\n");
+    assert.equal(x.nodes["dialog-title"].textContent, "MZD Tweaks - System check");
+    assert(x.nodes.action.className.includes("hidden"));
+    assert.equal(x.doc.activeElement, x.nodes.back);
+    x.click("back");
+    assert(x.nodes.overlay.className.includes("hidden"));
+  });
+
+  await t.test("an invalid system check response is ignored", () => {
+    for (const reply of [
+      "mode\tbogus\nblock_installs\ttrue\naction\tnone\tx\n",
+      "mode\tlegacy_mzd\nblock_installs\ttrue\naction\trestore-system:tweaks\t\n",
+      "mode\tlegacy_mzd\nmode\tclean\nblock_installs\ttrue\naction\tnone\tx\n",
+      "mode\tlegacy_mzd\naction\trestore-system:tweaks\tx\n"
+    ]) {
+      x = boot(undefined, false, false, true, false, false, reply);
+      assert(x.nodes.overlay.className.includes("hidden"), reply);
+      x.nodes.tabs.children.find((n) => n.textContent.indexOf("Interface") === 0).onclick();
+      x.click("tweak-patch-example");
+      x.pump();
+      assert(!x.nodes.action.disabled, reply);
+    }
+  });
+
   await t.test(
-    "a blocked tweak points to Tools > Restore originals",
+    "a blocked tweak points to Tools > Restore System",
     async (t) => {
       for (const blockedState of ["broken", "unavailable"]) {
         await t.test(blockedState, () => {
@@ -1586,7 +1815,7 @@ test("RESTORE_UI", async (t) => {
           x.click("tweak-patch-example");
           assert.match(
             x.nodes["dialog-description"].textContent,
-            /Tools > Restore originals/
+            /Tools > Restore System/
           );
           assert.match(
             x.nodes["dialog-description"].textContent,
@@ -1946,17 +2175,17 @@ test("TARGET_RECOVERY_UI", async (t) => {
             );
             assert.doesNotMatch(
               x.nodes["dialog-description"].textContent,
-              /Restore original unavailable/
+              /Restore backup unavailable/
             );
             if (raw === "original\n")
               assert.doesNotMatch(
                 x.nodes["dialog-description"].textContent,
-                /Restore original resets/
+                /Restore backup resets/
               );
             else {
               assert.match(
                 x.nodes["dialog-description"].textContent,
-                /Restore original resets ALL changes/
+                /Restore backup resets ALL changes/
               );
               const installs = x.calls.filter(
                 (a) => a[0] === "action" && a[2] === "install"
@@ -2007,10 +2236,30 @@ test("TARGET_RECOVERY_UI", async (t) => {
 
   await t.test("Restore asks for a confirmation and Back cancels it", () => {
     x.click("restore-action");
-    assert.equal(x.nodes["dialog-title"].textContent, "Restore original file?");
+    assert.equal(x.nodes["dialog-title"].textContent, "Restore backup file?");
+    assert.equal(x.nodes["dialog-body"].className, "custom-scroll");
     assert.match(x.nodes["dialog-description"].textContent, /ALL tweaks/);
     assert.match(x.nodes["dialog-description"].textContent, /saved to USB/);
+    assert.match(x.nodes["dialog-description"].textContent, /Affected tweaks:\n- Patch Example/);
     assert(x.nodes["restore-action"].className.includes("hidden"));
+    assert(!x.calls.some((a) => a[0] === "restore-original"));
+    // Rotation scrolls the text first, then moves between Back and Restore backup.
+    const restoreBody = x.nodes["dialog-body"];
+    restoreBody.clientHeight = 200;
+    restoreBody.scrollHeight = 300;
+    controller("onkeydown", 77);
+    assert.equal(restoreBody.scrollTop, 70);
+    assert.equal(x.doc.activeElement, x.nodes.back);
+    controller("onkeydown", 77);
+    assert.equal(restoreBody.scrollTop, 100);
+    controller("onkeydown", 77);
+    assert.equal(x.doc.activeElement, x.nodes.action);
+    controller("onkeydown", 78);
+    assert.equal(restoreBody.scrollTop, 30);
+    controller("onkeydown", 78);
+    assert.equal(restoreBody.scrollTop, 0);
+    controller("onkeydown", 78);
+    assert.equal(x.doc.activeElement, x.nodes.back);
     assert(!x.calls.some((a) => a[0] === "restore-original"));
     x.click("back");
     x.pump();
@@ -2030,7 +2279,7 @@ test("TARGET_RECOVERY_UI", async (t) => {
       controller("onkeydown", 13);
       assert.equal(
         x.nodes["dialog-title"].textContent,
-        "Restore original file?"
+        "Restore backup file?"
       );
       controller("onkeyup", 8);
       x.pump();
@@ -2096,7 +2345,7 @@ test("TARGET_RECOVERY_UI", async (t) => {
       x = recoveryOffer(raw);
       assert.match(
         x.nodes["dialog-description"].textContent,
-        /Restore original unavailable:/
+        /Restore backup unavailable:/
       );
       assert.equal(
         x.nodes["dialog-title"].textContent,
@@ -2132,7 +2381,7 @@ test("TARGET_RECOVERY_UI", async (t) => {
       assert(x.nodes["restore-action"].className.includes("hidden"));
       assert.match(
         x.nodes["dialog-description"].textContent,
-        /Restore original unavailable:[\s\S]*No verified original backup is available/
+        /Restore backup unavailable:[\s\S]*No verified original backup is available/
       );
       assert.equal(
         x.doc.activeElement,
@@ -2780,7 +3029,8 @@ test("DETAIL_SECTIONS", async (t) => {
       assert(chunks.length > 1);
       for (const chunk of chunks) {
         assert(chunk.textContent.length <= 361);
-        assert.equal(chunk.tagName, "button");
+        assert.equal(chunk.tagName, "div");
+        assert.equal(chunk.tabIndex, 0);
       }
     }
   );
@@ -2923,12 +3173,12 @@ test("GUI_MANIFEST_UI", async (t) => {
   await t.test("takes gui_api as the minimum GUI API level, a positive integer", () => {
     for (const level of ["1", "2", "12"])
       assert.equal(
-        parseConf("gui-example", guiConf.replace("gui_api=1", "gui_api=" + level)).gui_api,
+        parseConf("gui-example", guiConf.replace("gui_api=6", "gui_api=" + level)).gui_api,
         level
       );
     for (const bad of ["0", "01", "-1", "1.0", "v1", ""])
       assert.throws(
-        () => parseConf("gui-example", guiConf.replace("gui_api=1", "gui_api=" + bad)),
+        () => parseConf("gui-example", guiConf.replace("gui_api=6", "gui_api=" + bad)),
         undefined,
         "gui_api=" + bad
       );
@@ -3839,8 +4089,8 @@ test("DOCUMENTATION_MODAL_UI", async (t) => {
 
 test("installer stylesheet prefers widescreen font when available", () => {
   const css = fs.readFileSync(path.join(ROOT, "ui/style.css"), "utf8");
-  const matches = css.match(/"Saira ExtraCondensed",\s*"Tipperary",\s*Arial,\s*sans-serif/g) || [];
-  assert.equal(matches.length, 3);
+  const matches = css.match(/"Tipperary ExtraCondensed",\s*"Tipperary",\s*Arial,\s*sans-serif/g) || [];
+  assert.equal(matches.length, 1);
 });
 
 test("dialog heading styling is consistent across modal modes", () => {
@@ -3850,9 +4100,15 @@ test("dialog heading styling is consistent across modal modes", () => {
   assert(headingMatch, "expected #dialog-heading rule");
   assert(headingMatch[1].includes("top: 16px"));
   assert(headingMatch[1].includes("font-size: 26px"));
-  assert(headingMatch[1].includes("line-height: 25px"));
-  assert(headingMatch[1].includes("white-space: normal"));
-  assert(headingMatch[1].includes("max-height: 50px"));
+  assert(headingMatch[1].includes("line-height: 33px"));
+  // A long title stays on one line and ends with an ellipsis instead of being cut mid-line.
+  assert(headingMatch[1].includes("white-space: nowrap"));
+  assert(headingMatch[1].includes("max-height: 35px"));
+  const titleMatch = css.match(/#dialog-title\s*\{([^}]+)\}/);
+  assert(titleMatch, "expected #dialog-title rule");
+  assert(titleMatch[1].includes("text-overflow: ellipsis"));
+  assert(titleMatch[1].includes("overflow: hidden"));
+  assert(titleMatch[1].includes("white-space: nowrap"));
   const bodyMatch = css.match(/#dialog-body\s*\{([^}]+)\}/);
   assert(bodyMatch, "expected #dialog-body rule");
   assert(bodyMatch[1].includes("top: 74px"));
@@ -3870,4 +4126,49 @@ test("dialog heading styling is consistent across modal modes", () => {
   x.pump();
   assert.equal(x.nodes["dialog-heading"].className, "");
   assert.equal(x.nodes["dialog-state"].textContent, "Install completed");
+});
+
+test("tweak details screen displays scrollbar identical to readme modal when overflowing", () => {
+  const x = boot(undefined, false, false, true);
+  const track = x.nodes["dialog-position"];
+  const thumb = x.nodes["dialog-thumb"];
+  const body = x.nodes["dialog-body"];
+
+  x.nodes.tabs.children
+    .find((n) => n.textContent.indexOf("Interface") === 0)
+    .onclick();
+  x.click("tweak-patch-example");
+  body.clientHeight = 200;
+  body.scrollHeight = 200;
+  x.pump();
+  assert.equal(track.className, "dialog-position hidden");
+
+  body.scrollHeight = 500;
+  body.onscroll();
+  assert.equal(track.className, "dialog-position");
+  assert.equal(thumb.style.top, "0.00%");
+  assert.equal(thumb.style.height, "40.00%");
+
+  body.onmousewheel({ wheelDelta: -120 });
+  assert.equal(body.scrollTop, 70);
+  assert.notEqual(thumb.style.top, "0.00%");
+
+  x.click("back");
+  assert.equal(track.className, "dialog-position hidden");
+
+  // Confirm restore modal also displays the custom scrollbar when overflowing.
+  x.nodes.tabs.children
+    .find((n) => n.textContent.indexOf("Tools") === 0)
+    .onclick();
+  x.click("tweak-restore-system");
+  x.pump();
+  x.click("action");
+  assert.equal(body.className, "custom-scroll");
+  body.clientHeight = 200;
+  body.scrollHeight = 450;
+  body.onscroll();
+  assert.equal(track.className, "dialog-position");
+  body.onmousewheel({ wheelDelta: -120 });
+  assert.equal(body.scrollTop, 70);
+  x.click("back");
 });

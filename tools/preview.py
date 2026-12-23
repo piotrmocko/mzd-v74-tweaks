@@ -18,6 +18,9 @@ import tempfile
 import webbrowser
 
 
+SYSTEM_CHECK_MODES = ("legacy_mzd", "post_reflash", "gui_update", "aio_installed", "upstream_or_modified")
+
+
 def parse_args():
     parser = argparse.ArgumentParser(description="MZD Installer UI Preview")
     parser.add_argument("--no-open", action="store_true", help="Do not open browser automatically")
@@ -30,6 +33,9 @@ def parse_args():
     parser.add_argument("--settings-warning", action="store_true", help="Show settings warning demo")
     parser.add_argument("--restore", action="store_true", help="Show recovery demo")
     parser.add_argument("--restore-denied", action="store_true", help="Show recovery denied demo")
+    parser.add_argument("--system-check", nargs="?", const="legacy_mzd", choices=SYSTEM_CHECK_MODES, metavar="MODE",
+                        help="Show the startup system check dialog; MODE is one of: " + ", ".join(SYSTEM_CHECK_MODES) + " (default: legacy_mzd)")
+    parser.add_argument("--unsupported-firmware", action="store_true", help="Show a CMU on firmware 74.00.300 (older than 74.00.324): tweaks are unavailable")
     parser.add_argument("--broken-uninstall", action="store_true", help="Show broken uninstall demo")
     parser.add_argument("--keep-config", "--keep-configuration", dest="keep_config", action="store_true", help="Show keep configuration prompt demo")
     parser.add_argument("--contributors", action="store_true", help="Show tweak contributors")
@@ -149,7 +155,7 @@ def main():
     args = parse_args()
     if args.settings_warning:
         args.settings = True
-    scenarios = [args.docs, args.settings, args.restore, args.restore_denied, args.broken_uninstall, args.messages, args.keep_config]
+    scenarios = [args.docs, args.settings, args.restore, args.restore_denied, args.broken_uninstall, args.messages, args.keep_config, args.system_check]
     if sum(bool(s) for s in scenarios) > 1:
         sys.exit("Error: Choose one preview scenario.")
 
@@ -186,6 +192,7 @@ def main():
         readme_text = read_tweak_readme(patch_example.parent)
         if readme_text is not None:
             readmes["patch-example"] = readme_text
+            readmes["patch-example-two"] = readme_text
 
     settings_example = repo / "development" / "examples" / "settings" / "manifest.conf"
     if settings_example.is_file():
@@ -209,34 +216,57 @@ def main():
     version_file = repo / "usb" / "VERSION"
     version = version_file.read_text(encoding="utf-8").strip() if version_file.is_file() else "1.0.0"
 
+    font_faces = []
+    emu_fonts_dir = repo / "mzd-emu" / "jci" / "fonts"
+    for filename, weight, style in (
+        ("Tipperary.ttf", "normal", "normal"),
+        ("TipperaryBold.ttf", "bold", "normal"),
+        ("TipperaryItalic.ttf", "normal", "italic"),
+        ("TipperaryBoldItalic.ttf", "bold", "italic"),
+    ):
+        font_path = emu_fonts_dir / filename
+        if font_path.is_file():
+            b64 = base64.b64encode(font_path.read_bytes()).decode("ascii")
+            font_faces.append(
+                "@font-face{"
+                "font-family:'Tipperary';"
+                f"src:url('data:font/ttf;base64,{b64}') format('truetype');"
+                f"font-weight:{weight};font-style:{style};"
+                "}"
+            )
+
+    fonts_dir = repo / "usb" / "tweaks" / "widescreen" / "assets" / "fonts"
+    font_specs = (
+        ("Tipperary_ExtraCondensed.ttf", "normal", "normal"),
+        ("Tipperary_ExtraCondensed-Bold.ttf", "bold", "normal"),
+        ("Tipperary_ExtraCondensed-Italic.ttf", "normal", "italic"),
+        ("Tipperary_ExtraCondensed-BoldItalic.ttf", "bold", "italic"),
+    )
+    for filename, weight, style in font_specs:
+        font_path = fonts_dir / filename
+        if not font_path.is_file():
+            if args.widescreen:
+                sys.exit(f"Error: Widescreen font assets not found in {fonts_dir}")
+            continue
+        b64 = base64.b64encode(font_path.read_bytes()).decode("ascii")
+        font_faces.append(
+            "@font-face{"
+            "font-family:'Tipperary ExtraCondensed';"
+            f"src:url('data:font/ttf;base64,{b64}') format('truetype');"
+            f"font-weight:{weight};font-style:{style};"
+            "}"
+        )
+
     widescreen_css = ""
     if args.widescreen:
-        fonts_dir = repo / "usb" / "tweaks" / "widescreen" / "assets" / "fonts"
-        reg_font = fonts_dir / "SairaExtraCondensed-Regular.ttf"
-        med_font = fonts_dir / "SairaExtraCondensed-Medium.ttf"
-        if not reg_font.is_file() or not med_font.is_file():
-            sys.exit(f"Error: Widescreen font assets not found in {fonts_dir}")
-        reg_b64 = base64.b64encode(reg_font.read_bytes()).decode("ascii")
-        med_b64 = base64.b64encode(med_font.read_bytes()).decode("ascii")
         widescreen_css = (
-            "<style>"
-            "@font-face{"
-            "font-family:'Saira ExtraCondensed';"
-            f"src:url('data:font/ttf;base64,{reg_b64}') format('truetype');"
-            "font-weight:normal;font-style:normal;"
-            "}"
-            "@font-face{"
-            "font-family:'Saira ExtraCondensed';"
-            f"src:url('data:font/ttf;base64,{med_b64}') format('truetype');"
-            "font-weight:bold;font-style:normal;"
-            "}"
             "html{width:1195px}"
             "body.widescreen{transform:scaleX(1.492537);transform-origin:0 0}"
-            "</style>"
         )
         html = html.replace("<body>", '<body class="widescreen">', 1)
 
-    html = html.replace('<link rel="stylesheet" href="style.css">', f"<style>{css}</style>{widescreen_css}")
+    extra_css = f"<style>{''.join(font_faces)}{widescreen_css}</style>" if (font_faces or widescreen_css) else ""
+    html = html.replace('<link rel="stylesheet" href="style.css">', f"<style>{css}</style>{extra_css}")
     html = html.replace("@INSTALLER_VERSION@", version)
     html = html.replace("@ORIGIN@", "preview").replace("@TOKEN@", "preview")
 
@@ -248,6 +278,8 @@ def main():
     recovery_demo = "true" if (args.restore or args.restore_denied) else "false"
     messages_demo = "true" if args.messages else "false"
     keep_config_demo = "true" if args.keep_config else "false"
+    system_check_mode = json.dumps(args.system_check or "")
+    unsupported_firmware_demo = "true" if args.unsupported_firmware else "false"
 
     init_script = (
         f"<script>"
@@ -262,6 +294,8 @@ def main():
         f"window.previewRecoveryDeniedDemo={recovery_denied_demo};"
         f"window.previewMessagesDemo={messages_demo};"
         f"window.previewKeepConfigDemo={keep_config_demo};"
+        f"window.previewSystemCheck={system_check_mode};"
+        f"window.previewUnsupportedFirmware={unsupported_firmware_demo};"
         f"</script>"
         f"<script>{mock}</script>"
     )

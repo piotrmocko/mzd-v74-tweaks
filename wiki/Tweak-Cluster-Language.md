@@ -1,6 +1,6 @@
 # 🌐 Instrument Cluster and HUD Language
 
-*Part of [All Tweaks](Tweaks) (System)* · Version **1.0.0** · Firmware **74.00.324**
+*Part of [All Tweaks](Tweaks) (System)* · Version **1.0.0** · Firmware **74.00.324 / 74.00.331 / 74.00.333**
 
 Changes the language sent to the instrument cluster and Head-Up Display (HUD) while keeping your main Mazda Connect screen language unchanged. Useful when your CMU language (for example Hungarian) hides street names on the HUD.
 
@@ -24,7 +24,7 @@ To change the language later, uninstall and install again with the new choice.
 
 ## ✅ Compatibility
 
-- Works on Mazda vehicles running firmware **74.00.324**.
+- Works on Mazda vehicles running firmware **74.00.324 / 74.00.331 / 74.00.333**.
 - Vehicles without a HUD (or with a combiner HUD) show a warning, as the setting also affects instrument cluster warning texts.
 
 ## 💿 Installation and Removal

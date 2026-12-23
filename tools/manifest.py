@@ -9,6 +9,13 @@ REQUIRED = set(FIELDS) - {'target', 'oem_backup_md5', 'lock_group', 'progress', 
 ID = re.compile(r'^[a-z0-9]+(?:-[a-z0-9]+)*$')
 VERSION = re.compile(r'^[0-9]+\.[0-9]+\.[0-9]+$')
 
+def _valid_hash_list(value):
+    parts = value.split(',')
+    return (1 <= len(parts) <= 16
+            and all(re.fullmatch('[0-9a-f]{32}', part) for part in parts)
+            and len(set(parts)) == len(parts))
+
+
 def parse(text):
     values = {}
     for line in text.split('\n'):
@@ -33,8 +40,12 @@ def parse(text):
         raise ValueError('Invalid ID/group.')
     if not values['name'] or not values['description']:
         raise ValueError('Name and description are required.')
-    if not VERSION.fullmatch(values['version']) or not VERSION.fullmatch(values['firmware']):
-        raise ValueError('Expected one numeric version/firmware with three components.')
+    if not VERSION.fullmatch(values['version']):
+        raise ValueError('Expected one numeric version with three components.')
+    fw_raw = values['firmware']
+    fw_list = fw_raw.split(' ') if fw_raw else []
+    if fw_raw != 'any' and (not fw_list or len(fw_list) > 16 or any(not VERSION.fullmatch(v) for v in fw_list) or len(set(fw_list)) != len(fw_list)):
+        raise ValueError('Expected any or one or more unique space-separated numeric firmware versions with three components.')
     configs=sorted({key.split('.')[1] for key in values if key.startswith('config.') and len(key.split('.'))==3})
     if len(configs)>32 or any(not re.fullmatch(r'[a-z][a-z0-9_]{0,31}', k) for k in configs):
         raise ValueError('Invalid config names.')
@@ -52,7 +63,7 @@ def parse(text):
         if kind=='dir' and not any(target==p or target.startswith(p+'/') for p in ['/tmp/mnt/data_persist/mzd-tweaks/'+area+'/'+values['id'] for area in ['data','gui-data']]):
             raise ValueError('Config directory must be inside its own app data namespace.')
         if scope and scope.group(2)!=values['id']:raise ValueError('Config overlaps another app namespace.')
-        if re.search(r'/mzd-tweaks/(installed|gui-provider|config-owners)($|/)|/mzd-tweaks$',target):raise ValueError('Config overlaps installer metadata.')
+        if re.search(r'/mzd-tweaks/(installed|gui-provider|gui|config-owners)($|/)|/mzd-tweaks$',target):raise ValueError('Config overlaps installer metadata.')
         if values['type']=='command' or kind not in ['file','dir'] or not re.fullmatch(r'/[A-Za-z0-9_./-]+',target) or re.search(r'/\.\.?($|/)|//|/$',target):
             raise ValueError('Invalid config type/path.')
         if source!='-' and (not re.fullmatch(r'assets/[A-Za-z0-9_./-]+',source) or re.search(r'/\.\.?($|/)|//|/$',source)):
@@ -97,10 +108,12 @@ def parse(text):
             raise ValueError('Invalid GUI extension metadata.')
     elif any(k in values for k in ['gui_resident','gui_service','gui_translations']) or any(values.get(k) for k in ['gui_api','gui_menu_path','gui_label','gui_entrypoint','gui_resident','gui_service','gui_translations']):
         raise ValueError('GUI metadata requires gui-extension type or gui_api.')
+    if values.get('oem_backup_md5') and not _valid_hash_list(values['oem_backup_md5']):
+        raise ValueError('Invalid OEM backup checksum.')
     if values['type'] not in ['command', 'gui-extension']:
         if not values.get('target', '').startswith('/'):
             raise ValueError('An absolute target is required.')
-        if not re.fullmatch('[0-9a-f]{32}', values.get('oem_backup_md5', '')):
+        if not _valid_hash_list(values.get('oem_backup_md5', '')):
             raise ValueError('Invalid OEM backup checksum.')
         if not re.fullmatch('[A-Za-z0-9_-]+', values.get('lock_group', '')):
             raise ValueError('Invalid lock group.')

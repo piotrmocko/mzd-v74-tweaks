@@ -5,6 +5,11 @@ mzd_hash() (
   md5sum "$1" | cut -d' ' -f1
 )
 
+mzd_hash_matches() {
+  case "$1" in ''|*,*) return 1 ;; esac
+  case ",$2," in *,"$1",*) return 0 ;; *) return 1 ;; esac
+}
+
 mzd_asset_readable() (
   [ -f "$1" ] && [ ! -L "$1" ] && [ -r "$1" ]
 )
@@ -54,10 +59,66 @@ mzd_line_is() (
   awk -v expected="$1" '$0 == expected {found=1} END {exit !found}' "$2"
 )
 
+mzd_detect_firmware() (
+  [ -r /jci/version.ini ] || exit 1
+  detected=$(awk '
+    { sub(/\r$/, "") }
+    /^JCI_SW_VER="MAZ_CMU-150_[0-9]+\.[0-9]+\.[0-9]+"$/ {
+      v = $0
+      sub(/^JCI_SW_VER="MAZ_CMU-150_/, "", v)
+      sub(/"$/, "", v)
+      print v
+      found = 1
+      exit 0
+    }
+    END { exit !found }
+  ' /jci/version.ini) || exit 1
+  printf '%s\n' "$detected"
+)
+
+mzd_detect_firmware_full() (
+  [ -r /jci/version.ini ] || exit 1
+  detected=$(awk '
+    { sub(/\r$/, "") }
+    /^JCI_SW_VER="MAZ_CMU-150_[0-9]+\.[0-9]+\.[0-9]+"$/ {
+      ver = $0; sub(/^JCI_SW_VER="MAZ_CMU-150_/, "", ver); sub(/"$/, "", ver)
+    }
+    /^JCI_SW_VER_PATCH="[A-Za-z0-9._-]+"$/ {
+      patch = $0; sub(/^JCI_SW_VER_PATCH="/, "", patch); sub(/"$/, "", patch)
+    }
+    /^JCI_SW_FLAVOR="[A-Za-z0-9._ -]+"$/ {
+      flavor = $0; sub(/^JCI_SW_FLAVOR="/, "", flavor); sub(/"$/, "", flavor)
+      sub(/^cmu[0-9]+_/, "", flavor)
+      gsub(/_/, " ", flavor)
+    }
+    END {
+      if (ver == "") exit 1
+      out = ver patch
+      if (flavor != "") out = out " " flavor
+      print out
+    }
+  ' /jci/version.ini) || exit 1
+  printf '%s\n' "$detected"
+)
+
+# Returns 0 if supported, 2 if readable but unsupported, 1 if version.ini cannot be read.
+mzd_check_firmware() (
+  # firmware=any accepts every version, even when version.ini is unreadable.
+  [ "$1" = any ] && exit 0
+  [ -r /jci/version.ini ] || exit 1
+  detected=$(mzd_detect_firmware) || exit 2
+  case " $1 " in *" $detected "*) exit 0 ;; *) exit 2 ;; esac
+)
+
 # This check has no target-file or patch dependency.
 mzd_validate_firmware() (
-  mzd_line_is "JCI_SW_VER=\"MAZ_CMU-150_$1\"" /jci/version.ini ||
-    mzd_fail "This tweak requires firmware $1."
+  rc=0
+  mzd_check_firmware "$1" || rc=$?
+  case "$rc" in
+    0) exit 0 ;;
+    1) mzd_fail 'Cannot read the firmware version.' ;;
+    *) mzd_fail "This tweak requires firmware $1." ;;
+  esac
 )
 
 mzd_report_message() {

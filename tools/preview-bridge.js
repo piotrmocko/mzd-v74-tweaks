@@ -8,6 +8,18 @@
     if (window.previewRecoveryDeniedDemo) states["patch-example"] = "unavailable";
     if (window.previewKeepConfigDemo) states["android-auto"] = "installed";
     var jobs = {}, nextJob = 0, sample = 0;
+    // Preview only: a CMU on firmware older than 74.00.324. Tweaks report the same reason as usb/lib/status.sh.
+    var firmwareVersion = window.previewUnsupportedFirmware ? "74.00.300A EU N" : "74.00.324A EU N";
+    function requiredFirmware(id) {
+        var match = /^firmware=(.*)$/m.exec(manifests[id] || "");
+        return match ? match[1].trim() : "";
+    }
+    function unsupportedFirmware(id) {
+        return window.previewUnsupportedFirmware && requiredFirmware(id) !== "any";
+    }
+    function unsupportedReason(id) {
+        return "Requires firmware " + requiredFirmware(id) + ".";
+    }
     var oldModification = true, recoveryHash = "0123456789abcdef0123456789abcdef";
 
     var mockWindow = {
@@ -62,6 +74,39 @@
         return {started:true, exitCode:code || 0, signal:null, stdout:stdout || "", stderr:stderr || "",
             stdoutTruncated:false, stderrTruncated:false};
     }
+    // Mirrors the output of usb/lib/system-check.sh; keep the texts in sync with it.
+    var systemChecks = {
+        legacy_mzd: {block:true, action:"restore-system:tweaks",
+            guide:"Files of an older MZD Tweaks version were found. Run Tools > Restore System with \"All MZD Tweaks\", restart the CMU, then install your tweaks again from this USB.",
+            findings:["legacy\tFiles of an older MZD Tweaks version: /tmp/mnt/resources/mzd-tweaks"]},
+        post_reflash: {block:true, action:"restore-system:tweaks",
+            guide:"The Mazda firmware was flashed over installed MZD Tweaks. Run Tools > Restore System with \"All MZD Tweaks\" to remove what is left, restart the CMU, then install your tweaks again.",
+            findings:["post_reflash\tpatch-example: /jci/scripts/example.sh is back to its state before installation."]},
+        gui_update: {block:false, action:"restore-system:gui",
+            guide:"Installed MZD tweaks with an in-car app or menu are from an older version. Run Tools > Restore System with \"Apps and menus only\", then install them again from this USB.",
+            findings:[
+                "gui_update\tInstalled MZD Tweaks use GUI API level 5; tweaks on this USB need level 6.",
+                "gui_update\t- Android Auto Mod",
+                "gui_update\t- DriveDash",
+                "gui_update\t- Minesweeper",
+                "gui_update\t- MZD Tweaks",
+                "gui_update\t- Snake",
+                "gui_update\t- Tetris",
+                "gui_update\t- Wallpaper Manager"
+            ]},
+        aio_installed: {block:false, action:"none",
+            guide:"MZD-AIO was found on this CMU. Remove it with the Full Restore of the MZD-AIO desktop app, then run MZD Tweaks - Tools > Restore System with \"Everything, including other mods\", and then flash the stock firmware (recommended), before installing MZD Tweaks.",
+            findings:["aio\tMZD-AIO file: /tmp/mnt/resources/aio"]},
+        upstream_or_modified: {block:false, action:"restore-system:all",
+            guide:"Other mods changed system files. Uninstall them with their own installers, or run Tools > Restore System with \"Everything, including other mods\", before installing MZD Tweaks. Tweaks that conflict with them stay blocked.",
+            findings:["shim\tsm.conf loads a library of another mod: /jci/lib/example-mod.so"]}
+    };
+    function systemCheckReport() {
+        var check = systemChecks[window.previewSystemCheck];
+        if (!check) return "mode\tclean\nblock_installs\tfalse\naction\tnone\t\nfirmware\t"+firmwareVersion+"\n";
+        return "mode\t" + window.previewSystemCheck + "\nblock_installs\t" + check.block + "\naction\t" + check.action + "\t" + check.guide + "\nfirmware\t"+firmwareVersion+"\n" +
+            check.findings.map(function (line) {return "finding\t" + line + "\n";}).join("");
+    }
     function process(args) {
         var id = args[1], action = args[2], state, job, raw;
         if (args[0] === "event") {
@@ -73,10 +118,11 @@
             }
             return ok();
         }
+        if (args[0] === "system-check") return ok(systemCheckReport());
         if (args[0] === "metrics") {
             sample++;
             return ok("cpu\t" + (1000+sample*100) + "\t" + (700+sample*70) + "\t" +
-                (args[1] === "0" ? "-" : "30") + "\ndisk\t/\t42\ndisk\t/jci\t18\ndisk\t/data\t65\ndisk\t/tmp/mnt/sdb1\t80\n");
+                (args[1] === "0" ? "-" : "30") + "\ndisk\t/\t42\ndisk\t/tmp/mnt/data_persist\t65\n");
         }
         if(args[0]==="manifests" || args[0]==="details") {
             var keys=args[0]==="manifests"?Object.keys(manifests):args[2].split(" ");
@@ -103,7 +149,7 @@
             return ok("",1,"Restore: The .org backup has an unexpected MD5.\nExpected MD5: e111883b9dcbeb6bb154521826fcacac\nActual MD5: bb290d22840f82b1be14400ddb41f1b0");
         if (args[0] === "restore-check") {
             if (id === "patch-example-two" && oldModification)
-                return ok("available\t"+recoveryHash+"\t/jci/gui/apps/system/controls/MainMenu/js/MainMenuCtrl.js\n");
+                return ok("available\t"+recoveryHash+"\t/jci/gui/common/controls/List2/js/List2Ctrl.js\n");
             return ok("original\n");
         }
         if (args[0] === "restore-original") {
@@ -144,12 +190,14 @@
         if (args[0] === "manifest") return manifests[id] ? ok(manifests[id]) : ok("",1,"Missing preview manifest.");
         if (args[0] === "statuses") return ok(args[1].split(" ").map(function (entry) {
             var value = states[entry] || "uninstalled";
+            if (unsupportedFirmware(entry)) return entry + "\tunavailable\t" + unsupportedReason(entry) + "\n";
             var reason = value === "broken" ? (entry === "patch-example-two" ? "an old unmanaged modification was detected." : "incomplete installation detected.") : value === "unavailable" ? "target file does not match this patch." : "";
             if (window.previewRecoveryDeniedDemo && entry === "patch-example") reason = "installation blocked because the .org backup has an unexpected MD5.";
             return entry + "\t" + value + "\t" + reason + "\n";
         }).join(""));
         if (args[0] === "action") {
             if (action === "status") {
+                if (unsupportedFirmware(id)) return ok("unavailable\n",0,unsupportedReason(id));
                 state = states[id] || "uninstalled";
                 if (window.previewRecoveryDeniedDemo && id === "patch-example")
                     return ok("unavailable\n",0,"installation blocked because the .org backup has an unexpected MD5.");

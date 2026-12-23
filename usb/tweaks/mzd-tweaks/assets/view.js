@@ -77,7 +77,7 @@
         { id: 'blue', defaultLabel: 'Cobalt Blue', defaultShortLabel: 'Blue' },
         { id: 'green', defaultLabel: 'Emerald Green', defaultShortLabel: 'Green' },
         { id: 'orange', defaultLabel: 'Amber Orange', defaultShortLabel: 'Orange' },
-        { id: 'purple', defaultLabel: 'Neon Violet', defaultShortLabel: 'Purple' },
+        { id: 'purple', defaultLabel: 'Amethyst Purple', defaultShortLabel: 'Purple' },
         { id: 'pink', defaultLabel: 'Hot Pink', defaultShortLabel: 'Pink' },
         { id: 'silver', defaultLabel: 'Titanium Silver', defaultShortLabel: 'Silver' },
         { id: 'gold', defaultLabel: 'Sunset Gold', defaultShortLabel: 'Gold' },
@@ -481,6 +481,9 @@
                         api.openPage(mainMenuOrderCtrl.page);
                     }
                 },
+                { key: 'main_menu_com_aa_cp', type: 'bool', label: tr('main_menu_com_aa_cp', 'Communication opens AA/CP phone') },
+                { key: 'main_menu_nav_aa_cp', type: 'bool', label: tr('main_menu_nav_aa_cp', 'Navigation opens AA/CP maps') },
+                { key: 'main_menu_ent_first_source', type: 'bool', label: tr('main_menu_ent_first_source', 'Entertainment opens first source') },
                 { id: 'section_list_menu', type: 'section', label: tr('section_list_menu', 'List menu') },
                 { key: 'list_loop', type: 'bool', label: tr('list_loop', 'List menu loop') },
                 { key: 'list_beep', type: 'bool', label: tr('list_beep', 'List menu beep'), defaultValue: true },

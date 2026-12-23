@@ -7,6 +7,7 @@
     var restartRequired = false, failedStatusName = "";
     var operating = false, closing = false, locked = false, dialogMode = "", returnFocusId = "", accepted = false;
     var detailView = 0, choicePicker = null, docModal = null, detailLoad = null;
+    var systemCheck = null, systemCheckShown = "";
     var loadTimer = null, loadDots = 0, loadText = "";
     function clearLoadProgress() {
         if(loadTimer){window.clearInterval(loadTimer);loadTimer=null;}
@@ -34,7 +35,7 @@
     function finishDetailLoad(state) {
         if(detailLoad!==state || state.building || state.pending)return;
         clearDetailLoad();
-        if(dialogMode==="details" && state.view===detailView)el("back").focus();
+        if(dialogMode==="details" && state.view===detailView){el("back").focus();updateDialogScrollbar();}
     }
     function beginDetailLoad(view) {
         clearDetailLoad();
@@ -54,6 +55,7 @@
         if(current!==area)return;
         if(top<area.scrollTop)area.scrollTop=top;
         else if(top+node.offsetHeight>area.scrollTop+area.clientHeight)area.scrollTop=top+node.offsetHeight-area.clientHeight;
+        updateDialogScrollbar();
     }
     function section(node, heading) {
         node.className+=" dialog-section";
@@ -62,7 +64,7 @@
     }
     function descMessageType(val) {
         if (/^Info:\s/i.test(val)) return "info";
-        if (/^(Note|Warning):\s/i.test(val) || /^(Use Tools > Restore originals|Remove the saved installation|Restore original resets)/i.test(val)) return "warning";
+        if (/^(Note|Warning):\s/i.test(val) || /^(Use Tools > Restore System|Remove the saved installation|Restore backup resets)/i.test(val)) return "warning";
         if (/^(Cannot(\s|:)|Could not|Invalid compatibility|.+ unavailable)/i.test(val)) return "block";
         return "";
     }
@@ -124,7 +126,7 @@
             }
             return;
         }
-        var area=el(id),remaining=String(value||""),part,cut,line,button,balance,first=true;
+        var area=el(id),remaining=String(value||""),part,cut,line,sectionNode,balance,first=true;
         clear(area);
         // Small focusable sections keep every line reachable without touch scrolling.
         while(remaining){
@@ -146,8 +148,8 @@
             }
             part=remaining.substring(0,cut);remaining=remaining.substring(cut);
             if(!trim(part))continue;
-            button=document.createElement("button");button.textContent=part;
-            section(button,first?headings[id]:"CONTINUED");first=false;area.appendChild(button);
+            sectionNode=document.createElement("div");sectionNode.tabIndex=0;sectionNode.textContent=part;
+            section(sectionNode,first?headings[id]:"CONTINUED");first=false;area.appendChild(sectionNode);
         }
     }
     function show(id, visible) { el(id).className = visible ? el(id).className.replace(/\bhidden\b/g, "") : el(id).className.replace(/\bhidden\b/g, "") + " hidden"; }
@@ -168,6 +170,7 @@
         el("dialog").className=mode==="disclaimer"?"welcome-dialog":"";
         actions.className=mode==="details"?"detail-actions":"";
         var welcome=el("dialog-welcome");if(welcome)show("dialog-welcome",mode==="disclaimer");
+        if(!hasDialogScrollbar(mode) && el("dialog-position"))el("dialog-position").className="dialog-position hidden";
         if (mode!=="details") {el("dialog-meta").tabIndex=-1;show("doc-action",false);show("restore-action",false);show("uninstall-action",false);show("update-action",false);clear(el("dialog-settings"));clear(el("dialog-contributors"));}
         actions.style.display=previousDisplay||"";
     }
@@ -248,16 +251,44 @@
             finally {detailReplies=null;if(deliveryFailure)detailError(deliveryFailure);}
         });
     }
-    var cpuTotal = "0", cpuIdle = "0", metricsPending = false;
+    var cpuTotal = "0", cpuIdle = "0", metricsPending = false, lastMetrics = null, metricsUnavailable = false;
+    function renderSystemInfo() {
+        var node = el("system-info"), fwRow, fwCode, row, span, i;
+        text("system-info", "");
+        clear(node);
+        if (systemCheck && systemCheck.firmware) {
+            fwRow = document.createElement("div");
+            fwRow.className = "system-firmware";
+            fwRow.appendChild(document.createTextNode("Firmware: "));
+            fwCode = document.createElement("span");
+            fwCode.className = "mono";
+            fwCode.textContent = systemCheck.firmware;
+            fwRow.appendChild(fwCode);
+            node.appendChild(fwRow);
+        }
+        if (metricsUnavailable) {
+            row = document.createElement("div");
+            row.textContent = "System information unavailable";
+            node.appendChild(row);
+        } else if (lastMetrics && lastMetrics.length) {
+            row = document.createElement("div");
+            row.className = "system-metrics";
+            for (i = 0; i < lastMetrics.length; i++) {
+                span = document.createElement("span");
+                span.textContent = lastMetrics[i];
+                row.appendChild(span);
+            }
+            node.appendChild(row);
+        }
+    }
     function updateMetrics() {
         // Never enqueue telemetry behind status scans or a modifying action.
         if (!connected || closing || scanning || operating || metricsPending) return;
         metricsPending = true;
         call(["metrics", cpuTotal, cpuIdle], function (error, result) {
             metricsPending = false;
-            var node = el("system-info"); clear(node);
-            if (error || resultError(result)) { node.textContent = "System information unavailable"; return; }
-            var lines = trim(result.stdout).split("\n"), parts, value, i;
+            if (error || resultError(result)) { lastMetrics = null; metricsUnavailable = true; renderSystemInfo(); return; }
+            var lines = trim(result.stdout).split("\n"), items = [], parts, value, i;
             for (i = 0; i < lines.length; i++) {
                 parts = lines[i].split("\t"); value = "";
                 if (parts[0] === "cpu" && /^\d+$/.test(parts[1]) && /^\d+$/.test(parts[2])) {
@@ -265,12 +296,19 @@
                     value = "CPU: " + (/^\d+$/.test(parts[3]) ? parts[3] + "%" : "--");
                 } else if (parts[0] === "disk" && /^\d+$/.test(parts[2])) {
                     if (parts[1] === "/") value = "System: " + parts[2] + "% free";
-                    else if (parts[1] === "/tmp/mnt/resources" || parts[1] === "/mnt/resources") value = "Resources: " + parts[2] + "% free";
+                    else if (parts[1] === "/tmp/mnt/data_persist" || parts[1] === "/mnt/data_persist") value = "Data: " + parts[2] + "% free";
                 }
-                if (value) { var span = document.createElement("span"); span.textContent = value; node.appendChild(span); }
+                if (value) items.push(value);
             }
-            if (!node.firstChild) node.textContent = "System information unavailable";
+            lastMetrics = items;
+            metricsUnavailable = !items.length;
+            renderSystemInfo();
         });
+    }
+    // Shows the firmware list of "Requires firmware 74.00.324 74.00.333." with commas.
+    function firmwareReason(message) {
+        var m = /^Requires firmware ((?:\d+\.\d+\.\d+)(?: \d+\.\d+\.\d+)+)\.$/.exec(trim(message));
+        return m ? "Requires firmware: " + m[1].split(" ").join(", ") + "." : message;
     }
     function footer(message) { text("footer-status", message); }
     function label(state) {
@@ -681,16 +719,43 @@
             container.appendChild(node);
         }
     }
-    function updateDocScrollbar(state) {
-        if(!state || !state.track || !state.thumb)return;
-        var body=state.body, total=body.scrollHeight||0, visible=body.clientHeight||0;
-        if(!total || !visible || total<=visible){state.track.className="doc-modal-position hidden";return;}
-        state.track.className="doc-modal-position";
+    function updateScrollbar(body, track, thumb, baseClass) {
+        if(!body || !track || !thumb)return;
+        var total=body.scrollHeight||0, visible=body.clientHeight||0;
+        if(!total || !visible || total<=visible){track.className=baseClass+" hidden";return;}
+        track.className=baseClass;
         var thumbPct=Math.max(12,Math.min(100,(visible/total)*100));
         var maxScroll=total-visible;
         var topPct=maxScroll>0?(body.scrollTop/maxScroll)*(100-thumbPct):0;
-        state.thumb.style.top=topPct.toFixed(2)+"%";
-        state.thumb.style.height=thumbPct.toFixed(2)+"%";
+        thumb.style.top=topPct.toFixed(2)+"%";
+        thumb.style.height=thumbPct.toFixed(2)+"%";
+    }
+    function updateDocScrollbar(state) {
+        if(!state)return;
+        updateScrollbar(state.body,state.track,state.thumb,"doc-modal-position");
+    }
+    function hasDialogScrollbar(mode) {
+        return mode==="details" || mode==="confirm" || mode==="restore-confirm" || mode==="system-check";
+    }
+    function updateDialogScrollbar() {
+        var track=el("dialog-position");
+        if(!track)return;
+        if(!hasDialogScrollbar(dialogMode)){track.className="dialog-position hidden";return;}
+        updateScrollbar(el("dialog-body"),track,el("dialog-thumb"),"dialog-position");
+    }
+    function bindScrollbar(body, onUpdate, guardFn) {
+        if(!body)return;
+        body.onscroll=function(){onUpdate();};
+        body.onmousewheel=function(e){
+            if(guardFn && !guardFn())return;
+            e=e||window.event;
+            var delta=e.wheelDelta?-e.wheelDelta:(e.detail?e.detail*40:0);
+            if(delta){
+                body.scrollTop=Math.max(0,body.scrollTop+(delta>0?70:-70));
+                onUpdate();
+                if(e.preventDefault)e.preventDefault();e.returnValue=false;
+            }
+        };
     }
     function closeDocModal(restore) {
         var old=docModal;
@@ -714,16 +779,7 @@
         track.id="doc-modal-position";track.className="doc-modal-position hidden";
         thumb.id="doc-modal-thumb";thumb.className="list-segment active";
         track.appendChild(thumb);
-        body.onscroll=function(){updateDocScrollbar(state);};
-        body.onmousewheel=function(e){
-            e=e||window.event;
-            var delta=e.wheelDelta?-e.wheelDelta:(e.detail?e.detail*40:0);
-            if(delta){
-                body.scrollTop=Math.max(0,body.scrollTop+(delta>0?70:-70));
-                updateDocScrollbar(state);
-                if(e.preventDefault)e.preventDefault();e.returnValue=false;
-            }
-        };
+        bindScrollbar(body,function(){updateDocScrollbar(state);});
         root.appendChild(header);root.appendChild(body);root.appendChild(track);
         docModal=state;
         el("dialog").appendChild(root);
@@ -822,7 +878,7 @@
                     item.settingValues[d.key]=!item.settingsSaved && settingValid(d,item.settingDraft[d.key])?item.settingDraft[d.key]:v;
                 }
                 item.settingsReady=true;renderSettings(item);
-                el("action").disabled=scanning||locked||item.invalid||item.settingsSaved&&item.state!=="installed"||item.compatibilityPending||item.compatibilityBlocked||item.installNeedsRestore;
+                el("action").disabled=scanning||locked||item.invalid||item.settingsSaved&&item.state!=="installed"||item.compatibilityPending||item.compatibilityBlocked||item.installNeedsRestore||item.systemBlocked;
             } catch(e){item.settingsReady=false;el("action").disabled=true;text("dialog-description",item.manifest.description+"\n\nSettings unavailable: "+String(e));}
         });
     }
@@ -856,7 +912,7 @@
             for(cp=0;cp<configTargets.length;cp++)if(cpath===configTargets[cp] || cpath.indexOf(configTargets[cp]+"/")===0 || configTargets[cp].indexOf(cpath+"/")===0)throw new Error("Overlapping config paths.");
             var scope=cpath.match(/\/mzd-tweaks\/(data|gui-data|shims)(?:\/([^/]+))?/);
             if(scope && scope[2]!==m.id)throw new Error("Config overlaps another app namespace.");
-            if(/\/mzd-tweaks\/(installed|gui-provider|config-owners)($|\/)|\/mzd-tweaks$/.test(cpath))throw new Error("Config overlaps installer metadata.");
+            if(/\/mzd-tweaks\/(installed|gui-provider|gui|config-owners)($|\/)|\/mzd-tweaks$/.test(cpath))throw new Error("Config overlaps installer metadata.");
             configTargets.push(cpath);
             configPaths.push(ctype==="dir"?cpath+"/":cpath);
         }
@@ -985,12 +1041,19 @@
             ids.push(item.id); wanted["$" + item.id] = true; items.push(item);
             item.state = "checking"; item.error = ""; updateCard(item);
         }
-        function finish(problem) {
+        function done(problem) {
             scanning = false; clearLoadProgress(); controls();
             footer(locked ? "Status failed: " + failedStatusName + ". Do NOT reboot." : problem ? "Could not read installation states" : "");
             if (closing) return;
             if (dialogMode === "details") openDetails(selected);
-            else if (!dialogMode && el("cards").firstChild) el("cards").firstChild.focus();
+            else if (!dialogMode && !showSystemCheck() && el("cards").firstChild) el("cards").firstChild.focus();
+        }
+        // The read-only system check runs after every scan, so a recovery tool
+        // lifts the install block on the next refresh.
+        function finish(problem) {
+            if (closing || locked) {done(problem);return;}
+            setLoadProgress("Checking the system");
+            call(["system-check"],function (error,result) {systemCheck=error?null:parseSystemCheck(result);renderSystemInfo();done(problem);});
         }
         if (!ids.length) { finish(null); return; }
         setLoadProgress("Reading installed tweaks");
@@ -1018,6 +1081,84 @@
             }
             finish(problem);
         });
+    }
+    function parseSystemCheck(result) {
+        if (!result || resultError(result) || result.stdoutTruncated || result.stderrTruncated) return null;
+        var lines = result.stdout.split("\n"), check = {mode:"",block:false,action:"",guidance:"",firmware:"",findings:[]}, seen = {}, i, f;
+        for (i = 0; i < lines.length; i++) {
+            if (!lines[i]) continue;
+            if (/[\x00-\x08\x0a-\x1f\x7f]/.test(lines[i])) return null;
+            f = lines[i].split("\t");
+            if (f[0] !== "finding") {if (seen[f[0]]) return null; seen[f[0]] = true;}
+            if (f[0] === "mode" && f.length === 2 && /^(clean|legacy_mzd|post_reflash|gui_update|aio_installed|upstream_or_modified)$/.test(f[1])) check.mode = f[1];
+            else if (f[0] === "block_installs" && f.length === 2 && /^(true|false)$/.test(f[1])) check.block = f[1] === "true";
+            else if (f[0] === "action" && f.length === 3 && /^(restore-system:(gui|tweaks|all)|none)$/.test(f[1])) {check.action = f[1]; check.guidance = f[2];}
+            else if (f[0] === "firmware" && f.length === 2 && f[1]) check.firmware = f[1];
+            else if (f[0] === "finding" && f.length === 3 && f[2]) check.findings.push(f[2]);
+            else return null;
+        }
+        if (!check.mode || !seen.block_installs || !check.action || (check.mode !== "clean" && !check.guidance)) return null;
+        return check;
+    }
+    function findTweak(id) {
+        for (var i = 0; i < tweaks.length; i++) if (tweaks[i].id === id && !tweaks[i].invalid) return tweaks[i];
+        return null;
+    }
+    // Opens the recovery tool on its tab with the suggested scope preselected.
+    function openRecoveryTool(item, scope) {
+        closeDialog();
+        var index = groups().indexOf(item.group);
+        if (index >= 0) activateTab(index);
+        if (scope) item.settingDraft = {scope: scope};
+        returnFocusId = "tweak-" + item.id;
+        openDetails(item);
+    }
+    // Shown once per finding type after the Welcome screen. Returns true when shown.
+    function showSystemCheck() {
+        var check = systemCheck, tool, scope = "";
+        if (!accepted || closing || operating || dialogMode || !check || check.mode === "clean" || systemCheckShown === check.mode) return false;
+        systemCheckShown = check.mode;
+        if (check.action.indexOf("restore-system:") === 0) {tool = findTweak("restore-system"); scope = check.action.substring(15);}
+        setDialogMode("system-check");
+        el("dialog-body").className = "custom-scroll"; el("dialog-body").scrollTop = 0;
+        text("dialog-title", "MZD Tweaks - System check"); el("dialog-dot").className = "dot " + (check.block ? "error" : "unavailable");
+        el("dialog-state").className = check.block ? "startup-warning" : "";
+        text("dialog-state", check.block ? "Installing tweaks is blocked until this is fixed." : "Read this before installing tweaks.");
+        var desc = el("dialog-description"), fwRow, fwCode, bodyText;
+        text("dialog-description", "");
+        clear(desc);
+        if (check.firmware) {
+            fwRow = document.createElement("div");
+            fwRow.className = "dialog-firmware";
+            fwRow.appendChild(document.createTextNode("Detected firmware version "));
+            fwCode = document.createElement("span");
+            fwCode.className = "mono";
+            fwCode.textContent = check.firmware;
+            fwRow.appendChild(fwCode);
+            desc.appendChild(fwRow);
+        }
+        bodyText = document.createElement("div");
+        bodyText.className = "dialog-description-text";
+        bodyText.textContent = check.guidance + (check.findings.length ? "\n\nFound:\n" + check.findings.join("\n") : "");
+        desc.appendChild(bodyText);
+        clear(el("dialog-meta")); text("dialog-output", "");
+        show("back", true); show("action", !!tool); show("result-ok", false); show("overlay", true);
+        updateDialogScrollbar();
+        text("back", "Continue"); el("back").disabled = false;
+        el("back").onclick = function () {
+            returnFocusId = el("cards").firstChild ? el("cards").firstChild.id : "";
+            closeDialog();
+        };
+        if (tool) {
+            text("action", "Go to Restore"); el("action").disabled = false;
+            el("action").onclick = function () {openRecoveryTool(tool, scope);};
+            el("action").focus();
+        } else el("back").focus();
+        footer(check.block ? "Installing is blocked. See the system check." : "");
+        return true;
+    }
+    function installBlocked(item) {
+        return !!(systemCheck && systemCheck.block && item.manifest.type !== "command");
     }
     function addMeta(key, value) {
         var row = document.createElement("div"), title = document.createElement("span"), content = document.createElement("span");
@@ -1081,15 +1222,17 @@
             text("dialog-output","");text("back","No, remove");text("action","Yes, keep");
             el("back").disabled=false;el("action").disabled=false;
             el("back").onclick=function(){item.preserveConfig=false;perform(item,"uninstall");};
-            el("action").onclick=function(){item.preserveConfig=true;perform(item,"uninstall");};el("action").focus();
+            el("action").onclick=function(){item.preserveConfig=true;perform(item,"uninstall");};
+            updateDialogScrollbar();el("action").focus();
         });
     }
     function confirmUpdate(item) {
         if (detailBusy() || !item.updateAvailable || operating || scanning || closing || locked) return;
-        setDialogMode("confirm");el("dialog-body").className="";
+        setDialogMode("confirm");el("dialog-body").className="custom-scroll";
         text("dialog-title","Update: "+item.name);text("dialog-state",item.installedVersion+" to "+item.manifest.version);
         text("dialog-description","The saved version will be uninstalled, then the USB version installed.\nConfiguration files and app data are kept. Compatible manifest settings are retained; new or incompatible options use the new defaults.\n\nIf replacement fails, the previous package is retained for recovery. It is not automatically reinstalled.");
         clear(el("dialog-meta"));text("dialog-output","");text("back","Cancel");text("action","Update");
+        el("dialog-body").scrollTop=0;updateDialogScrollbar();
         el("back").disabled=false;el("action").disabled=false;el("back").onclick=function(){openDetails(item);};
         el("action").onclick=function(){perform(item,"update");};el("back").focus();
     }
@@ -1118,11 +1261,14 @@
         selected = item; returnFocusId = "tweak-" + item.id; setDialogMode("details");
         beginDetailLoad(view);
         text("dialog-title", item.name+" - "+itemLabel(item)); el("dialog-dot").className = "dot " + item.state;
-        text("dialog-state",item.error || "");
+        text("dialog-state",firmwareReason(item.error || ""));
         var description = item.manifest.description || "Manifest could not be loaded.";
         if (item.manifest.type === "patch" || item.manifest.type === "service" || item.manifest.type === "files" || item.manifest.type === "gui-extension") {
-            if (item.state === "broken" || (item.state === "unavailable" && /target|patch|file|content|incompatible/i.test(item.error || ""))) description += "\n\nUse Tools > Restore originals, then retry.\nThis resets ALL patches on affected files.";
+            if (item.state === "broken" || (item.state === "unavailable" && /target|patch|file|content|incompatible/i.test(item.error || ""))) description += "\n\nUse Tools > Restore System, then retry.\nThis resets ALL patches on affected files.";
         }
+        var action = item.state === "installed" ? "uninstall" : item.state === "uninstalled" ? (supported(item,"run") ? "run" : "install") : item.state === "command" ? "run" : "status";
+        item.systemBlocked = action === "install" && installBlocked(item);
+        if (item.systemBlocked) description += "\n\nCannot install: " + systemCheck.guidance;
         text("dialog-description", description);
         clear(el("dialog-settings")); clear(el("dialog-meta")); text("dialog-output", "");
         el("dialog-meta").className="";el("dialog-meta").tabIndex=0;section(el("dialog-meta"),"TWEAK INFORMATION");
@@ -1135,7 +1281,7 @@
                 var info = trim(result.stdout).split("\t");
                 if (info.length !== 2 || !/^[0-9]+\.[0-9]+\.[0-9]+$/.test(info[0])) return;
                 if (info[0] !== item.manifest.version) versionMeta.textContent = info[0] + " installed / " + item.manifest.version + " on USB";
-                if (info[1]!=="installed" || !versionNewer(item.manifest.version,info[0]) || !supported(item,"install")) return;
+                if (info[1]!=="installed" || !versionNewer(item.manifest.version,info[0]) || !supported(item,"install") || installBlocked(item)) return;
                 item.installedVersion=info[0];show("update-action",true);el("update-action").disabled=true;
                 call(["update-info",item.id],function(error,result){
                     if(view!==detailView || dialogMode!=="details" || selected!==item || operating || closing || scanning || locked)return;
@@ -1154,13 +1300,12 @@
         if(item.manifest.contributors)addMeta("Contributors",item.manifest.contributors);
         if (item.manifest.reboot_required !== undefined) addMeta("Restart required",item.manifest.reboot_required ? "Yes (after exit)" : "No");
         show("back",true); show("action",true); show("result-ok",false); show("overlay",true);
-        el("dialog-body").scrollTop = 0;
-        var action = item.state === "installed" ? "uninstall" : item.state === "uninstalled" ? (supported(item,"run") ? "run" : "install") : item.state === "command" ? "run" : "status";
+        el("dialog-body").scrollTop = 0; updateDialogScrollbar();
         text("action", action === "status" ? "Retry status" : action.charAt(0).toUpperCase() + action.substring(1));
-        el("action").disabled = scanning || locked || item.invalid || !supported(item,action);
+        el("action").disabled = scanning || locked || item.invalid || item.systemBlocked || !supported(item,action);
         el("back").disabled = false; el("back").focus();
         el("action").onclick = function () {
-            if (detailBusy() || el("action").disabled || !item.settingsReady || item.compatibilityPending || item.compatibilityBlocked || (action === "install" && item.installNeedsRestore)) return;
+            if (detailBusy() || el("action").disabled || !item.settingsReady || item.compatibilityPending || item.compatibilityBlocked || item.systemBlocked || (action === "install" && item.installNeedsRestore)) return;
             if (action === "status") {
                 scanning = true; controls(); el("action").disabled = true;
                 checkStatus(item,function () {scanning=false;controls();openDetails(item);});
@@ -1195,7 +1340,7 @@
                 if(error || resultError(result)) {blocked=true;if(!messages.length)messages.push(String(error||resultError(result)));}
                 item.compatibilityBlocked=blocked;
                 text("dialog-description",description+(messages.length?"\n\n"+messages.join("\n"):""));
-                el("action").disabled=scanning||locked||item.invalid||!item.settingsReady||blocked||item.installNeedsRestore||!supported(item,action);
+                el("action").disabled=scanning||locked||item.invalid||!item.settingsReady||blocked||item.installNeedsRestore||item.systemBlocked||!supported(item,action);
             });
         }
         // Offer the recorded uninstaller for a broken package, never a new USB
@@ -1227,12 +1372,12 @@
                 var offer=originalRestoreOffer(result);
                 if (!offer) {
                     var reason=error || resultError(result) || "The restore check returned an invalid response.";
-                    text("dialog-description",description+"\n\nRestore original unavailable:\n"+String(reason));
+                    text("dialog-description",description+"\n\nRestore backup unavailable:\n"+String(reason));
                     return;
                 }
                 show("restore-action",true); el("restore-action").disabled=false;
                 if (action === "install") {item.installNeedsRestore=true;el("action").disabled=true;}
-                text("dialog-description",item.manifest.description+"\n\nRestore original resets ALL changes to this file."+(action === "install" ? " Restore it before installing." : ""));
+                text("dialog-description",item.manifest.description+"\n\nRestore backup resets ALL changes to this file."+(action === "install" ? " Restore it before installing." : ""));
                 el("restore-action").onclick=function () {
                     if (el("restore-action").disabled) return;
                     confirmOriginalRestore(item,offer.hash,offer.path,function () {openDetails(item);});
@@ -1243,10 +1388,17 @@
     }
     function confirmRun(item) {
         setDialogMode("confirm");
-        el("dialog-body").className = "";
+        el("dialog-body").className = "custom-scroll";
         text("dialog-title", "Confirm: " + item.name);
         text("dialog-state", "This action changes the system.");
-        text("dialog-description", item.manifest.confirmation); clear(el("dialog-meta"));
+        // Show the values the command will run with, e.g. the Restore System scope.
+        var chosen=[],defs=item.settingDefs||[],values=item.settingValues||{};
+        for(var i=0;i<defs.length;i++)if(values[defs[i].key]!==undefined)chosen.push("**"+defs[i].label+":** "+settingDisplay(defs[i],values[defs[i].key])+(defs[i].unit?" "+defs[i].unit:""));
+        var rawConfirmation = String(item.manifest.confirmation || "").replace(/\\n/g, "\n") + (chosen.length ? "\n\n" + chosen.join("\n") : "");
+        renderDocMarkdown(el("dialog-description"), rawConfirmation);
+        clear(el("dialog-meta"));
+        el("dialog-body").scrollTop = 0;
+        updateDialogScrollbar();
         text("action", "Continue"); text("back", "Cancel"); el("back").focus();
         el("back").onclick = function () {text("back","Back");openDetails(item);};
         el("action").onclick = function () {text("back","Back");el("back").onclick=closeDialog;perform(item,"run");};
@@ -1275,6 +1427,7 @@
             accepted=true; text("back","Back"); el("back").onclick=closeDialog;
             closeDialog(); controls();
             if(!scanning && !tweaks.length)discover();
+            else if(!scanning)showSystemCheck();
         };
         controls(); footer("Read the notice, then select OK or Exit."); el("action").focus();
     }
@@ -1331,20 +1484,35 @@
         if (fields.length!==3 || fields[0]!=="available" || !/^[0-9a-f]{32}$/.test(fields[1]) || !/^\/[^\x00-\x1f\x7f]+\n$/.test(fields[2])) return null;
         return {hash:fields[1],path:fields[2].slice(0,-1)};
     }
+    function affectedTweaksForPath(path, currentItem) {
+        var list = [], seen = {}, i, t;
+        for (i = 0; i < tweaks.length; i++) {
+            t = tweaks[i];
+            if (!t || t.invalid || !t.manifest || t.manifest.type === "command") continue;
+            if (t.manifest.target === path && !seen[t.id]) {
+                seen[t.id] = true;
+                list.push(t.name);
+            }
+        }
+        if (currentItem && !seen[currentItem.id]) list.push(currentItem.name);
+        return list;
+    }
     function confirmOriginalRestore(item, hash, path, cancel) {
         if(detailBusy())return;
-        setDialogMode("restore-confirm"); el("dialog-body").className="";
+        setDialogMode("restore-confirm"); el("dialog-body").className="custom-scroll";
         el("dialog-state").className="";
-        text("dialog-title","Restore original file?"); el("dialog-dot").className="dot unavailable";
+        text("dialog-title","Restore backup file?"); el("dialog-dot").className="dot unavailable";
         text("dialog-state","A verified original backup is available");
-        text("dialog-description","Restoring this file removes ALL tweaks affecting it.\nYour current file and original backup will be saved to USB first.\n\n"+path+"\n\nThis does not install the tweak. You can retry Install afterwards.");
+        var affected = affectedTweaksForPath(path, item);
+        var affectedBlock = affected.length ? "\n\nAffected tweaks:\n- " + affected.join("\n- ") : "";
+        text("dialog-description","Restoring this file removes ALL tweaks affecting it.\nYour current file and original backup will be saved to USB first.\n\n"+path+affectedBlock+"\n\nThis does not install the tweak. You can retry Install afterwards.");
         clear(el("dialog-meta")); text("dialog-output","");
         show("overlay",true); show("back",true); show("action",true); show("result-ok",false);
-        text("back","Back"); text("action","Restore original");
+        text("back","Back"); text("action","Restore backup");
         el("back").disabled=false; el("action").disabled=false;
         el("back").onclick=cancel;
         el("action").onclick=function () {perform(item,"restore-original",hash);};
-        el("dialog-body").scrollTop=0; el("back").focus();
+        el("dialog-body").scrollTop=0; updateDialogScrollbar(); el("back").focus();
     }
     function perform(item, action, restoreHash) {
         if(detailBusy() || choicePicker)return;
@@ -1599,7 +1767,7 @@
         if(detailBusy() || operating || closing)return;
         if(choicePicker){closeChoice(true);return;}
         if(docModal){closeDocModal(true);return;}
-        if(dialogMode==="restore-confirm")el("back").onclick();else if(dialogMode==="restart")leaveInstaller(false);else if(dialogMode==="confirm")openDetails(selected);else if(dialogMode==="details")closeDialog();else if(dialogMode==="disclaimer")exit();else if(!dialogMode)el("exit").focus();
+        if(dialogMode==="restore-confirm")el("back").onclick();else if(dialogMode==="restart")leaveInstaller(false);else if(dialogMode==="confirm")openDetails(selected);else if(dialogMode==="details")closeDialog();else if(dialogMode==="disclaimer")exit();else if(dialogMode==="system-check")el("back").onclick();else if(!dialogMode)el("exit").focus();
     }
     document.onkeydown=function (event) {
         event=event||window.event; var key=event.keyCode||event.which, nodes, buttons=[],i,index=-1;
@@ -1620,13 +1788,25 @@
                 }
             }
             // Original CMU Multicontroller.js: M = clockwise, N = counterclockwise.
+            // The system check, the command confirmation and the restore backup
+            // confirmation scroll their text with rotation first; at the end of the
+            // text, rotation moves between their buttons.
+            if((dialogMode==="system-check" || dialogMode==="confirm" || dialogMode==="restore-confirm") && (key===77 || key===78)) {
+                var checkBody=el("dialog-body"),before=checkBody.scrollTop;
+                checkBody.scrollTop=Math.max(0,Math.min(checkBody.scrollHeight-checkBody.clientHeight,before+(key===78?-70:70)));
+                if(checkBody.scrollTop!==before){updateDialogScrollbar();if(event.preventDefault)event.preventDefault();event.returnValue=false;return;}
+            }
             // Rotation and tilt navigate detail sections as well as action buttons.
             if(key===77)key=39;else if(key===78)key=37;
             if (key===27) {
-                if (dialogMode==="restore-confirm") el("back").onclick(); else if (dialogMode==="restart") leaveInstaller(false); else if (dialogMode==="confirm") openDetails(selected); else if (dialogMode==="details") closeDialog(); else if (dialogMode==="disclaimer") exit(); else return;
+                if (dialogMode==="restore-confirm") el("back").onclick(); else if (dialogMode==="restart") leaveInstaller(false); else if (dialogMode==="confirm") openDetails(selected); else if (dialogMode==="details") closeDialog(); else if (dialogMode==="disclaimer") exit(); else if (dialogMode==="system-check") el("back").onclick(); else return;
             } else if (key===38 || key===40 || key===37 || key===39) {
                 // Up/down scroll detail text; left/right selects its action buttons.
-                if (dialogMode!=="details" && (key===38 || key===40)) el("dialog-body").scrollTop += key===38 ? -70 : 70;
+                if (dialogMode!=="details" && (key===38 || key===40)) {
+                    var body = el("dialog-body");
+                    body.scrollTop = Math.max(0, body.scrollTop + (key===38 ? -70 : 70));
+                    updateDialogScrollbar();
+                }
                 else {
                     nodes=[];
                     if(dialogMode==="details") {
@@ -1694,5 +1874,6 @@
             discover();
         });
     },false);
+    bindScrollbar(el("dialog-body"),updateDialogScrollbar,function(){return hasDialogScrollbar(dialogMode);});
     controls(); frame.src=config.origin+"/#"+config.token;
 }());

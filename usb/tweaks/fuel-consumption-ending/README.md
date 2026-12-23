@@ -11,7 +11,7 @@ Shows the Fuel Consumption summary screen (with filled graphs) when you turn the
 ## Requirements & installation blockers
 
 - The ending screen must be enabled in the car's **Fuel Consumption** settings (just like the stock screen). Turning i-stop off with the dashboard button does not affect this tweak.
-- **Installed via older `fuel-consumption.sh` script**: Uninstall the old Fuel ending screen and Fuel ending data tweaks first using the old package. Installation is blocked if another copy of the shim or an unknown change to `ecoenergyApp.js` is detected.
+- **Installed via older `fuel-consumption.sh` script**: Uninstall the old Fuel ending screen and Fuel ending data tweaks first using the old package, or run **Tools > Restore System** with **Everything, including other mods** (this restores whole files, so other changes to them are reset too). Installation is blocked if another copy of the shim or an unknown change to `ecoenergyApp.js` is detected.
 
 ## Installer logs
 

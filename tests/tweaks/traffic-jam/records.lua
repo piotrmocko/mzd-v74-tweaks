@@ -1,7 +1,7 @@
 -- Exercise the real service factories with factory Lua/POSIX and filesystem code.
 local process=require('process')
 local fs=assert(loadfile('/experiment/package/lib/gui-runtime/service/files.lua'))().create(process)
-for _,id in ipairs({'snake','minesweeper'})do
+for _,id in ipairs({'snake','minesweeper','solitaire'})do
     local factory=assert(loadfile('/experiment/package/tweaks/'..id..'/assets/service/entry.lua'))()
     local context={files=fs,config={state='/tmp/traffic-jam-records/'..id}}
     local service=factory(context)

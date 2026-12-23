@@ -7,6 +7,7 @@ import sys
 
 ROOT = Path(__file__).resolve().parents[1]
 USB = ROOT / 'usb'
+SUPPORTED_FIRMWARES = {'74.00.324', '74.00.331', '74.00.333'}
 SHELL = 'C:/Program Files/Git/bin/bash.exe' if os.name == 'nt' else '/bin/sh'
 sys.path.insert(0, str(ROOT / 'tests/contract'))
 from cases import CASES
@@ -28,7 +29,11 @@ GUI_FEATURES = [
     (3, re.compile(r'Global\.IntentHome|\bIntentHome\b|action\s*===?\s*[\'"]home[\'"]|\bhome\s*:\s*true\b|\bapi\.home\b|audio_order|_masterEntertainmentDataList|\bonLeave\b|\brightSpinner\b')),
     (4, re.compile(r'Dialog3(?:Tmplt)?|\bdialog\s*:\s*true\b|[-_]native[-_]dialog\b')),
     (5, re.compile(r'(?<!service\.)request\s*\(\s*[\'"]save[\'"]\s*,\s*\{|type\s*:\s*[\'"](?:section|enumBool|choice)[\'"]|\bloadStylesheet\b|\bwrite_atomic\b')),
+    # Level 6 moved the shared runtime and modules to data_persist (Factory Reset safe).
+    (6, re.compile(r'/data_persist/mzd-tweaks/gui/')),
 ]
+# Asset types that may reference the shared runtime or module URLs.
+GUI_URL_ASSETS = ('*.js', '*.html', '*.css')
 
 manifests = {}
 for folder in sorted((USB / 'tweaks').iterdir()):
@@ -37,7 +42,7 @@ for folder in sorted((USB / 'tweaks').iterdir()):
     require((folder / 'manifest.conf').is_file(), 'Unexpected folder under tweaks/: ' + folder.name)
     m = read_manifest(folder / 'manifest.conf')
     require(m['id'] == folder.name, 'Manifest ID/folder mismatch: ' + folder.name)
-    require(len(m['firmware']) == 1, 'Add explicit multi-firmware worker coverage before advertising it: ' + folder.name)
+    require((m['firmware'] == ['any'] and m['type'] == 'command') or (m['firmware'] and set(m['firmware']) <= SUPPORTED_FIRMWARES), 'Unsupported firmware version in manifest: ' + folder.name)
     require(m['id'] in CASES, 'Register entrypoint tests in tests/contract/cases.py: ' + m['id'])
     if m.get('reset_entrypoint'):
         require((folder / m['reset_entrypoint']).is_file() and not (folder / m['reset_entrypoint']).is_symlink(), 'Reset hook missing or linked: ' + folder.name)
@@ -60,6 +65,12 @@ for folder in sorted((USB / 'tweaks').iterdir()):
             for feature_level, pattern in GUI_FEATURES:
                 if pattern.search(text):
                     needed = max(needed, feature_level)
+        for kind in GUI_URL_ASSETS:
+            for asset in (folder / 'assets').rglob(kind):
+                text = asset.read_text(encoding='utf-8')
+                require('/data/integration/mzd-gui-' not in text, 'Legacy shared GUI path (use /data_persist/mzd-tweaks/gui/): ' + str(asset.relative_to(USB)))
+                if GUI_FEATURES[-1][1].search(text):
+                    needed = max(needed, GUI_FEATURES[-1][0])
         require(level >= needed, 'gui_api must be at least ' + str(needed) + ' for the shared GUI features this tweak uses: ' + folder.name)
     for key, val in m.items():
         if key.startswith('config.') and key.endswith('.source') and val != '-':
@@ -85,8 +96,62 @@ def visit(id_, trail):
         visit(dependency, trail + [id_])
 for id_ in manifests:
     visit(id_, [])
-for path in ROOT.rglob('*.sh'):
-    subprocess.run([SHELL, '-n', str(path)], check=True)
+catalog_path = USB / 'tweaks/restore-system/assets/oem-catalog.tsv'
+require(catalog_path.is_file() and not catalog_path.is_symlink(), 'OEM catalog missing or linked: ' + str(catalog_path))
+catalog_by_fw_target = {}
+catalog_seen = set()
+for lineno, line in enumerate(catalog_path.read_text(encoding='utf-8').splitlines(), 1):
+    if not line or line.startswith('#'):
+        continue
+    row = line.split('\t')
+    require(len(row) in (3, 4), f'OEM catalog line {lineno}: expected 3 or 4 tab-separated columns')
+    fw, target, digest = row[0], row[1], row[2]
+    require(fw in SUPPORTED_FIRMWARES, f'OEM catalog line {lineno}: unsupported firmware {fw}')
+    require(target.startswith('/'), f'OEM catalog line {lineno}: target must be absolute: {target}')
+    require(re.fullmatch(r'[0-9a-f]{32}', digest) is not None, f'OEM catalog line {lineno}: invalid md5: {digest}')
+    if len(row) == 4:
+        require(re.fullmatch(r'[A-Z0-9][A-Z0-9/,-]*', row[3]) is not None, f'OEM catalog line {lineno}: invalid region: {row[3]}')
+    key = (fw, target, digest)
+    require(key not in catalog_seen, f'OEM catalog line {lineno}: duplicate entry {key}')
+    catalog_seen.add(key)
+    catalog_by_fw_target.setdefault((fw, target), set()).add(digest)
+for id_, m in manifests.items():
+    declared = []
+    if m.get('target') and m.get('oem_backup_md5'):
+        declared.append((m['target'], m['oem_backup_md5'].split(','), 'manifest.conf'))
+    if m.get('components'):
+        comp_path = USB / 'tweaks' / id_ / m['components']
+        for line in comp_path.read_text(encoding='utf-8').splitlines():
+            if not line or line.startswith('#'):
+                continue
+            cols = line.split('\t')
+            if len(cols) >= 5 and cols[0] in ('loader', 'patch') and cols[4] != '-':
+                declared.append((cols[1], cols[4].split(','), m['components']))
+    for target, hashes, src in declared:
+        for digest in hashes:
+            require(
+                any(digest in catalog_by_fw_target.get((fw, target), set()) for fw in m['firmware']),
+                f'{id_} ({src}): {target} OEM hash {digest} missing from oem-catalog.tsv for firmware {m["firmware"]}',
+            )
+        for fw in m['firmware']:
+            require(
+                bool(set(hashes) & catalog_by_fw_target.get((fw, target), set())),
+                f'{id_} ({src}): {target} has no matching OEM hash in oem-catalog.tsv for firmware {fw}',
+            )
+IGNORED_DIRS = {
+    '.git', '.cache', 'private', 'mzd-emu', '__pycache__',
+    'src/mazda/cmu', 'usb/exports', 'usb/installer-logs', 'usb/reports',
+    'development/test-runs/local', 'tests/transport/.test-cache',
+}
+for dirpath, dirnames, filenames in os.walk(ROOT):
+    rel_dir = Path(dirpath).relative_to(ROOT)
+    dirnames[:] = sorted(
+        d for d in dirnames
+        if d not in IGNORED_DIRS and (rel_dir / d).as_posix() not in IGNORED_DIRS
+    )
+    for name in sorted(filenames):
+        if name.endswith('.sh'):
+            subprocess.run([SHELL, '-n', str(Path(dirpath) / name)], check=True)
 for name in ['server.lua', 'process.lua', 'protocol.lua']:
     require((USB / 'lib/lua-bridge' / name).is_file(), 'Lua transport file missing: ' + name)
 require(not (USB / 'bin').exists(), 'Obsolete compiled helpers must not ship.')

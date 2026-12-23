@@ -74,7 +74,7 @@ with tempfile.TemporaryDirectory(prefix='cmu-fuel-ending-') as temporary:
     shutil.copytree(ROOT/'usb/tweaks'/ID,folder)
     payload_dir=persist/'mzd-tweaks/shims'/ID
     patch=(folder/'assets/change.patch').read_text()
-    app=internal/'ecoenergyApp.js';app_stock=(ROOT/'src/mazda/cmu/jci/gui/apps/ecoenergy/js/ecoenergyApp.js').read_text();write(app,app_stock)
+    app=internal/'ecoenergyApp.js';app_stock=fixture(patch);write(app,app_stock)
     # Expected result: the shipped diff applied by the same patch command.
     expected=base/'expected';expected.mkdir();write(expected/'target.data',app_stock)
     r=subprocess.run([SHELL,'-c','cd "$1" && patch -p0 -i "$2" < /dev/null','--',bp(expected),bp(folder/'assets/change.patch')],env=env,capture_output=True,text=True,timeout=15)
@@ -115,7 +115,7 @@ with tempfile.TemporaryDirectory(prefix='cmu-fuel-ending-') as temporary:
     # A shim from the older fuel-consumption.sh or the standalone installer blocks.
     for old in ['/data_persist/fuel-ending/fuel_ending_mmui.so','/data_persist/fogyend/fogyend_mmui.so']:
         foreign=stock.replace('<dependency value="other"/>','<environ_var env_name="LD_PRELOAD" env_value="'+old+'"/>',1)
-        write(second,foreign);r=call(['preflight-info',ID],1);assert 'Another fuel ending shim' in r.stdout
+        write(second,foreign);r=call(['preflight-info',ID],1);assert 'Another fuel ending shim' in r.stdout and 'Tools > Restore System and "Everything, including other mods"' in r.stdout,r.stdout
         call(['action',ID,'install'],1)
         assert second.read_text()==foreign and config.read_text()==stock and app.read_text()==app_stock and not payload_dir.exists()
     write(second,stock)

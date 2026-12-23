@@ -1,6 +1,6 @@
 # 🔌 LVDS Handshake Fix
 
-*Part of [All Tweaks](Tweaks) (System)* · Version **1.0.0** · Firmware **74.00.324**
+*Part of [All Tweaks](Tweaks) (System)* · Version **1.0.0** · Firmware **74.00.324 / 74.00.331 / 74.00.333**
 
 Prevents 2-minute boot animation hangs (`TranLogoEnd` stuck on screen), 15-second `ACC OFF` Delay/Ending Screen delays, ~10.5-second Delay → Standby timeouts, and background UART retry/log spam on aftermarket LVDS displays whose MCU intermittently returns invalid UART responses to `NormalMode`, `ExtendMode`, or `SleepMode` commands.
 
@@ -15,7 +15,6 @@ Prevents 2-minute boot animation hangs (`TranLogoEnd` stuck on screen), 15-secon
 
 ## ✅ Compatibility
 
-- Works on Mazda vehicles running firmware **74.00.324**.
 - Intended for aftermarket LVDS displays (such as 10.25-inch and 12.3-inch widescreen units) experiencing boot animation freezes or `ACC OFF` transition timeouts.
 - For UI/font scaling on 10.25-inch and 12.3-inch screens, see [Widescreen](Tweak-Widescreen). For showing the Fuel Consumption Ending Screen on `IG OFF`, see [Fuel Consumption Ending Screen](Tweak-Fuel-Consumption-Ending).
 

@@ -1,0 +1,488 @@
+{
+  "meta": {
+    "lang": "lv",
+    "siteName": "MZD Tweaks",
+    "title": "MZD Tweaks — Piešķir savam Mazda Connect jaunu dzīvi (Bezmaksas USB instalētājs)",
+    "description": "Bezmaksas Plug & Play USB instalētājs Mazda Connect Gen 1 (v74.00.324, v74.00.331, v74.00.333). Atbloķē vējstikla HUD navigāciju Android Auto un Apple CarPlay, skārienekrānu braukšanas laikā, krāsu tēmas, DriveDash mērinstrumentus un vēl vairāk — bez programmēšanas."
+  },
+  "nav": {
+    "home": "Sākums",
+    "showcase": "Funkcijas",
+    "compatibility": "Saderība",
+    "tweaks": "Uzlabojumi",
+    "start": "Kā sākt",
+    "wiki": "Ceļvedis (EN)",
+    "download": "Lejupielādēt jaunāko",
+    "langLabel": "Mainīt valodu"
+  },
+  "hero": {
+    "eyebrow": "100% Bezmaksas · Plug & Play USB instalētājs · Bez programmēšanas",
+    "title": "MZD Tweaks",
+    "subtitle": "Personalizē savu braucienu",
+    "lead": "Piešķir savam Mazda Connect Gen 1 ekrānam svaigu, modernu dzīvi — tieši no vadītāja sēdekļa. Atbloķē HUD navigāciju Android Auto un Apple CarPlay, skārienekrānu kustībā, pielāgotas tēmas, DriveDash mērinstrumentus tiešraidē un vēl vairāk.",
+    "firmwareLabel": "Atbalstītā programmatūra un reģioni",
+    "installerNote": "USB instalētājs — Plug & Play",
+    "ctaPrimary": "Lejupielādēt jaunāko versiju",
+    "ctaSecondary": "Skatīt darbībā",
+    "ctaWiki": "Lasīt ceļvedi (EN)",
+    "releaseNote": "Vienmēr atver jaunāko GitHub laidienu, lai vispirms varētu izlasīt izmaiņu sarakstu un atjaunināšanas piezīmes."
+  },
+  "pillars": [
+    {
+      "icon": "usb",
+      "title": "Bez klēpjdatora un koda",
+      "text": "Nokopē failus FAT32 USB zibatmiņā, pievieno to savai Mazda un izvēlies vajadzīgo tieši uz ekrāna."
+    },
+    {
+      "icon": "shield-check",
+      "title": "Rezerves kopija un atgriešanās",
+      "text": "Iebūvētais Backup System vispirms saglabā rūpnīcas failus USB zibatmiņā, bet Restore System jebkurā brīdī atjauno oriģinālo stāvokli."
+    },
+    {
+      "icon": "globe",
+      "title": "41 valoda automašīnā",
+      "text": "Instalētājs un ceļvedis ir angļu valodā, savukārt atbalstītās lietotnes automašīnā automātiski pielāgojas tavas Mazda valodai."
+    },
+    {
+      "icon": "heart",
+      "title": "100% bezmaksas uz visiem laikiem",
+      "text": "Radījuši Mazda entuziasti Mazda vadītājiem. Bezmaksas lietošanai un koplietošanai — nekad nemaksā par šo programmatūru vai tās uzstādīšanu."
+    }
+  ],
+  "showcase": {
+    "eyebrow": "Skati uzlabojumus",
+    "title": "Atjaunota multimediju sistēma",
+    "lead": "Izmanto sānu bultiņas, lai pārlūkotu priekšskatījumus un redzētu, kā MZD Tweaks pārveido ikdienas braukšanu.",
+    "prevLabel": "Iepriekšējais priekšskatījums",
+    "nextLabel": "Nākamais priekšskatījums",
+    "tabs": [
+      {
+        "id": "mzd-tweaks",
+        "icon": "palette",
+        "label": "MZD Tweaks",
+        "title": "Krāsu tēmas, plakans doks un pielāgošana tiešraidē",
+        "description": "Nomaini rūpnīcas sarkano mirdzumu pret skaidrām krāsu tēmām, pārslēdzies uz modernu sākuma ekrānu ar plakanu doku, maini ikonu secību vai izmēru, pievieno datumu statusa joslā un iestati savus fona attēlus — visu tieši automašīnā.",
+        "highlights": [
+          "Krāsu tēmas: Sarkana, Zila, Zaļa, Violeta, Oranža, Rozā, Zelta, Ciāna, Sudraba",
+          "Moderns plakans doks, pielāgota ikonu secība un datums statusa joslā",
+          "Pielāgoti fona attēli, slaidrādes un neitrāls plūstoši gaistošs Mazda starta logotips"
+        ],
+        "linkText": "Izpētīt MZD Tweaks (EN)",
+        "linkSlug": "Tweak-MZD-Tweaks",
+        "images": [
+          {
+            "src": "wiki/images/mzd-tweaks/mzd-home-custom-order-pink.png",
+            "alt": "Mazda Connect sākuma ekrāns ar pielāgotu ikonu secību un rozā tēmu",
+            "caption": "Pielāgota ikonu secība — Rozā tēma"
+          },
+          {
+            "src": "wiki/images/mzd-tweaks/mzd-tweaks-theme-colors.png",
+            "alt": "MZD Tweaks krāsu tēmu izvēlne automašīnā",
+            "caption": "Izvēlies kādu no iebūvētajām krāsu tēmām tiešraidē automašīnā"
+          },
+          {
+            "src": "wiki/images/mzd-tweaks/mzd-media-theme-pink.png",
+            "alt": "Mazda Connect multivides ekrāns rozā tēmā",
+            "caption": "Multivides atskaņotājs rozā tēmā"
+          },
+          {
+            "src": "wiki/images/mzd-tweaks/mzd-settings-theme-orange.png",
+            "alt": "Mazda Connect iestatījumu ekrāns oranžā tēmā",
+            "caption": "Iestatījumu saskarne oranžā tēmā"
+          },
+          {
+            "src": "wiki/images/mzd-tweaks/mzd-tweaks-main-menu.png",
+            "alt": "MZD Tweaks galvenā iestatījumu izvēlne sadaļā Lietotnes",
+            "caption": "MZD Tweaks tiešraides iestatījumu izvēlne sadaļā Lietotnes"
+          },
+          {
+            "src": "wiki/images/mzd-tweaks/mzd-tweaks-list-menu.png",
+            "alt": "MZD Tweaks sarakstu izvēlnes izkārtojuma opcijas",
+            "caption": "Pielāgo izvēlnes un saskarnes opcijas jebkurā brīdī"
+          },
+          {
+            "src": "wiki/images/mzd-tweaks/mzd-tweaks-status-bar.png",
+            "alt": "MZD Tweaks statusa joslas pielāgošanas opcijas",
+            "caption": "Pielāgo statusa joslu un datuma attēlošanu"
+          },
+          {
+            "src": "wiki/images/mzd-tweaks/mzd-tweaks-date-format.png",
+            "alt": "MZD Tweaks statusa joslas datuma formāta izvēle",
+            "caption": "Izvēlies vēlamo datuma formātu statusa joslā"
+          },
+          {
+            "src": "wiki/images/mzd-tweaks/mzd-tweaks-entertainment-order.png",
+            "alt": "MZD Tweaks izklaides audio avotu kārtošana",
+            "caption": "Sakārto Izklaides audio avotus pēc savas patikas"
+          },
+          {
+            "src": "wiki/images/mzd-tweaks/mzd-home-flat-purple.png",
+            "alt": "Mazda Connect sākuma ekrāns ar plakanu doku un violeto tēmu",
+            "caption": "Sākuma ekrāns ar plakanu doku — Violeta tēma"
+          }
+        ]
+      },
+      {
+        "id": "android-auto",
+        "icon": "smartphone",
+        "label": "Android Auto",
+        "title": "Android Auto HUD navigācija, bezvadu režīms un skaņas uzlabojumi",
+        "description": "Attēlo Google Maps un Waze pagriezienu bultiņas, joslu norādes, ielu nosaukumus un ātruma ierobežojumus no SD kartes uz vējstikla HUD, atbloķē skārienekrānu braukšanas laikā, ieslēdz Wireless Android Auto un novērs pārtrūkušos balss norādījumus.",
+        "highlights": [
+          "Pagriezienu bultiņas, joslas, ielu nosaukumi un ātruma ierobežojumi uz Active Driving Display",
+          "Atbloķēts skārienekrāns braukšanas laikā Android Auto vidē",
+          "Izvēles Wireless Android Auto un navigācijas skaņas labojumi"
+        ],
+        "linkText": "Izpētīt Android Auto Mod (EN)",
+        "linkSlug": "Tweak-Android-Auto",
+        "images": [
+          {
+            "src": "wiki/images/android-auto/aa-feature-hud-touch.jpg",
+            "alt": "Android Auto HUD navigācija un atbloķēts skārienekrāns braukšanas laikā Mazda Connect",
+            "caption": "HUD pagrieziena bultiņa, ātruma ierobežojums un atbloķēts skārienekrāns kustībā"
+          },
+          {
+            "src": "wiki/images/android-auto/aa-feature-wireless.jpg",
+            "alt": "Bezvadu Android Auto Mazda Connect sistēmā ar nepievienotu viedtālruni uz konsoles",
+            "caption": "Android Auto Wireless (AAW) — aizmirsti par USB kabeli"
+          },
+          {
+            "src": "wiki/images/android-auto/aa-settings-display-wireless.png",
+            "alt": "Android Auto Mod ekrāna un bezvadu iestatījumi automašīnā",
+            "caption": "Android Auto Wireless (AAW) un ekrāna iestatījumi Mazda Connect"
+          },
+          {
+            "src": "wiki/images/android-auto/aa-settings-navigation.png",
+            "alt": "Android Auto Mod navigācijas iestatījumu izvēlne automašīnā",
+            "caption": "Konfigurē HUD navigāciju un ātruma ierobežojumus tieši no ekrāna"
+          },
+          {
+            "src": "wiki/images/android-auto/aa-settings-bluetooth-pairing.png",
+            "alt": "Android Auto Wireless Bluetooth savienošanas norādījumi",
+            "caption": "Vienkārša Bluetooth savienošana Android Auto Wireless režīmam"
+          }
+        ]
+      },
+      {
+        "id": "carplay",
+        "icon": "navigation",
+        "label": "CarPlay",
+        "title": "Apple CarPlay HUD norādes, bezvadu režīms un platekrāna mērogošana",
+        "description": "Papildini Apple CarPlay ar pagriezienu bultiņām un ielu nosaukumiem uz HUD, ieslēdz iebūvēto bezvadu Apple CarPlay saderīgās CMU150 ierīcēs un precīzi mērogo CarPlay 7\", 8\", 10.25\" vai 12.3\" ekrāniem.",
+        "highlights": [
+          "CarPlay pagriezienu bultiņas, attālumi un ielu nosaukumi uz tava HUD",
+          "Iebūvēts bezvadu Apple CarPlay saderīgā CMU150 aparatūrā",
+          "Pareiza CarPlay ekrāna mērogošana rūpnīcas un pēcpārdošanas platekrāniem"
+        ],
+        "linkText": "Izpētīt CarPlay HUD Mod (EN)",
+        "linkSlug": "Tweak-CarPlay-HUD",
+        "images": [
+          {
+            "src": "wiki/images/hud/carplay-feature-hud.jpg",
+            "alt": "Apple CarPlay navigācijas norādes projicētas uz Mazda vējstikla HUD",
+            "caption": "CarPlay pagriezienu bultiņas un attālums projicēti uz vējstikla HUD"
+          },
+          {
+            "src": "wiki/images/hud/carplay-feature-wireless.jpg",
+            "alt": "Iebūvēts bezvadu Apple CarPlay 2014. gada Mazda 3 BM ar nepievienotu iPhone",
+            "caption": "Iebūvēts bezvadu Apple CarPlay uz CMU150 — darbojas pat vecākā Mazda 3 BM"
+          }
+        ]
+      },
+      {
+        "id": "drivedash",
+        "icon": "gauge",
+        "label": "DriveDash",
+        "title": "DriveDash — Digitālie mērinstrumenti tiešraidē",
+        "description": "Plūstoša, moderna natīvā mērinstrumentu lietotne, kas radīta tieši Mazda Connect. Seko līdzi braukšanas telemetrijai 9 vizuālajās tēmās ar automātiskām km/h vai mph mērvienībām un pilnu vadību ar grozāmo slēdzi.",
+        "highlights": [
+          "Ātra natīvā darbība — moderna alternatīva novecojušajām Speedometer lietotnēm",
+          "9 vizuālās tēmas: OEM Style, Classic, Motorsport, Sakura, Midnight Rose, Venom, Original Analog, Original Digital un Original Bar",
+          "Automātiskas metriskās/imperiālās mērvienības un 41 valoda automašīnā"
+        ],
+        "linkText": "Izpētīt DriveDash (EN)",
+        "linkSlug": "Tweak-DriveDash",
+        "images": [
+          {
+            "src": "wiki/images/drivedash/skin-oem-style.png",
+            "alt": "DriveDash OEM Style mērinstrumenti Mazda Connect sistēmā",
+            "caption": "DriveDash — OEM Style (1 no 9)"
+          },
+          {
+            "src": "wiki/images/drivedash/skin-classic.png",
+            "alt": "DriveDash Classic mērinstrumenti Mazda Connect sistēmā",
+            "caption": "DriveDash — Classic (2 no 9)"
+          },
+          {
+            "src": "wiki/images/drivedash/skin-motorsport.png",
+            "alt": "DriveDash Motorsport digitālie mērinstrumenti Mazda Connect sistēmā",
+            "caption": "DriveDash — Motorsport (3 no 9)"
+          },
+          {
+            "src": "wiki/images/drivedash/skin-sakura.png",
+            "alt": "DriveDash Sakura mērinstrumenti Mazda Connect sistēmā",
+            "caption": "DriveDash — Sakura (4 no 9)"
+          },
+          {
+            "src": "wiki/images/drivedash/skin-midnight-rose.png",
+            "alt": "DriveDash Midnight Rose mērinstrumenti Mazda Connect sistēmā",
+            "caption": "DriveDash — Midnight Rose (5 no 9)"
+          },
+          {
+            "src": "wiki/images/drivedash/skin-venom.png",
+            "alt": "DriveDash Venom mērinstrumenti Mazda Connect sistēmā",
+            "caption": "DriveDash — Venom (6 no 9)"
+          },
+          {
+            "src": "wiki/images/drivedash/skin-original-analog.png",
+            "alt": "Pielāgojami DriveDash Original Analog mērinstrumenti Mazda Connect sistēmā",
+            "caption": "DriveDash — Original Analog (7 no 9)"
+          },
+          {
+            "src": "wiki/images/drivedash/skin-original-digital.png",
+            "alt": "Pielāgojami DriveDash Original Digital mērinstrumenti Mazda Connect sistēmā",
+            "caption": "DriveDash — Original Digital (8 no 9)"
+          },
+          {
+            "src": "wiki/images/drivedash/skin-original-bar.png",
+            "alt": "Pielāgojami DriveDash Original Bar mērinstrumenti Mazda Connect sistēmā",
+            "caption": "DriveDash — Original Bar (9 no 9)"
+          }
+        ]
+      },
+      {
+        "id": "touchscreen",
+        "icon": "hand",
+        "label": "Skārienekrāns",
+        "title": "Atbloķē skārienekrānu un izvēlnes braukšanas laikā",
+        "description": "Pārtrauc ekrāna bloķēšanos brīdī, kad auto sāk kustēties. Pasažieri jebkurā laikā var pieskarties izvēlnēm, pārlūkot atskaņošanas sarakstus un ievadīt galamērķus, kamēr rūpnīcas GPS un kompass turpina darboties kā parasti.",
+        "highlights": [
+          "Atbloķē Mazda Connect skārienekrānu un pelēkotās izvēlnes kustībā",
+          "Saglabā rūpnīcas GPS navigāciju, kompasu un no ātruma atkarīgās funkcijas",
+          "Nevainojami darbojas kopā ar Android Auto un Apple CarPlay"
+        ],
+        "linkText": "Izpētīt Touchscreen While Driving (EN)",
+        "linkSlug": "Tweak-Touchscreen-While-Driving",
+        "images": [
+          {
+            "src": "wiki/images/mzd-tweaks/touchscreen-feature-driving.jpg",
+            "alt": "Atbloķētā Mazda Connect skārienekrāna lietošana braukšanas laikā",
+            "caption": "Ērti izmanto Mazda Connect izvēlnes un ikonas ar pieskārienu arī braucot"
+          }
+        ]
+      },
+      {
+        "id": "safety-warnings",
+        "icon": "shield",
+        "label": "Noņemt brīdinājumus",
+        "title": "Izlaid starta brīdinājumus un kameras joslu",
+        "description": "Pārej tieši uz mūziku vai navigāciju tajā pašā sekundē, kad Mazda Connect ieslēdzas — vairs nav jāgaida starta juridiskais brīdinājums un melnā josla vairs neaizsedz atpakaļskata kameru.",
+        "highlights": [
+          "Automātiski izlaiž starta drošības brīdinājuma ekrānu",
+          "Paslēpj traucējošo brīdinājuma joslu uz atpakaļskata kameras",
+          "Pilnībā atgriezenisks jebkurā brīdī no USB instalētāja"
+        ],
+        "linkText": "Izpētīt Remove Safety Warnings (EN)",
+        "linkSlug": "Tweak-Remove-Safety-Warnings",
+        "images": [
+          {
+            "src": "wiki/images/remove-safety-warnings/safety-warnings-feature.jpg",
+            "alt": "Mazda Connect starta drošības brīdinājums nosvītrots un noņemts",
+            "caption": "Starta drošības brīdinājums tiek automātiski izlaists katrā ieslēgšanas reizē"
+          },
+          {
+            "src": "wiki/images/remove-safety-warnings/safety-warnings-camera.jpg",
+            "alt": "Mazda Connect atpakaļskata kamera ar caurspīdīgu joslas fonu un skaidrām līnijām",
+            "caption": "Tīra atpakaļskata kamera — necaurspīdīgā josla noņemta, saglabājot parkošanās līnijas"
+          }
+        ]
+      },
+      {
+        "id": "installer",
+        "icon": "usb",
+        "label": "USB MZD instalētājs",
+        "title": "Plug & Play instalētājs tieši uz automašīnas ekrāna",
+        "description": "Bez klēpjdatora pasažiera sēdeklī un bez sarežģītām komandām. Pievieno FAT32 USB zibatmiņu, pārlūko uzlabojumus pa kategorijām ar skārienekrānu vai grozāmo slēdzi, izveido rezerves kopiju un droši instalē vai noņem funkcijas.",
+        "highlights": [
+          "Automātiskas programmatūras un sistēmas pārbaudes pirms jebkura faila mainīšanas",
+          "Pārskatāmas cilnes: Interface, System, Tools un Traffic Jam",
+          "Iebūvēti Backup System, Restore System un Log Collector"
+        ],
+        "linkText": "Skatīt, kā darbojas instalētājs (EN)",
+        "linkSlug": "Using-the-installer",
+        "images": [
+          {
+            "src": "wiki/images/installer/installer-tab-interface.png",
+            "alt": "MZD Tweaks USB instalētāja cilne Interface",
+            "caption": "Cilne Interface — tēmas, DriveDash, Wallpaper Manager, Widescreen un citas"
+          },
+          {
+            "src": "wiki/images/installer/installer-tab-system.png",
+            "alt": "MZD Tweaks USB instalētāja cilne System",
+            "caption": "Cilne System — Android Auto, CarPlay, Cluster Language un Wi-Fi"
+          },
+          {
+            "src": "wiki/images/installer/installer-tab-tools.png",
+            "alt": "MZD Tweaks USB instalētāja cilne Tools",
+            "caption": "Cilne Tools — Backup System, Restore System, Log Collector un SSH"
+          },
+          {
+            "src": "wiki/images/installer/installer-tab-games.png",
+            "alt": "MZD Tweaks USB instalētāja cilne Traffic Jam",
+            "caption": "Cilne Traffic Jam — Minesweeper, Snake, Solitaire un Tetris"
+          },
+          {
+            "src": "wiki/images/installer/installer-tweak.png",
+            "alt": "Detalizēts Android Auto Mod skats MZD Tweaks instalētājā",
+            "caption": "Detalizēts skats ar aprakstu, iestatījumiem un viena pieskāriena Instalēt / Noņemt"
+          }
+        ]
+      }
+    ]
+  },
+  "compatibility": {
+    "eyebrow": "Pirms sāc",
+    "title": "Vai MZD Tweaks darbosies tavā Mazda?",
+    "lead": "Izlaiduma gads viens pats nenosaka saderību — svarīgi, lai automašīnā būtu MZD Connect 1. paaudzes galvas bloks ar kādu no atbalstītajām v74 programmatūras versijām.",
+    "gen1Title": "Atbalstīts: MZD Connect Gen 1",
+    "gen1Text": "Apaļas ikonas izliektā lokā ar sarkanu mirdzumu — sastopams Mazda 2, 3, 6, CX-3, CX-5, CX-8, CX-9 un MX-5 (ND).",
+    "gen2Title": "Nav atbalstīts: Mazda Connect Gen 2 un Ķīnas tirgus bloki",
+    "gen2Text": "Jaunākās Gen 2 platekrāna sistēmas (vertikāla izvēlne kreisajā pusē, analogais pulkstenis labajā pusē) un Ķīnas tirgus bloki (KD5J, GW3S, GW7D / Desay SV) izmanto citu aparatūru un netiek atbalstīti.",
+    "matrixTitle": "Atbalstītā programmatūra un reģioni",
+    "matrix": [
+      {
+        "firmware": "74.00.324 / 74.00.324A",
+        "regions": ["EU", "NA", "JP"],
+        "status": "Atbalstīts",
+        "note": "Pārbaudīts automašīnās un programmatūras atjauninājumu pakotnēs"
+      },
+      {
+        "firmware": "74.00.331 / 74.00.331A",
+        "regions": ["4A / ADR"],
+        "status": "Atbalstīts",
+        "note": "Pārbaudīts ar CMU sistēmas rezerves kopiju — versija nav jāpazemina"
+      },
+      {
+        "firmware": "74.00.333 / 74.00.333A",
+        "regions": ["4A / ADR"],
+        "status": "Atbalstīts",
+        "note": "Pārbaudīts automašīnās un atjauninājumu pakotnēs — versija nav jāpazemina"
+      },
+      {
+        "firmware": "Citi reģioni (piem., CH)",
+        "regions": ["CH"],
+        "status": "Nepārbaudīts",
+        "note": "Pašlaik nezināms / nepārbaudīts — skati saderības ceļvedi"
+      }
+    ],
+    "olderFirmwareNote": "Lieto vecāku 59.xx, 70.xx vai agrāku 74.00.xxx versiju (piemēram, 74.00.200, .230, .310 vai .311)? Vispirms atjaunini uz rūpnīcas 74.00.324.",
+    "aioWarningTitle": "Kritiski: Nav saderīgs ar MZD-AIO (AIO Tweaks)",
+    "aioWarningText": "Ja tavā automašīnā kādreiz ir bijis uzstādīts MZD-AIO (AIO Tweaks) vai vecāki atsevišķi uzlabojumi, NEINSTALĒ MZD Tweaks tiem pa virsu. AIO atliekas (īpaši No More Disclaimer un Order of Audio Sources) var sabojāt CarPlay Wireless un sistēmas stabilitāti. Vispirms palaid MZD-AIO Full Restore skriptu un atkārtoti uzstādi rūpnīcas 74.00.324 vai 74.00.333 programmatūru.",
+    "aioWarningLink": "Uzzini, kā droši noņemt MZD-AIO un pārbaudīt saderību (EN)",
+    "guideLink": "Pilns saderības un programmatūras atjaunināšanas ceļvedis (EN)"
+  },
+  "tweaks": {
+    "eyebrow": "Visi iekļautie uzlabojumi",
+    "title": "Izvēlies tikai to, ko vēlies",
+    "lead": "Katrs uzlabojums ir izvēles, skaidri aprakstīts uz ekrāna un tīri noņemams. Noklikšķini uz jebkura uzlabojuma, lai lasītu pilnu ceļvedi un apskatītu ekrānuzņēmumus.",
+    "searchPlaceholder": "Filtrēt uzlabojumus (piem., HUD, CarPlay, tēma, wireless, widescreen)...",
+    "allTab": "Visi",
+    "readMore": "Skatīt aprakstu",
+    "emptyMessage": "Neviens uzlabojums neatbilst filtram. Izmēģini citu atslēgvārdu.",
+    "categoryNames": {
+      "interface": "Saskarne",
+      "system": "Sistēma",
+      "tools": "Rīki",
+      "traffic-jam": "Sastrēgums (Spēles)"
+    }
+  },
+  "start": {
+    "eyebrow": "Gatavs pāris minūtēs",
+    "title": "Kā instalēt MZD Tweaks",
+    "lead": "Viss, kas tev nepieciešams, ir parasta USB zibatmiņa (līdz 32 GB, formatēta FAT32) un droši novietota automašīna.",
+    "steps": [
+      {
+        "num": "01",
+        "title": "Lejupielādē jaunāko laidienu",
+        "text": "Atver jaunāko GitHub laidienu, izlasi izmaiņu sarakstu un atjaunināšanas piezīmes, tad izvērs Assets un lejupielādē mzd-v74-tweaks-X.Y.Z.zip (nevis GitHub Source code zip)."
+      },
+      {
+        "num": "02",
+        "title": "Atarhivē tieši FAT32 USB zibatmiņā",
+        "text": "Atarhivē mzd-v74-tweaks-X.Y.Z.zip saturu tieši FAT32 USB zibatmiņas (līdz 32 GB) saknes (galvenajā) mapē."
+      },
+      {
+        "num": "03",
+        "title": "Pievieno novietotajā Mazda",
+        "text": "Ieslēdz ACC režīmu (vienreiz nospied Start bez bremzes/sajūga), pagaidi, līdz galvenās izvēlnes ikonas pilnībā ielādējas un grozāmais slēdzis reaģē, tad pievieno USB zibatmiņu un nospied OK."
+      },
+      {
+        "num": "04",
+        "title": "Vispirms rezerves kopija, tad pielāgošana",
+        "text": "Pirms pirmā uzlabojuma atver cilni Tools un palaid Backup System (20–30 min), lai saglabātu pārbaudītu /jci un /etc failu kopiju USB zibatmiņā. Pirms USB izņemšanas instalētājā vienmēr nospied Exit vai Restart."
+      }
+    ],
+    "ctaPrimary": "Lejupielādēt jaunāko versiju",
+    "links": [
+      { "label": "Soli pa solim ceļvedis (EN)", "slug": "Getting-started" },
+      { "label": "Instalētāja lietošana (EN)", "slug": "Using-the-installer" },
+      { "label": "Rezerves kopija un atjaunošana (EN)", "slug": "Backup-and-restore" }
+    ]
+  },
+  "license": {
+    "eyebrow": "Bezmaksas un kopienas veidots",
+    "title": "100% Bezmaksas — Stingri tikai nekomerciālai lietošanai",
+    "body": "MZD Tweaks tiek izplatīts bez maksas Mazda vadītājiem visā pasaulē saskaņā ar Creative Commons Attribution-NonCommercial-ShareAlike 4.0 starptautisko licenci (CC BY-NC-SA 4.0). Tu vari to brīvi lietot un koplietot, taču jebkāda komerciāla izmantošana ir stingri aizliegta — tostarp šīs programmatūras pārdošana, iekļaušana maksas produktos vai maksas pakalpojumu sniegšana MZD Tweaks uzstādīšanai par naudu (ja vien licence to tieši neatļauj).",
+    "disclaimer": "Atruna: Automašīnas multimediju sistēmas modificēšana notiek uz paša atbildību. Vienmēr vispirms izveido pārbaudītu Backup System kopiju un izmanto instalētāju tikai droši novietotā automašīnā.",
+    "licenseLink": "Lasīt pilnu CC BY-NC-SA 4.0 licenci"
+  },
+  "community": {
+    "eyebrow": "Kopiena un atbalsts",
+    "title": "Vajadzīga palīdzība, ir ideja vai vēlies piedalīties?",
+    "cards": [
+      {
+        "icon": "message-square",
+        "title": "Jautā sadaļā Discussions",
+        "text": "Jautājumi, saderības pārbaudes, palīdzība ar USB vai funkciju idejas — pievienojies citiem Mazda īpašniekiem GitHub Discussions.",
+        "linkText": "Atvērt GitHub Discussions",
+        "href": "https://github.com/piotrmocko/mzd-v74-tweaks/discussions"
+      },
+      {
+        "icon": "bug",
+        "title": "Ziņot par kļūdu",
+        "text": "Atradi atkārtojamu kļūdu? Izmanto mūsu ziņošanas veidnes, lai uzturētājiem būtu visa vajadzīgā informācija tās novēršanai.",
+        "linkText": "Atvērt Issue",
+        "href": "https://github.com/piotrmocko/mzd-v74-tweaks/issues"
+      },
+      {
+        "icon": "play",
+        "title": "Video pamācības un Mazda uzlabojumi",
+        "text": "Skaties soli pa solim uzstādīšanas pamācības un Mazda aprīkošanas video Piotr Moćko YouTube kanālā.",
+        "linkText": "Skatīties YouTube",
+        "href": "https://www.youtube.com/@pmocko"
+      }
+    ],
+    "wikiGuideLabel": "Neesi pārliecināts, vai atvērt Issue vai Discussion?",
+    "wikiGuideLink": "Lasīt ceļvedi Issues vs. Discussions (EN)"
+  },
+  "contributors": {
+    "eyebrow": "Radījuši entuziasti",
+    "title": "Autori un sākotnējie projekti",
+    "coreTitle": "Galvenie autori",
+    "upstreamTitle": "Sākotnējo un oriģinālo projektu autori",
+    "devTitle": "Izstrādātāji un AI aģenti",
+    "devText": "Vēlies izveidot jaunu uzlabojumu, iepazīties ar worker līgumu vai palaist pārbaudes konteineros? Viss ir dokumentēts GitHub."
+  },
+  "wiki": {
+    "searchPlaceholder": "Meklēt ceļvedī un uzlabojumos...",
+    "sidebarTitle": "Ceļvedis",
+    "editOnGithub": "Rediģēt GitHub",
+    "viewGithubWiki": "GitHub Wiki",
+    "backToHome": "Atpakaļ uz pārskatu",
+    "tocTitle": "Šajā lapā"
+  },
+  "footer": {
+    "tagline": "Bezmaksas, nekomerciāls USB instalētājs Mazda Connect Gen 1 (v74.00.324, v74.00.331, v74.00.333).",
+    "nonCommercial": "Licencēts saskaņā ar CC BY-NC-SA 4.0 (Tikai nekomerciālai lietošanai — maksas uzstādīšanas pakalpojumi aizliegti, ja vien licence neatļauj)."
+  }
+}

@@ -1,12 +1,18 @@
 # Widescreen
 
-Compensates for horizontal stretching of the Mazda Connect interface on aftermarket **10.25-inch** and **12.3-inch** widescreen displays using a condensed font (*Saira ExtraCondensed*) and icon scaling.
+Compensates for horizontal stretching of the Mazda Connect interface on aftermarket **10.25-inch** and **12.3-inch** widescreen displays using a condensed font (*Tipperary ExtraCondensed*) and icon scaling.
 
 ## Features
 
-- **Crisp, undistorted text**: Installs *Saira ExtraCondensed* fonts into `/jci/fonts/` and `/jci/fonts/CHN/` so text looks natural on wide screens.
+- **Crisp, undistorted text**: Installs *Tipperary ExtraCondensed* fonts into `/jci/fonts/` and `/jci/fonts/CHN/` so text looks natural on wide screens.
 - **Properly proportioned icons**: Applies horizontal scaling (`scaleX(0.67)` on main menu icons and `scaleX(0.63)` on bottom bar, status bar, and notification icons) via `/jci/gui/common/css/widescreen.css`.
 - **Scaled boot and transition animations**: Replaces stock startup, loop, transition, and exit animations and the Mazda logo in `/jci/resources/` with widescreen-scaled versions.
+
+## Preparing custom wallpapers for widescreen displays
+
+Aftermarket 10.25-inch and 12.3-inch displays stretch Mazda Connect's `800 x 480` output horizontally. To keep custom wallpapers (for example with **Wallpaper Manager**) properly proportioned:
+1. Create or crop your picture at **`1270 x 480`** pixels.
+2. Resize it to **`800 x 480`** pixels (without preserving aspect ratio) and save as **`.png`** (max 1 MiB for Wallpaper Manager).
 
 ## Notes
 

@@ -3,6 +3,15 @@ function fail(s) { print "Components: " s; bad=1; exit 1 }
 function path(s) { return s ~ /^\/[A-Za-z0-9_.\/-]+$/ && s !~ /\/\.\.?($|\/)/ && s !~ /\/\// }
 function asset(s) { return s ~ /^assets\/[A-Za-z0-9_.\/-]+$/ && s !~ /\/\.\.?($|\/)/ && s !~ /\/\// }
 function hash(s) { return s ~ /^[0-9a-f]+$/ && length(s)==32 }
+function hash_list(s,    n, i, j, parts) {
+    n = split(s, parts, ",")
+    if (n < 1 || n > 16) return 0
+    for (i = 1; i <= n; i++) {
+        if (!hash(parts[i])) return 0
+        for (j = 1; j < i; j++) if (parts[j] == parts[i]) return 0
+    }
+    return 1
+}
 BEGIN {
     FS="\t"
     if(payload_dir!="") {
@@ -49,18 +58,21 @@ BEGIN {
     }
     if(!path(dest))fail("Invalid target path.")
     if(kind=="check") {
-        if(source!="-" || service!="-" || !hash(md5) || checks[dest]++)fail("Invalid module check.")
+        if(source!="-" || service!="-" || !hash_list(md5) || checks[dest]++)fail("Invalid module check.")
         if(mode=="records")print kind "\t" dest "\t" source "\t" service "\t" md5
         next
     }
     if(seen[dest]++)fail("Duplicate component target.")
     if(kind=="loader" || kind=="patch") {
-        if(!hash(md5) || service!="-")fail("Expected OEM fingerprint.")
+        if(!hash_list(md5) || service!="-")fail("Expected OEM fingerprint.")
         if(dest==primary && md5==original)main++
         if(kind=="loader") {if(source!="-" || ++loaders>8)fail("Invalid loader record.")}
         else if(!asset(source))fail("Invalid patch asset.")
         if(mode=="paths")print "patch\t" dest
-        if(mode=="catalog")print dest "\t" md5 "\t" lock
+        if(mode=="catalog") {
+            n_h=split(md5, h_parts, ",")
+            for(i_h=1; i_h<=n_h; i_h++) print dest "\t" h_parts[i_h] "\t" lock
+        }
     } else if(kind=="shim" || kind=="file" || kind=="config" || kind=="executable") {
         leaf=substr(dest,length(prefix)+1)
         if(index(dest,prefix)!=1 || leaf=="" || leaf ~ /\// || leaf ~ /^\./ || !asset(source))fail("Payload must be a direct file in this tweak's persistent folder.")

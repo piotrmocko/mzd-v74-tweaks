@@ -48,7 +48,7 @@
  *     callbacks pass through untouched.
  *
  * Safety: system_mazda_my14 has reset_board="yes" in
- * src/mazda/cmu/jci/sm/sm.conf and src/mazda/cmu/jci/sm/sm_WCP.conf. No
+ * /jci/sm/sm.conf and /jci/sm/sm_WCP.conf. No
  * constructor runs at load time and no threads are started. Only
  * libc/libdl/libpthread are linked (no clock_gettime / librt for the head
  * unit's old glibc). Missing originals are logged once per symbol, retried on
@@ -58,7 +58,7 @@
  *
  * Logging: writes via syslog() (LOG_INFO / LOG_WARNING, without calling
  * openlog()/closelog()) so entries appear in CMU running logs under
- * /var/log/running_log/ (src/mazda/cmu/data/log/syslog-ng.conf) without
+ * /var/log/running_log/ (/data/log/syslog-ng.conf) without
  * writing to persistent error_logs (LOG_ERR+).
  */
 #define _GNU_SOURCE

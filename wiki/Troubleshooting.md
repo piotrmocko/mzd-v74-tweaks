@@ -1,10 +1,16 @@
 # 🔧 Troubleshooting
 
 ## ❌ The Installer Does Not Open
-- Check that your firmware version is **`74.00.324`** (✅ [Compatibility & Firmware Update](Compatibility-and-Firmware-Update)).
+- Check that your firmware version is **`74.00.324`** / **`74.00.324A`**, **`74.00.331`** / **`74.00.331A`**, or **`74.00.333`** / **`74.00.333A`** (✅ [Compatibility & Firmware Update](Compatibility-and-Firmware-Update)).
+- Make sure you downloaded **`mzd-v74-tweaks-X.Y.Z.zip`** from **Assets** on Releases — **not** GitHub's *"Source code (zip)"*.
 - Make sure your USB drive is formatted as **FAT32** (32 GB or smaller recommended).
-- Make sure you copied the **contents** of the release ZIP (or `usb/` folder) directly to the **root** of the USB drive — not inside another subfolder. Both `jci-autoupdate` and the long `.up` file must be in the root folder.
+- Make sure you copied the **contents** of `mzd-v74-tweaks-X.Y.Z.zip` (or `usb/` folder) directly to the **root** of the USB drive — not inside another subfolder. Both `jci-autoupdate` and the long `.up` file must be in the root folder.
 - Try the other USB port in your car, and unplug any other USB drives or phones first.
+
+## 🔌 Exit Button Stops Working After Unplugging USB
+If you unplug the USB drive while the **MZD Tweaks** installer is still open, tapping **Exit** fails (`Exit failed; retry Exit`) because the installer triggers its close event via `installer.sh` on the USB stick.
+- **How to recover:** Plug the same USB drive back into the car, wait a few seconds for it to reconnect, and tap **Exit** (or **Restart**). Alternatively, if no installation or backup is running, hold **NAV + MUTE** for ~10 seconds to reboot Mazda Connect manually.
+- **Prevention:** Always tap **Exit** or **Restart** and wait until Mazda Connect returns before unplugging the USB drive.
 
 ## 🌑 Screen Goes Dark (Backlight Turned Off)
 If the Mazda Connect screen suddenly goes completely black during setup or while using the Diagnostic **Test Screen** (even though the system is still running):
@@ -21,15 +27,38 @@ If the Mazda Connect screen suddenly goes completely black during setup or while
 
   3. **Last resort:** If you are no longer on the script menu and cannot return to it, use the flashlight to navigate to Mazda **Settings > System > Restore Factory Settings** to reset the unit to factory defaults.
 
+## 🩺 A "System check" Message Appears After the Welcome Screen
+The installer checks the CMU before you install anything:
+- **Files of an older MZD Tweaks version** or **The Mazda firmware was flashed over installed MZD Tweaks**: installing stays blocked. Select **Go to Restore**, run it with **All MZD Tweaks**, restart the CMU, then install your tweaks again.
+  - If the message says **another mod changed system files that could still start them**, run **Restore System** with **Everything, including other mods** instead.
+  - If the message says **Restore System cannot remove them**, a system file that could still start the old files (`sm.conf`, `sm_WCP.conf`, `stage_wifi.sh` or `start_normal_mode.sh`) differs from stock and has no matching backup. Uninstall the mod that changed it with its own installer, or flash the stock firmware, then run **Restore System** with **All MZD Tweaks**. Running Restore System before that ends with **incomplete legacy cleanup**.
+- **Tweaks with an in-car app or menu are from an older version**: select **Go to Restore** and run it with **Apps and menus only**, then install them again. Their saved app data and settings are kept. Other tweaks can still be installed. This is also the message after an upgrade from MZD Tweaks 2.0.0, when its in-car apps and menus are the only old files: their own uninstallers remove the old files in `/data/integration`, and your other tweaks stay installed.
+- **MZD-AIO was found**: remove it with the **Full Restore** of the MZD-AIO desktop app, then run **Restore System** with **Everything, including other mods**.
+- **Other mods changed system files / System files differ from catalogued stock**: if another mod changed them, uninstall it with its own installer or run **Restore System** with **Everything, including other mods** (without a backup, flash the stock firmware instead). On an otherwise unmodified CMU from an uncatalogued regional firmware variant (for example `JP`), a hash mismatch without a foreign `LD_PRELOAD` library does not mean your unit is modified — installs are not blocked, though tweaks targeting a differing file will refuse until that region's OEM hash is added.
+
+Examples of the message:
+
+![System check: MZD-AIO was found on this CMU](images/installer/system-check-aio.png)
+
+![System check: another mod loads a library through sm.conf](images/installer/system-check-other-mods-installed.png)
+
+Select **Continue** to close the message. Select **Refresh** after fixing the cause to check again.
+
 ## 🚫 A Tweak Says "Not installed" but Installation Is Refused
 The overview checks saved installation records. If an older test package or legacy MZD-AIO tweak modified the same file without a record, the installer blocks overwriting it for safety.
 - Read the exact reason shown in the installer.
-- Uninstall the older tweak using its original package first, or review 💾 [Backup and Restore](Backup-and-restore) if you want to use **Restore originals**.
+- Uninstall the older tweak using its original package first, or review 💾 [Backup and Restore](Backup-and-restore) if you want to use **Restore System**.
 
 ## 🟡 "Unavailable" or 🔴 "Broken installation"
 Open the tweak in the installer to read the exact reason:
 - 🟡 **Unavailable** usually means a hardware requirement is not met (for example, your car does not have a color windshield HUD, or already has factory wireless CarPlay).
-- 🔴 **Broken installation** means a file was changed or damaged outside the installer. Check the message and consider 💾 [Backup and Restore](Backup-and-restore) (**Restore originals**) if needed.
+- 🔴 **Broken installation** means a file was changed or damaged outside the installer. Check the message and consider 💾 [Backup and Restore](Backup-and-restore) (**Restore System**) if needed.
+
+If a tweak offers **Restore backup**, the confirmation lists the file and every tweak that changes it. Restoring removes all of their changes, and the tweak still needs an Install afterwards:
+
+![Broken installation details with the Restore backup button](images/installer/broken-installation-restore-backup-details.png)
+
+![Restore backup file confirmation listing the affected tweaks](images/installer/broken-installation-restore-backup-confirmation.png)
 
 ## ⚠️ An Operation Fails or Says "Do NOT reboot"
 - Keep the USB drive plugged in until the message appears.
@@ -46,6 +75,17 @@ If the screen freezes or you need to reboot after changing settings:
 
 ## 🔐 SSH Is Installed but Cannot Connect
 The **Installed** status only confirms SSH is installed, not that Wi-Fi is connected. Connect your car to a saved Wi-Fi network with auto-connect enabled in Mazda **Settings > Devices > Wi-Fi**, and make sure Wi-Fi is turned on — by default Wi-Fi is **not** forced on at startup unless you enable it manually in Mazda settings or reinstall 🔐 [SSH Access](Tweak-SSH) with **Turn Wi-Fi on unit start** set to **On**.
+
+## 🐢 Slow Performance or Laggy Mazda Connect
+If your infotainment screen feels sluggish or slow to respond (especially if you already use Android Auto or Apple CarPlay for navigation instead of Mazda's built-in maps):
+- **Try unplugging your stock Mazda Navigation SD card** (turn the car **OFF** before removing the SD card from the slot). The built-in NNG navigation engine uses significant background RAM and CPU on the CMU, so removing it can noticeably improve responsiveness.
+- **Consequences of removing the Navigation SD card:**
+  - **No stock Mazda Navigation** (built-in maps and routing are unavailable).
+  - **No Traffic Sign Recognition (TSR) / speed limit signs** on the Head-Up Display (HUD) and instrument cluster (Mazda's speed-limit display relies on data from the factory Navigation SD card).
+  - *Android Auto Mod note:* If HUD turn arrows fail to appear with the Navigation SD card removed, open **Applications > Android Auto Settings > Navigation** and turn **Show speed limit with Nav SD** off (`vbs` transport).
+
+## ❄️ FAQ: Can MZD Tweaks Disable the 4°C / 39°F Low-Temperature Beep?
+**No.** The chime/beep when outside temperature drops to 4°C (39°F) or lower is generated directly by the vehicle's **instrument cluster / body control module (IC/BCM)**, not by the MZD Connect infotainment head unit. MZD Tweaks cannot disable or mute it.
 
 ## 📸 Taking Screenshots for Support
 If you need to share what appears on your Mazda Connect screen when asking for help or reporting a bug, see 📸 [Taking Screenshots](Taking-Screenshots).

@@ -175,6 +175,27 @@ with tempfile.TemporaryDirectory(prefix='cmu-bundles-') as temporary:
     hook('finish',1);assert (payload_dir/'alpha.so').exists()
     for path in [config,second,target]:shutil.copyfile(path.with_name(path.name+'.org'),path)
     hook('finish');assert not payload_dir.exists()
+    # Leftover *.mzd-restore-<pid> temp files are cleaned on Uninstall; during Restore
+    # originals stray regular files are archived and cleaned instead of blocking.
+    shutil.rmtree(store/'bundle-example')
+    call(['action','bundle-example','install'])
+    write(payload_dir/'alpha.so.mzd-restore-123','partial temp\n')
+    call(['action','bundle-example','uninstall'])
+    assert not payload_dir.exists()
+    call(['action','bundle-example','install'])
+    write(payload_dir/'stray.txt','archive me\n')
+    call(['action','bundle-example','uninstall'],1)
+    assert (payload_dir/'stray.txt').exists()
+    shutil.rmtree(archive);archive.mkdir()
+    def hook_restoring(phase,code=0):
+        global checks
+        r=subprocess.run([SHELL,bp(reset),phase],env=dict(env,MZD_PACKAGE_STATE='restoring'),capture_output=True,text=True,timeout=45)
+        assert r.returncode==code,(phase,r.stdout,r.stderr)
+        checks+=1;return r
+    hook_restoring('check');hook_restoring('prepare')
+    assert (archive/'stray-1').read_text()=='archive me\n'
+    for path in [config,second,target]:shutil.copyfile(path.with_name(path.name+'.org'),path)
+    hook_restoring('finish');assert not payload_dir.exists()
     # A mutable native config may live beside immutable shim libraries.
     entry=store/'bundle-example'
     assert entry.resolve().is_relative_to(persist.resolve()) and entry!=persist
@@ -194,4 +215,21 @@ with tempfile.TemporaryDirectory(prefix='cmu-bundles-') as temporary:
     hook('check');hook('prepare')
     for path in [config,second,target]:shutil.copyfile(path.with_name(path.name+'.org'),path)
     hook('finish');assert native_config.read_text()=='value=retain-on-restore\n' and not (payload_dir/'alpha.so').exists()
+    # Post-reflash partial bundle uninstall: targets restored to OEM without .org backups, payloads still on persist.
+    shutil.rmtree(store/'bundle-example')
+    if payload_dir.exists():shutil.rmtree(payload_dir)
+    for path in [config,second,target]:
+        org=path.with_name(path.name+'.org')
+        if org.exists():org.unlink()
+    write(config,stock);write(second,stock);write(target,'value = 10;\n')
+    call(['action','bundle-example','install']);assert (payload_dir/'alpha.so').exists()
+    for path in [config,second,target]:
+        org=path.with_name(path.name+'.org')
+        if org.exists():org.unlink()
+    write(config,stock);write(second,stock);write(target,'value = 10;\n')
+    deep=subprocess.run(['/bin/sh',str(store/'bundle-example/package/tweaks/bundle-example/run.sh'),'status'],env=dict(os.environ,MZD_WORKER_DIRECT='1',MZD_SETTINGS_FILE=str(store/'bundle-example/package/settings.conf')),capture_output=True,text=True,timeout=30)
+    assert deep.returncode==0 and deep.stdout=='broken\n',(deep.returncode,deep.stdout,deep.stderr)
+    call(['action','bundle-example','uninstall'])
+    assert not payload_dir.exists() and not (store/'bundle-example').exists()
+    assert config.read_text()==stock and second.read_text()==stock and target.read_text()=='value = 10;\n'
     print('COMPONENT_BUNDLES_PASSED:',checks,'controller/reset checks; distinct services, mixed commit/rollback, critical payload retention, custom payload upgrades, settings config, block/warning, saved uninstall and owned reset.')

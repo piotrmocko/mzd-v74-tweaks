@@ -1,5 +1,5 @@
 #!/bin/sh
-# Used only after successful removal or Restore originals, never by status.
+# Used only after successful removal or Restore System, never by status.
 driver_diagnostics_remove() (
     [ ! -L /data_persist/log ] || exit 1
     for log in \
