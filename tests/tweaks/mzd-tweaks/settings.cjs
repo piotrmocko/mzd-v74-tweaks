@@ -3022,10 +3022,9 @@ function viewPage(options) {
       assert(fs.existsSync(path.join(assetsCss, '../images/icon-sets', file)), 'icon set glyph is shipped: ' + file);
     }
   }
-  for (const theme of ['blue', 'cyan', 'gold', 'green', 'orange', 'pink', 'purple', 'silver']) {
-    assert(iconSetsCss.includes('body.mzd-icons.mzd-theme-' + theme + ' .MainMenuCtrl .mzd-coin.mzd-coin > div[class$="Focus"] {\n    background-color: #'),
-      'icon-sets.css colors the focused coin for the ' + theme + ' theme');
-  }
+  assert(iconSetsCss.includes('body.mzd-icons .MainMenuCtrl .mzd-coin.mzd-coin > div[class$="Focus"] {\n    background-color: #'),
+    'icon-sets.css colors the focused coin for Stock Red');
+  assert(!iconSetsCss.includes('mzd-theme-'), 'icon-sets.css leaves the other coin colors to the theme files');
   const iconPackCss = fs.readFileSync(path.join(assetsCss, 'icon-pack.css'), 'utf8');
   assert(iconPackCss.includes('body.mzd-icon-pack-modern .StatusBarCtrlHomeBtn {'), 'icon-pack.css replaces the Home button icon');
   assert(!iconPackCss.includes(':before') && !iconPackCss.includes(':after'), 'icon-pack.css adds no pseudo elements');
@@ -3056,6 +3055,8 @@ function viewPage(options) {
       'theme-' + theme + '.css contains no icon-name coin selectors');
     assert(css.includes('.MainMenuCtrl .mzd-coin > div[class$="Focus"]'),
       'theme-' + theme + '.css styles focused coins generically');
+    assert(css.includes('body.mzd-icons.mzd-theme-' + theme + ' .MainMenuCtrl .mzd-coin.mzd-coin > div[class$="Focus"] {\n    background-color: #'),
+      'theme-' + theme + '.css colors the focused modern coin');
   }
 
   // CSS specificity & decoupling checks

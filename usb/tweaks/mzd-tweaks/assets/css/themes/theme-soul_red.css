@@ -9,6 +9,9 @@ body.mzd-theme-soul_red.mzd-coin-images-ready .MainMenuCtrl .mzd-coin > div[clas
     background-image: -o-radial-gradient(center, ellipse cover, #f0303a 0%, #8c0a16 56%, transparent 63%) !important;
     background-image: radial-gradient(ellipse at center, #f0303a 0%, #8c0a16 56%, transparent 63%) !important;
 }
+body.mzd-icons.mzd-theme-soul_red .MainMenuCtrl .mzd-coin.mzd-coin > div[class$="Focus"] {
+    background-color: #f0303a !important;
+}
 
 /* List Items (Normal & Thick) Focus and Pressed */
 body.mzd-theme-soul_red .List2Ctrl.normalItems .ListItem.focus,
