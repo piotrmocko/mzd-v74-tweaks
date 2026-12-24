@@ -334,6 +334,33 @@ mzd_extract_flavors_json() {
     '
 }
 
+mzd_extract_wallpapers_json() {
+    _wp_dir="$REPO_DIR/wiki/images/wallpapers"
+    if [ ! -d "$_wp_dir" ]; then
+        printf '[]'
+        return 0
+    fi
+    printf '['
+    find "$_wp_dir" -maxdepth 1 -type f \( -name '*.png' -o -name '*.PNG' \) | LC_ALL=C sort | {
+        _wp_first=1
+        while IFS= read -r _wp_file; do
+            [ -f "$_wp_file" ] && [ ! -L "$_wp_file" ] || continue
+            _wp_name=${_wp_file##*/}
+            case "$_wp_name" in *\"*|*\\*) continue ;; esac
+            _wp_bytes=$(wc -c < "$_wp_file" | tr -d ' \t')
+            _wp_b64=$(base64 < "$_wp_file" | tr -d '\r\n')
+            [ -n "$_wp_b64" ] || continue
+            if [ "$_wp_first" -eq 0 ]; then
+                printf ','
+            fi
+            _wp_first=0
+            printf '{"source":"sda1","name":"%s","label":"%s","bytes":%s,"url":"data:image/png;base64,%s"}' \
+                "$_wp_name" "$_wp_name" "${_wp_bytes:-0}" "$_wp_b64"
+        done
+    }
+    printf ']'
+}
+
 if [ "$USE_EMU" -eq 1 ]; then
     if [ -n "$EMU_PATH" ]; then
         if [ -d "$EMU_PATH" ]; then
@@ -525,6 +552,7 @@ if [ "$USE_EMU" -eq 1 ]; then
     REGISTRY_TMP=$(mktemp /tmp/mzd-registry-records.XXXXXX)
     DEFAULTS_ENTRIES=""
     AA_FLAVORS_JSON=""
+    WP_USB_JSON=""
 
     for tid in $SELECTED_TWEAKS; do
         tweak_dir="$REPO_DIR/usb/tweaks/$tid"
@@ -600,6 +628,9 @@ if [ "$USE_EMU" -eq 1 ]; then
         fi
         if [ "$ID" = "android-auto" ]; then
             AA_FLAVORS_JSON=$(mzd_extract_flavors_json "$tweak_dir")
+        fi
+        if [ "$ID" = "wallpaper-manager" ]; then
+            WP_USB_JSON=$(mzd_extract_wallpapers_json)
         fi
 
         # Ensure persistent config files/directories declared in manifest exist in the emulator
@@ -728,6 +759,9 @@ if [ "$USE_EMU" -eq 1 ]; then
         printf 'window.mzdPreviewServiceDefaults = {%s};\n' "$DEFAULTS_ENTRIES"
         if [ -n "$AA_FLAVORS_JSON" ]; then
             printf 'window.mzdPreviewAndroidAutoFlavors = %s;\n' "$AA_FLAVORS_JSON"
+        fi
+        if [ -n "$WP_USB_JSON" ]; then
+            printf 'window.mzdPreviewWallpaperUsbItems = %s;\n' "$WP_USB_JSON"
         fi
         if [ "$FAIL_SAVE" -eq 1 ]; then
             printf 'window.mzdPreviewFailSave = true;\n'

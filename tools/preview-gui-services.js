@@ -152,8 +152,16 @@
         var key = 'mzd-preview-wallpaper-manager', palettes = [
             ['#09203f','#537895','#e8a65b','#183d58'],
             ['#16324f','#5b8c85','#f2d492','#2c5364'],
-            ['#271b4a','#a64b79','#ffbd69','#45243b']
-        ], names = ['Coastal dusk.png','Mountain lake.png','Desert evening.png'];
+            ['#271b4a','#a64b79','#ffbd69','#45243b'],
+            ['#0f2b1d','#2f6f4e','#a8e063','#183d2c'],
+            ['#141e30','#355c7d','#c06c84','#1f2d46']
+        ], names = [
+            'Coastal dusk.png',
+            'Mountain lake.png',
+            'Desert evening.png',
+            'Forest morning.png',
+            'Alpine twilight.png'
+        ];
         var sequence = 100, pending = {}, base = [], imported = [], removed = [], settings;
         function artwork(palette) {
             var canvas = document.createElement('canvas'), ctx, sky;
@@ -216,10 +224,25 @@
         }
         settings = cleanSettings(saved && saved.version === 1 ? saved.settings : null);
         function usbItems() {
-            var items = [], i;
+            var items = [], extras = window.mzdPreviewWallpaperUsbItems, extra, i;
             for (i = 0; i < palettes.length; i += 1) {
                 items.push({source:'sda1',name:'preview-' + names[i].toLowerCase().replace(/ /g,'-'),label:names[i],
                     bytes:base[i].bytes,url:base[i].url});
+            }
+            if (Array.isArray(extras)) {
+                for (i = 0; i < extras.length; i += 1) {
+                    extra = extras[i];
+                    if (extra && typeof extra.name === 'string' && extra.name !== '' &&
+                        typeof extra.url === 'string' && extra.url.indexOf('data:image/png;base64,') === 0) {
+                        items.push({
+                            source: (typeof extra.source === 'string' && extra.source !== '') ? extra.source : 'sda1',
+                            name: extra.name,
+                            label: (typeof extra.label === 'string' && extra.label !== '') ? extra.label : extra.name,
+                            bytes: (typeof extra.bytes === 'number' && extra.bytes > 0) ? extra.bytes : extra.url.length,
+                            url: extra.url
+                        });
+                    }
+                }
             }
             return items;
         }
