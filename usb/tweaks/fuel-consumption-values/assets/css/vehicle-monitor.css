@@ -78,6 +78,21 @@ body.widescreen .FuelCylinder { width: 55px; background-size: 55px 61px; }
 .FuelCylinder0 { background-image: url(/jci/gui/apps/ecoenergy/controls/EcoStatus/images/Cylinder_PNGs/OutsideCar/Cylinder_0_4.png); }
 .FuelCylinder2 { background-image: url(/jci/gui/apps/ecoenergy/controls/EcoStatus/images/Cylinder_PNGs/OutsideCar/Cylinder_2_4.png); }
 .FuelCylinder4 { background-image: url(/jci/gui/apps/ecoenergy/controls/EcoStatus/images/Cylinder_PNGs/OutsideCar/Cylinder_4_4.png); }
+
+/* The Widescreen tweak narrows every i-ELOOP picture around its own middle, which pulls the arrow pairs apart. Here they
+   narrow around the car's middle (x 400): the origin is 400 less the picture's stock left. The Mazda2 / CX-3 car outline
+   stands on the left of a wider box. The MX-5 has a container of its own, which is not narrowed. */
+body.widescreen div.EcoStatusCtrl_iEloop_Container > div[class*=_anim] { -o-transform-origin: 124px center; transform-origin: 124px center; }
+body.widescreen div.EcoStatusCtrl_iEloop_Container > div[class*=_animRight] { -o-transform-origin: -13px center; transform-origin: -13px center; }
+body.widescreen div.EcoStatusCtrl_iEloop_Container > div[class*=_animTop] { -o-transform-origin: 23px center; transform-origin: 23px center; }
+body.widescreen div.EcoStatusCtrl_iEloop_Container > div[class*=DischargeLeft] { -o-transform-origin: 144px center; transform-origin: 144px center; }
+body.widescreen div.EcoStatusCtrl_iEloop_Container > div[class*=DischargeLeft_J03A] { -o-transform-origin: 136px center; transform-origin: 136px center; }
+body.widescreen div.EcoStatusCtrl_iEloop_Container > div[class*=DischargeLeft_J78A] { -o-transform-origin: 140px center; transform-origin: 140px center; }
+body.widescreen div.EcoStatusCtrl_iEloop_Container > div[class*=DischargeRight] { -o-transform-origin: -3px center; transform-origin: -3px center; }
+body.widescreen div.EcoStatusCtrl_iEloop_Container > div[class*=DischargeRight_J03A] { -o-transform-origin: 6px center; transform-origin: 6px center; }
+body.widescreen div.EcoStatusCtrl_iEloop_Container > div[class*=DischargeRight_J78A] { -o-transform-origin: 0 center; transform-origin: 0 center; }
+body.widescreen div.EcoStatusCtrl_iEloop_Container > div[class*=Ctrl_iEloop_CarBottomLayer_J03A] { -o-transform-origin: 202px center; transform-origin: 202px center; }
+body.widescreen div.EcoStatusCtrl_iEloop_Container > div[class*=Ctrl_iEloop_CarBottomLayer_J03K] { -o-transform-origin: 201px center; transform-origin: 201px center; }
 .FuelTyre { text-align: center; }
 /* waiting for a new reading: a dotted line below, the values only a little dimmer (still 10:1) */
 .FuelTyreBusy { opacity: 0.85; border-bottom: 2px dotted #d3d9dd; }
