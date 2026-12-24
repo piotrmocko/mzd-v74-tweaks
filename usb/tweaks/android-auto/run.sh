@@ -133,9 +133,44 @@ aa_disable_unsupported_hud_options() (
     ' "$conf" > "$tmp") && mv "$tmp" "$conf" || { rm -f "$tmp"; exit 1; }
 )
 
+aa_disable_speed_limit_without_flavors() (
+    flavors_dir="$HERE/assets/shims/speed_limit"
+    has_flavor=0
+    if [ -d "$flavors_dir" ] && [ ! -L "$flavors_dir" ]; then
+        for entry in "$flavors_dir"/*; do
+            [ -d "$entry" ] && [ ! -L "$entry" ] || continue
+            if [ -f "$entry/flavor.conf" ] && [ ! -L "$entry/flavor.conf" ]; then
+                has_flavor=1
+                break
+            fi
+        done
+    fi
+    [ "$has_flavor" = 0 ] || exit 0
+    . "$ROOT/lib/manifest.sh" && . "$ROOT/lib/config-data.sh" || exit 1
+    records=$(mzd_config_records "$HERE") || exit 1
+    conf=$(printf '%s\n' "$records" | awk -F "$(printf '\t')" '$1=="libpatch" && $2=="file"{print $3}') || exit 1
+    [ -n "$conf" ] && [ -f "$conf" ] && [ ! -L "$conf" ] || exit 0
+    tmp="$conf.splimit$$.tmp"
+    (umask 077 && awk '
+        BEGIN { seen_enabled = 0; seen_flavors = 0 }
+        {
+            raw = $0
+            sub(/\r$/, "", raw)
+            if (raw ~ /^[ \t]*aa_speed_limit[ \t]*=/) { print "aa_speed_limit = false"; seen_enabled = 1; next }
+            if (raw ~ /^[ \t]*aa_speed_limit_flavors[ \t]*=/) { print "aa_speed_limit_flavors ="; seen_flavors = 1; next }
+            print
+        }
+        END {
+            if (!seen_enabled) print "aa_speed_limit = false"
+            if (!seen_flavors) print "aa_speed_limit_flavors ="
+        }
+    ' "$conf" > "$tmp") && mv "$tmp" "$conf" || { rm -f "$tmp"; exit 1; }
+)
+
 if [ "${1:-}" = install ]; then
     aa_seed_psk || { printf 'Cannot generate the wireless AP passphrase in libpatch.conf.\n' >&2; exit 1; }
     aa_disable_unsupported_hud_options || { printf 'Cannot update HUD defaults in libpatch.conf.\n' >&2; exit 1; }
+    aa_disable_speed_limit_without_flavors || { printf 'Cannot update Speed Limit defaults in libpatch.conf.\n' >&2; exit 1; }
 fi
 
 mzd_bundle_main "$@"

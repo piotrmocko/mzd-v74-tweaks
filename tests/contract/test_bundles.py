@@ -232,4 +232,33 @@ with tempfile.TemporaryDirectory(prefix='cmu-bundles-') as temporary:
     call(['action','bundle-example','uninstall'])
     assert not payload_dir.exists() and not (store/'bundle-example').exists()
     assert config.read_text()==stock and second.read_text()==stock and target.read_text()=='value = 10;\n'
-    print('COMPONENT_BUNDLES_PASSED:',checks,'controller/reset checks; distinct services, mixed commit/rollback, critical payload retention, custom payload upgrades, settings config, block/warning, saved uninstall and owned reset.')
+    # Generic loader_service and dir components, including USB user/<id>/<dir>/ full replacement.
+    svc_snippet='        <service type="process" name="demo_tool" path="/tmp/demo_tool" autorun="yes" reset_board="no">\n            <dependency type="service" value="jciMMUI"/>\n        </service>\n'
+    write(folder/'assets/demo_tool.service.xml', svc_snippet)
+    write(folder/'assets/res_dir/a.txt', 'bundled-a\n')
+    write(folder/'assets/res_dir/sub/b.txt', 'bundled-b\n')
+    ext_table=(table
+        + 'loader_service\t-\tassets/demo_tool.service.xml\tdemo_tool\t-\n'
+        + f'dir\t{bp(payload_dir)}/res_dir\tassets/res_dir\t-\t-\n')
+    write(folder/'manifest.conf', m)
+    write(folder/'components.tsv', ext_table)
+    call(['action','bundle-example','install'])
+    assert 'name="demo_tool"' in config.read_text() and '<!-- mzd-service:demo_tool -->' in config.read_text()
+    assert 'name="demo_tool"' in second.read_text()
+    assert (payload_dir/'res_dir/a.txt').read_text()=='bundled-a\n'
+    assert (payload_dir/'res_dir/sub/b.txt').read_text()=='bundled-b\n'
+    assert call(['action','bundle-example','status']).stdout.strip()=='installed'
+    # Drift in owned dir marks deep status broken.
+    write(payload_dir/'res_dir/extra.txt', 'drift\n')
+    deep_drift=subprocess.run(['/bin/sh',str(store/'bundle-example/package/tweaks/bundle-example/run.sh'),'status'],env=dict(os.environ,MZD_WORKER_DIRECT='1',MZD_SETTINGS_FILE=str(store/'bundle-example/package/settings.conf')),capture_output=True,text=True,timeout=30)
+    assert deep_drift.returncode==0 and deep_drift.stdout=='broken\n',(deep_drift.returncode,deep_drift.stdout,deep_drift.stderr)
+    (payload_dir/'res_dir/extra.txt').unlink()
+    call(['action','bundle-example','uninstall'])
+    assert not payload_dir.exists() and config.read_text()==stock and second.read_text()==stock
+    # Foreign service with same name is refused before any write.
+    foreign_cfg=stock.replace('</services>', '    <service type="process" name="demo_tool" path="/other/demo_tool"/>\n</services>')
+    write(config, foreign_cfg)
+    call(['action','bundle-example','install'], 1)
+    assert not payload_dir.exists() and config.read_text()==foreign_cfg
+    write(config, stock)
+    print('COMPONENT_BUNDLES_PASSED:',checks,'controller/reset checks; distinct services, mixed commit/rollback, critical payload retention, custom payload upgrades, settings config, block/warning, saved uninstall, loader_service/dir and owned reset.')
