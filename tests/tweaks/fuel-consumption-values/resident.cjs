@@ -231,7 +231,7 @@ const list = p.list, click = (a, d) => p.app._listItemClickCallback(null, a, { a
 const rows = () => Array.from(list.dataList.items, r => r.text1 + (r.label1 ? '=' + r.label1 : '') + (r.checked ? ' ✓' : ''));
 // the Tyre pressure row only after the sensor switch is turned on (off by default)
 p.app._ecoenergySettingList = { items: [{ text1: 'stock 1' }, { text1: 'stock 2' }] }; p.app._populateSettingList();
-const own = () => p.app._ecoenergySettingList.items.map(r => r.appData).filter(Boolean);
+const own = () => p.app._ecoenergySettingList.items.map(r => r.appData).filter(a => a && a !== 'fuel:hint');
 // OBD Adapter comes first, once, however often the list is filled; the stock rows follow in their own order
 p.app._populateSettingList();
 assert.deepEqual(p.app._ecoenergySettingList.items.slice(0, 3).map(r => r.text1), ['OBD Adapter – install OBD Tweak', 'stock 1', 'stock 2']);
@@ -239,6 +239,15 @@ assert.equal(p.app._ecoenergySettingList.items[0].disabled, true, 'grey without 
 assert.equal(own().filter(a => a === 'fuel:obd').length, 1, 'one OBD row');
 assert.deepEqual(own().slice(-2), ['fuel:sub:gauges', 'fuel:tyre_sensor'], 'no sensors: no Tyre pressure row');
 assert.equal(p.app._ecoenergySettingList.items[7].value, 2, 'the switch is off');
+// without the OBD tweak: the switch is grey, the hint under the rows says what it needs; one left on can be switched off
+const needs = 'Requires the Bluetooth OBD tweak and a Bluetooth OBD adapter.', settingRows = () => { p.app._populateSettingList(); return p.app._ecoenergySettingList.items; };
+const switchRow = () => settingRows().find(r => r.appData === 'fuel:tyre_sensor');
+assert.equal(switchRow().disabled, true, 'grey without the OBD tweak'); assert.equal(settingRows()[8].text1, needs, 'the hint is the last one'); assert.equal(settingRows()[8].styleMod, 'hint');
+assert.equal(settingRows()[8].disabled, false, 'the knob reaches the hint'); { const sent = p.sent.length; click('fuel:hint'); assert.equal(p.sent.length, sent, 'pressing it does nothing'); }
+p.set({ tyre_data: 'obd' }); assert.equal(switchRow().disabled, false, 'on without the tweak: can be switched off'); assert.equal(settingRows()[9].text1, needs); p.set({});
+p.win.mzdGuiRegistry = { modules: [{ id: 'bt-obd', menuPath: 'Vehicle' }] };
+assert.equal(switchRow().disabled, false, 'with the OBD tweak it works'); assert(!settingRows().some(r => r.text1 === needs), 'and there is no hint');
+delete p.win.mzdGuiRegistry;
 click('fuel:tyre_sensor', 1); assert(p.sent.includes('tyre_data=obd')); assert.equal(own()[own().length - 1], 'fuel:sub:tyres', 'switched on: the row comes');
 assert.equal(list.focus, 7, 'the switch keeps the focus'); assert.equal(rows()[8], 'Tyre pressure=2.3 bar');
 click('fuel:tyre_sensor', 2); assert(p.sent.includes('tyre_data=off')); assert.equal(own()[own().length - 1], 'fuel:tyre_sensor', 'switched off: the row goes');

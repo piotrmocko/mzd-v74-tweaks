@@ -1594,14 +1594,23 @@
             }, 200);
         });
     }
+    // Tyre pressure comes from the OBD tweak only: without it the switch is grey (one left on can be switched off) and a
+    // hint at the end of the list tells what is needed.
     function ownRows() {
-        return [
+        var there = !!obdModule(), n, rows = [
             { appData: 'fuel:sub:ending', text1: tr('ending_delay', 'Ending screen duration'), itemStyle: 'style06', label1: seconds(settings.ending_delay), labelWidth: 'wide', hasCaret: true },
             { appData: 'fuel:sub:side', text1: tr('button_side', 'Navigation side'), itemStyle: 'style06', label1: sideText(settings.button_side), labelWidth: 'wide', hasCaret: true },
             { appData: 'fuel:sub:pages', text1: tr('pages', 'Screens to display'), itemStyle: 'style06', label1: pagesText(), labelWidth: 'wide', hasCaret: true },
             { appData: 'fuel:sub:gauges', text1: tr('gauges', 'Gauges'), itemStyle: 'style06', label1: gaugesText(), labelWidth: 'wide', hasCaret: true },
-            { appData: 'fuel:tyre_sensor', text1: tr('tyre_sensor', 'Tyre pressure sensors'), itemStyle: 'styleOnOff', hasCaret: false, value: tyresOn() ? 1 : 2 }
+            { appData: 'fuel:tyre_sensor', text1: tr('tyre_sensor', 'Tyre pressure sensors'), itemStyle: 'styleOnOff', hasCaret: false, value: tyresOn() ? 1 : 2, disabled: !there && !tyresOn() }
         ].concat(tyresOn() ? [{ appData: 'fuel:sub:tyres', text1: tr('tyres', 'Tyre pressure'), itemStyle: 'style06', label1: targetText(settings.tyre_target), labelWidth: 'wide', hasCaret: true }] : []);
+        if (!there) {
+            n = rows.length;
+            note(rows, tr('tyre_needs', 'Requires the Bluetooth OBD tweak and a Bluetooth OBD adapter.'));
+            // pressable (it does nothing): the knob stops only on such rows, the hint would stay below the screen
+            rows[n].disabled = false; rows[n].appData = 'fuel:hint';
+        }
+        return rows;
     }
     // Tyre pressure: shown or not, the target, which sensor is on which wheel (by hand, or found by changing each
     // tyre's pressure in turn: front left, rear left, rear right; the front right gets the sensor left over).
@@ -1985,6 +1994,7 @@
             items.unshift(obdRow(this));
             this._ecoenergySettingList.itemCount = items.length;
             if (list) {
+                tallItems(list);
                 list.setDataList({ itemCountKnown: true, itemCount: items.length, items: items });
                 list.updateItems(0, items.length - 1);
             }

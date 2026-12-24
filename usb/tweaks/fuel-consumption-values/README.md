@@ -23,6 +23,11 @@ In the **Vehicle Monitor** (the stock Fuel Economy Monitor, renamed by this twea
 - **Ending screen duration**: 3 to 15 seconds (used by **Fuel Consumption Ending Screen**; a time set in **MZD Tweaks** wins when it is not the default 7 seconds).
 - **Navigation side**: automatic (the driver's side), left or right.
 - **Screens to display**: which of the three screens **Next** shows.
+- **Gauges**: up to three engine gauges on the i-stop / i-ELOOP screen, six in two columns with the Widescreen tweak. Engine oil and transmission oil need the Bluetooth OBD tweak.
+- **Tyre pressure sensors**: on or off (off by default). Requires the Bluetooth OBD tweak and a Bluetooth OBD adapter; without the tweak the switch is grey and a hint says so.
+- **Tyre pressure** (with the sensors on): target pressure, sensor-to-wheel assignment.
+
+> **Coming soon: tyre pressures and oil temperatures.** They need the **Bluetooth OBD tweak**, which is not in this package yet, and a Bluetooth OBD adapter in the car's OBD socket. Until then the **OBD Adapter** row and the **Tyre pressure sensors** switch are grey, with a hint under the list, and the oil gauges show dashes. Everything else works without them.
 
 The tweak hides its own Applications entry, and with it the **Vehicle** menu while only this tweak and the Bluetooth OBD tweak are in it (an entry of another tweak keeps the menu); they come back only if the screens cannot start. The settings are saved to `/tmp/mnt/data_persist/mzd-tweaks/data/fuel-consumption-values/settings.conf`.
 
