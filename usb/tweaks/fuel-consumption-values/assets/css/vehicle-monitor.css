@@ -24,6 +24,14 @@ body.widescreen .FuelIcon, body.widescreen .FuelRing { -o-transform: scaleX(0.67
 .FuelButtonsLine { width: 1px; background: #2c2f36; }
 .FuelButton { cursor: pointer; }
 
+/* Header with the buttons on the right: the mirror image of the stock places (home button: resident.js). The clock's
+   invisible button (long press = diagnostics) goes with the clock */
+.FuelHeaderRight .StatusBarCtrlAppName { left: 311px; text-align: right; }
+.FuelHeaderRight .StatusBarCtrlClock { left: 12px; right: auto; text-align: left; }
+.FuelHeaderRight .StatusBarCtrlClockBtn { left: 1px; right: auto; }
+.FuelHeaderRight .StatusBarCtrlIconContainer { margin-left: 115px; text-align: left; }
+body.widescreen .FuelHeaderRight .StatusBarCtrlIconContainer { margin-left: 90px; }
+
 /* Fuel consumption screen. The content area starts at x 60, with the Widescreen tweak at x 35 */
 .FuelDark { left: 0; top: 0; width: 800px; height: 480px; background: rgb(4, 7, 7); }
 .FuelScreen { left: -60px; top: -64px; width: 800px; height: 480px; overflow: hidden; color: #fff; direction: ltr; text-align: left; }

@@ -530,16 +530,32 @@ for (const wide of [false, true]) {
     near(right.card[1], 800 - left.card[0], 'charts mirrored'); assert(right.card[0] < 0, 'the cards run off the left edge');
     assert(right.card[1] < right.values[0] && right.values[1] < 737, 'no card below the values, the values clear of the buttons');
 }
-// ... the home button goes above the button column and back to its own place when the screen closes or the header is given back
+function effectOf(q) {
+    if (!q.win.EcoEffectCtrl) {
+        q.win.EcoEffectCtrl = function () { this.properties = { mode: 'normal' }; this.divElt = node(); this.controlDiv = node(); this.controlDiv.className = 'EcoEffectCtrl'; this._createStructure(); };
+        for (const n of ['_createStructure', 'cleanUp', 'handleControllerEvent', 'toggleUmpPanel']) { q.win.EcoEffectCtrl.prototype[n] = () => 'stock'; }
+        q.load('EcoEffectCtrl');
+    }
+    return new q.win.EcoEffectCtrl();
+}
+// ... the home button goes above the button column, on all three screens, and back to its own place when the screen closes or the header is given back
 for (const side of ['left', 'right']) {
-    const q = page({ loaded: true }), home = Object.assign(node(), { offsetLeft: 1, offsetWidth: 58 });
-    q.win.document.querySelector = k => (k === '.StatusBarCtrlHomeBtn' ? home : null);
+    const q = page({ loaded: true }), home = Object.assign(node(), { offsetLeft: 1, offsetWidth: 58 }), bar = node(), name = node(), dom = node();
+    bar.className = 'StatusBarCtrl StatusBarCtrl_Fade_In';
+    q.win.document.querySelector = k => ({ '.StatusBarCtrlHomeBtn': home, '.StatusBarCtrl': bar, '.StatusBarCtrlAppName': name, '.StatusBarCtrlDomainIcon': dom }[k] || null);
+    const mirrored = () => / FuelHeaderRight$/.test(bar.className), stock = hint => { assert(!home.style.left && !home.style.zIndex && !name.style.left, hint); assert.equal(bar.className, 'StatusBarCtrl StatusBarCtrl_Fade_In', hint); };
     q.set({ button_side: side }); q.load(); q.load('EcoStatusCtrl');
     const there = side === 'right' ? '741px' : undefined;
     let s = q.open(); assert.equal(home.style.left, there); assert.equal(home.style.zIndex, side === 'right' ? '5' : undefined);
-    // the next screen opens before this one closes: its header has the home button on the left
-    const next = q.control('iEloopiStop'); assert(!home.style.left && !home.style.zIndex, 'stock place on the control screen'); s.cleanUp(); assert(!home.style.left); next.cleanUp();
-    s = q.open(); q.win.framework._setStatusBar('system', 'Applications'); assert(!home.style.left && !home.style.zIndex, 'with the title'); s.cleanUp();
+    // the next screen opens before this one closes: the header stays mirrored, once; the title's place is the stylesheet's there
+    for (const type of ['iEloopiStop', 'effect']) {
+        const next = type === 'effect' ? effectOf(q) : q.control(type); s.cleanUp();
+        assert.equal(home.style.left || undefined, there, type); assert.equal(mirrored(), side === 'right', type);
+        assert.equal(bar.className.split('FuelHeaderRight').length, side === 'right' ? 2 : 1, type);
+        assert.equal(name.style.left, side === 'right' ? '' : '69px', type); s = next;
+    }
+    s.cleanUp(); stock('closed');
+    s = q.open(); q.win.framework._setStatusBar('system', 'Applications'); stock('with the title'); s.cleanUp();
     s = q.open({ mode: 'ending' }); assert(!home.style.left, 'the ending screen keeps the stock place'); s.cleanUp();
 }
 // ... the i-stop icons stand under the car, the cylinder item right of them, on the normal display only

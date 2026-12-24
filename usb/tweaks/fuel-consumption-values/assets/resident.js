@@ -448,8 +448,9 @@
     // owner: the screen that changed the header; a screen that closes after the next one opened leaves it alone
     // titleCenter (optional, the fuel screen): hides the title, the clock and the stock status icons (phone battery,
     // signal), so the screen's cards can fill the whole height.
-    // homeRight (optional): the home button stands above the button column on the right, as it does on the left.
-    function headerOn(dark, owner, titleCenter, homeRight) {
+    // right (optional): the mirror image for the buttons on the right: the home button stands above the button column, the
+    // title beside it, the clock and the stock status icons on the left (stylesheet, FuelHeaderRight).
+    function headerOn(dark, owner, titleCenter, right) {
         var home = document.querySelector('.StatusBarCtrlHomeBtn'), dom = document.querySelector('.StatusBarCtrlDomainIcon');
         var name = document.querySelector('.StatusBarCtrlAppName'), bar = document.querySelector('.StatusBarCtrl');
         var line = document.querySelector('.StatusBarCtrlDivider'), bg = document.querySelector('.CommonBgImg');
@@ -458,8 +459,9 @@
         headerOff();
         header = { on: true, owner: owner, home: home, dom: dom, name: name, bar: bar, line: line, icons: icons, saved: {} };
         if (home) { header.saved.home = home.style.backgroundImage; var u = iconUrl('home', 37, THEME.text); if (u) { home.style.backgroundImage = 'url(' + u + ')'; } }
-        if (home && homeRight) {
-            // the button itself moves, so its touch area goes with it; above the clock's (hidden) long-press area there
+        if (bar && right) { bar.className += ' FuelHeaderRight'; }
+        if (home && right) {
+            // the button itself moves, so its touch area goes with it
             header.saved.homeLeft = home.style.left; header.saved.homeZ = home.style.zIndex;
             home.style.left = (LAYOUT.width - LAYOUT.home.left - LAYOUT.home.w) + 'px'; home.style.zIndex = '5';
         }
@@ -473,7 +475,7 @@
             // the fuel screen's cards fill the whole height: no title and no clock above them (Piotr / user, 12. 20.)
             if (name) { name.style.visibility = 'hidden'; }
             if (clock) { header.clock = clock; clock.style.visibility = 'hidden'; }
-        } else if (name && dom && home && home.offsetWidth) {
+        } else if (!right && name && dom && home && home.offsetWidth) {
             // the title moves into the app icon's place: 10 px after the home button, counted from the button, not from the
             // title's present place (a second call without the stock place in between pushed it onto the home icon, car 12. 14.)
             name.style.left = (home.offsetLeft + home.offsetWidth + 10) + 'px';
@@ -489,7 +491,7 @@
         if (h.dom) { h.dom.style.visibility = ''; }
         if (h.line) { h.line.style.visibility = ''; }
         for (var i = 0; h.icons && i < h.icons.length; i++) { h.icons[i].style.visibility = ''; }
-        if (h.bar) { h.bar.style.height = h.saved.bar || ''; }
+        if (h.bar) { h.bar.style.height = h.saved.bar || ''; h.bar.className = h.bar.className.replace(' FuelHeaderRight', ''); }
         if (h.bar && 'barBg' in h.saved) { h.bar.style.background = h.saved.barBg || ''; }
         // the stock status bar never sets these: its CSS place
         if (h.name) { h.name.style.left = ''; h.name.style.width = ''; h.name.style.textAlign = ''; h.name.style.visibility = ''; }
@@ -869,7 +871,7 @@
     ControlScreen.prototype.open = function () {
         var c = this.ctrl, self = this;
         if (this.app) { this.app._isUmpPanelOpen = false; }
-        headerOn(false, this);
+        headerOn(false, this, null, this.side === 'right');
         this.div = c.controlDiv;
         // fixed: measuring would catch the screen in the middle of its slide-in transition
         this.top = LAYOUT.top;
@@ -1523,7 +1525,7 @@
     EffectScreen.prototype.open = function () {
         var c = this.ctrl;
         if (this.app) { this.app._isUmpPanelOpen = false; }
-        headerOn(false, this);
+        headerOn(false, this, null, this.side === 'right');
         // the panel's background picture is a translucent box with silver edge and divider lines
         if (c.controlDiv) { c.controlDiv.style.backgroundImage = 'none'; }
         // buttons on the right: the stock texts reach the button column there, so the content moves away from it; a
@@ -1571,7 +1573,7 @@
         // the fuel screen's picture stays under the dialog, its cards reach into the header: the dialog takes over its header
         // (the stock title would lie on the cards, and the home button would jump), as the screen itself closes now
         var over = header.on && header.owner instanceof FuelScreen;
-        if (over) { header.owner = this; } else { headerOn(false, this); }
+        if (over) { header.owner = this; } else { headerOn(false, this, null, driverSide() === 'right'); }
         var question = texts.join(' ') || stock('Reset', 'Reset Average') + '?';
         var labels = [buttons[0] || 'Back', buttons[1] || stock('Reset', 'Reset')];
         d.divElt.style.visibility = 'hidden';
