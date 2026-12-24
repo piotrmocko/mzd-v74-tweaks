@@ -25,7 +25,7 @@ body.widescreen .FuelIcon, body.widescreen .FuelRing { -o-transform: scaleX(0.67
 .FuelButton { cursor: pointer; }
 
 /* Fuel consumption screen. The content area starts at x 60, with the Widescreen tweak at x 35 */
-.FuelDark { left: 0; top: 64px; width: 800px; height: 416px; background: rgb(4, 7, 7); }
+.FuelDark { left: 0; top: 0; width: 800px; height: 480px; background: rgb(4, 7, 7); }
 .FuelScreen { left: -60px; top: -64px; width: 800px; height: 480px; overflow: hidden; color: #fff; direction: ltr; text-align: left; }
 body.widescreen .FuelScreen { left: -35px; }
 .FuelBody { left: 0; top: 64px; width: 800px; height: 416px; }
@@ -101,8 +101,14 @@ body.widescreen div.EcoStatusCtrl_iEloop_Container > div[class*=Ctrl_iEloop_CarB
 .FuelTyreUnit { font-size: 18px; }
 .FuelTyreTemp { position: static; font-size: 18px; line-height: 23px; color: #d3d9dd; }
 
+/* i-stop effectiveness screen, buttons on the right: the stock content 24 px further from them, on a translucent ground
+   from the screen's left edge to the line beside the buttons (the stock box starts at x 10) */
+.FuelEffectRight { margin-left: -24px; }
+.FuelEffectVeil { left: 14px; top: 0; width: 737px; height: 416px; background: rgba(4, 7, 7, 0.62); }
+
 /* Reset confirmation */
 .FuelReset { left: 0; top: 0; width: 800px; height: 416px; z-index: 90; background: rgba(0, 0, 0, 0.62); }
+.FuelResetTop { top: -64px; width: 737px; height: 64px; background: rgba(0, 0, 0, 0.62); }
 .FuelResetPanel {
     left: 153px; top: 83px; width: 540px; height: 250px;
     background: #0e1012; border: 1px solid rgba(255, 255, 255, 0.22); border-radius: 8px;

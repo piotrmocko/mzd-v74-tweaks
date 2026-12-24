@@ -50,7 +50,7 @@
     // ===== Places: ONE place, from measured anchors (800 x 480 screen, header 0-64). =====
     var LAYOUT = {
         width: 800, height: 480, top: 64,
-        home: { x: 30.5, y: 32 },                       // centre of the stock home icon in the header
+        home: { x: 30.5, y: 32, left: 1, w: 58 },       // centre of the stock home icon in the header; the button's own box
         column: 59,                                     // button column width (the home button's width)
         inkEdge: 45,                                    // outer ink edge of the column's icons, measured
         icon: 37,                                       // icon size (the home icon's size)
@@ -68,8 +68,11 @@
         // the bottom as the home icon is from the top.
         control: {
             corner: 15,                                 // distance of the bottom row's outer ink from the screen's outer edge
-            iconRow: { y: 437, step: 100, scale: 0.6, gap: 8, label: 19, labelH: 20 }, // stock i-stop pictures on the logo's line: centre
+            iconRow: { y: 437, step: 100, scale: 0.6, gap: 8, label: 19, labelH: 20,
+                stepMin: 70, words: 12, font: 17, fontMin: 14 }, // stock i-stop pictures on the logo's line: centre
                                                 // step, picture scale; label top y + 19 (its bottom 4 px above the display's edge)
+                                                // under the car: least step, least space between two titles and to the
+                                                // gauges, the cylinder title's font (as in the stylesheet) and its least size
             // Widescreen: the same items one below the other at the outer edge, the last one on the row's line; top: the first
             // one's line with three (level with the gauges) and with four items; half: least half width, gap: to the tyre values
             iconColumn: { top3: 162, top4: 122, half: 50, gap: 12 },
@@ -445,7 +448,8 @@
     // owner: the screen that changed the header; a screen that closes after the next one opened leaves it alone
     // titleCenter (optional, the fuel screen): hides the title, the clock and the stock status icons (phone battery,
     // signal), so the screen's cards can fill the whole height.
-    function headerOn(dark, owner, titleCenter) {
+    // homeRight (optional): the home button stands above the button column on the right, as it does on the left.
+    function headerOn(dark, owner, titleCenter, homeRight) {
         var home = document.querySelector('.StatusBarCtrlHomeBtn'), dom = document.querySelector('.StatusBarCtrlDomainIcon');
         var name = document.querySelector('.StatusBarCtrlAppName'), bar = document.querySelector('.StatusBarCtrl');
         var line = document.querySelector('.StatusBarCtrlDivider'), bg = document.querySelector('.CommonBgImg');
@@ -454,6 +458,11 @@
         headerOff();
         header = { on: true, owner: owner, home: home, dom: dom, name: name, bar: bar, line: line, icons: icons, saved: {} };
         if (home) { header.saved.home = home.style.backgroundImage; var u = iconUrl('home', 37, THEME.text); if (u) { home.style.backgroundImage = 'url(' + u + ')'; } }
+        if (home && homeRight) {
+            // the button itself moves, so its touch area goes with it; above the clock's (hidden) long-press area there
+            header.saved.homeLeft = home.style.left; header.saved.homeZ = home.style.zIndex;
+            home.style.left = (LAYOUT.width - LAYOUT.home.left - LAYOUT.home.w) + 'px'; home.style.zIndex = '5';
+        }
         if (dom) { dom.style.visibility = 'hidden'; }
         if (line) { line.style.visibility = 'hidden'; }
         for (var i = 0; i < icons.length; i++) { icons[i].style.visibility = 'hidden'; }
@@ -476,6 +485,7 @@
         var h = header;
         header = { on: false };
         if (h.home) { h.home.style.backgroundImage = h.saved.home || ''; }
+        if (h.home && 'homeLeft' in h.saved) { h.home.style.left = h.saved.homeLeft || ''; h.home.style.zIndex = h.saved.homeZ || ''; }
         if (h.dom) { h.dom.style.visibility = ''; }
         if (h.line) { h.line.style.visibility = ''; }
         for (var i = 0; h.icons && i < h.icons.length; i++) { h.icons[i].style.visibility = ''; }
@@ -567,14 +577,16 @@
         ctrl.parentDiv.insertBefore(this.root, ctrl.umpPanelDiv);
         ctrl.divElt.style.display = 'none';
         this.body = el(this.root, 'FuelBody', '');
-        // content edge on the button side; the ending screen has no buttons and is centred
-        this.cl = this.ending ? LAYOUT.column / 2 : (this.side === 'right' ? 0 : LAYOUT.column);
+        // left edge the chart places count from; the ending screen has no buttons and is centred. Buttons on the right: the
+        // mirror image, from the right the buttons, the values of this drive, the charts (Piotr / user, 12. 24.)
+        this.right = !this.ending && this.side === 'right';
+        this.cl = this.ending ? LAYOUT.column / 2 : (this.right ? Math.round(LAYOUT.width - LAYOUT.column - this.places.firstPoint - this.places.lastPoint) : LAYOUT.column);
     }
     FuelScreen.prototype.open = function () {
         var self = this;
         if (this.app) { this.app._isUmpPanelOpen = false; }
         // title centred over the charts
-        headerOn(true, this, this.cl + (this.places.firstPoint + this.places.lastPoint) / 2);
+        headerOn(true, this, this.cl + (this.places.firstPoint + this.places.lastPoint) / 2, this.right);
         if (!this.ending) {
             // cars without i-stop, i-ELOOP and cylinder deactivation: the stock screen has no Switch View (no control screen)
             var stockButtons = this.ctrl.properties.umpButtonConfig, noSwitch = !!(stockButtons && !stockButtons.SwitchView);
@@ -654,7 +666,7 @@
         // its outer sides run off the screen's edges (top of the upper card, bottom of the lower one, the side away from the
         // buttons): their corners fall outside, only the gaps toward the values and between the two cards stay
         var OFF = CARD.radius + 2, cL = left, cR = right, cT = sTop, cB = sBot;
-        if (!this.ending) { if (this.side === 'right') { cL = -OFF; } else { cR = LAYOUT.width + OFF; } }
+        if (!this.ending) { if (this.right) { cL = -OFF; } else { cR = LAYOUT.width + OFF; } }
         if (this.charts.length === 0) { cT = -LAYOUT.top - OFF; } else { cB = LAYOUT.height - LAYOUT.top + OFF; }
         el(this.body, 'FuelCard', 'left:' + Math.round(cL) + 'px;top:' + Math.round(cT) + 'px;width:' + Math.round(cR - cL) + 'px;height:' +
             Math.round(cB - cT) + 'px;');
@@ -761,7 +773,8 @@
         // The US buys fuel in gallons; the UK drives in mpg but buys litres.
         var fuel = (mpg && us && litres !== null) ? litres / 3.785412 : litres;
         var dist = (mpg && km !== null) ? km / 1.609344 : km;
-        var P = this.places, x = this.cl + P.text, width = P.firstPoint - P.cellHalf - P.text - 16;
+        var P = this.places, width = P.firstPoint - P.cellHalf - P.text - 16;
+        var x = this.right ? LAYOUT.width - LAYOUT.column - P.text - width : this.cl + P.text;
         // Widescreen: two columns of two values, the first one on the side where reading starts
         var grid = wide(), V = grid ? LAYOUT.valuesWide : LAYOUT.values, rtl = /^(ar|he)/.test(language());
         var cell = grid ? (width - V.gap) / 2 : width;
@@ -785,10 +798,7 @@
         }
         // "This drive" at the card's top; the four groups spread evenly over the height below it.
         // small, at the very top (as big as the labels): it names the column without taking its room
-        // buttons on the right: the stock home button (header, left, 59 px) stays above the column's top, so the heading
-        // starts after it
-        var skip = this.side === 'right' ? Math.max(0, LAYOUT.column + 2 - x) : 0;
-        fit([span(el(col, 'FuelSince', 'left:' + skip + 'px;top:' + cardTop + 'px;width:' + (width - skip) + 'px;'), 'FuelNumber', w.since)], width - skip, HEAD.size, 12);
+        fit([span(el(col, 'FuelSince', 'left:0px;top:' + cardTop + 'px;width:' + width + 'px;'), 'FuelNumber', w.since)], width, HEAD.size, 12);
         var first = cardTop + HEAD.h, gap = (colBottom - first - 4 * GROUP) / 4;
         group(0, w.avg, avg, unit);
         group(1, w.fuel, amount(fuel), mpg && us ? w.gal : w.l);
@@ -1032,10 +1042,13 @@
             if (this.baseX === undefined) { this.baseX = this.carX = LAYOUT.width / 2; this.out = 0; }
             this.rowX = this.baseX;
             // i-stop icon row in the bottom outer corner; without i-stop the stock "i-ELOOP" label and/or the cylinder item there
-            if (this.istop) { this.icons(); } else { this.bottomRow(); }
+            var under = this.istop && this.side === 'right' && !wide();
+            if (!this.istop) { this.bottomRow(); } else if (!under) { this.icons(); }
             var gauges = this.gauges();
             // the car always stands where it leaves room for tyre values, also without them
             this.place(gauges, this.tyreRoom());
+            // buttons on the right: the row stands under the car, so it needs the car's final place
+            if (under) { this.icons(gauges && gauges.low !== undefined ? gauges.low : LAYOUT.width - LAYOUT.column - 4); }
             this.tyreDivs = this.tyres(tyreData());
             this.dim();
         } finally {
@@ -1167,7 +1180,7 @@
             span(val, 'FuelGaugeUnit', (g.below ? '' : ' ') + g.unit);
             this.gaugeTo(i, c, number, ok ? v : null, g);
             var lab = el(this.layer, 'FuelGaugeLabel', 'top:' + (cy + G.labelTop) + 'px;', tr(g.text, g.fallback));
-            lab._cx = cx;
+            lab._cx = cx; lab._low = i % n === n - 1;
             labels.push(lab);
         }
         // a long name gets a smaller font (the same for all gauges) rather than reaching the button column
@@ -1177,6 +1190,8 @@
             var w = labels[i].offsetWidth;
             cx = labels[i]._cx;
             labels[i].style.left = Math.round(cx - w / 2) + 'px';
+            // left edge of the gauges on the icon row's line
+            if (labels[i]._low) { out.low = Math.min(out.low === undefined ? LAYOUT.width : out.low, cx - Math.max(w / 2, up * across())); }
             out.l = Math.min(out.l, cx - w / 2); out.r = Math.max(out.r, cx + w / 2);
         }
         return out;
@@ -1243,13 +1258,36 @@
     // Widescreen tweak it is a column at the outer edge.
     var LABEL_DY = LAYOUT.control.iconRow.label;
     var STOCK_ICON = { Engine: { img: 'Engine', w: 110, ink: [58, 46] }, Battery: { img: 'Batt', w: 108, ink: [54, 49] }, AC: { img: 'AC', w: 102, ink: [53, 47] } };
-    ControlScreen.prototype.icons = function () {
+    // Buttons on the right: the battery under the middle of the car, the engine and the A/C beside it in equal steps, the
+    // cylinder item right of them (Piotr / user, 12. 24.). limit: the left edge of what stands on the right of the row.
+    // Too little room (long titles): first the cylinder item moves closer, then the steps get smaller, then the cylinder
+    // title, and only then the row leaves the car's middle. w: the widths of the three titles. Returns the battery's
+    // centre, the step and the cylinder item's centre.
+    ControlScreen.prototype.rowUnderCar = function (w, lab, limit) {
+        var R = LAYOUT.control.iconRow, pic = 102 * R.scale / 2, cyl = 137 * CYL_SCALE / 2, x = this.carX, f = R.font, min, least, step, d, end, over, t;
+        min = Math.max(R.stepMin, (w[0] + w[1]) / 2 + R.words, (w[1] + w[2]) / 2 + R.words);
+        do {
+            if (lab) { lab.style.fontSize = f + 'px'; }
+            step = Math.max(R.step, min);
+            least = lab ? Math.max(pic + cyl + R.gap, (w[2] + lab.offsetWidth) / 2 + R.words) : 0;
+            d = lab ? Math.max(step, least) : 0;
+            end = lab ? Math.max(cyl, lab.offsetWidth / 2) : Math.max(pic, w[2] / 2);
+            over = x + step + d + end + R.words - limit;
+            if (over > 0) { t = Math.min(over, d - least); d -= t; over -= t; }
+            if (over > 0) { t = Math.min(over, step - min); step -= t; over -= t; }
+            f -= 1;
+        } while (lab && over > 0 && f >= R.fontMin);
+        if (over > 0) { x = Math.max(LAYOUT.control.corner + step + Math.max(pic, w[0] / 2), x - over); }
+        return { x: x, step: step, cyl: x + step + d };
+    };
+    // limit: only with the row under the car (rowUnderCar)
+    ControlScreen.prototype.icons = function (limit) {
         var c = this.ctrl, R = LAYOUT.control.iconRow, y = R.y - this.top, keys = ['Engine', 'Battery', 'AC'], i, S = R.scale, R4 = LAYOUT.control.iconColumn;
         // the battery title carries the 12 V charge when the car gives it: "Battery: 81 %"
         var soc = settings.battery_soc === 'demo' ? 82 : (engine && reading(engine.battery) ? engine.battery : null);
         var label = [tr('engine', 'Engine'), tr('battery', 'Battery') + (soc === null ? '' : ': ' + Math.round(soc) + ' %'), 'A/C'];
         var mode = c._iStopMode === undefined ? 'Status' : c._iStopMode;
-        var cyl = cylinders(c), lab = null, step = R.step, x0, sx = across(), column = wide(), titles = [], self = this;
+        var cyl = cylinders(c), lab = null, step = R.step, x0, sx = across(), column = wide(), under = limit !== undefined, titles = [], self = this;
         // the line of item i (0-3) in the column
         function lineOf(i) {
             var n = cyl >= 0 ? 4 : 3, top = n === 4 ? R4.top4 : R4.top3;
@@ -1269,6 +1307,12 @@
             this.iconRoom = LAYOUT.control.corner + 2 * half + R4.gap;
             for (i = 0; i < 3; i++) { titles[i].style.left = Math.round(x0 - titles[i].offsetWidth / 2) + 'px'; }
             if (lab) { cylinderItem(this.layer, lab, x0, y, cyl); }
+        } else if (under) {
+            for (i = 0; i < 3; i++) { titles.push(el(this.layer, 'FuelItemLabel', 'top:' + (y + LABEL_DY) + 'px;', label[i])); }
+            var row = this.rowUnderCar([titles[0].offsetWidth, titles[1].offsetWidth, titles[2].offsetWidth], lab, limit);
+            step = row.step; x0 = row.x - step; this.rowX = Math.round(row.x);
+            for (i = 0; i < 3; i++) { titles[i].style.left = Math.round(x0 + i * step - titles[i].offsetWidth / 2) + 'px'; }
+            if (lab) { cylinderItem(this.layer, lab, row.cyl, y, cyl); }
         } else if (lab) {
             // the cylinder title must not reach the A/C picture
             step = Math.max(step, Math.ceil(Math.max(lab.offsetWidth, 137 * CYL_SCALE) / 2 + 102 * S / 2 + R.gap));
@@ -1293,7 +1337,7 @@
             var pic = stockPicture(this.layer, ECO_IMG + k.img + (good ? '_Glow' : '') + '.png', Math.round(x - k.ink[0] * S * sx), Math.round(line - 14 - k.ink[1] * S),
                 Math.round(k.w * S * sx), Math.round(88 * S), cls ? '' : 'unknown');
             if (pic && !cls) { pic.style.opacity = UNKNOWN_OPACITY; }
-            if (column) { continue; }
+            if (column || under) { continue; }
             var t = el(this.layer, 'FuelItemLabel FuelIconLabel', 'left:' + (x - 38) + 'px;top:' + (y + LABEL_DY) + 'px;', label[i]);
             // a title wider than its box (the battery with its charge) is centred on its own width
             if (t.scrollWidth > 76) { t.style.width = 'auto'; t.style.left = Math.round(x - t.offsetWidth / 2) + 'px'; }
@@ -1482,6 +1526,13 @@
         headerOn(false, this);
         // the panel's background picture is a translucent box with silver edge and divider lines
         if (c.controlDiv) { c.controlDiv.style.backgroundImage = 'none'; }
+        // buttons on the right: the stock texts reach the button column there, so the content moves away from it; a
+        // translucent dark ground keeps the texts readable on the wallpaper (Piotr / user, 12. 24.)
+        if (c.controlDiv && this.side === 'right') {
+            c.controlDiv.className += ' FuelEffectRight';
+            this.veil = el(null, 'FuelEffectVeil', '');
+            c.controlDiv.insertBefore(this.veil, c.controlDiv.firstChild);
+        }
         hide(c._switchViewButtonCtrl && c._switchViewButtonCtrl.divElt);
         this.buttons = new Buttons(c.divElt, 'control', this.side, LAYOUT.top, this.app, '_umpButtonConfigEcoEffect');
         swipe(c.divElt, this.buttons);
@@ -1497,7 +1548,8 @@
         this.stop();
         if (this.buttons) { remove(this.buttons.root); }
         var c = this.ctrl;
-        if (c.controlDiv) { c.controlDiv.style.backgroundImage = ''; }
+        if (c.controlDiv) { c.controlDiv.style.backgroundImage = ''; c.controlDiv.className = c.controlDiv.className.replace(' FuelEffectRight', ''); }
+        remove(this.veil);
         if (c._switchViewButtonCtrl && c._switchViewButtonCtrl.divElt) { c._switchViewButtonCtrl.divElt.style.visibility = ''; }
         c._screen = null;
     };
@@ -1516,12 +1568,17 @@
             if (!t || !/\S/.test(t)) { continue; }
             if (/Button|Btn/.test(cls) || /Button|Btn/.test(String(all[i].parentNode.className))) { buttons.push(t); } else { texts.push(t); }
         }
-        headerOn(false, this);
+        // the fuel screen's picture stays under the dialog, its cards reach into the header: the dialog takes over its header
+        // (the stock title would lie on the cards, and the home button would jump), as the screen itself closes now
+        var over = header.on && header.owner instanceof FuelScreen;
+        if (over) { header.owner = this; } else { headerOn(false, this); }
         var question = texts.join(' ') || stock('Reset', 'Reset Average') + '?';
         var labels = [buttons[0] || 'Back', buttons[1] || stock('Reset', 'Reset')];
         d.divElt.style.visibility = 'hidden';
         var parent = d.divElt.parentNode;
         this.root = el(parent, 'FuelReset', '');
+        // the header's part of the screen is dimmed too, not the button column: the home button there keeps working
+        if (over) { el(this.root, 'FuelResetTop', 'left:' + (driverSide() === 'right' ? 0 : LAYOUT.column + 4) + 'px;'); }
         var w = 540;                                   // the panel's width
         var p = el(this.root, 'FuelResetPanel', '');
         placeIcon(p, 'reset', 38, THEME.text, false, w / 2, 41);
@@ -1565,7 +1622,7 @@
     var ENDING = [3, 5, 7, 10, 15];
     var SIDES = ['auto', 'left', 'right'];
     var settingsView = { sub: null };
-    function sideText(v) { return v === 'left' ? tr('left', 'Left') : (v === 'right' ? tr('right', 'Right') : tr('auto', 'Automatic')); }
+    function sideText(v) { return v === 'left' ? tr('left', 'Left') : (v === 'right' ? tr('right', 'Right') : tr('auto', 'Auto')); }
     function pagesText() {
         var n = (settings.page_control ? 1 : 0) + (settings.page_effect ? 1 : 0) + (settings.page_fuel ? 1 : 0);
         return n === 3 ? tr('all', 'All') : n + ' / 3';
@@ -1581,8 +1638,10 @@
     function obdRow(app) {
         var there = !!obdModule(), i = global.MzdGuiI18n, name = 'OBD Adapter';
         try { if (there && i) { name = i.text(OBD, 'gui.label', name); } } catch (e) { name = 'OBD Adapter'; }
-        return { appData: 'fuel:obd', text1: there ? name : name + ' – ' + tr('obd_missing', 'install OBD Tweak'),
-            itemStyle: 'style01', hasCaret: there, disabled: !there || !!app._atSpeedVal };
+        var row = { appData: 'fuel:obd', text1: name, itemStyle: 'style01', hasCaret: there, disabled: !there || !!app._atSpeedVal };
+        // not installed: what to do on the second line, as in the settings of the other tweaks
+        if (!there) { var hint = tr('obd_missing', 'install OBD Tweak'); row.itemStyle = 'style04'; row.text2 = hint.charAt(0).toUpperCase() + hint.slice(1); }
+        return row;
     }
     // The shared runtime opens a module only over Applications, so go there with the events of the stock menus, and
     // come back to the settings when the module closes there (Back). Home or any other way out cancels the return.
@@ -2119,6 +2178,16 @@
                 return send.apply(this, arguments);
             };
             framework.sendEventToMmui._fuelWrapped = true;
+        }
+        // Leaving our screens: the stock title and app icon change at the START of the transition, our screen closes at its
+        // end. The header goes back to stock together with the title (Piotr, 12. 24.: the icons came later than the title).
+        var bar = framework._setStatusBar;
+        if (typeof bar === 'function' && !bar._fuelWrapped) {
+            framework._setStatusBar = function (uiaId, ctxtId) {
+                try { if (uiaId !== 'ecoenergy' || ctxtId === 'Settings') { headerOff(); } } catch (error) { report(error); }
+                return bar.apply(this, arguments);
+            };
+            framework._setStatusBar._fuelWrapped = true;
         }
         var route = framework.routeMmuiMsg;
         if (!route._fuelWrapped) {

@@ -46,7 +46,7 @@ function page({ broken = false, loaded = false, build = false, runtime = null } 
     GuiFramework.prototype.registerCtrlLoaded = name => { p.registered++; if (build && name === 'FuelConsumptionCtrl') { p.first = new FuelConsumptionCtrl(); } return 'registered'; };
     GuiFramework.prototype.registerAppLoaded = () => 'app';
     function ecoenergyApp() {}
-    Object.assign(ecoenergyApp.prototype, { _populateSettingList() {}, _ecoSettingsReady() {}, _listItemClickCallback() { return 'stock'; } });
+    Object.assign(ecoenergyApp.prototype, { _populateSettingList() {}, _ecoSettingsReady() {}, _ecoResetConfirmReady() {}, _listItemClickCallback() { return 'stock'; } });
     const list = { dataList: null, updates: 0, setDataList(d) { this.dataList = d; }, updateItems() { this.updates++; }, setTitle(t) { this.title = t.text1; }, _manageFocus(f) { this.focus = f; } };
     p.list = list;
     const app = Object.assign(new ecoenergyApp(), { _globalUnit: 'L100KM', _cachedResetToggleStatus: 0, _umpButtonConfigFuel: {}, _umpButtonConfigEcoStatus: {}, _umpDefaultSelectCallback: (c, id) => p.sent.push(id), _currentContextTemplate: { list2Ctrl: list } });
@@ -57,7 +57,7 @@ function page({ broken = false, loaded = false, build = false, runtime = null } 
     function Image() { this.complete = false; this.width = 0; this.addEventListener = () => {}; }
     const win = { GuiFramework, Image, setInterval: add, clearInterval: drop, setTimeout: f => { const id = add(() => { drop(id); f(); }); return id; }, clearTimeout: drop, isFinite, parseFloat, Math, JSON,
         framework: { getAppInstance: id => (id === 'ecoenergy' ? app : id === 'system' ? sys : null), getCurrentApp: () => 'ecoenergy', getCurrCtxtId: () => p.ctxt,
-            sendEventToMmui: (uia, id) => p.sent.push(id), routeMmuiMsg: m => { p.routed.push(m.ctxtId || m.msgType); return 'routed'; },
+            sendEventToMmui: (uia, id) => p.sent.push(id), routeMmuiMsg: m => { p.routed.push(m.ctxtId || m.msgType); return 'routed'; }, _setStatusBar: (uia, id) => { p.title = [uia, id, p.icon && p.icon.style.visibility]; },
             localize: { getCurrentLanguage: () => { if (broken) { throw new Error('injected'); } return 'en_UK'; }, getLocStr: (a, id) => ({ lkm: 'L/100km', Km: 'km', Average: 'Average' }[id] || id) } },
         document: { createElement: node, createTextNode: data => Object.assign(node(), { data }), querySelector: () => null, getElementsByTagName: () => [node()] },
         MzdGuiResidents: { loadStylesheet: (id, href) => { p.css = href; }, register: (id, factory) => { assert.equal(id, 'fuel-consumption-values'); factory({ log: m => p.logs.push(m), onDispose: f => { dispose = f; },
@@ -105,7 +105,7 @@ const before = c._screen.buttons.focus; c.handleControllerEvent('cw'); assert.no
 c.cleanUp(); assert.equal(c.toggleUmpPanel('showPanel'), 'stock panel', 'stock again after closing');
 
 // Navigation side and the ending time for Fuel Consumption Ending Screen; an old animation setting is ignored.
-p = page({ loaded: true }); p.set({ button_side: 'right', ending_delay: 10 }); c = p.open(); assert.equal(c._screen.cl, 0);
+p = page({ loaded: true }); p.set({ button_side: 'right', ending_delay: 10 }); c = p.open(); assert.equal(c._screen.cl, -153, 'buttons on the right: the charts at the left edge');
 assert.equal(p.win.mzdFuelScreen.ending_delay, 10); c.cleanUp();
 p.set({ button_side: 'left', ending_delay: 8 }); c = p.open(); assert.equal(c._screen.cl, 59); assert.equal(p.win.mzdFuelScreen.ending_delay, 7, 'invalid time: default');
 p.run(); assert.equal(p.appsRow(1), false, 'Applications row hidden'); assert.equal(p.appsRow(0), true, 'Other rows stay');
@@ -225,6 +225,32 @@ p.set({ gauge_1: 'oil', gauge_2: 'rpm', tyre_data: 'off' }); c.cleanUp(); c = p.
 assert.equal(JSON.stringify(p.want[p.want.length - 1]), '["oil","rpm"]', 'a new screen reads the file at once');
 poll(); assert.equal(JSON.stringify(p.want[p.want.length - 1]), '["rpm"]', 'the oil gauge: not within 5 s either');
 
+// Leaving for another app or the settings: the header is stock again when the stock title changes (at the start of the
+// transition), not only when our screen closes; between our own screens and under the Reset dialog it stays ours.
+p = page({ loaded: true }); p.load(); p.icon = node();
+p.win.document.querySelector = s => (s === '.StatusBarCtrlDomainIcon' ? p.icon : null);
+c = p.open(); assert.equal(p.icon.style.visibility, 'hidden', 'our header has no app icon');
+p.win.framework._setStatusBar('ecoenergy', 'ControlStatus', {}); p.win.framework._setStatusBar('ecoenergy', 'ResetConfirm', {});
+assert.equal(p.icon.style.visibility, 'hidden', 'still our screens');
+p.win.framework._setStatusBar('system', 'Applications', {});
+assert.deepEqual(p.title, ['system', 'Applications', ''], 'the app icon is back before the stock title is set');
+
+// Reset over the fuel screen: the screen's picture stays under the dialog, so the dialog keeps its header (the home button
+// does not jump, no stock title on the cards) although the screen itself closes; over the control screen as before.
+for (const side of ['left', 'right']) {
+    p = page({ loaded: true }); p.load(); p.set({ button_side: side }); p.icon = node(); const home = node();
+    p.win.document.querySelector = s => (s === '.StatusBarCtrlDomainIcon' ? p.icon : s === '.StatusBarCtrlHomeBtn' ? home : null);
+    const ask = () => { const d = { divElt: node() }; d.divElt.parentNode = node(); p.app._currentContextTemplate = { dialog3Ctrl: d }; p.app._ecoResetConfirmReady(); assert(d._fuelPanel, p.logs.join()); return d._fuelPanel; };
+    const tops = r => r.children.filter(e => /FuelResetTop/.test(e.className)), place = side === 'right' ? '741px' : undefined;
+    c = p.open(); assert.equal(home.style.left, place); let r = ask(); c.cleanUp();
+    assert.equal(p.icon.style.visibility, 'hidden', 'the fuel header stays under the dialog'); assert.equal(home.style.left, place, 'home does not jump');
+    assert.equal(tops(r.root).length, 1); assert.match(tops(r.root)[0].style.cssText, side === 'right' ? /left:0px/ : /left:63px/, 'the button column is not covered');
+    const next = p.open(); r.close(); assert.equal(p.icon.style.visibility, 'hidden', 'Back: the new screen has the header'); next.cleanUp();
+    assert.equal(p.icon.style.visibility, '', 'then the stock header'); assert(!home.style.left);
+    c = p.open(); r = ask(); c.cleanUp(); r.close(); assert.equal(p.icon.style.visibility, '', 'closed without a new screen: the stock header'); assert(!home.style.left);
+    c = p.control('iEloopiStop'); r = ask(); assert.equal(tops(r.root).length, 0); c.cleanUp(); r.close();
+}
+
 // Settings: the tyre lists (target, wheels by hand, the inflating guide)
 p = page({ loaded: true }); p.load(); p.ctxt = 'Settings';
 const list = p.list, click = (a, d) => p.app._listItemClickCallback(null, a, { additionalData: d });
@@ -234,7 +260,8 @@ p.app._ecoenergySettingList = { items: [{ text1: 'stock 1' }, { text1: 'stock 2'
 const own = () => p.app._ecoenergySettingList.items.map(r => r.appData).filter(a => a && a !== 'fuel:hint');
 // OBD Adapter comes first, once, however often the list is filled; the stock rows follow in their own order
 p.app._populateSettingList();
-assert.deepEqual(p.app._ecoenergySettingList.items.slice(0, 3).map(r => r.text1), ['OBD Adapter – install OBD Tweak', 'stock 1', 'stock 2']);
+assert.deepEqual(p.app._ecoenergySettingList.items.slice(0, 3).map(r => r.text1), ['OBD Adapter', 'stock 1', 'stock 2']);
+assert.equal(p.app._ecoenergySettingList.items[0].text2, 'Install OBD Tweak', 'what to do on the second line');
 assert.equal(p.app._ecoenergySettingList.items[0].disabled, true, 'grey without the OBD tweak');
 assert.equal(own().filter(a => a === 'fuel:obd').length, 1, 'one OBD row');
 assert.deepEqual(own().slice(-2), ['fuel:sub:gauges', 'fuel:tyre_sensor'], 'no sensors: no Tyre pressure row');
@@ -487,6 +514,75 @@ for (const side of ['left', 'right']) {
         }
     }
 }
+// Buttons on the right (Piotr, 12. 24.): the fuel screen is the mirror image, from the right the buttons, the values, the charts
+for (const wide of [false, true]) {
+    const at = {};
+    for (const side of ['left', 'right']) {
+        const q = page({ loaded: true }); if (wide) { wideBody(q); }
+        Object.assign(q.win.FuelConsumptionCtrl.prototype, { _CDFEGraphBarValuesRight: [7, 8, 7, 8, 7], _CFERGraphBarValues: [7, 8, 7, 8, 7] });
+        q.set({ button_side: side }); q.load(); const s = q.open()._screen;
+        const cards = all(s.root, 'FuelCard'), values = all(s.root, 'FuelValues')[0], heading = all(s.root, 'FuelSince')[0];
+        assert.equal(px(heading, 'left'), 0); assert.equal(px(heading, 'width'), px(values, 'width'), 'the heading over the whole column');
+        at[side] = { card: [px(cards[0], 'left'), px(cards[0], 'left') + px(cards[0], 'width')], values: [px(values, 'left'), px(values, 'left') + px(values, 'width')] };
+    }
+    const { left, right } = at, near = (a, b, hint) => assert(Math.abs(a - b) <= 2, hint + ' ' + wide + JSON.stringify(at));
+    near(right.values[0], 800 - left.values[1], 'values mirrored'); near(right.values[1], 800 - left.values[0], 'values mirrored');
+    near(right.card[1], 800 - left.card[0], 'charts mirrored'); assert(right.card[0] < 0, 'the cards run off the left edge');
+    assert(right.card[1] < right.values[0] && right.values[1] < 737, 'no card below the values, the values clear of the buttons');
+}
+// ... the home button goes above the button column and back to its own place when the screen closes or the header is given back
+for (const side of ['left', 'right']) {
+    const q = page({ loaded: true }), home = Object.assign(node(), { offsetLeft: 1, offsetWidth: 58 });
+    q.win.document.querySelector = k => (k === '.StatusBarCtrlHomeBtn' ? home : null);
+    q.set({ button_side: side }); q.load(); q.load('EcoStatusCtrl');
+    const there = side === 'right' ? '741px' : undefined;
+    let s = q.open(); assert.equal(home.style.left, there); assert.equal(home.style.zIndex, side === 'right' ? '5' : undefined);
+    // the next screen opens before this one closes: its header has the home button on the left
+    const next = q.control('iEloopiStop'); assert(!home.style.left && !home.style.zIndex, 'stock place on the control screen'); s.cleanUp(); assert(!home.style.left); next.cleanUp();
+    s = q.open(); q.win.framework._setStatusBar('system', 'Applications'); assert(!home.style.left && !home.style.zIndex, 'with the title'); s.cleanUp();
+    s = q.open({ mode: 'ending' }); assert(!home.style.left, 'the ending screen keeps the stock place'); s.cleanUp();
+}
+// ... the i-stop icons stand under the car, the cylinder item right of them, on the normal display only
+for (const wide of [false, true]) {
+    const q = page({ loaded: true }); if (wide) { wideBody(q); }
+    q.set({ button_side: 'right', tyre_data: 'off', battery_soc: 'off' }); q.load('EcoStatusCtrl');
+    const s = q.control('iEloopiStop'); q.engine.forEach(cb => cb(null, sixth)); q.run();
+    const find = t => all(s._screen.layer, 'FuelItemLabel').find(e => e.text() === t), mid = t => px(find(t), 'left') + 5;
+    if (!wide) { assert(Math.abs(mid('Battery') - s._screen.carX) <= 1, 'battery under the car'); assert.equal(mid('Battery') - mid('Engine'), 100); assert.equal(mid('A/C') - mid('Battery'), 100); }
+    s.properties.CylinderStatus = 'Cylinder_Act_2i_4'; s.setCylinderStatus(); q.run();
+    if (wide) { assert.equal(mid('Battery'), 65, 'the column stays at the outer edge'); } else { assert(Math.abs(mid('Battery') - s._screen.carX) <= 1); assert(mid('Cylinder Deactivation') >= mid('A/C') + 69); }
+    // titles of any length: never closer than 12 px to each other and to the gauges, inside the screen
+    if (!wide) {
+        const row = s._screen.rowUnderCar, title = w => ({ style: {}, get offsetWidth() { return w * parseFloat(this.style.fontSize) / 17; } });
+        for (const w of [[53, 102, 28], [43, 143, 28], [70, 150, 28]]) {
+            for (const cyl of [0, 60, 160, 200]) {
+                for (const limit of [560, 602, 736]) {
+                    const lab = cyl ? title(cyl) : null, r = row.call({ carX: 308 }, w, lab, limit), hint = JSON.stringify([w, cyl, limit, r]);
+                    assert(r.step + 0.01 >= (w[0] + w[1]) / 2 + 12 && r.step + 0.01 >= (w[1] + w[2]) / 2 + 12, 'titles apart: ' + hint);
+                    if (lab) {
+                        assert(r.cyl - lab.offsetWidth / 2 - (r.x + r.step + w[2] / 2) > 11.9, 'cylinder title clear of the A/C: ' + hint);
+                        assert(parseFloat(lab.style.fontSize) >= 14, hint);
+                    }
+                    assert((lab ? r.cyl + Math.max(lab.offsetWidth / 2, 30) : r.x + r.step + 30) <= limit - 11.9, 'clear of the gauges: ' + hint);
+                    assert(r.x - r.step - w[0] / 2 >= 14.9, 'on the screen: ' + hint);
+                }
+            }
+        }
+        assert.deepEqual({ ...row.call({ carX: 308 }, [53, 102, 28], null, 602) }, { x: 308, step: 100, cyl: 408 });
+        assert.equal(row.call({ carX: 308 }, [53, 102, 28], title(160), 602).x, 308, 'the usual titles leave the row under the car');
+    }
+    s.cleanUp();
+}
+// ... the i-stop effectiveness screen: its content away from the buttons on a translucent ground; left stays stock
+for (const side of ['left', 'right']) {
+    const q = page({ loaded: true });
+    q.win.EcoEffectCtrl = function () { this.properties = { mode: 'normal' }; this.divElt = node(); this.controlDiv = node(); this.controlDiv.className = 'EcoEffectCtrl'; this._createStructure(); };
+    for (const n of ['_createStructure', 'cleanUp', 'handleControllerEvent', 'toggleUmpPanel']) { q.win.EcoEffectCtrl.prototype[n] = () => 'stock'; }
+    q.set({ button_side: side }); q.load('EcoEffectCtrl');
+    const e = new q.win.EcoEffectCtrl(), screen = e._screen; assert(screen, 'own screen');
+    assert.equal(e.controlDiv.className, side === 'right' ? 'EcoEffectCtrl FuelEffectRight' : 'EcoEffectCtrl'); assert.equal(all(e.controlDiv, 'FuelEffectVeil').length, side === 'right' ? 1 : 0);
+    screen.fail(new Error('injected')); assert.equal(e.controlDiv.className, 'EcoEffectCtrl', 'a fault gives the stock place back'); assert.equal(all(e.controlDiv, 'FuelEffectVeil').length, 0);
+}
 // The look is in the stylesheet: colours, fonts and corners never inline, so themes and body.widescreen can override them
 p = page({ loaded: true }); p.load(); c = p.open();
 const css = fs.readFileSync(path.join(assets, 'css/vehicle-monitor.css'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
@@ -494,6 +590,15 @@ assert.equal(p.css, '/data_persist/mzd-tweaks/gui/modules/fuel-consumption-value
 assert(!css.includes('!important') && !css.includes('gradient') && !css.includes('var('));
 assert.match(css, /body\.widescreen \.FuelScreen \{ left: -35px; \}/);
 assert.match(css, /body\.widescreen \.FuelIcon, body\.widescreen \.FuelRing \{[^}]*scaleX\(0\.67\)/);
+// Widescreen: the i-ELOOP pictures narrow around the car's middle (x 400), so the arrow pairs keep their place on it
+const STOCK_LEFT = { _anim: 276, _animRight: 413, _animTop: 377, DischargeLeft: 256, DischargeLeft_J03A: 264, DischargeLeft_J78A: 260, DischargeRight: 403, DischargeRight_J03A: 394,
+    DischargeRight_J78A: 400, Ctrl_iEloop_CarBottomLayer_J03A: 198, Ctrl_iEloop_CarBottomLayer_J03K: 199 };
+let ruleAt = -1;
+for (const part in STOCK_LEFT) {
+    const o = STOCK_LEFT[part] === 400 ? '0' : 400 - STOCK_LEFT[part] + 'px';
+    const at = css.indexOf(`body.widescreen div.EcoStatusCtrl_iEloop_Container > div[class*=${part}] { -o-transform-origin: ${o} center; transform-origin: ${o} center; }`);
+    assert(at > ruleAt, part + ': its rule, after the more general one'); ruleAt = at;
+}
 const used = new Set(), inline = [];
 (function walk(e) { String(e.className || '').split(' ').filter(n => /^Fuel/.test(n)).forEach(n => used.add(n)); inline.push(e.style && e.style.cssText || ''); (e.children || []).forEach(walk); })(c._screen.root);
 assert(used.size > 12);
