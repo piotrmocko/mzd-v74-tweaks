@@ -356,6 +356,22 @@ disable_services_sm_direction() {
         END { if (state == "oem") print "install"; else if (state == "ours") print "uninstall"; else print "bad" }' "$1"
 }
 
+# The units of scan $1 that make the direction bad for the chosen units $2, comma-separated: an unknown
+# state, a unit that is not chosen but edited, and, when the chosen units are partly edited, the smaller
+# group of them (the edited ones on a tie).
+disable_services_sm_odd_units() {
+    awk -v chosen="$2" '
+        $1 != "unit" { next }
+        { n++; name[n] = $2; state[n] = $3; mine[n] = index(chosen, "," $2 ",") > 0; if (mine[n]) seen[$3]++ }
+        END {
+            odd = (seen["oem"] && seen["ours"]) ? (seen["ours"] <= seen["oem"] ? "ours" : "oem") : ""
+            for (i = 1; i <= n; i++)
+                if (state[i] == "bad" || (!mine[i] && state[i] != "oem") || (mine[i] && state[i] == odd))
+                    { list = list sep name[i]; sep = ", " }
+            print list
+        }' "$1"
+}
+
 # After the edit, the chosen units are in the opposite state, the other units stay in the OEM
 # state, and the structure counts are unchanged.
 disable_services_sm_consistent() {
@@ -393,7 +409,10 @@ disable_services_validate_sm() (
     disable_services_sm_scan "$master" "$before" > "$work/before.scan" || exit 1
     disable_services_sm_problem "$work/before.scan" "$work/before.scan" "$file" || exit 1
     direction=$(disable_services_sm_direction "$work/before.scan" "$chosen") || exit 1
-    [ "$direction" != bad ] || { printf 'Unknown or partial edit of the service lines: %s.%s\n' "$file" ' Another tool may have changed it. Uninstall that tool or run Tools > Restore System.' >&2; exit 1; }
+    [ "$direction" != bad ] || {
+        odd=$(disable_services_sm_odd_units "$work/before.scan" "$chosen")
+        printf 'Unknown or partial edit of the service lines: %s (%s).%s\n' "$file" "${odd:-unknown}" ' Another tool may have changed it. Uninstall that tool or run Tools > Restore System.' >&2; exit 1;
+    }
     disable_services_apply "$work" "$prepared" "$direction" "$file" || exit 1
     disable_services_sm_scan "$master" "$work/edit/target.data" > "$work/after.scan" || exit 1
     # An install must not make a service wait (also a prerequisite, checked before anything is saved).

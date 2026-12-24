@@ -720,7 +720,8 @@ REFUSALS = [
     Refusal("b'-repoints-only", 'sm', STOCK_SM.replace('value="blm_ira_aha"/>\n', 'value="stage_ir"/>\n'),
             AHA, UNKNOWN_EDIT),
     # (c) a foreign Pandora edit while only Aha is chosen.
-    Refusal('c-foreign-pandora-edit', 'sm', model_sm(STOCK_SM, PANDORA), AHA, UNKNOWN_EDIT),
+    Refusal('c-foreign-pandora-edit', 'sm', model_sm(STOCK_SM, PANDORA), AHA,
+            UNKNOWN_EDIT + ' of the service lines: sm.conf (pandora).'),
     # (l) a foreign offboard_service edit while Stitcher is chosen.
     Refusal('l-foreign-offboard-edit', 'sm', STOCK_SM.replace(OFFBOARD_ON, OFFBOARD_OFF), STITCHER, UNKNOWN_EDIT),
     # (f) "--" inside a comment, and (p) a comment left open at the end.
@@ -749,7 +750,8 @@ REFUSALS = [
     Refusal('y-dvd-already-off-with-others', 'sm', STOCK_SM.replace(DVD_ON, DVD_OFF), EVERYTHING, UNKNOWN_EDIT),
     # (y) jciDAB already stopped by another tool: while DAB is not chosen, and while DAB is chosen with others.
     Refusal('y-foreign-dab-edit', 'sm', STOCK_SM.replace(DAB_ON, DAB_OFF), AHA, UNKNOWN_EDIT),
-    Refusal('y-dab-already-off-with-others', 'sm', STOCK_SM.replace(DAB_ON, DAB_OFF), EVERYTHING, UNKNOWN_EDIT),
+    Refusal('y-dab-already-off-with-others', 'sm', STOCK_SM.replace(DAB_ON, DAB_OFF), EVERYTHING,
+            UNKNOWN_EDIT + ' of the service lines: sm.conf (dab).'),
     # (i) another filter list in systemApp.js, and (t) our filter with a row name that is not ours.
     Refusal('i-other-filter-list', 'js', model_js(AHA), STITCHER, UNKNOWN_LIST_EDIT),
     Refusal('t-foreign-row-name', 'js',
