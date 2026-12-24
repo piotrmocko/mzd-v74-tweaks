@@ -1,18 +1,36 @@
 # ⛽ Fuel Consumption Values
 
-*Part of [All Tweaks](Tweaks) (Interface)* · Version **2.0.10** · Firmware **74.00.324 / 74.00.331 / 74.00.333**
+*Part of [All Tweaks](Tweaks) (Interface)* · Version **2.0.11** · Firmware **74.00.324 / 74.00.331 / 74.00.333**
 
-Redesigned **Fuel Consumption** and **i-stop / i-ELOOP** screens: a value on every point of both graphs, the **fuel used**, **distance** and **average since the engine start**, and the buttons on the driver's side.
+Redesigned **Fuel Consumption** and **i-stop / i-ELOOP** screens: a value on every point of both graphs, the **fuel used**, **distance**, **average** and **driving time since the engine start**, and the buttons on the driver's side.
 
 ## ✨ Features
 
 - **Exact trip**: litres (US: gallons) and distance come from the car's own fuel and distance counters on the internal bus, from the engine start to the stop. i-stop does not start a new trip.
 - **Readable graphs**: six 10-minute points for the current trip and six points between resets, with a value on every point and the average as a dashed line. Each 10-minute value is total fuel divided by total distance, so idling counts too.
 - **Buttons on the driver's side**: Applications, Next screen, Reset and Settings in a column (the selected one on a blue tile, a thin line beside the column on every screen); the commander knob moves between them, the stock pop-up panel is not used. A horizontal swipe shows the next screen.
-- **i-stop / i-ELOOP screen** (all three equipment variants): the car in the middle of the free area, the stock i-stop pictures in a row centred on the Mazda logo (with their stock blue glow when they allow i-stop) and the average under the clock; the stock "i-stop" title and state text are left out.
+- **i-stop / i-ELOOP screen** (i-stop and i-ELOOP, i-stop only, i-ELOOP only, and cars with neither): the car in the middle of the free area, the stock i-stop pictures in a row centred on the Mazda logo (with their stock blue glow when they allow i-stop) and the average in the bottom corner next to the row; the stock "i-stop" title and state text are left out. With cylinder deactivation the stock cylinder picture is a small item on the bottom row (next to the i-stop icons or the i-ELOOP logo). Cars with neither feature nor cylinder deactivation have no Next screen button, as stock.
+- **Engine values** on the i-stop / i-ELOOP screen: coolant temperature, accelerator pedal position and intake air temperature as three gauges (stock i-ELOOP blue) beside the buttons, read from the car's own data store (SMDB) every 2 seconds while the screen is open, no OBD adapter needed. The car and the tyre values move away from the buttons as far as the gauges need room; without values there are no gauges.
+- **Widescreen display** (with the [Widescreen](Tweak-Widescreen) tweak): a second column of three more gauges (engine speed, engine oil and transmission oil by default, each can be changed or switched off; the oil values need the Bluetooth OBD tweak), the i-stop pictures one below the other at the edge opposite the buttons, and the values of this drive two by two in bigger type.
 - **Reset confirmation** in the same look, on the stock reset.
 - **Languages and units**: 41 languages; L/100 km, km/L, mpg (US) and mpg (UK) follow the Mazda settings.
 - **Native integration**: no stock Mazda file is patched. Without counter signals the screen shows the stock values and no litres. Hybrid cars keep their stock screens.
+
+## 📸 Screens
+
+The fuel screen before 2.0:
+
+| Stock | Tweak 1.x |
+| --- | --- |
+| ![Stock Fuel Economy Monitor](images/fuel-consumption/fuel-bar-values-stock.png) | ![Fuel Economy Monitor with a value on every bar](images/fuel-consumption/fuel-bar-values-tweak.png) |
+
+After installing 2.0:
+
+| Fuel graphs | i-stop / i-ELOOP monitor | Settings |
+| --- | --- | --- |
+| ![Both fuel graphs with values, and this drive beside them](images/fuel-consumption/vehicle-monitor-graphs.png) | ![Car with energy flow, three engine gauges and the i-stop icons](images/fuel-consumption/vehicle-monitor-istop.png) | ![Vehicle Monitor settings](images/fuel-consumption/vehicle-monitor-settings.png) |
+
+The pictures show sample values, without the Bluetooth OBD tweak.
 
 ## ⚙️ In-car settings
 
