@@ -1,0 +1,3 @@
+        <service type="process" name="aa_splimit" path="/tmp/mnt/data_persist/mzd-tweaks/shims/android-auto/aa_splimit" autorun="yes" reset_board="no" retry_count="2" exit_allowed="yes" started_after_exit_allowed="no">
+            <dependency type="service" value="jciAAPA"/>
+        </service>
