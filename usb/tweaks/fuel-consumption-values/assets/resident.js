@@ -1573,9 +1573,15 @@
         for (n = 0; n < frames.length; n++) { if (String(frames[n].src).indexOf('/' + OBD + '/assets/') >= 0) { return true; } }
         return false;
     }
+    // hide() and open() of the shared runtime; the runtimes of MZD Tweaks 2.1.0 and 2.1.1 (same GUI API level) lack them.
+    function runtimeCall(name) {
+        var r = global.MzdGuiRuntime;
+        return r && typeof r[name] === 'function' ? r[name] : null;
+    }
     function launchObd() {
-        var m = obdModule(), path = m && m.menuPath;
+        var m = obdModule(), path = m && m.menuPath, open = runtimeCall('open');
         if (!m) { return; }
+        if (open) { open(OBD); return; }
         m.menuPath = '';                    // the runtime opens only top-level modules by event
         try { framework.sendEventToMmui('system', 'MzdGui.Open.module.' + OBD); } finally { m.menuPath = path; }
     }
@@ -2222,9 +2228,17 @@
     }
     function renameOff() { if (locOwner && locStock) { locOwner.getLocStr = locStock; locOwner = locStock = null; } }
 
-    // The runtime adds an Applications row for every GUI extension. The settings live in
-    // the stock Fuel Economy settings, so hide that row with the stock isVisible flag
-    // (shown again when the resident is disposed).
+    // The runtime adds an Applications row for every GUI extension. The settings live in the stock Fuel Economy
+    // settings and the OBD menu opens from there, so both rows are hidden (shown again when the resident is disposed).
+    var restoreRows = [];
+    function hideRows() {
+        var hide = runtimeCall('hide');
+        if (hide) { restoreRows = [hide(ID), hide(OBD)]; } else { hideAppsRow(); }
+    }
+    function showRows() {
+        if (restoreRows.length) { restoreRows.forEach(function (restore) { restore(); }); } else { appsRow(true); }
+    }
+    // Without hide(): the stock isVisible flag of the rows.
     var APPS_ROW = 'mzd-gui-module-' + ID;
     // The Applications > Vehicle menu has only this tweak's entry and the OBD menu, both in the settings now. It stays
     // when another tweak has an entry there. The runtime numbers its menus in the order of the registry.
@@ -2294,14 +2308,14 @@
             dropLeftover();
             closed();
             headerOff();
-            try { appsRow(true); } catch (error) { report(error); }
+            try { showRows(); } catch (error) { report(error); }
             renameOff();
         });
         global.MzdGuiResidents.loadStylesheet('mzd-fuel-consumption-values-css', CSS_URL);
         publish();
         try { renameApp(); } catch (error) { report(error); }
         hook();
-        hideAppsRow();
+        hideRows();
         bootHome();
         host = global.MzdSettingsHost.create(context, {
             prefix: 'fuel-values',

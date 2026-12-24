@@ -18,7 +18,7 @@ function node(tag) {
         querySelector: () => null, getElementsByTagName: () => [],
         text() { return this.data !== undefined ? this.data : this.children.map(c => c.text()).join('|'); } };
 }
-function page({ broken = false, loaded = false, build = false } = {}) {
+function page({ broken = false, loaded = false, build = false, runtime = null } = {}) {
     const p = { logs: [], requests: [], engine: [], want: [], refresh: [], ctxt: 'FuelConsumption', timers: new Map(), registered: 0, sent: [], routed: [] };
     let serial = 0, host, dispose;
     const add = f => { p.timers.set(++serial, f); return serial; }, drop = id => p.timers.delete(id);
@@ -63,7 +63,7 @@ function page({ broken = false, loaded = false, build = false } = {}) {
         MzdGuiResidents: { loadStylesheet: (id, href) => { p.css = href; }, register: (id, factory) => { assert.equal(id, 'fuel-consumption-values'); factory({ log: m => p.logs.push(m), onDispose: f => { dispose = f; },
             service: { request: (op, args, cb) => { if (op === 'engine') { p.engine.push(cb); p.want.push(args && args.want); return; } if (op === 'refresh') { p.refresh.push(cb); return; } assert.equal(op, 'trip'); p.requests.push(cb); } } }); } },
         MzdSettingsHost: { create: (ctx, options) => { host = options; return { save: (k, v) => p.sent.push(k + '=' + v) }; } } };
-    win.window = win;
+    win.window = win; if (runtime) { win.MzdGuiRuntime = runtime; }
     if (loaded) { win.FuelConsumptionCtrl = FuelConsumptionCtrl; win.EcoStatusCtrl = EcoStatusCtrl; }
     vm.runInNewContext(source, win);
     win.FuelConsumptionCtrl = FuelConsumptionCtrl; win.EcoStatusCtrl = EcoStatusCtrl;
@@ -285,8 +285,8 @@ click('fuel:learn:again'); assert.equal(rows()[0], '1/3 · Front left');
 
 // OBD Adapter row: opens the OBD tweak's menu over Applications and comes back to the settings on Back. A small MMUI
 // moves the screens; at = where it is, holdHome keeps it from arriving.
-function obdPage(frameRoot, registry) {
-    const q = page({ loaded: true }); q.load(); q.ctxt = 'Settings';
+function obdPage(frameRoot, registry, runtime) {
+    const q = page({ loaded: true, runtime }); q.load(); q.ctxt = 'Settings';
     q.at = ['ecoenergy', 'Settings']; q.frames = []; q.events = [];
     const fw = q.win.framework, obd = { id: 'bt-obd', menuPath: 'Vehicle' };
     q.obd = obd; q.win.mzdGuiRegistry = { modules: registry || [{ id: 'fuel-consumption-values', menuPath: 'Vehicle' }, obd] };
@@ -342,6 +342,18 @@ assert.equal(vehicle([{ id: 'x', menuPath: '' }, { id: 'y', menuPath: 'Tools/Mor
 assert.equal(vehicle([{ id: 'y', menuPath: 'Tools/More' }].concat(own2), 0), false, 'the other menu stays');
 assert.equal(vehicle(own2.concat({ id: 'z', menuPath: 'Vehicle' }), 0), false, 'another tweak in it: it stays');
 assert.equal(vehicle(own2.concat({ id: 'z', menuPath: 'Vehicle/Sub' }), 0), false, 'another tweak below it: it stays');
+// All of the above is the way with the runtimes of 2.1.0 and 2.1.1. A runtime with hide() and open() does both itself.
+{
+    const hidden = [], opened = [];
+    const runtime = { api: 1, hide: id => { hidden.push(id); return () => hidden.splice(hidden.indexOf(id), 1); },
+        open: id => { opened.push(id); q.frames = [{ src: 'http://localhost/data_persist/mzd-tweaks/gui/modules/bt-obd/assets/view.html#mzdgui=1' }]; return true; } };
+    const q = obdPage('/', null, runtime);
+    assert.deepEqual(hidden, ['fuel-consumption-values', 'bt-obd'], 'both rows are hidden by the runtime');
+    q.steps(3); assert.equal(q.appsRow(1), true, 'the stock flag is left to the runtime');
+    q.click(); q.steps(5); assert.deepEqual(q.events, WAY.slice(0, 2), 'no open event'); assert.deepEqual(opened, ['bt-obd']); assert.equal(q.obd.menuPath, 'Vehicle');
+    q.frames = []; q.steps(5); assert.deepEqual(q.events, WAY.slice(0, 2).concat(RETURN), 'Back: the settings again');
+    q.dispose(); assert.deepEqual(hidden, [], 'both rows are back when stopped');
+}
 
 // a car that gives no values at all: no gauges, no charge
 p = page({ loaded: true }); p.set({ tyre_data: 'off', battery_soc: 'off' }); p.load('EcoStatusCtrl'); c = p.control('iEloopiStop');
