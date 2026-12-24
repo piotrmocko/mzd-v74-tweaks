@@ -499,6 +499,36 @@ const used = new Set(), inline = [];
 assert(used.size > 12);
 used.forEach(n => assert(css.includes('.' + n) || ['FuelPicture', 'FuelScreenRtl'].includes(n), n + ' has a rule'));
 inline.forEach(t => assert(!/color|background|font-family|radius|shadow/.test(t), t));
+// Readable text: WCAG contrast of every text colour on the lightest plain ground (the chart card), 10:1; the coloured warning 4.5:1
+const lum = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16) / 255).map(v => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4)).reduce((a, v, i) => a + v * [0.2126, 0.7152, 0.0722][i], 0);
+const contrast = (a, b) => (Math.max(lum(a), lum(b)) + 0.05) / (Math.min(lum(a), lum(b)) + 0.05);
+const long = h => (h.length === 4 ? '#' + h.slice(1).replace(/./g, '$&$&') : h);
+for (const rule of css.split('}')) {
+    const colour = /[{;]\s*color:\s*(#\w+)/.exec(rule), name = rule.split('{')[0].trim();
+    if (colour) { const r = contrast(long(colour[1]), '#15171b'); assert(r >= (name === '.FuelTyreWarn' ? 4.5 : 10), name + ' ' + r.toFixed(1) + ':1'); }
+}
+// Colour theme of MZD Tweaks: charts, gauges and the selected button follow it, also when it changes while the screen is open
+const THEMES = { blue: '0,153,255', green: '16,220,96', orange: '255,149,0', purple: '162,75,238', pink: '255,45,120', silver: '216,226,236', gold: '255,215,0', cyan: '0,229,255' };
+const paints = (themeClass, screen) => {
+    const q = page({ loaded: true }), body = Object.assign(node(), { className: themeClass }), used = new Set();
+    q.win.document.body = body;
+    q.win.document.createElement = tag => { const e = node(tag); e.getContext = () => new Proxy({}, { get: (t, k) => (k in t ? t[k] : () => ({ addColorStop() {} })), set: (t, k, v) => { t[k] = v; if (/^(stroke|fill)Style$/.test(k)) { used.add(String(v)); } return true; } }); return e; };
+    q.load(); const s = screen === 'fuel' ? q.open() : q.control('iEloopiStop');
+    if (screen === 'fuel') { s._screen.shown = true; s._screen.paint(1); } else { q.run(); q.engine[q.engine.length - 1]('', { engine: { coolant: 90, pedal: 20, intake: 25 } }); }
+    return { body, used, tick() { used.clear(); q.run(); }, done() { s.cleanUp(); } };
+};
+const RED = 'rgba(255,40,30,1)', GAUGE = '#b0bdf9', SELECTED = 'rgba(118,132,194,0.85)';
+for (const [screen, plain] of [['fuel', RED], ['control', GAUGE]]) {
+    for (const cls of ['', 'widescreen mzd-coins-glow', 'mzd-theme-unknown']) { const d = paints(cls, screen); assert(d.used.has(plain) && d.used.has(SELECTED), screen + ' stock colours: ' + cls); d.done(); }
+    for (const [name, rgb] of Object.entries(THEMES)) {
+        let d = paints('widescreen mzd-theme-' + name, screen);
+        assert(d.used.has(`rgba(${rgb},1)`) && d.used.has(`rgba(${rgb},0.85)`), screen + ' ' + name); assert(!d.used.has(plain) && !d.used.has(SELECTED), screen + ' ' + name + ' only'); d.done();
+        d = paints('', screen); d.body.className = 'mzd-theme-' + name; d.tick();
+        assert(d.used.has(`rgba(${rgb},1)`) && d.used.has(`rgba(${rgb},0.85)`) && !d.used.has(plain), screen + ' changes to ' + name);
+        d.body.className = ''; d.tick(); assert(d.used.has(plain) && d.used.has(SELECTED), screen + ' back to the stock colours'); d.done();
+        assert(css.includes(`body.mzd-theme-${name} .FuelResetBar { background: rgb(${rgb.replace(/,/g, ', ')}); }`), 'Reset ' + name);
+    }
+}
 // Without the stylesheet the stock screens stay
 p = page({ loaded: true }); p.win.document.body = node(); p.load();
 let zIndex = 'auto'; p.win.getComputedStyle = () => ({ zIndex });

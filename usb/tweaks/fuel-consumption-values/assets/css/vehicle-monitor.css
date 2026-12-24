@@ -4,6 +4,7 @@
  * One class per rule, no !important: a theme overrides any of them with one more class in front
  * (body.my-theme .FuelCard { ... }), whatever the order of the files. The lines, points, gauge rings and button icons
  * are canvas drawings: their colours are in resident.js.
+ * Readable text: every text at least 10:1 against its ground (WCAG), a coloured one 4.5:1.
  * Opera 12 (Presto): no gradients, no custom properties.
  */
 .FuelEl { position: absolute; margin: 0; padding: 0; white-space: nowrap; }
@@ -36,12 +37,12 @@ body.widescreen .FuelCard { border-radius: 6.7px / 10px; }
 .FuelChartTitle { width: 600px; height: 24px; line-height: 24px; text-align: center; font-size: 20px; }
 .FuelTitleUnit { display: inline-block; font-size: 0.78em; margin: 0 0 0 0.6em; }
 .FuelScreenRtl .FuelTitleUnit { direction: rtl; margin: 0 0.6em 0 0; }
-.FuelAxisLabel { height: 24px; line-height: 24px; text-align: center; font-size: 21px; color: #9a9ea8; }
+.FuelAxisLabel { height: 24px; line-height: 24px; text-align: center; font-size: 21px; color: #d3d9dd; }
 .FuelAxisNow { color: #fff; }
 .FuelAxisUnit { font-size: 15px; margin-left: 3px; }
 .FuelScreenRtl .FuelAxisUnit { margin-left: 0; margin-right: 3px; }
 .FuelLines { left: 0; }
-.FuelAverageMark { width: 30px; height: 18px; line-height: 18px; text-align: right; font-size: 15px; color: #a0a5b0; }
+.FuelAverageMark { width: 30px; height: 18px; line-height: 18px; text-align: right; font-size: 15px; color: #d3d9dd; }
 .FuelPoint {
     width: 80px; height: 26px; line-height: 26px; text-align: center; font-size: 22px;
     text-shadow: 0px 0px 2px #000, 0px 0px 3px #000, 1px 1px 2px #000;
@@ -81,7 +82,7 @@ body.widescreen .FuelCylinder { width: 55px; background-size: 55px 61px; }
 .FuelTyrePressure { position: static; font-size: 30px; line-height: 30px; color: #fff; }
 .FuelTyreWarn { color: #ffb000; }
 .FuelTyreUnit { font-size: 18px; }
-.FuelTyreTemp { position: static; font-size: 18px; line-height: 23px; color: #bbb; }
+.FuelTyreTemp { position: static; font-size: 18px; line-height: 23px; color: #d3d9dd; }
 
 /* Reset confirmation */
 .FuelReset { left: 0; top: 0; width: 800px; height: 416px; z-index: 90; background: rgba(0, 0, 0, 0.62); }
@@ -91,8 +92,25 @@ body.widescreen .FuelCylinder { width: 55px; background-size: 55px 61px; }
 }
 body.widescreen .FuelResetPanel { border-radius: 5.36px / 8px; }
 .FuelResetQuestion { left: 10px; top: 72px; width: 520px; text-align: center; font-size: 28px; line-height: 34px; white-space: normal; }
-.FuelResetAverage { left: 0; width: 540px; text-align: center; font-size: 19px; line-height: 24px; color: #9aa0a6; }
+.FuelResetAverage { left: 0; width: 540px; text-align: center; font-size: 19px; line-height: 24px; color: #d3d9dd; }
 .FuelResetButton { top: 167px; width: 270px; height: 82px; line-height: 82px; text-align: center; font-size: 26px; cursor: pointer; }
 .FuelResetOn { text-shadow: 0px 0px 6px rgba(255, 40, 30, 0.95), 0px 0px 12px rgba(255, 40, 30, 0.6); }
 .FuelResetBar { display: none; left: 22%; right: 22%; bottom: 8px; height: 3px; background: rgb(255, 40, 30); }
 .FuelResetOn .FuelResetBar { display: block; }
+/* the MZD Tweaks colour themes: the same colours as ACCENTS in resident.js */
+body.mzd-theme-blue .FuelResetOn { text-shadow: 0px 0px 6px rgba(0, 153, 255, 0.95), 0px 0px 12px rgba(0, 153, 255, 0.6); }
+body.mzd-theme-blue .FuelResetBar { background: rgb(0, 153, 255); }
+body.mzd-theme-green .FuelResetOn { text-shadow: 0px 0px 6px rgba(16, 220, 96, 0.95), 0px 0px 12px rgba(16, 220, 96, 0.6); }
+body.mzd-theme-green .FuelResetBar { background: rgb(16, 220, 96); }
+body.mzd-theme-orange .FuelResetOn { text-shadow: 0px 0px 6px rgba(255, 149, 0, 0.95), 0px 0px 12px rgba(255, 149, 0, 0.6); }
+body.mzd-theme-orange .FuelResetBar { background: rgb(255, 149, 0); }
+body.mzd-theme-purple .FuelResetOn { text-shadow: 0px 0px 6px rgba(162, 75, 238, 0.95), 0px 0px 12px rgba(162, 75, 238, 0.6); }
+body.mzd-theme-purple .FuelResetBar { background: rgb(162, 75, 238); }
+body.mzd-theme-pink .FuelResetOn { text-shadow: 0px 0px 6px rgba(255, 45, 120, 0.95), 0px 0px 12px rgba(255, 45, 120, 0.6); }
+body.mzd-theme-pink .FuelResetBar { background: rgb(255, 45, 120); }
+body.mzd-theme-silver .FuelResetOn { text-shadow: 0px 0px 6px rgba(216, 226, 236, 0.95), 0px 0px 12px rgba(216, 226, 236, 0.6); }
+body.mzd-theme-silver .FuelResetBar { background: rgb(216, 226, 236); }
+body.mzd-theme-gold .FuelResetOn { text-shadow: 0px 0px 6px rgba(255, 215, 0, 0.95), 0px 0px 12px rgba(255, 215, 0, 0.6); }
+body.mzd-theme-gold .FuelResetBar { background: rgb(255, 215, 0); }
+body.mzd-theme-cyan .FuelResetOn { text-shadow: 0px 0px 6px rgba(0, 229, 255, 0.95), 0px 0px 12px rgba(0, 229, 255, 0.6); }
+body.mzd-theme-cyan .FuelResetBar { background: rgb(0, 229, 255); }

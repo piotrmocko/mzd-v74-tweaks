@@ -18,17 +18,29 @@
 (function (global) {
     'use strict';
 
-    // ===== Colours of the canvas drawings: ONE place (the DOM's are in the stylesheet). A later MZD Tweaks colour theme only has to change ACCENT. =====
-    var ACCENT = [255, 40, 30];                        // selection, button glow, chart line
+    // ===== Colours of the canvas drawings: ONE place (the DOM's are in the stylesheet). =====
+    // The chart line, the gauge rings and the selected button take the main colour of the MZD Tweaks theme
+    // (body.mzd-theme-<name>, may change while a screen is open: read at every drawing); without one ACCENT, THEME.ieloop
+    // and SELECT_GLOW. The Reset confirmation's colours are in the stylesheet.
+    var ACCENT = [255, 40, 30];                        // the chart line without a theme
+    var ACCENTS = {
+        blue: [0, 153, 255], green: [16, 220, 96], orange: [255, 149, 0], purple: [162, 75, 238],
+        pink: [255, 45, 120], silver: [216, 226, 236], gold: [255, 215, 0], cyan: [0, 229, 255]
+    };
+    var DARK_ON = { green: true, orange: true, silver: true, gold: true, cyan: true };   // too light for a white icon on it
+    function theme() {
+        var m = document.body && /(?:^|\s)mzd-theme-([a-z]+)(?=\s|$)/.exec(String(document.body.className));
+        return m && ACCENTS.hasOwnProperty(m[1]) ? m[1] : '';
+    }
     var THEME = {
         text: '#ffffff', dim: '#6f747a', avgLine: '#8a8f99',
         dark: 'rgb(4,7,7)', point: '#0c0e10',
-        ieloop: '#b0bdf9', track: '#3a3a3a'           // gauge line: the stock i-ELOOP charge-flow blue (ChargeFlow-Left.png); its track
+        ieloop: '#b0bdf9', track: '#3a3a3a'           // gauge line without a theme: the stock i-ELOOP charge-flow blue (ChargeFlow-Left.png); its track
     };
-    function accent(alpha) { return 'rgba(' + ACCENT.join(',') + ',' + (alpha === undefined ? 1 : alpha) + ')'; }
-    // the selected button: a round spot in the stock i-stop pictures' glow blue (Engine|Batt|AC_Glow.png, measured)
+    function accent(alpha) { return 'rgba(' + (ACCENTS[theme()] || ACCENT).join(',') + ',' + (alpha === undefined ? 1 : alpha) + ')'; }
+    // the selected button without a theme: a round spot in the stock i-stop pictures' glow blue (Engine|Batt|AC_Glow.png, measured)
     var SELECT_GLOW = [118, 132, 194];
-    function selectGlow(alpha) { return 'rgba(' + SELECT_GLOW.join(',') + ',' + alpha + ')'; }
+    function selectGlow(alpha) { return 'rgba(' + (ACCENTS[theme()] || SELECT_GLOW).join(',') + ',' + alpha + ')'; }
     var SELECT_RADIUS = 27;                            // the selected button's round spot: inside the 59 px column
     // Fuel screen cards (value column, the two charts) and button tiles
     var TILE = { size: 50, radius: 10 };
@@ -359,11 +371,17 @@
         }
         el(this.root, 'FuelButtonsLine', 'left:' + (side === 'right' ? LAYOUT.width - LAYOUT.column - 4 : LAYOUT.column + 3) + 'px;top:' + (lineTop - offsetTop) +
             'px;height:' + (LAYOUT.height - lineTop) + 'px;');
-        this.pics = []; this.shown = [];
+        this.pics = []; this.shown = []; this.theme = theme();
         this.build();
         this.draw();
         // the stock app greys the buttons out during a reset and back after it: follow that
-        this.timer = global.setInterval(function () { try { self.draw(); } catch (e) { report(e); } }, 1000);
+        // (and a changed colour theme: the screen redraws its own canvases in recolour)
+        this.timer = global.setInterval(function () {
+            try {
+                self.draw();
+                if (self.theme !== theme()) { self.theme = theme(); if (self.recolour) { self.recolour(); } }
+            } catch (e) { report(e); }
+        }, 1000);
     }
     Buttons.prototype.x = function () { return this.side === 'right' ? LAYOUT.width - LAYOUT.home.x : LAYOUT.home.x; };
     Buttons.prototype.disabled = function (key) {
@@ -392,11 +410,11 @@
     // Redraws, in place, only the buttons whose look changed (selection, greyed out).
     Buttons.prototype.draw = function () {
         for (var i = 0; i < KEYS.length; i++) {
-            var k = KEYS[i], off = this.disabled(k), glow = i === this.focus && !off, look = (off ? 'off' : 'on') + (glow ? '+glow' : '');
+            var k = KEYS[i], off = this.disabled(k), glow = i === this.focus && !off, name = theme(), look = (off ? 'off' : 'on') + (glow ? '+glow' + name : '');
             if (this.shown[i] === look) { continue; }
-            var ic = icon(k, LAYOUT.icon, off ? THEME.dim : THEME.text, false), pic = this.pics[i], x = pic.getContext('2d');
+            var ic = icon(k, LAYOUT.icon, off ? THEME.dim : (glow && DARK_ON[name] ? THEME.dark : THEME.text), false), pic = this.pics[i], x = pic.getContext('2d');
             x.clearRect(0, 0, pic.width, pic.height);
-            // every screen: the selected button on a tile filled with the selection blue, the others icon only, so a
+            // every screen: the selected button on a tile filled with the selection colour, the others icon only, so a
             // button reads as a button and the values beside it do not (Piotr, 12. 20.)
             if (glow) {
                 var ts = TILE.size, tl = (pic.width - ts) / 2;
@@ -553,6 +571,7 @@
         this.cl = this.ending ? LAYOUT.column / 2 : (this.side === 'right' ? 0 : LAYOUT.column);
     }
     FuelScreen.prototype.open = function () {
+        var self = this;
         if (this.app) { this.app._isUmpPanelOpen = false; }
         // title centred over the charts
         headerOn(true, this, this.cl + (this.places.firstPoint + this.places.lastPoint) / 2);
@@ -560,6 +579,8 @@
             // cars without i-stop, i-ELOOP and cylinder deactivation: the stock screen has no Switch View (no control screen)
             var stockButtons = this.ctrl.properties.umpButtonConfig, noSwitch = !!(stockButtons && !stockButtons.SwitchView);
             this.buttons = new Buttons(this.root, 'fuel', this.side, 0, this.app, '_umpButtonConfigFuel', noSwitch);
+            // while the opening animation runs, its next frame has the new colour
+            this.buttons.recolour = function () { if (self.shown) { self.paint(1); } };
             swipe(this.root, this.buttons);
         }
         this.draw();
@@ -844,6 +865,7 @@
         this.top = LAYOUT.top;
         this.layer = el(this.div, 'FuelControl', '');
         this.buttons = new Buttons(this.div, 'control', this.side, this.top, this.app, '_umpButtonConfigEcoStatus');
+        this.buttons.recolour = function () { self.recolour(); };
         // the stock [ ^ ] button, the bottom banner and the stock average give way to the new elements
         this.hidden = [];
         hide(c.switchViewButtonCtrl && c.switchViewButtonCtrl.divElt, this.hidden);
@@ -1159,13 +1181,13 @@
         }
         return out;
     };
-    // A gauge ring: the track and the blue share of the range.
+    // A gauge ring: the track and the coloured share of the range.
     function drawGauge(c, share) {
         var G = LAYOUT.control.gauge, x = c.getContext('2d'), m = c.width / 2, a0 = Math.PI * 0.75, a1 = Math.PI * 2.25;
         x.clearRect(0, 0, c.width, c.height);
         x.lineWidth = G.line; x.lineCap = 'round';
         x.strokeStyle = THEME.track; x.beginPath(); x.arc(m, m, G.r, a0, a1, false); x.stroke();
-        if (share > 0) { x.strokeStyle = THEME.ieloop; x.beginPath(); x.arc(m, m, G.r, a0, a0 + (a1 - a0) * share, false); x.stroke(); }
+        if (share > 0) { x.strokeStyle = theme() ? accent(1) : THEME.ieloop; x.beginPath(); x.arc(m, m, G.r, a0, a0 + (a1 - a0) * share, false); x.stroke(); }
     }
     function gaugeShare(g, v) { return Math.max(0, Math.min(1, (v - g.min) / (g.max - g.min))); }
     // A new value slides in: the ring and the number run from the shown value to the new one in GAUGE_MS
@@ -1192,6 +1214,14 @@
             show(k >= 1 ? to : from + (to - from) * (1 - Math.pow(1 - k, 3)));
             if (k < 1) { a.timer = later(step, GAUGE_STEP); }
         })();
+    };
+    // The rings in the changed theme colour, at the value they show now.
+    ControlScreen.prototype.recolour = function () {
+        for (var i in this.anim || {}) {
+            if (!this.anim.hasOwnProperty(i)) { continue; }
+            var a = this.anim[i];
+            drawGauge(a.canvas, a.now === null ? 0 : gaugeShare(GAUGE_KINDS[a.kind], a.now));
+        }
     };
     // Without the i-stop row: the "i-ELOOP" logo; with cylinder deactivation the logo and the cylinder item side by
     // side (the cylinder item alone on cars without i-ELOOP), in the bottom outer corner.
