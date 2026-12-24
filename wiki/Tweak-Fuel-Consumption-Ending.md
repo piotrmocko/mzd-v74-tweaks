@@ -8,8 +8,8 @@ Shows the Fuel Consumption summary screen (with filled graphs) when you turn the
 
 - **Cars with i-stop**: Replaces the i-stop ending screen with the Fuel Consumption screen and populates its graphs.
 - **Cars without i-stop**: Keeps the Fuel Consumption ending screen and extends its display time from 5 seconds to 7 seconds (or your chosen duration).
-- **Configurable duration**: With [Fuel Consumption Values](Tweak-Fuel-Consumption-Values) 2.0 the time (3 to 15 seconds) is set in the stock Fuel Economy settings (**Ending screen duration**).
-- **Trip summary**: When [Fuel Consumption Values](Tweak-Fuel-Consumption-Values) 2.0 is also installed, the ending screen shows its layout with the fuel used, distance and average of the trip.
+- **Configurable duration**: With [Vehicle Monitor](Tweak-Fuel-Consumption-Values) 2.0 the time (3 to 15 seconds) is set in the stock Fuel Economy settings (**Ending screen duration**).
+- **Trip summary**: When [Vehicle Monitor](Tweak-Fuel-Consumption-Values) 2.0 is also installed, the ending screen shows its layout with the fuel used, distance and average of the trip.
 
 | Stock (i-stop car) | Tweak |
 | --- | --- |

@@ -1,4 +1,4 @@
-# ⛽ Fuel Consumption Values
+# ⛽ Vehicle Monitor
 
 *Part of [All Tweaks](Tweaks) (Interface)* · Version **2.0.11** · Firmware **74.00.324 / 74.00.331 / 74.00.333**
 
@@ -52,7 +52,7 @@ The 12 V battery charge comes from the car's data store (`Battery_StateOfCharge`
 
 ## 💿 Installation, update from 1.x and removal
 
-Version 1.x was a patch of a stock file; 2.0 is a GUI extension. Uninstall **Fuel Consumption Values** 1.x (and **Fuel Consumption Trip**, if installed) first, then install 2.0. Restart the CMU when prompted. To remove it, select **Uninstall** and restart the CMU.
+Version 1.x was a patch of a stock file; 2.0 is a GUI extension. Uninstall 1.x (named **Fuel Consumption Values**) and, if installed, **Fuel Consumption Trip** first, then install 2.0. Restart the CMU when prompted. To remove it, select **Uninstall** and restart the CMU.
 
 ## 📝 Notes
 

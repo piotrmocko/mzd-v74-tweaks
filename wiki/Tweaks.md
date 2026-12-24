@@ -11,11 +11,11 @@ Customize the look, menus, HUD options, and driving convenience of Mazda Connect
 | [Boot Animation](Tweak-Boot-Animation) | Replaces the stock red-coins boot transition with a neutral fading Mazda logo that matches any custom theme and layout. |
 | [DriveDash](Tweak-DriveDash) | Modern, higher-performance native alternative to MZD-AIO's Speedometer app — configurable instrument display under **Applications** with 9 themes and automatic units. |
 | [Fuel Consumption Ending Screen](Tweak-Fuel-Consumption-Ending) | Shows the Fuel Consumption screen with filled graphs at ignition off (even on i-stop cars). |
-| [Fuel Consumption Values](Tweak-Fuel-Consumption-Values) | Redesigned Fuel Consumption and i-stop screens with values on both graphs and the fuel used, distance and average since the engine start. |
 | [HUD Hidden Street Name Menu](Tweak-HUD-Street-Name) | Unlocks the hidden **Street Information** menu in Active Driving Display settings (color windshield HUD). |
 | [MZD Tweaks](Tweak-MZD-Tweaks) | Live in-car customization menu under **Applications** (color themes, flat layout, icon size/order, status bar date, notifications). |
 | [Remove Safety Warnings](Tweak-Remove-Safety-Warnings) | Skips the startup disclaimer and hides the reversing-camera warning banner. |
 | [Touchscreen While Driving](Tweak-Touchscreen-While-Driving) | Unlocks touchscreen and menus while moving while keeping GPS and compass working. |
+| [Vehicle Monitor](Tweak-Fuel-Consumption-Values) | Redesigned Fuel Consumption and i-stop screens with values on both graphs and the fuel used, distance and average since the engine start. |
 | [Wallpaper Manager](Tweak-Wallpaper-Manager) | Import custom PNG backgrounds from USB and run slideshows from **Applications**. |
 | [Widescreen](Tweak-Widescreen) | Fixes horizontal stretching on aftermarket 10.25-inch and 12.3-inch displays. |
 

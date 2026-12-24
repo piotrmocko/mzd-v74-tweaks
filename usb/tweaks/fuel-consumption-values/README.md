@@ -1,4 +1,4 @@
-# Fuel Consumption Values
+# Vehicle Monitor
 
 Redesigned **Fuel Consumption** and **i-stop / i-ELOOP** screens: a value on every point of both graphs, the **fuel used**, **distance**, **average** and **driving time since the engine start**, and the buttons on the driver's side.
 
@@ -35,7 +35,7 @@ The 12 V battery charge comes from the car's data store (`Battery_StateOfCharge`
 
 ## Updating from 1.x
 
-Version 1.x was a patch of a stock file; 2.0 is a GUI extension. Uninstall **Fuel Consumption Values** 1.x (and **Fuel Consumption Trip**, if installed) first, then install 2.0.
+Version 1.x was a patch of a stock file; 2.0 is a GUI extension. Uninstall 1.x (named **Fuel Consumption Values**) and, if installed, **Fuel Consumption Trip** first, then install 2.0.
 
 ## Notes
 
