@@ -397,7 +397,7 @@
             session.baseStyle = baseStyle;
             if (options.split || options.splitClass) {
                 style = document.createElement('style');
-                style.textContent = '.' + splitClass + ' .List2Ctrl{width:390px!important;overflow:hidden}.' + splitClass + ' .List2Ctrl .line1{max-width:300px!important;overflow:hidden;text-overflow:ellipsis}.' + splitClass + ' .List2Ctrl .mask,.' + splitClass + ' .List2Ctrl .scroller{max-width:390px!important}';
+                style.textContent = '.' + splitClass + ' .List2Ctrl{width:390px!important;overflow:hidden}.' + splitClass + ' .List2Ctrl .line1{max-width:300px!important;overflow:hidden;text-overflow:ellipsis}.' + splitClass + ' .List2Ctrl .mask,.' + splitClass + ' .List2Ctrl .scroller{max-width:390px!important}.' + splitClass + ' .List2Ctrl .List2CtrlScrollIndicatorWrapper{display:none!important}';
                 container.appendChild(style);
                 session.splitStyle = style;
             }
