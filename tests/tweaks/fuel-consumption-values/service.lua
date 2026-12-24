@@ -31,7 +31,7 @@ assert(d.animation==nil and d.bar_animation==nil and d.button_side=='auto' and d
 data['/s']=nil
 service.request('set',{key='button_side',value='right'});service.request('set',{key='ending_delay',value=10})
 service.request('set',{key='page_effect',value=false});service.request('set',{key='tyre_data',value='demo'})
-assert(data['/s']=='button_side=right\nending_delay=10\npage_control=true\npage_effect=false\npage_fuel=true\ntyre_data=demo\nbattery_soc=off\ngauge_1=coolant\ngauge_2=pedal\ngauge_3=intake\ntyre_target=23\ntyre_map=3412\n')
+assert(data['/s']=='button_side=right\nending_delay=10\npage_control=true\npage_effect=false\npage_fuel=true\ntyre_data=demo\nbattery_soc=off\ngauge_1=coolant\ngauge_2=pedal\ngauge_3=intake\ngauge_4=rpm\ngauge_5=oil\ngauge_6=atf\ntyre_target=23\ntyre_map=3412\n')
 service.request('set',{key='tyre_target',value=26});service.request('set',{key='tyre_map',value='2143'})
 d=get();assert(d.tyre_target==26 and d.tyre_map=='2143');service.request('set',{key='tyre_target',value=23});service.request('set',{key='tyre_map',value='3412'})
 d=get();assert(d.button_side=='right' and d.ending_delay==10 and d.page_effect==false and d.tyre_data=='demo')
@@ -44,7 +44,14 @@ end
 assert(d.gauge_1=='coolant' and d.gauge_2=='pedal' and d.gauge_3=='intake')
 service.request('set',{key='gauge_2',value='rpm'});service.request('set',{key='gauge_3',value='off'})
 d=get();assert(d.gauge_1=='coolant' and d.gauge_2=='rpm' and d.gauge_3=='off','gauge places are saved and read back')
-for _,bad in ipairs({{key='gauge_1',value='speed'},{key='gauge_4',value='rpm'},{key='gauge_1',value=true}})do
+assert(d.gauge_4=='rpm' and d.gauge_5=='oil' and d.gauge_6=='atf')
+service.request('set',{key='gauge_5',value='off'});assert(get().gauge_5=='off','places of the second column too')
+-- the file of an older version has no second column: its own values stay, the new places get the defaults
+local saved=data['/s'];data['/s']='button_side=left\ngauge_1=oil\ngauge_2=off\ngauge_3=atf\n'
+d=get();assert(d.button_side=='left' and d.gauge_1=='oil' and d.gauge_2=='off' and d.gauge_3=='atf')
+assert(d.gauge_4=='rpm' and d.gauge_5=='oil' and d.gauge_6=='atf' and d.tyre_map=='3412')
+data['/s']=saved
+for _,bad in ipairs({{key='gauge_1',value='speed'},{key='gauge_7',value='rpm'},{key='gauge_4',value='speed'},{key='gauge_1',value=true}})do
     assert(not pcall(service.request,'set',bad))
 end
 assert(not pcall(service.request,'unknown',{}))

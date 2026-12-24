@@ -22,7 +22,7 @@ In the **Vehicle Monitor** (the stock Fuel Economy Monitor, renamed by this twea
 - **Ending screen duration**: 3 to 15 seconds (used by [Fuel Consumption Ending Screen](Tweak-Fuel-Consumption-Ending); a time set in [MZD Tweaks](Tweak-MZD-Tweaks) wins when it is not the default 7 seconds).
 - **Navigation side**: automatic (the driver's side), left or right.
 - **Screens to display**: which of the three screens **Next** shows.
-- **Gauges**: up to three engine gauges on the i-stop / i-ELOOP screen.
+- **Gauges**: up to three engine gauges on the i-stop / i-ELOOP screen, six in two columns with the [Widescreen](Tweak-Widescreen) tweak.
 - **Tyre pressure sensors**: on or off (off by default).
 - **Tyre pressure** (with the sensors on): target pressure, sensor-to-wheel assignment.
 

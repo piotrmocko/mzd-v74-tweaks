@@ -10,13 +10,14 @@ local obds=require('obd')
 local json=require('cjson')
 -- Keys in file order. Keys of older versions (animation, bar_animation, data_side) are ignored.
 local KEYS={'button_side','ending_delay','page_control','page_effect','page_fuel','tyre_data','battery_soc','gauge_1','gauge_2','gauge_3',
-    'tyre_target','tyre_map'}
+    'gauge_4','gauge_5','gauge_6','tyre_target','tyre_map'}
 -- tyre_target: bar x 10; tyre_map: the sensor (1-4) on the front left, front right, rear left and rear right wheel
 -- (default: this car's WU1-4 = rear left, rear right, front left, front right, measured)
 local DEFAULTS={button_side='auto',ending_delay=7,page_control=true,page_effect=true,page_fuel=true,
-    tyre_data='off',battery_soc='off',gauge_1='coolant',gauge_2='pedal',gauge_3='intake',tyre_target=23,tyre_map='3412'}
+    tyre_data='off',battery_soc='off',gauge_1='coolant',gauge_2='pedal',gauge_3='intake',
+    gauge_4='rpm',gauge_5='oil',gauge_6='atf',tyre_target=23,tyre_map='3412'}
 local function bool(v)return type(v)=='boolean' end
--- what a gauge place on the control screen shows
+-- what a gauge place on the control screen shows (4-6: the second column, only with the Widescreen tweak)
 local function gauge(v)return v=='coolant' or v=='pedal' or v=='intake' or v=='rpm' or v=='oil' or v=='atf' or v=='off' end
 local VALID={
     page_control=bool,page_effect=bool,page_fuel=bool,
@@ -32,7 +33,7 @@ local VALID={
         return true
     end,
     battery_soc=function(v)return v=='off' or v=='demo' end,
-    gauge_1=gauge,gauge_2=gauge,gauge_3=gauge
+    gauge_1=gauge,gauge_2=gauge,gauge_3=gauge,gauge_4=gauge,gauge_5=gauge,gauge_6=gauge
 }
 return function(context)
     local fs,path=context.files,assert(context.config.settings)

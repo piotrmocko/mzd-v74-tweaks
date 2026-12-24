@@ -46,6 +46,12 @@
         // measured from the content's edge on the button side.
         fuel: { cellTop: 62, text: 13, firstPoint: 217, lastPoint: 677.5, cellHalf: 45.5, pad: 6, axisGap: 14,
             titleGap: 6, labelGap: 12, labelSize: 22, minSpan: 3 },
+        // The value column: label, value and unit line heights (as in the stylesheet) and their largest font sizes
+        values: { labelH: 22, valueH: 34, unitH: 18, label: 18, value: 34, unit: 15 },
+        // Widescreen: narrower charts, the four values 2 x 2 and bigger; top: the two rows
+        fuelWide: { cellTop: 62, text: 13, firstPoint: 296, lastPoint: 692, cellHalf: 39, pad: 6, axisGap: 14,
+            titleGap: 6, labelGap: 12, labelSize: 22, minSpan: 3 },
+        valuesWide: { labelH: 26, valueH: 56, unitH: 24, label: 21, value: 50, unit: 19, top: [86, 306], gap: 8 },
         // Control screen: icon centres from the home icon centre down in equal steps, the last one as far from
         // the bottom as the home icon is from the top.
         control: {
@@ -60,6 +66,8 @@
             // bottom in equal gaps: ring radius and line, value/unit/label sizes, label top below the ring centre.
             // gap: at least this much space to the tyre values and the car (the car moves out for it).
             gauge: { r: 42, line: 6, value: 28, unit: 16, label: 18, labelMin: 16, labelTop: 47, labelH: 20, gap: 30,
+                // wide: the centres of the two columns on the widescreen display, room: the width of a name there
+                wide: [106, 194], room: 84,
                 column: 65, centre: 141 }               // column: the button column's outer edge incl. the selected button's glow
                                                         // (measured); centre: the gauges' centre from the button side
         }
@@ -78,6 +86,7 @@
 
     var DEFAULTS = { button_side: 'auto', ending_delay: 7, page_control: true, page_effect: true,
         page_fuel: true, tyre_data: 'off', battery_soc: 'off', gauge_1: 'coolant', gauge_2: 'pedal', gauge_3: 'intake',
+        gauge_4: 'rpm', gauge_5: 'oil', gauge_6: 'atf',
         tyre_target: 23, tyre_map: '3412' };
     var settings = copy(DEFAULTS);
     var trip = null;                                   // {litres, km, seconds, minutes: [[litres, km], ...]}, null without a counter
@@ -528,6 +537,7 @@
         this.app = framework.getAppInstance('ecoenergy');
         this.ending = ctrl.properties.mode === 'ending';
         this.side = driverSide();
+        this.places = wide() ? LAYOUT.fuelWide : LAYOUT.fuel;
         this.shown = false;
         this.timer = null;
         // the whole screen from the page's top: the value column starts up in the header; the body keeps the content
@@ -542,7 +552,7 @@
     FuelScreen.prototype.open = function () {
         if (this.app) { this.app._isUmpPanelOpen = false; }
         // title centred over the charts
-        headerOn(true, this, this.cl + (LAYOUT.fuel.firstPoint + LAYOUT.fuel.lastPoint) / 2);
+        headerOn(true, this, this.cl + (this.places.firstPoint + this.places.lastPoint) / 2);
         if (!this.ending) {
             // cars without i-stop, i-ELOOP and cylinder deactivation: the stock screen has no Switch View (no control screen)
             var stockButtons = this.ctrl.properties.umpButtonConfig, noSwitch = !!(stockButtons && !stockButtons.SwitchView);
@@ -609,12 +619,12 @@
         }, 20);
     };
     FuelScreen.prototype.pointX = function (i, n) {
-        var f = LAYOUT.fuel;
+        var f = this.places;
         return this.cl + f.firstPoint + (f.lastPoint - f.firstPoint) * i / (n - 1);
     };
     // One chart in a horizontal slice: title at the top, axis labels at the bottom, the line self-scales between.
     FuelScreen.prototype.chart = function (sTop, sBot, title, unit, values, avg, axis, w) {
-        var f = LAYOUT.fuel, n = values.length, i;
+        var f = this.places, n = values.length, i;
         var left = this.pointX(0, n) - f.cellHalf, right = this.pointX(n - 1, n) + f.cellHalf + 1, mid = (left + right) / 2;
         // the chart's card: title, line and axis labels on one surface, so the title clearly belongs to its chart
         // its outer sides run off the screen's edges (top of the upper card, bottom of the lower one, the side away from the
@@ -727,7 +737,10 @@
         // The US buys fuel in gallons; the UK drives in mpg but buys litres.
         var fuel = (mpg && us && litres !== null) ? litres / 3.785412 : litres;
         var dist = (mpg && km !== null) ? km / 1.609344 : km;
-        var x = this.cl + LAYOUT.fuel.text, width = LAYOUT.fuel.firstPoint - LAYOUT.fuel.cellHalf - LAYOUT.fuel.text - 16;
+        var P = this.places, x = this.cl + P.text, width = P.firstPoint - P.cellHalf - P.text - 16;
+        // Widescreen: two columns of two values, the first one on the side where reading starts
+        var grid = wide(), V = grid ? LAYOUT.valuesWide : LAYOUT.values, rtl = /^(ar|he)/.test(language());
+        var cell = grid ? (width - V.gap) / 2 : width;
         // From the screen's top to its bottom, level with the chart cards (the body's y 0 is the header line); no card:
         // only the charts have one.
         var cardTop = CARD.gap, cardBottom = LAYOUT.height - CARD.gap;
@@ -738,11 +751,13 @@
         // label, the value, and its unit on its own line below it in the same colour: every value sits on the column's
         // centre, however long its unit (L / 100 km pushed the value aside, user 12. 20.)
         // compact groups (smaller sizes, close lines): more air between the four groups
-        var GROUP = 22 + 34 + 18;
-        function row(cls, y, inner, text) { return span(el(col, cls, 'left:0px;top:' + y + 'px;width:' + width + 'px;'), inner, text); }
-        function group(y, label, value, unitText) {
+        var GROUP = V.labelH + V.valueH + V.unitH;
+        function group(i, label, value, unitText) {
+            var y = grid ? V.top[i < 2 ? 0 : 1] : Math.round(first + (i + 1) * gap + i * GROUP);
+            var left = grid && (i % 2 === 1) !== rtl ? cell + V.gap : 0;
+            function row(cls, top, inner, text) { return span(el(col, cls, 'left:' + left + 'px;top:' + top + 'px;width:' + cell + 'px;'), inner, text); }
             labels.push(row('FuelLabel', y, 'FuelWords', label));
-            values.push({ v: row('FuelValue', y + 22, 'FuelNumber', value), u: row('FuelUnit', y + 22 + 34, 'FuelWords', unitText) });
+            values.push({ v: row('FuelValue', y + V.labelH, 'FuelNumber', value), u: row('FuelUnit', y + V.labelH + V.valueH, 'FuelWords', unitText) });
         }
         // "This drive" at the card's top; the four groups spread evenly over the height below it.
         // small, at the very top (as big as the labels): it names the column without taking its room
@@ -751,20 +766,20 @@
         var skip = this.side === 'right' ? Math.max(0, LAYOUT.column + 2 - x) : 0;
         fit([span(el(col, 'FuelSince', 'left:' + skip + 'px;top:' + cardTop + 'px;width:' + (width - skip) + 'px;'), 'FuelNumber', w.since)], width - skip, HEAD.size, 12);
         var first = cardTop + HEAD.h, gap = (colBottom - first - 4 * GROUP) / 4;
-        group(Math.round(first + gap), w.avg, avg, unit);
-        group(Math.round(first + 2 * gap + GROUP), w.fuel, amount(fuel), mpg && us ? w.gal : w.l);
-        group(Math.round(first + 3 * gap + 2 * GROUP), w.dist, distance(dist), this.unitText(mpg ? 'Miles' : 'Km'));
-        group(Math.round(first + 4 * gap + 3 * GROUP), tr('drive_time', 'Driving time'), duration(d.tripSeconds), tr('time_unit', 'h:min'));
-        fit(labels, width, 18, 12);
+        group(0, w.avg, avg, unit);
+        group(1, w.fuel, amount(fuel), mpg && us ? w.gal : w.l);
+        group(2, w.dist, distance(dist), this.unitText(mpg ? 'Miles' : 'Km'));
+        group(3, tr('drive_time', 'Driving time'), duration(d.tripSeconds), tr('time_unit', 'h:min'));
+        fit(labels, cell, V.label, 12);
         // one value size and one unit size for all four, the largest at which every line fits: the unit gets smaller
-        // first (18 -> 14 px), the value only after it
+        // first, the value only after it
         var sizes = [];
-        for (var f = 34; f >= 20; f -= 2) { for (var uf = 15; uf >= 12; uf -= 1) { sizes.push([f, uf]); } }
+        for (var f = V.value; f >= 20; f -= 2) { for (var uf = V.unit; uf >= 12; uf -= 1) { sizes.push([f, uf]); } }
         for (var k = 0; k < sizes.length; k++) {
             var ok = true;
             for (var i = 0; i < values.length; i++) {
                 values[i].v.style.fontSize = sizes[k][0] + 'px'; values[i].u.style.fontSize = sizes[k][1] + 'px';
-                if (values[i].v.offsetWidth > width || values[i].u.offsetWidth > width) { ok = false; }
+                if (values[i].v.offsetWidth > cell || values[i].u.offsetWidth > cell) { ok = false; }
             }
             if (ok) { break; }
         }
@@ -1054,7 +1069,7 @@
         this.rowX = Math.round(this.side === 'right' ? C + halfLeft : LAYOUT.width - C - halfRight);
         return this.rowX;
     };
-    // Engine gauges: up to three places, each shows what the settings choose (gauge_1..3) from the car's data store,
+    // Engine gauges: up to three places, six in two columns with the Widescreen tweak, each shows what the settings choose (gauge_1..6) from the car's data store,
     // a ring in the stock i-ELOOP blue (its share of the range), the value inside and the name under it; none without data.
     // step: the shown number is rounded to it (the engine speed would flicker in single rpm).
     // below: the unit goes on its own line under the number (a four-digit number and the unit do not fit in one line);
@@ -1068,12 +1083,14 @@
         oil: { key: 'oil', text: 'engine_oil', fallback: 'Engine oil', unit: '°C', min: 0, max: 150 },
         atf: { key: 'atf', text: 'trans_oil', fallback: 'Transmission oil', unit: '°C', min: 0, max: 150 }
     };
-    var GAUGE_KEYS = ['gauge_1', 'gauge_2', 'gauge_3'];
+    var GAUGE_KEYS = ['gauge_1', 'gauge_2', 'gauge_3', 'gauge_4', 'gauge_5', 'gauge_6'], GAUGE_ROWS = 3;
+    // the places this display has: the second column (4-6) only on the widescreen one
+    function gaugeKeys() { return wide() ? GAUGE_KEYS : GAUGE_KEYS.slice(0, GAUGE_ROWS); }
     var GAUGE_CHOICES = ['coolant', 'pedal', 'intake', 'rpm', 'oil', 'atf', 'off'];
-    // what each of the three places shows (null: off); a place keeps its height whatever the others show
+    // what each of the places shows (null: off); a place keeps its height whatever the others show
     function gaugePlaces() {
-        var out = [], i;
-        for (i = 0; i < GAUGE_KEYS.length; i++) { out.push(GAUGE_KINDS[settings[GAUGE_KEYS[i]]] || null); }
+        var out = [], keys = gaugeKeys(), i;
+        for (i = 0; i < keys.length; i++) { out.push(GAUGE_KINDS[settings[keys[i]]] || null); }
         return out;
     }
     // the gauges to show, in place order (a place set to off is left out)
@@ -1099,16 +1116,22 @@
         var values = engine || {};
         // across: a fixed column next to the buttons (centre 141 px from the button side, as with the row under the car
         // on the J7136). The bottom row is in the outer corner now: measuring from it would push the gauges into the car.
-        var cxIn = G.centre, cx = right ? LAYOUT.width - cxIn : cxIn;
+        // Widescreen: places 1-3 next to the buttons, 4-6 beside them; a column that is all off leaves the other one alone
+        // in the usual place
+        function used(from) { return !!(places[from] || places[from + 1] || places[from + 2]); }
+        var two = used(0) && used(GAUGE_ROWS);
+        function centre(i) { var cxIn = two ? G.wide[i < GAUGE_ROWS ? 0 : 1] : G.centre; return right ? LAYOUT.width - cxIn : cxIn; }
         // down: from the header line to the icon labels' bottom, three places in equal gaps (an empty place stays empty)
-        var up = G.r + G.line / 2, unitH = up + G.labelTop + G.labelH, n = places.length;
+        var up = G.r + G.line / 2, unitH = up + G.labelTop + G.labelH, n = GAUGE_ROWS;
         var bottom = R.y + R.label + R.labelH, gap = (bottom - LAYOUT.top - n * unitH) / n;
-        var size = 2 * (G.r + G.line), out = { l: cx - up * across(), r: cx + up * across() }, labels = [];
-        for (i = 0; i < n; i++) {
+        var size = 2 * (G.r + G.line), out = { l: LAYOUT.width, r: 0 }, labels = [], cx;
+        for (i = 0; i < places.length; i++) {
             var g = places[i];
             if (!g) { continue; }
+            cx = centre(i);
+            out.l = Math.min(out.l, cx - up * across()); out.r = Math.max(out.r, cx + up * across());
             var v = values[g.key], ok = reading(v);
-            var cy = Math.round(LAYOUT.top + gap * (i + 1) + unitH * i + up) - this.top;
+            var cy = Math.round(LAYOUT.top + gap * (i % n + 1) + unitH * (i % n) + up) - this.top;
             var gl = Math.round(cx - size / 2), gt = cy - size / 2, key = 'gauge:' + i + ':' + gl + ',' + gt + ',' + size;
             // the ring stays on its canvas from update to update; gaugeTo() draws it
             var c = ownCanvas(this.layer, key, gl, gt, size, size, 'FuelRing') || reuse.now[key];
@@ -1119,13 +1142,15 @@
             span(val, 'FuelGaugeUnit', (g.below ? '' : ' ') + g.unit);
             this.gaugeTo(i, c, number, ok ? v : null, g);
             var lab = el(this.layer, 'FuelGaugeLabel', 'top:' + (cy + G.labelTop) + 'px;', tr(g.text, g.fallback));
+            lab._cx = cx;
             labels.push(lab);
         }
         // a long name gets a smaller font (the same for all gauges) rather than reaching the button column
-        var room = 2 * (cxIn - LAYOUT.inkEdge - 6);
-        fit(labels, room, G.label, G.labelMin);
+        var room = two ? G.room : 2 * (G.centre - LAYOUT.inkEdge - 6);
+        fit(labels, room, G.label, two ? 12 : G.labelMin);
         for (i = 0; i < labels.length; i++) {
             var w = labels[i].offsetWidth;
+            cx = labels[i]._cx;
             labels[i].style.left = Math.round(cx - w / 2) + 'px';
             out.l = Math.min(out.l, cx - w / 2); out.r = Math.max(out.r, cx + w / 2);
         }
@@ -1496,7 +1521,7 @@
     function seconds(v) { return v + ' ' + tr('seconds', 's'); }
     function gaugeText(v) { var g = GAUGE_KINDS[v]; return g ? tr(g.text, g.fallback) : tr('off', 'Off'); }
     function gaugePlace(i) { return tr('gauge', 'Gauge') + ' ' + (i + 1); }
-    function gaugesText() { return shownGauges().length + ' / 3'; }
+    function gaugesText() { return shownGauges().length + ' / ' + gaugeKeys().length; }
     // The menu of the Bluetooth OBD tweak (bt-obd) opens from the first settings row; grey when it is not installed.
     var OBD = 'bt-obd', MENU = 'Vehicle', obdBack = null;
     function registered() { var r = global.mzdGuiRegistry; return r && Array.isArray(r.modules) ? r.modules : []; }
@@ -1715,7 +1740,7 @@
             }
             note(out, tr('auto_info', 'Automatic: on the driver\'s side.'));
         } else if (name === 'gauges') {
-            for (i = 0; i < GAUGE_KEYS.length; i++) {
+            for (i = 0; i < gaugeKeys().length; i++) {
                 out.push({ appData: 'fuel:sub:' + GAUGE_KEYS[i], text1: gaugePlace(i), itemStyle: 'style06', label1: gaugeText(settings[GAUGE_KEYS[i]]), labelWidth: 'wide', hasCaret: true });
             }
         } else if (name === 'tyres') {

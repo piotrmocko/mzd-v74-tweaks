@@ -493,7 +493,7 @@ awk -v p="$3" -v mode="$2" '{$4=($2==p?(mode=="rw,remount"?"rw":"ro"):$4);print}
   id_='fuel-consumption-values';startup=b/'startup';original=startup.read_bytes()
   settings=persist/'mzd-tweaks/data/fuel-consumption-values/settings.conf'
   deep(id_,'uninstalled');call(id_,'install');deep(id_,'installed')
-  assert settings.read_text()=='button_side=auto\nending_delay=7\npage_control=true\npage_effect=true\npage_fuel=true\ntyre_data=off\nbattery_soc=off\ngauge_1=coolant\ngauge_2=pedal\ngauge_3=intake\ntyre_target=23\ntyre_map=3412\n' and id_ in services.read_text()
+  assert settings.read_text()=='button_side=auto\nending_delay=7\npage_control=true\npage_effect=true\npage_fuel=true\ntyre_data=off\nbattery_soc=off\ngauge_1=coolant\ngauge_2=pedal\ngauge_3=intake\ngauge_4=rpm\ngauge_5=oil\ngauge_6=atf\ntyre_target=23\ntyre_map=3412\n' and id_ in services.read_text()
   edited='animation=false\nbutton_side=right\nending_delay=10\npage_control=true\npage_effect=false\npage_fuel=true\ntyre_data=off\nbattery_soc=off\n';write(settings,edited);deep(id_,'installed')
   manifest=usb/'tweaks'/id_/'manifest.conf';write(manifest,re.sub(r'(?m)^version=.*$','version=99.0.0',manifest.read_text()))
   call(id_,'update');assert settings.read_text()==edited

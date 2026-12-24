@@ -243,6 +243,12 @@ click('fuel:tyre_sensor', 1); assert(p.sent.includes('tyre_data=obd')); assert.e
 assert.equal(list.focus, 7, 'the switch keeps the focus'); assert.equal(rows()[8], 'Tyre pressure=2.3 bar');
 click('fuel:tyre_sensor', 2); assert(p.sent.includes('tyre_data=off')); assert.equal(own()[own().length - 1], 'fuel:tyre_sensor', 'switched off: the row goes');
 click('fuel:tyre_sensor', 1);
+// the list of the gauge places: as many as the display has
+click('fuel:sub:gauges'); assert.equal(rows().length, 3, 'three places on the normal display');
+const bodyBefore = p.win.document.body; p.win.document.body = Object.assign(node(), { className: 'widescreen' });
+click('fuel:sub:gauges'); assert.equal(rows().length, 6, 'six places on the widescreen display');
+click('fuel:sub:gauge_6'); click('fuel:gauge:gauge_6:off'); assert.equal(p.sent[p.sent.length - 1], 'gauge_6=off');
+p.win.document.body = bodyBefore;
 click('fuel:sub:pages'); assert.equal(list.title, 'Screens to display'); assert.equal(rows().length, 3, 'the three screens, no hint');
 click('fuel:sub:tyres'); assert.equal(list.title, 'Tyre pressure'); assert.equal(rows()[0], 'Target pressure=2.3 bar');
 assert(!rows().some(r => /Show on the control screen/.test(r)), 'the switch is in the settings list, not here');
@@ -414,6 +420,31 @@ for (const wide of [false, true]) {
 }
 
 // A fault while drawing gives the stock screen back.
+// Two columns with the Widescreen tweak: six gauges and the values 2 x 2; the normal display keeps three and one column
+const px = (e, k) => parseFloat(e.style[k] !== undefined ? e.style[k] : e.style.cssText.match(new RegExp('(?:^|;)' + k + ':(-?[\\d.]+)px'))[1]);
+const all = (e, name, out = []) => { if (String(e.className || '').split(' ').includes(name)) { out.push(e); } (e.children || []).forEach(k => all(k, name, out)); return out; };
+const wideBody = q => { q.win.document.body = Object.assign(node(), { className: 'widescreen' }); };
+const sixth = { engine: { coolant: 88, pedal: 26, intake: 12, rpm: 1850, oil: 92, atf: 84 } };
+for (const side of ['left', 'right']) {
+    for (const wide of [false, true]) {
+        const q = page({ loaded: true }); if (wide) { wideBody(q); }
+        q.set({ button_side: side }); q.load('EcoStatusCtrl'); q.load();
+        let s = q.control('iEloopiStop'); q.engine.forEach(cb => cb(null, sixth)); q.run();
+        const labels = all(s._screen.layer, 'FuelGaugeLabel'), centres = labels.map(e => px(e, 'left') + 5), rows = labels.map(e => px(e, 'top'));
+        const at = x => side === 'right' ? 800 - x : x;
+        assert.deepEqual(centres, (wide ? [106, 106, 106, 194, 194, 194] : [141, 141, 141]).map(at), side + wide);
+        if (wide) { assert.deepEqual(rows.slice(3), rows.slice(0, 3), 'the columns share their rows'); }
+        s.cleanUp();
+        s = q.open(); const values = all(s._screen.root, 'FuelLabel'), xs = new Set(values.map(e => px(e, 'left'))), ys = new Set(values.map(e => px(e, 'top')));
+        assert.equal(values.length, 4); assert.deepEqual([xs.size, ys.size], wide ? [2, 2] : [1, 4]); s.cleanUp();
+    }
+}
+// A second column that is all off leaves the first one in its usual place; settings of an older version have no places 4-6
+p = page({ loaded: true }); wideBody(p); p.set({ button_side: 'left', gauge_4: 'off', gauge_5: 'off', gauge_6: 'off' }); p.load('EcoStatusCtrl');
+c = p.control('iEloopiStop'); p.engine.forEach(cb => cb(null, sixth)); p.run();
+assert.deepEqual(all(c._screen.layer, 'FuelGaugeLabel').map(e => px(e, 'left') + 5), [141, 141, 141]); c.cleanUp();
+p.set({ gauge_1: 'oil' }); c = p.control('iEloopiStop'); p.engine.forEach(cb => cb(null, sixth)); p.run();
+assert.equal(all(c._screen.layer, 'FuelGaugeLabel').length, 6); c.cleanUp();
 // The look is in the stylesheet: colours, fonts and corners never inline, so themes and body.widescreen can override them
 p = page({ loaded: true }); p.load(); c = p.open();
 const css = fs.readFileSync(path.join(assets, 'css/vehicle-monitor.css'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
