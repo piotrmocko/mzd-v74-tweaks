@@ -445,6 +445,27 @@ c = p.control('iEloopiStop'); p.engine.forEach(cb => cb(null, sixth)); p.run();
 assert.deepEqual(all(c._screen.layer, 'FuelGaugeLabel').map(e => px(e, 'left') + 5), [141, 141, 141]); c.cleanUp();
 p.set({ gauge_1: 'oil' }); c = p.control('iEloopiStop'); p.engine.forEach(cb => cb(null, sixth)); p.run();
 assert.equal(all(c._screen.layer, 'FuelGaugeLabel').length, 6); c.cleanUp();
+// The i-stop items: a column at the outer edge with the Widescreen tweak, the last one on the line of the normal row
+for (const side of ['left', 'right']) {
+    for (const cylinder of [false, true]) {
+        for (const wide of [false, true]) {
+            const q = page({ loaded: true }); if (wide) { wideBody(q); }
+            q.set({ button_side: side, tyre_data: 'off', battery_soc: 'off' }); q.load('EcoStatusCtrl');
+            const s = q.control('iEloopiStop'); if (cylinder) { s.properties.CylinderStatus = 'Cylinder_Act_2i_4'; s.setCylinderStatus(); q.run(); }
+            const items = all(s._screen.layer, 'FuelItemLabel').map(e => ({ t: e.text(), x: px(e, 'left') + (/FuelIconLabel/.test(e.className) ? 38 : 5), y: px(e, 'top') + s._screen.top }));
+            const names = ['Engine', 'Battery', 'A/C'].concat(cylinder ? ['Cylinder Deactivation'] : []), ordered = names.map(n => items.find(i => i.t === n));
+            const xs = ordered.map(i => i.x), ys = ordered.map(i => i.y), hint = [side, cylinder, wide, JSON.stringify(ordered)].join(' ');
+            assert.equal(items.length, names.length, hint);
+            if (wide) {
+                assert.equal(new Set(xs).size, 1, hint); assert.equal(xs[0], side === 'right' ? 65 : 735, 'opposite the buttons: ' + hint);
+                assert.deepEqual(ys, cylinder ? [141, 246, 351, 456] : [181, 319, 456], hint);
+            } else {
+                assert.deepEqual(ys, names.map(() => 456), 'one row at the bottom: ' + hint); assert.equal(new Set(xs).size, names.length, hint);
+            }
+            s.cleanUp();
+        }
+    }
+}
 // The look is in the stylesheet: colours, fonts and corners never inline, so themes and body.widescreen can override them
 p = page({ loaded: true }); p.load(); c = p.open();
 const css = fs.readFileSync(path.join(assets, 'css/vehicle-monitor.css'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');

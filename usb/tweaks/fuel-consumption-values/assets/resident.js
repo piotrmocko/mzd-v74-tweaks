@@ -58,6 +58,9 @@
             corner: 15,                                 // distance of the bottom row's outer ink from the screen's outer edge
             iconRow: { y: 437, step: 100, scale: 0.6, gap: 8, label: 19, labelH: 20 }, // stock i-stop pictures on the logo's line: centre
                                                 // step, picture scale; label top y + 19 (its bottom 4 px above the display's edge)
+            // Widescreen: the same items one below the other at the outer edge, the last one on the row's line; top: the first
+            // one's line with three (level with the gauges) and with four items; half: least half width, gap: to the tyre values
+            iconColumn: { top3: 162, top4: 122, half: 50, gap: 12 },
             ieloopLogo: { y: 437 },
             // Tyre values: edges relative to the car's centre, axle heights from the car layer (J7136, measured)
             tyres: { rearY: 154, frontY: 268, RR: -145.5, FR: -202.5, RL: 149.5, FL: 201.5 },
@@ -1057,7 +1060,7 @@
                 if (inner) { need = Math.max(need, reach + G.gap - from); } else { far = far === null ? to : Math.max(far, to); }
             }
         }
-        if (far !== null) { need = Math.min(need, LAYOUT.width - LAYOUT.control.corner - far); }
+        if (far !== null) { need = Math.min(need, LAYOUT.width - (this.iconRoom || LAYOUT.control.corner) - far); }
         var d = Math.max(this.out || 0, Math.ceil(need), 0);
         this.moveCar(d);
         for (i = 0; i < tyres.length; i++) { tyres[i].div.style.left = Math.round(tyres[i].l + (right ? -d : d)) + 'px'; }
@@ -1206,19 +1209,37 @@
         if (lab) { cylinderItem(this.layer, lab, x0 + logoW + gap + w / 2, y, cyl); }
     };
     // Engine, battery and A/C: the stock pictures (the stock glow when it allows i-stop), hidden as stock.
-    // With cylinder deactivation it is the fourth item, in equal steps; the row sits in the bottom outer corner.
+    // With cylinder deactivation it is the fourth item, in equal steps; the row sits in the bottom outer corner, with the
+    // Widescreen tweak it is a column at the outer edge.
     var LABEL_DY = LAYOUT.control.iconRow.label;
     var STOCK_ICON = { Engine: { img: 'Engine', w: 110, ink: [58, 46] }, Battery: { img: 'Batt', w: 108, ink: [54, 49] }, AC: { img: 'AC', w: 102, ink: [53, 47] } };
     ControlScreen.prototype.icons = function () {
-        var c = this.ctrl, R = LAYOUT.control.iconRow, y = R.y - this.top, keys = ['Engine', 'Battery', 'AC'], i, S = R.scale;
+        var c = this.ctrl, R = LAYOUT.control.iconRow, y = R.y - this.top, keys = ['Engine', 'Battery', 'AC'], i, S = R.scale, R4 = LAYOUT.control.iconColumn;
         // the battery title carries the 12 V charge when the car gives it: "Battery: 81 %"
         var soc = settings.battery_soc === 'demo' ? 82 : (engine && reading(engine.battery) ? engine.battery : null);
         var label = [tr('engine', 'Engine'), tr('battery', 'Battery') + (soc === null ? '' : ': ' + Math.round(soc) + ' %'), 'A/C'];
         var mode = c._iStopMode === undefined ? 'Status' : c._iStopMode;
-        var cyl = cylinders(c), lab = null, step = R.step, x0, sx = across();
+        var cyl = cylinders(c), lab = null, step = R.step, x0, sx = across(), column = wide(), titles = [], self = this;
+        // the line of item i (0-3) in the column
+        function lineOf(i) {
+            var n = cyl >= 0 ? 4 : 3, top = n === 4 ? R4.top4 : R4.top3;
+            return Math.round(top + (R.y - top) * i / (n - 1)) - self.top;
+        }
         if (cyl >= 0) {
             hide(c.CylinderDeactText, this.hidden); hide(c.OutsideCylinderImage, this.hidden); hide(c.InsideCylinderImage, this.hidden);
             lab = el(this.layer, 'FuelItemLabel', 'top:' + (y + LABEL_DY) + 'px;', cylinderTitle(c));
+        }
+        if (column) {
+            // as wide as its widest title, all items on one centre
+            for (i = 0; i < 3; i++) { titles.push(el(this.layer, 'FuelItemLabel', 'top:' + (lineOf(i) + LABEL_DY) + 'px;', label[i])); }
+            if (lab) { titles.push(lab); }
+            var half = R4.half;
+            for (i = 0; i < titles.length; i++) { half = Math.max(half, Math.ceil(titles[i].offsetWidth / 2)); }
+            x0 = this.rowAt(half, half);
+            this.iconRoom = LAYOUT.control.corner + 2 * half + R4.gap;
+            for (i = 0; i < 3; i++) { titles[i].style.left = Math.round(x0 - titles[i].offsetWidth / 2) + 'px'; }
+            if (lab) { cylinderItem(this.layer, lab, x0, y, cyl); }
+        } else if (lab) {
             // the cylinder title must not reach the A/C picture
             step = Math.max(step, Math.ceil(Math.max(lab.offsetWidth, 137 * CYL_SCALE) / 2 + 102 * S / 2 + R.gap));
             this.rowAt(1.5 * step + 102 * S * sx / 2, 1.5 * step + Math.max(lab.offsetWidth, 137 * CYL_SCALE) / 2);
@@ -1237,11 +1258,12 @@
             cls = this.last[keys[i]];
             // no state (the stock hides the icon, e.g. after reopening with the engine off): the plain picture, faint,
             // so the row and the layout around it stay as they are; the titles are always white (readable at night brightness)
-            var good = /_Glow/.test(cls || ''), x = x0 + i * step, k = STOCK_ICON[keys[i]];
+            var good = /_Glow/.test(cls || ''), x = column ? x0 : x0 + i * step, line = column ? lineOf(i) : y, k = STOCK_ICON[keys[i]];
             // the picture's ink centre 14 px above the title line (its glow ends just above the title)
-            var pic = stockPicture(this.layer, ECO_IMG + k.img + (good ? '_Glow' : '') + '.png', Math.round(x - k.ink[0] * S * sx), Math.round(y - 14 - k.ink[1] * S),
+            var pic = stockPicture(this.layer, ECO_IMG + k.img + (good ? '_Glow' : '') + '.png', Math.round(x - k.ink[0] * S * sx), Math.round(line - 14 - k.ink[1] * S),
                 Math.round(k.w * S * sx), Math.round(88 * S), cls ? '' : 'unknown');
             if (pic && !cls) { pic.style.opacity = UNKNOWN_OPACITY; }
+            if (column) { continue; }
             var t = el(this.layer, 'FuelItemLabel FuelIconLabel', 'left:' + (x - 38) + 'px;top:' + (y + LABEL_DY) + 'px;', label[i]);
             // a title wider than its box (the battery with its charge) is centred on its own width
             if (t.scrollWidth > 76) { t.style.width = 'auto'; t.style.left = Math.round(x - t.offsetWidth / 2) + 'px'; }
