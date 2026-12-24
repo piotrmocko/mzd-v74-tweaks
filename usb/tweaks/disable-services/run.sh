@@ -258,9 +258,9 @@ disable_services_sm_scan() (
         if (code !~ /[^ \t]/) next
         t = code; if (gsub(/<service[ \t]/, "", t) > 1) bad_layout = 1
         t = code; if (gsub(/<dependency[ \t]/, "", t) > 1) bad_layout = 1
-        t = code; names_seen = gsub(/autorun|reset_board/, "", t); s = code; values_seen = 0
-        while (match(s, /(autorun|reset_board)="[^"]*"/)) {
-            v = substr(s, RSTART, RLENGTH); sub(/^[a-z_]*="/, "", v); sub(/"$/, "", v); values_seen++
+        t = code; names_seen = gsub(/[ \t](autorun|reset_board)[ \t]*=/, "", t); s = code; values_seen = 0
+        while (match(s, /[ \t](autorun|reset_board)="[^"]*"/)) {
+            v = substr(s, RSTART, RLENGTH); sub(/^[ \ta-z_]*="/, "", v); sub(/"$/, "", v); values_seen++
             if (tolower(v) !~ /^(yes|no|true|false|on|off)$/) bad_value = 1
             s = substr(s, RSTART + RLENGTH)
         }

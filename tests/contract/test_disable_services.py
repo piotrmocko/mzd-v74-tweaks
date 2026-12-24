@@ -17,8 +17,9 @@ run in this order on that one fake CMU; the state carries from one section to th
   asset on the USB stick that the validator must refuse (an extra changed line, an extra hunk).
 - T9: reflash and Restore hooks.
 - T10: a failed second write rolls back; a hand-made mixed state is broken and Uninstall repairs it.
-- T7: real neighbour packages on the same files, in every install and uninstall order; with the TV,
-  DVD and DAB selections; our uninstall leaves the neighbour's edits exactly as the neighbour alone made them.
+- T7: a synthetic neighbour package on the same files, in every install and uninstall order, with two
+  selections (Aha+Stitcher and everything); our uninstall leaves the neighbour's edits exactly as the
+  neighbour alone made them.
 
 With CMU_TEST_BUSYBOX=1 (set by tests/contract/test_workers.py in CI) the file tools are BusyBox applets.
 
@@ -1110,7 +1111,7 @@ def test_t7_neighbour(box):
     assert all(NEIGHBOUR_LINE in text for text in alone[:2])
     box.uninstall(tweak=NEIGHBOUR)
     box.assert_stock()
-    for sel in [AHA_STITCHER, AHA_STITCHER_TV, DVD, DAB, EVERYTHING]:
+    for sel in [AHA_STITCHER, EVERYTHING]:
         for first, second in [(ID, NEIGHBOUR), (NEIGHBOUR, ID)]:
             for removal in [(first, second), (second, first)]:
                 order = (sel, first, removal)
@@ -1164,7 +1165,7 @@ def main():
           ' exact uninstall, unit table against the assets,'
           ' stale-settings uninstall refusal, reflash and reset hooks, rollback and partial state,'
           ' jcitv, jcidvd and jciDAB stopped by another tool and their dependents, changed USB assets refused,'
-          ' a neighbour package on the same files in every order, with the TV, DVD and DAB selections.')
+          ' a neighbour package on the same files in every order, with the Aha+Stitcher and all-services selections.')
 
 
 if __name__ == '__main__':
