@@ -203,7 +203,7 @@ p.set({ gauge_2: 'rpm', tyre_data: 'obd', tyre_map: '1123', tyre_target: 40 }); 
 assert.deepEqual(tyres(), { FL: '2.5|10 °C', FR: '2.3|10 °C', RL: '2.0|9 °C !', RR: '2.6|9 °C' }, 'a bad map or target: the defaults');
 // Double tap on the tyre values asks bt-obd for an early reading; dimmed until a newer one (smaller obd_age)
 const tap = (x, y) => ['mousedown', 'mouseup'].forEach(t => (c.controlDiv.on[t] || []).forEach(f => f({ clientX: x, clientY: y })));
-const dimmed = () => c._screen.tyreDivs.length === 4 && c._screen.tyreDivs.every(t => t.div.style.opacity === '0.4');
+const dimmed = () => c._screen.tyreDivs.length === 4 && c._screen.tyreDivs.every(t => / FuelTyreBusy$/.test(t.div.className) && !t.div.style.opacity);
 tap(500, 300); tap(500, 300); assert.equal(p.refresh.length, 0, 'double tap away from the tyres: nothing');
 tap(5, 70); assert.equal(p.refresh.length, 0, 'one tap: nothing'); tap(5, 70); assert.equal(p.refresh.length, 1, 'double tap on a tyre value asks');
 p.refresh[0]('', { asked: true }); assert(dimmed(), 'dimmed while asked');
@@ -507,6 +507,10 @@ for (const rule of css.split('}')) {
     const colour = /[{;]\s*color:\s*(#\w+)/.exec(rule), name = rule.split('{')[0].trim();
     if (colour) { const r = contrast(long(colour[1]), '#15171b'); assert(r >= (name === '.FuelTyreWarn' ? 4.5 : 10), name + ' ' + r.toFixed(1) + ':1'); }
 }
+// The tyre values stay readable while a new reading is awaited: the temperature's grey, blended with the dark ground
+const busy = +/\.FuelTyreBusy \{ opacity: ([\d.]+)/.exec(css)[1], ground = [4, 7, 7];
+const blended = '#' + [0xd3, 0xd9, 0xdd].map((v, i) => Math.round(v * busy + ground[i] * (1 - busy)).toString(16).padStart(2, '0')).join('');
+assert(contrast(blended, '#040707') >= 10, 'busy tyre values ' + contrast(blended, '#040707').toFixed(1) + ':1');
 // Colour theme of MZD Tweaks: charts, gauges and the selected button follow it, also when it changes while the screen is open
 const THEMES = { blue: '0,153,255', green: '16,220,96', orange: '255,149,0', purple: '162,75,238', pink: '255,45,120', silver: '216,226,236', gold: '255,215,0', cyan: '0,229,255' };
 const paints = (themeClass, screen) => {

@@ -1407,7 +1407,7 @@
     ControlScreen.prototype.dim = function () {
         var r = this.refreshing, age = obdAge(), i, list = this.tyreDivs || [];
         if (r && (new Date().getTime() > r.until || (age !== null && (r.age === null || age < r.age)))) { r = this.refreshing = null; }
-        for (i = 0; i < list.length; i++) { list[i].div.style.opacity = r ? '0.4' : ''; }
+        for (i = 0; i < list.length; i++) { list[i].div.className = 'FuelEl FuelTyre' + (r ? ' FuelTyreBusy' : ''); }
     };
     ControlScreen.prototype.controller = function (id) { return this.buttons.controller(id); };
     ControlScreen.prototype.stop = function () {

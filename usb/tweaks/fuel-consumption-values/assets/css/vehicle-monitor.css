@@ -79,6 +79,8 @@ body.widescreen .FuelCylinder { width: 55px; background-size: 55px 61px; }
 .FuelCylinder2 { background-image: url(/jci/gui/apps/ecoenergy/controls/EcoStatus/images/Cylinder_PNGs/OutsideCar/Cylinder_2_4.png); }
 .FuelCylinder4 { background-image: url(/jci/gui/apps/ecoenergy/controls/EcoStatus/images/Cylinder_PNGs/OutsideCar/Cylinder_4_4.png); }
 .FuelTyre { text-align: center; }
+/* waiting for a new reading: a dotted line below, the values only a little dimmer (still 10:1) */
+.FuelTyreBusy { opacity: 0.85; border-bottom: 2px dotted #d3d9dd; }
 .FuelTyrePressure { position: static; font-size: 30px; line-height: 30px; color: #fff; }
 .FuelTyreWarn { color: #ffb000; }
 .FuelTyreUnit { font-size: 18px; }
