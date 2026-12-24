@@ -104,9 +104,10 @@
     var MINUTES = [60, 50, 40, 30, 20, 10];
     var PAGES = { ControlStatus: 'page_control', Effectiveness: 'page_effect', FuelConsumption: 'page_fuel' };
     var PAGE_KEYS = ['page_control', 'page_effect', 'page_fuel', 'page_g'];
-    // The G Monitor view with the buttons on the right: the mirror image, table beside the buttons (g-monitor.js, LAYOUT and WIDE_LAYOUT)
-    var FORCES_RIGHT = { x: 260, panel: 512 };
-    var FORCES_RIGHT_WIDE = { x: 532, panel: 805, rings: [[-737, 28], [-607, 28], [-737, 208], [-607, 208]] };
+    // The G Monitor view with the buttons on the right: table beside the buttons, on the widescreen display the
+    // rings, as on the left (g-monitor.js, LAYOUT and WIDE_LAYOUT)
+    var FORCES_RIGHT = { x: 260, panel: 512, waitingEnd: 724 };
+    var FORCES_RIGHT_WIDE = { x: 568, panel: 20, waitingEnd: 0, rings: [[882, 28], [1012, 28], [882, 208], [1012, 208]] };
 
     var DEFAULTS = { button_side: 'auto', ending_delay: 7, page_control: true, page_effect: true,
         page_fuel: true, page_g: true, tyre_data: 'off', battery_soc: 'off', gauge_1: 'coolant', gauge_2: 'pedal', gauge_3: 'intake',

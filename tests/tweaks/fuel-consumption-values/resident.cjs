@@ -710,5 +710,5 @@ g = forcesPage({}); g.win.MzdGMonitor.create = () => { throw new Error('injected
 assert(!g.s.forces && g.s.body.style.visibility === '' && /injected/.test(g.logs.join())); g.c.cleanUp();
 g = forcesPage({ page_fuel: false }, { mode: 'ending' }); assert(!g.s.forces && !g.s.buttons); g.c.cleanUp();
 // buttons on the right: the mirror image
-g = forcesPage({ button_side: 'right' }); pressKey(g, 1); assert.equal(g.options.layout.x, 260); g.c.cleanUp();
+g = forcesPage({ button_side: 'right' }); pressKey(g, 1); assert.equal(g.options.layout.x, 260); assert(g.options.layout.waitingEnd < 737, 'left of the button column'); g.c.cleanUp();
 console.log('G Monitor view: ok');

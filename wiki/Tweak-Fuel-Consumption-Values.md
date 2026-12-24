@@ -27,9 +27,9 @@ The fuel screen before 2.0:
 
 After installing 2.0:
 
-| Fuel graphs | i-stop / i-ELOOP monitor | Settings |
-| --- | --- | --- |
-| ![Both fuel graphs with values, and this drive beside them](images/fuel-consumption/vehicle-monitor-graphs.png) | ![Car with energy flow, three engine gauges and the i-stop icons](images/fuel-consumption/vehicle-monitor-istop.png) | ![Vehicle Monitor settings](images/fuel-consumption/vehicle-monitor-settings.png) |
+| Fuel graphs | G Monitor | i-stop / i-ELOOP monitor | Settings |
+| --- | --- | --- | --- |
+| ![Both fuel graphs with values, and this drive beside them](images/fuel-consumption/vehicle-monitor-graphs.png) | ![G Monitor: the current G-force as a dot, the highest ones since the last reset, four engine gauges](images/fuel-consumption/vehicle-monitor-g-monitor.png) | ![Car with energy flow, three engine gauges and the i-stop icons](images/fuel-consumption/vehicle-monitor-istop.png) | ![Vehicle Monitor settings](images/fuel-consumption/vehicle-monitor-settings.png) |
 
 The pictures show sample values, without the Bluetooth OBD tweak.
 

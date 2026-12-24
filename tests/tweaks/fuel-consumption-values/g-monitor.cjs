@@ -35,4 +35,9 @@ assert.strictEqual(keys.length, 16); assert.strictEqual(Object.keys(texts).lengt
 Object.keys(texts).forEach((name) => keys.forEach((key) => assert(texts[name][key], name + ' ' + key)));
 const css = fs.readFileSync('usb/tweaks/fuel-consumption-values/assets/css/g-monitor.css', 'utf8');
 drawing.match(/\bGMonitor[A-Z]\w*/g).filter((name) => name !== 'GMonitorLit').forEach((name) => assert(new RegExp('\\.' + name + '[ ,]').test(css), name));
+// The places for buttons on the right: the drawing takes over only the names its own layouts have.
+const resident = fs.readFileSync('usb/tweaks/fuel-consumption-values/assets/resident.js', 'utf8');
+const right = resident.match(/FORCES_RIGHT(_WIDE)? = \{[^}]*\}/g); assert.strictEqual(right.length, 2);
+const layouts = drawing.match(/LAYOUT = \{[\s\S]*?\n {4}\};/g); assert.strictEqual(layouts.length, 2);
+right.forEach((places) => { assert(/waitingEnd: \d+/.test(places)); places.match(/\w+(?=:)/g).forEach((name) => layouts.forEach((own) => assert(new RegExp('\\b' + name + ': ').test(own), name))); });
 console.log('g-monitor model: ok');

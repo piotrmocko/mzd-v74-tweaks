@@ -16,18 +16,18 @@
     // title, since, row: baselines, pitch: between two rows, value: end of the number, unit: its g. Rings: centres from the
     // same corner. The font sizes are in the stylesheet.
     var LAYOUT = {
-        x: 540, y: 240, radius: 150, ring: 188, side: 11, below: 38, panel: 76, top: 18, waiting: 468,
+        x: 540, y: 240, radius: 150, ring: 188, side: 11, below: 38, panel: 76, top: 18, waiting: 468, waitingEnd: 0,
         title: 18, since: 41, row: 78, pitch: 34, value: 196, unit: 202,
         small: 37, rings: [[52, 244], [160, 244], [52, 366], [160, 366]], number: 8, numberAbove: 5, unitBelow: 21, label: 18,
         most: { title: 212, row: 140, ring: 100, arc: 82 }     // greatest text widths in screen px
     };
     // Widescreen tweak (body.widescreen): the display stretches the 800 px picture to about 1.49 times its width. Places
-    // are in the units of the stretched picture (1194 x 480, a circle is a circle): table, circle, rings side by side.
+    // are in the units of the stretched picture (1194 x 480, a circle is a circle): rings beside the buttons, circle, table on the other side.
     // The drawing is made narrower by WIDE, texts are not, they have a narrow font.
     var WIDE = 0.67, WIDE_LAYOUT = {
-        x: 662, y: 240, radius: 165, ring: 204, side: 13, below: 43, panel: 114, top: 110, waiting: 464,
+        x: 626, y: 240, radius: 165, ring: 204, side: 13, below: 43, panel: 899, top: 110, waiting: 464, waitingEnd: 1171,
         title: 24, since: 53, row: 104, pitch: 46, value: 252, unit: 260,
-        small: 48, rings: [[882, 28], [1012, 28], [882, 208], [1012, 208]], number: 10, numberAbove: 6, unitBelow: 26, label: 24,
+        small: 48, rings: [[-737, 28], [-607, 28], [-737, 208], [-607, 208]], number: 10, numberAbove: 6, unitBelow: 26, label: 24,
         most: { title: 188, row: 112, ring: 81, arc: 62 }
     };
     // Rings as on the Vehicle Monitor: range, unit (below: under the number, four digits and the unit do not fit in one
@@ -187,9 +187,9 @@
             left: gauge(205, 245, '', L.x - R - 10, L.y - R + 16, ' GMonitorEnd', t('left', 'LEFT')),
             right: gauge(335, 295, '', L.x + R + 10, L.y - R + 16, '', t('right', 'RIGHT')),
             brake: gauge(155, 115, 'Brake', L.x - R - 10, L.y + R - 2, ' GMonitorEnd', t('brake', 'BRAKE')),
-            gas: gauge(25, 65, 'Gas', L.x + R + 10, L.y + R - 2, '', t('gas', 'GAS'))
+            gas: gauge(25, 65, 'Gas', L.x + R + 10, L.y + R - 2, '', t('gas', 'THROTTLE'))
         };
-        limited(text(P, Q + L.title, 'GMonitorTitle', t('highest', 'Highest force')), L.most.title);
+        limited(text(P, Q + L.title, 'GMonitorTitle', t('highest', 'Highest G-force')), L.most.title);
         limited(text(P, Q + L.since, 'GMonitorSince', t('since', 'since the last reset')), L.most.title);
         function row(index, label) {
             var y = Q + L.row + index * L.pitch;
@@ -226,7 +226,8 @@
             set(item.number, 'text', ok ? String(ring.below ? Math.round(value / 10) * 10 : Math.round(value)) : '– –');
             set(item.unit, 'text', ok && !ring.below ? ' ' + ring.unit : '');
         }
-        var waiting = text(P, L.waiting, 'GMonitorWaiting', t('waiting', "Waiting for the car's data"));
+        // waitingEnd: it ends at the table's edge, where the long translations have no room to its right
+        var waiting = text(L.waitingEnd || P, L.waiting, 'GMonitorWaiting' + (L.waitingEnd ? ' GMonitorEnd' : ''), t('waiting', "Waiting for the car's data"));
         var halfX = L.x - R / 2 * diagonal, halfY = L.y + R / 2 * diagonal;
         var halfScale = text(halfX + 5, halfY - 3, 'GMonitorScale', ''), fullScale = text(L.x - R * diagonal + 6, L.y + R * diagonal - 4, 'GMonitorScale', '');
         function force(x, y, anchor) {
