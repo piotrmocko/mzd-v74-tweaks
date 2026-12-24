@@ -754,11 +754,16 @@ mzd_package_gui_uninstalled() (
 mzd_package_forget_restored() (
     scratch=$(mktemp -d /tmp/mzd-restored-check.XXXXXX) || exit 1
     trap 'rm -rf "$scratch"' 0
-    forgotten=0
+    forgotten=0; entry_total=0; entry_index=0
+    for entry in "$MZD_PACKAGE_STORE"/*; do
+        [ ! -e "$entry" ] || entry_total=$((entry_total+1))
+    done
     for entry in "$MZD_PACKAGE_STORE"/*; do
         [ -e "$entry" ] || continue
+        entry_index=$((entry_index+1))
         mzd_package_check "$entry" || exit 1
         mzd_manifest_load "$entry/package/tweaks/${entry##*/}/manifest.conf" || exit 1
+        mzd_restore_progress 7 "$entry_index" "$entry_total" "Verifying and archiving $NAME"
         # Do not forget unsupported/unrestored installations or unknown changes.
         if ! mzd_firmware_contains "$FIRMWARE" "$RESTORE_FIRMWARE"; then continue; fi
         result=$(mzd_package_worker "$entry" status 2> "$scratch/reason"); code=$?
@@ -790,11 +795,13 @@ mzd_package_forget_restored() (
         pkg_mp=$(mzd_restore_mount_for "$MZD_PACKAGE_STORE") || exit 1
         mzd_system_remount_rw "$pkg_mp" || exit 1
     fi
-    tab=$(printf '\t')
+    tab=$(printf '\t'); entry_index=0
     for entry in "$MZD_PACKAGE_STORE"/*; do
         [ -e "$entry" ] || continue
+        entry_index=$((entry_index+1))
         mzd_manifest_load "$entry/package/tweaks/${entry##*/}/manifest.conf" || exit 1
         mzd_firmware_contains "$FIRMWARE" "$RESTORE_FIRMWARE" || continue
+        mzd_restore_progress 7 "$entry_index" "$entry_total" "Removing $NAME"
         if [ -f "$entry/package/originals/records.tsv" ]; then
             while IFS="$tab" read -r number target hash metadata owned; do
                 [ "$hash" != - ] || continue

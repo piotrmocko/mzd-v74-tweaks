@@ -158,6 +158,9 @@ esac
       assert setup.returncode==0,(setup.stdout,setup.stderr)
       # The new USB reset payload deliberately no longer matches the installation.
       write(usb/'tweaks/ssh/assets/service.sh','#!/bin/sh\nexit 97\n')
+      # Record every progress update; the launcher only ever sees the latest one.
+      progress=base/'progress.log'
+      write(usb/'lib/export.sh',(usb/'lib/export.sh').read_text()+'\nmzd_export_progress() { printf "%s/%s %s\\n" "$1" "$2" "$3" >> '+shlex.quote(bp(progress))+'; }\n')
     def run(*args):return subprocess.run([SHELL,bp(worker),*args],capture_output=True,text=True,timeout=25)
     assert run('--help').returncode==0
     assert run('invalid').returncode==1
@@ -203,6 +206,19 @@ esac
       if managed:
         assert not entry.exists()
         assert not list(archives[0].parent.glob('files/*/target.path'))==[]
+        updates=progress.read_text().splitlines()
+        steps=[int(line.split(' Step ')[1].split('/')[0]) for line in updates[:-1]]
+        assert steps==sorted(steps) and set(steps)==set(range(1,9)),updates
+        count=len(values)
+        assert updates[-1]==f'{count}/{count} Restore complete',updates
+        for n in range(1,count+1):
+          assert any(line.startswith(f'{n}/{count} Step 3/8: Archiving to USB: ') for line in updates),updates
+          assert any(line.startswith(f'{n}/{count} Step 5/8: Restoring /') for line in updates),updates
+          assert f'{n}/{count} Step 8/8: Removing verified backups' in updates,updates
+        ssh_name=next(l[5:] for l in (usb/'tweaks/ssh/manifest.conf').read_text(encoding='utf-8').splitlines() if l.startswith('name='))
+        for step,verb in [(4,'Stopping'),(6,'Resetting')]:
+          assert any(f' Step {step}/8: {verb} {ssh_name}' in line for line in updates),updates
+        assert f'1/1 Step 7/8: Verifying and archiving {ssh_name}' in updates and f'1/1 Step 7/8: Removing {ssh_name}' in updates,updates
         saved=archives[0].parent/'reset-hooks/package-ssh'
         assert (saved/'package/tweaks/ssh/assets/must-not-restore.org').read_text()=='package asset, not a system backup\n'
       for folder in archives[0].iterdir():
