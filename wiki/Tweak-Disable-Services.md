@@ -13,6 +13,7 @@ The CMU starts every service at boot, whether you use it or not. Some serve feat
 - **Stitcher**: podcasts played through a phone app. The online service is no longer available, but its menu entry is still shown. That is why this setting is on by default.
 - **DVD**: DVD playback through a separate DVD player unit. Most cars have no such unit, but the service starts on every car.
 - **TV**: TV playback through a separate TV tuner unit. Most cars have no such unit, but the service starts on every car.
+- **DAB**: digital radio (DAB and DAB+) through a DAB tuner in the radio tuner unit. Without that tuner the DAB entry is never shown in Entertainment, but the service starts on every car. With the tuner, disabling it removes DAB radio, its station list, DAB favourites, DAB traffic announcements and the DAB settings.
 
 ## ✨ Settings
 
@@ -23,6 +24,7 @@ The CMU starts every service at boot, whether you use it or not. Some serve feat
 | **Disable Stitcher** | On | Stops the Stitcher services and hides Stitcher. |
 | **Disable DVD** | Off | Stops the DVD player service. With a DVD player unit fitted, DVD playback stops. |
 | **Disable TV** | Off | Stops the TV tuner service. With a TV tuner unit fitted, TV playback stops. |
+| **Disable DAB** | Off | Stops the DAB radio service. With a DAB tuner fitted, DAB radio stops. |
 
 Further services will be added in future versions of this tweak.
 

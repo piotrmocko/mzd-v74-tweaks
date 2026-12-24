@@ -29,7 +29,8 @@ disable_services_units() {
         'stitcher  disable_stitcher  stitcher' \
         'offboard  -                 -' \
         'dvd       disable_dvd       dvd' \
-        'tv        disable_tv        tv'
+        'tv        disable_tv        tv' \
+        'dab       disable_dab       dab'
 }
 
 # The chosen units as ",tag,tag,".

@@ -60,3 +60,8 @@
 -        <service type="jci_service" name="jcitv" path="/jci/tv/blmjcitv.so" autorun="yes" retry_count="6" reset_board="yes" args="" >
 +        <service type="jci_service" name="jcitv" path="/jci/tv/blmjcitv.so" autorun="no" retry_count="6" reset_board="yes" args="" >
              <dependency type="service" value="jciBCA"/> <!-- start after BT stage -->
+@@ -663,3 +663,3 @@ dab
+         
+-        <service type="jci_service" name="jciDAB" path="/jci/dab/svcjcidab.so" autorun="yes" retry_count="6" reset_board="yes" args="" save_at_shutdown="yes" save_blocking="no" save_timeout="5000">
++        <service type="jci_service" name="jciDAB" path="/jci/dab/svcjcidab.so" autorun="no" retry_count="6" reset_board="yes" args="" save_at_shutdown="yes" save_blocking="no" save_timeout="5000">
+            <dependency type="service" value="jciVBS"/>
