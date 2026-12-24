@@ -6,7 +6,7 @@ Some tweaks let you pre-configure options on your USB drive before plugging it i
 
 Once installed, these tweaks add their own settings menu under **Applications** on your Mazda screen:
 - 🤖 **Android Auto Settings**: Display DPI, wireless AA, HUD navigation options, Bluetooth pairing bypass, and audio fixes.
-- 🎨 **MZD Tweaks**: Color themes, main menu layout/icons, list behavior, status bar date, notifications, entertainment order, and fuel ending time.
+- 🎨 **MZD Tweaks**: Color themes, main menu layout/icons, list behavior, status bar date, notifications, and entertainment order.
 - 🖼️ **Wallpaper Manager**: Gallery, slideshow timer, USB import, and Display Off wallpaper.
 - 🏎️ **DriveDash**: Visual theme, language, and speed/temperature units.
 

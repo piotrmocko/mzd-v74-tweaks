@@ -516,8 +516,8 @@ types for reuse, for example `row: MzdSettingsView.types.step.row`.
 
 Android Auto Settings (`usb/tweaks/android-auto/assets/view.js`) is the
 reference for custom row types: its `distance` type opens a radio sub-page
-and its `transport` type maps On/Off to `svcnavi`/`vbs`. Resolution DPI and
-Fuel ending time in MZD Tweaks use the built-in deferred `step` type.
+and its `transport` type maps On/Off to `svcnavi`/`vbs`. Resolution DPI uses
+the built-in deferred `step` type.
 
 ## Styling custom native menus (`.mzd-custom-menu`)
 

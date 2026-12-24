@@ -1333,7 +1333,7 @@ cat << 'FOOTER_END' >> "$PREVIEW_HTML"
             var respType = (data.type === 'mzd-tweaks-request') ? 'mzd-tweaks-response' : 'aa-response';
             if (act === 'get' || act === 'sync') {
                 var limits = (tweakId === 'mzd-tweaks') ?
-                    { fuel_ending_delay: { min: 5, max: 30, step: 1 } } :
+                    {} :
                     { resolution_dpi: { min: 100, max: 240, step: 1 } };
                 sendToFrame({
                     type: respType,

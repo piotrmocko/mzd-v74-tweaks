@@ -1,6 +1,6 @@
 // Run the ending timer from the shipped diff with mocked timers; no vehicle runtime.
-// The time is 7 s; MZD Tweaks (whole seconds 5-30) wins when it is not 7, otherwise the Fuel Consumption
-// settings (window.mzdFuelScreen.ending_delay, whole seconds 3-30).
+// The time is 7 s, or the one from the Fuel Consumption settings (window.mzdFuelScreen.ending_delay,
+// whole seconds 3-30).
 const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
@@ -18,14 +18,15 @@ const end = newSide.findIndex((line, i) => i > start && line === '};');
 assert(start >= 0 && end > start, 'timer function found in the diff');
 const source = newSide.slice(start, end + 1).join('\n');
 
-function run(tweaks, options) {
+function run(screen) {
     const timers = [];
     const sandbox = {
         setTimeout(fn, ms) { timers.push(ms); return timers.length; },
         Math
     };
-    sandbox.window = options && options.noWindowObject ? {} : { mzdTweaks: tweaks };
-    if (options && options.own !== undefined) { sandbox.window.mzdFuelScreen = { ending_delay: options.own }; }
+    // Older MZD Tweaks versions still set their own time: it has no effect.
+    sandbox.window = { mzdTweaks: { fuel_ending_delay: 12 } };
+    if (screen) { sandbox.window.mzdFuelScreen = screen; }
     sandbox.ecoenergyApp = function () {};
     sandbox.ecoenergyApp.prototype._stopEndingTimer = function () {};
     vm.runInNewContext(source, sandbox);
@@ -35,29 +36,19 @@ function run(tweaks, options) {
     return timers[0];
 }
 
-assert.equal(run(undefined), 7000, 'no MZD Tweaks: 7 s');
-assert.equal(run(undefined, { noWindowObject: true }), 7000, 'no window.mzdTweaks: 7 s');
-assert.equal(run({}), 7000, 'MZD Tweaks without the setting: 7 s');
-assert.equal(run({ fuel_ending_delay: 5 }), 5000, 'lowest value');
-assert.equal(run({ fuel_ending_delay: 12 }), 12000, 'chosen value');
-assert.equal(run({ fuel_ending_delay: 30 }), 30000, 'highest value');
-for (const bad of [4, 31, 0, -7, 7.5, NaN, Infinity, '12', null, true]) {
-    assert.equal(run({ fuel_ending_delay: bad }), 7000, 'invalid value ' + String(bad) + ' keeps 7 s');
+assert.equal(run(undefined), 7000, 'no Fuel Consumption Values: 7 s');
+assert.equal(run({}), 7000, 'no time set: 7 s');
+assert.equal(run({ ending_delay: 3 }), 3000, 'lowest value');
+assert.equal(run({ ending_delay: 10 }), 10000, 'chosen value');
+assert.equal(run({ ending_delay: 30 }), 30000, 'highest value');
+for (const bad of [2, 31, 0, -7, 7.5, NaN, Infinity, '10', null, true]) {
+    assert.equal(run({ ending_delay: bad }), 7000, 'invalid value ' + String(bad) + ' keeps 7 s');
 }
 // The value is read when the ending screen starts, so a change applies without a reboot.
-const tweaks = { fuel_ending_delay: 9 };
-assert.equal(run(tweaks), 9000);
-tweaks.fuel_ending_delay = 20;
-assert.equal(run(tweaks), 20000);
-// The Fuel Consumption setting applies while MZD Tweaks keeps its default 7 s (or has no valid value).
-assert.equal(run(undefined, { own: 3 }), 3000, 'own lowest value');
-assert.equal(run({ fuel_ending_delay: 7 }, { own: 15 }), 15000, 'own value with MZD Tweaks at 7 s');
-assert.equal(run({}, { own: 10 }), 10000, 'own value without the MZD Tweaks setting');
-assert.equal(run({ fuel_ending_delay: 12 }, { own: 3 }), 12000, 'a changed MZD Tweaks time wins');
-assert.equal(run({ fuel_ending_delay: 31 }, { own: 5 }), 5000, 'invalid MZD Tweaks time: own value');
-for (const bad of [2, 31, 7.5, '10', null]) {
-    assert.equal(run({ fuel_ending_delay: 7 }, { own: bad }), 7000, 'invalid own value ' + String(bad) + ' keeps 7 s');
-}
+const screen = { ending_delay: 5 };
+assert.equal(run(screen), 5000);
+screen.ending_delay = 15;
+assert.equal(run(screen), 15000);
 // ES5 only: the Opera browser of the CMU has no let/const/arrow functions.
 assert(!/\b(let|const)\b|=>/.test(source), 'ES5 syntax');
-console.log('FUEL_ENDING_BEHAVIOR_PASSED: 7 s default, MZD Tweaks time from 5 to 30 s, Fuel Consumption setting from 3 to 30 s, invalid values ignored, read at every start, ES5.');
+console.log('FUEL_ENDING_BEHAVIOR_PASSED: 7 s default, Fuel Consumption setting from 3 to 30 s, MZD Tweaks time ignored, invalid values ignored, read at every start, ES5.');

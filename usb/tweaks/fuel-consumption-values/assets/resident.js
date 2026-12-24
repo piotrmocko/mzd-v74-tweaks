@@ -1764,7 +1764,6 @@
             for (i = 0; i < ENDING.length; i++) {
                 out.push(check(seconds(ENDING[i]) + (ENDING[i] === 7 ? ' (' + tr('default', 'default') + ')' : ''), settings.ending_delay === ENDING[i], 'fuel:ending:' + ENDING[i]));
             }
-            note(out, tr('ending_info', 'MZD Tweaks overrides this when set there.'));
         } else if (name === 'side') {
             for (i = 0; i < SIDES.length; i++) {
                 out.push(check(sideText(SIDES[i]) + (i === 0 ? ' (' + tr('default', 'default') + ')' : ''), settings.button_side === SIDES[i], 'fuel:side:' + SIDES[i]));
