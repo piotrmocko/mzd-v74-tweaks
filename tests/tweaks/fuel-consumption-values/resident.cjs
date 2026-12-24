@@ -59,8 +59,8 @@ function page({ broken = false, loaded = false, build = false, runtime = null } 
         framework: { getAppInstance: id => (id === 'ecoenergy' ? app : id === 'system' ? sys : null), getCurrentApp: () => 'ecoenergy', getCurrCtxtId: () => p.ctxt,
             sendEventToMmui: (uia, id) => p.sent.push(id), routeMmuiMsg: m => { p.routed.push(m.ctxtId || m.msgType); return 'routed'; }, _setStatusBar: (uia, id) => { p.title = [uia, id, p.icon && p.icon.style.visibility]; },
             localize: { getCurrentLanguage: () => { if (broken) { throw new Error('injected'); } return 'en_UK'; }, getLocStr: (a, id) => ({ lkm: 'L/100km', Km: 'km', Average: 'Average' }[id] || id) } },
-        document: { createElement: node, createTextNode: data => Object.assign(node(), { data }), querySelector: () => null, getElementsByTagName: () => [node()] },
-        MzdGuiResidents: { loadStylesheet: (id, href) => { p.css = href; }, register: (id, factory) => { assert.equal(id, 'fuel-consumption-values'); factory({ log: m => p.logs.push(m), onDispose: f => { dispose = f; },
+        document: { createElement: node, createTextNode: data => Object.assign(node(), { data }), querySelector: () => null, getElementsByTagName: () => [node()], head: p.head = node() },
+        MzdGuiResidents: { loadStylesheet: (id, href) => { p.css = p.css || href; }, register: (id, factory) => { assert.equal(id, 'fuel-consumption-values'); factory({ log: m => p.logs.push(m), onDispose: f => { dispose = f; },
             service: { request: (op, args, cb) => { if (op === 'engine') { p.engine.push(cb); p.want.push(args && args.want); return; } if (op === 'refresh') { p.refresh.push(cb); return; } assert.equal(op, 'trip'); p.requests.push(cb); } } }); } },
         MzdSettingsHost: { create: (ctx, options) => { host = options; return { save: (k, v) => p.sent.push(k + '=' + v) }; } } };
     win.window = win; if (runtime) { win.MzdGuiRuntime = runtime; }
@@ -285,7 +285,7 @@ const bodyBefore = p.win.document.body; p.win.document.body = Object.assign(node
 click('fuel:sub:gauges'); assert.equal(rows().length, 6, 'six places on the widescreen display');
 click('fuel:sub:gauge_6'); click('fuel:gauge:gauge_6:off'); assert.equal(p.sent[p.sent.length - 1], 'gauge_6=off');
 p.win.document.body = bodyBefore;
-click('fuel:sub:pages'); assert.equal(list.title, 'Screens to display'); assert.equal(rows().length, 3, 'the three screens, no hint');
+click('fuel:sub:pages'); assert.equal(list.title, 'Screens to display'); assert.equal(rows().length, 4, 'the four screens, no hint');
 click('fuel:sub:tyres'); assert.equal(list.title, 'Tyre pressure'); assert.equal(rows()[0], 'Target pressure=2.3 bar');
 assert(!rows().some(r => /Show on the control screen/.test(r)), 'the switch is in the settings list, not here');
 click('fuel:sub:tyre_target'); assert.equal(list.focus, 5); assert.equal(rows()[5], '2.3 bar (default) ✓'); assert.equal(rows().length, 18);
@@ -409,7 +409,7 @@ assert(/glow/.test(btns.shown[btns.focus]) && !/glow/.test(btns.shown[was]), 'th
 c.cleanUp();
 // A screen turned off is skipped once, when the framework shows it: the stock framework queues a context change while it
 // is busy and later routes the same message again through routeMmuiMsg (car 12. 14.: the screens paged on by themselves).
-p = page({ loaded: true }); p.load(); p.set({ page_effect: false, page_fuel: false });
+p = page({ loaded: true }); p.load(); p.set({ page_effect: false, page_fuel: false, page_g: false });
 const fw = p.win.framework, skipped = () => p.sent.filter(x => x === 'SelectSwitchView').length;
 fw._FWK_STATE_IDLE = 'idle'; fw._frameworkState = 'busy';
 const toEffect = { msgType: 'ctxtChg', uiaId: 'ecoenergy', ctxtId: 'Effectiveness', params: {} };
@@ -674,3 +674,41 @@ for (const code of LOCALES) {
 // ES5 only: the Opera browser of the CMU has no let/const/arrow functions.
 assert(!/\b(let|const)\s|=>/.test(source), 'ES5 syntax');
 console.log('FUEL_VALUES_RESIDENT_PASSED: trip, refresh, missing counter, no stock panel, rotary, sides, ending time, driving time, control screen variants, tyre/SOC demo, engine gauges (chosen places, engine speed) and the car moving out for them, average in the corner, cleanup, hidden Applications row, cylinder layout and item, i-stop time/error modes, stock fallback and 41 languages.');
+
+// G Monitor: a second view of the fuel screen. Next: fuel, forces, then the stock order; Reset clears only its forces.
+const forcesPage = (set, extra) => {
+    const q = page({ loaded: true }), calls = q.calls = [];
+    q.win.MzdGMonitor = { create: (n, options) => { q.options = options; return { start: () => calls.push('start'), stop: () => calls.push('stop'), reset: () => calls.push('reset') }; } };
+    q.load(); q.set(set); q.c = q.open(extra); q.s = q.c._screen; return q;
+};
+const pressKey = (q, i) => { q.s.buttons.focus = i; q.c.handleControllerEvent('select'); };
+let g = forcesPage({}); assert.match(g.win.document.head.children[0].src, /fuel-consumption-values\/assets\/g-monitor\.js$/);
+assert(!g.s.forces && g.calls.length === 0, 'the fuel screen first, nothing runs for the forces');
+pressKey(g, 1); assert(g.s.forces); assert.equal(g.s.body.style.visibility, 'hidden'); assert.deepEqual(g.calls, ['start']); assert.equal(g.sent.length, 0, 'no stock event');
+assert.equal(g.options.layout, null); assert.equal(g.options.comma, false); assert.equal(g.options.t('oil', 'x'), 'x');
+pressKey(g, 2); assert.deepEqual(g.calls, ['start', 'reset']); assert.equal(g.sent.length, 0, 'the stock reset is not touched');
+g.app._umpButtonConfigFuel.Reset = { disabled: true }; assert.equal(g.s.buttons.disabled('reset'), false); g.app._umpButtonConfigFuel = {};
+// settings and back: the forces again; after Next the fuel screen
+g.c.cleanUp(); assert.deepEqual(g.calls, ['start', 'reset', 'stop']); g.c = g.open(); g.s = g.c._screen; assert(g.s.forces, 'back to the forces');
+pressKey(g, 1); assert.deepEqual(g.sent, ['SwitchView']); g.win.framework.sendEventToMmui('ecoenergy', 'SelectSwitchView');
+g.c.cleanUp(); g.c = g.open(); g.s = g.c._screen; assert(!g.s.forces, 'a new round starts with the fuel screen');
+pressKey(g, 2); assert.equal(g.sent[g.sent.length - 1], 'Reset', 'the fuel screen keeps the stock reset'); g.c.cleanUp();
+// fuel screen turned off: its place opens for the forces and is not skipped; both off: skipped
+g = forcesPage({ page_fuel: false }); assert(g.s.forces);
+const toFuel = () => ({ msgType: 'ctxtChg', uiaId: 'ecoenergy', ctxtId: 'FuelConsumption', params: {} });
+g.win.framework.routeMmuiMsg(toFuel()); g.run(); assert(!g.sent.includes('SelectSwitchView')); g.c.cleanUp();
+g.set({ page_fuel: false, page_g: false }); g.win.framework.routeMmuiMsg(toFuel()); g.run(); assert(g.sent.includes('SelectSwitchView'));
+// no other screen (a car without Switch View, or the others turned off): Next changes between the two
+for (const [set, extra] of [[{}, { umpButtonConfig: {} }], [{ page_control: false, page_effect: false }, {}]]) {
+    g = forcesPage(set, extra); pressKey(g, 1); assert(g.s.forces); pressKey(g, 1); assert(!g.s.forces); assert.equal(g.s.body.style.visibility, '');
+    assert.equal(g.sent.length, 0); g.c.cleanUp();
+}
+g = forcesPage({ page_control: false, page_effect: false, page_fuel: false }); assert.equal(g.s.buttons.disabled('next'), true, 'the only screen'); g.c.cleanUp();
+// turned off, not loaded, faulty, the ending screen: the fuel screen as before
+g = forcesPage({ page_g: false }); pressKey(g, 1); assert.deepEqual(g.sent, ['SwitchView']); g.c.cleanUp();
+g = forcesPage({}); g.win.MzdGMonitor.create = () => { throw new Error('injected'); }; pressKey(g, 1);
+assert(!g.s.forces && g.s.body.style.visibility === '' && /injected/.test(g.logs.join())); g.c.cleanUp();
+g = forcesPage({ page_fuel: false }, { mode: 'ending' }); assert(!g.s.forces && !g.s.buttons); g.c.cleanUp();
+// buttons on the right: the mirror image
+g = forcesPage({ button_side: 'right' }); pressKey(g, 1); assert.equal(g.options.layout.x, 260); g.c.cleanUp();
+console.log('G Monitor view: ok');

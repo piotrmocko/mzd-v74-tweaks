@@ -1,0 +1,82 @@
+/*
+ * Vehicle Monitor (fuel-consumption-values): the look of the G Monitor view. g-monitor.js sets only places, arcs, which
+ * class a text has and the smaller size of a text that is too long. Every class starts with GMonitor.
+ * One class per rule, no !important: a theme overrides any of them with one more class in front.
+ * body.widescreen: Widescreen tweak, body.mzd-theme-*: MZD Tweaks. Opera 12 (Presto): no gradients, no custom properties.
+ */
+.GMonitor { display: block; direction: ltr; font-family: Tipperary, Arial, Helvetica, sans-serif; }
+body.widescreen .GMonitor { font-family: "Tipperary ExtraCondensed", Tipperary, Arial, Helvetica, sans-serif; }
+
+/* The circle with the current force and the outline of the highest ones */
+.GMonitorDisc { fill: #0f1316; stroke: #59636b; stroke-width: 2px; }
+.GMonitorGrid { fill: none; stroke: #333b42; stroke-width: 1.5px; }
+.GMonitorOutline { fill: #fff; fill-opacity: 0.1; stroke: #f2f4f5; stroke-width: 2.5px; stroke-linejoin: round; }
+.GMonitorDot { fill: #ff4a36; }
+.GMonitorGlow { fill: #ff4a36; fill-opacity: 0.28; }
+
+/* The four arcs around it: blue is the brake, red the accelerator pedal in every theme */
+.GMonitorArc { fill: none; stroke: #f2f4f5; stroke-width: 14px; }
+.GMonitorArcGround { stroke: #2b3238; }
+.GMonitorArcBrake { stroke: #4c9dff; }
+.GMonitorArcGas { stroke: #ff4a36; }
+
+/* Rings of the engine speed and the temperatures */
+.GMonitorRing, .GMonitorRingGround { fill: none; stroke-width: 6px; stroke-linecap: round; }
+.GMonitorRing { stroke: #b0bdf9; }
+.GMonitorRingGround { stroke: #3a3a3a; }
+
+/* Texts: no dark grey on the dark ground, at least 10:1 contrast also for the secondary ones (dimmed display at night) */
+.GMonitorText { fill: #f2f4f5; font-weight: normal; text-anchor: start; }
+.GMonitorEnd { text-anchor: end; }
+.GMonitorMiddle { text-anchor: middle; }
+.GMonitorTitle { font-size: 22px; font-weight: bold; }
+.GMonitorSince { font-size: 16px; fill: #d3d9dd; }
+.GMonitorRow { font-size: 20px; }
+.GMonitorRowUnit { font-size: 18px; fill: #d3d9dd; }
+.GMonitorPeak { font-size: 24px; font-weight: bold; }
+.GMonitorForce { font-size: 32px; font-weight: bold; }
+.GMonitorScale { font-size: 14px; }
+.GMonitorArcLabel { font-size: 20px; fill: #d3d9dd; }
+.GMonitorLit { fill: #f2f4f5; }
+.GMonitorLitBrake { fill: #4c9dff; }
+.GMonitorLitGas { fill: #ff4a36; }
+.GMonitorRingNumber { font-size: 24px; font-weight: bold; }
+.GMonitorRingUnit { font-size: 15px; font-weight: normal; fill: #d3d9dd; }
+.GMonitorRingUnitBelow { font-size: 14px; fill: #d3d9dd; }
+.GMonitorRingLabel { font-size: 16px; }
+.GMonitorWaiting { font-size: 18px; fill: #b8c0c6; }
+.GMonitorOff { fill: #b8c0c6; }
+
+/* Bigger on the widescreen display; the places belong to WIDE_LAYOUT in g-monitor.js */
+body.widescreen .GMonitorTitle { font-size: 27px; }
+body.widescreen .GMonitorSince { font-size: 20px; }
+body.widescreen .GMonitorRow { font-size: 25px; }
+body.widescreen .GMonitorRowUnit { font-size: 22px; }
+body.widescreen .GMonitorPeak { font-size: 30px; }
+body.widescreen .GMonitorForce { font-size: 38px; }
+body.widescreen .GMonitorScale { font-size: 17px; }
+body.widescreen .GMonitorArcLabel { font-size: 23px; }
+body.widescreen .GMonitorRingNumber { font-size: 30px; }
+body.widescreen .GMonitorRingUnit { font-size: 18px; }
+body.widescreen .GMonitorRingUnitBelow { font-size: 17px; }
+body.widescreen .GMonitorRingLabel { font-size: 20px; }
+body.widescreen .GMonitorWaiting { font-size: 22px; }
+
+/* The dot and the four rings have the main colour of the MZD Tweaks theme (assets/css/themes there; purple is a lighter shade, the
+ * original can hardly be seen on the dark circle) */
+body.mzd-theme-blue .GMonitorDot, body.mzd-theme-blue .GMonitorGlow { fill: #0099ff; }
+body.mzd-theme-blue .GMonitorRing { stroke: #0099ff; }
+body.mzd-theme-green .GMonitorDot, body.mzd-theme-green .GMonitorGlow { fill: #10dc60; }
+body.mzd-theme-green .GMonitorRing { stroke: #10dc60; }
+body.mzd-theme-orange .GMonitorDot, body.mzd-theme-orange .GMonitorGlow { fill: #ff9500; }
+body.mzd-theme-orange .GMonitorRing { stroke: #ff9500; }
+body.mzd-theme-purple .GMonitorDot, body.mzd-theme-purple .GMonitorGlow { fill: #a24bee; }
+body.mzd-theme-purple .GMonitorRing { stroke: #a24bee; }
+body.mzd-theme-pink .GMonitorDot, body.mzd-theme-pink .GMonitorGlow { fill: #ff2d78; }
+body.mzd-theme-pink .GMonitorRing { stroke: #ff2d78; }
+body.mzd-theme-silver .GMonitorDot, body.mzd-theme-silver .GMonitorGlow { fill: #d8e2ec; }
+body.mzd-theme-silver .GMonitorRing { stroke: #d8e2ec; }
+body.mzd-theme-gold .GMonitorDot, body.mzd-theme-gold .GMonitorGlow { fill: #ffd700; }
+body.mzd-theme-gold .GMonitorRing { stroke: #ffd700; }
+body.mzd-theme-cyan .GMonitorDot, body.mzd-theme-cyan .GMonitorGlow { fill: #00e5ff; }
+body.mzd-theme-cyan .GMonitorRing { stroke: #00e5ff; }

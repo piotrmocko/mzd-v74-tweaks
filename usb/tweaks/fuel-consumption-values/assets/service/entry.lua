@@ -2,25 +2,27 @@
 -- Engine values (coolant, pedal, intake air, engine speed) are read from the SMDB only when the control screen asks;
 -- engine and transmission oil and the tyre sensors come from the Bluetooth OBD tweak's shared file (obd.lua), also only
 -- on request; 'refresh' asks that tweak for an early reading.
--- Nothing is written while driving; the trip lives in memory only.
+-- The G Monitor view asks for acceleration samples (gforce.lua, read only while it asks) and three temperatures.
+-- Nothing is written while driving; the trip and the highest forces live in memory only.
 local counters=require('counter')
 local monitors=require('monitor')
 local engines=require('engine')
 local obds=require('obd')
+local gforces=require('gforce')
 local json=require('cjson')
 -- Keys in file order. Keys of older versions (animation, bar_animation, data_side) are ignored.
-local KEYS={'button_side','ending_delay','page_control','page_effect','page_fuel','tyre_data','battery_soc','gauge_1','gauge_2','gauge_3',
+local KEYS={'button_side','ending_delay','page_control','page_effect','page_fuel','page_g','tyre_data','battery_soc','gauge_1','gauge_2','gauge_3',
     'gauge_4','gauge_5','gauge_6','tyre_target','tyre_map'}
 -- tyre_target: bar x 10; tyre_map: the sensor (1-4) on the front left, front right, rear left and rear right wheel
 -- (default: this car's WU1-4 = rear left, rear right, front left, front right, measured)
-local DEFAULTS={button_side='auto',ending_delay=7,page_control=true,page_effect=true,page_fuel=true,
+local DEFAULTS={button_side='auto',ending_delay=7,page_control=true,page_effect=true,page_fuel=true,page_g=true,
     tyre_data='off',battery_soc='off',gauge_1='coolant',gauge_2='pedal',gauge_3='intake',
     gauge_4='rpm',gauge_5='oil',gauge_6='atf',tyre_target=23,tyre_map='3412'}
 local function bool(v)return type(v)=='boolean' end
 -- what a gauge place on the control screen shows (4-6: the second column, only with the Widescreen tweak)
 local function gauge(v)return v=='coolant' or v=='pedal' or v=='intake' or v=='rpm' or v=='oil' or v=='atf' or v=='off' end
 local VALID={
-    page_control=bool,page_effect=bool,page_fuel=bool,
+    page_control=bool,page_effect=bool,page_fuel=bool,page_g=bool,
     button_side=function(v)return v=='auto' or v=='left' or v=='right' end,
     ending_delay=function(v)return v==3 or v==5 or v==7 or v==10 or v==15 end,
     -- off (default): no tyre pressure sensors, nothing read; obd: from the Bluetooth OBD tweak when it reads the car (else nothing shown); demo shows sample values for screen tests
@@ -48,6 +50,7 @@ return function(context)
     -- The shared host's process runner (as DriveDash uses it); without it the engine values stay empty.
     local process=package.loaded.process
     local engine=engines.create({now=fs.now,run=process and function(program,args,timeout)return process.run(program,args,nil,nil,timeout)end})
+    local gforce,kept=gforces.create({now=fs.now,note=note}),nil
     local function read()
         local out={}
         for key,value in pairs(DEFAULTS)do out[key]=value end
@@ -94,6 +97,19 @@ return function(context)
                     end
                 end
                 return {engine=values}
+            elseif operation=='sample' then
+                return gforce.read(type(args)=='table' and args.after or nil)
+            elseif operation=='values' then
+                -- the coolant from the engine values' slow read (no fast field wanted), the oils from bt-obd's file
+                local oil=obds.read(fs)
+                return {values={coolant=engine.read({}).coolant,oil=oil.oil,atf=oil.atf}}
+            elseif operation=='keep' then
+                -- the highest forces and the side zero point, for the next opening of the view
+                assert(type(args)=='table' and type(args.state)=='table' and type(args.state.points)=='table' and #args.state.points<=400,'Invalid state.')
+                kept=args.state
+                return {kept=true}
+            elseif operation=='kept' then
+                return {state=kept or json.null}
             elseif operation=='refresh' then
                 return {asked=obds.refresh(fs)}
             elseif operation=='get' then
@@ -106,7 +122,7 @@ return function(context)
             end
             error('Unknown operation.')
         end,
-        tick=monitor.poll,
-        close=monitor.close
+        tick=function()monitor.poll();gforce.tick()end,
+        close=function()gforce.close();monitor.close()end
     }
 end

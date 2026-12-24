@@ -2,6 +2,8 @@
  * Fuel Consumption resident. Redraws the stock Fuel Economy Monitor screens without changing a stock file:
  * the stock controls' prototypes are wrapped when the framework loads them.
  *  - Fuel Consumption screen: trip column, two line charts, four buttons on the driver's side.
+ *  - G Monitor: a second view of the Fuel Consumption screen (the stock app has no screen for it), after it in the order
+ *    of Next; g-monitor.js draws it, Reset clears only its highest forces.
  *  - Control screen (i-stop / i-ELOOP): the same four buttons, the car centred in the free area, tyre values,
  *    the stock i-stop pictures in a row at the bottom outer corner (no i-stop title and state, no average) and, with
  *    values from the car's data store, up to three engine gauges (chosen in the settings: coolant, accelerator pedal,
@@ -101,9 +103,13 @@
     var ECO_IMG = 'apps/ecoenergy/controls/EcoStatus/images/';
     var MINUTES = [60, 50, 40, 30, 20, 10];
     var PAGES = { ControlStatus: 'page_control', Effectiveness: 'page_effect', FuelConsumption: 'page_fuel' };
+    var PAGE_KEYS = ['page_control', 'page_effect', 'page_fuel', 'page_g'];
+    // The G Monitor view with the buttons on the right: the mirror image, table beside the buttons (g-monitor.js, LAYOUT and WIDE_LAYOUT)
+    var FORCES_RIGHT = { x: 260, panel: 512 };
+    var FORCES_RIGHT_WIDE = { x: 532, panel: 805, rings: [[-737, 28], [-607, 28], [-737, 208], [-607, 208]] };
 
     var DEFAULTS = { button_side: 'auto', ending_delay: 7, page_control: true, page_effect: true,
-        page_fuel: true, tyre_data: 'off', battery_soc: 'off', gauge_1: 'coolant', gauge_2: 'pedal', gauge_3: 'intake',
+        page_fuel: true, page_g: true, tyre_data: 'off', battery_soc: 'off', gauge_1: 'coolant', gauge_2: 'pedal', gauge_3: 'intake',
         gauge_4: 'rpm', gauge_5: 'oil', gauge_6: 'atf',
         tyre_target: 23, tyre_map: '3412' };
     var settings = copy(DEFAULTS);
@@ -204,6 +210,7 @@
     // The stylesheet comes with the start-up, long before a screen opens. Until it is there (or when it is missing) the
     // stock screens stay: never a screen without its look.
     var CSS_URL = '/data_persist/mzd-tweaks/gui/modules/fuel-consumption-values/assets/css/vehicle-monitor.css', cssThere = false;
+    var FORCES_URL = '/data_persist/mzd-tweaks/gui/modules/fuel-consumption-values/assets/';
     function styled() {
         if (cssThere || typeof global.getComputedStyle !== 'function') { return true; }
         var probe = el(document.body, 'FuelButtons', '');
@@ -354,9 +361,10 @@
     // Each button has ONE canvas for its whole life, redrawn in place when its look changes: the CMU's Opera shows a
     // newly inserted canvas empty, so new canvases on every rotary step left the selection on the old button (car 12. 14.).
     var GLOW_PAD = 26;                                 // the glow icon's margin; every button canvas has room for the glow
-    function Buttons(parent, kind, side, offsetTop, app, configName, noSwitch) {
+    // own (optional): what a button does on this screen instead of the stock event: a function, false (greyed out) or undefined
+    function Buttons(parent, kind, side, offsetTop, app, configName, noSwitch, own) {
         var self = this;
-        this.parent = parent; this.side = side; this.kind = kind; this.app = app; this.configName = configName; this.noSwitch = !!noSwitch;
+        this.parent = parent; this.side = side; this.kind = kind; this.app = app; this.configName = configName; this.noSwitch = !!noSwitch; this.own = own || function () {};
         this.offsetTop = offsetTop;                    // page y of the parent's top
         this.focus = 1;                                // Next, or the first button that works
         for (var i = 0; this.disabled(KEYS[this.focus]) && i < KEYS.length; i++) { this.focus = i; }
@@ -388,6 +396,8 @@
     }
     Buttons.prototype.x = function () { return this.side === 'right' ? LAYOUT.width - LAYOUT.home.x : LAYOUT.home.x; };
     Buttons.prototype.disabled = function (key) {
+        var own = this.own(key);
+        if (own !== undefined) { return !own; }
         if (key === 'next' && this.noSwitch) { return true; }
         var c = this.app && this.app[this.configName], e = c && c[EVENTS[key]];
         return !!(e && e.disabled);
@@ -431,8 +441,12 @@
     Buttons.prototype.stop = function () { global.clearInterval(this.timer); this.timer = null; };
     Buttons.prototype.press = function () {
         var k = KEYS[this.focus];
-        if (this.disabled(k) || !this.app) { return; }
-        this.app._umpDefaultSelectCallback(null, EVENTS[k], {});
+        this.run(k);
+    };
+    Buttons.prototype.run = function (k) {
+        var own = this.own(k);
+        if (this.disabled(k)) { return; }
+        if (own) { own(); } else if (this.app) { this.app._umpDefaultSelectCallback(null, EVENTS[k], {}); }
     };
     // Rotary: turn or up/down moves the selection, a press runs it.
     Buttons.prototype.controller = function (id) {
@@ -505,8 +519,8 @@
         var x0 = null, y0 = null;
         node.addEventListener('mousedown', function (e) { x0 = e.clientX; y0 = e.clientY; }, false);
         node.addEventListener('mouseup', function (e) {
-            if (x0 !== null && Math.abs(e.clientX - x0) >= 80 && Math.abs(e.clientX - x0) > Math.abs(e.clientY - y0) && buttons.app && !buttons.disabled('next')) {
-                buttons.app._umpDefaultSelectCallback(null, 'SwitchView', {});
+            if (x0 !== null && Math.abs(e.clientX - x0) >= 80 && Math.abs(e.clientX - x0) > Math.abs(e.clientY - y0)) {
+                buttons.run('next');
             }
             x0 = null;
         }, false);
@@ -592,14 +606,61 @@
         if (!this.ending) {
             // cars without i-stop, i-ELOOP and cylinder deactivation: the stock screen has no Switch View (no control screen)
             var stockButtons = this.ctrl.properties.umpButtonConfig, noSwitch = !!(stockButtons && !stockButtons.SwitchView);
-            this.buttons = new Buttons(this.root, 'fuel', this.side, 0, this.app, '_umpButtonConfigFuel', noSwitch);
+            this.noSwitch = noSwitch;
+            this.buttons = new Buttons(this.root, 'fuel', this.side, 0, this.app, '_umpButtonConfigFuel', noSwitch, function (key) { return self.own(key); });
             // while the opening animation runs, its next frame has the new colour
             this.buttons.recolour = function () { if (self.shown) { self.paint(1); } };
             swipe(this.root, this.buttons);
         }
         this.draw();
         this.start();
+        if (!this.ending && forcesOn() && (forcesLast || !settings.page_fuel)) { this.showForces(true); }
     };
+    // ----- The G Monitor view: over the fuel screen, with the same header and button column -----
+    var forcesLast = false;                            // it was in front: the way back (settings, home) leads to it again, Next ends it
+    function forcesOn() { return settings.page_g && !!global.MzdGMonitor; }
+    // Next: fuel, forces, then the stock order; without another screen (none in the car or all turned off) back to fuel.
+    FuelScreen.prototype.own = function (key) {
+        var self = this, others = !this.noSwitch && (settings.page_control || settings.page_effect);
+        if (key === 'reset' && this.forces) { return function () { self.monitor.reset(); }; }
+        if (key !== 'next') { return undefined; }
+        if (!this.forces) { return forcesOn() ? function () { self.showForces(true); } : undefined; }
+        if (others) { return undefined; }
+        return settings.page_fuel ? function () { self.showForces(false); } : false;
+    };
+    FuelScreen.prototype.showForces = function (on) {
+        try {
+            if (on && !this.monitor) {
+                this.forcesDiv = el(null, 'FuelForces', '');
+                this.root.insertBefore(this.forcesDiv, this.buttons.root);
+                this.monitor = global.MzdGMonitor.create(this.forcesDiv, {
+                    request: ask,
+                    t: forcesText,
+                    comma: !/^(en|ar|he|ja|ko|th|zh|cn|tw|hk|mn)(_|$)/.test(language()),
+                    layout: this.side === 'right' ? (wide() ? FORCES_RIGHT_WIDE : FORCES_RIGHT) : null
+                });
+            }
+            if (this.monitor) { if (on) { this.monitor.start(); } else { this.monitor.stop(); } }
+        } catch (error) {
+            report(error);
+            on = false;
+        }
+        this.forces = forcesLast = on;
+        // hidden, not taken out: the charts and texts are measured
+        this.body.style.visibility = on ? 'hidden' : '';
+        if (this.forcesDiv) { this.forcesDiv.style.visibility = on ? '' : 'hidden'; }
+        this.buttons.draw();
+    };
+    // The rings have the gauges' names of the control screen.
+    var FORCES_TEXTS = { rpm: 'rpm', coolant: 'coolant', oil: 'engine_oil', atf: 'trans_oil' };
+    function forcesText(key, fallback) { return tr(FORCES_TEXTS[key] || 'g_' + key, fallback); }
+    function loadForces() {
+        global.MzdGuiResidents.loadStylesheet('mzd-g-monitor-css', FORCES_URL + 'css/g-monitor.css');
+        var script = document.createElement('script');
+        script.type = 'text/javascript'; script.async = true; script.src = FORCES_URL + 'g-monitor.js';
+        script.onerror = function () { report('G Monitor could not be loaded.'); return true; };
+        (document.head || document.documentElement).appendChild(script);
+    }
     // Everything the screen shows, in one object (the emulator preview replaces this method).
     FuelScreen.prototype.data = function () {
         var c = this.ctrl, app = this.app;
@@ -844,6 +905,7 @@
         global.clearTimeout(this.timer);
         global.clearTimeout(this.pending);
         this.timer = this.pending = null;
+        if (this.monitor) { this.monitor.stop(); }
         if (this.buttons) { this.buttons.stop(); }
         headerOff(this);
     };
@@ -1626,8 +1688,8 @@
     var settingsView = { sub: null };
     function sideText(v) { return v === 'left' ? tr('left', 'Left') : (v === 'right' ? tr('right', 'Right') : tr('auto', 'Auto')); }
     function pagesText() {
-        var n = (settings.page_control ? 1 : 0) + (settings.page_effect ? 1 : 0) + (settings.page_fuel ? 1 : 0);
-        return n === 3 ? tr('all', 'All') : n + ' / 3';
+        var n = PAGE_KEYS.filter(function (key) { return settings[key]; }).length;
+        return n === PAGE_KEYS.length ? tr('all', 'All') : n + ' / ' + PAGE_KEYS.length;
     }
     function seconds(v) { return v + ' ' + tr('seconds', 's'); }
     function gaugeText(v) { var g = GAUGE_KINDS[v]; return g ? tr(g.text, g.fallback) : tr('off', 'Off'); }
@@ -1899,6 +1961,7 @@
             out.push(check(tr('page_control', 'Control (i-stop / i-ELOOP)'), settings.page_control, 'fuel:page:page_control'));
             out.push(check(tr('page_effect', 'Effectiveness'), settings.page_effect, 'fuel:page:page_effect'));
             out.push(check(tr('page_fuel', 'Fuel consumption'), settings.page_fuel, 'fuel:page:page_fuel'));
+            out.push(check(tr('page_g', 'G Monitor'), settings.page_g, 'fuel:page:page_g'));
         }
         return out;
     }
@@ -1975,10 +2038,10 @@
         else if (parts[1] === 'gauge' && GAUGE_KEYS.indexOf(parts[2]) >= 0 && GAUGE_CHOICES.indexOf(parts[3]) >= 0) {
             set(parts[2], parts[3]); closeSub(app);
         }
-        else if (parts[1] === 'page') {
-            var on = !settings[parts[2]], idx = ['page_control', 'page_effect', 'page_fuel'].indexOf(parts[2]);
+        else if (parts[1] === 'page' && PAGE_KEYS.indexOf(parts[2]) >= 0) {
+            var on = !settings[parts[2]], idx = PAGE_KEYS.indexOf(parts[2]);
             settings[parts[2]] = on;
-            if (!settings.page_control && !settings.page_effect && !settings.page_fuel) { settings[parts[2]] = true; }
+            if (!PAGE_KEYS.some(function (key) { return settings[key]; })) { settings[parts[2]] = true; }
             set(parts[2], settings[parts[2]]);
             openSub(app, 'pages', idx);
         }
@@ -2124,6 +2187,8 @@
     // one press on Next past the next screen (car 12. 15.). Hence once per press; without a press (screen opened another
     // way) again after SKIP_AGAIN_MS.
     var skipped = {}, paging = false, SKIP_AGAIN_MS = 3000;
+    // The fuel screen is also the G Monitor's: it opens for either of them.
+    function pageOff(ctxtId) { return !!PAGES[ctxtId] && settings[PAGES[ctxtId]] === false && !(ctxtId === 'FuelConsumption' && forcesOn()); }
     function pageOn() {
         paging = true;
         try { framework.sendEventToMmui('ecoenergy', 'SelectSwitchView', null); } finally { paging = false; }
@@ -2170,7 +2235,7 @@
             framework.sendEventToMmui = function (uiaId, eventId) {
                 try {
                     if (obdBack && String(eventId).indexOf('Global.Intent') === 0) { global.clearInterval(obdBack); obdBack = null; }
-                    if (uiaId === 'ecoenergy' && eventId === 'SelectSwitchView' && !paging) { skipped = {}; }
+                    if (uiaId === 'ecoenergy' && eventId === 'SelectSwitchView' && !paging) { skipped = {}; forcesLast = false; }
                     var app = framework.getAppInstance('ecoenergy');
                     if (eventId === 'Global.GoBack' && settingsView.sub && app && framework.getCurrentApp() === 'ecoenergy' && framework.getCurrCtxtId() === 'Settings') {
                         closeSub(app);
@@ -2202,7 +2267,7 @@
                 try {
                     if (shownNow && m && m.msgType === 'ctxtChg' && m.uiaId === 'ecoenergy' && !m._fuelPaged) {
                         m._fuelPaged = true;
-                        var off = PAGES[m.ctxtId] && settings[PAGES[m.ctxtId]] === false && !stopped, now = new Date().getTime();
+                        var off = pageOff(m.ctxtId) && !stopped, now = new Date().getTime();
                         var again = off && now - (skipped[m.ctxtId] || 0) < SKIP_AGAIN_MS;       // the repeated message
                         if (off && (again || skips < 3)) {
                             if (!again) { skips++; skipped[m.ctxtId] = now; later(pageOn, 0); }
@@ -2383,7 +2448,7 @@
         if (state) {
             if (SIDES.indexOf(state.button_side) >= 0) { s.button_side = state.button_side; }
             if (ENDING.indexOf(state.ending_delay) >= 0) { s.ending_delay = state.ending_delay; }
-            s.page_control = state.page_control !== false; s.page_effect = state.page_effect !== false; s.page_fuel = state.page_fuel !== false;
+            s.page_control = state.page_control !== false; s.page_effect = state.page_effect !== false; s.page_fuel = state.page_fuel !== false; s.page_g = state.page_g !== false;
             s.tyre_data = state.tyre_data === 'demo' || state.tyre_data === 'obd' ? state.tyre_data : 'off';
             if (state.tyre_target % 1 === 0 && state.tyre_target >= 18 && state.tyre_target <= 35) { s.tyre_target = state.tyre_target; }
             if (tyreMapOk(String(state.tyre_map))) { s.tyre_map = String(state.tyre_map); }
@@ -2413,6 +2478,7 @@
             renameOff();
         });
         global.MzdGuiResidents.loadStylesheet('mzd-fuel-consumption-values-css', CSS_URL);
+        loadForces();
         publish();
         try { renameApp(); } catch (error) { report(error); }
         hook();

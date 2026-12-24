@@ -157,6 +157,7 @@ jobs:
         run: |
           lua5.1 tests/tweaks/fuel-consumption-values/counter.lua
           lua5.1 tests/tweaks/fuel-consumption-values/service.lua
+          lua5.1 tests/tweaks/fuel-consumption-values/g-monitor.lua
   contract:
     # One check name for all contract jobs. always(): it must report a failure when a needed job failed or was
     # cancelled, not be skipped with them (a skipped check would count as passed in a branch rule).
@@ -295,6 +296,7 @@ jobs:
           node tests/tweaks/drivedash/live.cjs
           node tests/tweaks/drivedash/preferences.cjs
       - run: node tests/tweaks/fuel-consumption-values/resident.cjs
+      - run: node tests/tweaks/fuel-consumption-values/g-monitor.cjs
       - run: node tests/tweaks/wallpaper-manager/preview.cjs
       - run: node tests/tweaks/wallpaper-manager/preview-service.cjs
       - run: node tests/tweaks/wallpaper-manager/cmu-client.cjs
