@@ -32,6 +32,12 @@ When both Aha and Stitcher are disabled, the helper service they share is stoppe
 
 The change takes effect after the CMU restarts. The choice is fixed after installation. To change it, uninstall and install again, then restart the CMU.
 
+### Updating
+
+When a newer version of this tweak is on the USB drive, **Update** removes the installed version with its saved settings, then installs the new one. Your choices are kept; a setting that is new in that version takes its default from the table above. To choose it yourself, uninstall and install instead of updating.
+
+If the new version cannot be installed (for example, another tool changed a service line it needs), the update stops after the removal: the tweak is uninstalled and the services start again after the CMU restarts. Fix the reason shown in the message, then install again.
+
 ## ✅ Compatibility
 
 - Firmware **74.00.324** (EU and NA), **74.00.331** (ADR) and **74.00.333** (ADR) with stock `sm.conf`, `sm_WCP.conf` and `systemApp.js`.
