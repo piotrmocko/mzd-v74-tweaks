@@ -104,7 +104,7 @@ assert.equal(c.toggleUmpPanel('showPanel'), false); assert.equal(c.toggleUmpPane
 const before = c._screen.buttons.focus; c.handleControllerEvent('cw'); assert.notEqual(c._screen.buttons.focus, before, 'cw moves the focus');
 c.cleanUp(); assert.equal(c.toggleUmpPanel('showPanel'), 'stock panel', 'stock again after closing');
 
-// Button side and the ending time for Fuel Consumption Ending Screen; an old animation setting is ignored.
+// Navigation side and the ending time for Fuel Consumption Ending Screen; an old animation setting is ignored.
 p = page({ loaded: true }); p.set({ button_side: 'right', ending_delay: 10 }); c = p.open(); assert.equal(c._screen.cl, 0);
 assert.equal(p.win.mzdFuelScreen.ending_delay, 10); c.cleanUp();
 p.set({ button_side: 'left', ending_delay: 8 }); c = p.open(); assert.equal(c._screen.cl, 59); assert.equal(p.win.mzdFuelScreen.ending_delay, 7, 'invalid time: default');
@@ -243,6 +243,7 @@ click('fuel:tyre_sensor', 1); assert(p.sent.includes('tyre_data=obd')); assert.e
 assert.equal(list.focus, 7, 'the switch keeps the focus'); assert.equal(rows()[8], 'Tyre pressure=2.3 bar');
 click('fuel:tyre_sensor', 2); assert(p.sent.includes('tyre_data=off')); assert.equal(own()[own().length - 1], 'fuel:tyre_sensor', 'switched off: the row goes');
 click('fuel:tyre_sensor', 1);
+click('fuel:sub:pages'); assert.equal(list.title, 'Screens to display'); assert.equal(rows().length, 3, 'the three screens, no hint');
 click('fuel:sub:tyres'); assert.equal(list.title, 'Tyre pressure'); assert.equal(rows()[0], 'Target pressure=2.3 bar');
 assert(!rows().some(r => /Show on the control screen/.test(r)), 'the switch is in the settings list, not here');
 click('fuel:sub:tyre_target'); assert.equal(list.focus, 5); assert.equal(rows()[5], '2.3 bar (default) ✓'); assert.equal(rows().length, 18);

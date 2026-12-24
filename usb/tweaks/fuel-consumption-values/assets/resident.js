@@ -1563,9 +1563,9 @@
     }
     function ownRows() {
         return [
-            { appData: 'fuel:sub:ending', text1: tr('ending_delay', 'Ending screen time'), itemStyle: 'style06', label1: seconds(settings.ending_delay), labelWidth: 'wide', hasCaret: true },
-            { appData: 'fuel:sub:side', text1: tr('button_side', 'Button side'), itemStyle: 'style06', label1: sideText(settings.button_side), labelWidth: 'wide', hasCaret: true },
-            { appData: 'fuel:sub:pages', text1: tr('pages', 'Screens to page'), itemStyle: 'style06', label1: pagesText(), labelWidth: 'wide', hasCaret: true },
+            { appData: 'fuel:sub:ending', text1: tr('ending_delay', 'Ending screen duration'), itemStyle: 'style06', label1: seconds(settings.ending_delay), labelWidth: 'wide', hasCaret: true },
+            { appData: 'fuel:sub:side', text1: tr('button_side', 'Navigation side'), itemStyle: 'style06', label1: sideText(settings.button_side), labelWidth: 'wide', hasCaret: true },
+            { appData: 'fuel:sub:pages', text1: tr('pages', 'Screens to display'), itemStyle: 'style06', label1: pagesText(), labelWidth: 'wide', hasCaret: true },
             { appData: 'fuel:sub:gauges', text1: tr('gauges', 'Gauges'), itemStyle: 'style06', label1: gaugesText(), labelWidth: 'wide', hasCaret: true },
             { appData: 'fuel:tyre_sensor', text1: tr('tyre_sensor', 'Tyre pressure sensors'), itemStyle: 'styleOnOff', hasCaret: false, value: tyresOn() ? 1 : 2 }
         ].concat(tyresOn() ? [{ appData: 'fuel:sub:tyres', text1: tr('tyres', 'Tyre pressure'), itemStyle: 'style06', label1: targetText(settings.tyre_target), labelWidth: 'wide', hasCaret: true }] : []);
@@ -1761,7 +1761,6 @@
             out.push(check(tr('page_control', 'Control (i-stop / i-ELOOP)'), settings.page_control, 'fuel:page:page_control'));
             out.push(check(tr('page_effect', 'Effectiveness'), settings.page_effect, 'fuel:page:page_effect'));
             out.push(check(tr('page_fuel', 'Fuel consumption'), settings.page_fuel, 'fuel:page:page_fuel'));
-            note(out, tr('pages_info', 'Next Screen skips the ones turned off.'));
         }
         return out;
     }
@@ -1779,7 +1778,7 @@
     }
     function openSub(app, name, focus) {
         settingsView.sub = name;
-        var titles = { ending: tr('ending_delay', 'Ending screen time'), side: tr('button_side', 'Button side'), pages: tr('pages', 'Screens to page'),
+        var titles = { ending: tr('ending_delay', 'Ending screen duration'), side: tr('button_side', 'Navigation side'), pages: tr('pages', 'Screens to display'),
             gauges: tr('gauges', 'Gauges'), tyres: tr('tyres', 'Tyre pressure'), tyre_target: tr('tyre_target', 'Target pressure'),
             tyre_wheels: tr('tyre_wheels', 'Wheel assignment'), tyre_learn: tr('tyre_learn', 'Assign by inflating') };
         var place = GAUGE_KEYS.indexOf(name), wheel = name.indexOf('wheel_') === 0 ? WHEELS.indexOf(name.slice(6)) : -1;

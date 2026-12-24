@@ -19,9 +19,9 @@ Redesigned **Fuel Consumption** and **i-stop / i-ELOOP** screens: a value on eve
 In the **Vehicle Monitor** (the stock Fuel Economy Monitor, renamed by this tweak in every language) open **Settings** (the gear button). Around the two stock rows:
 
 - **OBD Adapter** (first row): opens the menu of the Bluetooth OBD tweak; **Back** there returns to these settings. Without that tweak the row is grey and says to install it; it is also grey while driving.
-- **Ending screen time**: 3 to 15 seconds (used by [Fuel Consumption Ending Screen](Tweak-Fuel-Consumption-Ending); a time set in [MZD Tweaks](Tweak-MZD-Tweaks) wins when it is not the default 7 seconds).
-- **Button side**: automatic (the driver's side), left or right.
-- **Screens to page**: which of the three screens **Next** shows.
+- **Ending screen duration**: 3 to 15 seconds (used by [Fuel Consumption Ending Screen](Tweak-Fuel-Consumption-Ending); a time set in [MZD Tweaks](Tweak-MZD-Tweaks) wins when it is not the default 7 seconds).
+- **Navigation side**: automatic (the driver's side), left or right.
+- **Screens to display**: which of the three screens **Next** shows.
 - **Gauges**: up to three engine gauges on the i-stop / i-ELOOP screen.
 - **Tyre pressure sensors**: on or off (off by default).
 - **Tyre pressure** (with the sensors on): target pressure, sensor-to-wheel assignment.
