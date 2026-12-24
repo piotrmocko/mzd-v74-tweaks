@@ -1,12 +1,12 @@
 # Android Auto Mod
 
-Unlocks touchscreen input while driving in Android Auto, forwards turn-by-turn navigation, lane guidance, and street names to the Active Driving Display (HUD), keeps factory SD-card speed limits visible, enables Android Auto Wireless, and fixes clipped navigation voice prompts.
+Unlocks touchscreen input while driving in Android Auto, forwards turn-by-turn navigation, lane guidance, street names, and Android Auto speed limits to the Active Driving Display (HUD), keeps factory SD-card speed limits as a fallback, enables Android Auto Wireless, and fixes clipped navigation voice prompts.
 
 ## Features
 
 - **Touchscreen unlock**: Enables touch input while moving in Android Auto (also requires **Touchscreen While Driving** installed; can also be used on vehicles without a HUD).
 - **HUD navigation**: Sends turn directions, distance countdowns, lane guidance, and street names from Google Maps, Waze, and Yanosik to the HUD (street names require a windshield color HUD).
-- **Speed limit detection**: Keeps speed limits from the factory navigation SD card visible on the HUD during Android Auto navigation.
+- **Speed limit recognition**: Reads the speed limit sign from the Android Auto screen (Google Maps EU/US, Waze EU) and displays it on the HUD in place of the OEM navigation SD-card speed limit — works both with a Navigation SD card (as fallback) and without one, and feeds the factory TSR camera/instrument cluster when TSR is enabled in the car.
 - **Android Auto Wireless**: Supports built-in 2.4 GHz Wi-Fi (`wlan0`) or an external 5 GHz USB adapter (`wlan1` with **TP-Link Archer T2U Wi-Fi 5GHz RTL8811AU Driver**).
 - **Media control & audio fixes**: Pauses/resumes music on mute, blocks unwanted auto-play, and keeps the ALSA audio channel ready so voice prompts are not clipped.
 - **Display scaling**: Supports factory 7"/8" and aftermarket 10.25"/12.3" screens.
@@ -54,8 +54,12 @@ Changes are saved to `/tmp/mnt/data_persist/mzd-tweaks/shims/android-auto/libpat
 - **Show HUD turns within**: Hides HUD directions during long stretches until within `500`–`20000` m (`0` = Always).
 - **Cluster compass always on**: Keeps the instrument cluster compass active at low speed and preserves direction when stopped (enabled by default).
 
-### Traffic Sign Recognition *Coming soon*
-- **Show speed limit from AA navigation**: Placeholder option (currently disabled) for displaying speed limits from Android Auto navigation.
+### Speed Limit Recognition
+- **Show speed limit from AA navigation** (`aa_speed_limit`, default `false`): Reads the posted speed limit sign from the Android Auto video overlay (`/dev/fb1`) using the low-priority `aa_splimit` reader (`SCHED_IDLE`, ≤1% CPU; exits immediately when disabled) and sends it in place of the OEM navigation speed limit. Requires **Show navigation on HUD** (`hud = true`) and Android Auto open on screen. Automatically scales to the configured DPI/PAR and supports both Android Auto `coolwalk` and the 2026 `cielo` redesign. Disabled automatically if no valid sign reader profiles exist in `speed_limit/`.
+  - **Nav SD card & camera TSR priority**: Works **with or without** a Navigation SD card. With an SD card inserted, the AA speed limit is shown when visible and the OEM Nav SD limit acts as fallback when AA shows none. Without an SD card, AA still supplies speed limits and reports "navigation data available" + current country to the TSR camera. On cars equipped with factory Traffic Sign Recognition (TSR) enabled in the FSC camera/as-built, the camera converts these nav speed limits into TSR messages for both HUD and instrument cluster (IC), while **signs seen directly by the camera always take priority** (e.g., camera sees nothing + AA sees 50 → IC shows 50; camera sees 30 + AA sees 50 → IC shows 30). This mod does **not** activate TSR on cars that do not have it enabled in the camera/as-built.
+  - **Units & country detection**: Speed units (`km/h` vs `mph`) follow the car's GPS position using `speed_limit/countries.bin` (falling back to the car's market setting before a GPS fix).
+  - **Advisory notice**: Speed limits are read from the app screen and may be wrong or delayed (up to ~15 s on sign change, or up to 60 s if the reader stops); posted road signs always take precedence.
+- **Sign reader profiles** (`aa_speed_limit_flavors`, default `Auto`): Configures which navigation app profiles under `speed_limit/` are tried first (ships with **Google Maps** EU/US and **Waze** EU). In **Auto** mode (empty value), all installed profiles are tried by priority and the reader locks onto whichever app matches. Turn **Enable custom order** on and reorder with the commander knob to put your most frequently used navigation apps first (**Custom** mode).
 
 ### Bluetooth pairing
 - **Allow unknown wireless adapters**: Lets unrecognized wireless AA dongles connect. Standalone Android boxes must use native AA protocol, not CarPlay emulation.

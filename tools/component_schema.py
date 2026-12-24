@@ -8,8 +8,8 @@ def read(manifest, values):
     if not table.is_file() or table.is_symlink():
         raise ValueError('Missing or linked component table.')
     rows = []
-    seen, checks, seen_env, seen_attr = set(), set(), set(), set()
-    primary = loaders = shims = loader_envs = loader_attrs = 0
+    seen, checks, seen_env, seen_attr, seen_svc = set(), set(), set(), set(), set()
+    primary = loaders = shims = loader_envs = loader_attrs = loader_services = 0
     if values.get('payload_dir'):
         prefix = values['payload_dir'] + '/'
     else:
@@ -76,6 +76,17 @@ def read(manifest, values):
                 raise ValueError('Too many loader attributes.')
             rows.append(fields)
             continue
+        if kind == 'loader_service':
+            if target != '-' or not safe(source, False) or service == '-' or not re.fullmatch(r'[A-Za-z0-9_.-]+', service) or md5 != '-':
+                raise ValueError('Invalid loader service record.')
+            if service in seen_svc:
+                raise ValueError('Duplicate loader service.')
+            seen_svc.add(service)
+            loader_services += 1
+            if loader_services > 8:
+                raise ValueError('Too many loader services.')
+            rows.append(fields)
+            continue
         if not safe(target):
             raise ValueError('Invalid component target.')
         if kind == 'check':
@@ -97,7 +108,7 @@ def read(manifest, values):
                         raise ValueError('Invalid loader record.')
                 elif not safe(source, False):
                     raise ValueError('Invalid patch source.')
-            elif kind in ('shim', 'file', 'config', 'executable'):
+            elif kind in ('shim', 'file', 'config', 'executable', 'dir'):
                 leaf = target[len(prefix):]
                 if not target.startswith(prefix) or not leaf or '/' in leaf or leaf.startswith('.') or not safe(source, False):
                     raise ValueError('Payload must be a direct file in its private persistent folder.')
@@ -130,6 +141,6 @@ def read(manifest, values):
             else:
                 raise ValueError('Unknown component kind.')
         rows.append(fields)
-    if primary != 1 or not rows or ((shims or loader_envs or loader_attrs) and not loaders):
+    if primary != 1 or not rows or ((shims or loader_envs or loader_attrs or loader_services) and not loaders):
         raise ValueError('Missing primary target or shim loader.')
     return rows

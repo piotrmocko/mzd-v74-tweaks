@@ -311,6 +311,7 @@ let savedSettings = {
     hud_maneuver_max_distance_m: 0,
     compass_always_on: true,
     aa_speed_limit: false,
+    aa_speed_limit_flavors: '',
     bt_pairing_bypass_all_devices: false,
     bt_pairing_show_device_notification: false,
     mute_pauses_phone: true,
@@ -325,11 +326,15 @@ function writeSetting(key, value) {
     if (!(key in applied)) { applied[key] = savedSettings[key]; }
     savedSettings[key] = value;
 }
+let availableFlavors = ['google_maps', 'waze'];
 function serviceResult() {
     return {
         success: true,
         settings: Object.assign({}, savedSettings),
-        limits: { resolution_dpi: { min: 100, max: 240, step: 1 } },
+        limits: {
+            resolution_dpi: { min: 100, max: 240, step: 1 },
+            aa_speed_limit_flavors: availableFlavors.slice()
+        },
         unavailable: {},
         rebootRequired: Object.keys(applied).some(k => applied[k] !== savedSettings[k])
     };
@@ -587,7 +592,7 @@ assert(cssRule(settingsViewCss, '.mzd-dialog-compact .Dialog3Ctrl_Buttons').incl
 assert(cssRule(settingsViewCss, '.mzd-dialog-compact .Dialog3Ctrl_Style02_Text1').includes('height: auto !important;'), 'compact modal overrides Dialog3Ctrl 5-line height clamp');
 assert(!fs.existsSync(path.join(aaRoot, 'assets/css/settings-view.css')), 'per-tweak android-auto settings-view.css removed');
 assert(!fs.existsSync(path.join(aaRoot, 'assets/style.css')), 'old assets/style.css removed');
-assert.equal(control.dataList.items.length, 26);
+assert.equal(control.dataList.items.length, 27);
 assert.equal(control.props.smallItemText, true, 'AA settings use the Safety-tab compact text size');
 assert.equal(control.hasFocus, true, 'The settings list takes focus when it opens');
 assert.equal(control.focus, 2, 'Entering view highlights the first active item (Resolution DPI) when reboot is disabled');
@@ -616,20 +621,25 @@ assert.equal(control.dataList.items[6].checked, true);
 assert.equal(control.dataList.items[6].disabled, false);
 assert.equal(control.dataList.items[7].text1, 'Navigation');
 assert.equal(control.dataList.items[7].disabled, true);
-assert.equal(control.dataList.items[16].text1, 'Traffic Sign Recognition');
+assert.equal(control.dataList.items[16].text1, 'Speed Limit Recognition');
 assert.equal(control.dataList.items[16].itemStyle, 'style01');
 assert.equal(control.dataList.items[16].disabled, true);
 assert.equal(control.dataList.items[17].text1, 'Show speed limit from AA navigation');
-assert.equal(control.dataList.items[17].text2, 'Coming soon');
+assert.equal(control.dataList.items[17].text2, 'Overrides Nav SD limit; camera signs take priority');
 assert.equal(control.dataList.items[17].itemStyle, 'style05');
 assert.equal(control.dataList.items[17].checked, false);
-assert.equal(control.dataList.items[17].disabled, true, 'aa_speed_limit is always disabled');
-click(17);
-assert.equal(writes, 0, 'Clicking disabled aa_speed_limit row does not trigger save');
-assert.equal(control.dataList.items[18].text1, 'Bluetooth pairing');
-assert.equal(control.dataList.items[18].disabled, true);
-assert.equal(control.dataList.items[21].text1, 'Audio');
-assert.equal(control.dataList.items[21].disabled, true);
+assert.equal(control.dataList.items[17].disabled, false, 'aa_speed_limit is enabled when profiles exist');
+assert.equal(control.dataList.items[18].text1, 'Sign reader profiles');
+assert.equal(control.dataList.items[18].text2, 'Set priority order for your most used nav apps');
+assert.equal(control.dataList.items[18].label1, 'Auto');
+assert.equal(control.dataList.items[18].hasCaret, true);
+assert.equal(control.dataList.items[18].disabled, true, 'Sign reader profiles disabled when aa_speed_limit is off');
+click(18);
+assert.equal(writes, 0, 'Clicking disabled Sign reader profiles row does not trigger save');
+assert.equal(control.dataList.items[19].text1, 'Bluetooth pairing');
+assert.equal(control.dataList.items[19].disabled, true);
+assert.equal(control.dataList.items[22].text1, 'Audio');
+assert.equal(control.dataList.items[22].disabled, true);
 
 // Check row 2 (resolution_dpi): styleStep with hint text2 under Display section
 assert.equal(dpiRow().label1, 'Resolution DPI');
@@ -643,13 +653,13 @@ assert.equal(dpiRow().increment, 1);
 assert.equal(dpiRow().disabled, false);
 assert.equal(dpiRow().image1, '');
 
-// Check Bluetooth pairing rows (rows 19 and 20) have text2 hints
-assert.equal(control.dataList.items[19].text1, 'Allow unknown wireless adapters');
-assert.equal(control.dataList.items[19].text2, "Enable when wireless dongle doesn't connect");
-assert.equal(control.dataList.items[19].itemStyle, 'style05');
-assert.equal(control.dataList.items[20].text1, 'Show wireless adapter name');
-assert.equal(control.dataList.items[20].text2, 'Enable to report unknown adapter to vendor');
+// Check Bluetooth pairing rows (rows 20 and 21) have text2 hints
+assert.equal(control.dataList.items[20].text1, 'Allow unknown wireless adapters');
+assert.equal(control.dataList.items[20].text2, "Enable when wireless dongle doesn't connect");
 assert.equal(control.dataList.items[20].itemStyle, 'style05');
+assert.equal(control.dataList.items[21].text1, 'Show wireless adapter name');
+assert.equal(control.dataList.items[21].text2, 'Enable to report unknown adapter to vendor');
+assert.equal(control.dataList.items[21].itemStyle, 'style05');
 
 // Check row 3 (touch): boolean toggle with secondary hint -> style05, value 1 (on)
 assert.equal(control.dataList.items[3].text1, 'Touchscreen in Android Auto');
@@ -960,7 +970,7 @@ assert.equal(control.dataList.items[2].checked, false);
 click(2);
 assert.equal(savedSettings.hud_maneuver_max_distance_m, 1000);
 assert.equal(sb, 'Android Auto Settings', 'Accepting a distance returns to Android Auto settings');
-assert.equal(control.dataList.items.length, 26);
+assert.equal(control.dataList.items.length, 27);
 assert.equal(control.dataList.items[14].label1, '1 km');
 assert.equal(control.dataList.items[14].itemStyle, 'style09');
 assert.equal(control.dataList.items[14].text2, 'Hides navigation when above distance');
@@ -1135,7 +1145,7 @@ assert.equal(writes, 14);
     common.statusBar._iconDivs.WifiSignal._display = 'inline-block';
     btpairingAppMock = { _cachedBTStatusAndList: { status: 1, listItem: [{ itemLabel: 'Phone A' }, { itemLabel: 'Phone B' }] } };
     refreshMain();
-    assert.equal(control.dataList.items.length, 26, 'No wlan0 hints when aa_iface=wlan1');
+    assert.equal(control.dataList.items.length, 27, 'No wlan0 hints when aa_iface=wlan1');
     assert.equal(rowIndex('aa_wlan0_wifi_hint'), -1);
     assert.equal(rowIndex('aa_wlan0_bt_hint'), -1);
     const baseWirelessIdx = rowIndex('wireless');
@@ -1151,7 +1161,7 @@ assert.equal(writes, 14);
         fw.sendEventToMmui('common', 'Global.GoBack');
         flush();
         assert.equal(savedSettings.aa_iface, 'wlan0');
-        assert.equal(control.dataList.items.length, 28, 'Both hints appear after switching to wlan0 and saving');
+        assert.equal(control.dataList.items.length, 29, 'Both hints appear after switching to wlan0 and saving');
         assert.equal(rowIndex('aa_wlan0_wifi_hint'), rowIndex('wireless') + 1);
         assert.equal(rowIndex('aa_wlan0_bt_hint'), rowIndex('wireless') + 2);
         assert.equal(rowIndex('aa_hub_override'), rowIndex('wireless') + 3);
@@ -1164,7 +1174,7 @@ assert.equal(writes, 14);
         fw.sendEventToMmui('common', 'Global.GoBack');
         flush();
         assert.equal(savedSettings.aa_iface, 'wlan1');
-        assert.equal(control.dataList.items.length, 26, 'Hints disappear after switching back to wlan1 and saving');
+        assert.equal(control.dataList.items.length, 27, 'Hints disappear after switching back to wlan1 and saving');
         assert.equal(rowIndex('aa_wlan0_wifi_hint'), -1);
         assert.equal(rowIndex('aa_wlan0_bt_hint'), -1);
     }
@@ -1173,7 +1183,7 @@ assert.equal(writes, 14);
     savedSettings.wireless = false;
     savedSettings.aa_iface = 'wlan0';
     refreshMain();
-    assert.equal(control.dataList.items.length, 26, 'No wlan0 hints when wireless=false');
+    assert.equal(control.dataList.items.length, 27, 'No wlan0 hints when wireless=false');
     assert.equal(rowIndex('aa_wlan0_wifi_hint'), -1);
     assert.equal(rowIndex('aa_wlan0_bt_hint'), -1);
 
@@ -1189,7 +1199,7 @@ assert.equal(writes, 14);
         }
     };
     refreshMain();
-    assert.equal(control.dataList.items.length, 26, 'No hints when Wi-Fi is off and only 1 phone is paired');
+    assert.equal(control.dataList.items.length, 27, 'No hints when Wi-Fi is off and only 1 phone is paired');
     assert.equal(rowIndex('aa_wlan0_wifi_hint'), -1);
     assert.equal(rowIndex('aa_wlan0_bt_hint'), -1);
 
@@ -1203,7 +1213,7 @@ assert.equal(writes, 14);
     // Wi-Fi Client mode (_wifiMode=1) shows only the Wi-Fi hint row right under Android Auto Wireless
     netmgmtAppMock = { _wifiMode: 1 };
     refreshMain();
-    assert.equal(control.dataList.items.length, 27);
+    assert.equal(control.dataList.items.length, 28);
     assert.equal(rowIndex('aa_wlan0_wifi_hint'), rowIndex('wireless') + 1);
     assert.equal(rowIndex('aa_wlan0_bt_hint'), -1);
     const wifiHint = rowById('aa_wlan0_wifi_hint');
@@ -1219,7 +1229,7 @@ assert.equal(writes, 14);
     // Wi-Fi AP mode (_wifiMode=2, e.g. CarPlay Wireless) also shows the Wi-Fi hint row
     netmgmtAppMock = { _wifiMode: 2 };
     refreshMain();
-    assert.equal(control.dataList.items.length, 27);
+    assert.equal(control.dataList.items.length, 28);
     assert.equal(rowIndex('aa_wlan0_wifi_hint'), rowIndex('wireless') + 1);
     assert.equal(rowById('aa_wlan0_wifi_hint').text1, 'Turn off MZD Wi-Fi and CPW');
 
@@ -1227,7 +1237,7 @@ assert.equal(writes, 14);
     netmgmtAppMock = { _wifiMode: 0 };
     common.statusBar._iconDivs.WifiSignal._display = 'inline-block';
     refreshMain();
-    assert.equal(control.dataList.items.length, 27);
+    assert.equal(control.dataList.items.length, 28);
     assert.equal(rowIndex('aa_wlan0_wifi_hint'), rowIndex('wireless') + 1);
     assert.equal(rowById('aa_wlan0_wifi_hint').text1, 'Turn off MZD Wi-Fi and CPW');
 
@@ -1240,7 +1250,7 @@ assert.equal(writes, 14);
         }
     };
     refreshMain();
-    assert.equal(control.dataList.items.length, 27);
+    assert.equal(control.dataList.items.length, 28);
     assert.equal(rowIndex('aa_wlan0_wifi_hint'), -1);
     assert.equal(rowIndex('aa_wlan0_bt_hint'), rowIndex('wireless') + 1);
     assert.equal(rowById('aa_wlan0_bt_hint').text1, 'Pair only one phone with MZD Bluetooth');
@@ -1253,7 +1263,7 @@ assert.equal(writes, 14);
         }
     };
     refreshMain();
-    assert.equal(control.dataList.items.length, 27);
+    assert.equal(control.dataList.items.length, 28);
     assert.equal(rowIndex('aa_wlan0_bt_hint'), rowIndex('wireless') + 1);
     const btHint = rowById('aa_wlan0_bt_hint');
     assert.equal(btHint.text1, 'Pair only one phone with MZD Bluetooth');
@@ -1265,7 +1275,7 @@ assert.equal(writes, 14);
     // Both conditions active: Wi-Fi hint first, Bluetooth hint second, both directly under Android Auto Wireless
     netmgmtAppMock = { _wifiMode: 1 };
     refreshMain();
-    assert.equal(control.dataList.items.length, 28);
+    assert.equal(control.dataList.items.length, 29);
     assert.equal(rowIndex('aa_wlan0_wifi_hint'), rowIndex('wireless') + 1);
     assert.equal(rowIndex('aa_wlan0_bt_hint'), rowIndex('wireless') + 2);
     assert.equal(rowIndex('aa_hub_override'), rowIndex('wireless') + 3);
@@ -1304,16 +1314,16 @@ assert.equal(writes, 14);
     btpairingAppMock = null;
     common.statusBar._iconDivs.WifiSignal._display = 'none';
     refreshMain();
-    assert.equal(control.dataList.items.length, 26, 'Missing netmgmt/btpairing instances show no false hints');
+    assert.equal(control.dataList.items.length, 27, 'Missing netmgmt/btpairing instances show no false hints');
     btpairingAppMock = { _cachedBTStatusAndList: null };
     refreshMain();
-    assert.equal(control.dataList.items.length, 26, 'Null _cachedBTStatusAndList shows no false hints');
+    assert.equal(control.dataList.items.length, 27, 'Null _cachedBTStatusAndList shows no false hints');
     {
         const origGetAppInstance = fw.getAppInstance;
         fw.getAppInstance = () => { throw new Error('Simulated getAppInstance failure'); };
         try {
             refreshMain();
-            assert.equal(control.dataList.items.length, 26, 'getAppInstance throwing shows no false hints');
+            assert.equal(control.dataList.items.length, 27, 'getAppInstance throwing shows no false hints');
             assert.equal(rowIndex('aa_wlan0_wifi_hint'), -1);
             assert.equal(rowIndex('aa_wlan0_bt_hint'), -1);
         } finally {
@@ -1329,7 +1339,126 @@ assert.equal(writes, 14);
     savedSettings.aa_iface = origIface;
     savedSettings.aa_channel = origChannel;
     refreshMain();
-    assert.equal(control.dataList.items.length, 26);
+    assert.equal(control.dataList.items.length, 27);
+}
+
+// 11c. Speed Limit Recognition & Sign reader profiles subpage
+{
+    const rowIndex = id => control.dataList.items.findIndex(item => item.appData && item.appData.id === id);
+    const rowById = id => control.dataList.items.find(item => item.appData && item.appData.id === id);
+    const refreshMain = () => {
+        residentMessage({ type: 'aa-request', action: 'get' });
+    };
+
+    // Enable aa_speed_limit -> Sign reader profiles becomes enabled with Auto label and style09
+    click(rowIndex('aa_speed_limit'));
+    assert.equal(savedSettings.aa_speed_limit, true);
+    assert.equal(rowById('aa_speed_limit').checked, true);
+    assert.equal(rowById('aa_speed_limit_flavors').disabled, false);
+    assert.equal(rowById('aa_speed_limit_flavors').itemStyle, 'style09');
+    assert.equal(rowById('aa_speed_limit_flavors').label1, 'Auto');
+
+    const flavorsParentIdx = rowIndex('aa_speed_limit_flavors');
+
+    // Open Sign reader profiles subpage: checkbox off, hint, sorted formatted folder names disabled
+    click(flavorsParentIdx);
+    assert.equal(sb, 'Sign reader profiles');
+    assert.equal(control.dataList.items.length, 4);
+    assert.equal(control.dataList.items[0].text1, 'Enable custom order');
+    assert.equal(control.dataList.items[0].itemStyle, 'styleOnOff');
+    assert.equal(control.dataList.items[0].checked, false);
+    assert.equal(control.dataList.items[1].text1, 'Press knob and rotate to change order');
+    assert.equal(control.dataList.items[1].disabled, true);
+    assert.equal(control.dataList.items[2].text1, 'Google Maps');
+    assert.equal(control.dataList.items[2].disabled, true);
+    assert.equal(control.dataList.items[3].text1, 'Waze');
+    assert.equal(control.dataList.items[3].disabled, true);
+
+    // Turning ON without reordering saves google_maps,waze on leave, switches label to Custom,
+    // keeps parent row enabled while saving, and preserves focus on Sign reader profiles
+    click(0);
+    assert.equal(control.dataList.items[0].checked, true);
+    assert.equal(control.dataList.items[2].disabled, false);
+    assert.equal(control.dataList.items[3].disabled, false);
+    holdSaves();
+    fw.sendEventToMmui('common', 'Global.GoBack');
+    flush();
+    assert.equal(sb, 'Android Auto Settings');
+    assert.equal(control.focus, flavorsParentIdx, 'Leaving flavors subpage keeps focus on Sign reader profiles row');
+    assert.equal(rowById('aa_speed_limit_flavors').disabled, false, 'Sign reader profiles stays enabled while saving so focus stays on row');
+    assert.equal(rowById('aa_speed_limit_flavors').label1, 'Custom');
+    releaseSave();
+    assert.equal(savedSettings.aa_speed_limit_flavors, 'google_maps,waze');
+    assert.equal(control.focus, flavorsParentIdx, 'Focus remains on Sign reader profiles after save completes');
+
+    // Reopen, select Google Maps, rotate down to move after Waze, press back once to release selection, then back to save
+    click(flavorsParentIdx);
+    assert.equal(control.dataList.items[0].checked, true);
+    click(2);
+    assert.equal(control.dataList.items[2].checked, true, 'Google Maps active for reordering');
+    input('rotateRight', 'step');
+    assert.equal(control.dataList.items[2].text1, 'Waze');
+    assert.equal(control.dataList.items[3].text1, 'Google Maps');
+    assert.equal(control.dataList.items[3].checked, true);
+    assert.equal(control.focus, 3);
+    input('back', 'release');
+    assert.equal(sb, 'Sign reader profiles', 'Back while reordering cancels reorder mode without leaving');
+    assert.equal(control.dataList.items[3].checked, false);
+    fw.sendEventToMmui('common', 'Global.GoBack');
+    flush();
+    assert.equal(sb, 'Android Auto Settings');
+    assert.equal(control.focus, flavorsParentIdx);
+    assert.equal(savedSettings.aa_speed_limit_flavors, 'waze,google_maps');
+    assert.equal(rowById('aa_speed_limit_flavors').label1, 'Custom');
+
+    // Turning OFF and leaving saves empty string and switches label back to Auto
+    click(flavorsParentIdx);
+    click(0);
+    assert.equal(control.dataList.items[0].checked, false);
+    fw.sendEventToMmui('common', 'Global.GoBack');
+    flush();
+    assert.equal(control.focus, flavorsParentIdx);
+    assert.equal(savedSettings.aa_speed_limit_flavors, '');
+    assert.equal(rowById('aa_speed_limit_flavors').label1, 'Auto');
+
+    // Loaded non-matching config value treated as Auto (matches aa_splimit.cpp)
+    savedSettings.aa_speed_limit_flavors = 'nonexistent_app';
+    refreshMain();
+    assert.equal(rowById('aa_speed_limit_flavors').label1, 'Auto');
+    click(rowIndex('aa_speed_limit_flavors'));
+    assert.equal(control.dataList.items[0].checked, false);
+    assert.equal(control.dataList.items[2].text1, 'Google Maps');
+    assert.equal(control.dataList.items[3].text1, 'Waze');
+    const writesBeforePeek = writes;
+    fw.sendEventToMmui('common', 'Global.GoBack');
+    flush();
+    assert.equal(writes, writesBeforePeek, 'Peeking without changes does not write');
+
+    // Loaded partial config value keeps valid flavors first and appends remaining ascending (matches aa_splimit.cpp)
+    savedSettings.aa_speed_limit_flavors = 'waze,removed_app';
+    refreshMain();
+    assert.equal(rowById('aa_speed_limit_flavors').label1, 'Custom');
+    click(rowIndex('aa_speed_limit_flavors'));
+    assert.equal(control.dataList.items[0].checked, true);
+    assert.equal(control.dataList.items[2].text1, 'Waze');
+    assert.equal(control.dataList.items[3].text1, 'Google Maps');
+    fw.sendEventToMmui('common', 'Global.GoBack');
+    flush();
+
+    // No available flavor folders disables entire Speed Limit Recognition UI with reason
+    availableFlavors = [];
+    refreshMain();
+    assert.equal(rowById('aa_speed_limit').disabled, true, 'aa_speed_limit disabled when no flavor folders exist');
+    assert.equal(rowById('aa_speed_limit').text2, 'No sign reader profiles found');
+    assert.equal(rowById('aa_speed_limit_flavors').disabled, true, 'Sign reader profiles disabled when no flavor folders exist');
+
+    // Restore fixture state
+    availableFlavors = ['google_maps', 'waze'];
+    savedSettings.aa_speed_limit_flavors = '';
+    savedSettings.aa_speed_limit = false;
+    refreshMain();
+    assert.equal(rowById('aa_speed_limit').disabled, false);
+    assert.equal(rowById('aa_speed_limit_flavors').disabled, true);
 }
 
 // Save error preserves header title in the view and does not set title to 'Failed to save'
@@ -1540,6 +1669,8 @@ writeSetting('force_street_name', true);
 writeSetting('wireless', false);
 writeSetting('aa_iface', 'wlan0');
 writeSetting('aa_channel', 6);
+writeSetting('aa_speed_limit', false);
+writeSetting('aa_speed_limit_flavors', '');
 residentMessage({ type: 'aa-request', action: 'get' });
 assert.equal(reloadedState.compass_always_on, false);
 assert.equal(reloadedReboot, false, 'An outside edit alone does not ask for a reboot');

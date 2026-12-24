@@ -52,6 +52,58 @@
     ];
     var wirelessDraft = null;
 
+    function getAvailableFlavors(api) {
+        var lim = api && typeof api.limits === 'function' ? api.limits() : null;
+        var raw = lim && lim.aa_speed_limit_flavors;
+        var out = [], i;
+        if (Object.prototype.toString.call(raw) === '[object Array]') {
+            for (i = 0; i < raw.length; i += 1) {
+                if (typeof raw[i] === 'string' && raw[i] !== '') {
+                    out.push(raw[i]);
+                }
+            }
+        }
+        out.sort();
+        return out;
+    }
+
+    function formatFlavorName(folder) {
+        var parts = String(folder || '').split('_'), i, word, out = [];
+        for (i = 0; i < parts.length; i += 1) {
+            word = parts[i];
+            if (word) {
+                out.push(word.charAt(0).toUpperCase() + word.slice(1));
+            }
+        }
+        return out.join(' ');
+    }
+
+    function resolveFlavorOrder(savedValue, available) {
+        var availSet = {}, matched = [], seen = {}, remaining = [], i, parts, tok;
+        for (i = 0; i < available.length; i += 1) {
+            availSet[available[i]] = true;
+        }
+        if (typeof savedValue === 'string' && savedValue !== '') {
+            parts = savedValue.split(',');
+            for (i = 0; i < parts.length; i += 1) {
+                tok = parts[i].replace(/^\s+|\s+$/g, '');
+                if (tok && availSet[tok] && !seen[tok]) {
+                    seen[tok] = true;
+                    matched.push(tok);
+                }
+            }
+        }
+        if (matched.length === 0) {
+            return { custom: false, order: available.slice() };
+        }
+        for (i = 0; i < available.length; i += 1) {
+            if (!seen[available[i]]) {
+                remaining.push(available[i]);
+            }
+        }
+        return { custom: true, order: matched.concat(remaining) };
+    }
+
     function isValidChannel(iface, channel) {
         var groups = iface === 'wlan0' ? CHANNEL_GROUPS_24 : (iface === 'wlan1' ? CHANNEL_GROUPS_5 : null);
         var i;
@@ -268,8 +320,206 @@
                 wirelessDraft.wireless = !row.checked;
                 api.render();
             }
+        },
+        flavors_toggle: {
+            row: function () {
+                return { itemStyle: 'styleOnOff', checked: flavorsOrderCtrl.isCustom() };
+            },
+            activate: function (def, row, params, api) {
+                flavorsOrderCtrl.toggleCustom(api);
+            }
         }
     };
+
+    function createFlavorsOrderPage() {
+        var currentOrder = null;
+        var savedOrder = null;
+        var savedCustom = false;
+        var isCustom = false;
+        var pendingOrderSave = null;
+        var activeReorderId = null;
+
+        function hasOrderChanged() {
+            if (isCustom !== savedCustom) {
+                return true;
+            }
+            if (!isCustom) {
+                return false;
+            }
+            if (!currentOrder || !savedOrder || currentOrder.length !== savedOrder.length) {
+                return false;
+            }
+            for (var i = 0; i < currentOrder.length; i += 1) {
+                if (currentOrder[i] !== savedOrder[i]) {
+                    return true;
+                }
+            }
+            return false;
+        }
+
+        function initCurrentOrder(state, api) {
+            var available = getAvailableFlavors(api);
+            var resolved = resolveFlavorOrder(state && state.aa_speed_limit_flavors, available);
+            currentOrder = resolved.order.slice();
+            savedOrder = resolved.order.slice();
+            savedCustom = resolved.custom;
+            isCustom = resolved.custom;
+        }
+
+        var page = {
+            id: 'aa_speed_limit_flavors',
+            index: 0,
+            title: function (t) { return t('aa_speed_limit_flavors', 'Sign reader profiles'); },
+            entries: function (api) {
+                var state = api.state() || {};
+                var t = api.t;
+                if (!currentOrder) {
+                    initCurrentOrder(state, api);
+                }
+                if (!isCustom) {
+                    activeReorderId = null;
+                }
+
+                var rows = [
+                    {
+                        id: 'flavors_custom_enabled',
+                        type: 'flavors_toggle',
+                        label: t('enable_custom_order', 'Enable custom order')
+                    },
+                    {
+                        id: 'flavors_reorder_hint',
+                        type: 'hint',
+                        label: t('custom_order_hint', 'Press knob and rotate to change order')
+                    }
+                ];
+
+                function makeSelect(itemId) {
+                    return function (a) {
+                        if (!isCustom) { return; }
+                        if (activeReorderId === itemId) {
+                            activeReorderId = null;
+                        } else {
+                            activeReorderId = itemId;
+                        }
+                        a.render();
+                    };
+                }
+
+                for (var j = 0; j < currentOrder.length; j += 1) {
+                    var itemId = currentOrder[j];
+                    rows.push({
+                        id: 'flavor-' + itemId,
+                        label: formatFlavorName(itemId),
+                        checkable: true,
+                        checked: (activeReorderId === itemId),
+                        disabled: !isCustom,
+                        select: makeSelect(itemId)
+                    });
+                }
+
+                return rows;
+            },
+            onLeave: function (api) {
+                activeReorderId = null;
+                if (!currentOrder) { return; }
+                if (hasOrderChanged()) {
+                    var nextVal = isCustom ? currentOrder.join(',') : '';
+                    pendingOrderSave = {
+                        custom: isCustom,
+                        order: currentOrder.slice()
+                    };
+                    api.save('aa_speed_limit_flavors', nextVal);
+                }
+            },
+            onInput: function (action, phase, api) {
+                if (!isCustom) {
+                    activeReorderId = null;
+                    return false;
+                }
+                if (activeReorderId && currentOrder) {
+                    var idx = -1;
+                    for (var k = 0; k < currentOrder.length; k += 1) {
+                        if (currentOrder[k] === activeReorderId) {
+                            idx = k;
+                            break;
+                        }
+                    }
+                    if (idx < 0) {
+                        activeReorderId = null;
+                        return false;
+                    }
+                    var isDown = (action === 'rotateRight' || action === 'down');
+                    var isUp = (action === 'rotateLeft' || action === 'up');
+                    if (isDown || isUp) {
+                        if (phase === 'step' || phase === 'press') {
+                            var newIdx = idx;
+                            if (isDown) {
+                                if (idx < currentOrder.length - 1) {
+                                    newIdx = idx + 1;
+                                }
+                            } else if (isUp) {
+                                if (idx > 0) {
+                                    newIdx = idx - 1;
+                                }
+                            }
+                            if (newIdx !== idx) {
+                                var moved = currentOrder.splice(idx, 1)[0];
+                                currentOrder.splice(newIdx, 0, moved);
+                                api.render(2 + newIdx);
+                            }
+                        }
+                        return true;
+                    }
+                    if (action === 'back') {
+                        if (phase === 'step' || phase === 'release') {
+                            activeReorderId = null;
+                            api.render();
+                        }
+                        return true;
+                    }
+                    return false;
+                }
+                return false;
+            }
+        };
+
+        return {
+            page: page,
+            isCustom: function () { return isCustom; },
+            toggleCustom: function (api) {
+                isCustom = !isCustom;
+                if (!isCustom) {
+                    activeReorderId = null;
+                }
+                api.render();
+            },
+            reset: function () {
+                currentOrder = null;
+                savedOrder = null;
+                savedCustom = false;
+                isCustom = false;
+                activeReorderId = null;
+            },
+            onState: function (state, data, api) {
+                if (pendingOrderSave && data) {
+                    var isPending = data.pending && data.pending.indexOf('aa_speed_limit_flavors') >= 0;
+                    if (!data.saving && !isPending) {
+                        if (!data.error) {
+                            savedCustom = pendingOrderSave.custom;
+                            savedOrder = pendingOrderSave.order;
+                        }
+                        pendingOrderSave = null;
+                    }
+                } else if (data && data.state && currentOrder && !activeReorderId) {
+                    var resolved = resolveFlavorOrder(data.state.aa_speed_limit_flavors, getAvailableFlavors(api));
+                    savedCustom = resolved.custom;
+                    savedOrder = resolved.order.slice();
+                }
+            }
+        };
+    }
+
+    var flavorsOrderCtrl = createFlavorsOrderPage();
 
     function ifaceOption(opt) {
         var checked = !!(wirelessDraft && wirelessDraft.aa_iface === opt.value);
@@ -352,12 +602,18 @@
         statusElement: status,
         types: TYPES,
         title: function (t) { return t('title', 'Android Auto Settings'); },
-        entries: function (state, t) {
+        onState: function (state, data, api) {
+            flavorsOrderCtrl.onState(state, data, api);
+        },
+        entries: function (state, t, api) {
             var hudStatus = getHudDetection();
             var hudInstalled = hudStatus.hudInstalled;
             var whudColor = hudStatus.whudColor;
             var requiresWhudText = !whudColor ? t('requires_whud_color', 'Requires windshield color HUD') : undefined;
             var wlan0Active = !!(state && state.wireless === true && state.aa_iface === 'wlan0');
+            var availableFlavors = getAvailableFlavors(api);
+            var noFlavors = availableFlavors.length === 0;
+            var flavorsResolved = resolveFlavorOrder(state && state.aa_speed_limit_flavors, availableFlavors);
             var list = [
                 {
                     type: 'reboot',
@@ -495,19 +751,34 @@
                     label: t('compass_always_on', 'Cluster compass always on')
                 },
                 {
-                    id: 'section_traffic_sign_recognition',
+                    id: 'section_speed_limit_recognition',
                     type: 'section',
-                    label: t('section_traffic_sign_recognition', 'Traffic Sign Recognition')
+                    label: t('section_speed_limit_recognition', 'Speed Limit Recognition')
                 },
                 {
-                    // Read and saved like the other libpatch.conf keys; the row
-                    // stays disabled until the libraries support the key.
                     key: 'aa_speed_limit',
                     type: 'bool',
                     defaultValue: false,
                     label: t('aa_speed_limit', 'Show speed limit from AA navigation'),
-                    text2: t('aa_speed_limit_hint', 'Coming soon'),
-                    disabled: true
+                    text2: noFlavors
+                        ? t('aa_speed_limit_no_flavors_hint', 'No sign reader profiles found')
+                        : t('aa_speed_limit_hint', 'Overrides Nav SD limit; camera signs take priority'),
+                    disabled: noFlavors
+                },
+                {
+                    id: 'aa_speed_limit_flavors',
+                    key: 'aa_speed_limit_flavors',
+                    itemStyle: 'style09',
+                    label: t('aa_speed_limit_flavors', 'Sign reader profiles'),
+                    text2: t('aa_speed_limit_flavors_hint', 'Set priority order for your most used nav apps'),
+                    detail: flavorsResolved.custom ? t('custom', 'Custom') : t('auto', 'Auto'),
+                    caret: true,
+                    disabled: noFlavors || !(state && state.aa_speed_limit),
+                    select: function (selApi) {
+                        if (getAvailableFlavors(selApi).length === 0) { return; }
+                        flavorsOrderCtrl.reset();
+                        selApi.openPage(flavorsOrderCtrl.page);
+                    }
                 },
                 {
                     id: 'section_bluetooth_pairing',
