@@ -1259,3 +1259,38 @@ test('the host supports batch save with pending key, rebootRequired, and reboot 
   assert.equal(notices.length, 1);
   assert.deepEqual(notices[0], { text: 'Reboot to apply changes', isError: false });
 });
+
+test('view ignores stale native-focus messages from a previous subpage', () => {
+  const page = viewPage({
+    entries: [
+      { key: 'a', type: 'bool', label: 'A' },
+      { key: 'b', type: 'bool', label: 'B' },
+      {
+        key: 'sub',
+        label: 'Sub',
+        caret: true,
+        select: (api) => {
+          api.openPage({
+            id: 'subpage',
+            title: 'Sub',
+            entries: [{ key: 's0', type: 'bool', label: 'S0' }]
+          });
+        }
+      }
+    ]
+  });
+  page.respond({ state: { a: false, b: false } });
+  page.select(2);
+  assert.equal(page.menu().page, 'subpage');
+
+  page.sdk.input('back', 'step');
+  assert.equal(page.menu().page, 'home');
+  assert.equal(page.menu().index, 2);
+
+  // Stale focus from the subpage arrives after returning to home
+  page.send({ type: 'p-native-focus', index: 0, page: 'subpage' });
+  page.respond({ state: { a: false, b: false } });
+  const latest = page.menu();
+  assert.equal(latest.page, 'home');
+  assert.equal(latest.index, 2, 'home focus stays on parent row instead of jumping to subpage index 0');
+});
