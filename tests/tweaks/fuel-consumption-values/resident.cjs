@@ -60,7 +60,7 @@ function page({ broken = false, loaded = false, build = false } = {}) {
             sendEventToMmui: (uia, id) => p.sent.push(id), routeMmuiMsg: m => { p.routed.push(m.ctxtId || m.msgType); return 'routed'; },
             localize: { getCurrentLanguage: () => { if (broken) { throw new Error('injected'); } return 'en_UK'; }, getLocStr: (a, id) => ({ lkm: 'L/100km', Km: 'km', Average: 'Average' }[id] || id) } },
         document: { createElement: node, createTextNode: data => Object.assign(node(), { data }), querySelector: () => null, getElementsByTagName: () => [node()] },
-        MzdGuiResidents: { register: (id, factory) => { assert.equal(id, 'fuel-consumption-values'); factory({ log: m => p.logs.push(m), onDispose: f => { dispose = f; },
+        MzdGuiResidents: { loadStylesheet: (id, href) => { p.css = href; }, register: (id, factory) => { assert.equal(id, 'fuel-consumption-values'); factory({ log: m => p.logs.push(m), onDispose: f => { dispose = f; },
             service: { request: (op, args, cb) => { if (op === 'engine') { p.engine.push(cb); p.want.push(args && args.want); return; } if (op === 'refresh') { p.refresh.push(cb); return; } assert.equal(op, 'trip'); p.requests.push(cb); } } }); } },
         MzdSettingsHost: { create: (ctx, options) => { host = options; return { save: (k, v) => p.sent.push(k + '=' + v) }; } } };
     win.window = win;
@@ -129,7 +129,7 @@ assert.equal(c.iStopTimeFrame.style.visibility, 'hidden'); assert.equal(c.iStopE
 assert(/Engine/.test(text()) && !/7\.8/.test(text()) && !/Average/.test(text()), 'icons kept, no average on the control screen: ' + text());
 // Cylinder deactivation: the stock picture as a fourth item of the icon row, the stock text and picture hidden, redrawn on a state change.
 c.cleanUp(); c = p.control('iEloopiStop'); c.CylinderDeactText = node(); c.OutsideCylinderImage = node();
-const cylPic = () => c._screen.layer.children.map(e => e.style.cssText || '').join(' ').match(/Cylinder_(\d)_4\.png/);
+const cylPic = () => c._screen.layer.children.map(e => e.className || '').join(' ').match(/FuelCylinder(\d)/);
 assert.equal(cylPic(), null, 'no cylinder item without the state');
 c.properties.CylinderStatus = 'Cylinder_Act_2i_4'; c.setCylinderStatus(); p.run();
 assert.equal(cylPic()[1], '2'); assert(/Cylinder Deactivation/.test(text()) && /Engine/.test(text()), text());
@@ -137,20 +137,20 @@ assert.equal(c.CylinderDeactText.style.visibility, 'hidden'); assert.equal(c.Out
 c.properties.CylinderStatus = 'Cylinder_Act_0_4'; c.setCylinderStatus(); p.run(); assert.equal(cylPic()[1], '0');
 // Without the i-stop row (i-ELOOP only, or neither): the "i-ELOOP" logo and/or the cylinder item in the bottom outer corner (outer ink 15 px from the edge).
 const corner = half => Math.round(Math.round(800 - 15 - half) - half);
-const bg = re => c._screen.layer.children.find(e => re.test(e.style.cssText || ''));
+const bg = re => c._screen.layer.children.find(e => re.test(e.className || ''));
 c.cleanUp(); c = p.control('iEloopOnly'); c.CylinderDeactText = node(); c.OutsideCylinderImage = node(); c.InsideCylinderImage = node();
-assert.equal(cylPic(), null); assert.equal(bg(/iEloopLogo/).style.cssText.match(/left:(-?\d+)px/)[1], String(corner(159 / 2)), 'logo alone in the corner');
+assert.equal(cylPic(), null); assert.equal(bg(/FuelIeloopLogo/).style.cssText.match(/left:(-?\d+)px/)[1], String(corner(159 / 2)), 'logo alone in the corner');
 c.properties.CylinderStatus = 'Cylinder_Act_2i_4'; c.setCylinderStatus(); p.run();
 assert.equal(cylPic()[1], '2'); assert(!/Engine/.test(text()) && /Cylinder Deactivation/.test(text()), text());
 ['CylinderDeactText', 'OutsideCylinderImage', 'InsideCylinderImage'].forEach(k => assert.equal(c[k].style.visibility, 'hidden', k + ' hidden'));
 const pairW = 159 + 34 + 137 * 0.44;
-assert.equal(bg(/iEloopLogo/).style.cssText.match(/left:(-?\d+)px/)[1], String(corner(pairW / 2)), 'logo and cylinder item as a pair in the corner');
-assert(parseInt(bg(/Cylinder_2_4/).style.cssText.match(/left:(-?\d+)px/)[1], 10) > corner(pairW / 2) + 159, 'cylinder item right of the logo');
+assert.equal(bg(/FuelIeloopLogo/).style.cssText.match(/left:(-?\d+)px/)[1], String(corner(pairW / 2)), 'logo and cylinder item as a pair in the corner');
+assert(parseInt(bg(/FuelCylinder2/).style.cssText.match(/left:(-?\d+)px/)[1], 10) > corner(pairW / 2) + 159, 'cylinder item right of the logo');
 c.cleanUp(); c = p.control('NONE'); c.CylinderDeactText = node(); c.InsideCylinderImage = node();
-assert(c._screen, 'neither i-stop nor i-ELOOP: own layout'); assert(!bg(/iEloopLogo/) && !/Engine/.test(text()) && !/7\.8/.test(text()) && cylPic() === null, text());
+assert(c._screen, 'neither i-stop nor i-ELOOP: own layout'); assert(!bg(/FuelIeloopLogo/) && !/Engine/.test(text()) && !/7\.8/.test(text()) && cylPic() === null, text());
 c.properties.CylinderStatus = 'Cylinder_Act_4_4'; c.setCylinderStatus(); p.run();
-assert.equal(cylPic()[1], '4'); assert.equal(c.InsideCylinderImage.style.visibility, 'hidden'); assert(!bg(/iEloopLogo/));
-assert.equal(bg(/Cylinder_4_4/).style.cssText.match(/left:(-?\d+)px/)[1], String(Math.round(Math.round(785 - 137 * 0.44 / 2) - 92.5 * 0.44)), 'cylinder item alone in the corner');
+assert.equal(cylPic()[1], '4'); assert.equal(c.InsideCylinderImage.style.visibility, 'hidden'); assert(!bg(/FuelIeloopLogo/));
+assert.equal(bg(/FuelCylinder4/).style.cssText.match(/left:(-?\d+)px/)[1], String(Math.round(Math.round(785 - 137 * 0.44 / 2) - 92.5 * 0.44)), 'cylinder item alone in the corner');
 c.cleanUp(); c = p.control('mHybridstyle'); assert.equal(c._screen, undefined, 'hybrid stays stock');
 // No average on the control screen; the icon row in the outer corner (the A/C picture's ink 15 px from the right edge).
 c = p.control('iEloopiStop'); assert(!c._screen.layer.children.some(e => e.text() === 'Average'), 'no average');
@@ -187,7 +187,7 @@ const tyreEngine = extra => { p.engine[p.engine.length - 1]('', { engine: Object
 // wheel of a tyre value: front/rear from its height, the front view's left half shows the right wheels
 const tyres = () => { const out = {}; c._screen.layer.children.filter(e => / bar/.test(e.text())).forEach(d => {
     const w = (parseInt(d.style.cssText.match(/top:(-?\d+)/)[1], 10) > 100 ? 'F' : 'R') + (parseFloat(d.style.left) < c._screen.carX ? 'R' : 'L');
-    out[w] = d.text().replace(/\| ?bar/, '') + (/ffb000/.test(d.children[0].style.cssText) ? ' !' : ''); }); return out; };
+    out[w] = d.text().replace(/\| ?bar/, '') + (/FuelTyreWarn/.test(d.children[0].className) ? ' !' : ''); }); return out; };
 const fourTyres = { p1: 1.99, t1: 9, p2: 2.6, t2: 9, p3: 2.5, t3: 10.4, p4: 2.26, t4: 10 };
 tyreEngine(fourTyres);
 assert.deepEqual(tyres(), { FL: '2.5|10 °C', FR: '2.3|10 °C', RL: '2.0|9 °C !', RR: '2.6|9 °C' }, 'default map 3412, target 2.3: 0.31 off is orange, 0.30 is not');
@@ -392,7 +392,7 @@ p = page({ loaded: true }); p.set({ tyre_data: 'off', battery_soc: 'demo' }); p.
 for (const glow of [true, false]) {
     c = p.control('iEloopiStop', [glow, glow, glow]);
     const title = c._screen.layer.children.find(e => /^Battery: 82 %$/.test(e.text()));
-    assert(title.style.cssText.includes('color:#ffffff'), title.style.cssText); assert(!title.style.opacity, 'not faint');
+    assert.match(title.className, /FuelItemLabel/); assert(!title.style.opacity, 'not faint');
     c.cleanUp();
 }
 // The car stands at the same place with and without tyre values.
@@ -408,12 +408,30 @@ c = p.open({ umpButtonConfig: { ApplicationsMenu: {}, Reset: {}, SelectSettings:
 // Widescreen tweak: the fuel screen follows its content area (x 35), the round things are narrower; without it nothing changes.
 for (const wide of [false, true]) {
     p = page({ loaded: true }); if (wide) { p.win.document.body = Object.assign(node(), { className: 'mzd-coins-glow widescreen' }); } p.load(); c = p.open();
-    assert(c._screen.root.style.cssText.includes(wide ? 'left:-35px;' : 'left:-60px;'), c._screen.root.style.cssText);
-    for (const pic of c._screen.buttons.pics) { assert.equal(pic.style.transform, wide ? 'scaleX(0.67)' : undefined); }
+    assert.equal(c._screen.root.style.cssText, '', 'the place of the screen comes from the stylesheet');
+    for (const pic of c._screen.buttons.pics) { assert.equal(pic.className, 'FuelCanvas FuelIcon'); }
     c.cleanUp();
 }
 
 // A fault while drawing gives the stock screen back.
+// The look is in the stylesheet: colours, fonts and corners never inline, so themes and body.widescreen can override them
+p = page({ loaded: true }); p.load(); c = p.open();
+const css = fs.readFileSync(path.join(assets, 'css/vehicle-monitor.css'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
+assert.equal(p.css, '/data_persist/mzd-tweaks/gui/modules/fuel-consumption-values/assets/css/vehicle-monitor.css');
+assert(!css.includes('!important') && !css.includes('gradient') && !css.includes('var('));
+assert.match(css, /body\.widescreen \.FuelScreen \{ left: -35px; \}/);
+assert.match(css, /body\.widescreen \.FuelIcon, body\.widescreen \.FuelRing \{[^}]*scaleX\(0\.67\)/);
+const used = new Set(), inline = [];
+(function walk(e) { String(e.className || '').split(' ').filter(n => /^Fuel/.test(n)).forEach(n => used.add(n)); inline.push(e.style && e.style.cssText || ''); (e.children || []).forEach(walk); })(c._screen.root);
+assert(used.size > 12);
+used.forEach(n => assert(css.includes('.' + n) || ['FuelPicture', 'FuelScreenRtl'].includes(n), n + ' has a rule'));
+inline.forEach(t => assert(!/color|background|font-family|radius|shadow/.test(t), t));
+// Without the stylesheet the stock screens stay
+p = page({ loaded: true }); p.win.document.body = node(); p.load();
+let zIndex = 'auto'; p.win.getComputedStyle = () => ({ zIndex });
+c = p.open(); assert.equal(c._screen, undefined); assert.notEqual(c.divElt.style.display, 'none'); assert.equal(p.win.document.body.children.length, 0);
+c = p.control('WithCylinder'); assert(!c._screen);
+zIndex = '70'; c = p.open(); assert(c._screen, 'the new screen once the stylesheet is there'); c.cleanUp();
 p = page({ broken: true }); p.load(); c = p.open(); assert.equal(c._screen, null); assert.equal(c.divElt.style.display, ''); assert.equal(c.parentDiv.children.length, 0);
 assert.equal(p.logs.length, 1); assert.equal(c.setFuelEfficiency(), 'stock');
 

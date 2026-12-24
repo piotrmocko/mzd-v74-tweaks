@@ -11,15 +11,17 @@
  *  - Effectiveness screen: the stock content with the same four buttons (no stock pop-up menu) and no silver lines.
  *  - Reset confirmation in the new style, and the tweak's settings inside the stock Fuel Economy settings.
  * The hybrid (HEV / M Hybrid) screens stay stock. Any fault puts the stock screen back.
- * ES5 and simple CSS only: the CMU browser is an old Opera (Presto). Drawings use canvas, texts use the DOM.
+ * ES5 and simple CSS only: the CMU browser is an old Opera (Presto). Drawings use canvas, texts use the DOM. The look of
+ * the DOM parts is in css/vehicle-monitor.css (themes and the Widescreen tweak can override it), only places, measured
+ * font sizes and animation are set here.
  */
 (function (global) {
     'use strict';
 
-    // ===== Colours: ONE place. A later MZD Tweaks colour theme only has to change ACCENT. =====
+    // ===== Colours of the canvas drawings: ONE place (the DOM's are in the stylesheet). A later MZD Tweaks colour theme only has to change ACCENT. =====
     var ACCENT = [255, 40, 30];                        // selection, button glow, chart line
     var THEME = {
-        text: '#ffffff', dim: '#6f747a', grey: '#bbbbbb', warn: '#ffb000', avgLine: '#8a8f99', avgMark: '#a0a5b0',
+        text: '#ffffff', dim: '#6f747a', avgLine: '#8a8f99',
         dark: 'rgb(4,7,7)', point: '#0c0e10',
         ieloop: '#b0bdf9', track: '#3a3a3a'           // gauge line: the stock i-ELOOP charge-flow blue (ChargeFlow-Left.png); its track
     };
@@ -29,9 +31,9 @@
     function selectGlow(alpha) { return 'rgba(' + SELECT_GLOW.join(',') + ',' + alpha + ')'; }
     var SELECT_RADIUS = 27;                            // the selected button's round spot: inside the 59 px column
     // Fuel screen cards (value column, the two charts) and button tiles
-    var TILE = { size: 50, radius: 10, fill: '#24272e', edge: '#474b55' };
+    var TILE = { size: 50, radius: 10 };
     var HEAD = { size: 20, h: 24 };                    // "This drive" and the two chart titles: one size
-    var CARD = { fill: '#15171b', edge: '#2c2f36', radius: 10, gap: 8, axis: '#3a3d45', drop: '#353840', label: '#9a9ea8' };
+    var CARD = { radius: 10, gap: 8, axis: '#3a3d45', drop: '#353840' };
 
     // ===== Places: ONE place, from measured anchors (800 x 480 screen, header 0-64). =====
     var LAYOUT = {
@@ -71,9 +73,6 @@
     var OBD_KEYS = { oil: 1, atf: 1, volt: 1, p1: 1, p2: 1, p3: 1, p4: 1, t1: 1, t2: 1, t3: 1, t4: 1, obd_age: 1 };   // bt-obd's values in an answer
     var IMG = 'apps/ecoenergy/controls/FuelConsumption/images/';
     var ECO_IMG = 'apps/ecoenergy/controls/EcoStatus/images/';
-    var FONT = 'font-family:"Tipperary ExtraCondensed", Tipperary, Arial, Helvetica, sans-serif;';
-    var BOLD = 'font-family:"Tipperary Semibold", "Tipperary ExtraCondensed", Tipperary, Arial, Helvetica, sans-serif;';
-    var SHADOW = '0px 0px 2px #000, 0px 0px 3px #000, 1px 1px 2px #000';
     var MINUTES = [60, 50, 40, 30, 20, 10];
     var PAGES = { ControlStatus: 'page_control', Effectiveness: 'page_effect', FuelConsumption: 'page_fuel' };
 
@@ -159,36 +158,49 @@
     var ID = 'fuel-consumption-values';
 
     // ===== Small DOM helpers =====
-    function el(parent, css, text) {
+    // cls: the classes in the stylesheet; css: the computed places only
+    function el(parent, cls, css, text) {
         var d = document.createElement('div');
-        d.style.cssText = 'position:absolute;margin:0;padding:0;white-space:nowrap;' + css;
+        d.className = 'FuelEl ' + cls;
+        d.style.cssText = css;
         if (text !== undefined) { d.appendChild(document.createTextNode(text)); }
         if (parent) { parent.appendChild(d); }
         return d;
     }
-    function span(parent, css, text) {
+    function span(parent, cls, text) {
         var s = document.createElement('span');
-        s.style.cssText = 'white-space:nowrap;' + css;
+        s.className = cls;
         s.appendChild(document.createTextNode(text));
         parent.appendChild(s);
         return s;
+    }
+    // The stylesheet comes with the start-up, long before a screen opens. Until it is there (or when it is missing) the
+    // stock screens stay: never a screen without its look.
+    var CSS_URL = '/data_persist/mzd-tweaks/gui/modules/fuel-consumption-values/assets/css/vehicle-monitor.css', cssThere = false;
+    function styled() {
+        if (cssThere || typeof global.getComputedStyle !== 'function') { return true; }
+        var probe = el(document.body, 'FuelButtons', '');
+        cssThere = global.getComputedStyle(probe, null).zIndex === '70';
+        remove(probe);
+        return cssThere;
     }
     function clear(e) { while (e.firstChild) { e.removeChild(e.firstChild); } }
     function remove(e) { if (e && e.parentNode) { e.parentNode.removeChild(e); } }
     function num(v) { v = parseFloat(v); return isFinite(v) && v > 0 ? v : 0; }
     function rect(e) { return e.getBoundingClientRect(); }
     // The Widescreen tweak (body.widescreen, set at boot): the display stretches the 800 px picture to about 1.49 times its
-    // width. Round and drawn things are made narrower by its factor; text needs nothing, that tweak sets a narrow font.
+    // width. Round and drawn things are made narrower by its factor (canvases and corners in the stylesheet, places with
+    // across()); text needs nothing, that tweak sets a narrow font.
     // Without that tweak across() is 1 and nothing changes.
     var WIDE = 0.67;
     function wide() { return !!document.body && /(^|\s)widescreen(\s|$)/.test(String(document.body.className)); }
     function across() { return wide() ? WIDE : 1; }
-    function squeeze(e) {
-        if (wide()) { e.style.OTransform = e.style.transform = 'scaleX(' + WIDE + ')'; }
-        return e;
+    function canvas(w, h, cls) {
+        var c = document.createElement('canvas');
+        c.width = w; c.height = h;
+        if (cls) { c.className = 'FuelCanvas ' + cls; }
+        return c;
     }
-    function radius(px) { return px * across() + 'px / ' + px + 'px'; }
-    function canvas(w, h) { var c = document.createElement('canvas'); c.width = w; c.height = h; return c; }
     function later(fn, ms) { return global.setTimeout(fn, ms); }
 
     // Largest font (from size down to min) at which every span fits into width.
@@ -279,10 +291,10 @@
         return i.url;
     }
     function placeIcon(parent, name, size, colour, glow, cx, cy, units) {
-        var i = icon(name, size, colour, glow, units), c = canvas(i.canvas.width, i.canvas.height);
+        var i = icon(name, size, colour, glow, units), c = canvas(i.canvas.width, i.canvas.height, 'FuelIcon');
         c.getContext('2d').drawImage(i.canvas, 0, 0);
-        c.style.cssText = 'position:absolute;left:' + Math.round(cx - size / 2 - i.pad) + 'px;top:' + Math.round(cy - size / 2 - i.pad) + 'px;';
-        parent.appendChild(squeeze(c));
+        c.style.cssText = 'left:' + Math.round(cx - size / 2 - i.pad) + 'px;top:' + Math.round(cy - size / 2 - i.pad) + 'px;';
+        parent.appendChild(c);
         return c;
     }
 
@@ -321,8 +333,7 @@
         this.offsetTop = offsetTop;                    // page y of the parent's top
         this.focus = 1;                                // Next, or the first button that works
         for (var i = 0; this.disabled(KEYS[this.focus]) && i < KEYS.length; i++) { this.focus = i; }
-        this.root = el(parent, 'left:0px;top:0px;width:1px;height:1px;z-index:70;');
-        this.root.className = 'FuelButtons';
+        this.root = el(parent, 'FuelButtons', '');
         // a thin vertical line between the button column and the screen, over the whole screen height (page y 0-480): the
         // values beside the buttons do not belong to them (Piotr / user, 12. 20.); on every Vehicle Monitor screen
         // buttons on the right beside a stock header (control, effectiveness screens): the clock sits above the column,
@@ -331,11 +342,11 @@
         // control, effectiveness screens: the column below the header on a plain dark ground, as on the fuel screen (the
         // stock road picture behind the buttons, user 12. 20.)
         if (kind !== 'fuel') {
-            el(this.root, 'left:' + (side === 'right' ? LAYOUT.width - LAYOUT.column - 3 : 0) + 'px;top:' + (LAYOUT.top - offsetTop) + 'px;width:' +
-                (LAYOUT.column + 3) + 'px;height:' + (LAYOUT.height - LAYOUT.top) + 'px;background:' + THEME.dark + ';pointer-events:none;');
+            el(this.root, 'FuelButtonsGround', 'left:' + (side === 'right' ? LAYOUT.width - LAYOUT.column - 3 : 0) + 'px;top:' + (LAYOUT.top - offsetTop) + 'px;width:' +
+                (LAYOUT.column + 3) + 'px;height:' + (LAYOUT.height - LAYOUT.top) + 'px;');
         }
-        el(this.root, 'left:' + (side === 'right' ? LAYOUT.width - LAYOUT.column - 4 : LAYOUT.column + 3) + 'px;top:' + (lineTop - offsetTop) +
-            'px;width:1px;height:' + (LAYOUT.height - lineTop) + 'px;background:' + CARD.edge + ';');
+        el(this.root, 'FuelButtonsLine', 'left:' + (side === 'right' ? LAYOUT.width - LAYOUT.column - 4 : LAYOUT.column + 3) + 'px;top:' + (lineTop - offsetTop) +
+            'px;height:' + (LAYOUT.height - lineTop) + 'px;');
         this.pics = []; this.shown = [];
         this.build();
         this.draw();
@@ -353,13 +364,12 @@
         for (i = 0; i < KEYS.length; i++) {
             (function (i) {
                 var c = centres[i];
-                var cell = el(self.root, 'left:' + (x - LAYOUT.column / 2) + 'px;top:' + (c.top - self.offsetTop) + 'px;width:' + LAYOUT.column +
-                    'px;height:' + c.h + 'px;cursor:pointer;');
-                var pic = canvas(size, size);
-                pic.style.cssText = 'position:absolute;left:' + Math.round(x - size / 2) + 'px;top:' + Math.round(c.y - self.offsetTop - size / 2) + 'px;';
-                self.root.appendChild(squeeze(pic));
-                // the icon lies over its cell: a touch on the icon must press the button too
-                pic.style.pointerEvents = 'none';
+                var cell = el(self.root, 'FuelButton', 'left:' + (x - LAYOUT.column / 2) + 'px;top:' + (c.top - self.offsetTop) + 'px;width:' + LAYOUT.column +
+                    'px;height:' + c.h + 'px;');
+                // the icon lies over its cell but takes no pointer events: a touch on it must press the button too
+                var pic = canvas(size, size, 'FuelIcon');
+                pic.style.cssText = 'left:' + Math.round(x - size / 2) + 'px;top:' + Math.round(c.y - self.offsetTop - size / 2) + 'px;';
+                self.root.appendChild(pic);
                 var press = function () { self.focus = i; self.draw(); self.press(); };
                 cell.addEventListener('click', press, false);
                 pic.addEventListener('click', press, false);
@@ -429,7 +439,7 @@
             // title's present place (a second call without the stock place in between pushed it onto the home icon, car 12. 14.)
             name.style.left = (home.offsetLeft + home.offsetWidth + 10) + 'px';
         }
-        if (dark && bg) { header.dark = el(bg, 'left:0px;top:' + LAYOUT.top + 'px;width:' + LAYOUT.width + 'px;height:' + (LAYOUT.height - LAYOUT.top) + 'px;background:' + THEME.dark + ';'); }
+        if (dark && bg) { header.dark = el(bg, 'FuelDark', ''); }
     }
     function headerOff(owner) {
         if (!header.on || (owner && header.owner !== owner)) { return; }
@@ -522,12 +532,10 @@
         this.timer = null;
         // the whole screen from the page's top: the value column starts up in the header; the body keeps the content
         // area's coordinates (y 0 = the header line)
-        // the content area starts at x 60, with the Widescreen tweak at x 35 (its .TemplateWithStatusLeft rule)
-        this.root = el(null, 'left:' + (wide() ? -35 : -60) + 'px;top:-' + LAYOUT.top + 'px;width:800px;height:' + LAYOUT.height + 'px;overflow:hidden;color:#fff;direction:ltr;text-align:left;' + FONT);
-        this.root.className = 'FuelScreen';
+        this.root = el(null, 'FuelScreen', '');
         ctrl.parentDiv.insertBefore(this.root, ctrl.umpPanelDiv);
         ctrl.divElt.style.display = 'none';
-        this.body = el(this.root, 'left:0px;top:' + LAYOUT.top + 'px;width:800px;height:' + (LAYOUT.height - LAYOUT.top) + 'px;');
+        this.body = el(this.root, 'FuelBody', '');
         // content edge on the button side; the ending screen has no buttons and is centred
         this.cl = this.ending ? LAYOUT.column / 2 : (this.side === 'right' ? 0 : LAYOUT.column);
     }
@@ -575,7 +583,7 @@
         var key = JSON.stringify(d) + language() + this.side;
         if (key === this.key) { return; }
         this.key = key;
-        this.rtl = /^(ar|he)/.test(language());
+        this.root.className = 'FuelEl FuelScreen' + (/^(ar|he)/.test(language()) ? ' FuelScreenRtl' : '');
         clear(this.body);
         this.charts = [];
         var unit = this.unitText(d.unit);
@@ -614,28 +622,26 @@
         var OFF = CARD.radius + 2, cL = left, cR = right, cT = sTop, cB = sBot;
         if (!this.ending) { if (this.side === 'right') { cL = -OFF; } else { cR = LAYOUT.width + OFF; } }
         if (this.charts.length === 0) { cT = -LAYOUT.top - OFF; } else { cB = LAYOUT.height - LAYOUT.top + OFF; }
-        el(this.body, 'left:' + Math.round(cL) + 'px;top:' + Math.round(cT) + 'px;width:' + Math.round(cR - cL) + 'px;height:' +
-            Math.round(cB - cT) + 'px;box-sizing:border-box;background:' + CARD.fill + ';border:1px solid ' + CARD.edge +
-            ';border-radius:' + (wide() ? radius(CARD.radius) : CARD.radius + 'px') + ';');
+        el(this.body, 'FuelCard', 'left:' + Math.round(cL) + 'px;top:' + Math.round(cT) + 'px;width:' + Math.round(cR - cL) + 'px;height:' +
+            Math.round(cB - cT) + 'px;');
         // title
         // the upper card's title on the "This drive" line at the screen's top, the lower one at its card's top; both as big
         // as "This drive" (HEAD)
         var tTop = this.charts.length === 0 ? sTop : sTop + f.pad;
-        var t = el(this.body, 'left:' + (mid - 300) + 'px;top:' + tTop + 'px;width:600px;height:' + HEAD.h + 'px;line-height:' + HEAD.h + 'px;text-align:center;');
-        var s = span(t, 'display:inline-block;direction:' + (this.rtl ? 'rtl' : 'ltr') + ';font-size:' + HEAD.size + 'px;', title);
-        span(s, 'display:inline-block;font-size:0.78em;margin:0 0.6em;', unit);
-        s.lastChild.style[this.rtl ? 'marginLeft' : 'marginRight'] = '0';
+        var t = el(this.body, 'FuelChartTitle', 'left:' + (mid - 300) + 'px;top:' + tTop + 'px;');
+        var s = span(t, 'FuelWords', title);
+        span(s, 'FuelTitleUnit', unit);
         fit([s], right - left, HEAD.size, 13);
         var titleBottom = tTop + HEAD.h;
         // axis labels
         var xlTop = sBot - f.pad - 24, labels = [], units = [];
         for (i = 0; i < n; i++) {
-            var c = el(this.body, 'left:' + (this.pointX(i, n) - f.cellHalf) + 'px;top:' + xlTop + 'px;width:' + (2 * f.cellHalf) +
-                'px;height:24px;line-height:24px;text-align:center;font-size:21px;');
+            // the latest one is white like its point
+            var c = el(this.body, 'FuelAxisLabel' + (i === n - 1 ? ' FuelAxisNow' : ''), 'left:' + (this.pointX(i, n) - f.cellHalf) + 'px;top:' + xlTop +
+                'px;width:' + (2 * f.cellHalf) + 'px;');
             var text = axis === 'min' ? String(MINUTES[i]) : (i < n - 2 ? String(n - i) : (i === n - 2 ? w.prev : w.cur));
-            if (i < n - 1) { c.style.color = CARD.label; }   // the latest one stays white like its point
-            var l = span(c, 'display:inline-block;direction:' + (this.rtl ? 'rtl' : 'ltr') + ';', text);
-            if (axis === 'min') { units.push(span(l, 'font-size:15px;margin-' + (this.rtl ? 'right' : 'left') + ':3px;', w.min)); }
+            var l = span(c, 'FuelWords', text);
+            if (axis === 'min') { units.push(span(l, 'FuelAxisUnit', w.min)); }
             else if (i >= n - 2) { labels.push(l); }
         }
         if (units.length) { for (var fs = 15; fs >= 12 && units[0].parentNode.offsetWidth > 2 * f.cellHalf - 6; fs--) { for (i = 0; i < units.length; i++) { units[i].style.fontSize = fs + 'px'; } } }
@@ -648,19 +654,17 @@
         for (i = 0; i < n; i++) { pts.push({ x: this.pointX(i, n), y: y(values[i]), v: values[i] }); }
         var ya = y(avg);
         // drawing surface for the line, the points and the average line
-        var cv = canvas(LAYOUT.width, Math.ceil(sBot - sTop));
-        cv.style.cssText = 'position:absolute;left:0px;top:' + sTop + 'px;';
+        var cv = canvas(LAYOUT.width, Math.ceil(sBot - sTop), 'FuelLines');
+        cv.style.cssText = 'top:' + sTop + 'px;';
         this.body.appendChild(cv);
-        var mark = el(this.body, 'left:' + (pts[0].x - 26 - 30) + 'px;top:' + (ya - 10) + 'px;width:30px;height:18px;line-height:18px;text-align:right;font-size:15px;color:' +
-            THEME.avgMark + ';' + BOLD, 'Ø');
+        var mark = el(this.body, 'FuelAverageMark', 'left:' + (pts[0].x - 26 - 30) + 'px;top:' + (ya - 10) + 'px;', 'Ø');
         // value labels: above the point; above the average line when the line would cross the number
         var vals = [];
         for (i = 0; i < n; i++) {
             if (!values[i]) { vals.push(null); continue; }
             var by = pts[i].y - f.labelGap;
             if (ya >= by - 0.75 * f.labelSize - 3 && ya <= by + 4) { by = ya - 5; }
-            var lab = el(this.body, 'left:' + (pts[i].x - 40) + 'px;top:' + Math.round(by - f.labelSize) + 'px;width:80px;height:' + (f.labelSize + 4) +
-                'px;line-height:' + (f.labelSize + 4) + 'px;text-align:center;font-size:' + f.labelSize + 'px;text-shadow:' + SHADOW + ';' + BOLD, barText(values[i]));
+            var lab = el(this.body, 'FuelPoint', 'left:' + (pts[i].x - 40) + 'px;top:' + Math.round(by - f.labelSize) + 'px;', barText(values[i]));
             vals.push(lab);
         }
         this.charts.push({ canvas: cv, top: sTop, pts: pts, ya: ya, mark: mark, labels: vals, delay: this.charts.length * 150,
@@ -718,7 +722,7 @@
         }
     };
     FuelScreen.prototype.column = function (d, w, unit) {
-        var mpg = d.unit === 'mpg', us = d.rawUnit === 'USMILESPERGAL', self = this;
+        var mpg = d.unit === 'mpg', us = d.rawUnit === 'USMILESPERGAL';
         var litres = d.tripLitres, km = d.tripKm, avg = num(d.average) ? barText(num(d.average)) : '--.-';
         // The US buys fuel in gallons; the UK drives in mpg but buys litres.
         var fuel = (mpg && us && litres !== null) ? litres / 3.785412 : litres;
@@ -726,35 +730,26 @@
         var x = this.cl + LAYOUT.fuel.text, width = LAYOUT.fuel.firstPoint - LAYOUT.fuel.cellHalf - LAYOUT.fuel.text - 16;
         // From the screen's top to its bottom, level with the chart cards (the body's y 0 is the header line); no card:
         // only the charts have one.
-        var top = -LAYOUT.top, cardTop = CARD.gap, cardBottom = LAYOUT.height - CARD.gap;
+        var cardTop = CARD.gap, cardBottom = LAYOUT.height - CARD.gap;
         var colTop = cardTop + 10, colBottom = cardBottom - 8;
         // the thin line beside the button column: Buttons draws it
-        var col = el(this.body, 'left:' + x + 'px;top:' + top + 'px;width:' + width + 'px;height:' + LAYOUT.height + 'px;');
-        var labels = [], values = [], align = 'text-align:center;';   // centred on the card
-        function row(y, h, size, text, group, skip) {
-            var w2 = width - (skip || 0);
-            var r = el(col, 'left:' + (skip || 0) + 'px;top:' + y + 'px;width:' + w2 + 'px;height:' + h + 'px;line-height:' + h + 'px;' + align + 'font-size:' + size + 'px;');
-            var s = span(r, 'display:inline-block;direction:' + (self.rtl && group ? 'rtl' : 'ltr') + ';', text);
-            if (group) { labels.push(s); } else { fit([s], w2, size, 12); }
-        }
-        // label, then the value with its unit beside it on one line
+        var col = el(this.body, 'FuelValues', 'left:' + x + 'px;width:' + width + 'px;');
+        var labels = [], values = [];
         // label, the value, and its unit on its own line below it in the same colour: every value sits on the column's
         // centre, however long its unit (L / 100 km pushed the value aside, user 12. 20.)
         // compact groups (smaller sizes, close lines): more air between the four groups
         var GROUP = 22 + 34 + 18;
+        function row(cls, y, inner, text) { return span(el(col, cls, 'left:0px;top:' + y + 'px;width:' + width + 'px;'), inner, text); }
         function group(y, label, value, unitText) {
-            row(y, 22, 18, label, true);
-            var r = el(col, 'left:0px;top:' + (y + 22) + 'px;width:' + width + 'px;height:34px;line-height:34px;' + align);
-            var v = span(r, 'display:inline-block;direction:ltr;', value);
-            var r2 = el(col, 'left:0px;top:' + (y + 22 + 34) + 'px;width:' + width + 'px;height:18px;line-height:18px;' + align);
-            var u = span(r2, 'display:inline-block;direction:' + (self.rtl ? 'rtl' : 'ltr') + ';', unitText);
-            values.push({ box: v, v: v, u: u });
+            labels.push(row('FuelLabel', y, 'FuelWords', label));
+            values.push({ v: row('FuelValue', y + 22, 'FuelNumber', value), u: row('FuelUnit', y + 22 + 34, 'FuelWords', unitText) });
         }
         // "This drive" at the card's top; the four groups spread evenly over the height below it.
         // small, at the very top (as big as the labels): it names the column without taking its room
         // buttons on the right: the stock home button (header, left, 59 px) stays above the column's top, so the heading
         // starts after it
-        row(cardTop, HEAD.h, HEAD.size, w.since, false, this.side === 'right' ? Math.max(0, LAYOUT.column + 2 - x) : 0);
+        var skip = this.side === 'right' ? Math.max(0, LAYOUT.column + 2 - x) : 0;
+        fit([span(el(col, 'FuelSince', 'left:' + skip + 'px;top:' + cardTop + 'px;width:' + (width - skip) + 'px;'), 'FuelNumber', w.since)], width - skip, HEAD.size, 12);
         var first = cardTop + HEAD.h, gap = (colBottom - first - 4 * GROUP) / 4;
         group(Math.round(first + gap), w.avg, avg, unit);
         group(Math.round(first + 2 * gap + GROUP), w.fuel, amount(fuel), mpg && us ? w.gal : w.l);
@@ -829,8 +824,7 @@
         this.div = c.controlDiv;
         // fixed: measuring would catch the screen in the middle of its slide-in transition
         this.top = LAYOUT.top;
-        this.layer = el(this.div, 'left:0px;top:0px;width:800px;height:416px;z-index:60;pointer-events:none;' + FONT);
-        this.layer.className = 'FuelControl';
+        this.layer = el(this.div, 'FuelControl', '');
         this.buttons = new Buttons(this.div, 'control', this.side, this.top, this.app, '_umpButtonConfigEcoStatus');
         // the stock [ ^ ] button, the bottom banner and the stock average give way to the new elements
         this.hidden = [];
@@ -909,8 +903,7 @@
         var w = Math.abs(m) + FADE, h = LAYOUT.height - LAYOUT.top;
         if (!m || !this.div) { if (this.fade) { this.fade.style.display = 'none'; } return; }
         if (!this.fade) {
-            this.fade = canvas(LAYOUT.width, h);
-            this.fade.style.cssText = 'position:absolute;top:0px;left:0px;z-index:1;pointer-events:none;';
+            this.fade = canvas(LAYOUT.width, h, 'FuelFade');
             this.div.appendChild(this.fade);
         }
         var f = this.fade, x = f.getContext('2d'), left = m > 0;
@@ -1014,14 +1007,14 @@
     // A canvas for the layer: the one from the last update with the same key (left in place, already drawn),
     // else a new one appended. Returns null for a kept canvas.
     var reuse = null;
-    function ownCanvas(layer, key, left, top, w, h) {
+    function ownCanvas(layer, key, left, top, w, h, cls) {
         var c = reuse && reuse.old[key];
         if (c) {
             delete reuse.old[key]; reuse.now[key] = c; reuse.used.push(c);
             return null;
         }
-        c = canvas(w, h);
-        c.style.cssText = 'position:absolute;left:' + left + 'px;top:' + top + 'px;';
+        c = canvas(w, h, cls);
+        c.style.cssText = 'left:' + left + 'px;top:' + top + 'px;';
         c._key = key;
         if (reuse) { reuse.now[key] = c; }
         layer.appendChild(c);
@@ -1118,16 +1111,14 @@
             var cy = Math.round(LAYOUT.top + gap * (i + 1) + unitH * i + up) - this.top;
             var gl = Math.round(cx - size / 2), gt = cy - size / 2, key = 'gauge:' + i + ':' + gl + ',' + gt + ',' + size;
             // the ring stays on its canvas from update to update; gaugeTo() draws it
-            var c = ownCanvas(this.layer, key, gl, gt, size, size) || reuse.now[key];
+            var c = ownCanvas(this.layer, key, gl, gt, size, size, 'FuelRing') || reuse.now[key];
             // the number (and the unit beside or under it) in the middle of the ring
             var vs = g.value || G.value, high = g.below ? vs + G.unit : vs;
-            var val = el(this.layer, 'left:' + Math.round(cx - 60) + 'px;top:' + (cy + 1 - Math.round(high / 2)) + 'px;width:120px;text-align:center;line-height:' + vs + 'px;');
-            var number = span(val, 'font-size:' + vs + 'px;' + BOLD + (g.below ? 'display:block;' : ''), '');
-            if (g.below) { span(val, 'display:block;font-size:' + G.unit + 'px;line-height:' + G.unit + 'px;', g.unit); }
-            else { span(val, 'font-size:' + G.unit + 'px;', ' ' + g.unit); }
-            squeeze(c);
+            var val = el(this.layer, 'FuelGaugeValue' + (g.below ? ' FuelGaugeSmall' : ''), 'left:' + Math.round(cx - 60) + 'px;top:' + (cy + 1 - Math.round(high / 2)) + 'px;');
+            var number = span(val, 'FuelGaugeNumber', '');
+            span(val, 'FuelGaugeUnit', (g.below ? '' : ' ') + g.unit);
             this.gaugeTo(i, c, number, ok ? v : null, g);
-            var lab = el(this.layer, 'top:' + (cy + G.labelTop) + 'px;font-size:' + G.label + 'px;line-height:' + G.labelH + 'px;', tr(g.text, g.fallback));
+            var lab = el(this.layer, 'FuelGaugeLabel', 'top:' + (cy + G.labelTop) + 'px;', tr(g.text, g.fallback));
             labels.push(lab);
         }
         // a long name gets a smaller font (the same for all gauges) rather than reaching the button column
@@ -1181,13 +1172,12 @@
         var logoW = this.ieloop ? Math.round(159 * across()) : 0, gap = logoW ? 34 : 0, x0;
         if (cyl >= 0) {
             hide(c.CylinderDeactText, this.hidden); hide(c.OutsideCylinderImage, this.hidden); hide(c.InsideCylinderImage, this.hidden);
-            lab = el(this.layer, 'top:' + (y + LABEL_DY) + 'px;white-space:nowrap;font-size:17px;line-height:20px;color:' + THEME.text + ';', cylinderTitle(c));
+            lab = el(this.layer, 'FuelItemLabel', 'top:' + (y + LABEL_DY) + 'px;', cylinderTitle(c));
             w = Math.max(lab.offsetWidth, 137 * CYL_SCALE);
         }
         if (!lab) { gap = 0; }                                   // the gap only between the logo and the cylinder item
         x0 = this.rowAt((logoW + gap + w) / 2, (logoW + gap + w) / 2) - (logoW + gap + w) / 2;   // in the outer corner
-        if (logoW) { el(this.layer, 'left:' + Math.round(x0) + 'px;top:' + Math.round(L.ieloopLogo.y - this.top - 13) + 'px;width:' + logoW + 'px;height:27px;background:url(' + ECO_IMG + 'iEloopLogo.png) no-repeat;' +
-            (wide() ? 'background-size:' + logoW + 'px 27px;' : '')); }
+        if (logoW) { el(this.layer, 'FuelIeloopLogo', 'left:' + Math.round(x0) + 'px;top:' + Math.round(L.ieloopLogo.y - this.top - 13) + 'px;'); }
         if (lab) { cylinderItem(this.layer, lab, x0 + logoW + gap + w / 2, y, cyl); }
     };
     // Engine, battery and A/C: the stock pictures (the stock glow when it allows i-stop), hidden as stock.
@@ -1203,7 +1193,7 @@
         var cyl = cylinders(c), lab = null, step = R.step, x0, sx = across();
         if (cyl >= 0) {
             hide(c.CylinderDeactText, this.hidden); hide(c.OutsideCylinderImage, this.hidden); hide(c.InsideCylinderImage, this.hidden);
-            lab = el(this.layer, 'top:' + (y + LABEL_DY) + 'px;white-space:nowrap;font-size:17px;line-height:20px;color:' + THEME.text + ';', cylinderTitle(c));
+            lab = el(this.layer, 'FuelItemLabel', 'top:' + (y + LABEL_DY) + 'px;', cylinderTitle(c));
             // the cylinder title must not reach the A/C picture
             step = Math.max(step, Math.ceil(Math.max(lab.offsetWidth, 137 * CYL_SCALE) / 2 + 102 * S / 2 + R.gap));
             this.rowAt(1.5 * step + 102 * S * sx / 2, 1.5 * step + Math.max(lab.offsetWidth, 137 * CYL_SCALE) / 2);
@@ -1227,7 +1217,7 @@
             var pic = stockPicture(this.layer, ECO_IMG + k.img + (good ? '_Glow' : '') + '.png', Math.round(x - k.ink[0] * S * sx), Math.round(y - 14 - k.ink[1] * S),
                 Math.round(k.w * S * sx), Math.round(88 * S), cls ? '' : 'unknown');
             if (pic && !cls) { pic.style.opacity = UNKNOWN_OPACITY; }
-            var t = el(this.layer, 'left:' + (x - 38) + 'px;top:' + (y + LABEL_DY) + 'px;width:76px;white-space:nowrap;text-align:center;font-size:17px;line-height:20px;color:' + THEME.text + ';', label[i]);
+            var t = el(this.layer, 'FuelItemLabel FuelIconLabel', 'left:' + (x - 38) + 'px;top:' + (y + LABEL_DY) + 'px;', label[i]);
             // a title wider than its box (the battery with its charge) is centred on its own width
             if (t.scrollWidth > 76) { t.style.width = 'auto'; t.style.left = Math.round(x - t.offsetWidth / 2) + 'px'; }
         }
@@ -1237,7 +1227,7 @@
     var pictures = {}, UNKNOWN_OPACITY = 0.5;
     // Returns the new canvas, null for a kept one; variant is part of the key (a kept canvas keeps its own style).
     function stockPicture(layer, src, left, top, w, h, variant) {
-        var c = ownCanvas(layer, 'picture:' + src + ':' + left + ',' + top + ',' + w + 'x' + h + (variant ? ':' + variant : ''), left, top, w, h);
+        var c = ownCanvas(layer, 'picture:' + src + ':' + left + ',' + top + ',' + w + 'x' + h + (variant ? ':' + variant : ''), left, top, w, h, 'FuelPicture');
         if (!c) { return null; }
         var img = pictures[src];
         if (!img) { img = pictures[src] = new Image(); img.src = src; }
@@ -1255,11 +1245,10 @@
     // The cylinder item: the stock picture at 0.44x centred over its title (title top y + 11, centre cx).
     var CYL_SCALE = 0.44;
     function cylinderItem(layer, lab, cx, y, cyl) {
-        var CS = CYL_SCALE, sx = across(), iw = Math.round(185 * CS * sx), ih = Math.round(139 * CS);
+        var CS = CYL_SCALE, sx = across();
         lab.style.left = Math.round(cx - lab.offsetWidth / 2) + 'px';
         // the picture's ink ends at y 110 of 139: 2 px above the stock title line (y + 11), as the i-stop pictures
-        el(layer, 'left:' + Math.round(cx - 92.5 * CS * sx) + 'px;top:' + Math.round(y + 11 - 2 - 110 * CS) + 'px;width:' + iw + 'px;height:' + ih +
-            'px;background:url(' + ECO_IMG + 'Cylinder_PNGs/OutsideCar/Cylinder_' + cyl + '_4.png) no-repeat;background-size:' + iw + 'px ' + ih + 'px;');
+        el(layer, 'FuelCylinder FuelCylinder' + cyl, 'left:' + Math.round(cx - 92.5 * CS * sx) + 'px;top:' + Math.round(y + 11 - 2 - 110 * CS) + 'px;');
     }
     // Active cylinders out of 4 from the stock state (Cylinder_Act_4_4 / _2i_4 / _0_4), -1 without the feature.
     function cylinders(c) {
@@ -1293,10 +1282,10 @@
         var spots = { RR: { y: T.rearY, edge: T.RR }, RL: { y: T.rearY, edge: T.RL }, FR: { y: T.frontY, edge: T.FR }, FL: { y: T.frontY, edge: T.FL } };
         for (k in spots) {
             if (!spots.hasOwnProperty(k) || !data[k]) { continue; }
-            var w = data[k], s = spots[k], d = el(this.layer, 'top:' + (s.y - this.top - 32) + 'px;text-align:center;');
-            var p = el(d, 'position:static;font-size:30px;line-height:30px;color:' + (w.warn ? THEME.warn : THEME.text) + ';' + BOLD, w.bar === null ? '– –' : w.bar.toFixed(1));
-            span(p, 'font-size:18px;', ' bar');
-            if (w.temp !== undefined) { el(d, 'position:static;font-size:18px;line-height:23px;color:' + THEME.grey + ';', w.temp === null ? '– – °C' : w.temp + ' °C'); }
+            var w = data[k], s = spots[k], d = el(this.layer, 'FuelTyre', 'top:' + (s.y - this.top - 32) + 'px;');
+            var p = el(d, 'FuelTyrePressure' + (w.warn ? ' FuelTyreWarn' : ''), '', w.bar === null ? '– –' : w.bar.toFixed(1));
+            span(p, 'FuelTyreUnit', ' bar');
+            if (w.temp !== undefined) { el(d, 'FuelTyreTemp', '', w.temp === null ? '– – °C' : w.temp + ' °C'); }
             var x = this.carX + s.edge * across(), l = Math.round(s.edge < 0 ? x - d.offsetWidth : x);
             d.style.left = l + 'px';
             out.push({ edge: s.edge, l: l, r: l + d.offsetWidth, div: d });
@@ -1455,34 +1444,31 @@
         var labels = [buttons[0] || 'Back', buttons[1] || stock('Reset', 'Reset')];
         d.divElt.style.visibility = 'hidden';
         var parent = d.divElt.parentNode;
-        this.root = el(parent, 'left:0px;top:0px;width:800px;height:416px;z-index:90;background:rgba(0,0,0,0.62);' + FONT);
-        var w = 540, h = 250, cx = (LAYOUT.inkEdge + LAYOUT.width) / 2;
-        var p = el(this.root, 'left:' + Math.round(cx - w / 2) + 'px;top:' + Math.round((416 - h) / 2) + 'px;width:' + w + 'px;height:' + h + 'px;' +
-            'background:#0e1012;border:1px solid rgba(255,255,255,0.22);border-radius:' + (wide() ? radius(8) : '8px') + ';');
+        this.root = el(parent, 'FuelReset', '');
+        var w = 540;                                   // the panel's width
+        var p = el(this.root, 'FuelResetPanel', '');
         placeIcon(p, 'reset', 38, THEME.text, false, w / 2, 41);
-        var q = el(p, 'left:10px;top:72px;width:' + (w - 20) + 'px;text-align:center;font-size:28px;line-height:34px;white-space:normal;', question);
+        var q = el(p, 'FuelResetQuestion', '', question);
         fit([q], w - 20, 28, 18);
         var app = this.app, eff = app && app._cached_fuelEfficiencyData;
         if (eff && (eff.fuelEfficiency || eff.fuelEfficiency === 0)) {
-            el(p, 'left:0px;top:' + (72 + q.offsetHeight + 4) + 'px;width:' + w + 'px;text-align:center;font-size:19px;line-height:24px;color:#9aa0a6;',
+            el(p, 'FuelResetAverage', 'top:' + (72 + q.offsetHeight + 4) + 'px;',
                 stock('Average', 'Average') + ': ' + eff.fuelEfficiency + ' ' + (eff.fuelEfficiencyUnit ? stock(String(eff.fuelEfficiencyUnit).toLowerCase(), '') : ''));
         }
         this.cells = [];
         for (i = 0; i < 2; i++) {
             (function (i) {
-                var b = el(p, 'left:' + (i * w / 2) + 'px;top:167px;width:' + (w / 2) + 'px;height:82px;line-height:82px;text-align:center;font-size:26px;cursor:pointer;', labels[i]);
-                var bar = el(b, 'left:22%;right:22%;bottom:8px;height:3px;background:' + accent(1) + ';');
+                var b = el(p, 'FuelResetButton', 'left:' + (i * w / 2) + 'px;', labels[i]);
+                el(b, 'FuelResetBar', '');
                 b.addEventListener('click', function () { self.focus = i; self.mark(); self.press(); }, false);
-                self.cells.push({ node: b, bar: bar });
+                self.cells.push(b);
             })(i);
         }
         this.mark();
     };
     ResetPanel.prototype.mark = function () {
         for (var i = 0; i < this.cells.length; i++) {
-            var on = i === this.focus;
-            this.cells[i].bar.style.display = on ? '' : 'none';
-            this.cells[i].node.style.textShadow = on ? '0px 0px 6px ' + accent(0.95) + ', 0px 0px 12px ' + accent(0.6) : 'none';
+            this.cells[i].className = 'FuelEl FuelResetButton' + (i === this.focus ? ' FuelResetOn' : '');
         }
     };
     ResetPanel.prototype.press = function () {
@@ -1881,7 +1867,7 @@
         p._fuelScreen = true;
         // The hybrid (HEV) screen has different data and stays stock.
         wrap(p, '_createStructure', safe(function () {
-            if (stopped || this.properties.ctrlStyle === 'hevstyle') { return; }
+            if (stopped || this.properties.ctrlStyle === 'hevstyle' || !styled()) { return; }
             this._screen = new FuelScreen(this);
             opened(this._screen);
             try { this._screen.open(); } catch (error) { this._screen.fail(error); }
@@ -1901,7 +1887,7 @@
         if (!p || p._fuelScreen) { return; }
         p._fuelScreen = true;
         wrap(p, '_createStructure', safe(function () {
-            if (stopped || !STYLED[this.properties.ctrlStyle]) { return; }
+            if (stopped || !STYLED[this.properties.ctrlStyle] || !styled()) { return; }
             this._screen = new ControlScreen(this);
             try { this._screen.open(); } catch (error) { this._screen.fail(error); }
             veil('ControlStatus', [this.divElt, this.controlDiv]);
@@ -1923,7 +1909,7 @@
         if (!p || p._fuelScreen) { return; }
         p._fuelScreen = true;
         wrap(p, '_createStructure', safe(function () {
-            if (stopped || this.properties.mode === 'ending') { return; }
+            if (stopped || this.properties.mode === 'ending' || !styled()) { return; }
             this._screen = new EffectScreen(this);
             try { this._screen.open(); } catch (error) { this._screen.fail(error); }
             veil('Effectiveness', [this.divElt, this.controlDiv]);
@@ -1971,7 +1957,7 @@
         // Reset confirmation in the new look
         wrap(p, '_ecoResetConfirmReady', safe(function () {
             var t = this._currentContextTemplate, d = t && (t.dialog3Ctrl || t.dialogCtrl);
-            if (!d || stopped) { return; }
+            if (!d || stopped || !styled()) { return; }
             d._fuelPanel = new ResetPanel(d, this);
             d._fuelPanel.open();
         }));
@@ -2255,6 +2241,7 @@
             try { appsRow(true); } catch (error) { report(error); }
             renameOff();
         });
+        global.MzdGuiResidents.loadStylesheet('mzd-fuel-consumption-values-css', CSS_URL);
         publish();
         try { renameApp(); } catch (error) { report(error); }
         hook();
