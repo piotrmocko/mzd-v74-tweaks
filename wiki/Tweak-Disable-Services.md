@@ -22,11 +22,9 @@ The CMU starts every service at boot, whether you use it or not. Some serve feat
 | **Disable Aha** | Off | Stops the Aha service and hides Aha Radio. |
 | **Disable Pandora** | Off | Stops the Pandora services and hides Pandora. |
 | **Disable Stitcher** | On | Stops the Stitcher services and hides Stitcher. |
-| **Disable DVD** | Off | Stops the DVD player service. With a DVD player unit fitted, DVD playback stops. |
-| **Disable TV** | Off | Stops the TV tuner service. With a TV tuner unit fitted, TV playback stops. |
-| **Disable DAB** | Off | Stops the DAB radio service. With a DAB tuner fitted, DAB radio stops. |
-
-Further services will be added in future versions of this tweak.
+| **Disable DVD** | Off | Stops the DVD player service and hides it in Entertainment. With a DVD player unit fitted, DVD playback stops. |
+| **Disable TV** | Off | Stops the TV tuner service and hides it in Entertainment. With a TV tuner unit fitted, TV playback stops. |
+| **Disable DAB** | Off | Stops the DAB radio service and hides it in Entertainment. With a DAB tuner fitted, DAB radio stops. |
 
 Choose at least one service to disable; otherwise installation is refused with a message and nothing is written.
 
@@ -37,7 +35,7 @@ The change takes effect after the CMU restarts. The choice is fixed after instal
 ## ✅ Compatibility
 
 - Firmware **74.00.324** (EU and NA), **74.00.331** (ADR) and **74.00.333** (ADR) with stock `sm.conf`, `sm_WCP.conf` and `systemApp.js`.
-- **Region**: not supported on **JP** region firmware: its service lists differ (no Pandora services; a different `stage_vr` line). On JP firmware the installation is refused with "is not a stock file"; Restore System does not change that. More research is required; contributions are welcome.
+- **Region**: not supported on **JP** region firmware: its service lists differ (no Pandora and DAB services; a different `stage_vr` line). On JP firmware the installation is refused; Restore System does not change that. More research is required; contributions are welcome.
 - The install is refused if one of these files is missing or is not a stock file (another tool changed it, or the firmware is JP). If another tool changed it, uninstall that tool with its original installer, or run **Tools > Restore System** with **Everything, including other mods** first.
 - The install is refused if the chosen edit would leave a service waiting for one that does not start (for example when another tool already stopped `stage_ir`).
 - Other tweaks that edit the service start lists can be installed before or after this one.

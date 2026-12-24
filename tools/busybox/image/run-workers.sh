@@ -25,7 +25,7 @@ repo=$(cd "$here/../../.." && pwd)     # the repository root
 
 SHARDED=restore-system
 RESTORE_SHARDS=4
-SLOW_FIRST='android-auto restore-system ssh widescreen'
+SLOW_FIRST='android-auto disable-services restore-system ssh widescreen'
 
 if [ -n "${CMU_TEST_ONLY:-}" ]; then
     exec sh "$here/run.sh" /usr/local/bin/python3 tests/contract/test_workers.py
