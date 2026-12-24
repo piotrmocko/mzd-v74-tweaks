@@ -618,12 +618,15 @@
                 if (session.splitStyle) {
                     session.container.appendChild(session.splitStyle);
                 }
+                var initFocus = (typeof menu.index === 'number' && menu.index >= 0 && menu.index < items.length) ? menu.index : 0;
+                var initTop = initFocus >= 5 ? (initFocus - 4) : 0;
                 session.control = fw.instantiateControl('system', session.container, 'List2Ctrl', {
                     titleConfiguration: 'noTitle',
                     numberedList: true,
                     smallItemText: true,
                     loadingOverlayEnabled: false,
-                    focussedItem: menu.index || 0,
+                    focussedItem: initFocus,
+                    scrollTo: initTop,
                     dataList: {
                         itemCountKnown: true,
                         itemCount: items.length,
@@ -713,11 +716,15 @@
                 control.handleControllerEvent(event);
                 return;
             }
+            var btn = backButton();
+            var backHadFocus = !!(btn && btn.btnInstance.hasFocus);
             dispatchControllerEvent(control, event);
-            if (!session) { return; }
+            if (!session || session.control !== control) { return; }
+            btn = backButton();
+            if (backHadFocus && ((btn && btn.btnInstance.hasFocus) || event === 'select')) { return; }
             var capture = control.getContextCapture ? control.getContextCapture() : { focussedItem: 0 };
             var isSecondary = control._inSecondaryMulticontroller === true;
-            send(prefix + '-native-focus', { index: capture.focussedItem, secondary: isSecondary });
+            send(prefix + '-native-focus', { index: capture.focussedItem, secondary: isSecondary, page: session.page });
         }
         return {
             render: render,

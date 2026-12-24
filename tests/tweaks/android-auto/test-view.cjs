@@ -1411,15 +1411,46 @@ assert.equal(writes, 14);
     assert.equal(savedSettings.aa_speed_limit_flavors, 'waze,google_maps');
     assert.equal(rowById('aa_speed_limit_flavors').label1, 'Custom');
 
-    // Turning OFF and leaving saves empty string and switches label back to Auto
+    // Turning OFF and leaving via on-screen Back button (left + select) while focused on row 1
+    // must NOT leak the subpage focus index onto home (row 1 on home is the Display header)
     click(flavorsParentIdx);
     click(0);
     assert.equal(control.dataList.items[0].checked, false);
-    fw.sendEventToMmui('common', 'Global.GoBack');
-    flush();
-    assert.equal(control.focus, flavorsParentIdx);
+    control.focus = 1;
+    holdSaves();
+    input('left');
+    assert.equal(backFocused, true);
+    input('select');
+    assert.equal(sb, 'Android Auto Settings');
+    assert.equal(control.focus, flavorsParentIdx, 'Leaving flavors via Back button keeps focus on Sign reader profiles');
+    releaseSave();
     assert.equal(savedSettings.aa_speed_limit_flavors, '');
+    assert.equal(control.focus, flavorsParentIdx, 'Save completion after Back button keeps focus on Sign reader profiles');
     assert.equal(rowById('aa_speed_limit_flavors').label1, 'Auto');
+
+    // Same Back-button (left + select) leave check for Android Auto Wireless subpage
+    {
+        const wirelessIdx = rowIndex('wireless');
+        const origWireless = savedSettings.wireless;
+        click(wirelessIdx);
+        click(0);
+        control.focus = 1;
+        holdSaves();
+        input('left');
+        assert.equal(backFocused, true);
+        input('select');
+        assert.equal(sb, 'Android Auto Settings');
+        assert.equal(control.focus, wirelessIdx, 'Leaving Wireless via Back button keeps focus on Wireless row');
+        releaseSave();
+        assert.equal(control.focus, wirelessIdx, 'Save completion after Wireless Back button keeps focus on Wireless row');
+        // Restore wireless state
+        click(wirelessIdx);
+        click(0);
+        input('left');
+        input('select');
+        assert.equal(savedSettings.wireless, origWireless);
+        assert.equal(control.focus, wirelessIdx);
+    }
 
     // Loaded non-matching config value treated as Auto (matches aa_splimit.cpp)
     savedSettings.aa_speed_limit_flavors = 'nonexistent_app';
