@@ -13,12 +13,12 @@ run in this order on that one fake CMU; the state carries from one section to th
 - T6: (a) a foreign edit without .org and (d) a missing file are blocked; the worker preflight;
   validator refusals (b) to (t) and (h); waits the install would create (e), (o), (n); foreign states that
   are accepted (u); foreign edits after the install (w); the unit table (v); stale settings at uninstall (k);
-  (y) jcitv or jcidvd already stopped by another tool, and services that depend on them; (x) a changed asset on the
-  USB stick that the validator must refuse (an extra changed line, an extra hunk).
+  (y) jcitv, jcidvd or jciDAB already stopped by another tool, and services that depend on them; (x) a changed
+  asset on the USB stick that the validator must refuse (an extra changed line, an extra hunk).
 - T9: reflash and Restore hooks.
 - T10: a failed second write rolls back; a hand-made mixed state is broken and Uninstall repairs it.
-- T7: real neighbour packages on the same files, in every install and uninstall order; with the TV
-  and DVD selections; our uninstall leaves the neighbour's edits exactly as the neighbour alone made them.
+- T7: real neighbour packages on the same files, in every install and uninstall order; with the TV,
+  DVD and DAB selections; our uninstall leaves the neighbour's edits exactly as the neighbour alone made them.
 
 With CMU_TEST_BUSYBOX=1 (set by tests/contract/test_workers.py in CI) the file tools are BusyBox applets.
 
@@ -47,9 +47,9 @@ SM_MD5 = '74d9fc389b74fb01d0cfc2615a82c782'
 WCP_MD5 = '030e918f5d6edcd62d196ee37b86fe99'
 JS_MD5 = '383d7e688256e09b825ced9e3eb69ee9'
 ASSET_SHA256 = {
-    'assets/sm.conf.patch': '8721b353738623b92b22068fad242683de6bc3e158d5b23e335ab365d7b1407c',
-    'assets/sm_WCP.conf.patch': '9ccaabb142c118a3c95ac3d687e6fe811085251a2caa445c7f80332e8ae77bc4',
-    'assets/systemApp.js.patch': '11096dfe65145888be5adc3a7cafaf553b2b4381a3d3208696b99fac1c49bb0a',
+    'assets/sm.conf.patch': '30d4639d0f78e57a8024c482c0ea2f13bd5c34b06d7e21ccdb8cec55f1198f91',
+    'assets/sm_WCP.conf.patch': '12c585a4c5ff43b3ed0b75748cf3aa10832f4692dc388412e4906afe549d26f6',
+    'assets/systemApp.js.patch': 'ab72c222f9671edd427584422534cafe98daf40c03ef83a6acd35b299852e0bb',
 }
 # The tools that come from BusyBox when CMU_TEST_BUSYBOX is set.
 BUSYBOX_APPLETS = ['awk', 'patch', 'diff', 'cp', 'cmp', 'md5sum', 'cut', 'readlink', 'dirname',
@@ -119,7 +119,7 @@ def old_lines(body):
     return ''.join(line[1:] for line in body if line[0] in ' -')
 
 
-TAGS = ['aha', 'aha', 'pandora', 'stitcher', 'pandora', 'offboard', 'stitcher', 'aha', 'dvd', 'tv']
+TAGS = ['aha', 'aha', 'pandora', 'stitcher', 'pandora', 'offboard', 'stitcher', 'aha', 'dvd', 'tv', 'dab']
 SM_PATCH = (TWEAK / 'assets/sm.conf.patch').read_text(encoding='utf-8')
 WCP_PATCH = (TWEAK / 'assets/sm_WCP.conf.patch').read_text(encoding='utf-8')
 JS_PATCH = (TWEAK / 'assets/systemApp.js.patch').read_text(encoding='utf-8')
@@ -140,6 +140,7 @@ EXPECTED_UNITS = [
     ['offboard', '-', '-'],
     ['dvd', 'disable_dvd', 'dvd'],
     ['tv', 'disable_tv', 'tv'],
+    ['dab', 'disable_dab', 'dab'],
 ]
 MANIFEST_SETTINGS = re.search(r'^settings=(.*)$', (TWEAK / 'manifest.conf').read_text(encoding='utf-8'), re.M)
 
@@ -181,6 +182,8 @@ IR_DEPS = {
     'blm_ira_aha': ['offboard_service', 'bds', 'audio_manager'],
     'jcidvd': ['jciVBS', 'audio_manager'],
     'jcitv': ['jciVBS', 'audio_manager'],
+    # Stock jciDAB also depends on jciVBS; that line already comes from the dab hunk's trailing context.
+    'jciDAB': ['audio_manager', 'settings'],
 }
 
 
@@ -203,7 +206,7 @@ def sm_fixture(variant):
     text = '<?xml version="1.0" encoding="UTF-8" ?>\n<sm_config>\n    <!--  All timeouts are in msec -->\n'
     text += '    <services>\n'
     for name in ['stage_3', 'bds', 'audio_manager', 'jciCARPLAY', 'stage_usb', 'usb_drivers', 'aap_service',
-                 'system_mazda_my14', 'jciBCA', 'jciVBS']:
+                 'system_mazda_my14', 'jciBCA', 'jciVBS', 'settings']:
         text += stub(name)
     # Stock also ships services that do not start: a leaf, and one that waits for a running service.
     text += stub('jcixm', (), 'no') + stub('NNG', ['stage_3'], 'no')
@@ -229,7 +232,8 @@ STOCK_JS = ('var rows = [\n'
             "        { appData : { appName : 'pandora',        isVisible : false }, text1Id : 'Pandora' },\n"
             "        { appData : { appName : 'stitcher',       isVisible : true }, text1Id : 'StitcherItem' },\n"
             "        { appData : { appName : 'dvd',            isVisible : false }, text1Id : 'DVD' },\n"
-            "        { appData : { appName : 'tv',             isVisible : false }, text1Id : 'TV' }\n"
+            "        { appData : { appName : 'tv',             isVisible : false }, text1Id : 'TV' },\n"
+            "        { appData : { appName : 'dab',            isVisible : false }, text1Id : 'DabRadio' }\n"
             '];\n' + old_lines(JS_HUNKS[0][1]) + '    }\n')
 STOCK_TEXTS = [STOCK_SM, STOCK_WCP, STOCK_JS]
 OFFBOARD_ON = 'name="offboard_service" path="/jci/offboard/obs_svc" autorun="yes"'
@@ -238,6 +242,8 @@ DVD_ON = 'name="jcidvd" path="/jci/dvd/svcjcidvd.so" autorun="yes"'
 DVD_OFF = 'name="jcidvd" path="/jci/dvd/svcjcidvd.so" autorun="no"'
 TV_ON = 'name="jcitv" path="/jci/tv/blmjcitv.so" autorun="yes"'
 TV_OFF = 'name="jcitv" path="/jci/tv/blmjcitv.so" autorun="no"'
+DAB_ON = 'name="jciDAB" path="/jci/dab/svcjcidab.so" autorun="yes"'
+DAB_OFF = 'name="jciDAB" path="/jci/dab/svcjcidab.so" autorun="no"'
 
 
 def check_hunk_shape(tag, body):
@@ -269,7 +275,7 @@ def check_assets():
     for tag, body in SM_HUNKS:
         check_hunk_shape(tag, body)
     assert len(JS_HUNKS) == 1 and JS_HUNKS[0][0] == ''
-    assert len(JS_MINUS) == len(JS_PLUS) == 1 and '(aharadio|pandora|stitcher|dvd|tv)' in JS_PLUS[0]
+    assert len(JS_MINUS) == len(JS_PLUS) == 1 and '(aharadio|pandora|stitcher|dvd|tv|dab)' in JS_PLUS[0]
     assert JS_PLUS[0].startswith(JS_MINUS[0][:-2]) and JS_PLUS[0] != JS_MINUS[0]
     # The unit table matches the hunk tags and the filter list.
     assert UNITS == EXPECTED_UNITS, UNITS
@@ -284,7 +290,7 @@ def check_assets():
 
 # --- The selections and the independent model ---------------------------------------------------------------
 
-Selection = namedtuple('Selection', 'aha pandora stitcher dvd tv', defaults=(False, False))
+Selection = namedtuple('Selection', 'aha pandora stitcher dvd tv dab', defaults=(False, False, False))
 AHA = Selection(True, False, False)
 PANDORA = Selection(False, True, False)
 STITCHER = Selection(False, False, True)
@@ -295,11 +301,12 @@ ALL_THREE = Selection(True, True, True)
 DVD = Selection(False, False, False, dvd=True)
 TV = Selection(False, False, False, tv=True)
 DVD_TV = Selection(False, False, False, dvd=True, tv=True)
+DAB = Selection(False, False, False, dab=True)
 AHA_STITCHER_TV = Selection(True, False, True, tv=True)
-EVERYTHING = Selection(True, True, True, True, True)
+EVERYTHING = Selection(True, True, True, True, True, True)
 NOTHING = Selection(False, False, False)
 ALL_SELECTIONS = [AHA, PANDORA, STITCHER, AHA_PANDORA, AHA_STITCHER, PANDORA_STITCHER, ALL_THREE, DVD, TV, DVD_TV,
-                  AHA_STITCHER_TV, EVERYTHING]
+                  DAB, AHA_STITCHER_TV, EVERYTHING]
 # The stages the Aha edit re-points from blm_ira_aha to stage_ir.
 AHA_STAGES = ('stage_wifi', 'stage_vr', 'stage_gap2')
 
@@ -324,6 +331,8 @@ def model_sm(text, sel):
         off.add('jcidvd')
     if sel.tv:
         off.add('jcitv')
+    if sel.dab:
+        off.add('jciDAB')
     out = []
     current = None
     comment = False
@@ -349,9 +358,9 @@ def model_sm(text, sel):
 def model_js(sel):
     """Independent model of the systemApp.js edit: the filter lists the chosen rows."""
     rows = [('aharadio', sel.aha), ('pandora', sel.pandora), ('stitcher', sel.stitcher), ('dvd', sel.dvd),
-            ('tv', sel.tv)]
+            ('tv', sel.tv), ('dab', sel.dab)]
     names = '|'.join(name for name, on in rows if on)
-    return STOCK_JS.replace(JS_MINUS[0], JS_PLUS[0].replace('aharadio|pandora|stitcher|dvd|tv', names), 1)
+    return STOCK_JS.replace(JS_MINUS[0], JS_PLUS[0].replace('aharadio|pandora|stitcher|dvd|tv|dab', names), 1)
 
 
 # --- The fake CMU -------------------------------------------------------------------------------------------
@@ -616,10 +625,10 @@ def test_t1_manifest_settings_components(box):
     box.installer(['manifest', ID])
     info = box.installer(['settings-info', ID]).stdout
     for default in ['value.disable_aha=false', 'value.disable_pandora=false', 'value.disable_stitcher=true',
-                    'value.disable_dvd=false', 'value.disable_tv=false']:
+                    'value.disable_dvd=false', 'value.disable_tv=false', 'value.disable_dab=false']:
         assert default in info, default
     order = [info.index(name) for name in ['disable_aha', 'disable_pandora', 'disable_stitcher', 'disable_dvd',
-                                         'disable_tv']]
+                                         'disable_tv', 'disable_dab']]
     assert order == sorted(order)
     lines = (TWEAK / 'components.tsv').read_text().splitlines()
     rows = [line.split('\t') for line in lines if not line.startswith('#')]
@@ -737,6 +746,9 @@ REFUSALS = [
     # (y) jcidvd already stopped by another tool: while DVD is not chosen, and while DVD is chosen with others.
     Refusal('y-foreign-dvd-edit', 'sm', STOCK_SM.replace(DVD_ON, DVD_OFF), AHA, UNKNOWN_EDIT),
     Refusal('y-dvd-already-off-with-others', 'sm', STOCK_SM.replace(DVD_ON, DVD_OFF), EVERYTHING, UNKNOWN_EDIT),
+    # (y) jciDAB already stopped by another tool: while DAB is not chosen, and while DAB is chosen with others.
+    Refusal('y-foreign-dab-edit', 'sm', STOCK_SM.replace(DAB_ON, DAB_OFF), AHA, UNKNOWN_EDIT),
+    Refusal('y-dab-already-off-with-others', 'sm', STOCK_SM.replace(DAB_ON, DAB_OFF), EVERYTHING, UNKNOWN_EDIT),
     # (i) another filter list in systemApp.js, and (t) our filter with a row name that is not ours.
     Refusal('i-other-filter-list', 'js', model_js(AHA), STITCHER, UNKNOWN_LIST_EDIT),
     Refusal('t-foreign-row-name', 'js',
@@ -786,6 +798,11 @@ WAITS = [
          'Service foreign_dvd_app would wait for jcidvd, which does not start', DVD),
     Wait('y-running-dvd-dependent-everything', add_services(STOCK_SM, stub('foreign_dvd_app', ['jcidvd'])),
          'Service foreign_dvd_app would wait for jcidvd, which does not start', EVERYTHING),
+    # (y) a running foreign service that depends on jciDAB while DAB is chosen.
+    Wait('y-running-dab-dependent', add_services(STOCK_SM, stub('foreign_dab_app', ['jciDAB'])),
+         'Service foreign_dab_app would wait for jcidab, which does not start', DAB),
+    Wait('y-running-dab-dependent-everything', add_services(STOCK_SM, stub('foreign_dab_app', ['jciDAB'])),
+         'Service foreign_dab_app would wait for jcidab, which does not start', EVERYTHING),
 ]
 
 
@@ -831,6 +848,10 @@ ACCEPTED = [
     Accepted('y-idle-dvd-dependent', DVD, add_services(STOCK_SM, stub('foreign_dvd_idle', ['jcidvd'], 'no'))),
     Accepted('y-running-dvd-dependent-without-dvd', TV,
              add_services(STOCK_SM, stub('foreign_dvd_app', ['jcidvd']))),
+    # (y) the same for jciDAB.
+    Accepted('y-idle-dab-dependent', DAB, add_services(STOCK_SM, stub('foreign_dab_idle', ['jciDAB'], 'no'))),
+    Accepted('y-running-dab-dependent-without-dab', DVD,
+             add_services(STOCK_SM, stub('foreign_dab_app', ['jciDAB']))),
 ]
 
 
@@ -933,6 +954,18 @@ def test_t6_dvd_already_off(box):
     write(box.sm, foreign)
     write(org(box.sm), STOCK_SM)
     box.install(DVD, code=None)
+    assert box.target_texts() == [foreign, STOCK_WCP, STOCK_JS] and not box.has_receipt()
+    assert not org(box.wcp).exists() and not org(box.js).exists()
+    box.restore_stock()
+
+
+def test_t6_dab_already_off(box):
+    """T6(y) jciDAB already stopped by another tool while only DAB is chosen: the install is refused and
+    nothing is written."""
+    foreign = STOCK_SM.replace(DAB_ON, DAB_OFF)
+    write(box.sm, foreign)
+    write(org(box.sm), STOCK_SM)
+    box.install(DAB, code=None)
     assert box.target_texts() == [foreign, STOCK_WCP, STOCK_JS] and not box.has_receipt()
     assert not org(box.wcp).exists() and not org(box.js).exists()
     box.restore_stock()
@@ -1077,7 +1110,7 @@ def test_t7_neighbour(box):
     assert all(NEIGHBOUR_LINE in text for text in alone[:2])
     box.uninstall(tweak=NEIGHBOUR)
     box.assert_stock()
-    for sel in [AHA_STITCHER, AHA_STITCHER_TV, DVD, EVERYTHING]:
+    for sel in [AHA_STITCHER, AHA_STITCHER_TV, DVD, DAB, EVERYTHING]:
         for first, second in [(ID, NEIGHBOUR), (NEIGHBOUR, ID)]:
             for removal in [(first, second), (second, first)]:
                 order = (sel, first, removal)
@@ -1110,6 +1143,7 @@ SECTIONS = [
     test_t6_stale_settings_uninstall,
     test_t6_tv_already_off,
     test_t6_dvd_already_off,
+    test_t6_dab_already_off,
     test_t6_changed_usb_assets,
     test_t9_reflash_and_restore_hooks,
     test_t10_rollback_and_partial_state,
@@ -1129,8 +1163,8 @@ def main():
           ' validator refusals of waits the install would create, foreign waits and idle dependents accepted with'
           ' exact uninstall, unit table against the assets,'
           ' stale-settings uninstall refusal, reflash and reset hooks, rollback and partial state,'
-          ' jcitv and jcidvd stopped by another tool and their dependents, changed USB assets refused,'
-          ' a neighbour package on the same files in every order, with the TV and DVD selections.')
+          ' jcitv, jcidvd and jciDAB stopped by another tool and their dependents, changed USB assets refused,'
+          ' a neighbour package on the same files in every order, with the TV, DVD and DAB selections.')
 
 
 if __name__ == '__main__':
