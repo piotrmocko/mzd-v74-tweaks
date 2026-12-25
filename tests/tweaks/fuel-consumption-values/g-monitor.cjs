@@ -30,8 +30,8 @@ assert(m.points.length < 510 && m.points.length > 20);
 // Every text of the view is in every language; every class of the drawing is in the stylesheet.
 let texts; vm.runInNewContext(fs.readFileSync('usb/tweaks/fuel-consumption-values/assets/i18n.js', 'utf8'), { window: { MzdGuiI18n: { register: (id, v) => { texts = v.languages; } } } });
 const drawing = fs.readFileSync('usb/tweaks/fuel-consumption-values/assets/g-monitor.js', 'utf8');
-const keys = drawing.match(/\bt\('\w+'/g).map((x) => 'g_' + x.slice(3, -1)).concat('page_g', 'rpm', 'coolant', 'engine_oil', 'trans_oil');
-assert.strictEqual(keys.length, 16); assert.strictEqual(Object.keys(texts).length, 41);
+const keys = drawing.match(/\bt\('\w+'/g).map((x) => 'g_' + x.slice(3, -1)).concat('page_g', 'rpm', 'coolant', 'engine_oil', 'trans_oil', 'accel_pedal', 'intake_air');
+assert.strictEqual(keys.length, 18); assert.strictEqual(Object.keys(texts).length, 41);
 Object.keys(texts).forEach((name) => keys.forEach((key) => assert(texts[name][key], name + ' ' + key)));
 const css = fs.readFileSync('usb/tweaks/fuel-consumption-values/assets/css/g-monitor.css', 'utf8');
 drawing.match(/\bGMonitor[A-Z]\w*/g).filter((name) => name !== 'GMonitorLit').forEach((name) => assert(new RegExp('\\.' + name + '[ ,]').test(css), name));

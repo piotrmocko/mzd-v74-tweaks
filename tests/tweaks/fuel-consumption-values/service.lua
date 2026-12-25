@@ -36,7 +36,7 @@ service.request('set',{key='tyre_target',value=26});service.request('set',{key='
 d=get();assert(d.tyre_target==26 and d.tyre_map=='2143');service.request('set',{key='tyre_target',value=23});service.request('set',{key='tyre_map',value='3412'})
 d=get();assert(d.button_side=='right' and d.ending_delay==10 and d.page_effect==false and d.tyre_data=='demo')
 for _,bad in ipairs({{key='button_side',value='up'},{key='animation',value=false},{key='ending_delay',value=8},
-    {key='ending_delay',value='10'},{key='battery_soc',value='on'},{key='tyre_target',value=17},{key='tyre_target',value=36},
+    {key='ending_delay',value='10'},{key='battery_soc',value='on'},{key='tyre_target',value=19},{key='tyre_target',value=36},
     {key='tyre_target',value=2.5},{key='tyre_map',value=3412},{key='tyre_map',value='3312'},{key='tyre_map',value='34125'},{key='tyre_data',value='on'},{key='data_side',value='left'},{key='other',value=true},{}})do
     assert(not pcall(service.request,'set',bad))
 end

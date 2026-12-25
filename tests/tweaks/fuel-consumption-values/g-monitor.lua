@@ -38,11 +38,11 @@ service.close();assert(killed==3)
 assert(next(data)==nil,'nothing is saved')
 -- The service: samples, temperatures (coolant from the engine values, oils from bt-obd's file), the kept forces.
 local runs=0
-package.loaded.process={run=function()runs=runs+1;return {started=true,exitCode=0,stdout='1\t0\t128\n'}end}
+package.loaded.process={run=function()runs=runs+1;return {started=true,exitCode=0,stdout='1\t0\t128\n3\t0\t52\n'}end}
 local quiet=setmetatable({stderr={write=function()end,flush=function()end}},{__index=io})
 service=setfenv(assert(loadfile('usb/tweaks/fuel-consumption-values/assets/service/entry.lua')),setmetatable({io=quiet},{__index=_G}))()({files=fs,config={settings='/s'}})
 forks,killed,queue,clock=0,0,{},100
-local v=service.request('values',{}).values;assert(v.coolant==88 and v.oil==nil and v.atf==nil and runs==1 and forks==0)
+local v=service.request('values',{}).values;assert(v.coolant==88 and v.intake==12 and v.oil==nil and v.atf==nil and runs==1 and forks==0)
 data['/tmp/bt-obd/car.txt']='uptime=90\noil=94\natf=76\n'
 v=service.request('values',{}).values;assert(v.coolant==88 and v.oil==94 and v.atf==76 and runs==1,'not read again at once')
 assert(service.request('kept',{}).state=='NULL')

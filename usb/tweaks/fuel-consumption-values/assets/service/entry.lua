@@ -27,7 +27,7 @@ local VALID={
     ending_delay=function(v)return v==3 or v==5 or v==7 or v==10 or v==15 end,
     -- off (default): no tyre pressure sensors, nothing read; obd: from the Bluetooth OBD tweak when it reads the car (else nothing shown); demo shows sample values for screen tests
     tyre_data=function(v)return v=='off' or v=='obd' or v=='demo' end,
-    tyre_target=function(v)return type(v)=='number' and v%1==0 and v>=18 and v<=35 end,
+    tyre_target=function(v)return type(v)=='number' and v%1==0 and v>=20 and v<=35 end,
     -- each sensor once
     tyre_map=function(v)
         if type(v)~='string' or #v~=4 then return false end
@@ -100,9 +100,9 @@ return function(context)
             elseif operation=='sample' then
                 return gforce.read(type(args)=='table' and args.after or nil)
             elseif operation=='values' then
-                -- the coolant from the engine values' slow read (no fast field wanted), the oils from bt-obd's file
-                local oil=obds.read(fs)
-                return {values={coolant=engine.read({}).coolant,oil=oil.oil,atf=oil.atf}}
+                -- the coolant and the intake air from the engine values' slow read (no fast field wanted), the oils from bt-obd's file
+                local slow,oil=engine.read({}),obds.read(fs)
+                return {values={coolant=slow.coolant,intake=slow.intake,oil=oil.oil,atf=oil.atf}}
             elseif operation=='keep' then
                 -- the highest forces and the side zero point, for the next opening of the view
                 assert(type(args)=='table' and type(args.state)=='table' and type(args.state.points)=='table' and #args.state.points<=400,'Invalid state.')

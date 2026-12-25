@@ -105,9 +105,9 @@
     var PAGES = { ControlStatus: 'page_control', Effectiveness: 'page_effect', FuelConsumption: 'page_fuel' };
     var PAGE_KEYS = ['page_control', 'page_effect', 'page_fuel', 'page_g'];
     // The G Monitor view with the buttons on the right: table beside the buttons, on the widescreen display the
-    // rings, as on the left (g-monitor.js, LAYOUT and WIDE_LAYOUT)
+    // six rings (places 1-3 next to the buttons), as on the left (g-monitor.js, LAYOUT and WIDE_LAYOUT)
     var FORCES_RIGHT = { x: 260, panel: 512, waitingEnd: 724 };
-    var FORCES_RIGHT_WIDE = { x: 568, panel: 20, waitingEnd: 0, rings: [[882, 28], [1012, 28], [882, 208], [1012, 208]] };
+    var FORCES_RIGHT_WIDE = { x: 568, panel: 20, waitingEnd: 0, rings: [[1012, -35], [1012, 117], [1012, 269], [882, -35], [882, 117], [882, 269]] };
 
     var DEFAULTS = { button_side: 'auto', ending_delay: 7, page_control: true, page_effect: true,
         page_fuel: true, page_g: true, tyre_data: 'off', battery_soc: 'off', gauge_1: 'coolant', gauge_2: 'pedal', gauge_3: 'intake',
@@ -638,7 +638,9 @@
                     request: ask,
                     t: forcesText,
                     comma: !/^(en|ar|he|ja|ko|th|zh|cn|tw|hk|mn)(_|$)/.test(language()),
-                    layout: this.side === 'right' ? (wide() ? FORCES_RIGHT_WIDE : FORCES_RIGHT) : null
+                    layout: this.side === 'right' ? (wide() ? FORCES_RIGHT_WIDE : FORCES_RIGHT) : null,
+                    // widescreen: the gauges of the control screen (gauge_1..6)
+                    rings: wide() ? gaugePlaces() : null
                 });
             }
             if (this.monitor) { if (on) { this.monitor.start(); } else { this.monitor.stop(); } }
@@ -653,7 +655,7 @@
         this.buttons.draw();
     };
     // The rings have the gauges' names of the control screen.
-    var FORCES_TEXTS = { rpm: 'rpm', coolant: 'coolant', oil: 'engine_oil', atf: 'trans_oil' };
+    var FORCES_TEXTS = { rpm: 'rpm', coolant: 'coolant', pedal: 'accel_pedal', intake: 'intake_air', oil: 'engine_oil', atf: 'trans_oil' };
     function forcesText(key, fallback) { return tr(FORCES_TEXTS[key] || 'g_' + key, fallback); }
     function loadForces() {
         global.MzdGuiResidents.loadStylesheet('mzd-g-monitor-css', FORCES_URL + 'css/g-monitor.css');
@@ -1763,7 +1765,7 @@
             { appData: 'fuel:sub:pages', text1: tr('pages', 'Screens to display'), itemStyle: 'style06', label1: pagesText(), labelWidth: 'wide', hasCaret: true },
             { appData: 'fuel:sub:gauges', text1: tr('gauges', 'Gauges'), itemStyle: 'style06', label1: gaugesText(), labelWidth: 'wide', hasCaret: true },
             { appData: 'fuel:tyre_sensor', text1: tr('tyre_sensor', 'Tyre pressure sensors'), itemStyle: 'styleOnOff', hasCaret: false, value: tyresOn() ? 1 : 2, disabled: !there && !tyresOn() }
-        ].concat(tyresOn() ? [{ appData: 'fuel:sub:tyres', text1: tr('tyres', 'Tyre pressure'), itemStyle: 'style06', label1: targetText(settings.tyre_target), labelWidth: 'wide', hasCaret: true }] : []);
+        ].concat(tyresOn() ? [{ appData: 'fuel:sub:tyres', text1: tr('tyres', 'Tyre pressure settings'), itemStyle: 'style06', label1: '', labelWidth: 'wide', hasCaret: true }] : []);
         if (!there) {
             n = rows.length;
             note(rows, tr('tyre_needs', 'Requires the Bluetooth OBD tweak and a Bluetooth OBD adapter.'));
@@ -1775,7 +1777,7 @@
     // Tyre pressure: shown or not, the target, which sensor is on which wheel (by hand, or found by changing each
     // tyre's pressure in turn: front left, rear left, rear right; the front right gets the sensor left over).
     var TYRE_TARGETS = [], TYRE_DEFAULT = 23, LEARN = ['FL', 'RL', 'RR'];
-    for (var tt = 18; tt <= 35; tt++) { TYRE_TARGETS.push(tt); }
+    for (var tt = 20; tt <= 35; tt++) { TYRE_TARGETS.push(tt); }
     var WHEEL_NAMES = { FL: 'Front left', FR: 'Front right', RL: 'Rear left', RR: 'Rear right' };
     function targetText(v) { return (v / 10).toFixed(1) + ' bar'; }
     function wheelText(w) { return tr('wheel_' + w, WHEEL_NAMES[w]); }
@@ -1792,26 +1794,8 @@
         if (learn.step >= LEARN.length) { for (n = 1; n <= 4; n++) { if (used.indexOf(String(n)) < 0) { map[WHEELS.indexOf('FR')] = String(n); } } }
         return map.join('');
     }
-    function learnRows() {
-        var out = [], done = learn.step >= LEARN.length, map = done ? settings.tyre_map : learnMap(), n, v = live.values;
-        if (done) { note(out, tr('learn_done', 'Done: the wheels are assigned and saved.')); }
-        else {
-            out.push(info((learn.step + 1) + '/3 \u00b7 ' + wheelText(LEARN[learn.step])));
-            note(out, tr('learn_step', 'Change this tyre\'s pressure by at least 0.2 bar (release or add air).'));
-        }
-        for (n = 1; n <= 4; n++) {
-            var w = done || learnMap().indexOf(String(n)) >= 0 ? wheelOf(n, map) : null;
-            // pressable (it does nothing): the knob can go through the values. The pressure right after the name, not
-            // at the row's far end (user, 12. 20.)
-            out.push({ appData: 'fuel:learn:sensor', text1: sensorText(n) + ' \u2013 ' + liveBar(n) + (w ? ' \u2192 ' + wheelText(w) : ''), itemStyle: 'style01', hasCaret: false });
-        }
-        out.push({ appData: 'fuel:learn:again', text1: tr('learn_again', 'Start again'), itemStyle: 'style01', hasCaret: false });
-        var any = v && (reading(v[1]) || reading(v[2]) || reading(v[3]) || reading(v[4]));
-        if (any) { out.push(info(tr('last_reading', 'Last reading') + ': ' + (reading(v.age) ? Math.round(v.age) + ' ' + tr('seconds', 's') : '– –'))); }
-        return out;
-    }
     var learn = { step: 0, base: null, found: {} };
-    function learnStart() { learn = { step: 0, base: null, found: {} }; }
+    function learnStart() { closeGuide(); learn = { step: 0, base: null, found: {} }; }
     // A new reading in the guide: the sensor not found yet whose pressure moved most (at least 0.2 bar) since the step began.
     function learnSee(v) {
         if (learn.step >= LEARN.length) { return; }
@@ -1827,8 +1811,123 @@
         learn.found[LEARN[learn.step]] = best;
         learn.step++;
         learn.base = copy(v);
-        if (learn.step >= LEARN.length) { set('tyre_map', learnMap()); }
+        if (live.app) { showGuide(live.app, false); }
     }
+    // The window of the guide, over an empty list. The task: which tyre to change, with the sensors' pressures. A wheel
+    // found: which one and what is next, until a button is pressed or the next wheel is found (the driver is at the wheels
+    // meanwhile). Exit and the stock Back leave the guide, the old assignment stays; OK goes on to the next task; after the
+    // last wheel only Done, which saves. The look: css/vehicle-monitor.css (FuelGuide).
+    var guide = null;
+    function closeGuide() { if (guide) { remove(guide.root); guide = null; } }
+    function showGuide(app, task) {
+        var t = app._currentContextTemplate, list = t && t.list2Ctrl;
+        if (!list || !list.divElt || !list.divElt.parentNode) { return; }
+        if (!guide || guide.list !== list) { closeGuide(); guide = new GuideWindow(app, list); }
+        guide.task = task;
+        guide.show();
+    }
+    function GuideWindow(app, list) {
+        var i, p, car, self = this;
+        this.app = app; this.list = list; this.focus = 1; this.wheels = {};
+        this.root = el(list.divElt.parentNode, 'FuelGuide', '');
+        p = this.panel = el(this.root, 'FuelGuidePanel', '');
+        car = el(p, 'FuelGuideCar', '');
+        for (i = 0; i < WHEELS.length; i++) { this.wheels[WHEELS[i]] = { tyre: el(car, 'FuelGuideTyre', '') }; }
+        el(car, 'FuelGuideBody', '');
+        for (i = 0; i < WHEELS.length; i++) { this.wheels[WHEELS[i]].badge = el(car, 'FuelGuideBadge', '', ''); }
+        this.side = el(p, 'FuelGuideSide', '');
+        this.texts = el(this.side, 'FuelGuideTexts', '');
+        this.cells = [];
+        for (i = 0; i < 2; i++) {
+            (function (i) {
+                var b = el(self.side, 'FuelGuideButton', '');
+                b.addEventListener('click', function () { self.focus = i; self.press(); }, false);
+                self.cells.push(b);
+            })(i);
+        }
+        if (typeof list.handleControllerEvent === 'function' && !list._fuelGuideKeys) {
+            var stockKeys = list.handleControllerEvent;
+            list._fuelGuideKeys = true;
+            list.handleControllerEvent = function (id) {
+                return guide && guide.list === this ? guide.controller(id) : stockKeys.apply(this, arguments);
+            };
+        }
+    }
+    GuideWindow.prototype.last = function () { return learn.step >= LEARN.length; };
+    GuideWindow.prototype.show = function () {
+        var last = this.last(), map = learnMap(), next = LEARN[learn.step], i, w, at, n, labels;
+        this.panel.className = 'FuelEl FuelGuidePanel' + (last ? ' FuelGuideLast' : (this.task ? ' FuelGuideTask' : ''));
+        for (i = 0; i < WHEELS.length; i++) {
+            w = WHEELS[i]; n = map.charAt(i);
+            at = ' FuelGuide' + w + (n !== '-' ? ' FuelGuideFound' : (w === next ? ' FuelGuideNext' : ''));
+            this.wheels[w].tyre.className = 'FuelEl FuelGuideTyre' + at;
+            this.wheels[w].badge.className = 'FuelEl FuelGuideBadge' + at;
+            this.wheels[w].badge.firstChild.data = n !== '-' ? n : '';
+        }
+        clear(this.texts);
+        this.bars = null;
+        if (this.task) {
+            this.line('FuelGuideWheel1', wheelText(next), 46);
+            at = el(this.texts, 'FuelGuideStep', '', tr('learn_step', 'Change this tyre\'s pressure by at least 0.2 bar (release or add air).'));
+            for (i = 28; i > 16; i--) { at.style.fontSize = i + 'px'; if (at.offsetHeight <= 102) { break; } }
+            this.bars = [];
+            for (i = 1; i <= 4; i++) {
+                at = el(this.texts, 'FuelGuideBar FuelGuideBar' + i + (map.indexOf(String(i)) >= 0 ? ' FuelGuideBarFound' : ''), '');
+                el(at, 'FuelGuideBarNumber', '', String(i));
+                this.bars.push(el(at, 'FuelGuideBarValue', '', liveBar(i)));
+            }
+        } else if (last) {
+            this.found(LEARN[LEARN.length - 1], map, 1);
+            this.found('FR', map, 2);
+        } else {
+            this.found(LEARN[learn.step - 1], map, 1);
+            this.line('FuelGuideNextLabel', tr('learn_next', 'Next:'), 32);
+            this.line('FuelGuideNextWheel', wheelText(next), 46);
+        }
+        el(this.texts, 'FuelGuideRule', '');
+        labels = [tr('learn_exit', 'Exit'), last ? tr('learn_finish', 'Done') : tr('learn_ok', 'OK')];
+        // the task: nothing is selected until the knob turns, so a second press on OK does not leave the guide
+        this.focus = this.task ? -1 : 1;
+        for (i = 0; i < 2; i++) {
+            clear(this.cells[i]);
+            n = span(this.cells[i], '', labels[i]);
+            el(this.cells[i], 'FuelResetBar', '');
+            this.mark();
+            fit([n], this.cells[i].offsetWidth - 12, 34, 18);
+        }
+    };
+    GuideWindow.prototype.values = function () {
+        for (var i = 0; this.bars && i < 4; i++) { this.bars[i].firstChild.data = liveBar(i + 1); }
+    };
+    GuideWindow.prototype.line = function (cls, text, size, indent) {
+        var e = el(this.texts, 'FuelGuideLine ' + cls, '', text);
+        fit([e], this.texts.offsetWidth - (indent || 0), size, 18);
+        return e;
+    };
+    // one line: tick, the wheel's name, its sensor's number in a circle as beside the car
+    GuideWindow.prototype.found = function (w, map, place) {
+        el(this.texts, 'FuelGuideTick FuelGuideTick' + place, '');
+        var name = this.line('FuelGuideWheel FuelGuideWheel' + place, wheelText(w), 46, 100);
+        el(this.texts, 'FuelGuideNumber FuelGuideNumber' + place, 'left:' + (name.offsetLeft + name.offsetWidth + Math.round(12 * across())) + 'px;', map.charAt(WHEELS.indexOf(w)));
+    };
+    GuideWindow.prototype.mark = function () {
+        for (var i = 0; i < 2; i++) {
+            this.cells[i].className = 'FuelEl FuelGuideButton ' + (i ? 'FuelGuideOk' : 'FuelGuideExit') + (i === this.focus ? ' FuelGuideOn FuelResetOn' : '');
+        }
+    };
+    GuideWindow.prototype.press = function () {
+        var app = this.app;
+        if (this.last()) {
+            set('tyre_map', learnMap());
+            closeSub(app);
+        } else if (this.focus === 1) { showGuide(app, true); } else if (this.focus === 0) { closeSub(app); }
+    };
+    GuideWindow.prototype.controller = function (id) {
+        if (id === 'cw' || id === 'right' || id === 'down') { this.focus = this.task ? 0 : 1; this.mark(); }
+        else if (id === 'ccw' || id === 'left' || id === 'up') { this.focus = this.last() ? 1 : 0; this.mark(); }
+        else if (id === 'select') { this.press(); }
+        return 'consumed';
+    };
     // Live tyre values on the wheel and guide lists: asked every LIVE_MS while one is open, in the guide a new reading
     // every LEARN_REFRESH_MS; the rows change in place (setDataList would scroll the list to the top).
     var LIVE_MS = 2000, LEARN_REFRESH_MS = 10000;
@@ -1841,7 +1940,7 @@
         live.timer = global.setInterval(liveTick, LIVE_MS);
         liveTick();
     }
-    function liveOff() { global.clearInterval(live.timer); live.timer = null; }
+    function liveOff() { global.clearInterval(live.timer); live.timer = null; closeGuide(); }
     function liveTick() {
         var app = live.app;
         if (stopped || !liveSub() || !app || framework.getCurrentApp() !== 'ecoenergy' || framework.getCurrCtxtId() !== 'Settings') { liveOff(); return; }
@@ -1860,6 +1959,7 @@
         });
     }
     function liveRows(app) {
+        if (settingsView.sub === 'tyre_learn') { if (guide) { guide.values(); } return; }
         var t = app._currentContextTemplate, list = t && t.list2Ctrl, items = list && list.dataList && list.dataList.items;
         if (!items) { return; }
         var rows = subRows(settingsView.sub), i, k;
@@ -1953,7 +2053,7 @@
                 out.push(check(sensorText(i) + ' \u2013 ' + liveBar(i), settings.tyre_map.charAt(place) === String(i), 'fuel:wheel:' + WHEELS[place] + ':' + i));
             }
         } else if (name === 'tyre_learn') {
-            return learnRows();
+            out.push(info(' '));                       // the guide's window is over it
         } else if (GAUGE_KEYS.indexOf(name) >= 0) {
             for (i = 0; i < GAUGE_CHOICES.length; i++) {
                 out.push(check(gaugeText(GAUGE_CHOICES[i]), settings[name] === GAUGE_CHOICES[i], 'fuel:gauge:' + name + ':' + GAUGE_CHOICES[i]));
@@ -1980,8 +2080,9 @@
     }
     function openSub(app, name, focus) {
         settingsView.sub = name;
+        if (name !== 'tyre_learn') { closeGuide(); }
         var titles = { ending: tr('ending_delay', 'Ending screen duration'), side: tr('button_side', 'Navigation side'), pages: tr('pages', 'Screens to display'),
-            gauges: tr('gauges', 'Gauges'), tyres: tr('tyres', 'Tyre pressure'), tyre_target: tr('tyre_target', 'Target pressure'),
+            gauges: tr('gauges', 'Gauges'), tyres: tr('tyres', 'Tyre pressure settings'), tyre_target: tr('tyre_target', 'Target pressure'),
             tyre_wheels: tr('tyre_wheels', 'Wheel assignment'), tyre_learn: tr('tyre_learn', 'Assign by inflating') };
         var place = GAUGE_KEYS.indexOf(name), wheel = name.indexOf('wheel_') === 0 ? WHEELS.indexOf(name.slice(6)) : -1;
         if (place >= 0) { titles[name] = gaugePlace(place); }
@@ -1993,9 +2094,8 @@
                 : (wheel >= 0 ? parseInt(settings.tyre_map.charAt(wheel), 10) - 1 : 0))));
         }
         var rows = subRows(name);
-        // the guide: its first sensor row, so the step and its text above stay in sight
-        if (name === 'tyre_learn') { for (f = 0; f < rows.length - 1 && rows[f].appData !== 'fuel:learn:sensor'; f++) { /* find it */ } }
         showList(app, rows, titles[name], Math.max(0, f));
+        if (name === 'tyre_learn') { showGuide(app, true); }
         if (liveSub()) { liveOn(app); }
     }
     function closeSub(app) {
@@ -2032,8 +2132,6 @@
             map[map.indexOf(parts[3])] = map[at]; map[at] = parts[3];
             set('tyre_map', map.join('')); closeSub(app);
         }
-        else if (parts[1] === 'learn' && parts[2] === 'again') { learnStart(); openSub(app, 'tyre_learn', 0); }
-        else if (parts[1] === 'learn') { /* a sensor row: nothing to do */ }
         else if (parts[1] === 'ending') { set('ending_delay', parseInt(parts[2], 10)); closeSub(app); }
         else if (parts[1] === 'side') { set('button_side', parts[2]); closeSub(app); }
         else if (parts[1] === 'gauge' && GAUGE_KEYS.indexOf(parts[2]) >= 0 && GAUGE_CHOICES.indexOf(parts[3]) >= 0) {
@@ -2167,7 +2265,7 @@
             this._ecoenergySettingList.itemCount = items.length;
             return undefined;
         });
-        wrap(p, '_ecoSettingsReady', function () { settingsView.sub = null; });
+        wrap(p, '_ecoSettingsReady', function () { settingsView.sub = null; closeGuide(); });
         wrap(p, '_listItemClickCallback', null, function (ctrl, appData, params) {
             try { return listClick(this, appData, params) ? true : undefined; } catch (error) { report(error); return true; }
         });
@@ -2484,7 +2582,7 @@
             if (ENDING.indexOf(state.ending_delay) >= 0) { s.ending_delay = state.ending_delay; }
             s.page_control = state.page_control !== false; s.page_effect = state.page_effect !== false; s.page_fuel = state.page_fuel !== false; s.page_g = state.page_g !== false;
             s.tyre_data = state.tyre_data === 'demo' || state.tyre_data === 'obd' ? state.tyre_data : 'off';
-            if (state.tyre_target % 1 === 0 && state.tyre_target >= 18 && state.tyre_target <= 35) { s.tyre_target = state.tyre_target; }
+            if (state.tyre_target % 1 === 0 && state.tyre_target >= 20 && state.tyre_target <= 35) { s.tyre_target = state.tyre_target; }
             if (tyreMapOk(String(state.tyre_map))) { s.tyre_map = String(state.tyre_map); }
             s.battery_soc = state.battery_soc === 'demo' ? 'demo' : 'off';
             for (var i = 0; i < GAUGE_KEYS.length; i++) {
@@ -2505,6 +2603,7 @@
         report = function (error) { context.log('Screen failed: ' + String(error && error.message || error)); };
         context.onDispose(function () {
             stopped = true;
+            closeGuide();
             dropLeftover();
             closed();
             headerOff();

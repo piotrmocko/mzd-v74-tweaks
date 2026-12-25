@@ -1,9 +1,10 @@
 /* G Monitor view of the Vehicle Monitor: the forces, their highest values and the drawing. Knows nothing about the page
  * around it; resident.js shows it over the fuel screen:
- *   var monitor = MzdGMonitor.create(node, {request: fn(operation, args, callback), t: fn(key, fallback), comma: bool, layout: {}});
+ *   var monitor = MzdGMonitor.create(node, {request: fn(operation, args, callback), t: fn(key, fallback), comma: bool, layout: {}, rings: [..]});
  *   monitor.start(); monitor.reset(); monitor.stop();   (reset: the highest forces; the button belongs to the page)
  * request: sample {after} (forces and engine speed), values (temperatures), keep {state}, kept.
  * layout: places that differ from LAYOUT / WIDE_LAYOUT (buttons on the right).
+ * rings: what the six places of WIDE_LAYOUT show, as in RINGS (null: the place stays empty); without it RINGS.
  * The look is in css/g-monitor.css (also for body.widescreen and the MZD Tweaks themes); the page has to load it.
  * Screen directions in g: x to the right, y down; accelerating is up, braking down, a left turn to the left. */
 (function (global) {
@@ -27,10 +28,10 @@
     var WIDE = 0.67, WIDE_LAYOUT = {
         x: 626, y: 240, radius: 165, ring: 204, side: 13, below: 43, panel: 899, top: 110, waiting: 464, waitingEnd: 1171,
         title: 24, since: 53, row: 104, pitch: 46, value: 252, unit: 260,
-        small: 48, rings: [[-737, 28], [-607, 28], [-737, 208], [-607, 208]], number: 10, numberAbove: 6, unitBelow: 26, label: 24,
+        small: 48, rings: [[-737, -35], [-737, 117], [-737, 269], [-607, -35], [-607, 117], [-607, 269]], number: 10, numberAbove: 6, unitBelow: 26, label: 24,
         most: { title: 188, row: 112, ring: 81, arc: 62 }
     };
-    // Rings as on the Vehicle Monitor: range, unit (below: under the number, four digits and the unit do not fit in one
+    // Rings of the normal display, as on the Vehicle Monitor: range, unit (below: under the number, four digits and the unit do not fit in one
     // line). Oil values come from bt-obd.
     var RINGS = [
         { key: 'rpm', text: 'Engine speed', max: 8000, unit: 'rpm', below: true },
@@ -209,7 +210,9 @@
             }
             return 'M' + at(0) + 'A' + r + ' ' + r + ' 0 ' + (share * 1.5 > 1 ? 1 : 0) + ' 1 ' + at(share);
         }
-        var rings = RINGS.map(function (ring, index) {
+        var kinds = options.rings || RINGS;
+        var rings = kinds.map(function (ring, index) {
+            if (!ring) { return null; }
             var x = P + L.rings[index][0], y = Q + L.rings[index][1], item = {}, line;
             element(shapes, 'path', 'GMonitorRingGround', { d: ringPath(index, 1) });
             item.bar = element(shapes, 'path', 'GMonitorRing', { d: '' });
@@ -220,7 +223,7 @@
             return item;
         });
         function showRing(index, value) {
-            var ring = RINGS[index], item = rings[index], ok = typeof value === 'number' && isFinite(value);
+            var ring = kinds[index], item = rings[index], ok = typeof value === 'number' && isFinite(value);
             var share = ok ? Math.round(Math.max(0, Math.min(1, value / ring.max)) * 100) / 100 : 0;
             set(item.bar, 'd', share > 0 ? ringPath(index, share) : '');
             set(item.number, 'text', ok ? String(ring.below ? Math.round(value / 10) * 10 : Math.round(value)) : '– –');
@@ -252,7 +255,7 @@
         }
         return {
             node: svg,
-            values: function (values) { for (var i = 0; i < RINGS.length; i += 1) { showRing(i, values[RINGS[i].key]); } },
+            values: function (values) { for (var i = 0; i < kinds.length; i += 1) { if (kinds[i]) { showRing(i, values[kinds[i].key]); } } },
             draw: function (model, live) {
                 fitTexts();
                 set(waiting, 'visibility', live ? 'hidden' : 'inherit');
@@ -286,7 +289,7 @@
 
     function create(node, options) {
         var t = options.t || function (key, fallback) { return fallback; };
-        var model = createModel(), screen = createScreen(node, { t: t, comma: options.comma, layout: options.layout });
+        var model = createModel(), screen = createScreen(node, { t: t, comma: options.comma, layout: options.layout, rings: options.rings });
         var active = false, generation = 0, pollTimer = null, frameTimer = null, saveTimer = null;
         var ready = false, live = false, after = null, failures = 0, shown = { x: 0, y: 0 };
         var values = {}, valuesAt = 0, speedAt = 0;
@@ -311,7 +314,7 @@
         }
         function missing() {
             if (live) { live = false; model.gap(); draw(); }
-            values.rpm = null; screen.values(values);
+            values.rpm = values.pedal = null; screen.values(values);
         }
         function received(result) {
             var list = result.samples || [], time = new Date().getTime(), i;
@@ -321,7 +324,12 @@
             for (i = 0; i < list.length; i += 1) { if (model.feed(list[i])) { live = true; } }
             if (list.length) { draw(); }
             // three times a second is enough for a readable number
-            if (time < speedAt || time - speedAt >= SPEED) { speedAt = time; values.rpm = result.rpm; screen.values(values); }
+            if (time < speedAt || time - speedAt >= SPEED) {
+                speedAt = time; values.rpm = result.rpm;
+                // the pedal of the newest sample (0..1); under 2 % reads 0, as on the control screen (engine.lua)
+                if (list.length) { values.pedal = list[list.length - 1][3] < 0.02 ? 0 : list[list.length - 1][3] * 100; }
+                screen.values(values);
+            }
         }
         // The temperatures change slowly; without an answer the rings show dashes.
         function askValues() {
@@ -331,7 +339,7 @@
             options.request('values', {}, function (error, result) {
                 var got = !error && result && result.values || {};
                 if (mine !== generation) { return; }
-                values.coolant = got.coolant; values.oil = got.oil; values.atf = got.atf;
+                values.coolant = got.coolant; values.intake = got.intake; values.oil = got.oil; values.atf = got.atf;
                 screen.values(values);
             });
         }

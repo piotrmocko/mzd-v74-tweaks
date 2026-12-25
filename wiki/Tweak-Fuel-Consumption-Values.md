@@ -43,7 +43,7 @@ In the **Vehicle Monitor** (the stock Fuel Economy Monitor, renamed by this twea
 - **Screens to display**: which of the four screens **Next** shows (i-stop / i-ELOOP, effectiveness, fuel consumption, G Monitor).
 - **Gauges**: up to three engine gauges on the i-stop / i-ELOOP screen, six in two columns with the [Widescreen](Tweak-Widescreen) tweak. Engine oil and transmission oil need the Bluetooth OBD tweak.
 - **Tyre pressure sensors**: on or off (off by default). Requires the Bluetooth OBD tweak and a Bluetooth OBD adapter; without the tweak the switch is grey and a hint says so.
-- **Tyre pressure** (with the sensors on): target pressure, sensor-to-wheel assignment.
+- **Tyre pressure settings** (with the sensors on): target pressure, sensor-to-wheel assignment.
 
 > **Coming soon: tyre pressures and oil temperatures.** They need the **Bluetooth OBD tweak**, which is not in this package yet, and a Bluetooth OBD adapter in the car's OBD socket. Until then the **OBD Adapter** row and the **Tyre pressure sensors** switch are grey, with a hint under the list, and the oil gauges show dashes. Everything else works without them.
 

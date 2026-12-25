@@ -251,7 +251,7 @@
         }
         return function (operation, args) {
             var now = Math.floor((new Date().getTime() - started) / 100) + 1, list = [], n;
-            if (operation === 'values') { return { values: { coolant: 88, oil: 94, atf: 76 } }; }
+            if (operation === 'values') { return { values: { coolant: 88, intake: 12, oil: 94, atf: 76 } }; }
             if (operation === 'keep') { kept = args.state; return { kept: true }; }
             if (operation === 'kept') { return { state: kept }; }
             if (operation !== 'sample') { return null; }

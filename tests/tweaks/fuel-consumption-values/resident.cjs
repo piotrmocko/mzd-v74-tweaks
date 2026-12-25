@@ -294,7 +294,7 @@ p.win.mzdGuiRegistry = { modules: [{ id: 'bt-obd', menuPath: 'Vehicle' }] };
 assert.equal(switchRow().disabled, false, 'with the OBD tweak it works'); assert(!settingRows().some(r => r.text1 === needs), 'and there is no hint');
 delete p.win.mzdGuiRegistry;
 click('fuel:tyre_sensor', 1); assert(p.sent.includes('tyre_data=obd')); assert.equal(own()[own().length - 1], 'fuel:sub:tyres', 'switched on: the row comes');
-assert.equal(list.focus, 7, 'the switch keeps the focus'); assert.equal(rows()[8], 'Tyre pressure=2.3 bar');
+assert.equal(list.focus, 7, 'the switch keeps the focus'); assert.equal(rows()[8], 'Tyre pressure settings');
 click('fuel:tyre_sensor', 2); assert(p.sent.includes('tyre_data=off')); assert.equal(own()[own().length - 1], 'fuel:tyre_sensor', 'switched off: the row goes');
 click('fuel:tyre_sensor', 1);
 // the list of the gauge places: as many as the display has
@@ -304,9 +304,9 @@ click('fuel:sub:gauges'); assert.equal(rows().length, 6, 'six places on the wide
 click('fuel:sub:gauge_6'); click('fuel:gauge:gauge_6:off'); assert.equal(p.sent[p.sent.length - 1], 'gauge_6=off');
 p.win.document.body = bodyBefore;
 click('fuel:sub:pages'); assert.equal(list.title, 'Screens to display'); assert.equal(rows().length, 4, 'the four screens, no hint');
-click('fuel:sub:tyres'); assert.equal(list.title, 'Tyre pressure'); assert.equal(rows()[0], 'Target pressure=2.3 bar');
+click('fuel:sub:tyres'); assert.equal(list.title, 'Tyre pressure settings'); assert.equal(rows()[0], 'Target pressure=2.3 bar');
 assert(!rows().some(r => /Show on the control screen/.test(r)), 'the switch is in the settings list, not here');
-click('fuel:sub:tyre_target'); assert.equal(list.focus, 5); assert.equal(rows()[5], '2.3 bar (default) ✓'); assert.equal(rows().length, 18);
+click('fuel:sub:tyre_target'); assert.equal(list.focus, 3); assert.equal(rows()[0], '2.0 bar'); assert.equal(rows()[3], '2.3 bar (default) ✓'); assert.equal(rows().length, 16);
 click('fuel:target:25'); assert(p.sent.includes('tyre_target=25')); assert.equal(list.focus, 0); assert.equal(rows()[0], 'Target pressure=2.5 bar');
 click('fuel:sub:tyre_wheels'); assert.deepEqual(rows(), ['Front left=Sensor 3', 'Front right=Sensor 4', 'Rear left=Sensor 1', 'Rear right=Sensor 2']);
 click('fuel:sub:wheel_FL'); assert.equal(list.title, 'Front left'); assert.equal(list.focus, 2);
@@ -315,18 +315,43 @@ assert.deepEqual(rows(), ['Sensor 1 – 2.1 bar', 'Sensor 2 – 2.2 bar', 'Senso
 click('fuel:wheel:FL:1'); assert(p.sent.includes('tyre_map=1432'), 'the wheel that had sensor 1 gets sensor 3');
 assert.equal(list.focus, 0); assert.deepEqual(rows(), ['Front left=Sensor 1', 'Front right=Sensor 4', 'Rear left=Sensor 3', 'Rear right=Sensor 2']);
 const refreshes = p.refresh.length;
-click('fuel:sub:tyre_learn'); assert.equal(p.refresh.length, refreshes + 1, 'the guide asks for a reading');
+// The guide: a window over an empty list from its opening to Done, Exit or Back.
+const listHost = node(), guideWindow = () => listHost.children.find(e => /FuelGuide\b/.test(e.className)), knob = id => list.handleControllerEvent(id);
+listHost.appendChild(list.divElt = node()); list.stockKeys = []; list.handleControllerEvent = function (id) { this.stockKeys.push(id); return 'stock'; };
+const parts = (e, cls) => e.children.flatMap(c => (new RegExp(cls + '\\b').test(c.className || '') ? [c] : []).concat(parts(c, cls)));
+const lines = () => parts(guideWindow(), 'FuelGuide(Line|Number)').map(e => (/Number/.test(e.className) ? '#' : '') + e.text()), badge = w => parts(guideWindow(), 'FuelGuideBadge').find(e => e.className.includes('FuelGuide' + w));
+const bars = () => parts(guideWindow(), 'FuelGuideBarValue').map(e => e.text()), task = () => parts(guideWindow(), 'FuelGuideStep').length === 1;
+const mapsSent = () => p.sent.filter(e => /^tyre_map=/.test(e)).length, saves = mapsSent(), button = n => parts(guideWindow(), 'FuelGuideButton')[n], on = n => /FuelGuideOn/.test(button(n).className);
 const see = v => p.engine[p.engine.length - 1]('', { engine: Object.assign({ p1: 2.3, p2: 2.3, p3: 2.3, p4: 2.3, obd_age: 1 }, v) });
-see({}); assert.equal(rows()[0], '1/3 · Front left'); assert.equal(list.focus, 2, 'the guide focuses its first sensor row: the step and its text stay in sight');
-click('fuel:learn:sensor'); assert.equal(rows()[0], '1/3 · Front left', 'a sensor row does nothing');
-see({ p3: 2.25 }); assert.equal(rows()[0], '1/3 · Front left', 'less than 0.1 bar: no change');
-see({ p3: 2.1 }); assert.equal(rows()[0], '2/3 · Rear left'); assert.equal(rows()[4], 'Sensor 3 – 2.1 bar → Front left');
-see({ p1: 2.0, p3: 2.6 }); assert.equal(rows()[0], '3/3 · Rear right', 'sensor 3 is found already');
-assert.equal(rows()[2], 'Sensor 1 – 2.0 bar → Rear left', 'a wheel found after a gap keeps its own name');
-see({ p1: 2.0, p2: 2.7, p3: 2.6 }); assert(p.sent.includes('tyre_map=3412'), 'front right: the sensor left over');
-assert.equal(rows()[0], 'Done: the wheels are assigned and saved.'); assert.equal(rows()[4], 'Sensor 4 – 2.3 bar → Front right');
-assert.equal(list.focus, 1, 'done: the first sensor row');
-click('fuel:learn:again'); assert.equal(rows()[0], '1/3 · Front left');
+const tick = () => [...p.timers.values()].find(f => f.name === 'liveTick')();
+const guideStart = () => { click('fuel:sub:tyre_learn'); see({}); assert(task(), 'the task first'); assert.deepEqual(lines(), ['Front left']); };
+guideStart(); assert.equal(p.refresh.length, refreshes + 1, 'the guide asks for a reading'); assert.equal(rows().length, 1); assert.equal(rows()[0].trim(), '', 'no list behind the window');
+assert(/Next/.test(badge('FL').className)); assert.deepEqual(bars(), ['2.3 bar', '2.3 bar', '2.3 bar', '2.3 bar']);
+see({ p2: 2.4 }); assert(task(), 'less than 0.2 bar: no change'); assert.equal(bars()[1], '2.4 bar', 'live values');
+knob('select'); assert(task(), 'nothing is selected: a press does nothing');
+see({ p2: 2.6 }); assert.deepEqual(lines(), ['Front left', '#2', 'Next:', 'Rear left']);
+assert(/Found/.test(badge('FL').className) && badge('FL').text() === '2'); assert(/Next/.test(badge('RL').className) && badge('RL').text() === ''); assert(!/Found|Next/.test(badge('RR').className + badge('FR').className));
+for (let i = 0; i < 20; i++) { tick(); see({ p2: 2.6 }); p.run(); } assert(!task(), 'it does not close by itself');
+assert(on(1) && !on(0), 'OK is selected'); knob('ccw'); assert(on(0)); knob('cw'); assert(on(1)); assert.deepEqual(list.stockKeys, [], 'the knob is the window\'s');
+knob('select'); assert(task(), 'OK: the next task'); assert.deepEqual(lines(), ['Rear left']); knob('select'); assert(task(), 'a second press does not leave');
+see({ p2: 2.9, p4: 2.0 }); assert.deepEqual(lines(), ['Rear left', '#4', 'Next:', 'Rear right'], 'sensor 2 is found already'); assert.equal(listHost.children.length, 2);
+see({ p2: 2.9, p4: 2.0, p1: 2.6 }); assert.equal(listHost.children.length, 2, 'the next wheel updates the open window');
+assert.deepEqual(lines(), ['Rear right', '#1', 'Front right', '#3']); assert.equal(parts(guideWindow(), 'FuelGuideFound').length, 8, 'four tyres and numbers green');
+assert.equal(button(1).children[0].text(), 'Done'); knob('ccw'); assert(on(1), 'only Done at the end'); assert.equal(mapsSent(), saves, 'nothing is saved before Done');
+knob('select'); assert.equal(p.sent[p.sent.length - 1], 'tyre_map=2341'); assert(!guideWindow()); assert.equal(mapsSent(), saves + 1);
+assert.equal(list.title, 'Tyre pressure settings', 'back to the tyre list'); assert.equal(list.focus, 2); assert.equal(knob('cw'), 'stock', 'the list has its knob back');
+// Exit (knob and touch, in the task and after a wheel) and Back leave the guide, also at the last wheel; the old assignment stays
+const back = () => p.win.framework.sendEventToMmui('common', 'Global.GoBack');
+const touch = n => button(n).on.click.forEach(f => f());
+for (const found of [false, true]) {
+    for (const leave of [() => { knob('ccw'); knob('select'); }, () => touch(0), back]) {
+        guideStart(); if (found) { see({ p1: 2.6 }); assert(!task()); } leave(); assert(!guideWindow()); assert.equal(list.title, 'Tyre pressure settings'); assert.equal(list.focus, 2);
+    }
+}
+guideStart(); see({ p1: 2.6 }); see({ p1: 2.6, p2: 2.6 }); see({ p1: 2.6, p2: 2.6, p3: 2.6 }); assert.equal(button(1).children[0].text(), 'Done'); back(); assert(!guideWindow());
+assert.equal(mapsSent(), saves + 1, 'the old assignment stays'); click('fuel:sub:tyre_wheels'); assert.equal(rows()[0], 'Front left=Sensor 2');
+guideStart(); see({ p1: 2.6 }); touch(1); assert(task() && lines()[0] === 'Rear left', 'OK by touch');
+p.ctxt = 'FuelConsumption'; tick(); assert(!guideWindow(), 'another screen: the window goes'); p.ctxt = 'Settings';
 
 // OBD Adapter row: opens the OBD tweak's menu over Applications and comes back to the settings on Back. A small MMUI
 // moves the screens; at = where it is, holdHome keeps it from arriving.
@@ -644,7 +669,8 @@ const contrast = (a, b) => (Math.max(lum(a), lum(b)) + 0.05) / (Math.min(lum(a),
 const long = h => (h.length === 4 ? '#' + h.slice(1).replace(/./g, '$&$&') : h);
 for (const rule of css.split('}')) {
     const colour = /[{;]\s*color:\s*(#\w+)/.exec(rule), name = rule.split('{')[0].trim();
-    if (colour) { const r = contrast(long(colour[1]), '#15171b'); assert(r >= (name === '.FuelTyreWarn' ? 4.5 : 10), name + ' ' + r.toFixed(1) + ':1'); }
+    const own = /background:\s*(#\w+)/.exec(rule);   // a rule with its own ground: against that
+    if (colour) { const r = contrast(long(colour[1]), own ? long(own[1]) : '#15171b'); assert(r >= (name === '.FuelTyreWarn' ? 4.5 : 10), name + ' ' + r.toFixed(1) + ':1'); }
 }
 // The tyre values stay readable while a new reading is awaited: the temperature's grey, blended with the dark ground
 const busy = +/\.FuelTyreBusy \{ opacity: ([\d.]+)/.exec(css)[1], ground = [4, 7, 7];
@@ -729,4 +755,15 @@ assert(!g.s.forces && g.s.body.style.visibility === '' && /injected/.test(g.logs
 g = forcesPage({ page_fuel: false }, { mode: 'ending' }); assert(!g.s.forces && !g.s.buttons); g.c.cleanUp();
 // buttons on the right: the mirror image
 g = forcesPage({ button_side: 'right' }); pressKey(g, 1); assert.equal(g.options.layout.x, 260); assert(g.options.layout.waitingEnd < 737, 'left of the button column'); g.c.cleanUp();
+// normal display: its own four rings; widescreen: the gauges of the settings, an empty place stays empty
+assert.equal(g.options.rings, null);
+for (const side of ['left', 'right']) {
+    const q = page({ loaded: true }); wideBody(q); q.win.MzdGMonitor = { create: (n, o) => { q.options = o; return { start() {}, stop() {} }; } };
+    q.load(); q.set({ button_side: side, gauge_1: 'atf', gauge_2: 'pedal', gauge_3: 'off', gauge_4: 'rpm', gauge_5: 'intake', gauge_6: 'oil' });
+    q.s = (q.c = q.open())._screen; pressKey(q, 1);
+    assert.equal(q.options.rings.map(r => r ? r.key : '-').join(), 'atf,pedal,-,rpm,intake,oil'); assert(q.options.rings[3].below && q.options.rings[3].max === 8000);
+    if (side === 'right') { assert.equal(q.options.layout.rings.length, 6); assert(q.options.layout.rings[0][0] > q.options.layout.rings[3][0], 'places 1-3 next to the buttons'); }
+    q.c.cleanUp();
+}
+assert.match(source, /FORCES_TEXTS = \{[^}]*pedal: 'accel_pedal', intake: 'intake_air'/);
 console.log('G Monitor view: ok');
