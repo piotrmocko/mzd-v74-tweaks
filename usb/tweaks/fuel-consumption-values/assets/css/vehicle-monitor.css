@@ -1,0 +1,233 @@
+/*
+ * Vehicle Monitor (fuel-consumption-values): the look of the screens. resident.js loads it at start-up and sets only
+ * places, measured font sizes and animation itself.
+ * One class per rule, no !important: a theme overrides any of them with one more class in front
+ * (body.my-theme .FuelCard { ... }), whatever the order of the files. The lines, points, gauge rings and button icons
+ * are canvas drawings: their colours are in resident.js.
+ * Readable text: every text at least 10:1 against its ground (WCAG), a coloured one 4.5:1.
+ * Opera 12 (Presto): no gradients, no custom properties.
+ */
+.FuelEl { position: absolute; margin: 0; padding: 0; white-space: nowrap; }
+.FuelScreen, .FuelControl, .FuelReset, .FuelGuide { font-family: "Tipperary ExtraCondensed", Tipperary, Arial, Helvetica, sans-serif; }
+.FuelAverageMark, .FuelPoint, .FuelGaugeNumber, .FuelTyrePressure {
+    font-family: "Tipperary Semibold", "Tipperary ExtraCondensed", Tipperary, Arial, Helvetica, sans-serif;
+}
+
+/* Canvases: button icons and gauge rings are drawn round, the widescreen display stretches them */
+.FuelCanvas { position: absolute; }
+.FuelIcon { pointer-events: none; }
+body.widescreen .FuelIcon, body.widescreen .FuelRing { -o-transform: scaleX(0.67); transform: scaleX(0.67); }
+
+/* Button column: its plain ground, the line beside it, the four touch areas */
+.FuelButtons { left: 0; top: 0; width: 1px; height: 1px; z-index: 70; }
+.FuelButtonsGround { background: rgb(4, 7, 7); pointer-events: none; }
+.FuelButtonsLine { width: 1px; background: #2c2f36; }
+.FuelButton { cursor: pointer; }
+
+/* Header with the buttons on the right: the mirror image of the stock places (home button: resident.js). The clock's
+   invisible button (long press = diagnostics) goes with the clock */
+.FuelHeaderRight .StatusBarCtrlAppName { left: 311px; text-align: right; }
+.FuelHeaderRight .StatusBarCtrlClock { left: 12px; right: auto; text-align: left; }
+.FuelHeaderRight .StatusBarCtrlClockBtn { left: 1px; right: auto; }
+.FuelHeaderRight .StatusBarCtrlIconContainer { margin-left: 115px; text-align: left; }
+body.widescreen .FuelHeaderRight .StatusBarCtrlIconContainer { margin-left: 90px; }
+
+/* Fuel consumption screen. The content area starts at x 60, with the Widescreen tweak at x 35 */
+.FuelDark { left: 0; top: 0; width: 800px; height: 480px; background: rgb(4, 7, 7); }
+.FuelScreen { left: -60px; top: -64px; width: 800px; height: 480px; overflow: hidden; color: #fff; direction: ltr; text-align: left; }
+body.widescreen .FuelScreen { left: -35px; }
+.FuelBody { left: 0; top: 64px; width: 800px; height: 416px; }
+.FuelWords, .FuelNumber { display: inline-block; }
+.FuelScreenRtl .FuelWords { direction: rtl; }
+
+.FuelCard { box-sizing: border-box; background: #15171b; border: 1px solid #2c2f36; border-radius: 10px; }
+body.widescreen .FuelCard { border-radius: 6.7px / 10px; }
+.FuelChartTitle { width: 600px; height: 24px; line-height: 24px; text-align: center; font-size: 20px; }
+.FuelTitleUnit { display: inline-block; font-size: 0.78em; margin: 0 0 0 0.6em; }
+.FuelScreenRtl .FuelTitleUnit { direction: rtl; margin: 0 0.6em 0 0; }
+.FuelAxisLabel { height: 24px; line-height: 24px; text-align: center; font-size: 21px; color: #d3d9dd; }
+.FuelAxisNow { color: #fff; }
+.FuelAxisUnit { font-size: 15px; margin-left: 3px; }
+.FuelScreenRtl .FuelAxisUnit { margin-left: 0; margin-right: 3px; }
+.FuelLines { left: 0; }
+.FuelAverageMark { width: 30px; height: 18px; line-height: 18px; text-align: right; font-size: 15px; color: #d3d9dd; }
+.FuelPoint {
+    width: 80px; height: 26px; line-height: 26px; text-align: center; font-size: 22px;
+    text-shadow: 0px 0px 2px #000, 0px 0px 3px #000, 1px 1px 2px #000;
+}
+
+/* The G Monitor view over the fuel screen (its look: g-monitor.css), below the buttons */
+.FuelForces { left: 0; top: 0; width: 800px; height: 480px; z-index: 1; }
+
+/* Values of this drive */
+.FuelValues { top: -64px; height: 480px; text-align: center; }
+.FuelSince { height: 24px; line-height: 24px; font-size: 20px; }
+.FuelLabel { height: 22px; line-height: 22px; font-size: 18px; }
+.FuelValue { height: 34px; line-height: 34px; }
+.FuelUnit { height: 18px; line-height: 18px; }
+/* 2 x 2 and bigger; the heights belong to LAYOUT.valuesWide in resident.js */
+body.widescreen .FuelLabel { height: 26px; line-height: 26px; font-size: 21px; }
+body.widescreen .FuelValue { height: 56px; line-height: 56px; }
+body.widescreen .FuelUnit { height: 24px; line-height: 24px; }
+
+/* Control screen */
+.FuelControl { left: 0; top: 0; width: 800px; height: 416px; z-index: 60; pointer-events: none; }
+.FuelFade { left: 0; top: 0; z-index: 1; pointer-events: none; }
+.FuelGaugeValue { width: 120px; text-align: center; line-height: 28px; }
+.FuelGaugeNumber { font-size: 28px; }
+.FuelGaugeUnit { font-size: 16px; }
+.FuelGaugeSmall { line-height: 24px; }
+.FuelGaugeSmall .FuelGaugeNumber { display: block; font-size: 24px; }
+.FuelGaugeSmall .FuelGaugeUnit { display: block; line-height: 16px; }
+.FuelGaugeLabel { font-size: 18px; line-height: 20px; }
+.FuelItemLabel { font-size: 17px; line-height: 20px; color: #fff; }
+.FuelIconLabel { width: 76px; text-align: center; }
+.FuelIeloopLogo { width: 159px; height: 27px; background: url(/jci/gui/apps/ecoenergy/controls/EcoStatus/images/iEloopLogo.png) no-repeat; }
+body.widescreen .FuelIeloopLogo { width: 107px; background-size: 107px 27px; }
+.FuelCylinder { width: 81px; height: 61px; background-repeat: no-repeat; background-size: 81px 61px; }
+body.widescreen .FuelCylinder { width: 55px; background-size: 55px 61px; }
+.FuelCylinder0 { background-image: url(/jci/gui/apps/ecoenergy/controls/EcoStatus/images/Cylinder_PNGs/OutsideCar/Cylinder_0_4.png); }
+.FuelCylinder2 { background-image: url(/jci/gui/apps/ecoenergy/controls/EcoStatus/images/Cylinder_PNGs/OutsideCar/Cylinder_2_4.png); }
+.FuelCylinder4 { background-image: url(/jci/gui/apps/ecoenergy/controls/EcoStatus/images/Cylinder_PNGs/OutsideCar/Cylinder_4_4.png); }
+
+/* The Widescreen tweak narrows every i-ELOOP picture around its own middle, which pulls the arrow pairs apart. Here they
+   narrow around the car's middle (x 400): the origin is 400 less the picture's stock left. The Mazda2 / CX-3 car outline
+   stands on the left of a wider box. The MX-5 has a container of its own, which is not narrowed. */
+body.widescreen div.EcoStatusCtrl_iEloop_Container > div[class*=_anim] { -o-transform-origin: 124px center; transform-origin: 124px center; }
+body.widescreen div.EcoStatusCtrl_iEloop_Container > div[class*=_animRight] { -o-transform-origin: -13px center; transform-origin: -13px center; }
+body.widescreen div.EcoStatusCtrl_iEloop_Container > div[class*=_animTop] { -o-transform-origin: 23px center; transform-origin: 23px center; }
+body.widescreen div.EcoStatusCtrl_iEloop_Container > div[class*=DischargeLeft] { -o-transform-origin: 144px center; transform-origin: 144px center; }
+body.widescreen div.EcoStatusCtrl_iEloop_Container > div[class*=DischargeLeft_J03A] { -o-transform-origin: 136px center; transform-origin: 136px center; }
+body.widescreen div.EcoStatusCtrl_iEloop_Container > div[class*=DischargeLeft_J78A] { -o-transform-origin: 140px center; transform-origin: 140px center; }
+body.widescreen div.EcoStatusCtrl_iEloop_Container > div[class*=DischargeRight] { -o-transform-origin: -3px center; transform-origin: -3px center; }
+body.widescreen div.EcoStatusCtrl_iEloop_Container > div[class*=DischargeRight_J03A] { -o-transform-origin: 6px center; transform-origin: 6px center; }
+body.widescreen div.EcoStatusCtrl_iEloop_Container > div[class*=DischargeRight_J78A] { -o-transform-origin: 0 center; transform-origin: 0 center; }
+body.widescreen div.EcoStatusCtrl_iEloop_Container > div[class*=Ctrl_iEloop_CarBottomLayer_J03A] { -o-transform-origin: 202px center; transform-origin: 202px center; }
+body.widescreen div.EcoStatusCtrl_iEloop_Container > div[class*=Ctrl_iEloop_CarBottomLayer_J03K] { -o-transform-origin: 201px center; transform-origin: 201px center; }
+.FuelTyre { text-align: center; }
+/* waiting for a new reading: a dotted line below, the values only a little dimmer (still 10:1) */
+.FuelTyreBusy { opacity: 0.85; border-bottom: 2px dotted #d3d9dd; }
+.FuelTyrePressure { position: static; font-size: 30px; line-height: 30px; color: #fff; }
+.FuelTyreWarn { color: #ffb000; }
+.FuelTyreUnit { font-size: 18px; }
+.FuelTyreTemp { position: static; font-size: 18px; line-height: 23px; color: #d3d9dd; }
+
+/* i-stop effectiveness screen, buttons on the right: the stock content 24 px further from them, on a translucent ground
+   from the screen's left edge to the line beside the buttons (the stock box starts at x 10) */
+.FuelEffectRight { margin-left: -24px; }
+.FuelEffectVeil { left: 14px; top: 0; width: 737px; height: 416px; background: rgba(4, 7, 7, 0.62); }
+
+/* The window of "Assign by inflating": the car from above on the left, the wheel found and the next one on the right. The
+   selected button's glow and line are the Reset confirmation's (FuelResetOn, FuelResetBar: theme colours). */
+.FuelGuide { left: 0; top: 0; width: 800px; height: 416px; z-index: 90; background: rgba(0, 0, 0, 0.72); direction: ltr; text-align: left; }
+.FuelGuidePanel { left: 70px; top: 24px; width: 600px; height: 364px; background: #0e1012; border: 1px solid #8a8f99; border-radius: 8px; }
+.FuelGuideCar { left: 14px; top: 16px; width: 250px; height: 330px; }
+.FuelGuideBody { left: 54px; top: 15px; width: 142px; height: 300px; background: url(../images/guide-car.png) no-repeat; }
+.FuelGuideTyre { width: 24px; height: 58px; border-radius: 6px; background: #565d66; }
+.FuelGuideBadge {
+    width: 42px; height: 42px; border: 3px solid #8a8f99; border-radius: 24px; background: #0e1012;
+    font-family: Tipperary, Arial, Helvetica, sans-serif; font-size: 29px; font-weight: bold; line-height: 42px; text-align: center; color: #fff;
+}
+.FuelGuideTyre.FuelGuideFL { left: 54px; top: 51px; }
+.FuelGuideTyre.FuelGuideFR { left: 172px; top: 51px; }
+.FuelGuideTyre.FuelGuideRL { left: 54px; top: 221px; }
+.FuelGuideTyre.FuelGuideRR { left: 172px; top: 221px; }
+.FuelGuideBadge.FuelGuideFL { left: 4px; top: 56px; }
+.FuelGuideBadge.FuelGuideFR { left: 198px; top: 56px; }
+.FuelGuideBadge.FuelGuideRL { left: 4px; top: 226px; }
+.FuelGuideBadge.FuelGuideRR { left: 198px; top: 226px; }
+.FuelGuideTyre.FuelGuideNext { background: #fff; }
+.FuelGuideBadge.FuelGuideNext { border-color: #fff; border-style: dashed; }
+.FuelGuideTyre.FuelGuideFound { background: #5fe08a; }
+.FuelGuideBadge.FuelGuideFound { background: #5fe08a; border-color: #5fe08a; color: #04140a; }
+.FuelGuideSide { left: 282px; top: 0; width: 290px; height: 364px; }
+.FuelGuideTexts { left: 0; top: 0; width: 100%; height: 260px; }
+.FuelGuideLine { left: 0; height: 52px; line-height: 52px; color: #fff; }
+.FuelGuideWheel { left: 46px; color: #5fe08a; }
+.FuelGuideTick {
+    left: 11px; width: 10px; height: 23px; border: solid #5fe08a; border-width: 0 4px 4px 0;
+    -o-transform: rotate(40deg); transform: rotate(40deg);
+}
+.FuelGuideWheel1 { top: 46px; }
+.FuelGuideTask .FuelGuideWheel1 { top: 24px; }
+.FuelGuideTick1 { top: 56px; }
+.FuelGuideRule { left: 0; top: 142px; width: 100%; height: 2px; background: #59626c; }
+.FuelGuideNextLabel { top: 148px; }
+.FuelGuideNextWheel { top: 194px; }
+.FuelGuideLast .FuelGuideWheel1 { top: 52px; }
+.FuelGuideLast .FuelGuideTick1 { top: 62px; }
+.FuelGuideWheel2 { top: 124px; }
+.FuelGuideTick2 { top: 134px; }
+.FuelGuideNumber {
+    width: 42px; height: 42px; border-radius: 21px; background: #5fe08a; color: #04140a;
+    font-family: Tipperary, Arial, Helvetica, sans-serif; font-size: 29px; font-weight: bold; line-height: 42px; text-align: center;
+}
+.FuelGuideNumber1 { top: 51px; }
+.FuelGuideLast .FuelGuideNumber1 { top: 57px; }
+.FuelGuideNumber2 { top: 129px; }
+.FuelGuideLast .FuelGuideRule { top: 226px; }
+.FuelGuideStep { left: 0; top: 78px; width: 100%; line-height: 1.2; white-space: normal; color: #fff; }
+.FuelGuideTask .FuelGuideRule { top: 184px; }
+.FuelGuideBar { width: 48%; height: 32px; color: #fff; }
+.FuelGuideBar1 { left: 0; top: 192px; }
+.FuelGuideBar2 { left: 52%; top: 192px; }
+.FuelGuideBar3 { left: 0; top: 229px; }
+.FuelGuideBar4 { left: 52%; top: 229px; }
+.FuelGuideBarNumber { left: 0; top: 2px; width: 26px; height: 26px; border: 1px solid #8a8f99; border-radius: 14px; font-size: 20px; line-height: 26px; text-align: center; }
+.FuelGuideBarValue { left: 38px; top: 0; font-size: 26px; line-height: 32px; }
+.FuelGuideBarFound .FuelGuideBarNumber { background: #5fe08a; border-color: #5fe08a; color: #04140a; }
+.FuelGuideButton {
+    top: 270px; width: 134px; height: 66px; line-height: 62px; border: 2px solid #8a8f99; border-radius: 8px;
+    background: #1b1f24; color: #fff; font-size: 34px; text-align: center; cursor: pointer;
+}
+.FuelGuideExit { left: 0; }
+.FuelGuideOk { right: 0; }
+.FuelGuideOn { border-color: #d3d9dd; }
+.FuelGuideLast .FuelGuideExit { visibility: hidden; }
+.FuelGuideLast .FuelGuideOk { width: 286px; }
+.FuelGuideTask .FuelGuideOk { visibility: hidden; }
+.FuelGuideTask .FuelGuideExit { width: 286px; }
+/* the car round on the widescreen display, the room it leaves goes to the texts */
+body.widescreen .FuelGuidePanel, body.widescreen .FuelGuideButton { border-radius: 5.36px / 8px; }
+body.widescreen .FuelGuideCar { -o-transform: scaleX(0.67); transform: scaleX(0.67); -o-transform-origin: 0 0; transform-origin: 0 0; }
+body.widescreen .FuelGuideSide { left: 200px; width: 372px; }
+body.widescreen .FuelGuideButton { width: 175px; }
+body.widescreen .FuelGuideLast .FuelGuideOk { width: 368px; }
+body.widescreen .FuelGuideTask .FuelGuideExit { width: 368px; }
+body.widescreen .FuelGuideBarNumber { width: 17px; border-radius: 9.4px / 14px; }
+body.widescreen .FuelGuideBarValue { left: 28px; }
+body.widescreen .FuelGuideNumber { width: 28px; border-radius: 14px / 21px; }
+body.widescreen .FuelGuideWheel { left: 34px; }
+body.widescreen .FuelGuideTick { left: 7px; -o-transform: scaleX(0.67) rotate(40deg); transform: scaleX(0.67) rotate(40deg); }
+
+/* Reset confirmation */
+.FuelReset { left: 0; top: 0; width: 800px; height: 416px; z-index: 90; background: rgba(0, 0, 0, 0.62); }
+.FuelResetTop { top: -64px; width: 737px; height: 64px; background: rgba(0, 0, 0, 0.62); }
+.FuelResetPanel {
+    left: 153px; top: 83px; width: 540px; height: 250px;
+    background: #0e1012; border: 1px solid rgba(255, 255, 255, 0.22); border-radius: 8px;
+}
+body.widescreen .FuelResetPanel { border-radius: 5.36px / 8px; }
+.FuelResetQuestion { left: 10px; top: 72px; width: 520px; text-align: center; font-size: 28px; line-height: 34px; white-space: normal; }
+.FuelResetAverage { left: 0; width: 540px; text-align: center; font-size: 19px; line-height: 24px; color: #d3d9dd; }
+.FuelResetButton { top: 167px; width: 270px; height: 82px; line-height: 82px; text-align: center; font-size: 26px; cursor: pointer; }
+.FuelResetOn { text-shadow: 0px 0px 6px rgba(255, 40, 30, 0.95), 0px 0px 12px rgba(255, 40, 30, 0.6); }
+.FuelResetBar { display: none; left: 22%; right: 22%; bottom: 8px; height: 3px; background: rgb(255, 40, 30); }
+.FuelResetOn .FuelResetBar { display: block; }
+/* the MZD Tweaks colour themes: the same colours as ACCENTS in resident.js */
+body.mzd-theme-blue .FuelResetOn { text-shadow: 0px 0px 6px rgba(0, 153, 255, 0.95), 0px 0px 12px rgba(0, 153, 255, 0.6); }
+body.mzd-theme-blue .FuelResetBar { background: rgb(0, 153, 255); }
+body.mzd-theme-green .FuelResetOn { text-shadow: 0px 0px 6px rgba(16, 220, 96, 0.95), 0px 0px 12px rgba(16, 220, 96, 0.6); }
+body.mzd-theme-green .FuelResetBar { background: rgb(16, 220, 96); }
+body.mzd-theme-orange .FuelResetOn { text-shadow: 0px 0px 6px rgba(255, 149, 0, 0.95), 0px 0px 12px rgba(255, 149, 0, 0.6); }
+body.mzd-theme-orange .FuelResetBar { background: rgb(255, 149, 0); }
+body.mzd-theme-purple .FuelResetOn { text-shadow: 0px 0px 6px rgba(162, 75, 238, 0.95), 0px 0px 12px rgba(162, 75, 238, 0.6); }
+body.mzd-theme-purple .FuelResetBar { background: rgb(162, 75, 238); }
+body.mzd-theme-pink .FuelResetOn { text-shadow: 0px 0px 6px rgba(255, 45, 120, 0.95), 0px 0px 12px rgba(255, 45, 120, 0.6); }
+body.mzd-theme-pink .FuelResetBar { background: rgb(255, 45, 120); }
+body.mzd-theme-silver .FuelResetOn { text-shadow: 0px 0px 6px rgba(216, 226, 236, 0.95), 0px 0px 12px rgba(216, 226, 236, 0.6); }
+body.mzd-theme-silver .FuelResetBar { background: rgb(216, 226, 236); }
+body.mzd-theme-gold .FuelResetOn { text-shadow: 0px 0px 6px rgba(255, 215, 0, 0.95), 0px 0px 12px rgba(255, 215, 0, 0.6); }
+body.mzd-theme-gold .FuelResetBar { background: rgb(255, 215, 0); }
+body.mzd-theme-cyan .FuelResetOn { text-shadow: 0px 0px 6px rgba(0, 229, 255, 0.95), 0px 0px 12px rgba(0, 229, 255, 0.6); }
+body.mzd-theme-cyan .FuelResetBar { background: rgb(0, 229, 255); }

@@ -4,6 +4,7 @@
     if (window.MzdGuiRuntime) { return; }
     var modules = [], groups = [], rows = [], names = [], fw, proto, originalInit, originalStructure, originalSend;
     var initWrapper, structureWrapper, sendWrapper, active = null, installed = false, attempts = 0, timer, languageCleanups = [];
+    var hides = {}, masked = {};
     var prefix = 'MzdGui.Open.';
     function log(message) { try { if (window.log && window.log.info) { window.log.info('[mzd-gui] ' + message); } } catch (ignore) {} }
     function applications() { return fw.getCurrentApp() === 'system' && fw.getCurrCtxtId() === 'Applications'; }
@@ -19,12 +20,21 @@
         }
         return item.label;
     }
+    // A menu is hidden when every module in it and below it is hidden.
+    function hidden(item) {
+        var n;
+        if (item.kind === 'module') { return hides['$'+item.id] > 0; }
+        for (n = 0; n < modules.length; n += 1) {
+            if ((modules[n].menuPath === item.path || modules[n].menuPath.indexOf(item.path+'/') === 0) && !hidden(modules[n])) { return false; }
+        }
+        return true;
+    }
     function entries() {
         var result = [], n;
         for (n = 0; n < modules.length; n += 1) {
-            if (!modules[n].menuPath) { result.push({id:modules[n].id,label:label(modules[n]),kind:'module'}); }
+            if (!modules[n].menuPath) { result.push({id:modules[n].id,label:label(modules[n]),kind:'module',hidden:hidden(modules[n])}); }
         }
-        for (n = 0; n < groups.length; n += 1) { if (!groups[n].parentPath) { result.push({id:groups[n].id,label:label(groups[n]),kind:'menu'}); } }
+        for (n = 0; n < groups.length; n += 1) { if (!groups[n].parentPath) { result.push({id:groups[n].id,label:label(groups[n]),kind:'menu',hidden:hidden(groups[n])}); } }
         return result;
     }
     function decorate(app) {
@@ -34,10 +44,13 @@
             name = 'mzd-gui-' + all[n].kind + '-' + all[n].id;
             for (j = 0; j < master.items.length; j += 1) { if (master.items[j].appData && master.items[j].appData.appName === name) { break; } }
             if (j === master.items.length) {
-                row = {appData:{appName:name,isVisible:true,audioSourceId:'None',mmuiEvent:prefix+all[n].kind+'.'+all[n].id},text1Id:null,text1:all[n].label,itemStyle:'style01',hasCaret:all[n].kind === 'menu',disabled:false};
+                masked[name] = all[n].hidden;
+                row = {appData:{appName:name,isVisible:!all[n].hidden,audioSourceId:'None',mmuiEvent:prefix+all[n].kind+'.'+all[n].id},text1Id:null,text1:all[n].label,itemStyle:'style01',hasCaret:all[n].kind === 'menu',disabled:false};
                 master.items.push(row); rows.push(row);
             } else if (rows.indexOf(master.items[j]) < 0) { log('Conflicting Applications entry: ' + name); continue; }
             if (rows.indexOf(master.items[j]) >= 0) { master.items[j].text1 = all[n].label; }
+            // Write the stock flag only on a change: consumers made for older runtimes set it themselves.
+            if (masked[name] !== all[n].hidden) { masked[name] = all[n].hidden; master.items[j].appData.isVisible = !all[n].hidden; }
             if (map.Applications.indexOf(name) < 0) { map.Applications.push(name); names.push(name); }
         }
     }
@@ -121,8 +134,9 @@
             for (n = 0; n < groups.length; n += 1) { if (groups[n].path === session.parent) { title = label(groups[n]); } }
             fw.common.setSbName(message || title);
         }
-        for (n = 0; n < groups.length; n += 1) { if (groups[n].parentPath === session.parent) { session.list.push(groups[n]); } }
-        for (n = 0; n < modules.length; n += 1) { if (modules[n].menuPath === session.parent) { session.list.push(modules[n]); } }
+        for (n = 0; n < groups.length; n += 1) { if (groups[n].parentPath === session.parent && !hidden(groups[n])) { session.list.push(groups[n]); } }
+        for (n = 0; n < modules.length; n += 1) { if (modules[n].menuPath === session.parent && !hidden(modules[n])) { session.list.push(modules[n]); } }
+        if (!session.list.length) { close(true); return; }
         for (n = 0; n < session.list.length; n += 1) {
             item = session.list[n];
             items.push({appData:{mzdGuiItem:item},text1Id:null,text1:label(item),itemStyle:'style01',hasCaret:item.kind === 'menu',disabled:false});
@@ -269,7 +283,7 @@
         session.frame.contentWindow.focus();
         log('View resumed after phone: '+session.module.id);
     }
-    function open(id) {
+    function open(id, any) {
         var n, root, session, baseTemplate;
         if (active || !applications()) { return; }
         root = document.createElement('div'); root.style.cssText = 'position:absolute;left:0;top:0;width:800px;height:480px;overflow:hidden;z-index:10000;background:#000 url(/jci/gui/common/images/background.png);';
@@ -279,8 +293,33 @@
         document.body.appendChild(root);
         session.monitor = window.setInterval(guarded(function () { if (active === session) { checkContext(); } }),250);
         for (n = 0; n < groups.length; n += 1) { if (id === 'menu.'+groups[n].id) { active.parent = groups[n].path; submenu(''); return; } }
-        for (n = 0; n < modules.length; n += 1) { if ('module.'+modules[n].id === id && !modules[n].menuPath) { launch(modules[n]); return; } }
+        for (n = 0; n < modules.length; n += 1) { if ('module.'+modules[n].id === id && (any || !modules[n].menuPath)) { launch(modules[n]); return; } }
         close(true);
+    }
+    function known(id) {
+        for (var n = 0; n < modules.length; n += 1) { if (modules[n].id === id) { return true; } }
+        return false;
+    }
+    function redecorate() {
+        var app = installed && fw.getAppInstance('system');
+        if (app) { decorate(app); }
+    }
+    // For residents that offer a module somewhere else. The module gets no row until the returned function is called;
+    // it counts per caller, so one resident cannot bring back what another one still hides.
+    function hideModule(id) {
+        var key = '$'+id, held = known(id);
+        function change(by) {
+            hides[key] = (hides[key] || 0) + by;
+            try { redecorate(); } catch (error) { log(String(error)); }
+        }
+        if (held) { change(1); }
+        return function () { if (held) { held = false; change(-1); } };
+    }
+    // Opens a module over Applications wherever its row is, hidden or not; Back returns to Applications.
+    function openModule(id) {
+        if (!installed || active || !known(id) || !applications()) { return false; }
+        try { open('module.'+id,true); } catch (error) { failed(String(error)); }
+        return Boolean(active);
     }
     function menuBack() {
         var at = active.parent.lastIndexOf('/');
@@ -437,7 +476,7 @@
             seen['$'+entry.id] = true; modules.push(entry);
         }
         if (!modules.length) { return; }
-        window.MzdGuiRuntime = {api:1};
+        window.MzdGuiRuntime = {api:1,hide:hideModule,open:openModule};
         if (!install()) {
             timer = window.setInterval(function () { attempts += 1; try { if (install() || attempts >= 120) { window.clearInterval(timer); } } catch (error) { disable(); log(String(error)); } },500);
         }

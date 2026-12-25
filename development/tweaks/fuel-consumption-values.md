@@ -1,4 +1,4 @@
-# Fuel Consumption Values
+# Vehicle Monitor
 
 Shows the value of every bar in both Fuel Consumption graphs on firmware
 74.00.324: the average fuel economy history (CFERBar1-6) and the current trip

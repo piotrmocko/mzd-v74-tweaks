@@ -314,6 +314,29 @@ Run `node tests/installer/test-gui-residents.cjs` and
 existing GUI/manifest/UI/ES5 suites. Service HTTP/file-origin behavior still needs
 original Opera and physical CMU acceptance; fixture success is not vehicle proof.
 
+### Hiding a menu entry and opening a module from a resident
+
+`window.MzdGuiRuntime` has two calls for a resident that offers a module in another place,
+for example in a stock settings list:
+
+- `hide(id)` takes the row of the module out of Applications or its menu and returns a
+  function that brings it back. A menu without a visible module below it is hidden too; it
+  stays while another tweak has an entry in it. Several callers are counted: the row returns
+  when each of them has undone its own call.
+- `open(id)` opens the module over Applications, also one that is hidden or in a menu, and
+  returns whether it opened. It works only while Applications is the current context and no
+  other view is open. Back returns to Applications.
+
+Both were added after level 6 was released, without a new level: the runtimes of MZD Tweaks
+2.1.0 and 2.1.1 report level 6 and do not have them, and the provider is not replaced by an
+Update. Check for each call and keep a fallback:
+
+```js
+var runtime = window.MzdGuiRuntime, show = null;
+if (runtime && typeof runtime.hide === 'function') { show = runtime.hide('example-id'); }
+context.onDispose(function () { if (show) { show(); } });
+```
+
 ## Optional translations
 
 Declare `gui_translations=assets/i18n.js` only for a translated consumer.
@@ -516,8 +539,8 @@ types for reuse, for example `row: MzdSettingsView.types.step.row`.
 
 Android Auto Settings (`usb/tweaks/android-auto/assets/view.js`) is the
 reference for custom row types: its `distance` type opens a radio sub-page
-and its `transport` type maps On/Off to `svcnavi`/`vbs`. Resolution DPI and
-Fuel ending time in MZD Tweaks use the built-in deferred `step` type.
+and its `transport` type maps On/Off to `svcnavi`/`vbs`. Resolution DPI uses
+the built-in deferred `step` type.
 
 ## Styling custom native menus (`.mzd-custom-menu`)
 

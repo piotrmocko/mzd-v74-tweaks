@@ -58,7 +58,7 @@ for id_, runner in CASES.items():
         subprocess.run([sys.executable,str(Path(__file__).with_name('test_gui_extensions.py')),'--'+id_+'-only'],check=True)
         continue
     if runner == 'gui-extension':
-        subprocess.run([sys.executable,str(Path(__file__).with_name('test_gui_extensions.py')),{'wallpaper-manager':'--wallpaper-only','tetris':'--tetris-only','drivedash':'--drivedash-only'}[id_]],check=True)
+        subprocess.run([sys.executable,str(Path(__file__).with_name('test_gui_extensions.py')),{'wallpaper-manager':'--wallpaper-only','tetris':'--tetris-only','drivedash':'--drivedash-only','fuel-consumption-values':'--fuel-values-only'}[id_]],check=True)
         continue
     if runner == 'touch-transaction':
         subprocess.run([sys.executable, str(Path(__file__).with_name('test_touch.py'))], check=True)
@@ -404,7 +404,7 @@ esac
             (base / 'fail-start').unlink(); mutate('uninstall')
             mutate('install'); write(base / 'fail-stop', 'yes'); mutate('uninstall', 2)
             (base / 'fail-stop').unlink(); mutate('uninstall')
-        if id_ in ['fuel-consumption-values', 'ssh', 'hud-street-name']:
+        if id_ in ['ssh', 'hud-street-name']:
             # The real worker must also work from its persistent package with
             # its own helpers and reports still written to the originating USB.
             persist=base/'persist';persist.mkdir()
@@ -424,7 +424,8 @@ esac
                 if expected is not None:assert r.stdout==expected+'\n',(id_,r.stdout,r.stderr)
                 checks+=1
                 return r
-            if id_ == 'fuel-consumption-values':
+            if id_ == 'hud-street-name':
+                # Generic patch-worker behaviour (backup, metadata, old controller), formerly run on Fuel Consumption Values 1.x.
                 backup=Path(str(target)+'.org');backup.unlink(missing_ok=True)
                 write(target,original);target.chmod(0o640);os.utime(target,(1234567800,1234567890))
                 expected_meta=(target.stat().st_mode & 0o7777,target.stat().st_uid,target.stat().st_gid,target.stat().st_mtime_ns)

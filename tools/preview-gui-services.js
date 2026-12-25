@@ -240,6 +240,58 @@
         };
     }
 
+    // The Vehicle Monitor's G Monitor view: a made-up drive in the format of gforce.lua, 10 samples a second, the forward
+    // force matching the speed.
+    function forces() {
+        var started = new Date().getTime(), kept = null;
+        function speed(t) { return 14 + 8 * Math.sin(t / 3); }
+        function sample(n) {
+            var t = n / 10, forward = 8 / 3 * Math.cos(t / 3) / 9.80665;
+            return [n, forward, 0.25 * Math.sin(t / 2), forward > 0 ? forward * 2 : 0, forward < -0.05 ? 1 : 0, speed(t)];
+        }
+        return function (operation, args) {
+            var now = Math.floor((new Date().getTime() - started) / 100) + 1, list = [], n;
+            if (operation === 'values') { return { values: { coolant: 88, intake: 12, oil: 94, atf: 76 } }; }
+            if (operation === 'keep') { kept = args.state; return { kept: true }; }
+            if (operation === 'kept') { return { state: kept }; }
+            if (operation !== 'sample') { return null; }
+            if (typeof args.after === 'number') {
+                for (n = Math.max(args.after > now ? 0 : args.after, now - 40) + 1; n <= now; n += 1) { list.push(sample(n)); }
+            }
+            return { sequence: now, live: true, samples: list, rpm: Math.round(speed(now / 10) * 60) * 2 };
+        };
+    }
+
+    // Fuel Consumption Values: a 60-minute sample trip instead of the bus counters.
+    function fuelTrip() {
+        var key = 'mzd-preview-fuel-consumption-values', settings = { button_side: 'auto', ending_delay: 7, page_control: true, page_effect: true, page_fuel: true, page_g: true,
+            tyre_data: 'off', battery_soc: 'off', gauge_1: 'coolant', gauge_2: 'pedal', gauge_3: 'intake',
+            gauge_4: 'rpm', gauge_5: 'oil', gauge_6: 'atf', tyre_target: 23, tyre_map: '3412' }, saved = stored(key, {}), name;
+        // settings saved by an older preview lack the newer keys: these keep their defaults
+        for (name in settings) { if (saved.hasOwnProperty(name)) { settings[name] = saved[name]; } }
+        var tens = [[0.89, 5], [0.672, 8], [0.648, 9], [0.69, 10], [0.684, 9], [1.016, 9]], minutes = [], i;
+        for (i = 0; i < 60; i += 1) { minutes.push([tens[Math.floor(i / 10)][0] / 10, tens[Math.floor(i / 10)][1] / 10]); }
+        var drive = forces();
+        return function (operation, args) {
+            var force = drive(operation, args);
+            if (force) { return force; }
+            if (operation === 'trip') { return { trip: { litres: 4.6, km: 50, minutes: copy(minutes) } }; }
+            // The car's data store and, for the tyre sensors and oils, the Bluetooth OBD tweak.
+            if (operation === 'engine') {
+                return { engine: { coolant: 88, pedal: 26.3, intake: 12, rpm: 1850, battery: 81, oil: 92, atf: 84, obd_age: 1,
+                    p1: 2.3, t1: 10, p2: 2.3, t2: 10, p3: 2.3, t3: 9, p4: 1.8, t4: 9 } };
+            }
+            if (operation === 'refresh') { return { asked: true }; }
+            if (operation === 'set') {
+                if (window.mzdPreviewFailSave) { throw new Error('Simulated save failure'); }
+                if (!settings.hasOwnProperty(args.key)) { throw new Error('Invalid setting.'); }
+                settings[args.key] = args.value;
+                window.localStorage.setItem(key, JSON.stringify(settings));
+            } else if (operation !== 'get') { throw new Error('Unknown operation.'); }
+            return { settings: copy(settings) };
+        };
+    }
+
     function mzdTweaks() {
         var key = 'mzd-preview-mzd-tweaks';
         var defaultAudioOrder = {
@@ -290,13 +342,9 @@
             main_menu_order: defaultMainMenuOrder,
             usb_reconnect_notification: true,
             audio_order_custom: false,
-            fuel_ending_delay: 7,
             audio_order: defaultAudioOrder,
             theme: 'red'
         };
-        function validDelay(value) {
-            return typeof value === 'number' && Math.floor(value) === value && value >= 5 && value <= 30;
-        }
         var initial = defaults['mzd-tweaks'] || schemaDefaults;
         var settings = stored(key, initial);
         var name;
@@ -343,10 +391,6 @@
                     if (!isValidCoinsSize(settings[name])) {
                         settings[name] = (initial && isValidCoinsSize(initial[name])) ? initial[name] : schemaDefaults[name];
                     }
-                } else if (name === 'fuel_ending_delay') {
-                    if (!validDelay(settings[name])) {
-                        settings[name] = (initial && validDelay(initial[name])) ? initial[name] : schemaDefaults[name];
-                    }
                 } else if (typeof settings[name] !== 'boolean') {
                     settings[name] = (initial && typeof initial[name] === 'boolean') ? initial[name] : schemaDefaults[name];
                 }
@@ -388,8 +432,7 @@
             args = args || {};
             if (operation === 'get') {
                 applyGlobals();
-                // The preview has no installed packages: always offer the Fuel ending row.
-                return { settings: copy(settings), limits: { fuel_ending_delay: { min: 5, max: 30, step: 1 } } };
+                return { settings: copy(settings) };
             }
             if (operation === 'set') {
                 if (typeof args.key !== 'string') {
@@ -425,8 +468,6 @@
                         throw new Error('Invalid setting value');
                     }
                     settings[args.key] = args.value;
-                } else if (args.key === 'fuel_ending_delay' && validDelay(args.value)) {
-                    settings[args.key] = args.value;
                 } else if (Object.prototype.hasOwnProperty.call(schemaDefaults, args.key) && typeof args.value === 'boolean') {
                     settings[args.key] = args.value;
                 } else {
@@ -442,6 +483,7 @@
 
     var modules = {
         'android-auto': androidAuto(),
+        'fuel-consumption-values': fuelTrip(),
         'mzd-tweaks': mzdTweaks()
     };
     window.MzdGuiServices = {

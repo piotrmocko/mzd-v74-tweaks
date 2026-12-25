@@ -246,3 +246,15 @@ test('emulated MZD Tweaks service', async t => {
         assert.equal(res.settings.main_menu_coins_size, 100);
     });
 });
+
+test('emulated Vehicle Monitor service keeps settings saved by an older preview', async () => {
+    const storage = { 'mzd-preview-fuel-consumption-values': JSON.stringify({ button_side: 'right', gauge_1: 'oil' }) };
+    const services = fixture(storage).services;
+    const ask = (operation, args) => new Promise((resolve, reject) => {
+        services.request('fuel-consumption-values', operation, args, (error, result) => error ? reject(new Error(error)) : resolve(result.settings));
+    });
+    let settings = await ask('get', {});
+    assert.equal(settings.button_side, 'right'); assert.equal(settings.gauge_4, 'rpm', 'a newer key has its default');
+    settings = await ask('set', { key: 'gauge_4', value: 'oil' });
+    assert.equal(settings.gauge_4, 'oil'); assert.equal(JSON.parse(storage['mzd-preview-fuel-consumption-values']).gauge_4, 'oil');
+});
