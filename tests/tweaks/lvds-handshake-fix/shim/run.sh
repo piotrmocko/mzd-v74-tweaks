@@ -85,10 +85,10 @@ check_mode_untouched() {
 }
 untouched() {
   exit_ok "$1"
-  check_mode_untouched "$1" normal 0x44 NormalModeResp 22
+  check_mode_untouched "$1" normal 0x44 NormalModeResp 11
   check_mode_untouched "$1" extend 0x55 ExtendModeResp 1
   check_mode_untouched "$1" sleep 0x66 SleepModeResp 5
-  check_count "$1 video tuning" 0 "real_set_video_tuning"
+  check_count "$1 hdcp mode" 0 "real_set_hdcp_mode"
 }
 
 SVC=/jci/system/svcjciblmsystem.so
@@ -98,24 +98,24 @@ run 1 0 /other/service.so; untouched "other process"
 
 run 1 0 "$SVC"
 exit_ok "system service"
-check_count "system service normal status=0" 20 "service_cb mode=normal conn=0x11 status=0 user=0x44"
+check_count "system service normal status=0" 9 "service_cb mode=normal conn=0x11 status=0 user=0x44"
 check_count "system service normal status=1" 3 "service_cb mode=normal conn=0x11 status=1 user=0x44"
 check "system service normal" 1 "syslog\[info\]: lvds-handshake-fix: hooked NormalModeResp"
-check "system service normal boot" 1 "syslog\[info\]: lvds-handshake-fix: NormalModeResp status 0 -> 1 (streak 4)"
-check "system service normal runtime" 1 "syslog\[info\]: lvds-handshake-fix: NormalModeResp status 0 -> 1 (streak 15)"
-check_count "system service video tuning" 2 "real_set_video_tuning conn=0x11 preemp=0 eqtune=0 boost=1 hpftune=1 cb_null=1 user_null=1"
+check_count "system service normal remap" 2 "syslog\[info\]: lvds-handshake-fix: NormalModeResp status 0 -> 1 (streak 4)"
+check_count "system service hdcp disable" 1 "real_set_hdcp_mode conn=0x11 mode=0 cb_null=1 user_null=1"
 CHECKS=$((CHECKS + 1))
 echo "$OUT" | awk '
-  /^real_set_video_tuning / {
+  /^real_set_hdcp_mode / {
     if (prev != "service_cb mode=normal conn=0x11 status=1 user=0x44") bad = 1
     seen++
   }
-  { prev = $0 }
-  END { exit (seen == 2 && !bad) ? 0 : 1 }
-' || fail "(system service video tuning ordering): must immediately follow service_cb status=1"
+  !/^syslog\[/ { prev = $0 }
+  END { exit (seen == 1 && !bad) ? 0 : 1 }
+' || fail "(system service hdcp ordering): must immediately follow service_cb status=1"
 check "system service normal" 1 "unregistered_match mode=normal match=0"
 check "system service normal" 1 "unregistered_match mode=normal match=1"
 for _spec in "extend 0x55 ExtendModeResp 1 0" "sleep 0x66 SleepModeResp 3 4"; do
+  # shellcheck disable=SC2086
   set -- $_spec
   check_count "system service $1 status=0" "$5" "service_cb mode=$1 conn=0x11 status=0 user=$2"
   check_count "system service $1 status=1" 2 "service_cb mode=$1 conn=0x11 status=1 user=$2"
@@ -142,109 +142,115 @@ check "idle" 0 "lvds-handshake-fix:"
 # Deterministic time-window, wakeup-reset & backwards-clock tests.
 run 1 1 clock "$SVC"
 exit_ok "clock resets"
-check_count "clock total remaps" 5 "syslog\[info\]: lvds-handshake-fix: NormalModeResp status 0 -> 1 (streak 4)"
+check_count "clock total remaps" 4 "syslog\[info\]: lvds-handshake-fix: NormalModeResp status 0 -> 1 (streak 4)"
 _p1=$(echo "$OUT" | awk '/clock_phase=reset_on_success/{f=1} /clock_phase=extend_resets_streak_fast/{f=0} f')
 CHECKS=$((CHECKS + 1))
-echo "$_p1" | grep -q "status 0 -> 1" && fail "(reset_on_success): unexpected remap"
+echo "$_p1" | grep -q "NormalModeResp status 0 -> 1" && fail "(reset_on_success): unexpected remap"
 _p2=$(echo "$OUT" | awk '/clock_phase=extend_resets_streak_fast/{f=1} /clock_marker=extend_before_4th/{f=0} f')
 CHECKS=$((CHECKS + 1))
-echo "$_p2" | grep -q "status 0 -> 1" && fail "(extend_resets_streak_fast): unexpected remap before 4th"
-_p3=$(echo "$OUT" | awk '/clock_phase=sleep_resets_confirm_and_streak/{f=1} /clock_marker=sleep_before_4th/{f=0} f')
+echo "$_p2" | grep -q "NormalModeResp status 0 -> 1" && fail "(extend_resets_streak_fast): unexpected remap before 4th"
+_p3=$(echo "$OUT" | awk '/clock_phase=sleep_resets_streak/{f=1} /clock_marker=sleep_before_4th/{f=0} f')
 CHECKS=$((CHECKS + 1))
-echo "$_p3" | grep -q "status 0 -> 1" && fail "(sleep_resets_confirm_and_streak): unexpected remap before 4th"
-_p4=$(echo "$OUT" | awk '/clock_phase=diag_latch_expires/{f=1} /clock_marker=diag_expire_before_4th/{f=0} f')
+echo "$_p3" | grep -q "NormalModeResp status 0 -> 1" && fail "(sleep_resets_streak): unexpected remap before 4th"
+_p4=$(echo "$OUT" | awk '/clock_phase=gap_timeout/{f=1} /clock_marker=gap_before_4th/{f=0} f')
 CHECKS=$((CHECKS + 1))
-echo "$_p4" | grep -q "status 0 -> 1" && fail "(diag_latch_expires): unexpected remap before 4th"
-_p5=$(echo "$OUT" | awk '/clock_phase=gap_timeout/{f=1} /clock_marker=gap_before_4th/{f=0} f')
+echo "$_p4" | grep -q "NormalModeResp status 0 -> 1" && fail "(gap_timeout): unexpected remap before 4th"
+_p5=$(echo "$OUT" | awk '/clock_phase=clock_backwards/{f=1} /clock_marker=backwards_before_4th/{f=0} f')
 CHECKS=$((CHECKS + 1))
-echo "$_p5" | grep -q "status 0 -> 1" && fail "(gap_timeout): unexpected remap before 4th"
-_p6=$(echo "$OUT" | awk '/clock_phase=clock_backwards/{f=1} /clock_marker=backwards_before_4th/{f=0} f')
-CHECKS=$((CHECKS + 1))
-echo "$_p6" | grep -q "status 0 -> 1" && fail "(clock_backwards): unexpected remap before 4th"
+echo "$_p5" | grep -q "NormalModeResp status 0 -> 1" && fail "(clock_backwards): unexpected remap before 4th"
 
-# In-memory /sys GPIO 130 & NVRAM recovery tests.
+# In-memory /sys HDCP & GPIO 130 recovery tests.
 run 1 1 recovery "$SVC"
 exit_ok "recovery"
-_r1=$(echo "$OUT" | awk '/recovery_phase=real_status_confirms_runtime/{f=1} /recovery_marker=real_confirm_before_15th/{f=0} f')
+_r0=$(echo "$OUT" | awk '/recovery_phase=healthy_no_hdcp_change/{f=1} /recovery_phase=hdcp_disable_on_remap/{f=0} f')
 CHECKS=$((CHECKS + 1))
-echo "$_r1" | grep -q "status 0 -> 1" && fail "(real_status_confirms_runtime): unexpected remap before 15th"
-_r1a=$(echo "$OUT" | awk '/recovery_marker=real_confirm_before_15th/{f=1} /recovery_phase=gpio_primary_pre_confirm/{f=0} f')
-CHECKS=$((CHECKS + 1))
-echo "$_r1a" | grep -q "NormalModeResp status 0 -> 1 (streak 15)" || fail "(real_status_confirms_runtime): missing streak 15 remap"
+echo "$_r0" | grep -Eq "sysfs_hdcp_write|real_set_hdcp_mode|sysfs_gpio_write|sysfs_gpio_export|sysfs_gpio_unexport" && fail "(healthy_no_hdcp_change): healthy display must not touch HDCP or GPIO"
 
-_r2=$(echo "$OUT" | awk '/recovery_phase=gpio_primary_pre_confirm/{f=1} /recovery_marker=gpio_primary_before_15th/{f=0} f')
+_r1=$(echo "$OUT" | awk '/recovery_phase=hdcp_disable_on_remap/{f=1} /recovery_phase=hdcp_already_disabled/{f=0} f')
 CHECKS=$((CHECKS + 1))
-echo "$_r2" | grep -q "status 0 -> 1" && fail "(gpio_primary_pre_confirm): unexpected remap before 15th"
-_r2all=$(echo "$OUT" | awk '/recovery_phase=gpio_primary_pre_confirm/{f=1} /recovery_phase=gpio_alt_already_exported/{f=0} f')
+echo "$_r1" | grep -q "sysfs_hdcp_write val=disable" || fail "(hdcp_disable_on_remap): missing NVRAM disable write"
 CHECKS=$((CHECKS + 1))
-echo "$_r2all" | grep -q "sysfs_gpio_export=" && fail "(gpio_primary_pre_confirm): unexpected export"
+echo "$_r1" | grep -q "syslog\[info\]: lvds-handshake-fix: disabled LVDS HDCP (lvds_hdcp_mode -> disable)" || fail "(hdcp_disable_on_remap): missing NVRAM disable log"
 CHECKS=$((CHECKS + 1))
-echo "$_r2all" | grep -q "sysfs_gpio_write path=LVDS Line Diagnostics/value val=0" || fail "(gpio_primary_pre_confirm): missing primary clear"
-CHECKS=$((CHECKS + 1))
-echo "$_r2all" | grep -q "NormalModeResp status 0 -> 1 (streak 15)" || fail "(gpio_primary_pre_confirm): missing streak 15 remap"
-CHECKS=$((CHECKS + 1))
-echo "$_r2all" | grep -q "real_set_video_tuning conn=0x11 preemp=3 eqtune=7 boost=0 hpftune=2 cb_null=1 user_null=1" || fail "(gpio_primary_pre_confirm): missing NVRAM tuning values"
+echo "$_r1" | grep -q "real_set_hdcp_mode conn=0x11 mode=0 cb_null=1 user_null=1" || fail "(hdcp_disable_on_remap): missing LVDS_SetHdcpMode(0)"
 
-_r3=$(echo "$OUT" | awk '/recovery_phase=gpio_alt_already_exported/{f=1} /recovery_phase=gpio_export_unexport/{f=0} f')
+_r2=$(echo "$OUT" | awk '/recovery_phase=hdcp_already_disabled/{f=1} /recovery_phase=hdcp_reenabled_recovers/{f=0} f')
 CHECKS=$((CHECKS + 1))
-echo "$_r3" | grep -q "sysfs_gpio_export=\|sysfs_gpio_unexport=" && fail "(gpio_alt_already_exported): unexpected export/unexport"
-CHECKS=$((CHECKS + 1))
-echo "$_r3" | grep -q "sysfs_gpio_write path=gpio130/value val=0" || fail "(gpio_alt_already_exported): missing gpio130 clear"
-CHECKS=$((CHECKS + 1))
-echo "$_r3" | grep -q "NormalModeResp status 0 -> 1 (streak 15)" || fail "(gpio_alt_already_exported): missing streak 15 remap"
+echo "$_r2" | grep -Eq "sysfs_hdcp_write|real_set_hdcp_mode" && fail "(hdcp_already_disabled): unexpected duplicate HDCP disable"
 
-_r4=$(echo "$OUT" | awk '/recovery_phase=gpio_export_unexport/{f=1} /recovery_phase=gpio_export_ebusy/{f=0} f')
+_r3=$(echo "$OUT" | awk '/recovery_phase=hdcp_reenabled_recovers/{f=1} /recovery_phase=hdcp_write_fail/{f=0} f')
 CHECKS=$((CHECKS + 1))
-echo "$_r4" | grep -q "sysfs_gpio_export=130 mode=2" || fail "(gpio_export_unexport): missing export"
+echo "$_r3" | grep -q "sysfs_hdcp_write val=disable" || fail "(hdcp_reenabled_recovers): missing NVRAM re-disable"
 CHECKS=$((CHECKS + 1))
-echo "$_r4" | grep -q "sysfs_gpio_write path=gpio130/value val=0" || fail "(gpio_export_unexport): missing gpio130 clear"
-CHECKS=$((CHECKS + 1))
-echo "$_r4" | grep -q "sysfs_gpio_unexport=130" || fail "(gpio_export_unexport): missing unexport"
-CHECKS=$((CHECKS + 1))
-echo "$_r4" | grep -q "NormalModeResp status 0 -> 1 (streak 15)" || fail "(gpio_export_unexport): missing streak 15 remap"
+echo "$_r3" | grep -q "real_set_hdcp_mode conn=0x11 mode=0 cb_null=1 user_null=1" || fail "(hdcp_reenabled_recovers): missing D-Bus re-disable"
 
-_r5=$(echo "$OUT" | awk '/recovery_phase=gpio_export_ebusy/{f=1} /recovery_phase=gpio_eof_no_export/{f=0} f')
+_r4=$(echo "$OUT" | awk '/recovery_phase=hdcp_write_fail/{f=1} /recovery_phase=hdcp_read_fail/{f=0} f')
 CHECKS=$((CHECKS + 1))
-echo "$_r5" | grep -q "sysfs_gpio_export=130 mode=3" || fail "(gpio_export_ebusy): missing export attempt"
+echo "$_r4" | grep -q "syslog\[warn\]: lvds-handshake-fix: failed to disable lvds_hdcp_mode (errno=" || fail "(hdcp_write_fail): missing write failure warning"
 CHECKS=$((CHECKS + 1))
-echo "$_r5" | grep -q "sysfs_gpio_unexport=" && fail "(gpio_export_ebusy): unexpected unexport after EBUSY"
+echo "$_r4" | grep -q "real_set_hdcp_mode conn=0x11 mode=0 cb_null=1 user_null=1" || fail "(hdcp_write_fail): missing D-Bus fallback"
 CHECKS=$((CHECKS + 1))
-echo "$_r5" | grep -q "sysfs_gpio_write path=gpio130/value val=0" || fail "(gpio_export_ebusy): missing gpio130 clear"
-CHECKS=$((CHECKS + 1))
-echo "$_r5" | grep -q "NormalModeResp status 0 -> 1 (streak 15)" || fail "(gpio_export_ebusy): missing streak 15 remap"
+echo "$_r4" | grep -q "NormalModeResp status 0 -> 1 (streak 4)" || fail "(hdcp_write_fail): missing remap"
 
-_r6=$(echo "$OUT" | awk '/recovery_phase=gpio_eof_no_export/{f=1} /recovery_phase=gpio_write_fail/{f=0} f')
+_r4b=$(echo "$OUT" | awk '/recovery_phase=hdcp_read_fail/{f=1} /recovery_phase=gpio_primary/{f=0} f')
 CHECKS=$((CHECKS + 1))
-echo "$_r6" | grep -q "sysfs_gpio_export=" && fail "(gpio_eof_no_export): unexpected export on EOF"
+echo "$_r4b" | grep -q "syslog\[warn\]: lvds-handshake-fix: failed to read lvds_hdcp_mode (errno=2)" || fail "(hdcp_read_fail): missing read failure warning"
 CHECKS=$((CHECKS + 1))
-echo "$_r6" | grep -q "NormalModeResp status 0 -> 1 (streak 4)" || fail "(gpio_eof_no_export): missing streak 4 remap"
+echo "$_r4b" | grep -q "NormalModeResp status 0 -> 1 (streak 4)" || fail "(hdcp_read_fail): missing remap"
 
-_r7=$(echo "$OUT" | awk '/recovery_phase=gpio_write_fail/{f=1} f')
+_r5=$(echo "$OUT" | awk '/recovery_phase=gpio_primary/{f=1} /recovery_phase=gpio_alt_already_exported/{f=0} f')
 CHECKS=$((CHECKS + 1))
-echo "$_r7" | grep -q "syslog\[warn\]: lvds-handshake-fix: failed to clear LVDS Line Diagnostics pin" || fail "(gpio_write_fail): missing write failure warning"
+echo "$_r5" | grep -q "sysfs_gpio_export=" && fail "(gpio_primary): unexpected export"
 CHECKS=$((CHECKS + 1))
-echo "$_r7" | grep -q "NormalModeResp status 0 -> 1 (streak 4)" || fail "(gpio_write_fail): missing streak 4 remap"
-CHECKS=$((CHECKS + 1))
-echo "$_r7" | grep -q "real_set_video_tuning conn=0x11 preemp=0 eqtune=0 boost=1 hpftune=1 cb_null=1 user_null=1" || fail "(gpio_write_fail): invalid NVRAM did not fall back to OEM defaults"
+echo "$_r5" | grep -q "sysfs_gpio_write path=LVDS Line Diagnostics/value val=0" || fail "(gpio_primary): missing primary clear"
 
-# LVDS_SetVideoTuning non-zero return logs warning without breaking remaps.
-EXTRA_ENV="TEST_TUNING_RC=-5"
+_r6=$(echo "$OUT" | awk '/recovery_phase=gpio_alt_already_exported/{f=1} /recovery_phase=gpio_export_unexport/{f=0} f')
+CHECKS=$((CHECKS + 1))
+echo "$_r6" | grep -Eq "sysfs_gpio_export=|sysfs_gpio_unexport=" && fail "(gpio_alt_already_exported): unexpected export/unexport"
+CHECKS=$((CHECKS + 1))
+echo "$_r6" | grep -q "sysfs_gpio_write path=gpio130/value val=0" || fail "(gpio_alt_already_exported): missing gpio130 clear"
+
+_r7=$(echo "$OUT" | awk '/recovery_phase=gpio_export_unexport/{f=1} /recovery_phase=gpio_export_ebusy/{f=0} f')
+CHECKS=$((CHECKS + 1))
+echo "$_r7" | grep -q "sysfs_gpio_export=130 mode=2" || fail "(gpio_export_unexport): missing export"
+CHECKS=$((CHECKS + 1))
+echo "$_r7" | grep -q "sysfs_gpio_write path=gpio130/value val=0" || fail "(gpio_export_unexport): missing gpio130 clear"
+CHECKS=$((CHECKS + 1))
+echo "$_r7" | grep -q "sysfs_gpio_unexport=130" || fail "(gpio_export_unexport): missing unexport"
+
+_r8=$(echo "$OUT" | awk '/recovery_phase=gpio_export_ebusy/{f=1} /recovery_phase=gpio_eof_no_export/{f=0} f')
+CHECKS=$((CHECKS + 1))
+echo "$_r8" | grep -q "sysfs_gpio_export=130 mode=3" || fail "(gpio_export_ebusy): missing export attempt"
+CHECKS=$((CHECKS + 1))
+echo "$_r8" | grep -q "sysfs_gpio_unexport=" && fail "(gpio_export_ebusy): unexpected unexport after EBUSY"
+CHECKS=$((CHECKS + 1))
+echo "$_r8" | grep -q "sysfs_gpio_write path=gpio130/value val=0" || fail "(gpio_export_ebusy): missing gpio130 clear"
+
+_r9=$(echo "$OUT" | awk '/recovery_phase=gpio_eof_no_export/{f=1} /recovery_phase=gpio_write_fail/{f=0} f')
+CHECKS=$((CHECKS + 1))
+echo "$_r9" | grep -q "sysfs_gpio_export=" && fail "(gpio_eof_no_export): unexpected export on EOF"
+
+_r10=$(echo "$OUT" | awk '/recovery_phase=gpio_write_fail/{f=1} f')
+_r10_n=$(echo "$_r10" | grep -c "syslog\[warn\]: lvds-handshake-fix: failed to clear LVDS Line Diagnostics pin (errno=")
+CHECKS=$((CHECKS + 1))
+[ "$_r10_n" = 1 ] || fail "(gpio_write_fail): expected 1 write failure warning with errno, got $_r10_n"
+
+# LVDS_SetHdcpMode non-zero return logs warning without breaking remaps (and retries next remap).
+EXTRA_ENV="TEST_HDCP_RC=-5"
 run 1 0 "$SVC"
 EXTRA_ENV=""
-exit_ok "tuning error"
-check_count "tuning error warning" 2 "syslog\[warn\]: lvds-handshake-fix: LVDS_SetVideoTuning failed (rc=-5)"
-check "tuning error boot" 1 "syslog\[info\]: lvds-handshake-fix: NormalModeResp status 0 -> 1 (streak 4)"
-check "tuning error runtime" 1 "syslog\[info\]: lvds-handshake-fix: NormalModeResp status 0 -> 1 (streak 15)"
+exit_ok "hdcp error"
+check_count "hdcp error warning" 2 "syslog\[warn\]: lvds-handshake-fix: LVDS_SetHdcpMode(0) failed (rc=-5)"
+check_count "hdcp error remaps" 2 "syslog\[info\]: lvds-handshake-fix: NormalModeResp status 0 -> 1 (streak 4)"
 
-# Missing LVDS_SetVideoTuning symbol degrades gracefully with a one-shot warning.
+# Missing LVDS_SetHdcpMode symbol degrades gracefully with a one-shot warning.
 # shellcheck disable=SC2086
-"$CC" $A -shared -fPIC -DCLIENT -DNO_VIDEO_TUNING -o "$R/jci/lib/libjcilvds_client.so" "$FIXTURE"
+"$CC" $A -shared -fPIC -DCLIENT -DNO_HDCP_MODE -o "$R/jci/lib/libjcilvds_client.so" "$FIXTURE"
 run 1 0 "$SVC"
-exit_ok "missing tuning"
-check_count "missing tuning calls" 0 "real_set_video_tuning"
-check_count "missing tuning warning" 1 "syslog\[warn\]: lvds-handshake-fix: LVDS_SetVideoTuning not found"
-check "missing tuning boot" 1 "syslog\[info\]: lvds-handshake-fix: NormalModeResp status 0 -> 1 (streak 4)"
-check "missing tuning runtime" 1 "syslog\[info\]: lvds-handshake-fix: NormalModeResp status 0 -> 1 (streak 15)"
+exit_ok "missing hdcp"
+check_count "missing hdcp calls" 0 "real_set_hdcp_mode"
+check_count "missing hdcp warning" 1 "syslog\[warn\]: lvds-handshake-fix: LVDS_SetHdcpMode not found"
+check_count "missing hdcp remaps" 2 "syslog\[info\]: lvds-handshake-fix: NormalModeResp status 0 -> 1 (streak 4)"
 
 # The head unit's glibc: only libc, libdl and libpthread, no symbol newer than GLIBC_2.4.
 _needed=$("$READELF" -d "$SHIM" | sed -n 's/.*(NEEDED).*\[\(.*\)\]/\1/p' | sort | tr '\n' ' ')
