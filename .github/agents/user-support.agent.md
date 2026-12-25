@@ -65,6 +65,7 @@ The installer groups tweaks into four tabs: **Interface**, **System**, **Tools**
 1. Gather firmware version, MZD Tweaks version, exact symptom/error text, recent changes, and USB details.
 2. Search **open & closed** GitHub Issues, PRs, and Discussions first.
 3. Follow the structured workflow in [.github/skills/troubleshooting-guide/SKILL.md](../skills/troubleshooting-guide/SKILL.md) and [wiki/Troubleshooting.md](../../wiki/Troubleshooting.md).
+4. If the user shares `reports/` or `installer-logs/` files, read them with [.github/skills/report-triage/SKILL.md](../skills/report-triage/SKILL.md).
 
 ### Frequently Asked Questions
 - **Can MZD Tweaks disable the 4°C / 39°F low-temperature beep?** No — that chime comes from the instrument cluster / BCM, not the CMU.
