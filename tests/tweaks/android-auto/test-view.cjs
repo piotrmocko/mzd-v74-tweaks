@@ -1483,8 +1483,29 @@ assert.equal(writes, 14);
     assert.equal(rowById('aa_speed_limit').text2, 'No sign reader profiles found');
     assert.equal(rowById('aa_speed_limit_flavors').disabled, true, 'Sign reader profiles disabled when no flavor folders exist');
 
-    // Restore fixture state
+    // HUD gating: requires hud = true and installed HUD hardware (except turning off an already-enabled setting)
     availableFlavors = ['google_maps', 'waze'];
+    savedSettings.hud = false;
+    savedSettings.aa_speed_limit = false;
+    refreshMain();
+    assert.equal(rowById('aa_speed_limit').disabled, true, 'aa_speed_limit disabled when hud is off');
+    assert.equal(rowById('aa_speed_limit_flavors').disabled, true, 'Sign reader profiles disabled when hud is off');
+
+    savedSettings.aa_speed_limit = true;
+    refreshMain();
+    assert.equal(rowById('aa_speed_limit').disabled, false, 'aa_speed_limit stays enabled when already on so user can disable it');
+    assert.equal(rowById('aa_speed_limit_flavors').disabled, true, 'Sign reader profiles disabled when hud is off even if aa_speed_limit is on');
+
+    vehHudType = 'none';
+    savedSettings.hud = false;
+    savedSettings.aa_speed_limit = false;
+    refreshMain();
+    assert.equal(rowById('aa_speed_limit').disabled, true, 'aa_speed_limit disabled when vehicle has no HUD');
+    assert.equal(rowById('aa_speed_limit_flavors').disabled, true, 'Sign reader profiles disabled when vehicle has no HUD');
+
+    // Restore fixture state
+    vehHudType = 'WHUD_color';
+    savedSettings.hud = true;
     savedSettings.aa_speed_limit_flavors = '';
     savedSettings.aa_speed_limit = false;
     refreshMain();

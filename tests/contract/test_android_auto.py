@@ -1604,3 +1604,23 @@ assert(files.read(w_conf):find("wireless = false", 1, true), "Refused change kee
     shutil.rmtree(folder / 'assets/shims/speed_limit')
     shutil.copytree(orig_speed_limit, folder / 'assets/shims/speed_limit')
     shutil.rmtree(user_aa)
+
+    # Installing with no HUD hardware forces aa_speed_limit = false even if user libpatch.conf enables it.
+    write(user_aa / 'libpatch.conf', 'aa_speed_limit = true\naa_speed_limit_flavors = google_maps\n')
+    env['TEST_HUD'] = 'none'
+    call(['action', 'android-auto', 'install'])
+    installed_lp = (payload_dir / 'libpatch.conf').read_text()
+    assert 'aa_speed_limit = false' in installed_lp, installed_lp
+    call(['action', 'android-auto', 'uninstall'])
+    env['TEST_HUD'] = 'whud'
+    shutil.rmtree(user_aa)
+
+    # Direct CLI run.sh install without MZD_WORKER_DIRECT=1 must not mutate existing libpatch.conf on early failure.
+    orig_version_text = version.read_text()
+    write(payload_dir / 'libpatch.conf', 'aa_psk = MazdaAndroidAuto\n')
+    write(version, 'JCI_SW_VER="MAZ_CMU-150_70.00.100"\n')
+    direct = subprocess.run([SHELL, bp(folder / 'run.sh'), 'install'], env=env, capture_output=True, text=True, timeout=30)
+    assert direct.returncode != 0, (direct.returncode, direct.stdout, direct.stderr)
+    assert (payload_dir / 'libpatch.conf').read_text() == 'aa_psk = MazdaAndroidAuto\n'
+    write(version, orig_version_text)
+    shutil.rmtree(payload_dir)
