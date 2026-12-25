@@ -125,6 +125,7 @@ local DEFAULTS = {
     usb_reconnect_notification = true,
     audio_order_custom = false,
     sharper_text = false,
+    installer_auto_open = true,
     fuel_ending_delay = 7
 }
 local DEFAULT_MAIN_MENU_ORDER = {}
@@ -140,13 +141,14 @@ for i, k in ipairs(AUDIO_KEYS) do
 end
 DEFAULTS.audio_order = DEFAULT_AUDIO_ORDER
 
-local function js(a, b, c, d, custom, audio_table, statusbar_date, theme, main_menu_coins_glow, coins_size, coins_layout, bluetooth_notification, main_menu_custom, main_menu_table, fuel_delay, nav_notification, aa_cp_notification, usb_notification, main_menu_com_aa_cp, main_menu_nav_aa_cp, main_menu_ent_first_source, sharper_text)
+local function js(a, b, c, d, custom, audio_table, statusbar_date, theme, main_menu_coins_glow, coins_size, coins_layout, bluetooth_notification, main_menu_custom, main_menu_table, fuel_delay, nav_notification, aa_cp_notification, usb_notification, main_menu_com_aa_cp, main_menu_nav_aa_cp, main_menu_ent_first_source, sharper_text, installer_auto_open)
     usb_notification = usb_notification or 'true'
     main_menu_coins_glow = main_menu_coins_glow or 'true'
     main_menu_com_aa_cp = main_menu_com_aa_cp or 'false'
     main_menu_nav_aa_cp = main_menu_nav_aa_cp or 'false'
     main_menu_ent_first_source = main_menu_ent_first_source or 'false'
     sharper_text = sharper_text or 'false'
+    installer_auto_open = installer_auto_open or 'true'
     custom = custom or 'false'
     main_menu_custom = main_menu_custom or 'false'
     theme = theme or 'red'
@@ -172,6 +174,7 @@ local function js(a, b, c, d, custom, audio_table, statusbar_date, theme, main_m
         '    "usb_reconnect_notification": ' .. usb_notification .. ',',
         '    "audio_order_custom": ' .. custom .. ',',
         '    "sharper_text": ' .. sharper_text .. ',',
+        '    "installer_auto_open": ' .. installer_auto_open .. ',',
         '    "statusbar_date": "' .. (statusbar_date or 'off') .. '",',
         '    "main_menu_coins_layout": "' .. coins_layout .. '",',
         '    "main_menu_coins_size": ' .. tostring(coins_size) .. ',',
@@ -232,6 +235,7 @@ do
         usb_reconnect_notification = false,
         audio_order_custom = true,
         sharper_text = false,
+        installer_auto_open = true,
         fuel_ending_delay = 7,
         audio_order = custom_audio
     }
@@ -692,4 +696,41 @@ do
     assert(not ok and tostring(err):match('Invalid setting value'), 'non-boolean sharper_text refused')
 end
 
-print('MZD_TWEAKS_SERVICE_PASSED: old settings.js without sharper_text, main_menu_ent_first_source, main_menu_nav_aa_cp, main_menu_com_aa_cp and usb_reconnect_notification, fuel ending time read/saved within 5-30 s and offered only with Fuel Consumption Ending Screen 1.1.0+, status bar date modes and old true/false, defaults, parsing, audio order, js written, refusals change nothing, failed temp write and failed publish keep the saved settings.')
+-- installer_auto_open is on for older files; usb/lib/auto-open.sh looks for this exact line.
+do
+    local old_js = js('true', 'true', 'false', 'true'):gsub('    "installer_auto_open": true,\n', '')
+    assert(not old_js:find('installer_auto_open'), 'old format has no installer_auto_open line')
+    local fs = fake_files(old_js)
+    assert(service(fs).request('get').settings.installer_auto_open == true, 'missing installer_auto_open reads as true')
+    local res = service(fs).request('set', { key = 'installer_auto_open', value = false })
+    assert(res.settings.installer_auto_open == false and res.settings.main_menu_loop == true, 'set keeps the other values')
+    assert(fs.content:find('"installer_auto_open": false', 1, true), 'the line usb/lib/auto-open.sh reads')
+end
+
+-- open_installer starts the first USB that holds the installer, without waiting for it.
+do
+    local real_execute, commands, status = os.execute, {}, 0
+    os.execute = function(command) commands[#commands + 1] = command; return status end
+    local function mounted(others, ...)
+        local fs, mounts = fake_files(js('false', 'false', 'true', 'false'), others), {}
+        for _, id in ipairs({ ... }) do mounts[#mounts + 1] = { id = id, path = '/tmp/mnt/' .. id } end
+        fs.usb_mounts = function() return mounts end
+        return service(fs)
+    end
+    local installer = { ['/tmp/mnt/sdb1/autorun.sh'] = '', ['/tmp/mnt/sdb1/installer.sh'] = '' }
+
+    assert(mounted({}).request('open_installer', {}).opened == false, 'no USB')
+    assert(mounted({}, 'sda1').request('open_installer', {}).opened == false, 'a USB with music only')
+    assert(mounted({ ['/tmp/mnt/sda1/autorun.sh'] = '' }, 'sda1').request('open_installer', {}).opened == false, 'another autorun.sh')
+    assert(#commands == 0, 'nothing was started')
+
+    assert(mounted(installer, 'sda1', 'sdb1').request('open_installer', {}).opened == true, 'the installer USB is found')
+    assert(#commands == 1 and commands[1] == "/bin/sh '/tmp/mnt/sdb1/autorun.sh' --open </dev/null >/dev/null 2>&1", commands[1])
+
+    status = 256
+    local ok, err = pcall(mounted(installer, 'sdb1').request, 'open_installer', {})
+    assert(not ok and err == 'The installer did not start.', 'a failed start is reported')
+    os.execute = real_execute
+end
+
+print('MZD_TWEAKS_SERVICE_PASSED: opening the installer from USB, old settings.js without sharper_text, main_menu_ent_first_source, main_menu_nav_aa_cp, main_menu_com_aa_cp and usb_reconnect_notification, fuel ending time read/saved within 5-30 s and offered only with Fuel Consumption Ending Screen 1.1.0+, status bar date modes and old true/false, defaults, parsing, audio order, js written, refusals change nothing, failed temp write and failed publish keep the saved settings.')

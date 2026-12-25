@@ -1,6 +1,6 @@
 # 🎨 MZD Tweaks
 
-*Part of [All Tweaks](Tweaks) (Interface)* · Version **1.3.0** · Firmware **74.00.324 / 74.00.331 / 74.00.333**
+*Part of [All Tweaks](Tweaks) (Interface)* · Version **1.4.0** · Firmware **74.00.324 / 74.00.331 / 74.00.333**
 
 Adds interface customization options directly inside **Applications > MZD Tweaks** on your car screen — including custom color themes, flat main menu layout, icon sizing and ordering, list behavior, status bar date, and notification controls. Changes apply immediately in memory without modifying stock system files.
 
@@ -34,6 +34,8 @@ Adds interface customization options directly inside **Applications > MZD Tweaks
 ### 🔧 Others
 - **Entertainment menu order**: Reorder audio sources in the factory Entertainment menu.
 - **Sharper text**: Add a thin dark shadow under all text and brighten the grey second lines and details in lists, so text stands out from the background.
+- **Open installer on USB plug-in**: Open the USB installer by itself when the installer USB is plugged in; turn it off to leave the USB plugged in without the installer opening every time. On by default.
+- **Open installer now**: Open the installer from the plugged-in USB.
 - **Fuel ending time (s)**: Adjust the [Fuel Consumption Ending Screen](Tweak-Fuel-Consumption-Ending) duration from **5 to 30 seconds** (appears when that tweak is installed).
 
 ## 📸 Screenshots

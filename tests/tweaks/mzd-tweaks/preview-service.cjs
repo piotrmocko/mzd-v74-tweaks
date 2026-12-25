@@ -38,6 +38,7 @@ test('emulated MZD Tweaks service', async t => {
             main_menu_nav_aa_cp: false,
             main_menu_ent_first_source: false,
             sharper_text: false,
+            installer_auto_open: true,
             list_loop: false,
             list_beep: true,
             short_delay: false,
@@ -132,6 +133,10 @@ test('emulated MZD Tweaks service', async t => {
         assert.equal(fetched.settings.main_menu_nav_aa_cp, true);
         assert.equal(fetched.settings.main_menu_ent_first_source, true);
         assert.equal(fetched.settings.sharper_text, true);
+    });
+
+    await t.test('has no USB to open the installer from', async () => {
+        assert.deepEqual({ ...await request(env.services, 'open_installer', {}) }, { opened: false });
     });
 
     await t.test('status bar date is one of four modes', async () => {

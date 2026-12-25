@@ -6,6 +6,7 @@
 - Make sure your USB drive is formatted as **FAT32** (32 GB or smaller recommended).
 - Make sure you copied the **contents** of `mzd-v74-tweaks-X.Y.Z.zip` (or `usb/` folder) directly to the **root** of the USB drive — not inside another subfolder. Both `jci-autoupdate` and the long `.up` file must be in the root folder.
 - Try the other USB port in your car, and unplug any other USB drives or phones first.
+- With **MZD Tweaks** installed, **Applications > MZD Tweaks > Open installer on USB plug-in** may be turned off. Use **Open installer now** there, or remove the `#` before `auto_open=always` in `installer.conf` on the USB drive.
 
 ## 🔌 Exit Button Stops Working After Unplugging USB
 If you unplug the USB drive while the **MZD Tweaks** installer is still open, tapping **Exit** fails (`Exit failed; retry Exit`) because the installer triggers its close event via `installer.sh` on the USB stick.

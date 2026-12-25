@@ -8,6 +8,7 @@ mzd_logging_config() {
           {sub(/\r$/, "")}
           /^[[:space:]]*($|#)/ {next}
           /^logging=(normal|debug|off)$/ {if (++seen>1) bad=1; value=substr($0,9); next}
+          /^auto_open=always$/ {if (++opens>1) bad=1; next}
           {bad=1}
           END {if (bad) exit 1; print seen ? value : "debug"}
         ' "$HERE/installer.conf") || return 1

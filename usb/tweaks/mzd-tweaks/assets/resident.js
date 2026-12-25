@@ -103,6 +103,7 @@
         usb_reconnect_notification: true,
         audio_order_custom: false,
         sharper_text: false,
+        installer_auto_open: true,
         fuel_ending_delay: 7,
         audio_order: DEFAULT_AUDIO_ORDER
     };
@@ -2051,10 +2052,22 @@
         // Translations load after the resident starts; redraw the date once they are ready.
         context.loadLanguage(function () { refreshStatusbarDisplays(context.log); });
 
+        function openInstaller() {
+            context.service.request('open_installer', {}, function (error, result) {
+                if (error) { context.log('Opening the installer failed: ' + error); }
+                if (!error && result && result.opened === true) {
+                    context.notify(context.t('installer_opening', 'Opening installer'), false);
+                } else {
+                    context.notify(context.t('installer_not_found', 'MZD Tweaks USB stick not found'), true);
+                }
+            });
+        }
+
         global.MzdSettingsHost.create(context, {
             prefix: 'mzd-tweaks',
             syncOnStart: true,
-            onRequest: function () {
+            onRequest: function (action) {
+                if (action === 'open_installer') { openInstaller(); }
                 if (typeof context.view === 'function' && context.view()) {
                     ensureSettingsViewStylesheet();
                 }
