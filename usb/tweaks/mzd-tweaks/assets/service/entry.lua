@@ -48,6 +48,7 @@ local VALID_DATE_MODES = {
 
 local VALID_THEMES = {
     red = true,
+    soul_red = true,
     blue = true,
     green = true,
     orange = true,
@@ -67,6 +68,18 @@ local VALID_COINS_SIZES = {
 local VALID_COINS_LAYOUTS = {
     ellipse = true,
     flat = true
+}
+
+local VALID_ICON_SETS = {
+    line = true,
+    solid = true,
+    tile = true,
+    minimal = true
+}
+
+local VALID_ICON_PACKS = {
+    stock = true,
+    modern = true
 }
 
 local AUDIO_KEYS = {
@@ -137,6 +150,8 @@ return function(context)
         settings.theme = 'red'
         settings.main_menu_coins_size = 100
         settings.main_menu_coins_layout = 'ellipse'
+        settings.main_menu_icons = 'line'
+        settings.icon_pack = 'stock'
         for _, k in ipairs(MAIN_MENU_KEYS) do
             local default_val = MAIN_MENU_DEFAULTS[k]
             settings['main_menu_order.' .. k] = default_val
@@ -180,7 +195,7 @@ return function(context)
             end
         end
 
-        local theme_val = content:match('"theme"%s*:%s*"([a-z]+)"')
+        local theme_val = content:match('"theme"%s*:%s*"([a-z_]+)"')
         if theme_val and VALID_THEMES[theme_val] then
             settings.theme = theme_val
         end
@@ -196,6 +211,16 @@ return function(context)
         local coins_layout_val = content:match('"main_menu_coins_layout"%s*:%s*"([a-z]+)"')
         if coins_layout_val and VALID_COINS_LAYOUTS[coins_layout_val] then
             settings.main_menu_coins_layout = coins_layout_val
+        end
+
+        local icons_val = content:match('"main_menu_icons"%s*:%s*"([a-z]+)"')
+        if icons_val and VALID_ICON_SETS[icons_val] then
+            settings.main_menu_icons = icons_val
+        end
+
+        local pack_val = content:match('"icon_pack"%s*:%s*"([a-z]+)"')
+        if pack_val and VALID_ICON_PACKS[pack_val] then
+            settings.icon_pack = pack_val
         end
 
         local delay = tonumber(content:match('"' .. FUEL_KEY .. '"%s*:%s*(%d+)') or '')
@@ -243,6 +268,14 @@ return function(context)
         local coins_size = settings.main_menu_coins_size
         if not VALID_COINS_SIZES[coins_size] then coins_size = 100 end
         lines[#lines + 1] = '    "main_menu_coins_size": ' .. tostring(coins_size) .. ','
+
+        local icons = settings.main_menu_icons
+        if not VALID_ICON_SETS[icons] then icons = 'line' end
+        lines[#lines + 1] = '    "main_menu_icons": "' .. icons .. '",'
+
+        local pack = settings.icon_pack
+        if not VALID_ICON_PACKS[pack] then pack = 'stock' end
+        lines[#lines + 1] = '    "icon_pack": "' .. pack .. '",'
 
         local theme = settings.theme
         if not VALID_THEMES[theme] then theme = 'red' end
@@ -350,6 +383,24 @@ return function(context)
                     local settings, valid = read_settings()
                     if not valid then error('Cannot read saved settings.', 0) end
                     settings.main_menu_coins_layout = args.value
+                    write_settings(settings)
+                    return { settings = settings }
+                elseif args.key == 'main_menu_icons' then
+                    if type(args.value) ~= 'string' or not VALID_ICON_SETS[args.value] then
+                        error('Invalid setting value.', 0)
+                    end
+                    local settings, valid = read_settings()
+                    if not valid then error('Cannot read saved settings.', 0) end
+                    settings.main_menu_icons = args.value
+                    write_settings(settings)
+                    return { settings = settings }
+                elseif args.key == 'icon_pack' then
+                    if type(args.value) ~= 'string' or not VALID_ICON_PACKS[args.value] then
+                        error('Invalid setting value.', 0)
+                    end
+                    local settings, valid = read_settings()
+                    if not valid then error('Cannot read saved settings.', 0) end
+                    settings.icon_pack = args.value
                     write_settings(settings)
                     return { settings = settings }
                 elseif args.key == 'main_menu_order' then

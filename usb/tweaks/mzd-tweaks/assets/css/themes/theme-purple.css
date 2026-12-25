@@ -8,6 +8,9 @@ body.mzd-theme-purple.mzd-coin-images-ready .MainMenuCtrl .mzd-coin > div[class$
     background-image: -o-radial-gradient(center, ellipse cover, #7100c7 0%, #3d007d 56%, transparent 63%) !important;
     background-image: radial-gradient(ellipse at center, #7100c7 0%, #3d007d 56%, transparent 63%) !important;
 }
+body.mzd-icons.mzd-theme-purple .MainMenuCtrl .mzd-coin.mzd-coin > div[class$="Focus"] {
+    background-color: #7100c7 !important;
+}
 
 /* Main Menu Glow */
 body.mzd-theme-purple.mzd-coins-glow .MainMenuCtrl [class*="Highlight"] {

@@ -32,6 +32,13 @@
     background-image: linear-gradient(to right, rgba(160, 0, 0, 0.08) 0%, rgba(255, 40, 0, 0.85) 15%, rgba(160, 0, 0, 0.75) 60%, transparent 100%);
 }
 
+/* Soul Red */
+.mzd-custom-menu .List2Ctrl .ListItem.mzd-theme-row-soul_red .line1:before {
+    border: 1px solid #ff5560;
+    background-image: -o-linear-gradient(left, rgba(140, 10, 22, 0.08) 0%, rgba(240, 48, 58, 0.85) 15%, rgba(140, 10, 22, 0.75) 60%, transparent 100%);
+    background-image: linear-gradient(to right, rgba(140, 10, 22, 0.08) 0%, rgba(240, 48, 58, 0.85) 15%, rgba(140, 10, 22, 0.75) 60%, transparent 100%);
+}
+
 /* Blue */
 .mzd-custom-menu .List2Ctrl .ListItem.mzd-theme-row-blue .line1:before {
     border: 1px solid #00aaff;
