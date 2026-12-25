@@ -514,7 +514,9 @@
                         api.openPage(audioOrderCtrl.page);
                     }
                 },
-                { key: 'sharper_text', type: 'bool', label: tr('sharper_text', 'Sharper text') }
+                { key: 'sharper_text', type: 'bool', label: tr('sharper_text', 'Sharper text') },
+                { key: 'installer_auto_open', type: 'bool', label: tr('installer_auto_open', 'Open installer on USB plug-in'), defaultValue: true },
+                { id: 'open_installer', type: 'action', action: 'open_installer', label: tr('open_installer', 'Open installer now') }
             ];
             // The service gives limits for this row only while a Fuel
             // Consumption Ending Screen version that reads the value is installed.

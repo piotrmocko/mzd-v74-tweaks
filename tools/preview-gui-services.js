@@ -279,6 +279,7 @@
             main_menu_nav_aa_cp: false,
             main_menu_ent_first_source: false,
             sharper_text: false,
+            installer_auto_open: true,
             list_loop: false,
             list_beep: true,
             short_delay: false,
@@ -391,6 +392,7 @@
                 // The preview has no installed packages: always offer the Fuel ending row.
                 return { settings: copy(settings), limits: { fuel_ending_delay: { min: 5, max: 30, step: 1 } } };
             }
+            if (operation === 'open_installer') { return { opened: false }; }
             if (operation === 'set') {
                 if (typeof args.key !== 'string') {
                     throw new Error('Invalid setting: ' + String(args.key));

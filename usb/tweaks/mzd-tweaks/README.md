@@ -32,7 +32,13 @@ Adds interface customization options directly inside **Applications > MZD Tweaks
 ### Others
 - **Entertainment menu order**: Lets you reorder audio sources in the factory Entertainment menu.
 - **Sharper text**: Adds a thin dark shadow under all text and brightens the grey second lines and details in lists (#c8c8c8 to #e8e8ee), so text stands out from the background. Focused, pressed and disabled rows keep their colors.
+- **Open installer on USB plug-in**: Opens the USB installer by itself when the installer USB is plugged in; turn it off to leave the USB plugged in without the installer opening every time. On by default.
+- **Open installer now**: Opens the installer from the plugged-in USB.
 - **Fuel ending time (s)**: Adjusts the **Fuel Consumption Ending Screen** display duration from **5 to 30 seconds** (visible when Fuel Consumption Ending Screen is installed).
+
+## If the installer no longer opens by itself
+
+Use **Open installer now**, or remove the `#` before `auto_open=always` in `installer.conf` on the USB. That line opens the installer on every plug-in, whatever the setting is. Uninstalling MZD Tweaks also brings the automatic start back, even when its settings are kept.
 
 ## Installer logs
 

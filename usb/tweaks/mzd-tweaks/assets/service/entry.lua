@@ -16,7 +16,8 @@ local BOOL_DEFAULTS = {
     main_menu_order_custom = false,
     usb_reconnect_notification = true,
     audio_order_custom = false,
-    sharper_text = false
+    sharper_text = false,
+    installer_auto_open = true
 }
 
 local BOOL_KEYS = {
@@ -34,7 +35,8 @@ local BOOL_KEYS = {
     'main_menu_order_custom',
     'usb_reconnect_notification',
     'audio_order_custom',
-    'sharper_text'
+    'sharper_text',
+    'installer_auto_open'
 }
 
 -- Status bar date: off, weekday (Mon 15), month_text (Nov 15) or month_numeric
@@ -299,6 +301,18 @@ return function(context)
         fs.write_atomic(settings_path, serialize_js(settings))
     end
 
+    local function open_installer()
+        for _, mount in ipairs(fs.usb_mounts()) do
+            local launcher = mount.path .. '/autorun.sh'
+            if fs.exists(launcher) and fs.exists(mount.path .. '/installer.sh') then
+                local status = os.execute("/bin/sh '" .. launcher .. "' --open </dev/null >/dev/null 2>&1")
+                if status ~= 0 and status ~= true then error('The installer did not start.', 0) end
+                return { opened = true }
+            end
+        end
+        return { opened = false }
+    end
+
     return {
         request = function(operation, args)
             if operation == 'get' then
@@ -415,6 +429,8 @@ return function(context)
                 else
                     error('Unknown setting: ' .. tostring(args.key), 0)
                 end
+            elseif operation == 'open_installer' then
+                return open_installer()
             else
                 error('Unknown operation: ' .. tostring(operation), 0)
             end

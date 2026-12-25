@@ -28,7 +28,9 @@ with tempfile.TemporaryDirectory(prefix='cmu-logging-') as directory:
         config.write_bytes(('# comment\r\nlogging=' + mode + '\r\n').encode())
         result = parse()
         assert result.returncode == 0 and result.stdout == mode, result
-    for value in ['logging=debug\nlogging=off', 'logging=other', 'other=debug',
+    config.write_bytes(b'logging=off\r\nauto_open=always\r\n')
+    assert parse().stdout == 'off'
+    for value in ['auto_open=always\nauto_open=always', 'auto_open=never', 'logging=debug\nlogging=off', 'logging=other', 'other=debug',
                   'logging=$(touch injection)', 'logging=debug; touch injection']:
         config.write_text(value + '\n')
         assert parse().returncode != 0, value

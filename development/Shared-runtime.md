@@ -21,6 +21,7 @@ restart.sh: explicitly requested launcher reboot after successful cleanup; never
 
 transport.sh: factory Lua transport startup and liveness.
 logging.sh: literal installer.conf parsing for normal/debug/off diagnostics.
+auto-open.sh: whether plugging in the USB opens the installer (MZD Tweaks setting, `auto_open=always` in installer.conf).
 lua-bridge/: loopback HTTP, direct process execution and wire encoding.
 
 packages.sh: persistent per-tweak code/runtime snapshots, versioned receipts,

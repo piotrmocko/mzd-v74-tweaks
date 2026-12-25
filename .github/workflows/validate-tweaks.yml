@@ -128,6 +128,8 @@ jobs:
         run: python tests/contract/test_restart.py
       - name: Test installer replug session
         run: python tests/contract/test_session.py
+      - name: Test opening the installer on USB plug-in
+        run: python tests/contract/test_auto_open.py
       - name: Test read-only system metrics
         run: python tests/contract/test_metrics.py
       - name: Test diagnostics configuration and USB snapshots

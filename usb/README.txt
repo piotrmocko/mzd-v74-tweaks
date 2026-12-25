@@ -26,6 +26,9 @@ Installer language: English only (in-car interface tweaks support up to 41 MZD l
 - After a few seconds, the MZD Tweaks welcome notice will appear.
 - Select OK to open the installer menu, or Exit to return to Mazda Connect
   without changing anything.
+- If nothing appears: with MZD Tweaks installed, opening on plug-in may be turned
+  off. Use Applications > MZD Tweaks > Open installer now, or remove the # before
+  auto_open=always in installer.conf on the USB drive.
 - Keep the USB drive plugged in and vehicle power on until any action finishes.
 - IMPORTANT: Always select Exit (or Restart) in the installer BEFORE unplugging
   the USB drive. If you unplug the USB drive while the installer is still open,

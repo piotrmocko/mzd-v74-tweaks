@@ -71,6 +71,7 @@ const DEFAULTS = {
   usb_reconnect_notification: true,
   audio_order_custom: false,
   sharper_text: false,
+  installer_auto_open: true,
   fuel_ending_delay: 7,
   audio_order: DEFAULT_AUDIO_ORDER
 };
@@ -125,6 +126,7 @@ function residentPage(boot, options) {
   ctx.loadLanguage = fn => { if (win.MzdGuiI18n) { win.MzdGuiI18n.load('mzd-tweaks', fn); } };
   ctx.onServiceReady = fn => { ctx.handlers.ready = fn; };
   ctx.notify = (text, isError) => ctx.notes.push([text, isError]);
+  ctx.t = (key, fallback) => fallback;
   ctx.createNativeMenu = options => { ctx.options = options; return { close() {}, check() {}, owns: () => false }; };
   ctx.service = { request(op, args, cb) { ctx.requests.push({ op: op, args: plain(args), cb: cb }); } };
   win.factory(ctx);
@@ -377,7 +379,7 @@ function lastResponse(source) {
 {
   const page = residentPage({ list_loop: true, theme: 'blue' });
   assert.equal(lastResponse(page.source), undefined, 'boot values are not shown before the service confirmed them');
-  assert.deepEqual(plain(page.win.mzdTweaks), { main_menu_loop: false, main_menu_coins_layout: 'ellipse', main_menu_coins_size: 100, main_menu_coins_glow: true, main_menu_com_aa_cp: false, main_menu_nav_aa_cp: false, main_menu_ent_first_source: false, list_loop: true, list_beep: true, short_delay: false, statusbar_date: 'off', nav_notification: true, aa_cp_notification: true, bluetooth_notification: true, theme: 'blue', main_menu_order_custom: false, main_menu_order: DEFAULT_MAIN_MENU_ORDER, usb_reconnect_notification: true, audio_order_custom: false, sharper_text: false, fuel_ending_delay: 7, audio_order: DEFAULT_AUDIO_ORDER },
+  assert.deepEqual(plain(page.win.mzdTweaks), { main_menu_loop: false, main_menu_coins_layout: 'ellipse', main_menu_coins_size: 100, main_menu_coins_glow: true, main_menu_com_aa_cp: false, main_menu_nav_aa_cp: false, main_menu_ent_first_source: false, list_loop: true, list_beep: true, short_delay: false, statusbar_date: 'off', nav_notification: true, aa_cp_notification: true, bluetooth_notification: true, theme: 'blue', main_menu_order_custom: false, main_menu_order: DEFAULT_MAIN_MENU_ORDER, usb_reconnect_notification: true, audio_order_custom: false, sharper_text: false, installer_auto_open: true, fuel_ending_delay: 7, audio_order: DEFAULT_AUDIO_ORDER },
     'existing globals are kept; a settings.js without the fuel ending time gets 7 s');
 }
 
@@ -1470,6 +1472,29 @@ function viewPage(options) {
   return { win, posts, status, respond, select, dialogSelect, lastDialog, notes, input, menu, sets, readyCalls: () => readyCalls };
 }
 
+// Open installer: the plug-in setting is an ordinary switch, the other row starts the installer.
+{
+  const page = viewPage();
+  page.respond({});
+  const rows = page.menu().rows;
+  const auto = rows.findIndex(row => row.id === 'installer_auto_open');
+  assert.equal(rows[auto].checked, true, 'opening on plug-in is on by default');
+  page.select(auto);
+  assert.deepEqual(page.sets(), [{ key: 'installer_auto_open', value: false }]);
+  page.select(rows.findIndex(row => row.id === 'open_installer'));
+  assert.equal(page.posts.filter(m => m.action === 'open_installer').length, 1, 'the row asks the resident to open the installer');
+}
+
+{
+  const opened = ['Opening installer', false], missing = ['MZD Tweaks USB stick not found', true];
+  for (const [error, result, note] of [[null, { opened: true }, opened], [null, { opened: false }, missing], ['No service', null, missing]]) {
+    const page = residentPage();
+    request(page.ctx, 'open_installer');
+    complete(page.ctx, 'open_installer', error, result);
+    assert.deepEqual(page.ctx.notes, [note], 'the driver is told the result');
+  }
+}
+
 // Fuel ending screen time: the row exists only while the service gives its limits,
 // which it does only while Fuel Consumption Ending Screen 1.1.0+ is installed.
 {
@@ -1567,8 +1592,8 @@ function viewPage(options) {
   page.respond({ main_menu_loop: true, main_menu_coins_glow: true, list_loop: false, short_delay: false, main_menu_order_custom: false, audio_order_custom: false });
   const menu = page.menu();
   assert.equal(menu.title, 'MZD Tweaks');
-  assert.deepEqual(menu.rows.map(r => r.id), ['theme_menu', 'section_main_menu', 'main_menu_loop', 'main_menu_coins_layout', 'main_menu_coins_glow', 'main_menu_coins_size_menu', 'main_menu_order_menu', 'main_menu_com_aa_cp', 'main_menu_nav_aa_cp', 'main_menu_ent_first_source', 'section_list_menu', 'list_loop', 'list_beep', 'short_delay', 'section_status_bar', 'statusbar_date_menu', 'nav_notification', 'aa_cp_notification', 'bluetooth_notification', 'usb_reconnect_notification', 'section_others', 'audio_order_menu', 'sharper_text']);
-  assert.deepEqual(menu.rows.map(r => r.label), ['Theme', 'Main menu', 'Main menu loop', 'Main menu flat layout', 'Main menu icons glow', 'Main menu icons size', 'Main Menu icons order', 'Communication opens AA/CP phone', 'Navigation opens AA/CP maps', 'Entertainment opens first source', 'List menu', 'List menu loop', 'List menu beep', 'List menu shorter delay', 'Status bar', 'Date in status bar', 'Current street notification', 'AA/CP connection notification', 'Bluetooth connection notification', 'USB reconnect notification', 'Others', 'Entertainment menu order', 'Sharper text']);
+  assert.deepEqual(menu.rows.map(r => r.id), ['theme_menu', 'section_main_menu', 'main_menu_loop', 'main_menu_coins_layout', 'main_menu_coins_glow', 'main_menu_coins_size_menu', 'main_menu_order_menu', 'main_menu_com_aa_cp', 'main_menu_nav_aa_cp', 'main_menu_ent_first_source', 'section_list_menu', 'list_loop', 'list_beep', 'short_delay', 'section_status_bar', 'statusbar_date_menu', 'nav_notification', 'aa_cp_notification', 'bluetooth_notification', 'usb_reconnect_notification', 'section_others', 'audio_order_menu', 'sharper_text', 'installer_auto_open', 'open_installer']);
+  assert.deepEqual(menu.rows.map(r => r.label), ['Theme', 'Main menu', 'Main menu loop', 'Main menu flat layout', 'Main menu icons glow', 'Main menu icons size', 'Main Menu icons order', 'Communication opens AA/CP phone', 'Navigation opens AA/CP maps', 'Entertainment opens first source', 'List menu', 'List menu loop', 'List menu beep', 'List menu shorter delay', 'Status bar', 'Date in status bar', 'Current street notification', 'AA/CP connection notification', 'Bluetooth connection notification', 'USB reconnect notification', 'Others', 'Entertainment menu order', 'Sharper text', 'Open installer on USB plug-in', 'Open installer now']);
   for (const idx of [1, 10, 14, 20]) {
     assert.equal(menu.rows[idx].disabled, true, `section header at ${idx} is disabled`);
     assert.equal(menu.rows[idx].itemStyle, 'style01', `section header at ${idx} uses style01`);
@@ -1944,6 +1969,9 @@ function viewPage(options) {
     assert(dict.bluetooth_notification && dict.bluetooth_notification.length > 0, 'bluetooth_notification present in ' + lang);
     assert(dict.usb_reconnect_notification && dict.usb_reconnect_notification.length > 0, 'usb_reconnect_notification present in ' + lang);
     assert(dict.sharper_text && dict.sharper_text.length > 0, 'sharper_text present in ' + lang);
+    for (const key of ['installer_auto_open', 'open_installer', 'installer_opening', 'installer_not_found']) {
+      assert(dict[key] && dict[key].length > 0, key + ' present in ' + lang);
+    }
     for (const day of ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat']) {
       assert(dict['weekday_' + day] && dict['weekday_' + day].length > 0, 'weekday_' + day + ' present in ' + lang);
     }
