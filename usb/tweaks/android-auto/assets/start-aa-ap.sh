@@ -156,6 +156,25 @@ fi
 echo $$ > "$LOCK/pid"
 LOCKED=1
 trap breadcrumb EXIT
+
+# Keep the breadcrumb file bounded: over 64 KB, only its last 32 KB stay. The
+# new file replaces the old one by rename after a sync, so a power cut leaves
+# one of them whole. On any error the log is left as it was and the AP goes on.
+# aaw_listend opens the file for every line, so it follows the rename.
+trim_bootlog() {
+    [ -n "$BOOTLOG" ] && [ -f "$BOOTLOG" ] && [ ! -L "$BOOTLOG" ] || return 0
+    rm -f "$BOOTLOG.tmp" 2>/dev/null      # left by a power cut
+    [ "$(wc -c < "$BOOTLOG")" -gt 65536 ] || return 0
+    if tail -c 32768 "$BOOTLOG" > "$BOOTLOG.tmp" \
+        && [ "$(wc -c < "$BOOTLOG.tmp")" -eq 32768 ] \
+        && sync && mv -f "$BOOTLOG.tmp" "$BOOTLOG"; then
+        log "boot log trimmed to its last 32 KB"
+    else
+        rm -f "$BOOTLOG.tmp"
+    fi
+}
+trim_bootlog 2>/dev/null
+
 log "boot id $BOOT_ID (breadcrumb -> ${BOOTLOG:-none})"
 
 # Is our hostapd (the one serving $CONF) running?
