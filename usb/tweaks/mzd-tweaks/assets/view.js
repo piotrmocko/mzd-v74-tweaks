@@ -575,7 +575,8 @@
                         audioOrderCtrl.reset();
                         api.openPage(audioOrderCtrl.page);
                     }
-                }
+                },
+                { key: 'sharper_text', type: 'bool', label: tr('sharper_text', 'Sharper text') }
             ];
             // The service gives limits for this row only while a Fuel
             // Consumption Ending Screen version that reads the value is installed.

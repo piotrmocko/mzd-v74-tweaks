@@ -352,27 +352,27 @@
     "matrix": [
       {
         "firmware": "74.00.324 / 74.00.324A",
-        "regions": ["EU", "NA", "JP"],
+        "regions": ["EU", "NA", "JP", "4A / ADR"],
         "status": "Podporované",
-        "note": "Overené na vozidlách aj v aktualizačných balíčkoch firmvéru"
+        "note": "Overené na vozidlách, balíčkoch firmvéru alebo zálohe systému"
       },
       {
         "firmware": "74.00.331 / 74.00.331A",
         "regions": ["4A / ADR"],
         "status": "Podporované",
-        "note": "Overené podľa zálohy systému CMU — nie je potrebný downgrade"
+        "note": "Overené na vozidlách a podľa zálohy systému — nie je potrebný downgrade"
       },
       {
         "firmware": "74.00.333 / 74.00.333A",
         "regions": ["4A / ADR"],
         "status": "Podporované",
-        "note": "Overené na vozidlách aj v aktualizačných balíčkoch — nie je potrebný downgrade"
+        "note": "Overené na vozidlách a balíčkoch firmvéru — nie je potrebný downgrade"
       },
       {
-        "firmware": "Ďalšie regióny (napr. CH)",
+        "firmware": "Región CH",
         "regions": ["CH"],
-        "status": "Neoverené",
-        "note": "Momentálne neznáme / neoverené — pozrite si príručku kompatibility"
+        "status": "Nepodporované",
+        "note": "Nepodporované — pozrite si príručku kompatibility"
       }
     ],
     "olderFirmwareNote": "Máte staršiu verziu 59.xx, 70.xx alebo skoršiu 74.00.xxx (napr. 74.00.200, .230, .310 alebo .311)? Najprv aktualizujte na továrenskú verziu 74.00.324.",

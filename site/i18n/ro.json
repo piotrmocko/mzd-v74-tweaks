@@ -352,27 +352,27 @@
     "matrix": [
       {
         "firmware": "74.00.324 / 74.00.324A",
-        "regions": ["EU", "NA", "JP"],
+        "regions": ["EU", "NA", "JP", "4A / ADR"],
         "status": "Compatibil",
-        "note": "Verificat pe vehicule și pachete de actualizare firmware"
+        "note": "Verificat pe vehicule, pachete de firmware sau un backup de sistem"
       },
       {
         "firmware": "74.00.331 / 74.00.331A",
         "regions": ["4A / ADR"],
         "status": "Compatibil",
-        "note": "Verificat pe baza unui backup de sistem CMU — nu este necesar downgrade"
+        "note": "Verificat pe vehicule și pe baza unui backup de sistem — nu este necesar downgrade"
       },
       {
         "firmware": "74.00.333 / 74.00.333A",
         "regions": ["4A / ADR"],
         "status": "Compatibil",
-        "note": "Verificat pe vehicule și pachete de actualizare — nu este necesar downgrade"
+        "note": "Verificat pe vehicule și pachete de firmware — nu este necesar downgrade"
       },
       {
-        "firmware": "Alte regiuni (ex. CH)",
+        "firmware": "Regiunea CH",
         "regions": ["CH"],
-        "status": "Neverificat",
-        "note": "Momentan necunoscut / neverificat — verifică ghidul de compatibilitate"
+        "status": "Nesuportat",
+        "note": "Nesuportat — verifică ghidul de compatibilitate"
       }
     ],
     "olderFirmwareNote": "Ai o versiune mai veche 59.xx, 70.xx sau 74.00.xxx anterioară (precum 74.00.200, .230, .310 sau .311)? Actualizează mai întâi la versiunea din fabrică 74.00.324.",

@@ -352,27 +352,27 @@
     "matrix": [
       {
         "firmware": "74.00.324 / 74.00.324A",
-        "regions": ["EU", "NA", "JP"],
+        "regions": ["EU", "NA", "JP", "4A / ADR"],
         "status": "Understøttet",
-        "note": "Verificeret på biler og firmwareopdateringspakker"
+        "note": "Verificeret på biler, firmwarepakker eller en systembackup"
       },
       {
         "firmware": "74.00.331 / 74.00.331A",
         "regions": ["4A / ADR"],
         "status": "Understøttet",
-        "note": "Verificeret mod en CMU-systembackup — ingen grund til at nedgradere"
+        "note": "Verificeret på biler og en systembackup — ingen grund til at nedgradere"
       },
       {
         "firmware": "74.00.333 / 74.00.333A",
         "regions": ["4A / ADR"],
         "status": "Understøttet",
-        "note": "Verificeret på biler og firmwareopdateringspakker — ingen grund til at nedgradere"
+        "note": "Verificeret på biler og firmwarepakker — ingen grund til at nedgradere"
       },
       {
-        "firmware": "Andre regioner (f.eks. CH)",
+        "firmware": "CH-region",
         "regions": ["CH"],
-        "status": "Uverificeret",
-        "note": "Aktuelt ukendt / uverificeret — se kompatibilitetsguiden"
+        "status": "Ikke understøttet",
+        "note": "Ikke understøttet — se kompatibilitetsguiden"
       }
     ],
     "olderFirmwareNote": "Kører du en ældre 59.xx, 70.xx eller tidligere 74.00.xxx-version (såsom 74.00.200, .230, .310 eller .311)? Opdatér først til original 74.00.324.",

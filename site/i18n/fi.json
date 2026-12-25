@@ -352,27 +352,27 @@
     "matrix": [
       {
         "firmware": "74.00.324 / 74.00.324A",
-        "regions": ["EU", "NA", "JP"],
+        "regions": ["EU", "NA", "JP", "4A / ADR"],
         "status": "Tuettu",
-        "note": "Varmistettu autoissa ja ohjelmistopäivityspaketeissa"
+        "note": "Varmistettu autoissa, ohjelmistopaketeissa tai järjestelmävarmuuskopiosta"
       },
       {
         "firmware": "74.00.331 / 74.00.331A",
         "regions": ["4A / ADR"],
         "status": "Tuettu",
-        "note": "Varmistettu CMU-järjestelmävarmuuskopiosta — ei tarvetta alentaa versiota"
+        "note": "Varmistettu autoissa ja järjestelmävarmuuskopiosta — ei tarvetta alentaa versiota"
       },
       {
         "firmware": "74.00.333 / 74.00.333A",
         "regions": ["4A / ADR"],
         "status": "Tuettu",
-        "note": "Varmistettu autoissa ja päivityspaketeissa — ei tarvetta alentaa versiota"
+        "note": "Varmistettu autoissa ja ohjelmistopaketeissa — ei tarvetta alentaa versiota"
       },
       {
-        "firmware": "Muut alueet (esim. CH)",
+        "firmware": "CH-alue",
         "regions": ["CH"],
-        "status": "Varmistamaton",
-        "note": "Tällä hetkellä tuntematon / varmistamaton — tarkista yhteensopivuusopas"
+        "status": "Ei tuettu",
+        "note": "Ei tuettu — tarkista yhteensopivuusopas"
       }
     ],
     "olderFirmwareNote": "Onko autossasi vanhempi 59.xx, 70.xx tai aiempi 74.00.xxx-versio (kuten 74.00.200, .230, .310 tai .311)? Päivitä ensin alkuperäiseen versioon 74.00.324.",

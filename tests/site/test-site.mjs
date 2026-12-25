@@ -134,18 +134,37 @@ function testBuild(base, siteUrl, { googleTagId = '' } = {}) {
     assert.ok(Array.isArray(jsonLd.sameAs) && jsonLd.sameAs.some((u) => u.includes('github.com/piotrmocko/mzd-v74-tweaks')), 'JSON-LD must link GitHub repo in sameAs');
     assert.ok(homeHtml.includes('<meta name="keywords"'), 'English homepage must include meta keywords');
     assert.ok(!homeHtml.includes('location.replace'), 'Root homepage must not auto-redirect with location.replace');
-    assert.ok(!homeHtml.includes('googletagmanager.com'), 'No Google Tag script may be loaded before explicit user consent');
     const isLocalPreview = /^https?:\/\/(?:127\.0\.0\.1|localhost|\[::1\])(?::|\/|$)/i.test(siteUrl);
     if (googleTagId || isLocalPreview) {
+      const consentInitJs = fs.readFileSync(path.join(tmpOut, 'assets', 'consent-init.js'), 'utf8');
+      assert.ok(consentInitJs.includes("gtag('consent', 'default'"), 'consent-init.js must initialize Google Consent Mode v2 defaults');
+      assert.ok(consentInitJs.includes("analytics_storage: granted ? 'granted' : 'denied'"), 'consent-init.js must default analytics_storage to denied until granted');
+      assert.ok(consentInitJs.includes("ad_storage: 'denied'"), 'consent-init.js must keep ad_storage denied');
+
       for (const page of ['index.html', 'wiki/Home/index.html', '404.html']) {
         const pageHtml = fs.readFileSync(path.join(tmpOut, page), 'utf8');
         if (googleTagId) {
+          const expectedTagSrc = /^GTM-/i.test(googleTagId)
+            ? `https://www.googletagmanager.com/gtm.js?id=${googleTagId}`
+            : `https://www.googletagmanager.com/gtag/js?id=${googleTagId}`;
+          const initScriptTag = `<script src="${base}/assets/consent-init.js" data-google-tag-id="${googleTagId}"></script>`;
+          const gtmScriptTag = `<script async src="${expectedTagSrc}"></script>`;
           assert.ok(
             pageHtml.includes(`data-google-tag-id="${googleTagId}"`),
             `${page} must expose data-google-tag-id="${googleTagId}"`
           );
+          assert.ok(pageHtml.includes(initScriptTag), `${page} must load consent-init.js in <head>`);
+          assert.ok(pageHtml.includes(gtmScriptTag), `${page} must load Google Tag script in <head> for tag verification`);
+          assert.ok(
+            pageHtml.indexOf('<head>') < pageHtml.indexOf(initScriptTag) &&
+            pageHtml.indexOf(initScriptTag) < pageHtml.indexOf(gtmScriptTag) &&
+            pageHtml.indexOf(gtmScriptTag) < pageHtml.indexOf('</head>'),
+            `${page} must load consent-init.js before Google Tag inside <head>`
+          );
         } else {
           assert.ok(!pageHtml.includes('data-google-tag-id'), `${page} must not set data-google-tag-id in local preview without GOOGLE_TAG_ID`);
+          assert.ok(!pageHtml.includes('googletagmanager.com'), `${page} must not load Google Tag in local preview without GOOGLE_TAG_ID`);
+          assert.ok(!pageHtml.includes('consent-init.js'), `${page} must not load consent-init.js in local preview without GOOGLE_TAG_ID`);
         }
         assert.ok(pageHtml.includes('data-consent-banner'), `${page} must render the GDPR/cookie notice when GOOGLE_TAG_ID is set or on local preview`);
         assert.ok(pageHtml.includes('data-consent-accept'), `${page} must include an Accept control`);
@@ -159,7 +178,6 @@ function testBuild(base, siteUrl, { googleTagId = '' } = {}) {
           pageHtml.includes('class="consent-banner is-floating"'),
           `${page} must render the prominent floating banner for undecided visitors`
         );
-        assert.ok(!pageHtml.includes('googletagmanager.com'), `${page} must not pre-load Google Tag before consent`);
       }
       assert.ok(
         fs.readFileSync(path.join(tmpOut, 'pl', 'index.html'), 'utf8').includes('Prywatność i pliki cookie analityczne'),
@@ -186,6 +204,8 @@ function testBuild(base, siteUrl, { googleTagId = '' } = {}) {
       for (const page of ['index.html', 'wiki/Home/index.html', '404.html']) {
         const pageHtml = fs.readFileSync(path.join(tmpOut, page), 'utf8');
         assert.ok(!pageHtml.includes('data-google-tag-id'), `${page} must not set data-google-tag-id when unset`);
+        assert.ok(!pageHtml.includes('googletagmanager.com'), `${page} must not load Google Tag when unset`);
+        assert.ok(!pageHtml.includes('consent-init.js'), `${page} must not load consent-init.js when unset`);
         assert.ok(!pageHtml.includes('data-consent-banner'), `${page} must not render cookie notice when GOOGLE_TAG_ID is unset`);
         assert.ok(!pageHtml.includes('data-consent-open'), `${page} must not render Cookie settings when GOOGLE_TAG_ID is unset`);
       }

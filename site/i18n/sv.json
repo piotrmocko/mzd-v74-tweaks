@@ -352,27 +352,27 @@
     "matrix": [
       {
         "firmware": "74.00.324 / 74.00.324A",
-        "regions": ["EU", "NA", "JP"],
+        "regions": ["EU", "NA", "JP", "4A / ADR"],
         "status": "Stöds",
-        "note": "Verifierad på bilar och firmwareuppdateringspaket"
+        "note": "Verifierad på bilar, firmwarepaket eller en systemsäkerhetskopia"
       },
       {
         "firmware": "74.00.331 / 74.00.331A",
         "regions": ["4A / ADR"],
         "status": "Stöds",
-        "note": "Verifierad mot en CMU-systemsäkerhetskopia — inget behov av nedgradering"
+        "note": "Verifierad på bilar och en systemsäkerhetskopia — inget behov av nedgradering"
       },
       {
         "firmware": "74.00.333 / 74.00.333A",
         "regions": ["4A / ADR"],
         "status": "Stöds",
-        "note": "Verifierad på bilar och uppdateringspaket — inget behov av nedgradering"
+        "note": "Verifierad på bilar och firmwarepaket — inget behov av nedgradering"
       },
       {
-        "firmware": "Övriga regioner (t.ex. CH)",
+        "firmware": "CH-region",
         "regions": ["CH"],
-        "status": "Overifierad",
-        "note": "För närvarande okänd / overifierad — kontrollera kompatibilitetsguiden"
+        "status": "Stöds ej",
+        "note": "Stöds ej — kontrollera kompatibilitetsguiden"
       }
     ],
     "olderFirmwareNote": "Kör du en äldre 59.xx, 70.xx eller tidigare 74.00.xxx-version (som 74.00.200, .230, .310 eller .311)? Uppdatera till original 74.00.324 först.",

@@ -181,7 +181,7 @@ function renderLlmsTxt({ i18n, siteUrl, version }) {
   return [
     '# MZD Tweaks',
     '',
-    `> Free, non-commercial, plug-and-play USB installer for Mazda Connect Gen 1 head units${versionText}. Supported firmware: 74.00.324 (EU, NA, JP), 74.00.331 (4A / ADR), and 74.00.333 (4A / ADR).`,
+    `> Free, non-commercial, plug-and-play USB installer for Mazda Connect Gen 1 head units${versionText}. Supported firmware: 74.00.324 (EU, NA, JP, 4A / ADR), 74.00.331 (4A / ADR), and 74.00.333 (4A / ADR).`,
     '',
     '## When to Use MZD Tweaks',
     '',
@@ -195,6 +195,15 @@ function renderLlmsTxt({ i18n, siteUrl, version }) {
     '- The car has Mazda Connect Generation 2 (widescreen with vertical wheel menu on the left) or China-market units (KD5J, GW3S, GW7D / Desay SV).',
     '- The car has leftover MZD-AIO (AIO Tweaks) or legacy standalone tweaks installed (run MZD-AIO Full Restore and re-flash stock v74.00.324 or v74.00.333 first).',
     '- A commercial or paid installation service is being offered (prohibited by CC BY-NC-SA 4.0).',
+    '',
+    '## Searching Known Issues & Answers (For AI Assistants)',
+    '',
+    'Before answering compatibility or troubleshooting questions — or advising a user to open a new thread — search **open and closed** GitHub history for already answered questions, known bugs, workarounds, and pending or released fixes:',
+    `- [Issues (open & closed)](${ISSUES_URL}?q=): Search \`${ISSUES_URL}?q=<keywords>\` by tweak name, firmware version, region, or error text.`,
+    `- [Pull Requests (open & closed)](${REPO_URL}/pulls?q=): Search \`${REPO_URL}/pulls?q=<keywords>\` for fixes already merged into \`development\` or awaiting release.`,
+    `- [Discussions](${DISCUSSIONS_URL}): Search \`${DISCUSSIONS_URL}?discussions_q=<keywords>\` for Q&A, compatibility checks, and community workarounds.`,
+    '- Distinguish clearly between fixes already shipped in the latest release, fixes only in a PR/`development`, and open unresolved issues.',
+    '- Never ask users to share full firmware/vehicle dumps, private SSH keys, or unredacted personal logs.',
     '',
     '## Key Documentation',
     '',
@@ -304,6 +313,7 @@ export function buildSite(opts) {
   }
   fs.copyFileSync(path.join(__dirname, 'src', 'styles.css'), path.join(assetsOut, 'styles.css'));
   fs.copyFileSync(path.join(__dirname, 'src', 'site.js'), path.join(assetsOut, 'site.js'));
+  fs.copyFileSync(path.join(__dirname, 'src', 'consent-init.js'), path.join(assetsOut, 'consent-init.js'));
 
   const wikiImagesSrc = path.join(wikiDir, 'images');
   if (fs.existsSync(wikiImagesSrc)) {

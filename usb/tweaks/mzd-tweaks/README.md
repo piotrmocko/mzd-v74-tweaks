@@ -5,7 +5,7 @@ Adds interface customization options directly inside **Applications > MZD Tweaks
 ## Features
 
 ### Theme
-- **Theme**: Changes the red accent color across menus, glows, sliders, buttons, and media controls (**Stock Red**, **Soul Red**, **Cobalt Blue**, **Emerald Green**, **Amber Orange**, **Amethyst Purple**, **Hot Pink**, **Titanium Silver**, **Sunset Gold**, **Electric Cyan**). Covers ~95% of the UI (excludes backup camera/360° settings, FM frequency dial, and intro animation). **Soul Red** is a CSS red like the other colors that keeps the factory back button and scrollbar; **Stock Red** leaves the factory graphics untouched.
+- **Theme**: Changes the red accent color across menus, glows, sliders, buttons, and media controls (**Stock Red**, **Soul Red**, **Cobalt Blue**, **Emerald Green**, **Amber Orange**, **Amethyst Purple**, **Hot Pink**, **Titanium Silver**, **Sunset Gold**, **Electric Cyan**). Covers ~95% of the UI (excludes backup camera/360° settings, FM frequency dial, and intro animation). Custom themes do not change the stock navigation app, which is standalone software. **Soul Red** is a CSS red like the other colors that keeps the factory back button and scrollbar; **Stock Red** leaves the factory graphics untouched.
 - **Icons package**: **Original** keeps the factory icons. **Modern** replaces the 5 main menu icons and the status bar icons: the Home button, the section icon shown next to the screen title, and the battery, phone signal and Bluetooth indicators.
 
 ### Main menu
@@ -33,6 +33,7 @@ Adds interface customization options directly inside **Applications > MZD Tweaks
 
 ### Others
 - **Entertainment menu order**: Lets you reorder audio sources in the factory Entertainment menu.
+- **Sharper text**: Adds a thin dark shadow under all text and brightens the grey second lines and details in lists (#c8c8c8 to #e8e8ee), so text stands out from the background. Focused, pressed and disabled rows keep their colors.
 - **Fuel ending time (s)**: Adjusts the **Fuel Consumption Ending Screen** display duration from **5 to 30 seconds** (visible when Fuel Consumption Ending Screen is installed).
 
 ## Installer logs

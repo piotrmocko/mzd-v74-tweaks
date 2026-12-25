@@ -126,6 +126,7 @@ local DEFAULTS = {
     main_menu_order_custom = false,
     usb_reconnect_notification = true,
     audio_order_custom = false,
+    sharper_text = false,
     fuel_ending_delay = 7
 }
 local DEFAULT_MAIN_MENU_ORDER = {}
@@ -141,12 +142,13 @@ for i, k in ipairs(AUDIO_KEYS) do
 end
 DEFAULTS.audio_order = DEFAULT_AUDIO_ORDER
 
-local function js(a, b, c, d, custom, audio_table, statusbar_date, theme, main_menu_coins_glow, coins_size, coins_layout, bluetooth_notification, main_menu_custom, main_menu_table, fuel_delay, nav_notification, aa_cp_notification, usb_notification, main_menu_com_aa_cp, main_menu_nav_aa_cp, main_menu_ent_first_source, icons, icon_pack)
+local function js(a, b, c, d, custom, audio_table, statusbar_date, theme, main_menu_coins_glow, coins_size, coins_layout, bluetooth_notification, main_menu_custom, main_menu_table, fuel_delay, nav_notification, aa_cp_notification, usb_notification, main_menu_com_aa_cp, main_menu_nav_aa_cp, main_menu_ent_first_source, icons, icon_pack, sharper_text)
     usb_notification = usb_notification or 'true'
     main_menu_coins_glow = main_menu_coins_glow or 'true'
     main_menu_com_aa_cp = main_menu_com_aa_cp or 'false'
     main_menu_nav_aa_cp = main_menu_nav_aa_cp or 'false'
     main_menu_ent_first_source = main_menu_ent_first_source or 'false'
+    sharper_text = sharper_text or 'false'
     custom = custom or 'false'
     main_menu_custom = main_menu_custom or 'false'
     theme = theme or 'red'
@@ -171,6 +173,7 @@ local function js(a, b, c, d, custom, audio_table, statusbar_date, theme, main_m
         '    "main_menu_order_custom": ' .. main_menu_custom .. ',',
         '    "usb_reconnect_notification": ' .. usb_notification .. ',',
         '    "audio_order_custom": ' .. custom .. ',',
+        '    "sharper_text": ' .. sharper_text .. ',',
         '    "statusbar_date": "' .. (statusbar_date or 'off') .. '",',
         '    "main_menu_coins_layout": "' .. coins_layout .. '",',
         '    "main_menu_coins_size": ' .. tostring(coins_size) .. ',',
@@ -234,6 +237,7 @@ do
         main_menu_order = DEFAULT_MAIN_MENU_ORDER,
         usb_reconnect_notification = false,
         audio_order_custom = true,
+        sharper_text = false,
         fuel_ending_delay = 7,
         audio_order = custom_audio
     }
@@ -743,4 +747,19 @@ do
     assert(not ok and tostring(err):match('Invalid setting value'), 'non-boolean main_menu_ent_first_source refused')
 end
 
-print('MZD_TWEAKS_SERVICE_PASSED: old settings.js without main_menu_ent_first_source, main_menu_nav_aa_cp, main_menu_com_aa_cp and usb_reconnect_notification, fuel ending time read/saved within 5-30 s and offered only with Fuel Consumption Ending Screen 1.1.0+, status bar date modes and old true/false, defaults, parsing, audio order, js written, refusals change nothing, failed temp write and failed publish keep the saved settings.')
+-- A settings.js saved before sharper_text existed keeps its values; the new key is off.
+do
+    local old_js = js('true', 'true', 'false', 'true'):gsub('    "sharper_text": false,\n', '')
+    assert(not old_js:find('sharper_text'), 'old format has no sharper_text line')
+    local fs = fake_files(old_js)
+    local settings = service(fs).request('get').settings
+    assert(settings.sharper_text == false, 'missing sharper_text reads as false')
+    assert(settings.main_menu_loop == true and settings.list_loop == true and settings.short_delay == true, 'old values kept')
+    local res = service(fs).request('set', { key = 'sharper_text', value = true })
+    assert(res.settings.sharper_text == true and res.settings.main_menu_loop == true, 'set keeps the other values')
+    assert(fs.content == js('true', 'true', 'false', 'true', 'false', nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, 'true'), 'sharper_text written')
+    local ok, err = pcall(service(fs).request, 'set', { key = 'sharper_text', value = 'yes' })
+    assert(not ok and tostring(err):match('Invalid setting value'), 'non-boolean sharper_text refused')
+end
+
+print('MZD_TWEAKS_SERVICE_PASSED: old settings.js without sharper_text, main_menu_ent_first_source, main_menu_nav_aa_cp, main_menu_com_aa_cp and usb_reconnect_notification, fuel ending time read/saved within 5-30 s and offered only with Fuel Consumption Ending Screen 1.1.0+, status bar date modes and old true/false, defaults, parsing, audio order, js written, refusals change nothing, failed temp write and failed publish keep the saved settings.')

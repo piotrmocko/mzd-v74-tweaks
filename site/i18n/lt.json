@@ -352,27 +352,27 @@
     "matrix": [
       {
         "firmware": "74.00.324 / 74.00.324A",
-        "regions": ["EU", "NA", "JP"],
+        "regions": ["EU", "NA", "JP", "4A / ADR"],
         "status": "Palaikoma",
-        "note": "Patikrinta automobiliuose ir programinės įrangos atnaujinimo paketuose"
+        "note": "Patikrinta automobiliuose, programinės įrangos paketuose arba pagal sistemos kopiją"
       },
       {
         "firmware": "74.00.331 / 74.00.331A",
         "regions": ["4A / ADR"],
         "status": "Palaikoma",
-        "note": "Patikrinta pagal CMU sistemos kopiją — versijos žeminti nereikia"
+        "note": "Patikrinta automobiliuose ir pagal sistemos kopiją — versijos žeminti nereikia"
       },
       {
         "firmware": "74.00.333 / 74.00.333A",
         "regions": ["4A / ADR"],
         "status": "Palaikoma",
-        "note": "Patikrinta automobiliuose ir atnaujinimo paketuose — versijos žeminti nereikia"
+        "note": "Patikrinta automobiliuose ir programinės įrangos paketuose — versijos žeminti nereikia"
       },
       {
-        "firmware": "Kiti regionai (pvz., CH)",
+        "firmware": "CH regionas",
         "regions": ["CH"],
-        "status": "Nepatikrinta",
-        "note": "Šiuo metu nežinoma / nepatikrinta — žr. suderinamumo vadovą"
+        "status": "Nepalaikoma",
+        "note": "Nepalaikoma — žr. suderinamumo vadovą"
       }
     ],
     "olderFirmwareNote": "Naudojate senesnę 59.xx, 70.xx ar ankstesnę 74.00.xxx versiją (pvz., 74.00.200, .230, .310 arba .311)? Pirmiausia atnaujinkite į gamyklinę 74.00.324 versiją.",

@@ -40,9 +40,25 @@ network and mount the repository read-only.
 - If Docker is missing or not running, stop and tell the user (start Docker
   Desktop, OrbStack or `colima start`). Do not fall back to a host run and do
   not install BusyBox or GNU tools on the host instead.
+- On Windows with Git Bash, `workers` and the full run can stop while building the BusyBox
+  (`curl: (23) client returned ERROR on write`). The `run ...` commands still work. Use
+  them, and take the worker result from the `workers` job in CI. Say so in the report.
 - `tests/transport/test-in-vm.py` needs private CMU files outside the
   repository. Run it only when the user asks.
 - Pick checks as listed in `development/CONTRIBUTING.md` step 7; before a pull
   request run the full set.
 - Report the summary lines (`=== Summary`, `FAILED ...`, `*_PASSED`) and keep
   container results separate from vehicle results.
+
+## Prove that a test catches the bug
+
+A test that also passes on the broken code proves nothing. For a bug fix or a new check:
+
+1. Write the test and run it on the code without the fix. It must fail on the expected
+   assertion, not on a usage, import or setup error.
+2. Apply the fix and run it again: it must pass.
+3. For a test added after the fix, take the fix out, run, then put it back. Edit on the host:
+   the containers mount the repository read-only. Check `git diff` afterwards.
+
+If the test stays green without the fix, the test misses the bug or the code is not needed.
+Find out which before you continue.

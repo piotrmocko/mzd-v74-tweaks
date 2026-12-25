@@ -13,6 +13,7 @@ window.mzdTweaks = {
     "main_menu_order_custom": false,
     "usb_reconnect_notification": true,
     "audio_order_custom": false,
+    "sharper_text": false,
     "statusbar_date": "off",
     "main_menu_coins_layout": "ellipse",
     "main_menu_coins_size": 100,

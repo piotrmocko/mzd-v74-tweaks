@@ -352,27 +352,27 @@
     "matrix": [
       {
         "firmware": "74.00.324 / 74.00.324A",
-        "regions": ["EU", "NA", "JP"],
+        "regions": ["EU", "NA", "JP", "4A / ADR"],
         "status": "Supportato",
-        "note": "Verificato su veicoli e pacchetti di aggiornamento firmware"
+        "note": "Verificato su veicoli, pacchetti firmware o un backup di sistema"
       },
       {
         "firmware": "74.00.331 / 74.00.331A",
         "regions": ["4A / ADR"],
         "status": "Supportato",
-        "note": "Verificato su un backup di sistema CMU — nessun downgrade necessario"
+        "note": "Verificato su veicoli e un backup di sistema — nessun downgrade necessario"
       },
       {
         "firmware": "74.00.333 / 74.00.333A",
         "regions": ["4A / ADR"],
         "status": "Supportato",
-        "note": "Verificato su veicoli e pacchetti di aggiornamento — nessun downgrade necessario"
+        "note": "Verificato su veicoli e pacchetti firmware — nessun downgrade necessario"
       },
       {
-        "firmware": "Altre regioni (es. CH)",
+        "firmware": "Regione CH",
         "regions": ["CH"],
-        "status": "Non verificato",
-        "note": "Attualmente sconosciuto / non verificato — consulta la guida alla compatibilità"
+        "status": "Non supportato",
+        "note": "Non supportato — consulta la guida alla compatibilità"
       }
     ],
     "olderFirmwareNote": "Hai una versione precedente 59.xx, 70.xx o una 74.00.xxx meno recente (come 74.00.200, .230, .310 o .311)? Aggiorna prima al firmware originale 74.00.324.",

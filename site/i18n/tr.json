@@ -352,27 +352,27 @@
     "matrix": [
       {
         "firmware": "74.00.324 / 74.00.324A",
-        "regions": ["EU", "NA", "JP"],
+        "regions": ["EU", "NA", "JP", "4A / ADR"],
         "status": "Destekleniyor",
-        "note": "Araçlar ve yazılım güncelleme paketleri üzerinde doğrulandı"
+        "note": "Araçlar, yazılım paketleri veya bir sistem yedeği üzerinde doğrulandı"
       },
       {
         "firmware": "74.00.331 / 74.00.331A",
         "regions": ["4A / ADR"],
         "status": "Destekleniyor",
-        "note": "CMU sistem yedeği ile doğrulandı — sürüm düşürmeye gerek yok"
+        "note": "Araçlar ve bir sistem yedeği ile doğrulandı — sürüm düşürmeye gerek yok"
       },
       {
         "firmware": "74.00.333 / 74.00.333A",
         "regions": ["4A / ADR"],
         "status": "Destekleniyor",
-        "note": "Araçlar ve güncelleme paketleri üzerinde doğrulandı — sürüm düşürmeye gerek yok"
+        "note": "Araçlar ve yazılım paketleri üzerinde doğrulandı — sürüm düşürmeye gerek yok"
       },
       {
-        "firmware": "Diğer bölgeler (örn. CH)",
+        "firmware": "CH bölgesi",
         "regions": ["CH"],
-        "status": "Doğrulanmadı",
-        "note": "Şu an bilinmiyor / doğrulanmadı — uyumluluk kılavuzuna bakın"
+        "status": "Desteklenmiyor",
+        "note": "Desteklenmiyor — uyumluluk kılavuzuna bakın"
       }
     ],
     "olderFirmwareNote": "Daha eski 59.xx, 70.xx veya önceki 74.00.xxx sürümlerinden birini mi (ör. 74.00.200, .230, .310 veya .311) kullanıyorsunuz? Önce orijinal 74.00.324 sürümüne güncelleyin.",

@@ -352,27 +352,27 @@
     "matrix": [
       {
         "firmware": "74.00.324 / 74.00.324A",
-        "regions": ["EU", "NA", "JP"],
+        "regions": ["EU", "NA", "JP", "4A / ADR"],
         "status": "Toetatud",
-        "note": "Kontrollitud autodel ja püsivara uuenduspakettides"
+        "note": "Kontrollitud autodel, püsivarapakettides või süsteemi varukoopia põhjal"
       },
       {
         "firmware": "74.00.331 / 74.00.331A",
         "regions": ["4A / ADR"],
         "status": "Toetatud",
-        "note": "Kontrollitud CMU süsteemi varukoopia põhjal — versiooni alandamine pole vajalik"
+        "note": "Kontrollitud autodel ja süsteemi varukoopia põhjal — versiooni alandamine pole vajalik"
       },
       {
         "firmware": "74.00.333 / 74.00.333A",
         "regions": ["4A / ADR"],
         "status": "Toetatud",
-        "note": "Kontrollitud autodel ja uuenduspakettides — versiooni alandamine pole vajalik"
+        "note": "Kontrollitud autodel ja püsivarapakettides — versiooni alandamine pole vajalik"
       },
       {
-        "firmware": "Muud regioonid (nt CH)",
+        "firmware": "CH regioon",
         "regions": ["CH"],
-        "status": "Kontrollimata",
-        "note": "Hetkel teadmata / kontrollimata — vaata ühilduvusjuhendit"
+        "status": "Ei toetata",
+        "note": "Ei toetata — vaata ühilduvusjuhendit"
       }
     ],
     "olderFirmwareNote": "Kas sul on vanem 59.xx, 70.xx või varasem 74.00.xxx versioon (nt 74.00.200, .230, .310 või .311)? Uuenda esmalt originaalsele versioonile 74.00.324.",
