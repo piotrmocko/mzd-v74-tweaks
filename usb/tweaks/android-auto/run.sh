@@ -112,12 +112,13 @@ aa_disable_unsupported_hud_options() (
     [ -n "$conf" ] && [ -f "$conf" ] && [ ! -L "$conf" ] || exit 0
     tmp="$conf.hud$$.tmp"
     (umask 077 && awk -v no_hud="$no_hud" -v no_whud="$no_whud" '
-        BEGIN { seen_hud = 0; seen_v16 = 0; seen_street = 0; seen_exit = 0; seen_latin = 0 }
+        BEGIN { seen_hud = 0; seen_v16 = 0; seen_street = 0; seen_exit = 0; seen_latin = 0; seen_splimit = 0 }
         {
             raw = $0
             sub(/\r$/, "", raw)
             if (no_hud == 1 && raw ~ /^[ \t]*hud[ \t]*=/) { print "hud = false"; seen_hud = 1; next }
             if (no_hud == 1 && raw ~ /^[ \t]*use_protocol_v1_6[ \t]*=/) { print "use_protocol_v1_6 = false"; seen_v16 = 1; next }
+            if (no_hud == 1 && raw ~ /^[ \t]*aa_speed_limit[ \t]*=/) { print "aa_speed_limit = false"; seen_splimit = 1; next }
             if (no_whud == 1 && raw ~ /^[ \t]*force_street_name[ \t]*=/) { print "force_street_name = false"; seen_street = 1; next }
             if (no_whud == 1 && raw ~ /^[ \t]*roundabout_prepend_exit_number[ \t]*=/) { print "roundabout_prepend_exit_number = false"; seen_exit = 1; next }
             if (no_whud == 1 && raw ~ /^[ \t]*hud_fold_latin[ \t]*=/) { print "hud_fold_latin = false"; seen_latin = 1; next }
@@ -126,6 +127,7 @@ aa_disable_unsupported_hud_options() (
         END {
             if (no_hud == 1 && !seen_hud) print "hud = false"
             if (no_hud == 1 && !seen_v16) print "use_protocol_v1_6 = false"
+            if (no_hud == 1 && !seen_splimit) print "aa_speed_limit = false"
             if (no_whud == 1 && !seen_street) print "force_street_name = false"
             if (no_whud == 1 && !seen_exit) print "roundabout_prepend_exit_number = false"
             if (no_whud == 1 && !seen_latin) print "hud_fold_latin = false"
@@ -133,9 +135,44 @@ aa_disable_unsupported_hud_options() (
     ' "$conf" > "$tmp") && mv "$tmp" "$conf" || { rm -f "$tmp"; exit 1; }
 )
 
-if [ "${1:-}" = install ]; then
+aa_disable_speed_limit_without_flavors() (
+    flavors_dir="$HERE/assets/shims/speed_limit"
+    has_flavor=0
+    if [ -d "$flavors_dir" ] && [ ! -L "$flavors_dir" ]; then
+        for entry in "$flavors_dir"/*; do
+            [ -d "$entry" ] && [ ! -L "$entry" ] || continue
+            if [ -f "$entry/flavor.conf" ] && [ ! -L "$entry/flavor.conf" ]; then
+                has_flavor=1
+                break
+            fi
+        done
+    fi
+    [ "$has_flavor" = 0 ] || exit 0
+    . "$ROOT/lib/manifest.sh" && . "$ROOT/lib/config-data.sh" || exit 1
+    records=$(mzd_config_records "$HERE") || exit 1
+    conf=$(printf '%s\n' "$records" | awk -F "$(printf '\t')" '$1=="libpatch" && $2=="file"{print $3}') || exit 1
+    [ -n "$conf" ] && [ -f "$conf" ] && [ ! -L "$conf" ] || exit 0
+    tmp="$conf.splimit$$.tmp"
+    (umask 077 && awk '
+        BEGIN { seen_enabled = 0; seen_flavors = 0 }
+        {
+            raw = $0
+            sub(/\r$/, "", raw)
+            if (raw ~ /^[ \t]*aa_speed_limit[ \t]*=/) { print "aa_speed_limit = false"; seen_enabled = 1; next }
+            if (raw ~ /^[ \t]*aa_speed_limit_flavors[ \t]*=/) { print "aa_speed_limit_flavors ="; seen_flavors = 1; next }
+            print
+        }
+        END {
+            if (!seen_enabled) print "aa_speed_limit = false"
+            if (!seen_flavors) print "aa_speed_limit_flavors ="
+        }
+    ' "$conf" > "$tmp") && mv "$tmp" "$conf" || { rm -f "$tmp"; exit 1; }
+)
+
+if [ "${1:-}" = install ] && [ "${MZD_WORKER_DIRECT:-}" = 1 ]; then
     aa_seed_psk || { printf 'Cannot generate the wireless AP passphrase in libpatch.conf.\n' >&2; exit 1; }
     aa_disable_unsupported_hud_options || { printf 'Cannot update HUD defaults in libpatch.conf.\n' >&2; exit 1; }
+    aa_disable_speed_limit_without_flavors || { printf 'Cannot update Speed Limit defaults in libpatch.conf.\n' >&2; exit 1; }
 fi
 
 mzd_bundle_main "$@"

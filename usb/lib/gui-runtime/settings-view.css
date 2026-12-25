@@ -24,8 +24,22 @@
     font-size: 20px;
 }
 
-.mzd-custom-menu .List2Ctrl.normalItems.smallItemText .ListItem.style09.hasCaret .line2 {
+.mzd-custom-menu .List2Ctrl.normalItems.smallItemText .ListItem.style09.hasCaret .line1 {
     width: 400px;
+}
+
+.mzd-custom-menu .List2Ctrl.normalItems.smallItemText .ListItem.style09.hasCaret .line2 {
+    width: 500px;
+}
+
+.mzd-custom-menu .List2Ctrl.normalItems.smallItemText .ListItem.style09.hasCaret .label1 {
+    top: 0;
+    height: 64px;
+    line-height: 64px;
+}
+
+.mzd-custom-menu .List2Ctrl.normalItems.smallItemText .ListItem.style09.hasCaret .label2 {
+    display: none;
 }
 
 .mzd-custom-menu .List2Ctrl.normalItems.smallItemText .ListItem.styleStep.hint .label1 {

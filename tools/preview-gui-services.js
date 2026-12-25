@@ -38,12 +38,28 @@
     // Like entry.lua, a key's baseline is its value before its first write.
     function androidAuto() {
         var key = 'mzd-preview-android-auto', settings = stored(key, defaults['android-auto'] || {}), applied = {};
+        var availableFlavors = Array.isArray(window.mzdPreviewAndroidAutoFlavors)
+            ? window.mzdPreviewAndroidAutoFlavors.slice().sort()
+            : ['google_maps', 'waze'];
         var CHANNELS_5GHZ = [36, 40, 44, 48, 149, 153, 157, 161, 165];
         function isValidChannel(iface, channel) {
             if (typeof channel !== 'number' || channel % 1 !== 0) { return false; }
             if (iface === 'wlan0') { return channel >= 1 && channel <= 13; }
             if (iface === 'wlan1') { return CHANNELS_5GHZ.indexOf(channel) !== -1; }
             return false;
+        }
+        function isValidFlavors(value) {
+            var parts, seen, i, tok;
+            if (typeof value !== 'string') { return false; }
+            if (value === '') { return true; }
+            parts = value.split(',');
+            seen = {};
+            for (i = 0; i < parts.length; i += 1) {
+                tok = parts[i];
+                if (!tok || availableFlavors.indexOf(tok) === -1 || seen[tok]) { return false; }
+                seen[tok] = true;
+            }
+            return true;
         }
         if (typeof settings.resolution_dpi !== 'number') { settings.resolution_dpi = 141; }
         if (typeof settings.wireless !== 'boolean') { settings.wireless = false; }
@@ -56,6 +72,11 @@
         if (typeof settings.roundabout_prepend_exit_number !== 'boolean') { settings.roundabout_prepend_exit_number = true; }
         if (typeof settings.compass_always_on !== 'boolean') { settings.compass_always_on = true; }
         if (typeof settings.aa_speed_limit !== 'boolean') { settings.aa_speed_limit = false; }
+        if (typeof settings.aa_speed_limit_flavors !== 'string') { settings.aa_speed_limit_flavors = ''; }
+        if (availableFlavors.length === 0) {
+            settings.aa_speed_limit = false;
+            settings.aa_speed_limit_flavors = '';
+        }
         function remember(name) {
             if (!applied.hasOwnProperty(name)) { applied[name] = settings[name]; }
         }
@@ -65,7 +86,10 @@
             return {
                 success: true,
                 settings: copy(settings),
-                limits: { resolution_dpi: { min: 100, max: 240, step: 1 } },
+                limits: {
+                    resolution_dpi: { min: 100, max: 240, step: 1 },
+                    aa_speed_limit_flavors: availableFlavors.slice()
+                },
                 unavailable: {},
                 rebootRequired: rebootRequired
             };
@@ -77,6 +101,7 @@
             if (name === 'hud_maneuver_max_distance_m') { return typeof value === 'number' && value >= 0; }
             if (name === 'aa_iface') { return value === 'wlan0' || value === 'wlan1'; }
             if (name === 'aa_channel') { return isValidChannel(targetIface || settings.aa_iface, value); }
+            if (name === 'aa_speed_limit_flavors') { return isValidFlavors(value); }
             return typeof value === 'boolean';
         }
         function save() { window.localStorage.setItem(key, JSON.stringify(settings)); }
@@ -127,8 +152,16 @@
         var key = 'mzd-preview-wallpaper-manager', palettes = [
             ['#09203f','#537895','#e8a65b','#183d58'],
             ['#16324f','#5b8c85','#f2d492','#2c5364'],
-            ['#271b4a','#a64b79','#ffbd69','#45243b']
-        ], names = ['Coastal dusk.png','Mountain lake.png','Desert evening.png'];
+            ['#271b4a','#a64b79','#ffbd69','#45243b'],
+            ['#0f2b1d','#2f6f4e','#a8e063','#183d2c'],
+            ['#141e30','#355c7d','#c06c84','#1f2d46']
+        ], names = [
+            'Coastal dusk.png',
+            'Mountain lake.png',
+            'Desert evening.png',
+            'Forest morning.png',
+            'Alpine twilight.png'
+        ];
         var sequence = 100, pending = {}, base = [], imported = [], removed = [], settings;
         function artwork(palette) {
             var canvas = document.createElement('canvas'), ctx, sky;
@@ -191,10 +224,25 @@
         }
         settings = cleanSettings(saved && saved.version === 1 ? saved.settings : null);
         function usbItems() {
-            var items = [], i;
+            var items = [], extras = window.mzdPreviewWallpaperUsbItems, extra, i;
             for (i = 0; i < palettes.length; i += 1) {
                 items.push({source:'sda1',name:'preview-' + names[i].toLowerCase().replace(/ /g,'-'),label:names[i],
                     bytes:base[i].bytes,url:base[i].url});
+            }
+            if (Array.isArray(extras)) {
+                for (i = 0; i < extras.length; i += 1) {
+                    extra = extras[i];
+                    if (extra && typeof extra.name === 'string' && extra.name !== '' &&
+                        typeof extra.url === 'string' && extra.url.indexOf('data:image/png;base64,') === 0) {
+                        items.push({
+                            source: (typeof extra.source === 'string' && extra.source !== '') ? extra.source : 'sda1',
+                            name: extra.name,
+                            label: (typeof extra.label === 'string' && extra.label !== '') ? extra.label : extra.name,
+                            bytes: (typeof extra.bytes === 'number' && extra.bytes > 0) ? extra.bytes : extra.url.length,
+                            url: extra.url
+                        });
+                    }
+                }
             }
             return items;
         }

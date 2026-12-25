@@ -20,6 +20,8 @@ SCREENSHOT_OUT=""
 SBN_TEXT=""
 FOCUS_ROW=""
 SCROLL_MODE="nearest"
+FLAVORS_OVERRIDE=""
+FLAVORS_SPECIFIED=0
 PREVIEW_HTML="${PREVIEW_OUT:-/tmp/mzd-menu-preview.html}"
 
 mzd_normalize_tweak() {
@@ -55,6 +57,7 @@ Options:
   --fail-save           Simulate saving failure on setting changes
   --fail-reboot         Simulate reboot failure
   --fail <target>       Simulate failure (save, reboot, or all)
+  --flavors <list|none> Override Android Auto sign reader profiles (e.g. google_maps,waze,yanosik or none)
   -h, --help            Show this help message
 HELP
     exit 0
@@ -149,6 +152,11 @@ while [ $# -gt 0 ]; do
             esac
             shift 2
             ;;
+        --flavors)
+            FLAVORS_SPECIFIED=1
+            FLAVORS_OVERRIDE="$2"
+            shift 2
+            ;;
         -h|--help)
             usage
             ;;
@@ -183,16 +191,18 @@ mzd_extract_settings_json() {
     _tweak_dir="$1"
     _manifest_conf="$2"
     _conf_file=""
+    _is_libpatch=0
     if [ -f "$_tweak_dir/assets/settings.conf" ]; then
         _conf_file="$_tweak_dir/assets/settings.conf"
     elif [ -f "$_tweak_dir/assets/libpatch.conf" ]; then
         _conf_file="$_tweak_dir/assets/libpatch.conf"
     else
-        _cfg_src=$(awk -F= '$1=="config.settings.source"{print $2}' "$_manifest_conf")
+        _cfg_src=$(awk -F= '$1=="config.libpatch.source" || $1=="config.settings.source"{print $2; exit}' "$_manifest_conf")
         if [ -n "$_cfg_src" ] && [ -f "$_tweak_dir/$_cfg_src" ]; then
             _conf_file="$_tweak_dir/$_cfg_src"
         fi
     fi
+    case "$_conf_file" in */libpatch.conf) _is_libpatch=1 ;; esac
 
     _settings_json="{}"
     if [ -n "$_conf_file" ]; then
@@ -258,14 +268,97 @@ mzd_extract_settings_json() {
             fi
         fi
     fi
-    if [ -f "$_tweak_dir/assets/libpatch.conf" ] && ! printf '%s' "$_settings_json" | grep -q '"aa_speed_limit"'; then
+    if [ "$_is_libpatch" -eq 1 ] && ! printf '%s' "$_settings_json" | grep -q '"aa_speed_limit"'; then
         if [ "$_settings_json" = "{}" ]; then
             _settings_json='{"aa_speed_limit":false}'
         else
             _settings_json=$(printf '%s' "$_settings_json" | sed 's/^{/{"aa_speed_limit":false,/')
         fi
     fi
+    if [ "$_is_libpatch" -eq 1 ] && ! printf '%s' "$_settings_json" | grep -q '"aa_speed_limit_flavors"'; then
+        if [ "$_settings_json" = "{}" ]; then
+            _settings_json='{"aa_speed_limit_flavors":""}'
+        else
+            _settings_json=$(printf '%s' "$_settings_json" | sed 's/^{/{"aa_speed_limit_flavors":"",/')
+        fi
+    fi
     printf '%s' "$_settings_json"
+}
+
+mzd_extract_flavors_json() {
+    _tweak_dir="$1"
+    if [ "$FLAVORS_SPECIFIED" -eq 1 ]; then
+        case "$FLAVORS_OVERRIDE" in
+            ''|none|NONE)
+                printf '[]'
+                return 0
+                ;;
+        esac
+        printf '%s' "$FLAVORS_OVERRIDE" | tr ',' '\n' | awk '
+            { gsub(/^[ \t]+|[ \t]+$/, "") }
+            /^[A-Za-z0-9_-]+$/ && !seen[$0]++ { print }
+        ' | LC_ALL=C sort | awk '
+            BEGIN { printf "[" }
+            { if (NR > 1) printf ","; printf "\"%s\"", $0 }
+            END { printf "]" }
+        '
+        return 0
+    fi
+    _sp_rel=""
+    if [ -f "$_tweak_dir/components.tsv" ]; then
+        _sp_rel=$(awk -F "$(printf '\t')" '$1=="dir" && $2 ~ /\/speed_limit$/ { print $3; exit }' "$_tweak_dir/components.tsv")
+    fi
+    if [ -n "$_sp_rel" ] && [ -d "$_tweak_dir/$_sp_rel" ]; then
+        _sp_dir="$_tweak_dir/$_sp_rel"
+    elif [ -d "$_tweak_dir/assets/shims/speed_limit" ]; then
+        _sp_dir="$_tweak_dir/assets/shims/speed_limit"
+    else
+        _sp_dir="$_tweak_dir/assets/speed_limit"
+    fi
+    if [ ! -d "$_sp_dir" ]; then
+        printf '[]'
+        return 0
+    fi
+    (
+        for _entry in "$_sp_dir"/*; do
+            [ -d "$_entry" ] && [ ! -L "$_entry" ] || continue
+            [ -f "$_entry/flavor.conf" ] && [ ! -L "$_entry/flavor.conf" ] || continue
+            _name=${_entry##*/}
+            case "$_name" in *[!A-Za-z0-9_-]*|'') continue ;; esac
+            printf '%s\n' "$_name"
+        done
+    ) | LC_ALL=C sort | awk '
+        BEGIN { printf "[" }
+        { if (NR > 1) printf ","; printf "\"%s\"", $0 }
+        END { printf "]" }
+    '
+}
+
+mzd_extract_wallpapers_json() {
+    _wp_dir="$REPO_DIR/wiki/images/wallpapers"
+    if [ ! -d "$_wp_dir" ]; then
+        printf '[]'
+        return 0
+    fi
+    printf '['
+    find "$_wp_dir" -maxdepth 1 -type f \( -name '*.png' -o -name '*.PNG' \) | LC_ALL=C sort | {
+        _wp_first=1
+        while IFS= read -r _wp_file; do
+            [ -f "$_wp_file" ] && [ ! -L "$_wp_file" ] || continue
+            _wp_name=${_wp_file##*/}
+            case "$_wp_name" in *\"*|*\\*) continue ;; esac
+            _wp_bytes=$(wc -c < "$_wp_file" | tr -d ' \t')
+            _wp_b64=$(base64 < "$_wp_file" | tr -d '\r\n')
+            [ -n "$_wp_b64" ] || continue
+            if [ "$_wp_first" -eq 0 ]; then
+                printf ','
+            fi
+            _wp_first=0
+            printf '{"source":"sda1","name":"%s","label":"%s","bytes":%s,"url":"data:image/png;base64,%s"}' \
+                "$_wp_name" "$_wp_name" "${_wp_bytes:-0}" "$_wp_b64"
+        done
+    }
+    printf ']'
 }
 
 if [ "$USE_EMU" -eq 1 ]; then
@@ -458,6 +551,8 @@ if [ "$USE_EMU" -eq 1 ]; then
 
     REGISTRY_TMP=$(mktemp /tmp/mzd-registry-records.XXXXXX)
     DEFAULTS_ENTRIES=""
+    AA_FLAVORS_JSON=""
+    WP_USB_JSON=""
 
     for tid in $SELECTED_TWEAKS; do
         tweak_dir="$REPO_DIR/usb/tweaks/$tid"
@@ -531,6 +626,12 @@ if [ "$USE_EMU" -eq 1 ]; then
         else
             DEFAULTS_ENTRIES="$DEFAULTS_ENTRIES, \"$ID\": $t_json"
         fi
+        if [ "$ID" = "android-auto" ]; then
+            AA_FLAVORS_JSON=$(mzd_extract_flavors_json "$tweak_dir")
+        fi
+        if [ "$ID" = "wallpaper-manager" ]; then
+            WP_USB_JSON=$(mzd_extract_wallpapers_json)
+        fi
 
         # Ensure persistent config files/directories declared in manifest exist in the emulator
         if [ -n "$CONFIGS" ]; then
@@ -575,6 +676,19 @@ if [ "$USE_EMU" -eq 1 ]; then
             echo "Applying component patches for $tid to $EMU_DIR..."
             while IFS="$(printf '\t')" read -r comp_type comp_target comp_source comp_rest || [ -n "$comp_type" ]; do
                 case "$comp_type" in ''|'#'*) continue ;; esac
+                if [ "$comp_type" = "dir" ]; then
+                    case "$comp_target" in
+                        /*) emu_dir_target="$EMU_DIR$comp_target" ;;
+                        *) emu_dir_target="$EMU_DIR/$comp_target" ;;
+                    esac
+                    if [ -d "$tweak_dir/$comp_source" ]; then
+                        rm -rf "$emu_dir_target"
+                        mkdir -p "$(dirname "$emu_dir_target")"
+                        cp -R "$tweak_dir/$comp_source" "$emu_dir_target"
+                        echo "Staged component directory $comp_source to emulator ($emu_dir_target)"
+                    fi
+                    continue
+                fi
                 [ "$comp_type" = "patch" ] || continue
                 case "$comp_target" in
                     /*) emu_target="$EMU_DIR$comp_target" ;;
@@ -643,6 +757,12 @@ if [ "$USE_EMU" -eq 1 ]; then
     {
         printf '/* Generated by tools/preview-menu.sh --emu. */\n'
         printf 'window.mzdPreviewServiceDefaults = {%s};\n' "$DEFAULTS_ENTRIES"
+        if [ -n "$AA_FLAVORS_JSON" ]; then
+            printf 'window.mzdPreviewAndroidAutoFlavors = %s;\n' "$AA_FLAVORS_JSON"
+        fi
+        if [ -n "$WP_USB_JSON" ]; then
+            printf 'window.mzdPreviewWallpaperUsbItems = %s;\n' "$WP_USB_JSON"
+        fi
         if [ "$FAIL_SAVE" -eq 1 ]; then
             printf 'window.mzdPreviewFailSave = true;\n'
         fi
@@ -692,6 +812,7 @@ if [ -z "${GUI_ENTRYPOINT:-}" ] || [ ! -f "$TWEAK_DIR/$GUI_ENTRYPOINT" ]; then
 fi
 
 SETTINGS_JSON=$(mzd_extract_settings_json "$TWEAK_DIR" "$MANIFEST_CONF")
+FLAVORS_JSON=$(mzd_extract_flavors_json "$TWEAK_DIR")
 
 if [ -e "$PREVIEW_HTML" ] && [ ! -w "$PREVIEW_HTML" ]; then
     PREVIEW_HTML="/tmp/mzd-menu-preview-$$.html"
@@ -980,6 +1101,7 @@ cat << SCRIPT_VARS >> "$PREVIEW_HTML"
     var tweakId = "$ID";
     var token = "preview";
     var settings = $SETTINGS_JSON;
+    var availableFlavors = $FLAVORS_JSON;
     var initialSbnText = "$SBN_TEXT";
     var initialFocus = "$FOCUS_ROW";
     var initialScroll = "$SCROLL_MODE";
@@ -1331,16 +1453,22 @@ cat << 'FOOTER_END' >> "$PREVIEW_HTML"
         } else if (data.type === 'aa-request' || data.type === 'mzd-tweaks-request') {
             var act = data.action;
             var respType = (data.type === 'mzd-tweaks-request') ? 'mzd-tweaks-response' : 'aa-response';
+            var currentLimits = function() {
+                if (tweakId === 'mzd-tweaks') {
+                    return { fuel_ending_delay: { min: 5, max: 30, step: 1 } };
+                }
+                return {
+                    resolution_dpi: { min: 100, max: 240, step: 1 },
+                    aa_speed_limit_flavors: availableFlavors.slice()
+                };
+            };
             if (act === 'get' || act === 'sync') {
-                var limits = (tweakId === 'mzd-tweaks') ?
-                    { fuel_ending_delay: { min: 5, max: 30, step: 1 } } :
-                    { resolution_dpi: { min: 100, max: 240, step: 1 } };
                 sendToFrame({
                     type: respType,
                     token: data.token || token,
                     id: data.id,
                     state: settings,
-                    limits: limits,
+                    limits: currentLimits(),
                     unavailable: {},
                     rebootRequired: rebootRequired,
                     restart_required: rebootRequired,
@@ -1361,6 +1489,8 @@ cat << 'FOOTER_END' >> "$PREVIEW_HTML"
                         token: data.token || token,
                         id: data.id,
                         state: settings,
+                        limits: currentLimits(),
+                        unavailable: {},
                         rebootRequired: rebootRequired,
                         restart_required: rebootRequired,
                         saving: true,
@@ -1378,6 +1508,8 @@ cat << 'FOOTER_END' >> "$PREVIEW_HTML"
                             token: data.token || token,
                             id: data.id,
                             state: settings,
+                            limits: currentLimits(),
+                            unavailable: {},
                             rebootRequired: rebootRequired,
                             restart_required: rebootRequired,
                             saving: false,
@@ -1409,6 +1541,8 @@ cat << 'FOOTER_END' >> "$PREVIEW_HTML"
                             token: data.token || token,
                             id: data.id,
                             state: settings,
+                            limits: currentLimits(),
+                            unavailable: {},
                             rebootRequired: rebootRequired,
                             restart_required: rebootRequired,
                             saving: false,

@@ -44,9 +44,10 @@ def fixture(patch, installed=False):
     return ''.join(lines)
 
 
-assert hashlib.sha256((ROOT / 'usb/tweaks/android-auto/assets/libpatch-aap_service.so').read_bytes()).hexdigest() == '3cfc37face1c35289bd91fbe2ad039f288abb1a7538eee6de5cf4787e630e541'
-assert hashlib.sha256((ROOT / 'usb/tweaks/android-auto/assets/libpatch-blmjciaapa.so').read_bytes()).hexdigest() == 'eab4fc5b5470b4898f2e17e1a5075f8905a6f849b8feeea9842d7eea24de07b7'
-assert hashlib.sha256((ROOT / 'usb/tweaks/android-auto/assets/libpatch-svcjcinavi.so').read_bytes()).hexdigest() == '8d836ebdffd95fb9ff21cfe9af6d8e06c0cb3aa53a4c5818bce17c0fd23acb00'
+assert hashlib.sha256((ROOT / 'usb/tweaks/android-auto/assets/shims/libpatch-aap_service.so').read_bytes()).hexdigest() == 'd321c7ce49a84fa5c52be3f19f1907507846ef666603faf442ae3e7ed9b99571'
+assert hashlib.sha256((ROOT / 'usb/tweaks/android-auto/assets/shims/libpatch-blmjciaapa.so').read_bytes()).hexdigest() == '29fab10741f5bae0d03bb3f896c0659168e36f80e07616f4408321d329336024'
+assert hashlib.sha256((ROOT / 'usb/tweaks/android-auto/assets/shims/libpatch-svcjcinavi.so').read_bytes()).hexdigest() == '286596628d0d934f7d27e4d96809cbaac43f562040662d4ce0a867855e165870'
+assert hashlib.sha256((ROOT / 'usb/tweaks/android-auto/assets/shims/aa_splimit').read_bytes()).hexdigest() == '9490624fe6ebfe48808adadb3d1e81fe2626cf4ba2524e94ca9e89bc3c5d861f'
 
 checks = 0
 with tempfile.TemporaryDirectory(prefix='cmu-aa-') as temporary:
@@ -94,13 +95,13 @@ with tempfile.TemporaryDirectory(prefix='cmu-aa-') as temporary:
 
     xml_std = internal / 'aap_system_attributes.xml'
     xml_ucp = internal / 'aap_system_attributes_UCP.xml'
-    aap_patch = (ROOT / 'usb/tweaks/android-auto/assets/aap_system_attributes.patch').read_text()
+    aap_patch = (ROOT / 'usb/tweaks/android-auto/assets/patches/aap_system_attributes.patch').read_text()
     orig_std = fixture(aap_patch)
     orig_ucp = orig_std.replace('<gap0/>\n', '<gap0-ucp/>\n', 1)
     write(xml_std, orig_std)
     write(xml_ucp, orig_ucp)
     bds = internal / 'BdsConfiguration.xml'
-    orig_bds = fixture((ROOT / 'usb/tweaks/android-auto/assets/BdsConfiguration.patch').read_text())
+    orig_bds = fixture((ROOT / 'usb/tweaks/android-auto/assets/patches/BdsConfiguration.patch').read_text())
     write(bds, orig_bds)
     aapa_mod = internal / 'blmjciaapa.so'
     navi_mod = internal / 'svcjcinavi.so'
@@ -589,17 +590,17 @@ esac
     call(['action', 'android-auto', 'install'])
 
     # Verify payloads: libpatch.conf is replaced entirely, not merged with bundled keys
-    assert (payload_dir / 'libpatch-blmjciaapa.so').read_bytes() == (folder / 'assets/libpatch-blmjciaapa.so').read_bytes()
-    assert (payload_dir / 'libpatch-svcjcinavi.so').read_bytes() == (folder / 'assets/libpatch-svcjcinavi.so').read_bytes()
-    assert (payload_dir / 'libpatch-aap_service.so').read_bytes() == (folder / 'assets/libpatch-aap_service.so').read_bytes()
+    assert (payload_dir / 'libpatch-blmjciaapa.so').read_bytes() == (folder / 'assets/shims/libpatch-blmjciaapa.so').read_bytes()
+    assert (payload_dir / 'libpatch-svcjcinavi.so').read_bytes() == (folder / 'assets/shims/libpatch-svcjcinavi.so').read_bytes()
+    assert (payload_dir / 'libpatch-aap_service.so').read_bytes() == (folder / 'assets/shims/libpatch-aap_service.so').read_bytes()
     assert (payload_dir / 'libpatch.conf').read_text() == custom_asset_content
     assert 'touch_enable' not in (payload_dir / 'libpatch.conf').read_text()
     assert 'hu_headunit_communication' not in (payload_dir / 'libpatch.conf').read_text()
 
     # Wireless AA: helpers and AP script next to the shims (libpatch-aap_service
     # starts the script found there), the Bluetooth record added to the BDS config.
-    for name in ['aaw_listend', 'aaw_handler', 'start-aa-ap.sh']:
-        assert (payload_dir / name).read_bytes() == (folder / 'assets' / name).read_bytes(), name
+    for name in ['aaw_listend', 'aaw_handler', 'start-aa-ap.sh', 'aa_splimit']:
+        assert (payload_dir / name).read_bytes() == (folder / 'assets/shims' / name).read_bytes(), name
     # The helpers are installed runnable (executable kind); the script is started with sh.
     for name in ['aaw_listend', 'aaw_handler']:
         assert (payload_dir / name).stat().st_mode & 0o777 == 0o755, name
@@ -625,23 +626,29 @@ esac
         assert 'libpatch-svcjcinavi.so' in navi
         assert 'libpatch-aap_service.so' in aaps
         assert 'libpatch-' not in mmui
+        assert 'name="aa_splimit"' in text and '<!-- mzd-service:aa_splimit -->' in text
+    assert (payload_dir / 'aa_splimit').exists() and os.access(payload_dir / 'aa_splimit', os.X_OK)
+    assert (payload_dir / 'speed_limit/countries.bin').is_file()
+    assert (payload_dir / 'speed_limit/google_maps/flavor.conf').is_file()
+    assert (payload_dir / 'speed_limit/waze/flavor.conf').is_file()
 
     # Own installed shims must not be flagged as a foreign upstream installer
     r = call(['preflight-info', 'android-auto'])
     assert 'already referenced' not in r.stdout, r.stdout
 
-    # Verify bundled libpatch.conf defaults and absence of aa_speed_limit
+    # Verify bundled libpatch.conf defaults including aa_speed_limit and aa_speed_limit_flavors
     bundled_conf = (ROOT / 'usb/tweaks/android-auto/assets/libpatch.conf').read_text()
     for expected_line in [
         'force_street_name = true',
         'compass_always_on = true',
         'roundabout_prepend_exit_number = true',
         'aa_hub_override = true',
+        'aa_speed_limit = false',
+        'aa_speed_limit_flavors =',
         'aa_iface = wlan0',
         'aa_channel = 6',
     ]:
         assert expected_line in bundled_conf, expected_line
-    assert 'aa_speed_limit' not in bundled_conf
 
     # Verify dynamic patch applied DPI=153 and PAR=15880 into XML targets
     std_patched = xml_std.read_text()
@@ -925,9 +932,9 @@ exec {real_mv} "$@"
     (bins / 'mv').unlink()
 
     # Native installation remains intact
-    assert (payload_dir / 'libpatch-blmjciaapa.so').read_bytes() == (folder / 'assets/libpatch-blmjciaapa.so').read_bytes()
-    assert (payload_dir / 'libpatch-svcjcinavi.so').read_bytes() == (folder / 'assets/libpatch-svcjcinavi.so').read_bytes()
-    assert (payload_dir / 'libpatch-aap_service.so').read_bytes() == (folder / 'assets/libpatch-aap_service.so').read_bytes()
+    assert (payload_dir / 'libpatch-blmjciaapa.so').read_bytes() == (folder / 'assets/shims/libpatch-blmjciaapa.so').read_bytes()
+    assert (payload_dir / 'libpatch-svcjcinavi.so').read_bytes() == (folder / 'assets/shims/libpatch-svcjcinavi.so').read_bytes()
+    assert (payload_dir / 'libpatch-aap_service.so').read_bytes() == (folder / 'assets/shims/libpatch-aap_service.so').read_bytes()
     assert (payload_dir / 'libpatch.conf').read_text() == conf_on
     assert bds.read_text() == bds_on, 'Bluetooth record kept by the failed uninstall'
     for path in [config, second]:
@@ -1064,8 +1071,8 @@ exec {real_mv} "$@"
 
     run_reset('check')
     run_reset('prepare')
-    # 3 shims + aaw_listend, aaw_handler, start-aa-ap.sh
-    assert len(list(archive.glob('payload-*'))) == 6
+    # 3 shims + aaw_listend, aaw_handler, aa_splimit, speed_limit, start-aa-ap.sh
+    assert len(list(archive.glob('payload-*'))) == 8
     assert (archive / 'aaw-boot.log').read_text() == 'boot-1\n'
     assert (archive / 'aaw-boot-12345678.dmesg').read_text() == 'dmesg-1\n'
     # During prepare phase, GUI module is uninstalled and archived
@@ -1081,6 +1088,8 @@ exec {real_mv} "$@"
         shutil.copyfile(path.with_name(path.name + '.org'), path)
     run_reset('finish')
     assert not (payload_dir / 'libpatch-blmjciaapa.so').exists()
+    assert not (payload_dir / 'aa_splimit').exists()
+    assert not (payload_dir / 'speed_limit').exists()
     assert (payload_dir / 'libpatch.conf').exists()
     assert not gui_module.exists()
     assert not (log_dir / 'aaw-boot.log').exists()
@@ -1229,10 +1238,30 @@ local apply_args = "{apply_args}"
 local content = "touch = true\\nhud = true\\n"
 local written_paths = {{}}
 local removed_paths = {{}}
+local real_execute = os.execute
 local files = {{
     exists = function(p)
         if p == staging then return true end
         local f = io.open(p, "r"); if f then f:close(); return true end; return false
+    end,
+    directory = function(p)
+        local ok = real_execute("test -d '" .. p .. "'")
+        if ok ~= 0 and ok ~= true then error("Not a directory: " .. p) end
+        return true
+    end,
+    regular = function(p)
+        local ok = real_execute("test -f '" .. p .. "'")
+        if ok ~= 0 and ok ~= true then error("Not a file: " .. p) end
+        return true
+    end,
+    list = function(p)
+        local ok = real_execute("test -d '" .. p .. "'")
+        if ok ~= 0 and ok ~= true then error("Not a directory: " .. p) end
+        local h = assert(io.popen("ls -A '" .. p .. "'"))
+        local rows = {{}}
+        for line in h:lines() do rows[#rows + 1] = line end
+        h:close()
+        return rows
     end,
     read = function(p) local f = io.open(p, "r"); if not f then return nil end; local s = f:read("*a"); f:close(); return s end,
     write_new = function(p, c)
@@ -1380,7 +1409,25 @@ assert(w_def.settings.wireless == false and w_def.settings.aa_iface == "wlan0" a
 assert(w_def.settings.force_street_name == true and w_def.settings.roundabout_prepend_exit_number == true and w_def.settings.compass_always_on == true, "Expected HUD/compass defaults")
 assert(w_def.settings.aa_hub_override == true and w_def.settings.aa_speed_limit == false, "Expected aa_hub_override and aa_speed_limit defaults")
 
--- aa_hub_override and aa_speed_limit can be read and updated in libpatch.conf
+-- aa_hub_override, aa_speed_limit, and aa_speed_limit_flavors can be read and updated in libpatch.conf
+local sp_dir = w_conf:match("^(.*)/") .. "/speed_limit"
+os.execute("rm -rf '" .. sp_dir .. "' && mkdir -p '" .. sp_dir .. "/waze' '" .. sp_dir .. "/google_maps' '" .. sp_dir .. "/no_conf_dir'")
+local f1 = assert(io.open(sp_dir .. "/google_maps/flavor.conf", "w")); f1:write("priority = 10\\n"); f1:close()
+local f2 = assert(io.open(sp_dir .. "/waze/flavor.conf", "w")); f2:write("priority = 20\\n"); f2:close()
+local w_with_fl = w_svc.request("get")
+assert(w_with_fl.settings.aa_speed_limit_flavors == "", "Expected empty default aa_speed_limit_flavors")
+assert(type(w_with_fl.limits.aa_speed_limit_flavors) == "table" and #w_with_fl.limits.aa_speed_limit_flavors == 2, "Expected 2 valid flavor folders")
+assert(w_with_fl.limits.aa_speed_limit_flavors[1] == "google_maps" and w_with_fl.limits.aa_speed_limit_flavors[2] == "waze", "Expected sorted valid flavor folders")
+local fl_set = w_svc.request("set", {{ key = "aa_speed_limit_flavors", value = "waze,google_maps" }})
+assert(fl_set.settings.aa_speed_limit_flavors == "waze,google_maps" and files.read(w_conf):find("aa_speed_limit_flavors = waze,google_maps", 1, true), "Expected saved flavor order")
+assert(fl_set.limits.aa_speed_limit_flavors[1] == "google_maps", "set must retain flavor list in limits")
+local fl_auto = w_svc.request("set", {{ key = "aa_speed_limit_flavors", value = "" }})
+assert(fl_auto.settings.aa_speed_limit_flavors == "" and files.read(w_conf):find("aa_speed_limit_flavors =", 1, true), "Expected empty aa_speed_limit_flavors for Auto")
+assert(not pcall(w_svc.request, "set", {{ key = "aa_speed_limit_flavors", value = "unknown_app" }}), "Unknown flavor must fail validation")
+assert(not pcall(w_svc.request, "set", {{ key = "aa_speed_limit_flavors", value = "waze,waze" }}), "Duplicate flavor must fail validation")
+assert(not pcall(w_svc.request, "set", {{ key = "aa_speed_limit_flavors", value = "waze," }}), "Trailing comma must fail validation")
+os.execute("rm -rf '" .. sp_dir .. "'")
+
 local hub_off = w_svc.request("set", {{ key = "aa_hub_override", value = false }})
 assert(hub_off.settings.aa_hub_override == false and files.read(w_conf):find("aa_hub_override = false", 1, true), "Expected aa_hub_override = false")
 local tsr_on = w_svc.request("set", {{ key = "aa_speed_limit", value = true }})
@@ -1492,7 +1539,7 @@ assert(files.read(w_conf):find("wireless = false", 1, true), "Refused change kee
             assert target_f.read_text(encoding='utf-8') == content, (patch_asset.name, region, 'roundtrip mismatch')
             checks += 1
 
-    for aap_asset in [folder / 'assets/aap_system_attributes.patch', folder / 'assets/aap_system_attributes_UCP.patch']:
+    for aap_asset in [folder / 'assets/patches/aap_system_attributes.patch', folder / 'assets/patches/aap_system_attributes_UCP.patch']:
         aap_lines = fixture(aap_asset.read_text(encoding='utf-8')).splitlines(keepends=True)
         mp_end = aap_lines.index('            </media_playback>\n')
         assert mp_end >= 2
@@ -1503,7 +1550,7 @@ assert(files.read(w_conf):find("wireless = false", 1, true), "Refused change kee
         for dpi, par in [('141', '10670'), ('122', '10871')]:
             assert_regional_patch_roundtrip(aap_asset, aap_variants, dpi=dpi, par=par)
 
-    bds_asset = folder / 'assets/BdsConfiguration.patch'
+    bds_asset = folder / 'assets/patches/BdsConfiguration.patch'
     bds_lines = fixture(bds_asset.read_text(encoding='utf-8')).splitlines(keepends=True)
     vdt_idx = next(i for i, line in enumerate(bds_lines) if 'serialPort id="14"' in line)
     assert vdt_idx >= 2
@@ -1518,6 +1565,9 @@ assert(files.read(w_conf):find("wireless = false", 1, true), "Refused change kee
         assert_regional_patch_roundtrip(bds_asset, bds_variants, wireless=wireless)
 
     print('ANDROID_AUTO_PASSED:', checks, 'real package checks; shims, XML patch hook, user settings defaults and asset overrides, saved uninstall.')
+    # Prune earlier synthetic USB action reports so repeated install/uninstall cycles stay well within the 128 MB BusyBox /tmp tmpfs.
+    if (usb / 'reports').exists():
+        shutil.rmtree(usb / 'reports')
     # Test each resolution via explicit arguments
     resolutions = [
         ('141', '10670'),
@@ -1535,3 +1585,42 @@ assert(files.read(w_conf):find("wireless = false", 1, true), "Refused change kee
             assert f'<density>{dpi}</density>' in txt
             assert f'<par>{par}</par>' in txt
         call(['action', 'android-auto', 'uninstall'])
+
+    # Installing when assets/shims/speed_limit has no valid flavor folders forces aa_speed_limit = false even if user libpatch.conf enables it.
+    user_aa = usb / 'user/android-auto'
+    if user_aa.exists():
+        shutil.rmtree(user_aa)
+    write(user_aa / 'libpatch.conf', 'aa_speed_limit = true\naa_speed_limit_flavors = google_maps\n')
+    orig_speed_limit = base / 'orig_speed_limit'
+    shutil.copytree(folder / 'assets/shims/speed_limit', orig_speed_limit)
+    for sub in list((folder / 'assets/shims/speed_limit').iterdir()):
+        if sub.is_dir():
+            shutil.rmtree(sub)
+    call(['action', 'android-auto', 'install'])
+    installed_lp = (payload_dir / 'libpatch.conf').read_text()
+    assert 'aa_speed_limit = false' in installed_lp, installed_lp
+    assert 'aa_speed_limit_flavors =' in installed_lp and 'google_maps' not in installed_lp, installed_lp
+    call(['action', 'android-auto', 'uninstall'])
+    shutil.rmtree(folder / 'assets/shims/speed_limit')
+    shutil.copytree(orig_speed_limit, folder / 'assets/shims/speed_limit')
+    shutil.rmtree(user_aa)
+
+    # Installing with no HUD hardware forces aa_speed_limit = false even if user libpatch.conf enables it.
+    write(user_aa / 'libpatch.conf', 'aa_speed_limit = true\naa_speed_limit_flavors = google_maps\n')
+    env['TEST_HUD'] = 'none'
+    call(['action', 'android-auto', 'install'])
+    installed_lp = (payload_dir / 'libpatch.conf').read_text()
+    assert 'aa_speed_limit = false' in installed_lp, installed_lp
+    call(['action', 'android-auto', 'uninstall'])
+    env['TEST_HUD'] = 'whud'
+    shutil.rmtree(user_aa)
+
+    # Direct CLI run.sh install without MZD_WORKER_DIRECT=1 must not mutate existing libpatch.conf on early failure.
+    orig_version_text = version.read_text()
+    write(payload_dir / 'libpatch.conf', 'aa_psk = MazdaAndroidAuto\n')
+    write(version, 'JCI_SW_VER="MAZ_CMU-150_70.00.100"\n')
+    direct = subprocess.run([SHELL, bp(folder / 'run.sh'), 'install'], env=env, capture_output=True, text=True, timeout=30)
+    assert direct.returncode != 0, (direct.returncode, direct.stdout, direct.stderr)
+    assert (payload_dir / 'libpatch.conf').read_text() == 'aa_psk = MazdaAndroidAuto\n'
+    write(version, orig_version_text)
+    shutil.rmtree(payload_dir)

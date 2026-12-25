@@ -745,7 +745,7 @@ mzd_package_gui_uninstalled() (
                 loader|patch)
                     [ -f "$ctarget" ] && [ ! -L "$ctarget" ] &&
                         mzd_hash_matches "$(mzd_hash "$ctarget")" "$coriginal" || exit 1 ;;
-                shim|file|config|executable)
+                shim|file|config|executable|dir)
                     [ ! -e "$ctarget" ] && [ ! -L "$ctarget" ] || exit 1 ;;
             esac
         done || exit 1

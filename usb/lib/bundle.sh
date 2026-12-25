@@ -3,6 +3,30 @@ mzd_bundle_payload_mode() (
     case "$1" in executable) mode=755;;file|config|shim) mode=644;;*) exit 0;;esac
     chmod "$mode" "$2" && [ "$(stat -c %a "$2")" = "$mode" ]
 )
+mzd_bundle_dir_tree_ok() (
+    [ -d "$1" ] && [ ! -L "$1" ] || exit 1
+    bad=$(find "$1" ! -type d ! -type f -print) || exit 1
+    [ -z "$bad" ] || exit 1
+    bad=$(find "$1" \( -name '*
+*' -o -name '*	*' -o -name '*\\*' \) -print) || exit 1
+    [ -z "$bad" ]
+)
+mzd_bundle_dir_mode() (
+    mzd_bundle_dir_tree_ok "$1" || exit 1
+    find "$1" -type d -exec chmod 755 {} \; &&
+    find "$1" -type f -exec chmod 644 {} \; || exit 1
+    bad=$(find "$1" -type d ! -perm 755 -print) || exit 1
+    [ -z "$bad" ] || exit 1
+    bad=$(find "$1" -type f ! -perm 644 -print) || exit 1
+    [ -z "$bad" ]
+)
+mzd_bundle_dir_same() (
+    mzd_bundle_dir_tree_ok "$1" && mzd_bundle_dir_tree_ok "$2" || exit 1
+    diff -r "$1" "$2" >/dev/null || exit 1
+    d1=$(cd "$1" && find . -type d | LC_ALL=C sort) || exit 1
+    d2=$(cd "$2" && find . -type d | LC_ALL=C sort) || exit 1
+    [ "$d1" = "$d2" ]
+)
 # One transaction for payload files, generated configuration, shims and patches.
 # Workers may define mzd_bundle_prerequisites: data-only block/warning/info records.
 # Workers may define mzd_bundle_patch: dynamic patch configuration hook.
@@ -16,7 +40,7 @@ mzd_bundle_load() {
         . "$ROOT/lib/gui-extension.sh" || return 1
         . "$ROOT/lib/gui-services.sh" || return 1
     fi
-    mzd_require_tools awk cat cp cmp chmod stat md5sum cut mktemp readlink dirname rm patch dd od grep mkdir mv || return 1
+    mzd_require_tools awk cat cp cmp chmod stat md5sum cut mktemp readlink dirname rm patch dd od grep mkdir mv find diff sort || return 1
 }
 mzd_bundle_validate_install() (
     scratch=$(mktemp -d /tmp/mzd-bundle-assets.XXXXXX) || exit 1
@@ -32,6 +56,12 @@ mzd_bundle_validate_install() (
             shim) mzd_asset_readable "$asset_file" && mzd_shim_elf "$asset_file" || { printf 'Missing or unsupported ARM library: %s\n' "$source" >&2; exit 1; } ;;
             config) mzd_component_config "$asset_file" "$scratch/config" || exit 1 ;;
             file|executable) mzd_asset_readable "$asset_file" || exit 1 ;;
+            dir) mzd_bundle_dir_tree_ok "$asset_file" || { printf 'Missing or unsafe payload directory: %s\n' "$source" >&2; exit 1; } ;;
+            loader_service)
+                mzd_asset_readable "$asset_file" || { printf 'Missing or unreadable loader service snippet: %s\n' "$source" >&2; exit 1; }
+                printf '<services>\n</services>\n' > "$scratch/loader-service.xml" || exit 1
+                mzd_loader_service_transform "$scratch/loader-service.xml" status "$service" "$asset_file" >/dev/null || exit 1
+                ;;
             patch)
                 mzd_asset_readable "$asset_file" || exit 1
                 if command -v mzd_bundle_patch >/dev/null 2>&1; then
@@ -160,6 +190,11 @@ mzd_bundle_transform() (
                 mzd_loader_attr_transform "$output" "$operation" "$service" "$dest" "$original" "$keep" > "$output.next" || exit 1
                 mv "$output.next" "$output" || exit 1
                 ;;
+            loader_service)
+                svc_asset=$(mzd_tweak_asset "$source") || exit 1
+                mzd_loader_service_transform "$output" "$operation" "$service" "$svc_asset" > "$output.next" || exit 1
+                mv "$output.next" "$output" || exit 1
+                ;;
         esac
     done < "$table"
 )
@@ -172,7 +207,7 @@ mzd_bundle_plan() (
     mzd_settings_check "$HERE/manifest.conf" "$MZD_SETTINGS_FILE" || exit 1
     tab=$(printf '\t'); number=0; present=0; absent=0; evidence=0
     while IFS="$tab" read -r kind target source service original; do
-        if [ "$kind" = check ] || [ "$kind" = loader_env ] || [ "$kind" = loader_attr ]; then
+        if [ "$kind" = check ] || [ "$kind" = loader_env ] || [ "$kind" = loader_attr ] || [ "$kind" = loader_service ]; then
             if [ "$kind" = check ] && [ "$requested" = install ]; then
                 mzd_asset_readable "$target" && mzd_hash_matches "$(mzd_hash "$target")" "$original" || {
                     printf 'Unsupported native module: %s (expected MD5 %s).\n' "$target" "$original" >&2; exit 1;
@@ -186,12 +221,30 @@ mzd_bundle_plan() (
         printf '%s\n' "$original" > "$folder/original.md5"
         mzd_shim_parent_ok "$target" || exit 1
         if [ -e "$target" ] || [ -L "$target" ]; then
-            mzd_asset_readable "$target" || exit 1
-            cp -a "$target" "$folder/before.data" || exit 1
+            if [ "$kind" = dir ]; then
+                mzd_bundle_dir_tree_ok "$target" || { printf 'Invalid payload directory: %s\n' "$target" >&2; exit 1; }
+                if [ "$requested" = install ] || [ "$requested" = uninstall ]; then
+                    cp -R "$target" "$folder/before.data" || exit 1
+                fi
+            else
+                mzd_asset_readable "$target" || exit 1
+                cp -a "$target" "$folder/before.data" || exit 1
+            fi
             evidence=$((evidence+1))
         else : > "$folder/before.absent"; fi
         asset_file=$(mzd_tweak_asset "$source") || exit 1
         case "$kind" in
+            dir)
+                mzd_bundle_dir_tree_ok "$asset_file" || {
+                    printf 'Missing or unsafe payload directory: %s\n' "$source" >&2; exit 1;
+                }
+                if [ -f "$folder/before.absent" ]; then state=uninstalled
+                elif mzd_bundle_dir_same "$target" "$asset_file"; then state=installed
+                else printf 'Owned payload directory differs from its saved configuration: %s\n' "$target" >&2; exit 1; fi
+                if [ "$requested" = install ]; then
+                    cp -R "$asset_file" "$folder/after.data" || exit 1
+                fi
+                ;;
             file|config|shim|executable)
                 case "$kind" in
                     config) mzd_component_config "$asset_file" "$folder/expected.data" || exit 1 ;;
@@ -254,6 +307,10 @@ mzd_bundle_plan() (
                                 loader_attr)
                                     [ "$(mzd_loader_attr_transform "$target" status "$svc" "$d" "$h")" = installed ] || { printf 'Partial loader configuration.\n' >&2; exit 1; }
                                     ;;
+                                loader_service)
+                                    svc_asset=$(mzd_tweak_asset "$s") || exit 1
+                                    [ "$(mzd_loader_service_transform "$target" status "$svc" "$svc_asset")" = installed ] || { printf 'Partial loader configuration.\n' >&2; exit 1; }
+                                    ;;
                             esac
                         done < "$plan/components"
                         state=installed; cp "$folder/removed.data" "$folder/after.data" || exit 1
@@ -282,10 +339,16 @@ mzd_bundle_plan() (
             *.tmp) [ -f "$existing" ] && [ ! -L "$existing" ] && continue ;;
             *.mzd-restore-*)
                 suffix=${existing##*.mzd-restore-}
-                case "$suffix" in ''|*[!0-9]*) ;; *) [ -f "$existing" ] && [ ! -L "$existing" ] && continue ;; esac
+                case "$suffix" in
+                    ''|*[!0-9]*) ;;
+                    *)
+                        if [ -f "$existing" ] && [ ! -L "$existing" ]; then continue; fi
+                        if mzd_bundle_dir_tree_ok "$existing"; then continue; fi
+                        ;;
+                esac
                 ;;
         esac
-        awk -F "$(printf '\t')" -v p="$existing" '$2==p && $1~/^(file|config|shim|executable)$/{found=1} END{exit !found}' "$plan/components" || {
+        awk -F "$(printf '\t')" -v p="$existing" '$2==p && $1~/^(file|config|shim|executable|dir)$/{found=1} END{exit !found}' "$plan/components" || {
             . "$ROOT/lib/config-data.sh" || exit 1
             mzd_config_contains "$HERE" "$existing" || { printf 'Unknown file in the owned payload directory: %s\n' "$existing" >&2;exit 1; }
         }
@@ -306,6 +369,22 @@ mzd_bundle_cleanup() (
             [ "$result" = 0 ] || break
             folder="$MZD_REPORT/plan/$number"; target=$(cat "$folder/target.path") || { result=1; continue; }
             kind=$(cat "$folder/kind") || { result=1; break; }
+            if [ "$kind" = dir ]; then
+                if [ -f "$folder/before.absent" ]; then
+                    if [ ! -e "$target" ] && [ ! -L "$target" ]; then continue; fi
+                    if mzd_bundle_dir_same "$target" "$folder/after.data"; then rm -rf "$target" || result=1; else result=1; fi
+                elif [ -d "$target" ] && mzd_bundle_dir_same "$target" "$folder/before.data"; then :
+                elif { [ -d "$target" ] && mzd_bundle_dir_same "$target" "$folder/after.data"; } || { [ -f "$folder/deleting" ] && [ ! -L "$target" ] && { [ ! -e "$target" ] || mzd_bundle_dir_tree_ok "$target"; }; }; then
+                    rb_tmp="$target.mzd-restore-$$"
+                    printf '%s\n' "$rb_tmp" >> "$MZD_REPORT/temps" || result=1
+                    if [ -e "$target" ]; then rm -rf "$target" || result=1; fi
+                    if [ "$result" = 0 ]; then
+                        cp -R "$folder/before.data" "$rb_tmp" && mzd_bundle_dir_mode "$rb_tmp" &&
+                            mzd_bundle_dir_same "$rb_tmp" "$folder/before.data" && mv "$rb_tmp" "$target" || result=1
+                    fi
+                else printf 'Concurrent change prevents rollback: %s. Do NOT reboot.\n' "$target" >&4; result=1; fi
+                continue
+            fi
             if [ -f "$folder/before.absent" ]; then
                 if [ ! -e "$target" ] && [ ! -L "$target" ]; then continue; fi
                 if cmp -s "$target" "$folder/after.data"; then rm -f "$target" || result=1; else result=1; fi
@@ -343,7 +422,10 @@ mzd_bundle_cleanup() (
                 target=$(cat "$folder/target.path") || continue
                 case "$temp" in "$target".mzd-restore-*) suffix=${temp#"$target.mzd-restore-"}; case "$suffix" in ''|*[!0-9]*) ;; *) owned=1 ;; esac ;; esac
             done
-            if [ "$owned" = 1 ]; then rm -f "$temp" || result=1; else result=1; fi
+            if [ "$owned" = 1 ]; then
+                if [ -d "$temp" ] && [ ! -L "$temp" ]; then rm -rf "$temp" || result=1
+                else rm -f "$temp" || result=1; fi
+            else result=1; fi
         done < "$ledger"
     done
     if [ -f "$MZD_REPORT/created-directory" ]; then
@@ -384,7 +466,7 @@ mzd_bundle_apply() {
         target=$(cat "$folder/target.path") || exit 1
         mount_point=$(mzd_shim_mount "$target") || mzd_fail 'Unsupported internal component filesystem.'
         kind=$(cat "$folder/kind") || exit 1
-        case "$kind" in file|config|shim|executable)
+        case "$kind" in file|config|shim|executable|dir)
             [ "$mount_point" = "$MZD_COMPONENT_STORAGE" ] || mzd_fail 'Payload storage must be the mounted persistent partition.' ;;
         esac
         mzd_system_remount_rw "$mount_point" || exit 1
@@ -409,9 +491,11 @@ mzd_bundle_apply() {
             number=$((number+1)); folder="$MZD_REPORT/plan/$number"
             [ ! -f "$folder/noop" ] || continue
             kind=$(cat "$folder/kind"); target=$(cat "$folder/target.path")
-            case "$kind:$phase" in file:payload|config:payload|shim:payload|executable:payload|loader:target|patch:target) ;; *) continue ;; esac
+            case "$kind:$phase" in file:payload|config:payload|shim:payload|executable:payload|dir:payload|loader:target|patch:target) ;; *) continue ;; esac
             if [ -f "$folder/before.absent" ]; then
                 [ ! -e "$target" ] && [ ! -L "$target" ] || mzd_fail 'Component appeared during preparation.'
+            elif [ "$kind" = dir ]; then
+                mzd_bundle_dir_same "$target" "$folder/before.data" || mzd_fail 'Component changed during preparation.'
             else cmp -s "$target" "$folder/before.data" || mzd_fail 'Component changed during preparation.'; fi
             case "$kind" in
                 loader|patch)
@@ -434,6 +518,15 @@ mzd_bundle_apply() {
                 file:uninstall|config:uninstall|shim:uninstall|executable:uninstall)
                     : > "$folder/deleting"
                     rm -f "$target" || mzd_fail 'Payload removal failed.' ;;
+                dir:uninstall)
+                    : > "$folder/deleting"
+                    rm -rf "$target" || mzd_fail 'Payload directory removal failed.' ;;
+                dir:install)
+                    dir_tmp="$target.mzd-restore-$$"
+                    printf '%s\n' "$dir_tmp" > "$MZD_REPORT/temp.path" || exit 1
+                    cp -R "$folder/after.data" "$dir_tmp" && mzd_bundle_dir_mode "$dir_tmp" &&
+                        mzd_bundle_dir_same "$dir_tmp" "$folder/after.data" && mv "$dir_tmp" "$target" || mzd_fail 'Component directory write failed; rolling back.'
+                    rm -f "$MZD_REPORT/temp.path" ;;
                 *)
                     mzd_restore_write "$target" "$folder/after.data" "$folder/after.data" || mzd_fail 'Component write failed; rolling back.'
                     # The staged copy may sit on the FAT USB report, whose modes
@@ -450,9 +543,18 @@ mzd_bundle_apply() {
     fi
     if [ "$ACTION" = uninstall ] && [ -d "$payload_dir" ]; then
         for leftover in "$payload_dir"/*.mzd-restore-* "$payload_dir"/.*.mzd-restore-*; do
-            [ -f "$leftover" ] && [ ! -L "$leftover" ] || continue
+            [ -e "$leftover" ] && [ ! -L "$leftover" ] || continue
             suffix=${leftover##*.mzd-restore-}
-            case "$suffix" in ''|*[!0-9]*) ;; *) rm -f "$leftover" || mzd_fail 'Failed to remove leftover temporary file.' ;; esac
+            case "$suffix" in
+                ''|*[!0-9]*) ;;
+                *)
+                    if [ -f "$leftover" ]; then
+                        rm -f "$leftover" || mzd_fail 'Failed to remove leftover temporary file.'
+                    elif mzd_bundle_dir_tree_ok "$leftover"; then
+                        rm -rf "$leftover" || mzd_fail 'Failed to remove leftover temporary directory.'
+                    fi
+                    ;;
+            esac
         done
         if [ -z "${CONFIGS:-}" ];then rmdir "$payload_dir" || mzd_fail 'Payload directory is not empty.'
         else rmdir "$payload_dir" 2>/dev/null || :;fi
@@ -569,12 +671,15 @@ mzd_bundle_reset_main() (
                         if [ -f "$existing" ] && [ ! -L "$existing" ]; then
                             printf '%s\n' "$existing" >> "$scratch/payloads" || exit 1
                             continue
+                        elif mzd_bundle_dir_tree_ok "$existing"; then
+                            printf '%s\n' "$existing" >> "$scratch/payload-dirs" || exit 1
+                            continue
                         fi
                         ;;
                 esac
                 ;;
         esac
-        if awk -F "$(printf '\t')" -v p="$existing" '$2==p && $1~/^(file|config|shim|executable)$/{found=1} END{exit !found}' "$scratch/components"; then
+        if awk -F "$(printf '\t')" -v p="$existing" '$2==p && $1~/^(file|config|shim|executable|dir)$/{found=1} END{exit !found}' "$scratch/components"; then
             continue
         fi
         . "$ROOT/lib/config-data.sh" || exit 1
@@ -589,13 +694,21 @@ mzd_bundle_reset_main() (
                 cp -a "$existing" "$MZD_RESET_DIR/stray-$stray_idx" && cmp -s "$existing" "$MZD_RESET_DIR/stray-$stray_idx" || exit 1
             fi
             printf '%s\n' "$existing" >> "$scratch/payloads" || exit 1
+        elif [ "${MZD_PACKAGE_STATE:-}" = restoring ] && mzd_bundle_dir_tree_ok "$existing"; then
+            printf 'Bundle: Warning: archiving and removing stray directory during Restore: %s\n' "$existing" >&2
+            stray_idx=$((stray_idx + 1))
+            if [ "$phase" = prepare ]; then
+                [ "${ACTION:-}" = run ] && [ -d "${MZD_RESET_DIR:-}" ] || exit 1
+                cp -R "$existing" "$MZD_RESET_DIR/stray-$stray_idx" && mzd_bundle_dir_same "$existing" "$MZD_RESET_DIR/stray-$stray_idx" || exit 1
+            fi
+            printf '%s\n' "$existing" >> "$scratch/payload-dirs" || exit 1
         else
             printf 'Unknown owned-directory file: %s\n' "$existing" >&2
             exit 1
         fi
     done
     while IFS="$tab" read -r kind target source service original; do
-        case "$kind" in check|loader_env|loader_attr) continue ;; esac
+        case "$kind" in check|loader_env|loader_attr|loader_service) continue ;; esac
         mzd_shim_parent_ok "$target" || exit 1
         case "$kind" in
             loader|patch)
@@ -604,6 +717,23 @@ mzd_bundle_reset_main() (
                     mzd_hash_matches "$(mzd_hash "$target")" "$original" || { printf 'Loader/patch target has not been restored: %s\n' "$target" >&2; exit 1; }
                 elif ! mzd_hash_matches "$(mzd_hash "$target")" "$original"; then
                     mzd_asset_readable "$target.org" && mzd_hash_matches "$(mzd_hash "$target.org")" "$original" || { printf 'Reset requires the verified OEM backup: %s\n' "$target" >&2; exit 1; }
+                fi ;;
+            dir)
+                number=$((number+1))
+                if [ -e "$target" ] || [ -L "$target" ]; then
+                    mzd_bundle_dir_tree_ok "$target" || { printf 'Invalid payload directory; reset refused: %s\n' "$target" >&2; exit 1; }
+                    if ! mzd_bundle_dir_same "$target" "$HERE/$source"; then
+                        if [ "${MZD_PACKAGE_STATE:-}" = restoring ]; then
+                            printf 'Bundle: Warning: archiving and removing altered payload directory during Restore: %s\n' "$target" >&2
+                        else
+                            printf 'Unknown payload directory; reset refused: %s\n' "$target" >&2; exit 1
+                        fi
+                    fi
+                    if [ "$phase" = prepare ]; then
+                        [ "${ACTION:-}" = run ] && [ -d "${MZD_RESET_DIR:-}" ] || exit 1
+                        cp -R "$target" "$MZD_RESET_DIR/payload-$number" && mzd_bundle_dir_same "$target" "$MZD_RESET_DIR/payload-$number" || exit 1
+                    fi
+                    printf '%s\n' "$target" >> "$scratch/payload-dirs" || exit 1
                 fi ;;
             file|config|shim|executable)
                 number=$((number+1))
@@ -633,6 +763,9 @@ mzd_bundle_reset_main() (
     mzd_system_remount_rw "$mount_point" || exit 1
     if [ -f "$scratch/payloads" ]; then
         while IFS= read -r target; do rm -f "$target" || exit 2; done < "$scratch/payloads"
+    fi
+    if [ -f "$scratch/payload-dirs" ]; then
+        while IFS= read -r target; do rm -rf "$target" || exit 2; done < "$scratch/payload-dirs"
     fi
     if [ -d "$payload_dir" ]; then
         if [ -z "${CONFIGS:-}" ];then rmdir "$payload_dir" || exit 2;else rmdir "$payload_dir" 2>/dev/null || :;fi

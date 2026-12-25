@@ -252,6 +252,11 @@ Options are `set`, `remove_val`, or `remove_attr` (`-` is not permitted):
 - `remove_val`: Removes a specific token from an attribute (such as `args=wcp`).
 - `remove_attr`: Removes the specified attribute or argument token from the `<service>` line.
 This allows configuring service attributes safely without affecting preloads, other attributes, or other tweaks, and accurately restores OEM attributes on uninstallation (preserving mutations needed by other installed packages). Component status verification confirms that the desired attribute state remains active.
+
+`loader_service` component records (`loader_service<TAB>-<TAB>assets/<snippet>.xml<TAB><service><TAB>-`) insert or remove an owned `<service name="<service>">...</service>` block immediately before `</services>` in declared `loader` files, tagged with `<!-- mzd-service:<service> -->`. Foreign service blocks with the same name are refused, and removal is strictly reversible.
+
+`dir` component records (`dir<TAB><payload_dir>/<name><TAB>assets/<name><TAB>-<TAB>-`) deploy an owned asset directory tree (regular files mode `644`, directories mode `755`, no symlinks) with byte-for-byte verification, rollback, uninstall, and Restore System cleanup.
+
 See the [bundle example](examples/bundle/README.md) for transaction and upgrade limits.
 
 ## Shared GUI extensions

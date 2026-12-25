@@ -15,6 +15,7 @@ local DEFAULTS = {
     roundabout_prepend_exit_number = true,
     compass_always_on = true,
     aa_speed_limit = false,
+    aa_speed_limit_flavors = '',
     bt_pairing_bypass_all_devices = false,
     bt_pairing_show_device_notification = false,
     mute_pauses_phone = true,
@@ -131,6 +132,49 @@ return function(context)
         return true
     end
 
+    local function list_flavors()
+        local dir = path:match('^(.*)/')
+        local flavors_dir = dir and (dir .. '/speed_limit') or nil
+        local flavors = {}
+        if not flavors_dir then
+            return flavors
+        end
+        local ok_list, entries
+        if type(fs.list) == 'function' then
+            ok_list, entries = pcall(fs.list, flavors_dir)
+        elseif type(lfs.attributes) == 'function' and type(lfs.dir) == 'function' then
+            if lfs.attributes(flavors_dir, 'mode') == 'directory' then
+                ok_list, entries = true, {}
+                for name in lfs.dir(flavors_dir) do
+                    if name ~= '.' and name ~= '..' then
+                        entries[#entries + 1] = name
+                    end
+                end
+            end
+        end
+        if not ok_list or type(entries) ~= 'table' then
+            return flavors
+        end
+        for _, name in ipairs(entries) do
+            if type(name) == 'string' and name:match('^[A-Za-z0-9_-]+$') then
+                local sub = flavors_dir .. '/' .. name
+                local conf_path = sub .. '/flavor.conf'
+                local is_valid = false
+                if type(fs.directory) == 'function' and type(fs.regular) == 'function' then
+                    is_valid = pcall(fs.directory, sub) and pcall(fs.regular, conf_path)
+                elseif type(lfs.attributes) == 'function' then
+                    is_valid = lfs.attributes(sub, 'mode') == 'directory'
+                        and lfs.attributes(conf_path, 'mode') == 'file'
+                end
+                if is_valid then
+                    flavors[#flavors + 1] = name
+                end
+            end
+        end
+        table.sort(flavors)
+        return flavors
+    end
+
     local function read_settings()
         local settings = {}
         for k, v in pairs(DEFAULTS) do
@@ -159,6 +203,8 @@ return function(context)
                     elseif k == 'aa_channel' then
                         local ch = parse_number(v, nil)
                         if ch then settings.aa_channel = ch end
+                    elseif k == 'aa_speed_limit_flavors' then
+                        settings.aa_speed_limit_flavors = v
                     elseif DEFAULTS[k] ~= nil then
                         settings[k] = parse_bool(v, DEFAULTS[k])
                     end
@@ -169,6 +215,18 @@ return function(context)
             settings.aa_channel = default_channel(settings.aa_iface)
         end
         return settings
+    end
+
+    local function format_config_line(k, val)
+        if type(val) == 'boolean' then
+            val = val and 'true' or 'false'
+        else
+            val = tostring(val)
+        end
+        if val == '' then
+            return k .. ' ='
+        end
+        return k .. ' = ' .. val
     end
 
     local function write_settings(updates)
@@ -192,13 +250,7 @@ return function(context)
                     if updates[k] ~= nil then
                         matched_key = k
                         updated_keys[k] = true
-                        local val = updates[k]
-                        if type(val) == 'boolean' then
-                            val = val and 'true' or 'false'
-                        else
-                            val = tostring(val)
-                        end
-                        table.insert(lines, k .. ' = ' .. val)
+                        table.insert(lines, format_config_line(k, updates[k]))
                     end
                 end
             end
@@ -214,12 +266,7 @@ return function(context)
         -- Append any keys that weren't already present in the file
         for k, val in pairs(updates) do
             if not updated_keys[k] then
-                if type(val) == 'boolean' then
-                    val = val and 'true' or 'false'
-                else
-                    val = tostring(val)
-                end
-                table.insert(lines, k .. ' = ' .. val)
+                table.insert(lines, format_config_line(k, val))
             end
         end
 
@@ -234,16 +281,23 @@ return function(context)
         fs.write_atomic(path, new_content, staging_dir)
     end
 
-    local function get_full_settings()
-        local settings = read_settings()
-        local limits = {}
+    local function get_limits_and_unavailable()
+        local limits = { aa_speed_limit_flavors = list_flavors() }
         local unavailable = {}
         local ok, val, lim = pcall(package_dpi)
         if ok then
-            settings[DPI] = val
             limits[DPI] = lim
-        else
-            unavailable[DPI] = tostring(val):sub(1, 400)
+            return limits, unavailable, val
+        end
+        unavailable[DPI] = tostring(val):sub(1, 400)
+        return limits, unavailable, nil
+    end
+
+    local function get_full_settings()
+        local settings = read_settings()
+        local limits, unavailable, dpi_val = get_limits_and_unavailable()
+        if dpi_val ~= nil then
+            settings[DPI] = dpi_val
         end
         return settings, limits, unavailable
     end
@@ -303,6 +357,25 @@ return function(context)
         if k == 'aa_channel' then
             return type(v) == 'number' and v % 1 == 0 and (is_valid_channel('wlan0', v) or is_valid_channel('wlan1', v))
         end
+        if k == 'aa_speed_limit_flavors' then
+            if type(v) ~= 'string' then return false end
+            if v == '' then return true end
+            local avail = {}
+            for _, name in ipairs(list_flavors()) do
+                avail[name] = true
+            end
+            local seen = {}
+            local pos = 1
+            while true do
+                local comma = v:find(',', pos, true)
+                local tok = comma and v:sub(pos, comma - 1) or v:sub(pos)
+                if tok == '' or not avail[tok] or seen[tok] then return false end
+                seen[tok] = true
+                if not comma then break end
+                pos = comma + 1
+            end
+            return true
+        end
         return DEFAULTS[k] ~= nil and type(v) == 'boolean'
     end
 
@@ -351,8 +424,8 @@ return function(context)
                     remember({ [key] = value })
                     apply_dpi(value)
                     current_values[DPI] = value
-                    local _, limits = package_dpi()
-                    return result({ [DPI] = value }, limits, {})
+                    local limits, unavailable = get_limits_and_unavailable()
+                    return result({ [DPI] = value }, limits, unavailable)
                 end
                 assert(valid_update(key, value), 'Invalid value for ' .. key)
                 if key == 'aa_channel' then
@@ -369,10 +442,11 @@ return function(context)
                     write_settings({ [key] = value })
                 end
                 local settings = read_settings()
+                local limits, unavailable = get_limits_and_unavailable()
                 for k, v in pairs(settings) do
                     current_values[k] = v
                 end
-                return result(settings, {}, {})
+                return result(settings, limits, unavailable)
             elseif operation == 'reboot' then
                 -- Only the GUI asks for this, after the driver confirms it and
                 -- every queued save has finished. On success MZD restarts, so

@@ -1,14 +1,14 @@
 # 🤖 Android Auto Mod
 
-*Part of [All Tweaks](Tweaks) (System)* · Version **2.1.0** (bundles OEM AA Wireless Mod **2.1.0**) · Firmware **74.00.324 / 74.00.331 / 74.00.333**
+*Part of [All Tweaks](Tweaks) (System)* · Version **2.2.0** (bundles OEM AA Wireless Mod **2.2.0**) · Firmware **74.00.324 / 74.00.331 / 74.00.333**
 
-Unlocks touchscreen input while driving in Android Auto, forwards turn-by-turn navigation, lane guidance, and street names to the Active Driving Display (HUD), keeps factory SD-card speed limits visible, enables Android Auto Wireless, and fixes cut-off navigation voice prompts.
+Unlocks touchscreen input while driving in Android Auto, forwards turn-by-turn navigation, lane guidance, street names, and Android Auto speed limits to the Active Driving Display (HUD), keeps factory SD-card speed limits as a fallback, enables Android Auto Wireless, and fixes cut-off navigation voice prompts.
 
 ## ✨ Features
 
 - **Touchscreen unlock**: Enables touch input while parked and moving in Android Auto (when paired with [Touchscreen While Driving](Tweak-Touchscreen-While-Driving)).
 - **HUD navigation**: Displays turn directions, lane recommendations, and street names from Google Maps, Waze, and Yanosik on the Active Driving Display (Windshield and Combiner HUD).
-- **Speed limit detection**: Keeps speed limits from the factory navigation SD card visible on the HUD while Android Auto navigation is active.
+- **Speed limit recognition**: Reads posted speed limits off the Android Auto screen (Google Maps EU/US, Waze EU) and displays them on the HUD — working both **with a Navigation SD card** (using OEM nav as a fallback) and **without a Navigation SD card** — and feeds cars with factory camera TSR so speed limits also flow to the instrument cluster.
 - **Android Auto Wireless**: Supports built-in 2.4 GHz or external USB 5 GHz Wi-Fi adapters (pair with [TP-Link Archer T2U Wi-Fi 5GHz RTL8811AU Driver](Tweak-TP-Link-RTL8811AU) for 5 GHz).
 - **Media control & audio fixes**: Pauses music when muted and resumes on unmute, prevents unwanted auto-play, and uses a low-latency ALSA audio pipeline with amp mix hold to prevent clipped navigation voice prompts.
 - **Display scaling**: Supports factory 7-inch and 8-inch screens as well as aftermarket 10.25-inch and 12.3-inch displays.
@@ -69,8 +69,17 @@ Once installed, open **Applications > Android Auto Settings** directly on your M
 - **Show HUD turns within** (`hud_maneuver_max_distance_m`: `500`, `1000`, `1500`, `2000`, `3000`, `5000`, `7500`, `10000`, `20000`, `0` = **Always**): Hides arrows, distance, and street name on long highway stretches until within the selected distance. Opens a dedicated single-choice submenu with checkmarks where selecting saves and returns.
 - **Cluster compass always on** (`compass_always_on`): Keeps the instrument cluster digital compass active at low speed and preserves direction when stopped.
 
-#### 🚦 Traffic Sign Recognition *Coming soon*
-- **Show speed limit from AA navigation** (`aa_speed_limit`): Currently disabled; reserved for showing speed limits from Android Auto navigation.
+#### 🚦 Speed Limit Recognition
+- **Show speed limit from AA navigation** (`aa_speed_limit`, default `false`): Because Android Auto's protocol does not send posted speed limits, a separate low-priority reader (`aa_splimit`, `SCHED_IDLE`, ≤1% CPU cap) reads the speed-limit sign directly off the Android Auto video overlay (`/dev/fb1`) while AA is open on screen and feeds it to `libpatch-blmjciaapa.so`. When turned off, `aa_splimit` exits immediately at boot and uses zero resources. Requires **Show navigation on HUD** (`hud = true`) and merges with OEM navigation when **Show speed limit with Nav SD** (`hud_transport = svcnavi`) is on. Automatically scales sign geometry to your configured DPI and PAR (including widescreen aftermarket displays) and supports both Android Auto `coolwalk` and the 2026 `cielo` redesign. If no valid sign reader profile folders exist under `speed_limit/`, the option is disabled automatically on install and in the UI (*No sign reader profiles found*).
+  - **How HUD, Instrument Cluster (IC), Nav SD card, and TSR camera work together**:
+    - **Replaces OEM nav speed limits (does not enable TSR on its own)**: Data flows through the exact same path as factory Mazda navigation speed limits. The HUD can display both base OEM nav speed limits and camera TSR signs (with camera signs taking precedence), while the **Instrument Cluster (IC)** displays only TSR messages produced by the Forward Sensing Camera (FSC). If your car already has factory TSR active in the camera/as-built, AA speed limits automatically flow to **both the HUD and the IC**; if your car does not have TSR activated, this mod does not enable IC TSR on its own.
+    - **Camera signs always take priority**: If the camera sees nothing and AA shows `50 km/h`, the HUD/IC displays `50 km/h`. If the camera sees a `30 km/h` road sign while AA shows `50 km/h`, the camera's `30 km/h` wins.
+    - **With vs. without a Navigation SD card**: With a Nav SD card inserted, AA speed limits take precedence while visible and the OEM Nav SD limit acts as a fallback whenever AA shows none (or goes stale after 60 s). Without a Nav SD card (unplugged), AA still provides speed limits and tells the TSR camera that navigation data is available along with the current country, so camera-based TSR can continue working seamlessly.
+  - **Units (`km/h` / `mph`) and country detection**: Units are not read from the sign text; instead, `libpatch-blmjciaapa.so` looks up the car's GPS position in `speed_limit/countries.bin` (switching automatically at borders, e.g., `mph` in GB/US and `km/h` elsewhere, falling back to the car's market setting before the first GPS fix).
+  - **Advisory only**: Values are read from the navigation app's screen (multiples of 5 from `5` to `180`, committed after two equal reads). They can be wrong (misread or outdated map data) or delayed (up to ~15 s while a changed sign is unreadable, or up to 60 s if the reader stops), and units can briefly lag near borders. Posted road signs always take precedence.
+- **Sign reader profiles** (`aa_speed_limit_flavors`, default `Auto`): Only enabled while **Show speed limit from AA navigation** is on. Lists every valid sign reader profile folder (containing `flavor.conf`) inside `speed_limit/` — bundled with **Google Maps** (EU red ring and US black-framed rectangle) and **Waze** (EU orange-red ring; no US or `cielo` anchors yet).
+  - **Auto** (empty value): Tries all installed profiles in priority order and locks onto whichever app reads the sign so switching apps costs only one changeover.
+  - **Custom**: Open **Sign reader profiles**, enable **Enable custom order**, press the commander knob on a profile, and rotate to put your most frequently used navigation apps first. Leaving the subpage with **Enable custom order** on saves the profile list in that order (e.g., `waze,google_maps`), and any profiles added later automatically follow after your list.
 
 #### 📡 Bluetooth Pairing
 - **Allow unknown wireless adapters** (`bt_pairing_bypass_all_devices`): Allows aftermarket wireless AA dongles not in the recognized devices list to connect. Enable if a wireless adapter gets stuck connecting.
@@ -85,9 +94,7 @@ Once installed, open **Applications > Android Auto Settings** directly on your M
 #### 💾 Settings Persistence & Overrides
 Settings are read each time the list opens (nothing is read at MZD boot) and atomically written to `/tmp/mnt/data_persist/mzd-tweaks/shims/android-auto/libpatch.conf` via the secure local GUI service (changes apply after a reboot). Each change shows **Saving settings...** then **Settings saved** (or reloads saved values on error); leaving with pending changes shows **Reboot to apply changes** (an in-progress save finishes in the background).
 
-You can also place a replacement `user/android-auto/libpatch.conf` on your USB drive (see [User Settings](User-settings)):
-- **Full replacement**: Replaces `assets/libpatch.conf` entirely (it is **not merged**; omitted options will not be present).
-- **Validation & size limit**: Must not exceed **64 KB (65,536 bytes)**, is copied into the persistent snapshot, compared byte-for-byte (`cmp -s`), and counted toward persistent storage free-space checks.
+You can also place a replacement **`libpatch.conf`** on your USB drive at `user/android-auto/libpatch.conf` (see [User Settings](User-settings)). It replaces `assets/libpatch.conf` entirely (it is **not merged**; omitted options will not be present; max **64 KB / 65,536 bytes**), is validated, copied into the persistent package snapshot, verified byte-for-byte, and counted toward persistent storage free-space checks.
 
 ## ✅ Compatibility
 
@@ -161,22 +168,24 @@ If MZD Tweaks blocks installation because another Android Auto Mod shim (`libpat
   - `libpatch-svcjcinavi.so` (preloaded into `jcinavi`)
   - `libpatch-aap_service.so` (preloaded into `aap_service`)
   - `libpatch.conf` (runtime configuration)
+  - `aa_splimit` (low-priority speed-limit sign reader started from `sm.conf` / `sm_WCP.conf`; resolves `libpatch.conf` and `speed_limit/` next to the binary)
+  - `speed_limit/` (`countries.bin`, `google_maps/`, `waze/` sign reader profiles and digit templates)
   - `aaw_listend`, `aaw_handler` (wireless Android Auto Bluetooth handshake)
   - `start-aa-ap.sh` (starts the wireless access point; with `aa_iface = wlan0`, `libpatch-aap_service.so` runs it at boot; with `wlan1`, the TP-Link driver tweak's `start_aa_ap` boot service runs it)
-- **Service configurations**: `/jci/sm/sm.conf` and `/jci/sm/sm_WCP.conf`
+- **Service configurations**: `/jci/sm/sm.conf` and `/jci/sm/sm_WCP.conf` (preloads the three shims and registers the `aa_splimit` process service depending on `jciAAPA`)
 - **System attributes**: `/etc/aap_system_attributes.xml` and `/etc/aap_system_attributes_UCP.xml`
 - **Bluetooth configuration**: `/jci/bds/BdsConfiguration.xml` (adds the Android Auto Wireless RFCOMM record so the phone offers wireless Android Auto, only while `wireless = true`; with wireless off only a comment is added, so an external wireless dongle is not outraced by the CMU Bluetooth. Turning wireless on or off in the car writes `libpatch.conf` and this record together through `apply-settings.sh`.)
 - **Action reports**: Saved on the USB drive under `reports/android-auto/<action>-<timestamp>-<unique>/`.
 
 ## 🙏 Credits and License
 
-- Authors: [@PingusPepan](https://github.com/PingusPepan) ([OEM AA Wireless Mod](https://github.com/PingusPepan/oem-aa-mod), release [2.1.0](https://github.com/PingusPepan/oem-aa-mod/releases/tag/2.1.0)), [@VitaliyKurokhtin](https://github.com/VitaliyKurokhtin) ([OEM Android Auto Mods](https://github.com/VitaliyKurokhtin/oem-aa-mod)), [@patrikguth](https://github.com/patrikguth), [@piotrmocko](https://github.com/piotrmocko), and [@Bijan-A](https://github.com/Bijan-A) ([Bijan-A/oem-aa-mod-installer](https://github.com/Bijan-A/oem-aa-mod-installer))
+- Authors: [@PingusPepan](https://github.com/PingusPepan) ([OEM AA Wireless Mod](https://github.com/PingusPepan/oem-aa-mod), version **2.2.0**), [@VitaliyKurokhtin](https://github.com/VitaliyKurokhtin) ([OEM Android Auto Mods](https://github.com/VitaliyKurokhtin/oem-aa-mod)), [@patrikguth](https://github.com/patrikguth), [@piotrmocko](https://github.com/piotrmocko), and [@Bijan-A](https://github.com/Bijan-A) ([Bijan-A/oem-aa-mod-installer](https://github.com/Bijan-A/oem-aa-mod-installer))
 - Discussion & issues: [v74 OEM Android Auto mod (multi-touch, HUD, SD card speed limit) | Mazda 3 Forum](https://www.mazda3revolution.com/threads/v74-oem-android-auto-mod-multi-touch-hud-sd-card-speed-limit.257358/) · [VitaliyKurokhtin/oem-aa-mod/issues](https://github.com/VitaliyKurokhtin/oem-aa-mod/issues) · [PingusPepan/oem-aa-mod/issues](https://github.com/PingusPepan/oem-aa-mod/issues)
-- Upstream source & license: AGPL-3.0-or-later (the complete source is the upstream [`2.1.0` tag](https://github.com/PingusPepan/oem-aa-mod/tree/2.1.0), commit `eea61619`, built with `make -C mazda release tools` using the upstream CMU `m3-toolchain`; the source archive does not contain Git submodules, so the toolchain must be obtained separately. The libraries are unchanged; launcher integration, Applications menu settings view, and separate generated configuration are new).
-  - Release ZIP SHA256 (`oem-aa-mod-2.1.0.zip`): `48ee6c9c4e0eeb7f5c06d3623468e96133644b1f8a51501a24036de1b82cb1c8`
-  - `libpatch-aap_service.so`: `3cfc37face1c35289bd91fbe2ad039f288abb1a7538eee6de5cf4787e630e541`
-  - `libpatch-blmjciaapa.so`: `eab4fc5b5470b4898f2e17e1a5075f8905a6f849b8feeea9842d7eea24de07b7`
-  - `libpatch-svcjcinavi.so`: `8d836ebdffd95fb9ff21cfe9af6d8e06c0cb3aa53a4c5818bce17c0fd23acb00`
+- Upstream source & license: AGPL-3.0-or-later (built from [PingusPepan/oem-aa-mod PR #12](https://github.com/PingusPepan/oem-aa-mod/pull/12), commit `7a53dc2`, with `make -C mazda release tools` using the upstream CMU `m3-toolchain`; the source archive does not contain Git submodules, so the toolchain must be obtained separately. The libraries and tools are unchanged; launcher integration, Applications menu settings view, and separate generated configuration are new).
+  - `libpatch-aap_service.so`: `d321c7ce49a84fa5c52be3f19f1907507846ef666603faf442ae3e7ed9b99571`
+  - `libpatch-blmjciaapa.so`: `29fab10741f5bae0d03bb3f896c0659168e36f80e07616f4408321d329336024`
+  - `libpatch-svcjcinavi.so`: `286596628d0d934f7d27e4d96809cbaac43f562040662d4ce0a867855e165870`
+  - `aa_splimit`: `9490624fe6ebfe48808adadb3d1e81fe2626cf4ba2524e94ca9e89bc3c5d861f`
   - `aaw_listend`: `15eef1c1a578f6b5e0d895c39fe3eddb6f2e87efd9f5327bf2230ccabdb609de`
   - `aaw_handler`: `d87343b735c377a0ef727dd6cc13d16f7f66a71dc47cc7bb7219ed403dc881fc`
-  - `start-aa-ap.sh` and the `BdsConfiguration.xml` record are upstream's `resources/wl/start-aa-ap.sh` and `resources/BdsConfiguration.xml.patch` at the same commit.
+  - `start-aa-ap.sh`, `BdsConfiguration.xml` record, and `speed_limit/` resources are upstream's `resources/wl/start-aa-ap.sh`, `resources/BdsConfiguration.xml.patch`, and `resources/speed_limit/` at the same commit.
