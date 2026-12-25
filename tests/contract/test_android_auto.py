@@ -1517,6 +1517,43 @@ assert(files.read(w_conf):find("wireless = false", 1, true), "Refused change kee
     for wireless in ['false', 'true']:
         assert_regional_patch_roundtrip(bds_asset, bds_variants, wireless=wireless)
 
+    # start-aa-ap.sh bounds its persistent boot log once per start. The real script
+    # runs up to its "no hostapd conf" exit; sleep is stubbed, so that is immediate.
+    boot_dir = base / 'bootlog'
+    boot_log = boot_dir / 'aaw-boot.log'
+    boot_tmp = boot_dir / 'aaw-boot.log.tmp'
+    stubs = base / 'bootlog-stubs'
+    for name in ['sleep', 'pidof', 'sync', 'dmesg']:
+        write(stubs / name, '#!/bin/sh\nexit %d\n' % (name == 'pidof'))
+
+    def start_ap(content):
+        global checks
+        write(boot_log, content)
+        r = subprocess.run([SHELL, '-c', 'PATH=%s:$PATH; export PATH; BOOTLOG=%s sh %s' % tuple(
+            shlex.quote(bp(p)) for p in [stubs, boot_log, folder / 'assets/start-aa-ap.sh'])],
+            capture_output=True, text=True, encoding='utf-8')
+        # The start goes on to its normal end whatever happened to the log.
+        assert r.returncode == 0 and 'not present after 30s' in r.stdout, r.stdout + r.stderr
+        text = boot_log.read_text(encoding='utf-8')
+        assert text.endswith('result=no-ap-conf\n'), text[-300:]
+        checks += 1
+        return text
+
+    def boot_lines(count):
+        return ''.join('id=%08d stage=ap %s\n' % (i, 'x' * 77) for i in range(count))
+
+    small = boot_lines(600)                        # 60 KB: under the limit
+    write(boot_tmp, 'left by a power cut\n')
+    assert start_ap(small).startswith(small) and not boot_tmp.exists()
+    big = boot_lines(700)                          # 70 KB: only the newest part stays
+    kept = start_ap(big)
+    assert kept.startswith(big[-32768:]) and len(kept) < 34000 and not boot_tmp.exists()
+    # A failed or short write (full disk) or a failed rename keeps the whole old log.
+    for name, body in [('tail', 'printf short'), ('tail', 'exit 1'), ('mv', 'exit 1')]:
+        write(stubs / name, '#!/bin/sh\n' + body + '\n')
+        assert start_ap(big).startswith(big) and not boot_tmp.exists(), (name, body)
+        (stubs / name).unlink()
+
     print('ANDROID_AUTO_PASSED:', checks, 'real package checks; shims, XML patch hook, user settings defaults and asset overrides, saved uninstall.')
     # Test each resolution via explicit arguments
     resolutions = [
