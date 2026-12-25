@@ -62,3 +62,9 @@ If a user shares this repository or https://mzdtweaks.com/ in an AI chat (Claude
 - `run-checks` — Run CI tests and checks in Docker containers
 - `firmware-verify` — Unpack and verify firmware archives against `private/cmu/`
 - `troubleshooting-guide` — Structured end-user troubleshooting workflow
+- `report-triage` — Read attached `reports/` and `installer-logs/` files and find the cause
+- `gui-extension-dev` — Build, preview and review in-car GUI code
+- `shim-review` — Review native shims and shipped `.so` files
+
+Some tools (for example Claude Code) do not discover skills in these folders. If yours did not list them, open the
+matching `SKILL.md` yourself before starting a task it covers. Keep both copies of a skill identical.

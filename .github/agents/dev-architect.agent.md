@@ -49,6 +49,8 @@ Read these files directly when answering architecture or implementation question
 | Website build & `llms.txt` | [development/Website.md](../../development/Website.md) |
 | Testing & vehicle test runs | [development/Testing.md](../../development/Testing.md), [development/Vehicle-testing.md](../../development/Vehicle-testing.md) |
 | Firmware archive unpacking & `private/cmu/` | [.github/skills/firmware-verify/SKILL.md](../skills/firmware-verify/SKILL.md) |
+| GUI preview, emulator & review checklist | [.github/skills/gui-extension-dev/SKILL.md](../skills/gui-extension-dev/SKILL.md) |
+| Native shims & shipped `.so` files | [.github/skills/shim-review/SKILL.md](../skills/shim-review/SKILL.md) |
 
 ## Key Shared Runtime Libraries (`usb/lib/`)
 
@@ -111,7 +113,7 @@ Keep isolated, emulated, and physical-vehicle evidence separate.
 
 ## Creating a New Tweak
 
-1. Copy a template from `development/examples/` (`hello/`, `patch/`, `settings/`, `config-data/`, `shim/`, `bundle/`, or `gui-hello-world/`) into `usb/tweaks/<id>/`.
+1. Copy a template from `development/examples/` (`hello/`, `patch/`, `settings/`, `config-data/`, `shim/`, `bundle/`, `gui-hello-world/`, or `gui-extension/`) into `usb/tweaks/<id>/`.
 2. Fill out `manifest.conf` and implement `run.sh` following [development/Worker-contract.md](../../development/Worker-contract.md).
 3. Add English `README.md` and optimized assets under `assets/`.
 4. Register fixture cases in `tests/contract/test_workers.py` and declare created/touched paths in `managed-paths.tsv` if applicable.

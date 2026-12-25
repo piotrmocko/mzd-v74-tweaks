@@ -91,14 +91,16 @@ private/firmware/cmu150_EU_74.00.324A_update/
 ├── usersettingscleanup/ — User settings cleanup logic
 ├── usersettingsrestore/ — User settings restore logic
 ├── versions.ini         — Firmware version metadata
-└── vip/                 — VIP (Vehicle Information Platform) data
+└── vip/                 — VIP (Vehicle Interface Processor) data
 ```
 
 ## `private/cmu/` — Extracted CMU filesystem baseline
 
 This directory holds the extracted CMU filesystem used as the **verification baseline** for tweaks.
 
-### Regional suffixes (`-NA`, `-JP`, `-ADR`)
+### Regional suffixes (`-NA`, `-JP`)
+
+ADR files have no regional suffix: they carry the version suffix below (`-74.00.331`, `-74.00.333`).
 
 | Suffix | Region | Files affected | Examples |
 | --- | --- | --- | --- |

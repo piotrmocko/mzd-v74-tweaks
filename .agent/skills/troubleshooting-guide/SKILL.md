@@ -94,13 +94,14 @@ For full screenshots and user-facing explanations, always link [wiki/Troubleshoo
 
 ```sh
 # Check firmware version
-cat /jci/version.ini | grep -i version
+grep -E '^JCI_SW_(VER|VER_PATCH|FLAVOR)=' /jci/version.ini
 
 # List installed tweak records
 ls /tmp/mnt/data_persist/mzd-tweaks/installed/
 
-# View recent installer logs (replace <usb> with your USB mount, e.g. /tmp/mnt/sda1)
-cat <usb>/installer-logs/*.log | tail -50
+# View recent installer logs (replace <usb> with your USB mount, e.g. /tmp/mnt/sda1;
+# each installer start has its own folder)
+cat <usb>/installer-logs/*/launcher.log | tail -n 50
 
 # Run read-only system check (takes no arguments)
 sh <usb>/installer.sh system-check
