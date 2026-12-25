@@ -54,31 +54,16 @@ int LVDS_SleepModeResp_enable(void *conn, int enable, resp_cb cb, void *user)
     return handle_enable(2, "sleep", conn, enable, cb, user);
 }
 
-#if !defined(NO_VIDEO_TUNING)
-struct lvds_video_tune {
-    unsigned int preemp;
-    unsigned int eqtune;
-    unsigned int boost;
-    unsigned int hpftune;
-};
+#if !defined(NO_HDCP_MODE)
+typedef void (*hdcp_mode_cb)(void *conn, unsigned int status, void *user);
 
-typedef void (*video_tuning_cb)(void *conn, int result, void *user);
-
-int LVDS_SetVideoTuning(void *conn, const struct lvds_video_tune *tune,
-                        int *err_out, video_tuning_cb cb, void *user)
+int LVDS_SetHdcpMode(void *conn, unsigned int mode,
+                     hdcp_mode_cb cb, void *user)
 {
-    const char *rc_env = getenv("TEST_TUNING_RC");
+    const char *rc_env = getenv("TEST_HDCP_RC");
 
-    if (err_out != NULL)
-        *err_out = 0;
-    printf("real_set_video_tuning conn=%p preemp=%u eqtune=%u boost=%u hpftune=%u cb_null=%d user_null=%d\n",
-           conn,
-           tune != NULL ? tune->preemp : 99U,
-           tune != NULL ? tune->eqtune : 99U,
-           tune != NULL ? tune->boost : 99U,
-           tune != NULL ? tune->hpftune : 99U,
-           cb == NULL ? 1 : 0,
-           user == NULL ? 1 : 0);
+    printf("real_set_hdcp_mode conn=%p mode=%u cb_null=%d user_null=%d\n",
+           conn, mode, cb == NULL ? 1 : 0, user == NULL ? 1 : 0);
     return (rc_env != NULL && rc_env[0] != '\0') ? atoi(rc_env) : 0;
 }
 #endif
@@ -150,16 +135,7 @@ void service_start(void)
         printf("ret_enable mode=%s ret=%d\n",
                tests[i].name,
                tests[i].enable((void *)0x11, 1, tests[i].cb, tests[i].user));
-        if (tests[i].slot == 0) {
-            /* Boot/wakeup stuck loop: 4th zero remaps and applies video tuning. */
-            fire_zeros(0, 4);
-            /* Post-normal runtime recovery (e.g. 360 camera exit): 15-zero settle window. */
-            fire_zeros(0, 15);
-            /* Re-register resets state; transient 3 zeros + real 1 passes untouched. */
-            tests[i].enable((void *)0x11, 1, tests[i].cb, tests[i].user);
-            fire_zeros(0, 3);
-            fire_resp(0, 1);
-        } else if (tests[i].transient_zeros > 0) {
+        if (tests[i].transient_zeros > 0) {
             /* Transient failure recovery: fewer zeros than threshold, then 1. */
             fire_zeros(tests[i].slot, tests[i].transient_zeros);
             fire_resp(tests[i].slot, 1);
@@ -169,6 +145,10 @@ void service_start(void)
             /* Immediate remap mode: 1st zero remaps, followed by real 1. */
             fire_zeros(tests[i].slot, tests[i].loop_zeros);
             fire_resp(tests[i].slot, 1);
+        }
+        if (tests[i].slot == 0) {
+            /* Second remap after HDCP already disabled must not spam LVDS_SetHdcpMode. */
+            fire_zeros(0, 4);
         }
         printf("ret_disable_other mode=%s ret=%d\n",
                tests[i].name,
@@ -183,8 +163,7 @@ extern void test_clock_set(long sec);
 extern void test_sysfs_reset(void);
 extern void test_sysfs_set_gpio(int primary_mode, int alt_mode,
                                 int export_mode, int write_fail);
-extern void test_sysfs_set_nvram(const char *preemp, const char *eqtune,
-                                 const char *boost, const char *hpftune);
+extern void test_sysfs_set_hdcp(const char *val, int write_fail);
 
 void service_clock_test(void)
 {
@@ -198,7 +177,7 @@ void service_clock_test(void)
     fire_resp(0, 1);
     fire_zeros(0, 3);
 
-    /* ExtendModeResp <10 s after 3 zeros must reset both confirmation and zero_streak. */
+    /* ExtendModeResp <10 s after 3 zeros must reset zero_streak. */
     printf("clock_phase=extend_resets_streak_fast\n");
     test_clock_set(1002);
     fire_resp(1, 0);
@@ -207,8 +186,8 @@ void service_clock_test(void)
     printf("clock_marker=extend_before_4th\n");
     fire_zeros(0, 1);
 
-    /* SleepModeResp after confirmation must reset both confirmation and zero_streak. */
-    printf("clock_phase=sleep_resets_confirm_and_streak\n");
+    /* SleepModeResp must reset zero_streak. */
+    printf("clock_phase=sleep_resets_streak\n");
     test_clock_set(1004);
     fire_zeros(0, 3);
     test_clock_set(1005);
@@ -217,21 +196,8 @@ void service_clock_test(void)
     printf("clock_marker=sleep_before_4th\n");
     fire_zeros(0, 1);
 
-    /* A diag_cleared runtime-settle latch before confirmation expires after >10 s gap. */
-    printf("clock_phase=diag_latch_expires\n");
-    fire_resp(1, 0);
-    test_sysfs_set_gpio(2, 0, 0, 0);
-    test_clock_set(1050);
-    fire_zeros(0, 1);
-    test_clock_set(1065);
-    fire_zeros(0, 3);
-    printf("clock_marker=diag_expire_before_4th\n");
-    fire_zeros(0, 1);
-    test_sysfs_reset();
-
-    /* ExtendModeResp resets normal confirmation so next wakeup uses boot streak (4). */
+    /* Gap > 10 s resets zero_streak. */
     printf("clock_phase=gap_timeout\n");
-    fire_resp(1, 0);
     test_clock_set(1100);
     fire_zeros(0, 3);
     test_clock_set(1111);
@@ -239,8 +205,8 @@ void service_clock_test(void)
     printf("clock_marker=gap_before_4th\n");
     fire_zeros(0, 1);
 
+    /* Backwards clock jump resets zero_streak. */
     printf("clock_phase=clock_backwards\n");
-    fire_resp(1, 0);
     test_clock_set(2000);
     fire_zeros(0, 3);
     test_clock_set(1990);
@@ -258,61 +224,73 @@ void service_recovery_test(void)
     test_sysfs_reset();
     test_clock_set(1000);
     LVDS_NormalModeResp_enable((void *)0x11, 1, normal_cb, (void *)0x44);
-    LVDS_ExtendModeResp_enable((void *)0x11, 1, extend_cb, (void *)0x55);
 
-    /* Real status == 1 confirms normal mode so next burst uses 15-zero settle window. */
-    printf("recovery_phase=real_status_confirms_runtime\n");
-    fire_resp(0, 1);
-    fire_zeros(0, 14);
-    printf("recovery_marker=real_confirm_before_15th\n");
-    fire_zeros(0, 1);
-
-    /* Primary GPIO '1' cleared without export before confirmation triggers 15-zero settle + NVRAM tuning. */
-    printf("recovery_phase=gpio_primary_pre_confirm\n");
-    fire_resp(1, 0);
+    /* Healthy display (status == 1) must NOT touch HDCP or GPIO 130. */
+    printf("recovery_phase=healthy_no_hdcp_change\n");
+    test_sysfs_set_hdcp("enable\n", 0);
     test_sysfs_set_gpio(2, 0, 0, 0);
-    test_sysfs_set_nvram(" 3\n", "7", "0\n", " 2 ");
-    fire_zeros(0, 14);
-    printf("recovery_marker=gpio_primary_before_15th\n");
-    fire_zeros(0, 1);
+    fire_resp(0, 1);
+
+    /* Remap with lvds_hdcp_mode=enable writes disable\n and calls LVDS_SetHdcpMode(0). */
+    printf("recovery_phase=hdcp_disable_on_remap\n");
+    test_sysfs_set_gpio(0, 0, 0, 0);
+    fire_zeros(0, 4);
+
+    /* Second remap with lvds_hdcp_mode already disable does not write or call D-Bus again. */
+    printf("recovery_phase=hdcp_already_disabled\n");
+    fire_zeros(0, 4);
+
+    /* If something re-enabled lvds_hdcp_mode, next remap disables it and calls D-Bus again. */
+    printf("recovery_phase=hdcp_reenabled_recovers\n");
+    test_sysfs_set_hdcp("enable\n", 0);
+    fire_zeros(0, 4);
+
+    /* HDCP write failure logs warning without breaking remap. */
+    printf("recovery_phase=hdcp_write_fail\n");
+    test_sysfs_set_hdcp("enable\n", 1);
+    fire_zeros(0, 4);
+
+    /* HDCP read failure logs warning with errno without breaking remap. */
+    printf("recovery_phase=hdcp_read_fail\n");
+    test_sysfs_set_hdcp(NULL, 0);
+    fire_zeros(0, 4);
+
+    /* Primary GPIO '1' cleared without export. */
+    printf("recovery_phase=gpio_primary\n");
+    test_sysfs_reset();
+    test_sysfs_set_gpio(2, 0, 0, 0);
+    fire_zeros(0, 4);
 
     /* Alternate gpio130 already exported clears without calling export/unexport. */
     printf("recovery_phase=gpio_alt_already_exported\n");
-    fire_resp(1, 0);
     test_sysfs_reset();
     test_sysfs_set_gpio(0, 2, 0, 0);
-    fire_zeros(0, 15);
+    fire_zeros(0, 4);
 
     /* Both missing: export exposes gpio130, clears it, and unexports. */
     printf("recovery_phase=gpio_export_unexport\n");
-    fire_resp(1, 0);
     test_sysfs_reset();
     test_sysfs_set_gpio(0, 0, 2, 0);
-    fire_zeros(0, 15);
+    fire_zeros(0, 4);
 
     /* Concurrent export EBUSY exposes gpio130, clears it, and does NOT unexport. */
     printf("recovery_phase=gpio_export_ebusy\n");
-    fire_resp(1, 0);
     test_sysfs_reset();
     test_sysfs_set_gpio(0, 0, 3, 0);
-    fire_zeros(0, 15);
+    fire_zeros(0, 4);
 
     /* Empty EOF read must not inherit stale ENOENT or trigger export. */
     printf("recovery_phase=gpio_eof_no_export\n");
-    fire_resp(1, 0);
     test_sysfs_reset();
     test_sysfs_set_gpio(3, 0, 1, 0);
     fire_zeros(0, 4);
 
-    /* GPIO write failure logs warning; invalid/negative/out-of-range NVRAM falls back to OEM defaults. */
+    /* GPIO write failure logs warning without breaking remap. */
     printf("recovery_phase=gpio_write_fail\n");
-    fire_resp(1, 0);
     test_sysfs_reset();
     test_sysfs_set_gpio(2, 0, 0, 1);
-    test_sysfs_set_nvram("-1", "4x", "2", "4");
     fire_zeros(0, 4);
 
-    LVDS_ExtendModeResp_enable((void *)0x11, 0, extend_cb, (void *)0x55);
     LVDS_NormalModeResp_enable((void *)0x11, 0, normal_cb, (void *)0x44);
 }
 #else
@@ -320,7 +298,7 @@ void service_recovery_test(void)
  * launcher direct [client.so]: call the interposed symbol with no client loaded,
  * then again once the client has been loaded.
  * launcher clock <service.so>: exercise inter-failure gap & backwards-clock resets.
- * launcher recovery <service.so>: exercise in-memory /sys GPIO & NVRAM paths.
+ * launcher recovery <service.so>: exercise in-memory /sys HDCP & GPIO paths.
  * launcher idle: never call it. */
 #include <errno.h>
 #include <fcntl.h>
@@ -347,12 +325,11 @@ enum fake_kind {
     FAKE_GPIO_PRIMARY_VAL,
     FAKE_GPIO_ALT_DIR,
     FAKE_GPIO_ALT_VAL,
-    FAKE_NVRAM
+    FAKE_HDCP_NVRAM
 };
 
 struct fake_fd {
     enum fake_kind kind;
-    int nvram_idx;
     size_t pos;
 };
 
@@ -363,7 +340,9 @@ static int g_gpio_alt_mode;
 /* Export mode: 0=ENOENT, 1=expose primary="1\n", 2=expose alt="1\n", 3=EBUSY + expose alt="1\n". */
 static int g_gpio_export_mode;
 static int g_gpio_write_fail;
-static const char *g_nvram_vals[4];
+static char g_hdcp_nvram_val[32];
+static int g_hdcp_nvram_present;
+static int g_hdcp_write_fail;
 
 static const char *const kFakePrimaryDir =
     "/sys/class/gpio/LVDS Line Diagnostics/direction";
@@ -371,12 +350,8 @@ static const char *const kFakePrimaryVal =
     "/sys/class/gpio/LVDS Line Diagnostics/value";
 static const char *const kFakeAltDir = "/sys/class/gpio/gpio130/direction";
 static const char *const kFakeAltVal = "/sys/class/gpio/gpio130/value";
-static const char *const kFakeNvramPaths[4] = {
-    "/sys/class/nvram/nv-config/keys/tuneLvds_preemp",
-    "/sys/class/nvram/nv-config/keys/tuneLvds_eqtune",
-    "/sys/class/nvram/nv-config/keys/tuneLvds_boost",
-    "/sys/class/nvram/nv-config/keys/tuneLvds_hpftune"
-};
+static const char *const kFakeHdcpPath =
+    "/sys/class/nvram/nv-config/keys/lvds_hdcp_mode";
 
 void test_sysfs_reset(void)
 {
@@ -385,7 +360,9 @@ void test_sysfs_reset(void)
     g_gpio_alt_mode = 0;
     g_gpio_export_mode = 0;
     g_gpio_write_fail = 0;
-    memset(g_nvram_vals, 0, sizeof(g_nvram_vals));
+    g_hdcp_nvram_val[0] = '\0';
+    g_hdcp_nvram_present = 0;
+    g_hdcp_write_fail = 0;
 }
 
 void test_sysfs_set_gpio(int primary_mode, int alt_mode,
@@ -397,23 +374,25 @@ void test_sysfs_set_gpio(int primary_mode, int alt_mode,
     g_gpio_write_fail = write_fail;
 }
 
-void test_sysfs_set_nvram(const char *preemp, const char *eqtune,
-                          const char *boost, const char *hpftune)
+void test_sysfs_set_hdcp(const char *val, int write_fail)
 {
-    g_nvram_vals[0] = preemp;
-    g_nvram_vals[1] = eqtune;
-    g_nvram_vals[2] = boost;
-    g_nvram_vals[3] = hpftune;
+    if (val == NULL) {
+        g_hdcp_nvram_present = 0;
+        g_hdcp_nvram_val[0] = '\0';
+    } else {
+        g_hdcp_nvram_present = 1;
+        snprintf(g_hdcp_nvram_val, sizeof(g_hdcp_nvram_val), "%s", val);
+    }
+    g_hdcp_write_fail = write_fail;
 }
 
-static int alloc_fake_fd(enum fake_kind kind, int nvram_idx)
+static int alloc_fake_fd(enum fake_kind kind)
 {
     int i;
 
     for (i = 0; i < MAX_FAKE_FDS; i++) {
         if (g_fake_fds[i].kind == FAKE_NONE) {
             g_fake_fds[i].kind = kind;
-            g_fake_fds[i].nvram_idx = nvram_idx;
             g_fake_fds[i].pos = 0;
             return FAKE_FD_BASE + i;
         }
@@ -432,23 +411,21 @@ static int open_fake_gpio(enum fake_kind kind, int mode)
         errno = EACCES;
         return -1;
     }
-    return alloc_fake_fd(kind, -1);
+    return alloc_fake_fd(kind);
 }
 
 int open(const char *pathname, int flags, ...)
 {
-    int i;
-
     if (pathname != NULL && strncmp(pathname, "/sys/", 5) == 0) {
         if (strcmp(pathname, "/sys/class/gpio/export") == 0) {
             if (g_gpio_export_mode == 0) {
                 errno = ENOENT;
                 return -1;
             }
-            return alloc_fake_fd(FAKE_GPIO_EXPORT, -1);
+            return alloc_fake_fd(FAKE_GPIO_EXPORT);
         }
         if (strcmp(pathname, "/sys/class/gpio/unexport") == 0)
-            return alloc_fake_fd(FAKE_GPIO_UNEXPORT, -1);
+            return alloc_fake_fd(FAKE_GPIO_UNEXPORT);
         if (strcmp(pathname, kFakePrimaryDir) == 0)
             return open_fake_gpio(FAKE_GPIO_PRIMARY_DIR, g_gpio_primary_mode);
         if (strcmp(pathname, kFakePrimaryVal) == 0)
@@ -457,14 +434,12 @@ int open(const char *pathname, int flags, ...)
             return open_fake_gpio(FAKE_GPIO_ALT_DIR, g_gpio_alt_mode);
         if (strcmp(pathname, kFakeAltVal) == 0)
             return open_fake_gpio(FAKE_GPIO_ALT_VAL, g_gpio_alt_mode);
-        for (i = 0; i < 4; i++) {
-            if (strcmp(pathname, kFakeNvramPaths[i]) == 0) {
-                if (g_nvram_vals[i] == NULL) {
-                    errno = ENOENT;
-                    return -1;
-                }
-                return alloc_fake_fd(FAKE_NVRAM, i);
+        if (strcmp(pathname, kFakeHdcpPath) == 0) {
+            if (!g_hdcp_nvram_present) {
+                errno = ENOENT;
+                return -1;
             }
+            return alloc_fake_fd(FAKE_HDCP_NVRAM);
         }
         errno = ENOENT;
         return -1;
@@ -527,9 +502,8 @@ ssize_t read(int fd, void *buf, size_t count)
             return read_fake_gpio(f, g_gpio_primary_mode, buf, count);
         if (f->kind == FAKE_GPIO_ALT_VAL)
             return read_fake_gpio(f, g_gpio_alt_mode, buf, count);
-        if (f->kind == FAKE_NVRAM && f->nvram_idx >= 0 && f->nvram_idx < 4 &&
-            g_nvram_vals[f->nvram_idx] != NULL)
-            return read_fake_buf(f, g_nvram_vals[f->nvram_idx], 0, buf, count);
+        if (f->kind == FAKE_HDCP_NVRAM && g_hdcp_nvram_present)
+            return read_fake_buf(f, g_hdcp_nvram_val, 0, buf, count);
         errno = EBADF;
         return -1;
     }
@@ -587,6 +561,24 @@ ssize_t write(int fd, const void *buf, size_t count)
                 else
                     g_gpio_alt_mode = 1;
             }
+            return (ssize_t)count;
+        }
+        if (f->kind == FAKE_HDCP_NVRAM) {
+            size_t copy_len;
+
+            if (g_hdcp_write_fail) {
+                errno = EACCES;
+                return -1;
+            }
+            copy_len = count < sizeof(g_hdcp_nvram_val) - 1
+                ? count : sizeof(g_hdcp_nvram_val) - 1;
+            memcpy(g_hdcp_nvram_val, s, copy_len);
+            g_hdcp_nvram_val[copy_len] = '\0';
+            while (copy_len > 0 && (g_hdcp_nvram_val[copy_len - 1] == '\n' ||
+                                    g_hdcp_nvram_val[copy_len - 1] == '\r')) {
+                copy_len--;
+            }
+            printf("sysfs_hdcp_write val=%.*s\n", (int)copy_len, g_hdcp_nvram_val);
             return (ssize_t)count;
         }
         errno = EBADF;
