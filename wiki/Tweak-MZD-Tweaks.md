@@ -31,8 +31,11 @@ Adds interface customization options directly inside **Applications > MZD Tweaks
 - **Bluetooth connection notification**: Toggle the status bar notification when a Bluetooth device connects or imports contacts.
 - **USB reconnect notification**: Toggle the status bar notification when a USB device reconnects.
 
-### 🔧 Others
+### 🎵 Entertainment
 - **Entertainment menu order**: Reorder audio sources in the factory Entertainment menu.
+- **Audio source at startup**: Choose what plays after the system starts: **Default** (factory behaviour), **AUX** (selects the AUX input once after each start) or **Mute FM/AM radio** (keeps the radio silent; other sources, calls and spoken directions play as usual).
+
+### 🔧 Others
 - **Sharper text**: Add a thin dark shadow under all text and brighten the grey second lines and details in lists, so text stands out from the background.
 - **Fuel ending time (s)**: Adjust the [Fuel Consumption Ending Screen](Tweak-Fuel-Consumption-Ending) duration from **5 to 30 seconds** (appears when that tweak is installed).
 
