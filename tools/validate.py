@@ -24,13 +24,15 @@ from manifest import read as read_manifest
 _api_lines = [line[4:] for line in (USB / 'lib/gui-runtime/api.conf').read_text().splitlines() if line.startswith('api=')]
 require(len(_api_lines) == 1 and re.fullmatch(r'[1-9][0-9]*', _api_lines[0]) is not None, 'lib/gui-runtime/api.conf must contain one api=<positive integer> line')
 GUI_API_LEVEL = int(_api_lines[0])
+# Level 6 moved the shared runtime and modules to data_persist (Factory Reset safe).
+GUI_STORAGE_FEATURE = (6, re.compile(r'/data_persist/mzd-tweaks/gui/'))
 GUI_FEATURES = [
     (2, re.compile(r'MzdSettings(Host|View)|createNativeMenu|onServiceRequest|MzdGuiModule\.request|\bsdk\.request\b|onSuspend|onResume')),
     (3, re.compile(r'Global\.IntentHome|\bIntentHome\b|action\s*===?\s*[\'"]home[\'"]|\bhome\s*:\s*true\b|\bapi\.home\b|audio_order|_masterEntertainmentDataList|\bonLeave\b|\brightSpinner\b')),
     (4, re.compile(r'Dialog3(?:Tmplt)?|\bdialog\s*:\s*true\b|[-_]native[-_]dialog\b')),
     (5, re.compile(r'(?<!service\.)request\s*\(\s*[\'"]save[\'"]\s*,\s*\{|type\s*:\s*[\'"](?:section|enumBool|choice)[\'"]|\bloadStylesheet\b|\bwrite_atomic\b')),
-    # Level 6 moved the shared runtime and modules to data_persist (Factory Reset safe).
-    (6, re.compile(r'/data_persist/mzd-tweaks/gui/')),
+    GUI_STORAGE_FEATURE,
+    (7, re.compile(r'\bitemStyle\s*:\s*[\'"]style09[\'"]|\bsplit\s*:')),
 ]
 # Asset types that may reference the shared runtime or module URLs.
 GUI_URL_ASSETS = ('*.js', '*.html', '*.css')
@@ -69,8 +71,8 @@ for folder in sorted((USB / 'tweaks').iterdir()):
             for asset in (folder / 'assets').rglob(kind):
                 text = asset.read_text(encoding='utf-8')
                 require('/data/integration/mzd-gui-' not in text, 'Legacy shared GUI path (use /data_persist/mzd-tweaks/gui/): ' + str(asset.relative_to(USB)))
-                if GUI_FEATURES[-1][1].search(text):
-                    needed = max(needed, GUI_FEATURES[-1][0])
+                if GUI_STORAGE_FEATURE[1].search(text):
+                    needed = max(needed, GUI_STORAGE_FEATURE[0])
         require(level >= needed, 'gui_api must be at least ' + str(needed) + ' for the shared GUI features this tweak uses: ' + folder.name)
     for key, val in m.items():
         if key.startswith('config.') and key.endswith('.source') and val != '-':

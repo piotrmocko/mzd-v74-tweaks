@@ -25,11 +25,12 @@ function xmlVisible(s,   out,at) {
 
 BEGIN {
     marker=" <!-- mzd-service:" service " -->"
+    snip_done=0
     snip_n=0; snip_open=0; snip_close=0; snip_in=0; comment=0
     target_n=0; inService=0; ours=0; blocks=0; owned=0; closing_n=0
 }
 
-NR==FNR {
+NR==FNR && FILENAME==ARGV[1] {
     sub(/\r$/, "")
     if(index($0, "<!-- mzd-service:"))fail("Snippet must not include ownership marker.")
     snip_n++
@@ -49,9 +50,10 @@ NR==FNR {
     next
 }
 
-FNR==1 {
+!snip_done {
+    snip_done=1
     if(bad)exit 1
-    if(snip_n==0 || !snip_open || !snip_close || snip_in || comment)fail("Invalid service snippet.")
+    if(snip_n==0 || snip_open!=1 || snip_close!=snip_n || snip_in || comment)fail("Invalid service snippet.")
     for(i=1;i<=snip_n;i++) {
         if(i==snip_open) expected[i]=snip_raw[i] marker
         else expected[i]=snip_raw[i]
