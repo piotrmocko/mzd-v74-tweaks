@@ -86,20 +86,20 @@ All other checked or patched files for Cluster Language, Fuel Consumption
 Ending, and LVDS Handshake Fix (`ecoenergyApp.js`, `svcjciblmsettings.so`,
 `libjcivbssettingsclient.so`, `libjciuiaecoenergy.so`, `svcjcimmui.so`,
 `svcjciblmsystem.so`, `libjcilvds_client.so`, and `lvds_service`) are
-byte-for-byte identical between EU and JP `74.00.324A` firmware images, so no
-separate JP variants exist. The Fuel Consumption Ending `ecoenergyApp.js` patch
+byte-for-byte identical between EU, ADR (`74.00.324A`), and JP `74.00.324A` firmware images, so no
+separate ADR or JP variants exist for these files. The Fuel Consumption Ending `ecoenergyApp.js` patch
 also round-tripped exactly in the container.
 
 `/usr/bin/aap_service` (`964e9af092d8ef2d0eddcd881b26c0e2`) and
 `/lib/modules/3.0.35/kernel/net/wireless/cfg80211.ko`
 (`7fc7fe6f63774b82465318ee86fd6542`) are identical across EU, NA, JP
-`74.00.324A`, ADR `74.00.331A`, and ADR `74.00.333A`. The Android Auto EU XMLs
+`74.00.324A`, ADR `74.00.324A`, ADR `74.00.331A`, and ADR `74.00.333A`. The Android Auto EU XMLs
 (`aap_system_attributes.xml`, `aap_system_attributes_UCP.xml`,
 `BdsConfiguration.xml`) passed `mzd_patch_probe` on BusyBox 1.19.2 when built
 through `mzd_bundle_patch`. `carplay_config_create.xml`
 (`b420a8a510aa8e3de24c04430dd07638`), `get_board_type.sh`
 (`89e4842bc3911d360d1b89ff3001e5ec`), and `autostart`
-(`90dd7122d11f6f2a279c306193a13810`) are identical across EU, NA, and JP
+(`90dd7122d11f6f2a279c306193a13810`) are identical across EU, NA, JP, and ADR
 `74.00.324A` and round-tripped exactly in both containers.
 
 The local regional source set contained one NA file, the CarPlay HUD
@@ -139,6 +139,31 @@ and all 14 `.so` libraries under `private/cmu`.
 - `/lib/modules/3.0.35/kernel/net/wireless/cfg80211.ko`
   (`7fc7fe6f63774b82465318ee86fd6542`, 217,130 bytes; not in `oem-catalog.tsv`)
   is also byte-for-byte identical to both `74.00.324` EU and `74.00.333` ADR.
+
+This check is an offline file and hash comparison only; no emulated-CMU or
+physical-vehicle test was performed.
+
+## ADR 74.00.324A backup validation
+
+The local `cmu150_ADR_74.00.324A_backup_stock.zip` archive (`JCI_SW_VER="MAZ_CMU-150_74.00.324"`,
+`JCI_SW_FLAVOR="cmu150_ADR"`, `JCI_SW_VER_PATCH="A"`, built `Tue Aug 30 06:19:03 2022 GMT`)
+was validated against [oem-catalog.tsv](../usb/tweaks/restore-system/assets/oem-catalog.tsv)
+and all catalog targets.
+
+### Catalog comparison summary
+
+- **All 69 of 69 verified `74.00.324` catalog targets** are byte-for-byte identical
+  between `cmu150_ADR_74.00.324A_backup_stock.zip` and the EU `74.00.324` baseline,
+  including `/usr/bin/aap_service` (`964e9af092d8ef2d0eddcd881b26c0e2`) and all 14
+  `.so` libraries in `private/cmu`. No separate ADR-specific `.so` variants exist for
+  `74.00.324A`; the regional differences are limited to configuration files, text
+  collections, TTS config, PBX config, legal disclosure, version info, and region-specific
+  audio prompts (e.g. `IncomingCall_englishADR.wav`, `uca_mazda_cmu_4a_*` UCA libraries).
+- All **69 of 69** catalog targets are now verified for `74.00.324A ADR` in
+  `oem-catalog.tsv`.
+- `/lib/modules/3.0.35/kernel/net/wireless/cfg80211.ko`
+  (`7fc7fe6f63774b82465318ee86fd6542`, 217,130 bytes; not in `oem-catalog.tsv`)
+  is also byte-for-byte identical to both EU and ADR `74.00.324A`.
 
 This check is an offline file and hash comparison only; no emulated-CMU or
 physical-vehicle test was performed.

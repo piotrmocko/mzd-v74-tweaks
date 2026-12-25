@@ -181,7 +181,7 @@ function renderLlmsTxt({ i18n, siteUrl, version }) {
   return [
     '# MZD Tweaks',
     '',
-    `> Free, non-commercial, plug-and-play USB installer for Mazda Connect Gen 1 head units${versionText}. Supported firmware: 74.00.324 (EU, NA, JP), 74.00.331 (4A / ADR), and 74.00.333 (4A / ADR).`,
+    `> Free, non-commercial, plug-and-play USB installer for Mazda Connect Gen 1 head units${versionText}. Supported firmware: 74.00.324 (EU, NA, JP, 4A / ADR), 74.00.331 (4A / ADR), and 74.00.333 (4A / ADR).`,
     '',
     '## When to Use MZD Tweaks',
     '',

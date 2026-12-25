@@ -352,21 +352,21 @@
     "matrix": [
       {
         "firmware": "74.00.324 / 74.00.324A",
-        "regions": ["EU", "NA", "JP"],
+        "regions": ["EU", "NA", "JP", "4A / ADR"],
         "status": "Atbalstīts",
-        "note": "Pārbaudīts automašīnās un programmatūras atjauninājumu pakotnēs"
+        "note": "Pārbaudīts automašīnās, programmatūras pakotnēs vai sistēmas rezerves kopijā"
       },
       {
         "firmware": "74.00.331 / 74.00.331A",
         "regions": ["4A / ADR"],
         "status": "Atbalstīts",
-        "note": "Pārbaudīts ar CMU sistēmas rezerves kopiju — versija nav jāpazemina"
+        "note": "Pārbaudīts automašīnās un sistēmas rezerves kopijā — versija nav jāpazemina"
       },
       {
         "firmware": "74.00.333 / 74.00.333A",
         "regions": ["4A / ADR"],
         "status": "Atbalstīts",
-        "note": "Pārbaudīts automašīnās un atjauninājumu pakotnēs — versija nav jāpazemina"
+        "note": "Pārbaudīts automašīnās un programmatūras pakotnēs — versija nav jāpazemina"
       },
       {
         "firmware": "CH reģions",

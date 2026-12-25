@@ -213,7 +213,7 @@ export function renderHomePage({ base, siteUrl, i18n, tweakCategories, available
         <div class="hero-fw-block" aria-label="${escapeHtml(i18n.hero.firmwareLabel)}">
           <div class="fw-chip">
             <span class="fw-ver">v74.00.324</span>
-            <span class="fw-reg">EU · NA · JP</span>
+            <span class="fw-reg">EU · NA · JP · 4A / ADR</span>
           </div>
           <div class="fw-chip">
             <span class="fw-ver">v74.00.331</span>

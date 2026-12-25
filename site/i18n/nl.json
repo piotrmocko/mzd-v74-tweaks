@@ -352,21 +352,21 @@
     "matrix": [
       {
         "firmware": "74.00.324 / 74.00.324A",
-        "regions": ["EU", "NA", "JP"],
+        "regions": ["EU", "NA", "JP", "4A / ADR"],
         "status": "Ondersteund",
-        "note": "Geverifieerd op voertuigen en firmware-updatepakketten"
+        "note": "Geverifieerd op voertuigen, firmwarepakketten of een systeemback-up"
       },
       {
         "firmware": "74.00.331 / 74.00.331A",
         "regions": ["4A / ADR"],
         "status": "Ondersteund",
-        "note": "Geverifieerd op basis van een CMU-systeemback-up — downgraden niet nodig"
+        "note": "Geverifieerd op voertuigen en een systeemback-up — downgraden niet nodig"
       },
       {
         "firmware": "74.00.333 / 74.00.333A",
         "regions": ["4A / ADR"],
         "status": "Ondersteund",
-        "note": "Geverifieerd op voertuigen en firmware-updatepakketten — downgraden niet nodig"
+        "note": "Geverifieerd op voertuigen en firmwarepakketten — downgraden niet nodig"
       },
       {
         "firmware": "Regio CH",
