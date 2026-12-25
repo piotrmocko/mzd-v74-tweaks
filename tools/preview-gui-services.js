@@ -289,6 +289,7 @@
             main_menu_order: defaultMainMenuOrder,
             usb_reconnect_notification: true,
             audio_order_custom: false,
+            audio_startup_source: 'stock',
             fuel_ending_delay: 7,
             audio_order: defaultAudioOrder,
             theme: 'red'
@@ -406,6 +407,11 @@
                     }
                 } else if (args.key === 'statusbar_date') {
                     if (!isValidDateMode(args.value)) {
+                        throw new Error('Invalid setting value');
+                    }
+                    settings[args.key] = args.value;
+                } else if (args.key === 'audio_startup_source') {
+                    if (['stock', 'aux', 'mute_radio'].indexOf(args.value) < 0) {
                         throw new Error('Invalid setting value');
                     }
                     settings[args.key] = args.value;

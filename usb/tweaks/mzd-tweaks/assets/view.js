@@ -99,6 +99,26 @@
         return list;
     }
 
+    // Audio source at startup: stock keeps the system's own choice.
+    var STARTUP_SOURCES = [
+        { id: 'stock', key: 'default', defaultLabel: 'Default' },
+        { id: 'aux', key: 'audio_startup_aux', defaultLabel: 'AUX' },
+        { id: 'mute_radio', key: 'audio_startup_mute_radio', defaultLabel: 'Mute FM/AM radio' }
+    ];
+
+    function startupSourceOptions(state, tr) {
+        var list = [], i, src;
+        for (i = 0; i < STARTUP_SOURCES.length; i += 1) {
+            src = STARTUP_SOURCES[i];
+            list.push({
+                id: 'startup-source-' + src.id,
+                value: src.id,
+                label: tr(src.key, src.defaultLabel)
+            });
+        }
+        return list;
+    }
+
     var COINS_SIZES = [
         { id: 100, defaultLabel: 'Default', defaultShortLabel: 'Default' },
         { id: 80, defaultLabel: 'Small', defaultShortLabel: 'Small' },
@@ -503,7 +523,7 @@
                 { key: 'aa_cp_notification', type: 'bool', label: tr('aa_cp_notification', 'AA/CP connection notification'), defaultValue: true },
                 { key: 'bluetooth_notification', type: 'bool', label: tr('bluetooth_notification', 'Bluetooth connection notification'), defaultValue: true },
                 { key: 'usb_reconnect_notification', type: 'bool', label: tr('usb_reconnect_notification', 'USB reconnect notification'), defaultValue: true },
-                { id: 'section_others', type: 'section', label: tr('section_others', 'Others') },
+                { id: 'section_entertainment', type: 'section', label: tr('section_entertainment', 'Entertainment') },
                 {
                     key: 'audio_order_menu',
                     label: tr('audio_order_title', 'Entertainment menu order'),
@@ -513,11 +533,21 @@
                         audioOrderCtrl.reset();
                         api.openPage(audioOrderCtrl.page);
                     }
+                },
+                {
+                    id: 'audio_startup_source_menu',
+                    key: 'audio_startup_source',
+                    type: 'choice',
+                    pageId: 'audio_startup_source',
+                    defaultValue: 'stock',
+                    label: tr('audio_startup_source', 'Audio source at startup'),
+                    options: startupSourceOptions
                 }
             ];
             // The service gives limits for this row only while a Fuel
             // Consumption Ending Screen version that reads the value is installed.
             if (api && api.limits && api.limits() && api.limits().fuel_ending_delay) {
+                rows.push({ id: 'section_others', type: 'section', label: tr('section_others', 'Others') });
                 rows.push({ key: 'fuel_ending_delay', type: 'step', label: tr('fuel_ending_delay', 'Fuel ending time (s)'), defaultValue: 7 });
             }
             return rows;

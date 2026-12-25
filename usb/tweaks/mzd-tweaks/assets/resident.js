@@ -102,6 +102,7 @@
         main_menu_order: DEFAULT_MAIN_MENU_ORDER,
         usb_reconnect_notification: true,
         audio_order_custom: false,
+        audio_startup_source: 'stock',
         fuel_ending_delay: 7,
         audio_order: DEFAULT_AUDIO_ORDER
     };
@@ -568,6 +569,9 @@
                 try {
                     leaveOpenReconnect();
                 } catch (ignoreReconnect) {}
+                try {
+                    startupSettingsReady();
+                } catch (ignoreStartupSource) {}
             };
             bootScript.onerror = function (event) {
                 if (event && event.preventDefault) { event.preventDefault(); }
@@ -1697,8 +1701,421 @@
                     global.MzdGuiResidents.log('mzd-tweaks', 'USB reconnect check failed: ' + (error && error.message ? error.message : error));
                 }
             }
-            return origHandleContext.apply(this, arguments);
+            var res = origHandleContext.apply(this, arguments);
+            try {
+                noteSystemScreen(contextObj && contextObj.ctxtId);
+            } catch (startupError) {
+                logStartupSource(startupError);
+            }
+            return res;
         };
+    }
+
+    // Audio source at startup (systemApp hooks; audio_startup_source)
+    // stock: nothing is done, the system resumes the last source and falls back
+    // to the radio when that source does not come back.
+    // aux: AUX is selected once after the start, as soon as it is available.
+    // mute_radio: FM and AM stay muted, so a radio the system started by
+    // itself is not heard. After a long stop the tuner plays before this system
+    // runs, so the service also saves a silent start when the radio was playing.
+    // MMUI reports the active source with StatusUpdateAudioSource and the
+    // available ones with StatusMenu; both are only listened to.
+    var RADIO_SOURCES = { FMRadio: true, AMRadio: true };
+    var activeAudioSource = null;  // audioSourceId last reported, null: not reported yet
+    var radioMuteConfirmed = null; // last request the service confirmed
+    var radioMuteBusy = false;
+    var radioMuteAgain = false;
+    var radioMuteSend = null;      // set when the resident's service is ready
+    var startupSettingsKnown = false;
+    var startupAuxDone = false;
+    // After a short stop the system wakes and this page keeps running. The
+    // system app then shows IdleStandby at the stop and QuickStartLoop at the
+    // wake, so either one is the beginning of a new start.
+    var SLEEP_SCREENS = { IdleStandby: true, QuickStartLoop: true };
+    // MMUI ignores a selection while it shows one of these or the camera, so
+    // AUX waits until they are gone. The next screen can belong to another app,
+    // which reports nothing here; the wait is therefore checked by a timer.
+    var START_SCREENS = { IdleStandby: true, QuickStartLoop: true, IntroAnimation: true, Disclaimer: true,
+        WaitForEnding: true, PowerDownAnimation: true };
+    var CAMERA_APP = 'backupparking';
+    var SCREEN_WAIT_MS = 1000;
+    var systemScreen = null;       // last screen of the system app, null: not seen yet
+    var screenTimer = null;
+    var startupWoke = false;       // this start is a wake, not a restart
+    // A phone that reconnects shortly after a wake can take the audio back from
+    // AUX. AUX is then selected once more, but only for the source that played
+    // before the stop: any other one was chosen by the driver.
+    var AUX_RETURN_MS = 10000;
+    var auxReturn = null;
+    var auxReturnTimer = null;
+    // A selection can still get lost, so it is repeated while the source stays
+    // the same.
+    var AUX_TRIES = 3;
+    var AUX_RETRY_MS = 3000;
+    var AUX_HOME_MS = 1000;
+    var auxTriesLeft = 0;
+    var auxFrom = null;            // source at the first try, null: not reported yet
+    var auxRetryTimer = null;
+    // The audio manager uses the same mute for its own source changes and
+    // undoes it when it is done, for example while it sets up the audio after
+    // a start, or for a call. After a call the radio goes on without a new
+    // report. The mute is therefore sent again: milliseconds to wait before each
+    // repeat, the last one for as long as the silent radio is the source.
+    var RADIO_MUTE_REPEATS = [1500, 3000, 7000, 10000];
+    var radioMuteRepeatTimer = null;
+    var radioMuteRepeatStep = 0;
+    // A start can report the source before the hooks are in place and before
+    // the Entertainment list exists; the list is then read again for a while.
+    var SOURCE_POLL_MS = 2000;
+    var sourcePollLeft = 45;
+    var sourcePollTimer = null;
+
+    function startupSource() {
+        return global.mzdTweaks ? global.mzdTweaks.audio_startup_source : null;
+    }
+
+    // FM and AM play in the separate tuner/amplifier unit. While mute_radio is
+    // chosen and the source is FM or AM, the service is asked to mute the tuner;
+    // any other source or choice asks it to undo that mute. The service undoes
+    // only a mute it sent itself.
+    function radioMuteWanted() {
+        return RADIO_SOURCES[activeAudioSource] === true && startupSource() === 'mute_radio';
+    }
+
+    function startupTimer(fn, delay) {
+        var setT = global.setTimeout || (typeof setTimeout !== 'undefined' ? setTimeout : null);
+        return setT ? setT(fn, delay) : null;
+    }
+
+    function clearStartupTimer(id) {
+        var clearT = global.clearTimeout || (typeof clearTimeout !== 'undefined' ? clearTimeout : null);
+        if (id !== null && clearT) {
+            clearT(id);
+        }
+        return null;
+    }
+
+    function syncRadioMute() {
+        var want;
+        if (!radioMuteSend || activeAudioSource === null) {
+            return;
+        }
+        want = radioMuteWanted();
+        if (!want && radioMuteConfirmed === false) {
+            return;
+        }
+        if (radioMuteBusy) {
+            radioMuteAgain = true;
+            return;
+        }
+        radioMuteBusy = true;
+        radioMuteSend(want, function (failed) {
+            radioMuteBusy = false;
+            radioMuteConfirmed = failed ? null : want;
+            if (radioMuteAgain) {
+                radioMuteAgain = false;
+                syncRadioMute();
+            }
+        });
+    }
+
+    // restart: begin the repeats again, after a new radio report or a call.
+    // Nothing is repeated in standby.
+    function repeatRadioMute(restart) {
+        if (restart) {
+            radioMuteRepeatTimer = clearStartupTimer(radioMuteRepeatTimer);
+            radioMuteRepeatStep = 0;
+        }
+        if (radioMuteRepeatTimer !== null || systemScreen === 'IdleStandby' || !radioMuteWanted()) {
+            return;
+        }
+        radioMuteRepeatTimer = startupTimer(function () {
+            radioMuteRepeatTimer = null;
+            radioMuteRepeatStep = Math.min(radioMuteRepeatStep + 1, RADIO_MUTE_REPEATS.length - 1);
+            try {
+                if (radioMuteWanted()) {
+                    syncRadioMute();
+                    repeatRadioMute(false);
+                }
+            } catch (error) {
+                logStartupSource(error);
+            }
+        }, RADIO_MUTE_REPEATS[radioMuteRepeatStep]);
+    }
+
+    function auxAvailable(app) {
+        var items = app && app._masterEntertainmentDataList && app._masterEntertainmentDataList.items, i;
+        if (!items) {
+            return false;
+        }
+        for (i = 0; i < items.length; i++) {
+            if (items[i] && items[i].appData && items[i].appData.audioSourceId === 'AuxIn') {
+                return items[i].disabled === false;
+            }
+        }
+        return false;
+    }
+
+    function endAuxReturn() {
+        auxReturn = null;
+        auxReturnTimer = clearStartupTimer(auxReturnTimer);
+    }
+
+    function watchAuxReturn() {
+        endAuxReturn();
+        if (activeAudioSource === null || activeAudioSource === 'AuxIn' || RADIO_SOURCES[activeAudioSource] === true) {
+            return;
+        }
+        auxReturn = activeAudioSource;
+        auxReturnTimer = startupTimer(endAuxReturn, AUX_RETURN_MS);
+    }
+
+    function startScreenShown() {
+        var fw = global.framework;
+        var current = fw && typeof fw.getCurrentApp === 'function' ? fw.getCurrentApp() : null;
+        var screen = systemScreen;
+        if (current === CAMERA_APP) {
+            return true;
+        }
+        if (current && current !== 'system') {
+            return false;
+        }
+        if (screen === null && current && typeof fw.getCurrCtxtId === 'function') {
+            screen = fw.getCurrCtxtId();
+        }
+        return START_SCREENS[screen] === true;
+    }
+
+    function waitForScreen() {
+        if (screenTimer !== null || systemScreen === 'IdleStandby') {
+            return;
+        }
+        screenTimer = startupTimer(function () {
+            screenTimer = null;
+            try {
+                tryStartupAux();
+            } catch (error) {
+                logStartupSource(error);
+            }
+        }, SCREEN_WAIT_MS);
+    }
+
+    // Every screen of the system app, after the OEM handler has taken it.
+    function noteSystemScreen(screen) {
+        if (typeof screen !== 'string') {
+            return;
+        }
+        systemScreen = screen;
+        if (SLEEP_SCREENS[screen] === true) {
+            startupAuxDone = false;
+            startupWoke = true;
+            endAuxReturn();
+            auxRetryTimer = clearStartupTimer(auxRetryTimer);
+            screenTimer = clearStartupTimer(screenTimer);
+        }
+        repeatRadioMute(SLEEP_SCREENS[screen] === true);
+        tryStartupAux();
+    }
+
+    // Sends the event of the AUX row in the Entertainment list, and again when
+    // nothing came of it. Any other source reported meanwhile ends this: AUX
+    // itself, or one the driver chose. The last try is made from the home
+    // screen, in case the open screen does not take the event.
+    function selectAux(home) {
+        var fw = global.framework;
+        var app = fw && typeof fw.getAppInstance === 'function' ? fw.getAppInstance('system') : null;
+        auxRetryTimer = null;
+        if (auxFrom === null) {
+            auxFrom = activeAudioSource;
+        }
+        if (activeAudioSource === 'AuxIn' || activeAudioSource !== auxFrom || startupSource() !== 'aux' ||
+            !app || !auxAvailable(app)) {
+            return;
+        }
+        if (startScreenShown()) {
+            retryAux(home, SCREEN_WAIT_MS);
+            return;
+        }
+        if (auxTriesLeft <= 0) {
+            logStartupSource('AUX was selected, but ' + activeAudioSource + ' is still the source');
+            return;
+        }
+        if (auxTriesLeft === 1 && !home) {
+            fw.sendEventToMmui('common', 'Global.IntentHome');
+            retryAux(true, AUX_HOME_MS);
+            return;
+        }
+        auxTriesLeft--;
+        fw.sendEventToMmui(app.uiaId || 'system', 'SelectAuxIn');
+        retryAux(false, AUX_RETRY_MS);
+    }
+
+    function retryAux(home, delay) {
+        auxRetryTimer = startupTimer(function () {
+            try {
+                selectAux(home);
+            } catch (error) {
+                logStartupSource(error);
+            }
+        }, delay);
+    }
+
+    // Runs once per start: the choice saved at boot decides. A choice made
+    // later applies from the next start; any other choice than aux ends the wait.
+    function tryStartupAux() {
+        var fw = global.framework;
+        var app;
+        if (startupAuxDone || !startupSettingsKnown) {
+            return;
+        }
+        if (startupSource() !== 'aux') {
+            startupAuxDone = true;
+            startupWoke = false;
+            return;
+        }
+        if (startScreenShown()) {
+            waitForScreen();
+            return;
+        }
+        app = fw && typeof fw.getAppInstance === 'function' ? fw.getAppInstance('system') : null;
+        if (!app || typeof fw.sendEventToMmui !== 'function' || !auxAvailable(app)) {
+            return;
+        }
+        startupAuxDone = true;
+        auxRetryTimer = clearStartupTimer(auxRetryTimer);
+        auxTriesLeft = AUX_TRIES;
+        auxFrom = activeAudioSource;
+        if (startupWoke) {
+            startupWoke = false;
+            watchAuxReturn();
+        }
+        selectAux(false);
+    }
+
+    function noteAudioSource(source) {
+        var before = activeAudioSource;
+        if (typeof source !== 'string' || source === '') {
+            return;
+        }
+        activeAudioSource = source;
+        syncRadioMute();
+        repeatRadioMute(true);
+        if (source === 'AuxIn') {
+            // It worked: a source chosen from now on is the driver's.
+            auxRetryTimer = clearStartupTimer(auxRetryTimer);
+        } else if (before === 'AuxIn' && source === auxReturn) {
+            endAuxReturn();
+            startupAuxDone = false;
+        }
+        tryStartupAux();
+    }
+
+    // Only mute_radio needs the source; it is read until it is known.
+    function pollAudioSource() {
+        var fw = global.framework;
+        var known;
+        if (activeAudioSource !== null || startupSource() !== 'mute_radio') {
+            return;
+        }
+        known = getActiveAudioSource(fw && typeof fw.getAppInstance === 'function' ? fw.getAppInstance('system') : null);
+        if (known) {
+            noteAudioSource(known);
+            return;
+        }
+        if (sourcePollTimer !== null || sourcePollLeft <= 0) {
+            return;
+        }
+        sourcePollLeft--;
+        sourcePollTimer = startupTimer(function () {
+            sourcePollTimer = null;
+            try {
+                pollAudioSource();
+            } catch (error) {
+                logStartupSource(error);
+            }
+        }, SOURCE_POLL_MS);
+    }
+
+    function startupSettingsReady() {
+        startupSettingsKnown = true;
+        tryStartupAux();
+        syncRadioMute();
+        repeatRadioMute(false);
+        pollAudioSource();
+    }
+
+    function logStartupSource(error) {
+        if (global.MzdGuiResidents && global.MzdGuiResidents.log) {
+            global.MzdGuiResidents.log('mzd-tweaks', 'Audio source at startup check failed: ' + (error && error.message ? error.message : error));
+        }
+    }
+
+    // appInit builds a new message table, so the entries themselves carry the mark.
+    function hookStartupSourceInstance(app) {
+        var table = app && app._messageTable;
+        var origSource = table && table.StatusUpdateAudioSource;
+        var origMenu = table && table.StatusMenu;
+        var origCall = table && table.StatusPhoneCall;
+        var wrapped, known;
+        function reported(msg) {
+            var audio = msg && msg.params && msg.params.payload ? msg.params.payload.statusAudio : null;
+            // A source that ends is reported too; only the one that starts counts.
+            return audio && audio.audioActive !== 'Off' ? audio.audioSource : null;
+        }
+        if (typeof origSource === 'function' && !origSource._mzdTweaksStartupSource) {
+            wrapped = function (msg) {
+                try {
+                    noteAudioSource(reported(msg));
+                } catch (error) {
+                    logStartupSource(error);
+                }
+                return origSource.apply(this, arguments);
+            };
+            wrapped._mzdTweaksStartupSource = true;
+            table.StatusUpdateAudioSource = wrapped;
+        }
+        if (typeof origMenu === 'function' && !origMenu._mzdTweaksStartupSource) {
+            wrapped = function () {
+                // The OEM handler first: it marks the source available in the list.
+                var res = origMenu.apply(this, arguments);
+                try {
+                    tryStartupAux();
+                } catch (error) {
+                    logStartupSource(error);
+                }
+                return res;
+            };
+            wrapped._mzdTweaksStartupSource = true;
+            table.StatusMenu = wrapped;
+        }
+        if (typeof origCall === 'function' && !origCall._mzdTweaksStartupSource) {
+            wrapped = function () {
+                // Sent when a call begins and when it ends. The service sends
+                // no mute while the call is heard.
+                var res = origCall.apply(this, arguments);
+                try {
+                    repeatRadioMute(true);
+                } catch (error) {
+                    logStartupSource(error);
+                }
+                return res;
+            };
+            wrapped._mzdTweaksStartupSource = true;
+            table.StatusPhoneCall = wrapped;
+        }
+        if (!table) {
+            return;
+        }
+        // Both may have been reported before the hooks were in place; the
+        // Entertainment list keeps the now-playing icon and the availability.
+        if (activeAudioSource === null) {
+            known = getActiveAudioSource(app);
+            if (known) {
+                noteAudioSource(known);
+            }
+        }
+        tryStartupAux();
+        pollAudioSource();
     }
 
     function hookUsbReconnect() {
@@ -1712,11 +2129,13 @@
             proto.appInit = function () {
                 var res = origAppInit.apply(this, arguments);
                 hookReconnectInstance(this);
+                hookStartupSourceInstance(this);
                 return res;
             };
         }
         if (global.framework && typeof global.framework.getAppInstance === 'function') {
             hookReconnectInstance(global.framework.getAppInstance('system'));
+            hookStartupSourceInstance(global.framework.getAppInstance('system'));
         }
     }
 
@@ -2023,6 +2442,9 @@
             try {
                 leaveOpenReconnect();
             } catch (ignoreReconnect) {}
+            try {
+                startupSettingsReady();
+            } catch (ignoreStartupSource) {}
             if (before.audioOrder !== audioOrderState() && typeof global.mzdTweaksResortEntertainment === 'function') {
                 try {
                     global.mzdTweaksResortEntertainment();
@@ -2032,6 +2454,19 @@
                 }
             }
         }
+
+        radioMuteSend = function (mute, done) {
+            context.service.request('radio-mute', { mute: mute, source: activeAudioSource }, function (error) {
+                if (error) {
+                    context.log('Radio mute request failed: ' + (error && error.message ? error.message : error));
+                }
+                done(!!error);
+            });
+        };
+        // A source reported before the service runs would otherwise stay unknown to it.
+        context.onServiceReady(syncRadioMute);
+        syncRadioMute();
+        repeatRadioMute(true);
 
         // Translations load after the resident starts; redraw the date once they are ready.
         context.loadLanguage(function () { refreshStatusbarDisplays(context.log); });
