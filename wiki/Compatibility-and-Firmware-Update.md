@@ -56,13 +56,13 @@ If you plan to use HUD navigation tweaks (**Android Auto Mod**, **CarPlay HUD Mo
 ## 2. 📌 Supported Firmware Versions: `74.00.324` / `74.00.324A`, `74.00.331` / `74.00.331A`, and `74.00.333` / `74.00.333A`
 
 Supported firmware versions and their verification basis:
-- **Firmware `74.00.324` / `74.00.324A`**: **`EU` (`EU N`)**, **`NA` (`NA N`)**, and **`JP` (`JP M`)** — verified on a vehicle and/or on a firmware update file
+- **Firmware `74.00.324` / `74.00.324A`**: **`EU` (`EU N`)**, **`NA` (`NA N`)**, **`JP` (`JP M`)**, and **`4A` / `ADR` (`4A N`)** — verified on a vehicle and/or on a firmware update file or a CMU system backup.
 - **Firmware `74.00.331` / `74.00.331A`**: **`4A` / `ADR` (`4A N`)** — verified against a CMU system backup
 - **Firmware `74.00.333` / `74.00.333A`**: **`4A` / `ADR` (`4A N`)** — verified on a vehicle and/or on a firmware update file
 
 
 > [!NOTE]
-> Region **`CH`** is **unsupported** (China-market head units using `KD5J-*`, `GW3S-*`, or `GW7D-*` firmware branches—including Desay SV units—are **unsupported**; see *China-Market Infotainment Head Units* in Section 1). Regions **`EU`**, **`NA`**, **`JP`**, and **`4A` / `ADR`** are covered by the verified OEM fingerprint catalog (`74.00.324` EU/NA/JP and `74.00.331` / `74.00.333` 4A/ADR). If your unit still has a regional variant whose stock file differs from the catalog, you can submit its checksums as described under *Contributing regional checksums* below.
+> Region **`CH`** is **unsupported** (China-market head units using `KD5J-*`, `GW3S-*`, or `GW7D-*` firmware branches—including Desay SV units—are **unsupported**; see *China-Market Infotainment Head Units* in Section 1). Regions **`EU`**, **`NA`**, **`JP`**, and **`4A` / `ADR`** are covered by the verified OEM fingerprint catalog (`74.00.324` EU/NA/JP/4A/ADR and `74.00.331` / `74.00.333` 4A/ADR). If your unit still has a regional variant whose stock file differs from the catalog, you can submit its checksums as described under *Contributing regional checksums* below.
 
 ### 🔍 How to Check Your Current Firmware Version
 1. On your Mazda screen, open **Settings**.

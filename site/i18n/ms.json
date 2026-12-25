@@ -352,21 +352,21 @@
     "matrix": [
       {
         "firmware": "74.00.324 / 74.00.324A",
-        "regions": ["EU", "NA", "JP"],
+        "regions": ["EU", "NA", "JP", "4A / ADR"],
         "status": "Disokong",
-        "note": "Disahkan pada kenderaan dan pakej kemas kini perisian tegar"
+        "note": "Disahkan pada kenderaan, pakej perisian tegar atau sandaran sistem"
       },
       {
         "firmware": "74.00.331 / 74.00.331A",
         "regions": ["4A / ADR"],
         "status": "Disokong",
-        "note": "Disahkan berdasarkan sandaran sistem CMU — tidak perlu turun taraf"
+        "note": "Disahkan pada kenderaan dan sandaran sistem — tidak perlu turun taraf"
       },
       {
         "firmware": "74.00.333 / 74.00.333A",
         "regions": ["4A / ADR"],
         "status": "Disokong",
-        "note": "Disahkan pada kenderaan dan pakej kemas kini perisian tegar — tidak perlu turun taraf"
+        "note": "Disahkan pada kenderaan dan pakej perisian tegar — tidak perlu turun taraf"
       },
       {
         "firmware": "Wilayah CH",

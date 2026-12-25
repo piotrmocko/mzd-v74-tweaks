@@ -352,21 +352,21 @@
     "matrix": [
       {
         "firmware": "74.00.324 / 74.00.324A",
-        "regions": ["EU", "NA", "JP"],
+        "regions": ["EU", "NA", "JP", "4A / ADR"],
         "status": "Podržano",
-        "note": "Provjereno na vozilima i paketima za nadogradnju firmvera"
+        "note": "Provjereno na vozilima, paketima firmvera ili sigurnosnoj kopiji sustava"
       },
       {
         "firmware": "74.00.331 / 74.00.331A",
         "regions": ["4A / ADR"],
         "status": "Podržano",
-        "note": "Provjereno na temelju CMU sigurnosne kopije — nije potrebno vraćanje na stariju verziju"
+        "note": "Provjereno na vozilima i sigurnosnoj kopiji sustava — nije potrebno vraćanje na stariju verziju"
       },
       {
         "firmware": "74.00.333 / 74.00.333A",
         "regions": ["4A / ADR"],
         "status": "Podržano",
-        "note": "Provjereno na vozilima i paketima za nadogradnju — nije potrebno vraćanje na stariju verziju"
+        "note": "Provjereno na vozilima i paketima firmvera — nije potrebno vraćanje na stariju verziju"
       },
       {
         "firmware": "Regija CH",

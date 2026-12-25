@@ -351,21 +351,21 @@
     "matrix": [
       {
         "firmware": "74.00.324 / 74.00.324A",
-        "regions": ["EU", "NA", "JP"],
+        "regions": ["EU", "NA", "JP", "4A / ADR"],
         "status": "Supported",
-        "note": "Verified on vehicles and firmware update packages"
+        "note": "Verified on vehicles, firmware packages or a system backup"
       },
       {
         "firmware": "74.00.331 / 74.00.331A",
         "regions": ["4A / ADR"],
         "status": "Supported",
-        "note": "Verified against a CMU system backup — no need to downgrade"
+        "note": "Verified on vehicles and a system backup — no need to downgrade"
       },
       {
         "firmware": "74.00.333 / 74.00.333A",
         "regions": ["4A / ADR"],
         "status": "Supported",
-        "note": "Verified on vehicles and firmware update packages — no need to downgrade"
+        "note": "Verified on vehicles and firmware packages — no need to downgrade"
       },
       {
         "firmware": "CH region",

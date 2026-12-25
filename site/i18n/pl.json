@@ -2,7 +2,7 @@
   "meta": {
     "lang": "pl",
     "siteName": "MZD Tweaks",
-    "title": "MZD Tweaks — Daj swojemu Mazda Connect nowe życie (Darmowy instalator USB)",
+    "title": "MZD Tweaks — Daj swojemu ekranowi Mazda Connect nowe życie (Darmowy instalator USB)",
     "description": "Darmowy, gotowy do użycia instalator USB dla Mazda Connect Gen 1 (v74.00.324, v74.00.331, v74.00.333). Odblokuj nawigację Android Auto i Apple CarPlay na wyświetlaczu HUD, dotyk podczas jazdy, motywy kolorystyczne, zegary DriveDash i wiele więcej — bez programowania."
   },
   "nav": {
@@ -352,21 +352,21 @@
     "matrix": [
       {
         "firmware": "74.00.324 / 74.00.324A",
-        "regions": ["EU", "NA", "JP"],
+        "regions": ["EU", "NA", "JP", "4A / ADR"],
         "status": "Obsługiwane",
-        "note": "Zweryfikowane na autach oraz paczkach aktualizacyjnych"
+        "note": "Zweryfikowano w samochodach, paczkach oprogramowania lub kopii systemu"
       },
       {
         "firmware": "74.00.331 / 74.00.331A",
         "regions": ["4A / ADR"],
         "status": "Obsługiwane",
-        "note": "Zweryfikowane na podstawie kopii systemu CMU — nie trzeba obniżać wersji"
+        "note": "Zweryfikowano w samochodach i kopii systemu — nie trzeba obniżać wersji"
       },
       {
         "firmware": "74.00.333 / 74.00.333A",
         "regions": ["4A / ADR"],
         "status": "Obsługiwane",
-        "note": "Zweryfikowane na autach i paczkach aktualizacyjnych — nie trzeba obniżać wersji"
+        "note": "Zweryfikowano w samochodach i paczkach oprogramowania — nie trzeba obniżać wersji"
       },
       {
         "firmware": "Region CH",

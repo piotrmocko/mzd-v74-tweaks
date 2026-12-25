@@ -16,7 +16,7 @@ Welcome to the **MZD Tweaks** user guide!
 
 ## 🧭 Quick Navigation
 
-1. ✅ **Check your car & firmware:** [Compatibility & Firmware Update](Compatibility-and-Firmware-Update) — verify you have **MZD Connect Gen 1** (circular icons and red glow) on firmware **74.00.324 / 74.00.324A** (`EU`, `NA`, `JP`), **74.00.331 / 74.00.331A** (`4A` / `ADR`), or **74.00.333 / 74.00.333A** (`4A` / `ADR`).
+1. ✅ **Check your car & firmware:** [Compatibility & Firmware Update](Compatibility-and-Firmware-Update) — verify you have **MZD Connect Gen 1** (circular icons and red glow) on firmware **74.00.324 / 74.00.324A** (`EU`, `NA`, `JP`, `4A` / `ADR`), **74.00.331 / 74.00.331A** (`4A` / `ADR`), or **74.00.333 / 74.00.333A** (`4A` / `ADR`).
 2. 🚀 **Prepare your USB drive:** [Getting Started](Getting-started) — open the [Latest Release](https://github.com/piotrmocko/mzd-v74-tweaks/releases/latest), read the changelog/upgrade notices, download `mzd-v74-tweaks-X.Y.Z.zip`, and extract it to a FAT32 USB stick.
 3. 💿 **Install tweaks in your car:** [Using the Installer](Using-the-installer) — plug in the USB and pick what you want using the touchscreen or commander knob.
 4. 🧩 **Browse what's included:** [All Tweaks Overview](Tweaks) — explore all tweaks with screenshots and descriptions.

@@ -352,21 +352,21 @@
     "matrix": [
       {
         "firmware": "74.00.324 / 74.00.324A",
-        "regions": ["EU", "NA", "JP"],
+        "regions": ["EU", "NA", "JP", "4A / ADR"],
         "status": "Destekleniyor",
-        "note": "Araçlar ve yazılım güncelleme paketleri üzerinde doğrulandı"
+        "note": "Araçlar, yazılım paketleri veya bir sistem yedeği üzerinde doğrulandı"
       },
       {
         "firmware": "74.00.331 / 74.00.331A",
         "regions": ["4A / ADR"],
         "status": "Destekleniyor",
-        "note": "CMU sistem yedeği ile doğrulandı — sürüm düşürmeye gerek yok"
+        "note": "Araçlar ve bir sistem yedeği ile doğrulandı — sürüm düşürmeye gerek yok"
       },
       {
         "firmware": "74.00.333 / 74.00.333A",
         "regions": ["4A / ADR"],
         "status": "Destekleniyor",
-        "note": "Araçlar ve güncelleme paketleri üzerinde doğrulandı — sürüm düşürmeye gerek yok"
+        "note": "Araçlar ve yazılım paketleri üzerinde doğrulandı — sürüm düşürmeye gerek yok"
       },
       {
         "firmware": "CH bölgesi",
