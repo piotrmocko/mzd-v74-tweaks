@@ -3840,16 +3840,15 @@ function viewPage(options) {
   app._messageTable.StatusUpdateAudioSource(status('AMRadio'));
   assert.deepEqual(mutes(late.ctx), [true], 'no second request while the first is running');
   late.ctx.requests[0].cb(null, { muted: true });
-  assert.deepEqual(mutes(late.ctx), [true, true], 'the report that arrived meanwhile is sent afterwards');
-  late.ctx.requests[1].cb(null, { muted: true });
   app._messageTable.StatusUpdateAudioSource(status('FMRadio'));
-  assert.deepEqual(mutes(late.ctx), [true, true, true], 'every radio report asks again, in case something unmuted it');
-  late.ctx.requests[2].cb(null, { muted: true });
+  assert.deepEqual(mutes(late.ctx), [true, true], 'every radio report asks again, in case something unmuted it');
   app._messageTable.StatusUpdateAudioSource(status('USB_A'));
-  assert.deepEqual(mutes(late.ctx), [true, true, true, false], 'another source asks to undo the mute');
-  late.ctx.requests[3].cb(null, { muted: false });
+  assert.equal(mutes(late.ctx).length, 2);
+  late.ctx.requests[1].cb(null, { muted: true });
+  assert.deepEqual(mutes(late.ctx), [true, true, false], 'another source, also one reported meanwhile, asks to undo the mute');
+  late.ctx.requests[2].cb(null, { muted: false });
   app._messageTable.StatusUpdateAudioSource(status('BTAudio'));
-  assert.equal(mutes(late.ctx).length, 4, 'a confirmed unmute is not repeated');
+  assert.equal(mutes(late.ctx).length, 3, 'a confirmed unmute is not repeated');
   assert.equal(app._messageTable.StatusMenu(menu('auxin', 'Available')), 'oem', 'the OEM StatusMenu result is kept');
   assert.deepEqual(late.box.events, [], 'mute_radio never selects a source');
 
@@ -3901,8 +3900,7 @@ function viewPage(options) {
   running.ready();
   assert.deepEqual(mutes(running.ctx), [true], 'the source reported before the hook is muted once the service is ready');
 
-  // mute_radio after a cold start: the source is in no report and not in the list yet, and
-  // the audio manager may undo the mute, so the list is read again and the mute is repeated.
+  // The audio manager may undo the mute, so it is repeated while the radio is the source.
   const ColdApp = makeSourceApp();
   const coldApp = new ColdApp();
   coldApp.appInit();
@@ -3913,29 +3911,25 @@ function viewPage(options) {
   cold.ready();
   assert.equal(coldTimers.length, 0, 'no timer while another choice is saved');
   cold.ctx.onConfirmed({ audio_startup_source: 'mute_radio' });
-  assert.deepEqual(coldTimers.map(t => t.delay), [2000], 'the list is read again while the source is unknown');
-  coldTimers[0].fn();
-  assert.deepEqual(coldTimers.map(t => t.delay), [2000, 2000], 'and again while it stays unknown');
   assert.deepEqual(mutes(cold.ctx), [], 'nothing is sent for an unknown source');
-  coldApp._masterEntertainmentDataList.items[0].image1 = NOW_PLAYING;
-  coldTimers[1].fn();
-  assert.deepEqual(mutes(cold.ctx), [true], 'FM found in the list is muted');
-  assert.deepEqual(coldTimers.map(t => t.delay), [2000, 2000, 1500], 'the reading stops and the first repeat is scheduled');
+  coldApp._messageTable.StatusUpdateAudioSource(status('FMRadio'));
+  assert.deepEqual(mutes(cold.ctx), [true]);
+  assert.deepEqual(coldTimers.map(t => t.delay), [1500], 'the first repeat is scheduled');
   cold.ctx.requests[0].cb(null, { muted: true, changed: true });
-  coldTimers[2].fn();
+  coldTimers[0].fn();
   assert.deepEqual(mutes(cold.ctx), [true, true], 'the mute is sent again');
   cold.ctx.requests[1].cb(null, { muted: true, changed: true });
-  coldTimers[3].fn(); coldTimers[4].fn(); coldTimers[5].fn();
-  assert.deepEqual(coldTimers.map(t => t.delay), [2000, 2000, 1500, 3000, 7000, 10000, 10000], 'the repeats go on slowly while the radio is the source');
+  coldTimers[1].fn(); coldTimers[2].fn(); coldTimers[3].fn();
+  assert.deepEqual(coldTimers.map(t => t.delay), [1500, 3000, 7000, 10000, 10000], 'the repeats go on slowly while the radio is the source');
   coldApp._messageTable.StatusUpdateAudioSource(status('FMRadio'));
-  assert.equal(coldTimers[6].cleared, true);
-  assert.equal(coldTimers[7].delay, 1500, 'a new radio report starts the repeats again');
-  // Finish the running requests; each may start the one that waited behind it.
+  assert.equal(coldTimers[4].cleared, true);
+  assert.equal(coldTimers[5].delay, 1500, 'a new radio report starts the repeats again');
+  // Finish the running request.
   for (let i = 2; i < cold.ctx.requests.length; i++) { cold.ctx.requests[i].cb(null, { muted: true, changed: true }); }
   const coldCount = mutes(cold.ctx).length;
   coldApp._messageTable.StatusUpdateAudioSource(status('USB_A'));
-  assert.equal(coldTimers[7].cleared, true, 'another source cancels the pending repeat');
-  assert.equal(coldTimers.length, 8, 'and schedules none');
+  assert.equal(coldTimers[5].cleared, true, 'another source cancels the pending repeat');
+  assert.equal(coldTimers.length, 6, 'and schedules none');
   assert.equal(mutes(cold.ctx).pop(), false, 'the mute is undone for the other source');
   assert.equal(mutes(cold.ctx).length, coldCount + 1);
 
@@ -4118,7 +4112,7 @@ function viewPage(options) {
   radio.report('AuxIn');
   radio.report('FMRadio');
 
-  // The selection gets lost: repeated, the last time from the home screen, then given up.
+  // The selection gets lost: repeated, then given up.
   radio.wake();
   assert.equal(radio.sent(), 'SelectAuxIn');
   radio.run(3000);
@@ -4127,8 +4121,6 @@ function viewPage(options) {
   radio.run(20000);
   assert.equal(radio.sent(), '', 'the camera pauses the tries');
   radio.current = 'system';
-  radio.run(1000);
-  assert.equal(radio.sent(), 'Global.IntentHome');
   radio.run(1000);
   assert.equal(radio.sent(), 'SelectAuxIn');
   radio.run(60000);
@@ -4148,7 +4140,7 @@ function viewPage(options) {
   radio.run(60000);
   assert.equal(radio.sent(), '', 'nothing is sent for an unplugged AUX');
 
-  // Stopped on CarPlay: AUX at once, and once more when the phone takes the audio back.
+  // Stopped on CarPlay: AUX at once. A source that follows AUX stays.
   const phone = drive('CarPlayWifi');
   phone.wake();
   assert.equal(phone.sent(), 'SelectAuxIn', 'AUX does not wait for the phone');
@@ -4157,21 +4149,8 @@ function viewPage(options) {
   phone.run(6000);
   phone.report('AuxIn', 'Off');
   phone.report('CarPlayWifi');
-  assert.equal(phone.sent(), 'SelectAuxIn', 'the phone took over, AUX is selected again');
-  phone.report('AuxIn');
-  phone.report('CarPlayWifi');
   phone.run(60000);
-  assert.equal(phone.sent(), '', 'only once');
-  phone.wake();
-  assert.equal(phone.sent(), 'SelectAuxIn');
-  phone.report('AuxIn');
-  phone.report('FMRadio');
-  phone.run(11000);
-  assert.equal(phone.sent(), '', 'a source the driver chose stays');
-  phone.report('AuxIn');
-  phone.report('CarPlayWifi');
-  phone.run(60000);
-  assert.equal(phone.sent(), '', 'and so does the phone after ten seconds');
+  assert.equal(phone.sent(), '', 'the phone chosen later stays');
 
   // Another choice ends the wait.
   phone.stop();
