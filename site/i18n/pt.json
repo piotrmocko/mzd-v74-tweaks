@@ -369,10 +369,10 @@
         "note": "Verificado em veículos e pacotes de atualização — sem necessidade de downgrade"
       },
       {
-        "firmware": "Outras regiões (ex. CH)",
+        "firmware": "Região CH",
         "regions": ["CH"],
-        "status": "Não verificado",
-        "note": "Atualmente desconhecido / não verificado — consulte o guia de compatibilidade"
+        "status": "Não suportado",
+        "note": "Não suportado — consulte o guia de compatibilidade"
       }
     ],
     "olderFirmwareNote": "Tem uma versão mais antiga 59.xx, 70.xx ou uma 74.00.xxx anterior (como 74.00.200, .230, .310 ou .311)? Atualize primeiro para o firmware original 74.00.324.",

@@ -303,8 +303,11 @@
     });
   }
 
-  // 8. GDPR Consent & Opt-In Google Tag Loader
+  // 8. GDPR Consent Manager (Google Consent Mode v2)
   // Renders when data-google-tag-id is set, or automatically on local preview builds without loading GTM.
+  // When data-google-tag-id is set, assets/consent-init.js initializes Consent Mode v2 defaults to
+  // denied before the Google tag loads in <head>, so tag verification succeeds without tracking
+  // until the visitor explicitly opts in.
   const googleTagId = (document.body.getAttribute('data-google-tag-id') || '').trim();
   const consentBanner = document.querySelector('[data-consent-banner]');
   if (consentBanner) {
@@ -313,7 +316,6 @@
     const acceptBtn = consentBanner.querySelector('[data-consent-accept]');
     const declineBtn = consentBanner.querySelector('[data-consent-decline]');
     const openBtns = document.querySelectorAll('[data-consent-open]');
-    let tagLoaded = false;
 
     const readChoice = () => {
       try {
@@ -374,34 +376,21 @@
       }
     };
 
-    const loadGoogleTag = () => {
+    const grantAnalyticsConsent = () => {
       if (!googleTagId) return;
       ensureGtag();
-      if (!tagLoaded) {
-        window.gtag('consent', 'default', {
-          ad_storage: 'denied',
-          ad_user_data: 'denied',
-          ad_personalization: 'denied',
-          analytics_storage: 'granted'
-        });
-        window.gtag('js', new Date());
-        const script = document.createElement('script');
-        script.async = true;
-        script.src = `https://www.googletagmanager.com/gtm.js?id=${encodeURIComponent(googleTagId)}`;
-        document.head.appendChild(script);
-        tagLoaded = true;
-      } else {
-        window.gtag('consent', 'update', {
-          ad_storage: 'denied',
-          ad_user_data: 'denied',
-          ad_personalization: 'denied',
-          analytics_storage: 'granted'
-        });
-      }
+      window.gtag('consent', 'update', {
+        ad_storage: 'denied',
+        ad_user_data: 'denied',
+        ad_personalization: 'denied',
+        analytics_storage: 'granted'
+      });
+      window.dataLayer.push({ event: 'mzd_consent_granted' });
     };
 
-    const revokeGoogleTag = () => {
-      if (tagLoaded && typeof window.gtag === 'function') {
+    const revokeAnalyticsConsent = () => {
+      if (googleTagId) {
+        ensureGtag();
         window.gtag('consent', 'update', {
           ad_storage: 'denied',
           ad_user_data: 'denied',
@@ -414,11 +403,8 @@
 
     const initialChoice = readChoice();
     updateStatus(initialChoice);
-    if (initialChoice === 'granted') {
-      // Dock back to the non-sticky bottom panel so the visitor can withdraw consent anytime
-      consentBanner.classList.remove('is-floating');
-      loadGoogleTag();
-    } else if (initialChoice === 'denied') {
+    if (initialChoice === 'granted' || initialChoice === 'denied') {
+      // Dock back to the non-sticky bottom panel so the visitor can withdraw or change consent anytime
       consentBanner.classList.remove('is-floating');
     } else {
       consentBanner.classList.add('is-floating');
@@ -429,7 +415,7 @@
         writeChoice('granted');
         updateStatus('granted');
         consentBanner.classList.remove('is-floating');
-        loadGoogleTag();
+        grantAnalyticsConsent();
       });
     }
 
@@ -438,7 +424,7 @@
         writeChoice('denied');
         updateStatus('denied');
         consentBanner.classList.remove('is-floating');
-        revokeGoogleTag();
+        revokeAnalyticsConsent();
       });
     }
 

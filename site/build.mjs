@@ -304,6 +304,7 @@ export function buildSite(opts) {
   }
   fs.copyFileSync(path.join(__dirname, 'src', 'styles.css'), path.join(assetsOut, 'styles.css'));
   fs.copyFileSync(path.join(__dirname, 'src', 'site.js'), path.join(assetsOut, 'site.js'));
+  fs.copyFileSync(path.join(__dirname, 'src', 'consent-init.js'), path.join(assetsOut, 'consent-init.js'));
 
   const wikiImagesSrc = path.join(wikiDir, 'images');
   if (fs.existsSync(wikiImagesSrc)) {

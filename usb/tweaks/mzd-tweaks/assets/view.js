@@ -542,12 +542,13 @@
                     defaultValue: 'stock',
                     label: tr('audio_startup_source', 'Audio source at startup'),
                     options: startupSourceOptions
-                }
+                },
+                { id: 'section_others', type: 'section', label: tr('section_others', 'Others') },
+                { key: 'sharper_text', type: 'bool', label: tr('sharper_text', 'Sharper text') }
             ];
             // The service gives limits for this row only while a Fuel
             // Consumption Ending Screen version that reads the value is installed.
             if (api && api.limits && api.limits() && api.limits().fuel_ending_delay) {
-                rows.push({ id: 'section_others', type: 'section', label: tr('section_others', 'Others') });
                 rows.push({ key: 'fuel_ending_delay', type: 'step', label: tr('fuel_ending_delay', 'Fuel ending time (s)'), defaultValue: 7 });
             }
             return rows;

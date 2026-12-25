@@ -369,10 +369,10 @@
         "note": "Patikrinta automobiliuose ir atnaujinimo paketuose — versijos žeminti nereikia"
       },
       {
-        "firmware": "Kiti regionai (pvz., CH)",
+        "firmware": "CH regionas",
         "regions": ["CH"],
-        "status": "Nepatikrinta",
-        "note": "Šiuo metu nežinoma / nepatikrinta — žr. suderinamumo vadovą"
+        "status": "Nepalaikoma",
+        "note": "Nepalaikoma — žr. suderinamumo vadovą"
       }
     ],
     "olderFirmwareNote": "Naudojate senesnę 59.xx, 70.xx ar ankstesnę 74.00.xxx versiją (pvz., 74.00.200, .230, .310 arba .311)? Pirmiausia atnaujinkite į gamyklinę 74.00.324 versiją.",

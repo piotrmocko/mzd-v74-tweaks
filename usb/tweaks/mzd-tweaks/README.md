@@ -32,6 +32,9 @@ Adds interface customization options directly inside **Applications > MZD Tweaks
 ### Entertainment
 - **Entertainment menu order**: Lets you reorder audio sources in the factory Entertainment menu.
 - **Audio source at startup**: Chooses what plays after the system starts. *Default* keeps the factory behaviour. *AUX* selects the AUX input once after each start, as soon as it is available and whatever played before, for example for an aftermarket unit that sends its audio through AUX. *Mute FM/AM radio* keeps the radio silent, for example when the system starts it because the last source did not reconnect; other sources play as usual. After a long stop the radio unit starts before the screen does; when the radio was the last source, it is therefore told at ignition off to start silent. Calls and spoken directions are heard as usual; after a call the radio can be heard for a moment before it is silent again.
+
+### Others
+- **Sharper text**: Adds a thin dark shadow under all text and brightens the grey second lines and details in lists (#c8c8c8 to #e8e8ee), so text stands out from the background. Focused, pressed and disabled rows keep their colors.
 - **Fuel ending time (s)**: Adjusts the **Fuel Consumption Ending Screen** display duration from **5 to 30 seconds** (visible when Fuel Consumption Ending Screen is installed).
 
 ## Installer logs

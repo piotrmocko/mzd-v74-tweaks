@@ -103,6 +103,7 @@
         usb_reconnect_notification: true,
         audio_order_custom: false,
         audio_startup_source: 'stock',
+        sharper_text: false,
         fuel_ending_delay: 7,
         audio_order: DEFAULT_AUDIO_ORDER
     };
@@ -340,12 +341,14 @@
     var GLOW_CLASSES = ['mzd-coins-glow', 'mzd-no-coins-glow'];
     var LAYOUT_CLASSES = ['mzd-layout-flat'];
     var SIZE_CLASSES = ['mzd-coins-80', 'mzd-coins-60'];
+    var SHARPER_TEXT_CLASS = 'mzd-sharper-text';
+    var SHARPER_TEXT_CSS_ID = 'mzd-tweaks-sharper-text-css';
     var lastAppliedThemeState = null;
     var themeDomListenerAttached = false;
 
     function themeState() {
         var t = global.mzdTweaks || {};
-        return [t.theme, t.main_menu_coins_glow, t.main_menu_coins_size, t.main_menu_coins_layout].join('|');
+        return [t.theme, t.main_menu_coins_glow, t.main_menu_coins_size, t.main_menu_coins_layout, t.sharper_text === true].join('|');
     }
     var COIN_BASE_IMAGE_URLS = [
         '/data_persist/mzd-tweaks/gui/modules/mzd-tweaks/assets/images/coins/HomeApps_Focus_base.png',
@@ -455,7 +458,7 @@
 
     function applyTheme(themeName) {
         var doc = global.document, body, i, cls, newCls;
-        var commonLinkId, commonLink, colorLinkId, colorLink, glowEnabled;
+        var commonLinkId, commonLink, colorLinkId, colorLink, glowEnabled, sharperLink;
         if (!doc) { return; }
         body = doc.body;
         if (!body) {
@@ -486,6 +489,7 @@
             cls = cls.replace(new RegExp('\\b' + SIZE_CLASSES[i] + '\\b', 'g'), '');
         }
         cls = cls.replace(/\bmzd-coin-images-ready\b/g, '');
+        cls = cls.replace(new RegExp('\\b' + SHARPER_TEXT_CLASS + '\\b', 'g'), '');
         cls = cls.replace(/\s+/g, ' ').replace(/^\s+|\s+$/g, '');
 
         commonLinkId = 'mzd-tweaks-theme-common-css';
@@ -532,6 +536,17 @@
             cls += ' mzd-coins-80';
         } else if (global.mzdTweaks && global.mzdTweaks.main_menu_coins_size === 60) {
             cls += ' mzd-coins-60';
+        }
+
+        // Sharper text: its stylesheet is loaded only while the option is on.
+        if (global.mzdTweaks && global.mzdTweaks.sharper_text === true) {
+            loadStylesheet(SHARPER_TEXT_CSS_ID, '/data_persist/mzd-tweaks/gui/modules/mzd-tweaks/assets/css/sharper-text.css');
+            cls += ' ' + SHARPER_TEXT_CLASS;
+        } else {
+            sharperLink = typeof doc.getElementById === 'function' ? doc.getElementById(SHARPER_TEXT_CSS_ID) : null;
+            if (sharperLink && sharperLink.parentNode) {
+                sharperLink.parentNode.removeChild(sharperLink);
+            }
         }
 
         if (setBodyClass(body, cls)) {

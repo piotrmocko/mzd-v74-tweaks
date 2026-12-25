@@ -369,10 +369,10 @@
         "note": "Vérifié sur véhicules et paquets de mise à jour — inutile de rétrograder"
       },
       {
-        "firmware": "Autres régions (ex. CH)",
+        "firmware": "Région CH",
         "regions": ["CH"],
-        "status": "Non vérifié",
-        "note": "Actuellement inconnu / non vérifié — consultez le guide de compatibilité"
+        "status": "Non pris en charge",
+        "note": "Non pris en charge — consultez le guide de compatibilité"
       }
     ],
     "olderFirmwareNote": "Vous avez une ancienne version 59.xx, 70.xx ou une 74.00.xxx antérieure (comme 74.00.200, .230, .310 ou .311) ? Mettez d'abord à jour vers la version d'origine 74.00.324.",

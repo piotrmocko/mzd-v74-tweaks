@@ -15,7 +15,8 @@ local BOOL_DEFAULTS = {
     bluetooth_notification = true,
     main_menu_order_custom = false,
     usb_reconnect_notification = true,
-    audio_order_custom = false
+    audio_order_custom = false,
+    sharper_text = false
 }
 
 local BOOL_KEYS = {
@@ -32,7 +33,8 @@ local BOOL_KEYS = {
     'bluetooth_notification',
     'main_menu_order_custom',
     'usb_reconnect_notification',
-    'audio_order_custom'
+    'audio_order_custom',
+    'sharper_text'
 }
 
 -- Status bar date: off, weekday (Mon 15), month_text (Nov 15) or month_numeric

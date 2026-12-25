@@ -369,10 +369,10 @@
         "note": "Kontrollitud autodel ja uuenduspakettides — versiooni alandamine pole vajalik"
       },
       {
-        "firmware": "Muud regioonid (nt CH)",
+        "firmware": "CH regioon",
         "regions": ["CH"],
-        "status": "Kontrollimata",
-        "note": "Hetkel teadmata / kontrollimata — vaata ühilduvusjuhendit"
+        "status": "Ei toetata",
+        "note": "Ei toetata — vaata ühilduvusjuhendit"
       }
     ],
     "olderFirmwareNote": "Kas sul on vanem 59.xx, 70.xx või varasem 74.00.xxx versioon (nt 74.00.200, .230, .310 või .311)? Uuenda esmalt originaalsele versioonile 74.00.324.",

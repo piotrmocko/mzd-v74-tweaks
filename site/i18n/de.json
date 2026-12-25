@@ -369,10 +369,10 @@
         "note": "An Fahrzeugen und Firmware-Update-Paketen verifiziert — kein Downgrade nötig"
       },
       {
-        "firmware": "Andere Regionen (z. B. CH)",
+        "firmware": "Region CH",
         "regions": ["CH"],
-        "status": "Ungeprüft",
-        "note": "Derzeit unbekannt / nicht verifiziert — siehe Kompatibilitäts-Anleitung"
+        "status": "Nicht unterstützt",
+        "note": "Nicht unterstützt — siehe Kompatibilitäts-Anleitung"
       }
     ],
     "olderFirmwareNote": "Läuft bei dir noch eine ältere 59.xx-, 70.xx- oder frühere 74.00.xxx-Version (wie 74.00.200, .230, .310 oder .311)? Aktualisiere zuerst auf die originale 74.00.324.",

@@ -368,10 +368,10 @@
         "note": "Verified on vehicles and firmware update packages — no need to downgrade"
       },
       {
-        "firmware": "Other regions (e.g. CH)",
+        "firmware": "CH region",
         "regions": ["CH"],
-        "status": "Unverified",
-        "note": "Currently unknown / unverified — check the compatibility guide"
+        "status": "Unsupported",
+        "note": "Not supported — check the compatibility guide"
       }
     ],
     "olderFirmwareNote": "Running an older 59.xx, 70.xx, or earlier 74.00.xxx build (such as 74.00.200, .230, .310, or .311)? Update to stock 74.00.324 first.",

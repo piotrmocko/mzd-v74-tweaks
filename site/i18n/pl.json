@@ -369,10 +369,10 @@
         "note": "Zweryfikowane na autach i paczkach aktualizacyjnych — nie trzeba obniżać wersji"
       },
       {
-        "firmware": "Inne regiony (np. CH)",
+        "firmware": "Region CH",
         "regions": ["CH"],
-        "status": "Niezweryfikowane",
-        "note": "Obecnie nieznane / niezweryfikowane — sprawdź poradnik kompatybilności"
+        "status": "Nieobsługiwane",
+        "note": "Nieobsługiwane — sprawdź poradnik kompatybilności"
       }
     ],
     "olderFirmwareNote": "Masz starsze oprogramowanie 59.xx, 70.xx lub wcześniejsze 74.00.xxx (np. 74.00.200, .230, .310, .311)? Najpierw zaktualizuj system do fabrycznej wersji 74.00.324.",

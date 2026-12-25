@@ -369,10 +369,10 @@
         "note": "Ověřeno na vozidlech i v aktualizačních balíčcích — není třeba downgrade"
       },
       {
-        "firmware": "Další regiony (např. CH)",
+        "firmware": "Region CH",
         "regions": ["CH"],
-        "status": "Neověřeno",
-        "note": "Momentálně neznámé / neověřeno — podívejte se do průvodce kompatibilitou"
+        "status": "Nepodporováno",
+        "note": "Nepodporováno — podívejte se do průvodce kompatibilitou"
       }
     ],
     "olderFirmwareNote": "Máte starší verzi 59.xx, 70.xx nebo dřívější 74.00.xxx (např. 74.00.200, .230, .310 nebo .311)? Nejprve aktualizujte na tovární 74.00.324.",

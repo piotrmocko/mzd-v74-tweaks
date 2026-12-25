@@ -62,7 +62,7 @@ Supported firmware versions and their verification basis:
 
 
 > [!NOTE]
-> For other regions like **`CH`** support is **unknown / unverified** (note that China-market head units using `KD5J-*`, `GW3S-*`, or `GW7D-*` firmware branches—including Desay SV units—are **unsupported**; see *China-Market Infotainment Head Units* in Section 1). Regions **`JP`** and **`4A` / `ADR`** have **limited** support. Because some stock files (such as `sm.conf`, `sm_WCP.conf`, or `devmgr_config_master.xml`) differ by region, uncatalogued variants trigger a System check notice and tweaks targeting differing files will refuse until verified OEM checksums are added. See *Contributing regional checksums* below.
+> Region **`CH`** is **unsupported** (China-market head units using `KD5J-*`, `GW3S-*`, or `GW7D-*` firmware branches—including Desay SV units—are **unsupported**; see *China-Market Infotainment Head Units* in Section 1). Regions **`EU`**, **`NA`**, **`JP`**, and **`4A` / `ADR`** are covered by the verified OEM fingerprint catalog (`74.00.324` EU/NA/JP and `74.00.331` / `74.00.333` 4A/ADR). If your unit still has a regional variant whose stock file differs from the catalog, you can submit its checksums as described under *Contributing regional checksums* below.
 
 ### 🔍 How to Check Your Current Firmware Version
 1. On your Mazda screen, open **Settings**.
@@ -117,7 +117,7 @@ A full Mazda Connect firmware identifier follows the pattern:
   - **`JP`**: Japan domestic market (supports Japan's 76–95 MHz FM band).
   - **`CH` / `HK`**: China / Hong Kong.
   - *Note:* Always install firmware matching your vehicle's region — flashing a different region's firmware can disable region-specific features like DAB or SiriusXM and misconfigure FM radio bands.
-  - *Contributing regional checksums:* To add remaining regional variants **without sharing firmware archives**, run **Tools > Backup System** on an unmodified stock CMU (or run `md5sum` on the paths listed in `usb/tweaks/restore-system/assets/oem-catalog.tsv`) and share only the resulting MD5 checksum list together with your exact **Version Information** string in an issue or discussion. Do not upload full firmware dumps, private keys, or personal logs.
+  - *Contributing regional checksums:* If your unit has a regional stock file variant that is not yet in the catalog, you can help add it **without sharing firmware archives** by running **Tools > Backup System** on an unmodified stock CMU (or running `md5sum` on the paths listed in `usb/tweaks/restore-system/assets/oem-catalog.tsv`) and sharing only the resulting MD5 checksum list together with your exact **Version Information** string in an issue or discussion. Do not upload full firmware dumps, private keys, or personal logs.
 - **The Trailing Letter (`N` vs `M`)**
   - Denotes the **navigation (SatNav) software vendor** built into the firmware:
   - **`N`**: **NNG** (the iGO navigation platform used globally across `EU N`, `NA N`, and `4A N`).

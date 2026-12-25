@@ -369,10 +369,10 @@
         "note": "Verifierad på bilar och uppdateringspaket — inget behov av nedgradering"
       },
       {
-        "firmware": "Övriga regioner (t.ex. CH)",
+        "firmware": "CH-region",
         "regions": ["CH"],
-        "status": "Overifierad",
-        "note": "För närvarande okänd / overifierad — kontrollera kompatibilitetsguiden"
+        "status": "Stöds ej",
+        "note": "Stöds ej — kontrollera kompatibilitetsguiden"
       }
     ],
     "olderFirmwareNote": "Kör du en äldre 59.xx, 70.xx eller tidigare 74.00.xxx-version (som 74.00.200, .230, .310 eller .311)? Uppdatera till original 74.00.324 först.",
