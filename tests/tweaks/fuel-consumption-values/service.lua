@@ -17,7 +17,7 @@ assert(forks==0 and next(data)==nil,'Service startup must not start or write any
 local function get()return service.request('get',{}).settings end
 local d=get()
 assert(d.animation==nil and d.button_side=='auto' and d.ending_delay==7 and d.page_control==true and d.page_effect==true
-    and d.page_fuel==true and d.tyre_data=='off' and d.battery_soc=='off' and d.tyre_target==23 and d.tyre_map=='3412')
+    and d.page_fuel==true and d.page_g==true and d.tyre_data=='off' and d.battery_soc=='off' and d.tyre_target==23 and d.tyre_map=='3412')
 data['/s']='animation=false\nbutton_side=up\nending_delay=8\ntyre_data=on\ntyre_target=40\ntyre_map=1123\nnoise\n'
 d=get();assert(d.animation==nil and d.button_side=='auto' and d.ending_delay==7 and d.tyre_data=='off' and d.tyre_target==23 and d.tyre_map=='3412')
 -- off (no tyre pressure sensors) stays off, also from before 2.0.8; a saved obd (2.0.8, sensors) stays on
@@ -31,7 +31,7 @@ assert(d.animation==nil and d.bar_animation==nil and d.button_side=='auto' and d
 data['/s']=nil
 service.request('set',{key='button_side',value='right'});service.request('set',{key='ending_delay',value=10})
 service.request('set',{key='page_effect',value=false});service.request('set',{key='tyre_data',value='demo'})
-assert(data['/s']=='button_side=right\nending_delay=10\npage_control=true\npage_effect=false\npage_fuel=true\ntyre_data=demo\nbattery_soc=off\ngauge_1=coolant\ngauge_2=pedal\ngauge_3=intake\ngauge_4=rpm\ngauge_5=oil\ngauge_6=atf\ntyre_target=23\ntyre_map=3412\n')
+assert(data['/s']=='button_side=right\nending_delay=10\npage_control=true\npage_effect=false\npage_fuel=true\npage_g=true\ntyre_data=demo\nbattery_soc=off\ngauge_1=coolant\ngauge_2=pedal\ngauge_3=intake\ngauge_4=rpm\ngauge_5=oil\ngauge_6=atf\ntyre_target=23\ntyre_map=3412\n')
 service.request('set',{key='tyre_target',value=26});service.request('set',{key='tyre_map',value='2143'})
 d=get();assert(d.tyre_target==26 and d.tyre_map=='2143');service.request('set',{key='tyre_target',value=23});service.request('set',{key='tyre_map',value='3412'})
 d=get();assert(d.button_side=='right' and d.ending_delay==10 and d.page_effect==false and d.tyre_data=='demo')
