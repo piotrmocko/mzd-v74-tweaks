@@ -14,7 +14,11 @@ mzd_bundle_dir_tree_ok() (
 mzd_bundle_dir_mode() (
     mzd_bundle_dir_tree_ok "$1" || exit 1
     find "$1" -type d -exec chmod 755 {} \; &&
-    find "$1" -type f -exec chmod 644 {} \;
+    find "$1" -type f -exec chmod 644 {} \; || exit 1
+    bad=$(find "$1" -type d ! -perm 755 -print) || exit 1
+    [ -z "$bad" ] || exit 1
+    bad=$(find "$1" -type f ! -perm 644 -print) || exit 1
+    [ -z "$bad" ]
 )
 mzd_bundle_dir_same() (
     mzd_bundle_dir_tree_ok "$1" && mzd_bundle_dir_tree_ok "$2" || exit 1
@@ -53,7 +57,11 @@ mzd_bundle_validate_install() (
             config) mzd_component_config "$asset_file" "$scratch/config" || exit 1 ;;
             file|executable) mzd_asset_readable "$asset_file" || exit 1 ;;
             dir) mzd_bundle_dir_tree_ok "$asset_file" || { printf 'Missing or unsafe payload directory: %s\n' "$source" >&2; exit 1; } ;;
-            loader_service) mzd_asset_readable "$asset_file" || { printf 'Missing or unreadable loader service snippet: %s\n' "$source" >&2; exit 1; } ;;
+            loader_service)
+                mzd_asset_readable "$asset_file" || { printf 'Missing or unreadable loader service snippet: %s\n' "$source" >&2; exit 1; }
+                printf '<services>\n</services>\n' > "$scratch/loader-service.xml" || exit 1
+                mzd_loader_service_transform "$scratch/loader-service.xml" status "$service" "$asset_file" >/dev/null || exit 1
+                ;;
             patch)
                 mzd_asset_readable "$asset_file" || exit 1
                 if command -v mzd_bundle_patch >/dev/null 2>&1; then
@@ -331,7 +339,13 @@ mzd_bundle_plan() (
             *.tmp) [ -f "$existing" ] && [ ! -L "$existing" ] && continue ;;
             *.mzd-restore-*)
                 suffix=${existing##*.mzd-restore-}
-                case "$suffix" in ''|*[!0-9]*) ;; *) [ -f "$existing" ] && [ ! -L "$existing" ] && continue ;; esac
+                case "$suffix" in
+                    ''|*[!0-9]*) ;;
+                    *)
+                        if [ -f "$existing" ] && [ ! -L "$existing" ]; then continue; fi
+                        if mzd_bundle_dir_tree_ok "$existing"; then continue; fi
+                        ;;
+                esac
                 ;;
         esac
         awk -F "$(printf '\t')" -v p="$existing" '$2==p && $1~/^(file|config|shim|executable|dir)$/{found=1} END{exit !found}' "$plan/components" || {
@@ -360,7 +374,7 @@ mzd_bundle_cleanup() (
                     if [ ! -e "$target" ] && [ ! -L "$target" ]; then continue; fi
                     if mzd_bundle_dir_same "$target" "$folder/after.data"; then rm -rf "$target" || result=1; else result=1; fi
                 elif [ -d "$target" ] && mzd_bundle_dir_same "$target" "$folder/before.data"; then :
-                elif { [ -d "$target" ] && mzd_bundle_dir_same "$target" "$folder/after.data"; } || { [ -f "$folder/deleting" ] && [ ! -e "$target" ] && [ ! -L "$target" ]; }; then
+                elif { [ -d "$target" ] && mzd_bundle_dir_same "$target" "$folder/after.data"; } || { [ -f "$folder/deleting" ] && [ ! -L "$target" ] && { [ ! -e "$target" ] || mzd_bundle_dir_tree_ok "$target"; }; }; then
                     rb_tmp="$target.mzd-restore-$$"
                     printf '%s\n' "$rb_tmp" >> "$MZD_REPORT/temps" || result=1
                     if [ -e "$target" ]; then rm -rf "$target" || result=1; fi
@@ -529,9 +543,18 @@ mzd_bundle_apply() {
     fi
     if [ "$ACTION" = uninstall ] && [ -d "$payload_dir" ]; then
         for leftover in "$payload_dir"/*.mzd-restore-* "$payload_dir"/.*.mzd-restore-*; do
-            [ -f "$leftover" ] && [ ! -L "$leftover" ] || continue
+            [ -e "$leftover" ] && [ ! -L "$leftover" ] || continue
             suffix=${leftover##*.mzd-restore-}
-            case "$suffix" in ''|*[!0-9]*) ;; *) rm -f "$leftover" || mzd_fail 'Failed to remove leftover temporary file.' ;; esac
+            case "$suffix" in
+                ''|*[!0-9]*) ;;
+                *)
+                    if [ -f "$leftover" ]; then
+                        rm -f "$leftover" || mzd_fail 'Failed to remove leftover temporary file.'
+                    elif mzd_bundle_dir_tree_ok "$leftover"; then
+                        rm -rf "$leftover" || mzd_fail 'Failed to remove leftover temporary directory.'
+                    fi
+                    ;;
+            esac
         done
         if [ -z "${CONFIGS:-}" ];then rmdir "$payload_dir" || mzd_fail 'Payload directory is not empty.'
         else rmdir "$payload_dir" 2>/dev/null || :;fi
@@ -648,6 +671,9 @@ mzd_bundle_reset_main() (
                         if [ -f "$existing" ] && [ ! -L "$existing" ]; then
                             printf '%s\n' "$existing" >> "$scratch/payloads" || exit 1
                             continue
+                        elif mzd_bundle_dir_tree_ok "$existing"; then
+                            printf '%s\n' "$existing" >> "$scratch/payload-dirs" || exit 1
+                            continue
                         fi
                         ;;
                 esac
@@ -668,6 +694,14 @@ mzd_bundle_reset_main() (
                 cp -a "$existing" "$MZD_RESET_DIR/stray-$stray_idx" && cmp -s "$existing" "$MZD_RESET_DIR/stray-$stray_idx" || exit 1
             fi
             printf '%s\n' "$existing" >> "$scratch/payloads" || exit 1
+        elif [ "${MZD_PACKAGE_STATE:-}" = restoring ] && mzd_bundle_dir_tree_ok "$existing"; then
+            printf 'Bundle: Warning: archiving and removing stray directory during Restore: %s\n' "$existing" >&2
+            stray_idx=$((stray_idx + 1))
+            if [ "$phase" = prepare ]; then
+                [ "${ACTION:-}" = run ] && [ -d "${MZD_RESET_DIR:-}" ] || exit 1
+                cp -R "$existing" "$MZD_RESET_DIR/stray-$stray_idx" && mzd_bundle_dir_same "$existing" "$MZD_RESET_DIR/stray-$stray_idx" || exit 1
+            fi
+            printf '%s\n' "$existing" >> "$scratch/payload-dirs" || exit 1
         else
             printf 'Unknown owned-directory file: %s\n' "$existing" >&2
             exit 1

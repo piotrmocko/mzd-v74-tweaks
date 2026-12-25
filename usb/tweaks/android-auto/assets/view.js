@@ -763,7 +763,9 @@
                     text2: noFlavors
                         ? t('aa_speed_limit_no_flavors_hint', 'No sign reader profiles found')
                         : t('aa_speed_limit_hint', 'Overrides Nav SD limit; camera signs take priority'),
-                    disabled: noFlavors
+                    disabled: function (st) {
+                        return noFlavors || ((!hudInstalled || !(st && st.hud)) && !(st && st.aa_speed_limit));
+                    }
                 },
                 {
                     id: 'aa_speed_limit_flavors',
@@ -773,7 +775,7 @@
                     text2: t('aa_speed_limit_flavors_hint', 'Set priority order for your most used nav apps'),
                     detail: flavorsResolved.custom ? t('custom', 'Custom') : t('auto', 'Auto'),
                     caret: true,
-                    disabled: noFlavors || !(state && state.aa_speed_limit),
+                    disabled: noFlavors || !hudInstalled || !(state && state.hud) || !(state && state.aa_speed_limit),
                     select: function (selApi) {
                         if (getAvailableFlavors(selApi).length === 0) { return; }
                         flavorsOrderCtrl.reset();

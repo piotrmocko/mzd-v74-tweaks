@@ -232,9 +232,8 @@ with tempfile.TemporaryDirectory(prefix='cmu-bundles-') as temporary:
     call(['action','bundle-example','uninstall'])
     assert not payload_dir.exists() and not (store/'bundle-example').exists()
     assert config.read_text()==stock and second.read_text()==stock and target.read_text()=='value = 10;\n'
-    # Generic loader_service and dir components, including USB user/<id>/<dir>/ full replacement.
+    # Generic loader_service and dir components.
     svc_snippet='        <service type="process" name="demo_tool" path="/tmp/demo_tool" autorun="yes" reset_board="no">\n            <dependency type="service" value="jciMMUI"/>\n        </service>\n'
-    write(folder/'assets/demo_tool.service.xml', svc_snippet)
     write(folder/'assets/res_dir/a.txt', 'bundled-a\n')
     write(folder/'assets/res_dir/sub/b.txt', 'bundled-b\n')
     ext_table=(table
@@ -242,6 +241,31 @@ with tempfile.TemporaryDirectory(prefix='cmu-bundles-') as temporary:
         + f'dir\t{bp(payload_dir)}/res_dir\tassets/res_dir\t-\t-\n')
     write(folder/'manifest.conf', m)
     write(folder/'components.tsv', ext_table)
+    if os.environ.get('CMU_TEST_BUSYBOX'):
+        bb_path=shutil.which('busybox');assert bb_path,'BusyBox requested but missing.'
+        real_rm=shlex.quote(bp(bb_path))+' rm'
+        real_mv=shlex.quote(bp(bb_path))+' mv'
+    else:
+        rm_path=shutil.which('rm');assert rm_path,'rm missing.'
+        mv_path=shutil.which('mv');assert mv_path,'mv missing.'
+        real_rm=shlex.quote(bp(rm_path))
+        real_mv=shlex.quote(bp(mv_path))
+    # Malformed loader_service snippets (leading comment, trailing blank line, empty) are refused before writes.
+    for bad_name, bad_snippet in [
+        ('leading-comment', '<!-- comment -->\n' + svc_snippet),
+        ('trailing-blank', svc_snippet + '\n'),
+        ('empty', ''),
+    ]:
+        write(folder/'assets/demo_tool.service.xml', bad_snippet)
+        r_bad=call(['action','bundle-example','install'], 1)
+        assert not payload_dir.exists() and config.read_text()==stock and second.read_text()==stock, (bad_name, r_bad.stdout, r_bad.stderr)
+    write(folder/'assets/demo_tool.service.xml', svc_snippet)
+    # Dir install rollback removes staged res_dir when a later component write fails.
+    write(bins/'mv', f'#!/bin/sh\nfor value do case "$value" in {shlex.quote(bp(target))}.mzd-restore-*) exit 1 ;; esac; done\nexec {real_mv} "$@"\n')
+    call(['action','bundle-example','install'], 1)
+    assert not payload_dir.exists() and config.read_text()==stock and second.read_text()==stock and target.read_text()=='value = 10;\n'
+    (bins/'mv').unlink()
+    call(['action','bundle-example','uninstall'])
     call(['action','bundle-example','install'])
     assert 'name="demo_tool"' in config.read_text() and '<!-- mzd-service:demo_tool -->' in config.read_text()
     assert 'name="demo_tool"' in second.read_text()
@@ -253,8 +277,53 @@ with tempfile.TemporaryDirectory(prefix='cmu-bundles-') as temporary:
     deep_drift=subprocess.run(['/bin/sh',str(store/'bundle-example/package/tweaks/bundle-example/run.sh'),'status'],env=dict(os.environ,MZD_WORKER_DIRECT='1',MZD_SETTINGS_FILE=str(store/'bundle-example/package/settings.conf')),capture_output=True,text=True,timeout=30)
     assert deep_drift.returncode==0 and deep_drift.stdout=='broken\n',(deep_drift.returncode,deep_drift.stdout,deep_drift.stderr)
     (payload_dir/'res_dir/extra.txt').unlink()
+    # Partial dir:uninstall failure rolls back (exit 1, not critical exit 2) and restores res_dir.
+    rm_sentinel=base/'fail-dir-rm'
+    write(rm_sentinel,'1\n')
+    write(bins/'rm', (
+        '#!/bin/sh\n'
+        'target=""\n'
+        'for arg do target="$arg"; done\n'
+        f'if [ -f {shlex.quote(bp(rm_sentinel))} ] && [ "$target" = {shlex.quote(bp(payload_dir/"res_dir"))} ]; then\n'
+        f'  {real_rm} -f {shlex.quote(bp(rm_sentinel))} "$target/a.txt"\n'
+        '  exit 1\n'
+        'fi\n'
+        f'exec {real_rm} "$@"\n'
+    ))
+    call(['action','bundle-example','uninstall'], 1)
+    (bins/'rm').unlink()
+    assert (payload_dir/'res_dir/a.txt').read_text()=='bundled-a\n'
+    assert (payload_dir/'res_dir/sub/b.txt').read_text()=='bundled-b\n'
+    deep_rb=subprocess.run(['/bin/sh',str(store/'bundle-example/package/tweaks/bundle-example/run.sh'),'status'],env=dict(os.environ,MZD_WORKER_DIRECT='1',MZD_SETTINGS_FILE=str(store/'bundle-example/package/settings.conf')),capture_output=True,text=True,timeout=30)
+    assert deep_rb.returncode==0 and deep_rb.stdout=='installed\n',(deep_rb.returncode,deep_rb.stdout,deep_rb.stderr)
+    # Leftover *.mzd-restore-<digits> directory is tolerated by status and removed by uninstall.
+    write(payload_dir/'res_dir.mzd-restore-12345/stale.txt', 'stale\n')
+    deep_tmp=subprocess.run(['/bin/sh',str(store/'bundle-example/package/tweaks/bundle-example/run.sh'),'status'],env=dict(os.environ,MZD_WORKER_DIRECT='1',MZD_SETTINGS_FILE=str(store/'bundle-example/package/settings.conf')),capture_output=True,text=True,timeout=30)
+    assert deep_tmp.returncode==0 and deep_tmp.stdout=='installed\n',(deep_tmp.returncode,deep_tmp.stdout,deep_tmp.stderr)
     call(['action','bundle-example','uninstall'])
     assert not payload_dir.exists() and config.read_text()==stock and second.read_text()==stock
+    # Leftover *.mzd-restore-<digits> directory is cleaned cleanly by reset hook.
+    call(['action','bundle-example','install'])
+    write(payload_dir/'res_dir.mzd-restore-12345/stale.txt', 'stale\n')
+    saved_ext=store/'bundle-example/package';saved_ext_tweak=saved_ext/'tweaks/bundle-example'
+    shutil.rmtree(archive);archive.mkdir()
+    write(reset,'ROOT='+shlex.quote(bp(saved_ext))+'\nHERE='+shlex.quote(bp(saved_ext_tweak))+'\nMZD_SETTINGS_FILE='+shlex.quote(bp(saved_ext/'settings.conf'))+'\nACTION=run\nMZD_RESET_DIR='+shlex.quote(bp(archive))+'\nMZD_SYSTEM='+shlex.quote(bp(system))+'\n. "$ROOT/lib/bundle.sh"\nmzd_bundle_reset_main "$1"\n')
+    hook('check');hook('prepare')
+    for path in [config,second,target]:shutil.copyfile(path.with_name(path.name+'.org'),path)
+    hook('finish');assert not payload_dir.exists()
+    # Restoring reset archives and removes an altered dir and a stray directory.
+    shutil.rmtree(store/'bundle-example')
+    call(['action','bundle-example','install'])
+    write(payload_dir/'res_dir/altered.txt', 'drift\n')
+    write(payload_dir/'stray_dir/x.txt', 'stray\n')
+    saved_ext=store/'bundle-example/package';saved_ext_tweak=saved_ext/'tweaks/bundle-example'
+    shutil.rmtree(archive);archive.mkdir()
+    write(reset,'ROOT='+shlex.quote(bp(saved_ext))+'\nHERE='+shlex.quote(bp(saved_ext_tweak))+'\nMZD_SETTINGS_FILE='+shlex.quote(bp(saved_ext/'settings.conf'))+'\nACTION=run\nMZD_RESET_DIR='+shlex.quote(bp(archive))+'\nMZD_SYSTEM='+shlex.quote(bp(system))+'\n. "$ROOT/lib/bundle.sh"\nmzd_bundle_reset_main "$1"\n')
+    hook_restoring('check');hook_restoring('prepare')
+    assert (archive/'stray-1/x.txt').read_text()=='stray\n'
+    for path in [config,second,target]:shutil.copyfile(path.with_name(path.name+'.org'),path)
+    hook_restoring('finish');assert not payload_dir.exists()
+    shutil.rmtree(store/'bundle-example')
     # Foreign service with same name is refused before any write.
     foreign_cfg=stock.replace('</services>', '    <service type="process" name="demo_tool" path="/other/demo_tool"/>\n</services>')
     write(config, foreign_cfg)
