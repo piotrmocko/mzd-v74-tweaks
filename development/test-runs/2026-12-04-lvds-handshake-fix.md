@@ -50,3 +50,70 @@
 - Physical display shutdown behavior on the tested aftermarket screen: eliminating the 15 s `ExtendMode` hang allows the i-stop / fuel-consumption ending screen to become visible briefly (<1 s) after `IG OFF` (previously never displayed), whereas starting from `ACC ON` without `IG` blanks the main screen after 1–2 s; in both cases the aftermarket panel cuts power/backlight after ~1–2 s before the CMU's `PowerDownAnimation` outro can be seen.
 - `tests/tweaks/lvds-handshake-fix/shim/run.sh` (`qemu-arm` execution) has not yet been run because `qemu-arm` was unavailable on the test host.
 - Physical CMU install, `/var/log/running_log/` (`syslog`) verification, and `uninstall` + post-uninstall `status` should be exercised for `lvds-handshake-fix` `1.0.0` (`64a6b6f398eca415818117d8cb83a981`) on the vehicle.
+
+## Follow-up physical CMU runs (2026-12-09 to 2026-12-24)
+
+### 2026-12-09 — `lvds-handshake-fix` `1.0.0` `syslog` and power-cycle verification
+
+- Source: Log Collector export `20261209-145920-RjpeL3-complete` (11 running-log files)
+- Observed `lvds-handshake-fix:` entries via `syslog`:
+  - `1x ExtendModeResp status 0 -> 1 (streak 1)`
+  - `1x SleepModeResp status 0 -> 1 (streak 3)`
+  - `1x NormalModeResp status 0 -> 1 (streak 4)`
+- Result: **Pass** — confirmed renamed `1.0.0` shim writes to `/var/log/running_log/` with the `lvds-handshake-fix:` prefix and remaps `ExtendModeResp`, `SleepModeResp`, and `NormalModeResp` on the vehicle.
+
+### 2026-12-18 — `lvds-handshake-fix` `1.0.0` 360 camera outage & brightness observations
+
+- Source: Log Collector export `20261218-122728-1t1CHa-complete` (11 running-log files)
+- Observed behavior:
+  - `lvds-handshake-fix:` events: `4x NormalModeResp status 0 -> 1 (streak 4)`, `1x ExtendModeResp status 0 -> 1 (streak 1)`.
+  - `8x` `Pulling Diag pin high` (GPIO 130 `LVDS Line Diagnostics`) during >=5 s `No INT` outages when the aftermarket 360 camera module took over the LVDS link.
+  - `LVDS_SendBrightness` returned valid echo ACK (`9800 -> 9800`, `Brightness Level Resp = 9800`) on a Day transition. On a Night transition (`Brightness Request Level = 150`) during an active `InitDisp_Id` retry loop, `ChangeBrightness_Id` was starved until the next Day update overwrote `g_brightness_value`.
+  - No `LVDS line fault cleared.` or `Restart Serializer` lines occurred in this capture window.
+
+### 2026-12-22 — interim `lvds-handshake-fix` `1.1.0` (`f0dd4aba`, tuning + streak 15)
+
+- Source: Log Collector export `20261222-200748-sUvd7r-complete` (11 running-log files)
+- Result: **Fail (flickering not solved; root cause identified)**
+- Findings:
+  - **Brightness adjustment works**: `29x` `Brightness Level Resp = ...` across Day/Night levels; manual Day/Night tuning applied cleanly to Auto mode.
+  - **GPIO 130 clear works**: `1x` `Pulling Diag pin high` followed by `1x` `lvds-handshake-fix: cleared LVDS Line Diagnostics pin (1 -> 0)`.
+  - **`LVDS_SetVideoTuning` ineffective on aftermarket display**: `27/27` calls failed (`81x` `LVDS_SetDeserEqualizer Failed.`, `Video Tuning Resp = 0`), confirming the aftermarket screen has no OEM Maxim deserializer to tune.
+  - **`streak 15` runtime settle window unnecessary**: `26x` `NormalModeResp status 0 -> 1 (streak 15)` vs `1x` `(streak 4)` slowed recovery after brightness-triggered bursts without preventing flicker.
+  - **Root cause of post-360-camera flicker proven**:
+    1. Every boot, `/jci/scripts/start_normal_mode.sh` runs `/jci/scripts/set_hdcp_config.sh enable`, setting `/sys/class/nvram/nv-config/keys/lvds_hdcp_mode = enable` (`HDCP Configuration 1`).
+    2. When the aftermarket 360 camera module took over the LVDS cable (`00:07:32`), `lvds_service` logged `LINE FAULT (0x24)` and turned HDCP off (`Hdcp mode Status = 0`).
+    3. When the 360 view exited (`00:08:03.450`), `LVDS_Send_FaultStatus()` logged `LVDS line fault cleared.` and unconditionally called `LVDS_SetHdcpMode(LVDS_getHDCPModeNVRAM())`, turning HDCP ON (`1`).
+    4. `LVDS_HdcpStateMachine()` then failed against the non-HDCP aftermarket display (`126x` `LVDS Reset HDCP:-> FAILED !!`) and called `lvds_RestartSerializer()` (toggling GPIO 148) every 11 failures (`28x` `Restart Serializer : err count = 11`, every ~0.45–1.25 s), causing periodic sync loss and picture flicker/tearing.
+- Note: Log Collector export `20261222-193417-DQbXkG-complete` (11 files) contained no `LVDS` / `lvds-handshake-fix` activity.
+
+### 2026-12-24 — Live SSH A/B test (`set_hdcp_config.sh disable` vs `enable`)
+
+- Tester: piotrmocko (over `ssh cmu`, while entering and exiting the 360 camera view repeatedly)
+- Test steps:
+  1. Disabled HDCP in NVRAM with `/jci/scripts/set_hdcp_config.sh disable`.
+  2. Monitored `/var/log/running_log/log` while triggering and exiting the 360 camera view multiple times.
+  3. Re-enabled HDCP with `/jci/scripts/set_hdcp_config.sh enable` and repeated.
+- Actual:
+  - With `lvds_hdcp_mode = disable`: `LVDS line fault cleared.` kept `Hdcp mode Status = 0` and `Set Normal Mode Request. HDCP Configuration 0`; zero `Restart Serializer` / `LVDS Reset HDCP` lines; `lvds-handshake-fix:` remapped `NormalModeResp` cleanly. **Flickering disappeared completely.**
+  - With `lvds_hdcp_mode = enable`: **Flickering returned.**
+- Result: **Pass** (confirms HDCP enable after `LVDS line fault cleared.` is the sole cause of the post-360-camera flicker).
+
+## Updated `lvds-handshake-fix` `1.1.0` (HDCP-disable fix)
+
+- Shim rebuilt via `sh build/build.sh`: `usb/tweaks/lvds-handshake-fix/assets/lvds_handshake_fix.so` MD5 `a5ba5714fe96501d599347a39408c3e9`.
+- Changes vs `f0dd4aba`:
+  - Removed `LVDS_SetVideoTuning` calls and the 15-retry runtime settle window (`NormalModeResp` remaps on the 4th consecutive `status == 0` again).
+  - Added RAM-only `lvds_hdcp_mode` -> `disable\n` write (no NVRAM flash commit) + `LVDS_SetHdcpMode(conn, 0, NULL, NULL)` on remapped `NormalModeResp` (aftermarket displays only; healthy displays returning `status == 1` are untouched).
+  - Retained hardened GPIO 130 (`LVDS Line Diagnostics`) clear (`1 -> 0`), restricted to remapped `NormalModeResp` (aftermarket displays only).
+
+### Isolated / container checks (targeted)
+
+| Check | Result |
+| --- | --- |
+| `sh build/build.sh` | Built `lvds_handshake_fix.so` (`a5ba5714fe96501d599347a39408c3e9`); `fuel_ending_mmui.so` and `libpatch-svcjciblmsettings.so` unchanged |
+| `readelf` ABI/symbol check | `NEEDED` strictly `libdl.so.2`, `libpthread.so.0`, `libc.so.6`; `GLIBC_2.4` max; exports strictly `LVDS_NormalModeResp_enable`, `LVDS_ExtendModeResp_enable`, `LVDS_SleepModeResp_enable` |
+| `CMU_TEST_ONLY=lvds-handshake-fix sh tools/test-in-container.sh workers` | Passed (`LVDS_HANDSHAKE_FIX_PASSED: 31 real package checks; ARM ELF header, distinct loaders, native-module refusal, broken states, reset hook, and saved uninstall.`) |
+| `shellcheck tests/tweaks/lvds-handshake-fix/shim/run.sh` + ARM cross-compile of all 4 `fixture.c` targets (`-Wall -Wextra -Werror`) in container | Passed (`FIXTURE_AND_SHELLCHECK_OK`) |
+| `tests/tweaks/lvds-handshake-fix/shim/run.sh` (`qemu-arm` execution) | **Not run**: `qemu-arm` is not installed in the container (runs in `.github/workflows/build-shims.yml`) |
+| Physical CMU install & drive check of `a5ba5714fe96501d599347a39408c3e9` | **Pending** — confirm `disabled LVDS HDCP (lvds_hdcp_mode -> disable)` and `requested LVDS_SetHdcpMode(0)` in `/var/log/running_log/` and flicker-free 360 camera exits without manually running `set_hdcp_config.sh` |
