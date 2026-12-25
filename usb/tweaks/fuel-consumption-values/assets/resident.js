@@ -2216,6 +2216,7 @@
                         held = null;
                     }
                 } catch (error) { report(error); }
+                try { keepStockRow(m); } catch (error3) { report(error3); }
                 var r = route.apply(this, arguments);
                 try {
                     if (m && m.params && m.params.payload && m.params.payload.SteeringLocation && m.uiaId === 'backupparking') {
@@ -2339,6 +2340,38 @@
     function showRows() {
         if (restoreRows.length) { restoreRows.forEach(function (restore) { restore(); }); } else { appsRow(true); }
     }
+    // Cars without the stock screen (North America): the car's configuration (StDis_Eco_Req) makes the energy service
+    // report it as not enabled, and the stock Applications list hides its row. That row is the only way into this
+    // tweak, and the car's software opens the screen without checking the setting, so the row is kept visible.
+    var STOCK_ROW = 'ecoenergy', stockRowHidden = false;
+    function keepStockRow(m) {
+        var state = m && m.msgId === 'StatusMenuVisible' && m.params && m.params.payload;
+        if (stopped || !state || state.appName !== STOCK_ROW || m._fuelRow) { return; }
+        m._fuelRow = true;                          // a queued message comes through here twice
+        stockRowHidden = state.state !== 'Visible';
+        state.state = 'Visible';
+    }
+    function setStockRow(visible) {
+        var sys = framework.getAppInstance && framework.getAppInstance('system');
+        var items = sys && sys._masterApplicationDataList && sys._masterApplicationDataList.items, n;
+        if (!items) { return false; }
+        for (n = 0; n < items.length; n++) {
+            if (items[n] && items[n].appData && items[n].appData.appName === STOCK_ROW) {
+                if (visible && items[n].appData.isVisible === false) { stockRowHidden = true; }
+                items[n].appData.isVisible = visible;
+            }
+        }
+        return true;
+    }
+    // The message may have come before this resident started.
+    function showStockRow() {
+        var tries = 0, timer = global.setInterval(function () {
+            var done = stopped || ++tries > 120;
+            try { done = done || setStockRow(true); } catch (error) { report(error); done = true; }
+            if (done) { global.clearInterval(timer); }
+        }, 1000);
+    }
+
     // Without hide(): the stock isVisible flag of the rows.
     var APPS_ROW = 'mzd-gui-module-' + ID;
     // The Applications > Vehicle menu has only this tweak's entry and the OBD menu, both in the settings now. It stays
@@ -2410,6 +2443,7 @@
             closed();
             headerOff();
             try { showRows(); } catch (error) { report(error); }
+            try { if (stockRowHidden) { setStockRow(false); } } catch (error) { report(error); }
             renameOff();
         });
         global.MzdGuiResidents.loadStylesheet('mzd-fuel-consumption-values-css', CSS_URL);
@@ -2417,6 +2451,7 @@
         try { renameApp(); } catch (error) { report(error); }
         hook();
         hideRows();
+        showStockRow();
         bootHome();
         host = global.MzdSettingsHost.create(context, {
             prefix: 'fuel-values',

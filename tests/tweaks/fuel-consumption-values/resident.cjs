@@ -112,6 +112,24 @@ p.run(); assert.equal(p.appsRow(1), false, 'Applications row hidden'); assert.eq
 p.dispose(); c = p.open(); assert.equal(c._screen, undefined); assert.notEqual(c.divElt.style.display, 'none');
 assert.equal(p.appsRow(1), true, 'Applications row back after dispose');
 
+// Cars whose configuration hides the stock Fuel Economy Monitor row (North America): the row stays, it is the only way in.
+{
+    const rowPage = isVisible => {
+        const q = page({ loaded: true }), items = q.win.framework.getAppInstance('system')._masterApplicationDataList.items;
+        const row = { appData: { appName: 'ecoenergy', isVisible } }; items.push(row);
+        const msg = (appName, state) => ({ msgType: 'msg', uiaId: 'system', msgId: 'StatusMenuVisible', params: { payload: { appName, state } } });
+        return { q, shown: () => row.appData.isVisible, route: (appName, state) => { const m = msg(appName, state); q.win.framework.routeMmuiMsg(m); q.win.framework.routeMmuiMsg(m); return m.params.payload.state; } };
+    };
+    let r = rowPage(false); r.q.run(); assert.equal(r.shown(), true, 'hidden before the start: shown');
+    r.q.dispose(); assert.equal(r.shown(), false, 'hidden again after dispose');
+    r = rowPage(true); r.q.run(); assert.equal(r.route('ecoenergy', 'Hidden'), 'Visible', 'hidden later: shown');
+    assert.equal(r.route('idm', 'Hidden'), 'Hidden', 'other apps keep their state');
+    r.q.dispose(); assert.equal(r.shown(), false, 'a queued message does not lose the stock state');
+    assert.equal(r.route('ecoenergy', 'Hidden'), 'Hidden', 'stock after dispose');
+    r = rowPage(true); r.q.run(); r.route('ecoenergy', 'Hidden'); r.route('ecoenergy', 'Visible'); r.q.dispose();
+    assert.equal(r.shown(), true, 'a car that has the screen keeps the row');
+}
+
 // Control screen: tyre values only in demo mode, the battery percentage in demo mode or from the car, i-stop icons from the stock state.
 p = page({ loaded: true }); p.set({ tyre_data: 'off', battery_soc: 'off' }); p.load('EcoStatusCtrl');
 c = p.control('iEloopiStop'); assert(c._screen, 'styled'); text = () => c._screen.layer.text();
