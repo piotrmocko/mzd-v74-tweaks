@@ -174,13 +174,17 @@ jobs:
     # the build or of its checks changed (it keeps a fingerprint of them next to the program). The cache holds
     # only a BusyBox that passed those checks (actions/cache saves only when the job succeeds), so the jobs that
     # use it do not check it again. tools/test-in-container.sh runs the same script locally. It runs on an ARM
-    # runner, whose processor runs the 32-bit ARM build tools and BusyBox directly, without emulation.
+    # runner. GitHub is taking 32-bit ARM programs off its hosted runners (tools/busybox/README.md, "Where the jobs
+    # run"): a runner of the older kind still runs the build tools and the BusyBox directly, without emulation; on
+    # one with a 64-bit-only processor tools/busybox/arm32.sh registers qemu-arm before a build (slower).
     runs-on: ubuntu-24.04-arm
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
         with:
           ref: ${{ inputs.ref }}
+      - name: Show this runner's processor (not every runner starts 32-bit ARM programs)
+        run: sh tools/busybox/arm32.sh --machine
       # The fingerprint of the files of the build and of its checks (not the README), as prepare.sh computes it:
       # a change in any of them builds and checks again. prepare.sh holds the only list of these files.
       - name: Fingerprint the build and check files
@@ -190,12 +194,17 @@ jobs:
           [ -n "$fp" ]
           echo "value=$fp" >>"$GITHUB_OUTPUT"
       - name: Take the checked BusyBox of the same build and checks from the cache
+        id: cache
         uses: actions/cache@v4
         with:
           path: |
             .cache/cmu-busybox/busybox
             .cache/cmu-busybox/checked
           key: cmu-busybox-${{ steps.fingerprint.outputs.value }}
+      # Only a build starts ARM programs: with a BusyBox from the cache the next step has nothing to do.
+      - name: Let this runner start 32-bit ARM programs (qemu-arm if its processor cannot)
+        if: steps.cache.outputs.cache-hit != 'true'
+        run: sh tools/busybox/arm32.sh --register
       - name: Build and check the CMU-like BusyBox (only if not already checked)
         run: sh tools/busybox/prepare.sh
       - name: Keep the logs of a failed build or check
@@ -215,38 +224,115 @@ jobs:
           name: cmu-busybox
           path: .cache/cmu-busybox/busybox
           retention-days: 7
-  workers:
-    # The real worker entrypoints in a read-only, networkless container that holds only the CMU-like
-    # BusyBox (its sh and its applets, linked as on the CMU) and a Python for the test driver
-    # (tools/busybox/image/), run as a tweak runs on the CMU (tools/busybox/image/run.sh). It uses the BusyBox
-    # prepared and checked by the job busybox and does not check it again. It runs on an ARM runner, whose
-    # processor runs the 32-bit ARM BusyBox directly, without emulation.
+  # The worker tests: the real worker entrypoints in a read-only, networkless container that holds only the
+  # CMU-like BusyBox (its sh and its applets, linked as on the CMU) and a Python for the test driver
+  # (tools/busybox/image/), run as a tweak runs on the CMU (tools/busybox/image/run.sh). They use the BusyBox
+  # prepared and checked by the job busybox and do not check it again.
+  #
+  # They need a runner that starts the 32-bit ARM BusyBox, and GitHub is taking that off its hosted runners
+  # (tools/busybox/README.md, "Where the jobs run"): a job gets either a runner of the older kind, which runs the
+  # BusyBox directly, or one with a 64-bit-only processor, which cannot start it. So the tests have up to three
+  # tries, each on a new runner:
+  #   workers-try-1, workers-try-2  run the tests where the runner starts the BusyBox directly. On the other kind
+  #                                 the job does nothing after its check (its other steps are skipped) and the
+  #                                 next try starts.
+  #   workers-try-3                 runs them on any runner: where the BusyBox does not start directly, it
+  #                                 registers qemu-arm and the tests run under it, several times slower.
+  # The job workers after them is the check to require: it passes only if one try ran the tests and they passed.
+  #
+  # TEMPORARY: workers-try-1 and workers-try-2 only help while runners of the older kind are still handed out.
+  # When none is left, remove these two and keep workers-try-3 (the README says what can replace its slow run).
+  workers-try-1:
     needs: busybox
     runs-on: ubuntu-24.04-arm
     timeout-minutes: 30
-    steps:
+    env:
+      ARM32_CHECK: --tries-left 2
+    outputs:
+      arm32: ${{ steps.arm32.outputs.arm32 }}
+    steps: &worker-steps
       - uses: actions/checkout@v4
         with:
           ref: ${{ inputs.ref }}
+      # arm32.sh also prints the runner's processor and sets the output arm32: yes, qemu or no.
+      - name: Check that this runner starts 32-bit ARM programs (the last try registers qemu-arm if it cannot)
+        id: arm32
+        run: sh tools/busybox/arm32.sh $ARM32_CHECK
       - uses: actions/download-artifact@v4
+        if: steps.arm32.outputs.arm32 != 'no'
         with:
           name: cmu-busybox
           path: .cache/cmu-busybox
       - name: Make the test image (only the CMU-like BusyBox, laid out as on the CMU, and Python for the driver)
+        if: steps.arm32.outputs.arm32 != 'no'
         run: |
           chmod 755 .cache/cmu-busybox/busybox
           sh tools/busybox/image/make-image.sh .cache/cmu-busybox/busybox cmu-tweak-test:local
       - name: Test package inventory on the CMU-like BusyBox
+        if: steps.arm32.outputs.arm32 != 'no'
         run: sh tools/busybox/image/run.sh /usr/local/bin/python3 tests/contract/test_package_inventory.py
       - name: Test package controller on the CMU-like BusyBox
+        if: steps.arm32.outputs.arm32 != 'no'
         run: sh tools/busybox/image/run.sh /usr/local/bin/python3 tests/contract/test_packages.py
       # Each case of the worker suite runs in its own container of the test image, three at a time (the ARM
       # runner has 4 CPUs; three leave room for the workers' real-time limits). tools/busybox/image/run-workers.sh
       # is the script tools/test-in-container.sh runs too; a case that fails keeps its log open in the output.
       - name: Run actual workers in the test image, as a tweak runs on the CMU
+        if: steps.arm32.outputs.arm32 != 'no'
         env:
           MZD_WORKER_JOBS: 3
         run: sh tools/busybox/image/run-workers.sh
+  workers-try-2:
+    # Only when the runner of workers-try-1 could not start the BusyBox. Otherwise this job is skipped.
+    needs: workers-try-1
+    if: needs.workers-try-1.outputs.arm32 == 'no'
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 30
+    env:
+      ARM32_CHECK: --tries-left 1
+    outputs:
+      arm32: ${{ steps.arm32.outputs.arm32 }}
+    steps: *worker-steps
+  workers-try-3:
+    # Only when the runner of workers-try-2 could not either. This try always runs the tests: under qemu-arm if
+    # its runner is of that kind too. Under qemu-arm this job took 43 minutes on a GitHub runner (the worker suite
+    # 39 minutes, against about 3 when it runs directly), hence the longer time limit.
+    needs: workers-try-2
+    if: needs.workers-try-2.outputs.arm32 == 'no'
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 90
+    env:
+      ARM32_CHECK: --register
+    outputs:
+      arm32: ${{ steps.arm32.outputs.arm32 }}
+    steps: *worker-steps
+  workers:
+    # One check name for the worker tests, whichever try ran them. A try on a runner that cannot start the BusyBox
+    # succeeds without running a test, so the result of a try alone proves nothing: this job passes only if one
+    # try both ran the tests (its output arm32 is yes or qemu) and succeeded. always(): it must report a failure
+    # when a try failed or was cancelled, not be skipped with it (a skipped check would count as passed in a
+    # branch rule).
+    needs: [workers-try-1, workers-try-2, workers-try-3]
+    if: ${{ always() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: One try must have run the worker tests, and they must have passed
+        env:
+          TRIES: >-
+            ${{ needs.workers-try-1.result }}:${{ needs.workers-try-1.outputs.arm32 }}
+            ${{ needs.workers-try-2.result }}:${{ needs.workers-try-2.outputs.arm32 }}
+            ${{ needs.workers-try-3.result }}:${{ needs.workers-try-3.outputs.arm32 }}
+        run: |
+          echo "The tries, each as result:arm32 (yes: tests ran directly, qemu: under qemu-arm, no: not run): $TRIES"
+          for try in $TRIES; do
+            case $try in
+              success:yes) echo "The worker tests ran directly on the runner and passed."; exit 0 ;;
+              success:qemu) echo "The worker tests ran under qemu-arm and passed."; exit 0 ;;
+            esac
+          done
+          echo "No try ran the worker tests and passed."
+          exit 1
   tplink-rtl8811au-release:
     # The driver files are committed so the branch download stays ready to run.
     # This proves they are exactly the pinned cmu150-rtl8811au release.
