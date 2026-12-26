@@ -464,6 +464,14 @@ esac
                     saved_manifest,
                     flags=re.M,
                 ))
+                # Clean target with no pre-existing .org backup (exercises backup size check in mzd_patch_apply).
+                write(target, original); backup.unlink()
+                managed('install'); managed('status', 'installed')
+                assert backup.read_text() == original
+                managed('uninstall')
+                assert target.read_text() == original and not backup.exists() and not (persist / 'installed' / id_).exists()
+                # Existing unrelated edit + pre-existing .org backup.
+                write(target, original + '// unrelated sentinel\n'); write(backup, original)
                 managed('install'); managed('status', 'installed'); managed('uninstall')
                 assert target.read_text() == original + '// unrelated sentinel\n' and not (persist / 'installed' / id_).exists()
                 write(version, 'JCI_SW_VER="MAZ_CMU-150_74.00.324"\n')

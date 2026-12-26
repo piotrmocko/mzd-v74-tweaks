@@ -201,7 +201,7 @@ mzd_patch_apply() (
   backup_created=0
   if [ ! -e "$backup" ]
   then
-    if [ "$before" = "$original" ]; then
+    if mzd_hash_matches "$before" "$original"; then
       backup_kb=$target_kb
     else
       backup_kb=$(mzd_patch_size_kb "$context/original.data") || mzd_fail 'Cannot determine original backup size.'
