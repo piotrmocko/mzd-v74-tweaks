@@ -66,6 +66,7 @@ const DEFAULTS = {
   aa_cp_notification: true,
   bluetooth_notification: true,
   theme: 'red',
+  audio_startup_source: 'stock',
   main_menu_order_custom: false,
   main_menu_order: DEFAULT_MAIN_MENU_ORDER,
   usb_reconnect_notification: true,
@@ -358,7 +359,7 @@ function lastResponse(source) {
   assert.equal(page.ctx.requests.length, 1, 'it joins the read that is running');
   assert.equal(lastResponse(page.source), undefined, 'the inline defaults are never shown as saved values');
 
-  const expectedSettings = { main_menu_loop: true, main_menu_coins_layout: 'ellipse', main_menu_coins_size: 100, main_menu_coins_glow: true, main_menu_com_aa_cp: false, main_menu_nav_aa_cp: false, main_menu_ent_first_source: false, list_loop: true, list_beep: false, short_delay: true, statusbar_date: 'off', nav_notification: true, aa_cp_notification: true, bluetooth_notification: true, theme: 'red', audio_order_custom: false };
+  const expectedSettings = { audio_startup_source: 'stock', main_menu_loop: true, main_menu_coins_layout: 'ellipse', main_menu_coins_size: 100, main_menu_coins_glow: true, main_menu_com_aa_cp: false, main_menu_nav_aa_cp: false, main_menu_ent_first_source: false, list_loop: true, list_beep: false, short_delay: true, statusbar_date: 'off', nav_notification: true, aa_cp_notification: true, bluetooth_notification: true, theme: 'red', audio_order_custom: false };
   complete(page.ctx, 'get', null, { settings: expectedSettings });
   assert.equal(page.win.mzdTweaks.main_menu_loop, true, 'the saved settings reach the globals');
   assert.equal(page.win.mzdTweaks.list_loop, true);
@@ -377,7 +378,7 @@ function lastResponse(source) {
 {
   const page = residentPage({ list_loop: true, theme: 'blue' });
   assert.equal(lastResponse(page.source), undefined, 'boot values are not shown before the service confirmed them');
-  assert.deepEqual(plain(page.win.mzdTweaks), { main_menu_loop: false, main_menu_coins_layout: 'ellipse', main_menu_coins_size: 100, main_menu_coins_glow: true, main_menu_com_aa_cp: false, main_menu_nav_aa_cp: false, main_menu_ent_first_source: false, list_loop: true, list_beep: true, short_delay: false, statusbar_date: 'off', nav_notification: true, aa_cp_notification: true, bluetooth_notification: true, theme: 'blue', main_menu_order_custom: false, main_menu_order: DEFAULT_MAIN_MENU_ORDER, usb_reconnect_notification: true, audio_order_custom: false, sharper_text: false, fuel_ending_delay: 7, audio_order: DEFAULT_AUDIO_ORDER },
+  assert.deepEqual(plain(page.win.mzdTweaks), { audio_startup_source: 'stock', main_menu_loop: false, main_menu_coins_layout: 'ellipse', main_menu_coins_size: 100, main_menu_coins_glow: true, main_menu_com_aa_cp: false, main_menu_nav_aa_cp: false, main_menu_ent_first_source: false, list_loop: true, list_beep: true, short_delay: false, statusbar_date: 'off', nav_notification: true, aa_cp_notification: true, bluetooth_notification: true, theme: 'blue', main_menu_order_custom: false, main_menu_order: DEFAULT_MAIN_MENU_ORDER, usb_reconnect_notification: true, audio_order_custom: false, sharper_text: false, fuel_ending_delay: 7, audio_order: DEFAULT_AUDIO_ORDER },
     'existing globals are kept; a settings.js without the fuel ending time gets 7 s');
 }
 
@@ -1567,9 +1568,9 @@ function viewPage(options) {
   page.respond({ main_menu_loop: true, main_menu_coins_glow: true, list_loop: false, short_delay: false, main_menu_order_custom: false, audio_order_custom: false });
   const menu = page.menu();
   assert.equal(menu.title, 'MZD Tweaks');
-  assert.deepEqual(menu.rows.map(r => r.id), ['theme_menu', 'section_main_menu', 'main_menu_loop', 'main_menu_coins_layout', 'main_menu_coins_glow', 'main_menu_coins_size_menu', 'main_menu_order_menu', 'main_menu_com_aa_cp', 'main_menu_nav_aa_cp', 'main_menu_ent_first_source', 'section_list_menu', 'list_loop', 'list_beep', 'short_delay', 'section_status_bar', 'statusbar_date_menu', 'nav_notification', 'aa_cp_notification', 'bluetooth_notification', 'usb_reconnect_notification', 'section_others', 'audio_order_menu', 'sharper_text']);
-  assert.deepEqual(menu.rows.map(r => r.label), ['Theme', 'Main menu', 'Main menu loop', 'Main menu flat layout', 'Main menu icons glow', 'Main menu icons size', 'Main Menu icons order', 'Communication opens AA/CP phone', 'Navigation opens AA/CP maps', 'Entertainment opens first source', 'List menu', 'List menu loop', 'List menu beep', 'List menu shorter delay', 'Status bar', 'Date in status bar', 'Current street notification', 'AA/CP connection notification', 'Bluetooth connection notification', 'USB reconnect notification', 'Others', 'Entertainment menu order', 'Sharper text']);
-  for (const idx of [1, 10, 14, 20]) {
+  assert.deepEqual(menu.rows.map(r => r.id), ['theme_menu', 'section_main_menu', 'main_menu_loop', 'main_menu_coins_layout', 'main_menu_coins_glow', 'main_menu_coins_size_menu', 'main_menu_order_menu', 'main_menu_com_aa_cp', 'main_menu_nav_aa_cp', 'main_menu_ent_first_source', 'section_list_menu', 'list_loop', 'list_beep', 'short_delay', 'section_status_bar', 'statusbar_date_menu', 'nav_notification', 'aa_cp_notification', 'bluetooth_notification', 'usb_reconnect_notification', 'section_entertainment', 'audio_order_menu', 'audio_startup_source_menu', 'section_others', 'sharper_text']);
+  assert.deepEqual(menu.rows.map(r => r.label), ['Theme', 'Main menu', 'Main menu loop', 'Main menu flat layout', 'Main menu icons glow', 'Main menu icons size', 'Main Menu icons order', 'Communication opens AA/CP phone', 'Navigation opens AA/CP maps', 'Entertainment opens first source', 'List menu', 'List menu loop', 'List menu beep', 'List menu shorter delay', 'Status bar', 'Date in status bar', 'Current street notification', 'AA/CP connection notification', 'Bluetooth connection notification', 'USB reconnect notification', 'Entertainment', 'Entertainment menu order', 'Audio source at startup', 'Others', 'Sharper text']);
+  for (const idx of [1, 10, 14, 20, 23]) {
     assert.equal(menu.rows[idx].disabled, true, `section header at ${idx} is disabled`);
     assert.equal(menu.rows[idx].itemStyle, 'style01', `section header at ${idx} uses style01`);
     assert.equal(menu.rows[idx].background, 'lightGrey', `section header at ${idx} uses built-in bgLightGrey`);
@@ -1614,6 +1615,8 @@ function viewPage(options) {
   assert.equal(page.menu().rows[9].checked, false);
   assert.equal(menu.rows[21].detail, 'Default', 'detail shows Default when custom order is off');
   assert.equal(menu.rows[21].caret, true);
+  assert.equal(menu.rows[22].detail, 'Default', 'the audio source at startup is the stock one by default');
+  assert.equal(menu.rows[22].caret, true);
   assert.equal(menu.rows[19].checked, true, 'the USB reconnect notification is on (shown) by default');
   page.select(19);
   assert.deepEqual(page.sets().pop(), { key: 'usb_reconnect_notification', value: false }, 'unchecking the USB reconnect row saves false');
@@ -1943,6 +1946,9 @@ function viewPage(options) {
     assert(dict.aa_cp_notification && dict.aa_cp_notification.length > 0, 'aa_cp_notification present in ' + lang);
     assert(dict.bluetooth_notification && dict.bluetooth_notification.length > 0, 'bluetooth_notification present in ' + lang);
     assert(dict.usb_reconnect_notification && dict.usb_reconnect_notification.length > 0, 'usb_reconnect_notification present in ' + lang);
+    for (const key of ['section_entertainment', 'audio_startup_source', 'audio_startup_aux', 'audio_startup_mute_radio', 'default']) {
+      assert(dict[key] && dict[key].length > 0, key + ' present in ' + lang);
+    }
     assert(dict.sharper_text && dict.sharper_text.length > 0, 'sharper_text present in ' + lang);
     for (const day of ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat']) {
       assert(dict['weekday_' + day] && dict['weekday_' + day].length > 0, 'weekday_' + day + ' present in ' + lang);
@@ -3770,4 +3776,438 @@ function viewPage(options) {
   }
 }
 
-console.log('MZD_TWEAKS_SETTINGS_PASSED: boot globals, runtime status-bar formats and AA/CarPlay fallback, date modes and sub-page, month names and orders, weekday translations without Intl, no unconfirmed state, failed save restored, USB reconnect message suppressed only when its notification is off and only for USB sources (also when already open), Home Communication/Navigation/Entertainment coins override when enabled, audio order subpage with deferred save, resort confirmation.');
+{
+  // Audio source at startup. StatusUpdateAudioSource reports the active source and StatusMenu the available ones.
+  const logs = [];
+  const NOW_PLAYING = 'common/images/icons/IcnListEntNowPlaying_En.png';
+  // A new class for every window: the resident marks and wraps the prototype.
+  function makeSourceApp() {
+    function SourceSystemApp() { this.seen = []; this.uiaId = 'system'; }
+    SourceSystemApp.prototype.appInit = function () {
+      // baseApp.init() gives every instance its own bound handleContext.
+      this.handleContext = function (contextObj) { this.shown = contextObj.ctxtId; return 'context'; }.bind(this);
+      // The OEM table holds handlers bound to the instance and is rebuilt by every appInit.
+      this._masterEntertainmentDataList = this._masterEntertainmentDataList || { items: [
+        { appData: { appName: 'fmradio', audioSourceId: 'FMRadio' }, image1: '', disabled: true },
+        { appData: { appName: 'auxin', audioSourceId: 'AuxIn' }, image1: '', disabled: true }
+      ] };
+      this._messageTable = {
+        StatusUpdateAudioSource: function (msg) { this.seen.push(msg.params.payload.statusAudio.audioSource); }.bind(this),
+        StatusMenu: function (msg) {
+          const status = msg.params.payload.statusMenu;
+          this._masterEntertainmentDataList.items.forEach(item => {
+            if (item.appData.appName === status.appName) { item.disabled = status.appStatus !== 'Available'; }
+          });
+          return 'oem';
+        }.bind(this),
+        StatusPhoneCall: function (msg) { this.call = msg.params.payload.phoneCallStatus; return 'oem call'; }.bind(this)
+      };
+    };
+    SourceSystemApp.prototype._buildEntertainmentDataList = function () { return { items: [] }; };
+    return SourceSystemApp;
+  }
+  const status = (source, active) => ({ msgId: 'StatusUpdateAudioSource', params: { payload: { statusAudio: { audioSource: source, audioActive: active || 'Play' } } } });
+  const menu = (appName, appStatus) => ({ msgId: 'StatusMenu', params: { payload: { statusMenu: { appName: appName, appStatus: appStatus } } } });
+  const start = (App, running, saved) => {
+    const box = { app: running, events: [] };
+    const win = { systemApp: App, setInterval: () => 1, clearInterval: () => {}, setTimeout: () => 1,
+      framework: { getAppInstance: id => (id === 'system' ? box.app : null), sendEventToMmui(uiaId, eventId) { box.events.push([uiaId, eventId]); } } };
+    let factory = null;
+    vm.runInNewContext(settingsHostSource, { window: win });
+    win.MzdGuiResidents = { register(id, fn) { factory = fn; }, log: (id, text) => logs.push(text) };
+    vm.runInNewContext(residentSource, { window: win, document: { head: { appendChild: () => {} }, documentElement: {}, createElement: () => ({}) } });
+    Object.assign(win.mzdTweaks, saved || {});
+    const ctx = { requests: [], view: () => null, onMessage() {}, onViewClose() {}, onDispose() {}, log: text => logs.push(text),
+      onServiceReady(fn) { ctx.serviceReady = fn; }, notify() {}, loadLanguage() {}, createNativeMenu: () => ({ close() {}, check() {}, owns: () => false }),
+      service: { request(op, args, cb) { ctx.requests.push({ op: op, args: args, cb: cb }); } } };
+    win.MzdSettingsHost.create = (context, options) => { ctx.onConfirmed = options.onConfirmed; };
+    return { win, ctx, box, ready: () => factory(ctx) };
+  };
+  const mutes = ctx => ctx.requests.filter(r => r.op === 'radio-mute').map(r => r.args.mute);
+
+  // mute_radio; the app is created after the resident.
+  const LateApp = makeSourceApp();
+  const late = start(LateApp, null, { audio_startup_source: 'mute_radio' });
+  const app = new LateApp();
+  app.appInit();
+  late.box.app = app;
+  late.ready();
+  late.ctx.onConfirmed({ audio_startup_source: 'mute_radio' });
+  assert.deepEqual(mutes(late.ctx), [], 'nothing is sent before a source is reported');
+  app._messageTable.StatusUpdateAudioSource(status('FMRadio'));
+  assert.deepEqual(app.seen, ['FMRadio'], 'the OEM handler still runs');
+  assert.deepEqual(mutes(late.ctx), [true], 'FM as the source asks for a mute');
+  app._messageTable.StatusUpdateAudioSource(status('AMRadio'));
+  assert.deepEqual(mutes(late.ctx), [true], 'no second request while the first is running');
+  late.ctx.requests[0].cb(null, { muted: true });
+  app._messageTable.StatusUpdateAudioSource(status('FMRadio'));
+  assert.deepEqual(mutes(late.ctx), [true, true], 'every radio report asks again, in case something unmuted it');
+  app._messageTable.StatusUpdateAudioSource(status('USB_A'));
+  assert.equal(mutes(late.ctx).length, 2);
+  late.ctx.requests[1].cb(null, { muted: true });
+  assert.deepEqual(mutes(late.ctx), [true, true, false], 'another source, also one reported meanwhile, asks to undo the mute');
+  late.ctx.requests[2].cb(null, { muted: false });
+  app._messageTable.StatusUpdateAudioSource(status('BTAudio'));
+  assert.equal(mutes(late.ctx).length, 3, 'a confirmed unmute is not repeated');
+  assert.equal(app._messageTable.StatusMenu(menu('auxin', 'Available')), 'oem', 'the OEM StatusMenu result is kept');
+  assert.deepEqual(late.box.events, [], 'mute_radio never selects a source');
+
+  // appInit rebuilds the table; the new entries are wrapped once.
+  app.appInit();
+  assert.equal(app._messageTable.StatusUpdateAudioSource._mzdTweaksStartupSource, true, 'the rebuilt source entry is hooked again');
+  assert.equal(app._messageTable.StatusMenu._mzdTweaksStartupSource, true, 'the rebuilt menu entry is hooked again');
+  app._messageTable.StatusUpdateAudioSource(status('FMRadio'));
+  assert.equal(mutes(late.ctx).pop(), true);
+  late.ctx.requests.pop().cb('Tuner SetMute request failed.');
+  assert(logs.some(t => /Radio mute request failed: Tuner SetMute request failed\./.test(t)), 'a failed request is logged');
+
+  // Another choice while FM is the source undoes the mute; mute_radio again mutes.
+  late.ctx.onConfirmed({ audio_startup_source: 'stock' });
+  assert.equal(mutes(late.ctx).pop(), false, 'choosing the stock behaviour undoes the mute');
+  late.ctx.requests.pop().cb(null, { muted: false });
+  late.ctx.onConfirmed({ audio_startup_source: 'stock' });
+  const count = mutes(late.ctx).length;
+  late.ctx.onConfirmed({ audio_startup_source: 'aux' });
+  assert.equal(mutes(late.ctx).length, count, 'aux does not mute the radio');
+  assert.deepEqual(late.box.events, [], 'aux chosen after the start waits for the next start');
+  late.ctx.onConfirmed({ audio_startup_source: 'mute_radio' });
+  assert.equal(mutes(late.ctx).pop(), true, 'choosing mute_radio mutes the active radio');
+
+  // The mute is undone once, for the next source; a failed request is repeated.
+  late.ctx.requests[late.ctx.requests.length - 1].cb(null, { muted: true, changed: true });
+  app._messageTable.StatusUpdateAudioSource(status('AuxIn'));
+  let last = late.ctx.requests[late.ctx.requests.length - 1];
+  assert.deepEqual(plain(last.args), { mute: false, source: 'AuxIn' }, 'the source is passed on');
+  last.cb(new Error('starting'));
+  const failed = late.ctx.requests.length;
+  late.ctx.serviceReady();
+  assert.equal(late.ctx.requests.length, failed + 1, 'asked again when the service is ready');
+  last = late.ctx.requests[failed];
+  assert.deepEqual(plain(last.args), { mute: false, source: 'AuxIn' }, 'so it knows the source');
+  last.cb(null, { muted: false, changed: true });
+  const settled = late.ctx.requests.length;
+  late.ctx.serviceReady();
+  app._messageTable.StatusUpdateAudioSource(status('BTAudio'));
+  assert.equal(late.ctx.requests.length, settled, 'and not again once it is done');
+
+  // mute_radio; FM is already marked as now playing when the resident loads.
+  const EarlyApp = makeSourceApp();
+  const early = new EarlyApp();
+  early.appInit();
+  early._masterEntertainmentDataList.items[0].image1 = NOW_PLAYING;
+  const running = start(EarlyApp, early, { audio_startup_source: 'mute_radio' });
+  assert.equal(early._messageTable.StatusUpdateAudioSource._mzdTweaksStartupSource, true, 'a running systemApp is hooked too');
+  running.ready();
+  assert.deepEqual(mutes(running.ctx), [true], 'the source reported before the hook is muted once the service is ready');
+
+  // The audio manager may undo the mute, so it is repeated while the radio is the source.
+  const ColdApp = makeSourceApp();
+  const coldApp = new ColdApp();
+  coldApp.appInit();
+  const cold = start(ColdApp, coldApp, {});
+  const coldTimers = [];
+  cold.win.setTimeout = (fn, delay) => { coldTimers.push({ fn: fn, delay: delay }); return coldTimers.length; };
+  cold.win.clearTimeout = id => { coldTimers[id - 1].cleared = true; };
+  cold.ready();
+  assert.equal(coldTimers.length, 0, 'no timer while another choice is saved');
+  cold.ctx.onConfirmed({ audio_startup_source: 'mute_radio' });
+  assert.deepEqual(mutes(cold.ctx), [], 'nothing is sent for an unknown source');
+  coldApp._messageTable.StatusUpdateAudioSource(status('FMRadio'));
+  assert.deepEqual(mutes(cold.ctx), [true]);
+  assert.deepEqual(coldTimers.map(t => t.delay), [1500], 'the first repeat is scheduled');
+  cold.ctx.requests[0].cb(null, { muted: true, changed: true });
+  coldTimers[0].fn();
+  assert.deepEqual(mutes(cold.ctx), [true, true], 'the mute is sent again');
+  cold.ctx.requests[1].cb(null, { muted: true, changed: true });
+  coldTimers[1].fn(); coldTimers[2].fn(); coldTimers[3].fn();
+  assert.deepEqual(coldTimers.map(t => t.delay), [1500, 3000, 7000, 10000, 10000], 'the repeats go on slowly while the radio is the source');
+  coldApp._messageTable.StatusUpdateAudioSource(status('FMRadio'));
+  assert.equal(coldTimers[4].cleared, true);
+  assert.equal(coldTimers[5].delay, 1500, 'a new radio report starts the repeats again');
+  // Finish the running request.
+  for (let i = 2; i < cold.ctx.requests.length; i++) { cold.ctx.requests[i].cb(null, { muted: true, changed: true }); }
+  const coldCount = mutes(cold.ctx).length;
+  coldApp._messageTable.StatusUpdateAudioSource(status('USB_A'));
+  assert.equal(coldTimers[5].cleared, true, 'another source cancels the pending repeat');
+  assert.equal(coldTimers.length, 6, 'and schedules none');
+  assert.equal(mutes(cold.ctx).pop(), false, 'the mute is undone for the other source');
+  assert.equal(mutes(cold.ctx).length, coldCount + 1);
+
+  // stock: a radio report only asks to undo an earlier own mute, once, and nothing is selected.
+  const StockApp = makeSourceApp();
+  const stock = start(StockApp, null, {});
+  const stockApp = new StockApp();
+  stockApp.appInit();
+  stock.box.app = stockApp;
+  stock.ready();
+  stock.ctx.onConfirmed({ audio_startup_source: 'stock' });
+  stockApp._messageTable.StatusMenu(menu('auxin', 'Available'));
+  stockApp._messageTable.StatusUpdateAudioSource(status('FMRadio'));
+  assert.deepEqual(mutes(stock.ctx), [false], 'stock: never a mute');
+  stock.ctx.requests[0].cb(null, { muted: false, changed: false });
+  stockApp._messageTable.StatusUpdateAudioSource(status('FMRadio'));
+  assert.deepEqual(mutes(stock.ctx), [false], 'and the undo request is not repeated');
+  assert.deepEqual(stock.box.events, [], 'stock: no source is selected');
+
+  // aux: selected once, when AUX becomes available after the settings are known.
+  const AuxApp = makeSourceApp();
+  const aux = start(AuxApp, null, { audio_startup_source: 'aux' });
+  const auxApp = new AuxApp();
+  auxApp.appInit();
+  aux.box.app = auxApp;
+  auxApp._messageTable.StatusMenu(menu('auxin', 'Available'));
+  assert.deepEqual(aux.box.events, [], 'nothing is selected before the saved settings are known');
+  auxApp._messageTable.StatusMenu(menu('auxin', 'Unavailable'));
+  aux.ready();
+  aux.ctx.onConfirmed({ audio_startup_source: 'aux' });
+  assert.deepEqual(aux.box.events, [], 'AUX is not selected while it is unavailable');
+  auxApp._messageTable.StatusMenu(menu('fmradio', 'Available'));
+  assert.deepEqual(aux.box.events, [], 'another source becoming available changes nothing');
+  auxApp._messageTable.StatusUpdateAudioSource(status('FMRadio'));
+  auxApp._messageTable.StatusMenu(menu('auxin', 'Available'));
+  assert.deepEqual(aux.box.events, [['system', 'SelectAuxIn']], 'AUX is selected as soon as it is available');
+  auxApp._messageTable.StatusMenu(menu('auxin', 'Unavailable'));
+  auxApp._messageTable.StatusMenu(menu('auxin', 'Available'));
+  aux.ctx.onConfirmed({ audio_startup_source: 'aux' });
+  assert.equal(aux.box.events.length, 1, 'only once per start');
+  assert.deepEqual(mutes(aux.ctx).filter(Boolean), [], 'aux never mutes the radio');
+
+  // aux: already available when the settings arrive; nothing to do when AUX is the source already.
+  const ReadyApp = makeSourceApp();
+  const readyApp = new ReadyApp();
+  readyApp.appInit();
+  readyApp._masterEntertainmentDataList.items[1].disabled = false;
+  const ready = start(ReadyApp, readyApp, { audio_startup_source: 'aux' });
+  ready.ready();
+  assert.deepEqual(ready.box.events, [], 'still waiting for the saved settings');
+  ready.ctx.onConfirmed({ audio_startup_source: 'aux' });
+  assert.deepEqual(ready.box.events, [['system', 'SelectAuxIn']], 'selected when the settings are confirmed');
+
+  const PlayingApp = makeSourceApp();
+  const playingApp = new PlayingApp();
+  playingApp.appInit();
+  playingApp._masterEntertainmentDataList.items[1].disabled = false;
+  playingApp._masterEntertainmentDataList.items[1].image1 = NOW_PLAYING;
+  const playing = start(PlayingApp, playingApp, { audio_startup_source: 'aux' });
+  playing.ready();
+  playing.ctx.onConfirmed({ audio_startup_source: 'aux' });
+  playingApp._messageTable.StatusMenu(menu('auxin', 'Available'));
+  assert.deepEqual(playing.box.events, [], 'AUX already playing: nothing is sent');
+
+  // The choice at the start decides: stock at boot, aux chosen later, AUX plugged in later.
+  const LaterApp = makeSourceApp();
+  const later = start(LaterApp, null, {});
+  const laterApp = new LaterApp();
+  laterApp.appInit();
+  later.box.app = laterApp;
+  later.ready();
+  later.ctx.onConfirmed({ audio_startup_source: 'stock' });
+  later.ctx.onConfirmed({ audio_startup_source: 'aux' });
+  laterApp._messageTable.StatusMenu(menu('auxin', 'Available'));
+  assert.deepEqual(later.box.events, [], 'a choice made after the start applies from the next start');
+
+  // A short stop: the page keeps running and the system app shows the standby and wake screens.
+  const screen = (app, id) => app.handleContext({ uiaId: 'system', ctxtId: id });
+  laterApp._messageTable.StatusUpdateAudioSource(status('CarPlay'));
+  screen(laterApp, 'Entertainment');
+  assert.deepEqual(later.box.events, [], 'changing the source or the screen during a drive selects nothing');
+  laterApp._messageTable.StatusMenu(menu('auxin', 'Unavailable'));
+  ['WaitForEnding', 'PowerDownAnimation', 'IdleStandby', 'QuickStartLoop', 'Disclaimer'].forEach(id => screen(laterApp, id));
+  assert.equal(screen(laterApp, 'HomeScreen'), 'context', 'the OEM result is kept');
+  assert.equal(laterApp.shown, 'HomeScreen', 'the OEM handler still runs');
+  assert.deepEqual(later.box.events, [], 'after a stop AUX is awaited');
+  laterApp._messageTable.StatusMenu(menu('auxin', 'Available'));
+  assert.deepEqual(later.box.events, [['system', 'SelectAuxIn']], 'and selected when it is available');
+  screen(laterApp, 'Entertainment');
+  assert.equal(later.box.events.length, 1, 'once per start');
+  ['IdleStandby', 'QuickStartLoop', 'Disclaimer', 'HomeScreen'].forEach(id => screen(stockApp, id));
+  assert.deepEqual(stock.box.events, [], 'stock: nothing is selected after a stop');
+  [later, stock].forEach(d => assert.equal(d.ctx.requests.filter(r => r.op !== 'radio-mute').length, 0, 'the service is not asked about the ignition'));
+
+  // aux with a clock: timers run in order. `current` is the app on screen.
+  const drive = (source) => {
+    const App = makeSourceApp();
+    const app = new App();
+    app.appInit();
+    app._masterEntertainmentDataList.items[1].disabled = false;
+    const d = start(App, app, {});
+    let now = 0, timers = [], serial = 0;
+    d.win.setTimeout = (fn, delay) => { timers.push({ id: ++serial, at: now + delay, fn: fn }); return serial; };
+    d.win.clearTimeout = id => { timers = timers.filter(t => t.id !== id); };
+    d.current = 'system';
+    d.win.framework.getCurrentApp = () => d.current;
+    d.win.framework.getCurrCtxtId = () => app.shown;
+    d.waiting = () => timers.length;
+    d.run = ms => {
+      const end = now + ms;
+      for (;;) {
+        const next = timers.filter(t => t.at <= end).sort((a, b) => a.at - b.at || a.id - b.id)[0];
+        if (!next) { break; }
+        timers = timers.filter(t => t !== next);
+        now = next.at;
+        next.fn();
+      }
+      now = end;
+    };
+    d.report = (name, active) => app._messageTable.StatusUpdateAudioSource(status(name, active));
+    d.menu = (name, state) => app._messageTable.StatusMenu(menu(name, state));
+    d.show = id => { d.current = 'system'; screen(app, id); };
+    d.sent = () => d.box.events.splice(0).map(e => e[1]).join(' ');
+    // A short stop up to the wake screen, in the order the car shows them.
+    d.stop = () => { ['WaitForEnding', 'PowerDownAnimation', 'IdleStandby'].forEach(d.show); d.run(60000); d.show('QuickStartLoop'); };
+    d.wake = () => { d.stop(); d.run(1700); d.show('Disclaimer'); d.show('HomeScreen'); };
+    d.ready();
+    d.ctx.onConfirmed({ audio_startup_source: 'stock' });
+    d.ctx.onConfirmed({ audio_startup_source: 'aux' });
+    d.report(source);
+    d.run(60000);
+    assert.equal(d.sent(), '', 'nothing is selected during the drive');
+    assert.equal(d.waiting(), 0, 'and no timer runs');
+    return d;
+  };
+
+  // Stopped on the radio: the system wakes on the radio and reports nothing.
+  const radio = drive('FMRadio');
+  radio.stop();
+  radio.menu('fmradio', 'Available');
+  radio.run(1700);
+  radio.show('Disclaimer');
+  radio.run(5000);
+  assert.equal(radio.sent(), '', 'MMUI ignores a selection on these screens, so none is sent');
+  radio.show('HomeScreen');
+  assert.equal(radio.sent(), 'SelectAuxIn', 'AUX is selected with the home screen, without any report');
+  radio.report('FMRadio', 'Off');
+  radio.report('AuxIn');
+  radio.run(60000);
+  assert.equal(radio.sent(), '', 'and not again once it plays');
+  assert.equal(radio.waiting(), 0, 'no timer keeps running');
+  radio.report('FMRadio');
+  radio.run(60000);
+  assert.equal(radio.sent(), '', 'the radio chosen later stays');
+
+  // In standby nothing runs; an interrupted stop is no new start.
+  ['WaitForEnding', 'PowerDownAnimation', 'HomeScreen'].forEach(radio.show);
+  radio.run(60000);
+  assert.equal(radio.sent(), '', 'ignition back on before the standby: nothing is selected');
+  ['WaitForEnding', 'PowerDownAnimation', 'IdleStandby'].forEach(radio.show);
+  radio.menu('auxin', 'Available');
+  assert.equal(radio.waiting(), 0, 'no timer in standby');
+
+  // The first screen after the start belongs to another app, or the camera is on.
+  radio.show('QuickStartLoop');
+  radio.show('Disclaimer');
+  radio.current = 'fmradio';
+  radio.run(1000);
+  assert.equal(radio.sent(), 'SelectAuxIn', 'noticed within a second');
+  radio.report('AuxIn');
+  radio.report('FMRadio');
+  radio.stop();
+  radio.show('Disclaimer');
+  radio.current = 'backupparking';
+  radio.run(20000);
+  assert.equal(radio.sent(), '', 'nothing is sent while the camera is on');
+  radio.current = 'system';
+  radio.show('HomeScreen');
+  assert.equal(radio.sent(), 'SelectAuxIn');
+  radio.report('AuxIn');
+  radio.report('FMRadio');
+
+  // The selection gets lost: repeated, then given up.
+  radio.wake();
+  assert.equal(radio.sent(), 'SelectAuxIn');
+  radio.run(3000);
+  assert.equal(radio.sent(), 'SelectAuxIn', 'repeated while the radio still plays');
+  radio.current = 'backupparking';
+  radio.run(20000);
+  assert.equal(radio.sent(), '', 'the camera pauses the tries');
+  radio.current = 'system';
+  radio.run(1000);
+  assert.equal(radio.sent(), 'SelectAuxIn');
+  radio.run(60000);
+  assert.equal(radio.sent(), '', 'three times at most');
+  assert(logs.some(t => /AUX was selected, but FMRadio is still the source/.test(t)), 'giving up is logged');
+
+  // Another source chosen between the tries is left alone; so is an AUX that is unplugged.
+  radio.wake();
+  assert.equal(radio.sent(), 'SelectAuxIn');
+  radio.report('USB_A');
+  radio.run(60000);
+  assert.equal(radio.sent(), '', 'the source the driver chose stays');
+  radio.report('FMRadio');
+  radio.wake();
+  assert.equal(radio.sent(), 'SelectAuxIn');
+  radio.menu('auxin', 'Unavailable');
+  radio.run(60000);
+  assert.equal(radio.sent(), '', 'nothing is sent for an unplugged AUX');
+
+  // Stopped on CarPlay: AUX at once. A source that follows AUX stays.
+  const phone = drive('CarPlayWifi');
+  phone.wake();
+  assert.equal(phone.sent(), 'SelectAuxIn', 'AUX does not wait for the phone');
+  phone.report('CarPlayWifi', 'Off');
+  phone.report('AuxIn');
+  phone.run(6000);
+  phone.report('AuxIn', 'Off');
+  phone.report('CarPlayWifi');
+  phone.run(60000);
+  assert.equal(phone.sent(), '', 'the phone chosen later stays');
+
+  // Another choice ends the wait.
+  phone.stop();
+  phone.ctx.onConfirmed({ audio_startup_source: 'stock' });
+  phone.show('Disclaimer');
+  phone.show('HomeScreen');
+  phone.run(60000);
+  assert.equal(phone.sent(), '', 'stock: nothing is selected');
+  assert.equal(phone.waiting(), 0, 'and no timer is left');
+
+  // mute_radio: nothing is selected, and a source that needs no mute is reported once.
+  const quiet = drive('FMRadio');
+  quiet.ctx.onConfirmed({ audio_startup_source: 'mute_radio' });
+  quiet.report('CarPlayWifi');
+  for (let i = 0; i < quiet.ctx.requests.length; i++) { quiet.ctx.requests[i].cb(null, { muted: false, changed: true }); }
+  const before = quiet.ctx.requests.length;
+  quiet.report('CarPlayWifi');
+  quiet.wake();
+  quiet.report('CarPlayWifi');
+  assert.equal(quiet.ctx.requests.length, before, 'nothing to ask');
+  assert.equal(quiet.sent(), '', 'mute_radio selects nothing');
+
+  // A call over the silent radio: no new source report, but the call itself is reported.
+  const call = drive('FMRadio');
+  const answer = result => { for (const r of call.ctx.requests) { if (r.cb) { const cb = r.cb; r.cb = null; cb(null, result); } } };
+  const asked = () => { const n = call.ctx.requests.length; return ms => { call.run(ms); const sent = call.ctx.requests.length - n; answer({ muted: true, changed: true }); return sent; }; };
+  const phoneCall = state => call.box.app._messageTable.StatusPhoneCall({ params: { payload: { phoneCallStatus: state } } });
+  call.ctx.onConfirmed({ audio_startup_source: 'mute_radio' });
+  answer({ muted: true, changed: true });
+  for (let i = 0; i < 20; i++) { asked()(5000); }
+  assert.equal(asked()(9999) <= 1, true, 'one question in ten seconds');
+  assert.equal(phoneCall('ActiveCall'), 'oem call', 'the OEM handler still runs');
+  assert.equal(call.box.app.call, 'ActiveCall');
+  call.run(1500);
+  answer({ muted: false, changed: false, interrupted: true });
+  phoneCall('Idle');
+  assert.equal(asked()(1499), 0, 'the system finishes first');
+  assert.equal(asked()(1), 1, 'then the radio is muted again');
+  assert.equal(call.waiting(), 1, 'one timer');
+  logs.length = 0;
+  asked()(3000);
+  call.run(7000);
+  answer({ muted: true, changed: true });
+  call.run(10000);
+  answer({ muted: true, changed: true });
+  assert.deepEqual(logs, [], 'nothing is logged when all is well');
+  // Standby: no question at all; they start again at the wake.
+  ['WaitForEnding', 'PowerDownAnimation', 'IdleStandby'].forEach(call.show);
+  assert.equal(call.waiting(), 0, 'no timer in standby');
+  assert.equal(asked()(60000), 0);
+  call.show('QuickStartLoop');
+  assert.equal(asked()(1500), 1, 'muted again after the wake');
+  call.report('CarPlayWifi');
+  answer({ muted: false, changed: true });
+  assert.equal(call.waiting(), 0, 'another source ends the repeats');
+  phoneCall('ActiveCall');
+  assert.equal(call.waiting(), 0, 'a call over another source starts none');
+}
+
+console.log('MZD_TWEAKS_SETTINGS_PASSED: audio source at startup (AUX selected once per start when available, also after a short stop on the radio or CarPlay, not before the start screens are gone, without regular questions to the service, repeated when it gets lost, FM/AM muted and unmuted, stock untouched), boot globals, runtime status-bar formats and AA/CarPlay fallback, date modes and sub-page, month names and orders, weekday translations without Intl, no unconfirmed state, failed save restored, USB reconnect message suppressed only when its notification is off and only for USB sources (also when already open), Home Communication/Navigation/Entertainment coins override when enabled, audio order subpage with deferred save, resort confirmation.');

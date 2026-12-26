@@ -121,6 +121,7 @@ local DEFAULTS = {
     aa_cp_notification = true,
     bluetooth_notification = true,
     theme = 'red',
+    audio_startup_source = 'stock',
     main_menu_order_custom = false,
     usb_reconnect_notification = true,
     audio_order_custom = false,
@@ -176,6 +177,7 @@ local function js(a, b, c, d, custom, audio_table, statusbar_date, theme, main_m
         '    "main_menu_coins_layout": "' .. coins_layout .. '",',
         '    "main_menu_coins_size": ' .. tostring(coins_size) .. ',',
         '    "theme": "' .. theme .. '",',
+        '    "audio_startup_source": "stock",',
         '    "fuel_ending_delay": ' .. tostring(fuel_delay or 7) .. ',',
         '    "main_menu_order": {'
     }
@@ -227,6 +229,7 @@ do
         aa_cp_notification = true,
         bluetooth_notification = true,
         theme = 'red',
+        audio_startup_source = 'stock',
         main_menu_order_custom = false,
         main_menu_order = DEFAULT_MAIN_MENU_ORDER,
         usb_reconnect_notification = false,
@@ -677,6 +680,219 @@ do
     assert(not ok and tostring(err):match('Invalid setting value'), 'non-boolean main_menu_ent_first_source refused')
 end
 
+-- Audio source at startup: stock, aux or mute_radio; stock for a settings.js
+-- saved before it existed. The radio-mute operation sends SetMute or SetUnMute
+-- to the tuner gateway and undoes only its own mute. After ignition off a silent
+-- start is saved over the radio.
+do
+    local STOCK_LINE = '    "audio_startup_source": "stock",\n'
+    local base = js('true', 'true', 'false', 'true')
+    local old_js = base:gsub(STOCK_LINE, '')
+    assert(not old_js:find('audio_startup_source'), 'old format has no audio_startup_source line')
+    local fs = fake_files(old_js)
+    assert(service(fs).request('get').settings.audio_startup_source == 'stock', 'missing audio_startup_source reads as stock')
+    for _, value in ipairs({ 'aux', 'mute_radio', 'stock' }) do
+        local res = service(fs).request('set', { key = 'audio_startup_source', value = value })
+        assert(res.settings.audio_startup_source == value and res.settings.main_menu_loop == true, 'set keeps the other values')
+        local expected = base:gsub(STOCK_LINE, '    "audio_startup_source": "' .. value .. '",\n')
+        assert(fs.content == expected, 'audio_startup_source ' .. value .. ' written')
+        assert(service(fs).request('get').settings.audio_startup_source == value, value .. ' read back')
+    end
+    for _, bad in ipairs({ 'radio', 'AUX', '', true, 1 }) do
+        local ok, err = pcall(service(fs).request, 'set', { key = 'audio_startup_source', value = bad })
+        assert(not ok and tostring(err):match('Invalid setting value') and fs.content == base, 'bad audio_startup_source refused')
+    end
+    local unknown = base:gsub(STOCK_LINE, '    "audio_startup_source": "radio",\n')
+    assert(service(fake_files(unknown)).request('get').settings.audio_startup_source == 'stock', 'unknown saved value reads as stock')
+
+    local mute_js = base:gsub(STOCK_LINE, '    "audio_startup_source": "mute_radio",\n')
+    fs = fake_files(mute_js)
+    -- fail: method name to a run result. start: the source saved for the next start.
+    local calls, tuner = {}, { muted = false, fail = {}, source = 'FM', interrupt = 'NONE', start = 'FM' }
+    local function output(text) return { started = true, exitCode = 0, stdout = text, stderr = '' } end
+    local function reply(results) return output('   string "{"results":[' .. results .. ']}"\n') end
+    local GATEWAY = '--dest=com.xsembedded.service.xsesvc2dbus /com/xse/service/xsesvc2dbus com.xsembedded.ServiceProvider.Request string:'
+    local SERVICE = '--dest=com.jci.vbs.am /com/jci/vbs/am com.jci.vbs.am.SetLastMode '
+    local saved_process, saved_open = package.loaded.process, io.open
+    package.loaded.process = { run = function(program, args, inherited, trace, timeout)
+        local line = table.concat(args, ' ')
+        assert(program == '/usr/bin/env' and timeout == 2, 'bounded dbus-send call')
+        assert(line:find('/usr/bin/dbus-send --print-reply --reply-timeout=1000 --address=unix:path=/tmp/dbus_service_socket --type=method_call ', 1, true), 'service bus')
+        local save = line:find(SERVICE, 1, true)
+        local method = save and 'SetLastMode' or args[#args - 1]:match('^string:(.*)')
+        calls[#calls + 1] = method
+        if tuner.fail[method] then return tuner.fail[method] end
+        if save then
+            local start, before, band = line:sub(save + #SERVICE):match('^string:([%u_]+) string:(%u+) string:(%u+)$')
+            assert(start == 'CARPLAY_NOAUDIO' and before == band and (band == 'FM' or band == 'AM'), 'silent start with the radio behind it: ' .. line)
+            tuner.start, tuner.band = 'NONE', band -- as the tuner reports it
+            return output('method return sender=:1.9 -> dest=:1.80 reply_serial=2\n   byte 100\n')
+        end
+        assert(line:find(GATEWAY .. method, 1, true), 'tuner gateway')
+        local payload = args[#args]:match('^string:(.*)')
+        if method == 'GetActiveSource' then
+            assert(payload == '{"params":[]}', 'source query: ' .. payload)
+            return reply('"' .. tuner.source .. '","' .. tuner.interrupt .. '",100')
+        end
+        assert(method == 'SetMute' or method == 'SetUnMute', 'no other call: ' .. method)
+        assert(payload == '{"signature":"yy","params":[2,0]}', 'mute type 2, no ramp')
+        assert(method == 'SetUnMute' or (tuner.interrupt == 'NONE' and tuner.source ~= 'BTHF'), 'a call or a prompt is never muted')
+        tuner.muted = method == 'SetMute'
+        return reply('100')
+    end }
+    local function sent() local list = table.concat(calls, ' '); calls = {}; return list end
+    local svc = service(fs)
+    local function ticks(n) for _ = 1, n do svc.tick() end end
+    local function mute(source) return svc.request('radio-mute', { mute = true, source = source or 'FMRadio' }) end
+    local function other(source) return svc.request('radio-mute', { mute = false, source = source or 'CarPlay' }) end
+
+    same(other('USB_A'), { muted = false }, 'nothing to undo')
+    assert(sent() == '', 'no tuner call without an own mute')
+    same(mute(), { muted = true }, 'mute')
+    assert(sent() == 'GetActiveSource SetMute' and tuner.muted, 'muted')
+
+    -- The system undoes the mute for a call. Nothing is sent during a call or a
+    -- prompt, whichever way the tuner reports it; the next request mutes again.
+    tuner.muted = false
+    for _, speech in ipairs({ { 'FM', 'BTHF' }, { 'FM', 'NAVI' }, { 'BTHF', 'NONE' }, { 'FM', 'RINGTONE_PROMPT' } }) do
+        tuner.source, tuner.interrupt = speech[1], speech[2]
+        mute()
+        assert(sent() == 'GetActiveSource' and not tuner.muted, 'the call is left alone')
+    end
+    tuner.source, tuner.interrupt = 'FM', 'NONE'
+    mute()
+    assert(tuner.muted, 'silent again after the call')
+    sent()
+    same(other(), { muted = false }, 'unmute')
+    assert(sent() == 'SetUnMute' and not tuner.muted, 'audible')
+    other()
+    assert(sent() == '', 'no second unmute')
+
+    local gone = { started = true, exitCode = 1, stdout = '', stderr = 'Error org.freedesktop.DBus.Error.ServiceUnknown: no such name\n' }
+    tuner.fail.SetMute = gone
+    local ok, err = pcall(mute)
+    assert(not ok and tostring(err):match('SetMute request failed: Error org.freedesktop'), 'failed mute reported: ' .. tostring(err))
+    sent(); other()
+    assert(sent() == 'SetUnMute', 'a mute without an answer may have worked, so it is undone')
+    tuner.fail.SetMute = reply('101')
+    ok, err = pcall(mute)
+    assert(not ok and tostring(err):match('SetMute was refused: 101'), 'refused mute reported: ' .. tostring(err))
+    tuner.fail = { GetActiveSource = reply('"FM","NONE",7') }
+    ok, err = pcall(mute)
+    assert(not ok and tostring(err):match('gave no source') and not tuner.muted, 'an unknown source is not muted')
+    tuner.fail = {}
+    mute()
+    tuner.fail = { SetUnMute = gone }
+    assert(not pcall(other) and tuner.muted, 'failed unmute reported')
+    tuner.fail = {}
+    other()
+    assert(not tuner.muted, 'the next try succeeds')
+
+    -- Ignition off: the system saves the source after some seconds, the service
+    -- saves the silent start after that.
+    local acc = '1'
+    io.open = function(path, mode)
+        if path ~= '/sys/class/gpio/ACC_Sense/value' then return saved_open(path, mode) end
+        if not acc then return nil end
+        return { read = function() return acc end, close = function() end }
+    end
+    local function stop(saves, after)
+        acc = '0'
+        ticks(after or 6)
+        tuner.start = saves
+        ticks(84 - (after or 6))
+        acc = '1'
+        ticks(1)
+        return tuner.start
+    end
+    sent()
+    mute()
+    ticks(40)
+    assert(sent() == 'GetActiveSource SetMute', 'nothing while the ignition is on')
+    acc = '0'; ticks(7)
+    assert(sent() == '', 'the system saves first')
+    ticks(1)
+    assert(sent() == 'SetLastMode' and tuner.start == 'NONE' and tuner.band == 'FM', 'then the silent start is saved')
+    ticks(76)
+    assert(sent() == ('SetLastMode '):rep(7):sub(1, -2), 'again every ten ticks')
+    acc = '1'; ticks(40)
+    assert(sent() == '', 'nothing after ignition on')
+    assert(stop('FM') == 'NONE', 'every stop')
+    assert(stop('FM', 30) == 'NONE', 'also when the system saves late')
+    mute('AMRadio')
+    assert(stop('AM') == 'NONE' and tuner.band == 'AM', 'AM')
+    sent()
+    -- Short stop: ignition on before anything is saved.
+    acc = '0'; ticks(5); acc = '1'; ticks(1); acc = '0'; ticks(5); acc = '1'; ticks(1)
+    assert(sent() == '', 'the ticks of two stops are not added up')
+
+    -- Any other source: the choice of the system stays.
+    other('CarPlay')
+    sent()
+    assert(stop('CARPLAY') == 'CARPLAY' and sent() == '', 'CarPlay comes back as usual')
+    -- The phone drops at the stop and the radio takes over.
+    acc = '0'; ticks(2); mute(); tuner.start = 'FM'; ticks(20)
+    assert(tuner.start == 'NONE', 'the radio that took over')
+    acc = '1'; ticks(1)
+
+    -- No source reported since the start: the tuner is asked once, at the stop.
+    for _, case in ipairs({ { 'NONE', 'NONE' }, { 'FM', 'NONE' }, { 'AM', 'NONE' }, { 'CMUMEDIA', 'FM' }, { 'AUX', 'FM' } }) do
+        svc = service(fs)
+        tuner.source = case[1]
+        sent(); ticks(5)
+        assert(sent() == '', 'not asked while driving')
+        assert(stop('FM') == case[2], case[1] .. ' at the stop')
+        local list = sent()
+        assert(list:find('^GetActiveSource') and (case[2] == 'NONE' or list == 'GetActiveSource'), 'asked at the stop: ' .. list)
+    end
+    svc = service(fs)
+    tuner.fail = { GetActiveSource = gone }
+    acc = '0'
+    ok, err = pcall(svc.tick)
+    assert(not ok and tostring(err):match('GetActiveSource request failed'), 'reported')
+    tuner.start = 'FM'; sent(); ticks(84)
+    assert(tuner.start == 'FM' and sent() == '', 'an unknown source changes nothing')
+    acc = '1'; ticks(1)
+
+    -- A refused or failed save is reported and tried again.
+    tuner.source, tuner.fail = 'FM', {}
+    mute()
+    for _, bad in ipairs({ gone, output('   byte 101\n'), output('') }) do
+        tuner.fail.SetLastMode = bad
+        acc = '0'; ticks(7); tuner.start = 'FM'
+        ok, err = pcall(svc.tick)
+        assert(not ok and tostring(err):match('SetLastMode'), 'reported: ' .. tostring(err))
+        tuner.fail = {}
+        ticks(10)
+        assert(tuner.start == 'NONE', 'the next try succeeds')
+        acc = '1'; ticks(1)
+    end
+
+    -- No ignition input, or another choice: nothing is done.
+    sent(); acc = nil; ticks(40)
+    assert(sent() == '', 'no ignition input')
+    acc = '1'
+    for _, value in ipairs({ 'stock', 'aux' }) do
+        svc.request('set', { key = 'audio_startup_source', value = value })
+        other('FMRadio') -- the page asks for this after every change
+        sent()
+        assert(stop('FM') == 'FM' and sent() == '', value .. ' leaves the start alone')
+        svc = service(fs)
+        assert(stop('FM') == 'FM' and sent() == '', value .. ' without a report')
+    end
+    io.open = saved_open
+
+    for _, bad in ipairs({ false, {}, { mute = 1 }, { mute = 'true' } }) do
+        sent()
+        ok, err = pcall(svc.request, 'radio-mute', bad or nil)
+        assert(not ok and tostring(err):match('Invalid arguments') and sent() == '', 'bad radio-mute arguments refused')
+    end
+    package.loaded.process = nil
+    ok, err = pcall(svc.request, 'radio-mute', { mute = true })
+    assert(not ok and tostring(err):match('process runner is unavailable'), 'missing runner reported')
+    package.loaded.process = saved_process
+end
+
 -- A settings.js saved before sharper_text existed keeps its values; the new key is off.
 do
     local old_js = js('true', 'true', 'false', 'true'):gsub('    "sharper_text": false,\n', '')
@@ -692,4 +908,4 @@ do
     assert(not ok and tostring(err):match('Invalid setting value'), 'non-boolean sharper_text refused')
 end
 
-print('MZD_TWEAKS_SERVICE_PASSED: old settings.js without sharper_text, main_menu_ent_first_source, main_menu_nav_aa_cp, main_menu_com_aa_cp and usb_reconnect_notification, fuel ending time read/saved within 5-30 s and offered only with Fuel Consumption Ending Screen 1.1.0+, status bar date modes and old true/false, defaults, parsing, audio order, js written, refusals change nothing, failed temp write and failed publish keep the saved settings.')
+print('MZD_TWEAKS_SERVICE_PASSED: audio source at startup values and tuner SetMute/SetUnMute for an own mute only, never during a call or prompt, silent start saved over FM/AM after ignition off and over no other source, old settings.js without sharper_text, main_menu_ent_first_source, main_menu_nav_aa_cp, main_menu_com_aa_cp and usb_reconnect_notification, fuel ending time read/saved within 5-30 s and offered only with Fuel Consumption Ending Screen 1.1.0+, status bar date modes and old true/false, defaults, parsing, audio order, js written, refusals change nothing, failed temp write and failed publish keep the saved settings.')

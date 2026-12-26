@@ -46,6 +46,14 @@ local VALID_DATE_MODES = {
     month_numeric = true
 }
 
+-- Audio source at startup: stock (the system decides), aux (AUX is selected
+-- once it is available) or mute_radio (FM and AM stay muted, see below).
+local VALID_STARTUP_SOURCES = {
+    stock = true,
+    aux = true,
+    mute_radio = true
+}
+
 local VALID_THEMES = {
     red = true,
     blue = true,
@@ -108,6 +116,97 @@ local function valid_delay(v)
     return type(v) == 'number' and v == v and math.floor(v) == v and v >= FUEL_MIN and v <= FUEL_MAX
 end
 
+-- Muted radio (audio_startup_source = mute_radio). FM and AM play in the separate
+-- tuner/amplifier unit, which the factory audio manager mutes through the
+-- xsesvc2dbus gateway with SetMute and SetUnMute (mute type 2, ramp time 0). The
+-- same two calls are sent here.
+--
+-- After a long stop the tuner starts long before this system and forgets the
+-- mute. It starts with the source the system saved with SetLastMode, a few
+-- seconds after the ignition was switched off. When that is the radio,
+-- CARPLAY_NOAUDIO is saved over it, which the system itself saves when CarPlay is
+-- connected but silent. The tuner then starts silent and reports NONE. NONE itself
+-- does not work: the tuner goes on to the last radio band half a second later.
+-- The system saves the source at every stop, so the saved one needs no undoing.
+local RADIO_MUTE_ARGS = '{"signature":"yy","params":[2,0]}'
+local TUNER_OK = 100
+local RADIO = { FM = true, AM = true }
+local SILENT_START = 'CARPLAY_NOAUDIO'
+-- Calls, prompts, directions and traffic announcements. The mute is for
+-- everything that plays, so it is never sent while one of these is heard.
+local SPEECH = { BTHF = true, RINGTONE_PROMPT = true, RINGTONE = true, NAVI = true, TA = true }
+-- 1 while the ignition (ACC) is on. The system keeps running for more than a
+-- minute after it changes to 0 and saves the source after 4 to 6 seconds, later
+-- when a call goes on. The silent start is therefore saved again every
+-- SAVE_EVERY service ticks (about a second each), first after SAVE_FIRST.
+local ACC_PATH = '/sys/class/gpio/ACC_Sense/value'
+local SAVE_FIRST = 8
+local SAVE_EVERY = 10
+
+local function dbus_send(what, args)
+    local process = package.loaded.process
+    if type(process) ~= 'table' or type(process.run) ~= 'function' then
+        error('Shared process runner is unavailable.', 0)
+    end
+    local command = { 'LD_LIBRARY_PATH=/jci/lib:/usr/lib:/lib', '/usr/bin/dbus-send', '--print-reply',
+        '--reply-timeout=1000', '--address=unix:path=/tmp/dbus_service_socket', '--type=method_call' }
+    for _, arg in ipairs(args) do command[#command + 1] = arg end
+    local result = process.run('/usr/bin/env', command, nil, nil, 2)
+    if type(result) ~= 'table' or not result.started or result.exitCode ~= 0 or result.signal then
+        local detail = type(result) == 'table' and (result.stderr or result.startError) or nil
+        detail = tostring(detail or ''):gsub('%s+', ' '):sub(1, 160)
+        error('Tuner ' .. what .. ' request failed' .. (detail ~= '' and (': ' .. detail) or '.'), 0)
+    end
+    return tostring(result.stdout or '')
+end
+
+-- Returns the text between the brackets of the reply's results array.
+local function tuner_request(method, payload)
+    return dbus_send(method, { '--dest=com.xsembedded.service.xsesvc2dbus', '/com/xse/service/xsesvc2dbus',
+        'com.xsembedded.ServiceProvider.Request', 'string:' .. method, 'string:' .. payload
+    }):match('results[^%[]*%[(.-)%]') or ''
+end
+
+local function tuner_mute(mute)
+    local method = mute and 'SetMute' or 'SetUnMute'
+    local code = tonumber(tuner_request(method, RADIO_MUTE_ARGS):match('^%s*(%-?%d+)') or '')
+    if code and code ~= TUNER_OK then
+        error('Tuner ' .. method .. ' was refused: ' .. tostring(code), 0)
+    end
+end
+
+local function active_source()
+    -- results: source, interrupting source, return code
+    local source, interrupt, code = tuner_request('GetActiveSource', '{"params":[]}'):match('^%s*"([%w_]+)"%s*,%s*"([%w_]+)"%s*,%s*(%-?%d+)%s*$')
+    if tonumber(code or '') ~= TUNER_OK then
+        error('Tuner GetActiveSource gave no source.', 0)
+    end
+    return source, interrupt
+end
+
+local function speech_active(source, interrupt)
+    return interrupt ~= 'NONE' or SPEECH[source] == true
+end
+
+-- The source the tuner starts with, the one before it and the last radio band.
+-- The gateway does not offer this call, so it goes to the tuner service itself.
+local function save_silent_start(band)
+    local reply = dbus_send('SetLastMode', { '--dest=com.jci.vbs.am', '/com/jci/vbs/am', 'com.jci.vbs.am.SetLastMode',
+        'string:' .. SILENT_START, 'string:' .. band, 'string:' .. band })
+    local code = tonumber(reply:match('byte%s+(%d+)') or '')
+    if code ~= TUNER_OK then
+        error('Tuner SetLastMode was refused: ' .. tostring(code), 0)
+    end
+end
+
+local function acc_state()
+    local file = io.open(ACC_PATH, 'r')
+    if not file then return nil end
+    local value = file:read(1)
+    file:close()
+    return value
+end
+
 local MAIN_MENU_KEYS = {
     'main_menu_app',
     'main_menu_ent',
@@ -125,6 +224,9 @@ return function(context)
     local fs = context.files
     local settings_path = assert(type(context.config) == 'table' and context.config.settings or context.config, 'settings config path is not configured')
     local dir = settings_path:match('^(.*)/[^/]+$')
+    local muted = false      -- by this service, so only an own mute is undone
+    local radio_band = nil   -- FM or AM while the radio is to be silent, false: not, nil: nothing reported yet
+    local ticks_off = 0      -- since the ignition was switched off
 
     local function read_settings()
         local settings = {}
@@ -135,6 +237,7 @@ return function(context)
         end
         settings.statusbar_date = 'off'
         settings.theme = 'red'
+        settings.audio_startup_source = 'stock'
         settings.main_menu_coins_size = 100
         settings.main_menu_coins_layout = 'ellipse'
         for _, k in ipairs(MAIN_MENU_KEYS) do
@@ -178,6 +281,11 @@ return function(context)
             if date_bool == 'true' then
                 settings.statusbar_date = 'weekday'
             end
+        end
+
+        local startup_val = content:match('"audio_startup_source"%s*:%s*"([a-z_]+)"')
+        if startup_val and VALID_STARTUP_SOURCES[startup_val] then
+            settings.audio_startup_source = startup_val
         end
 
         local theme_val = content:match('"theme"%s*:%s*"([a-z]+)"')
@@ -247,6 +355,9 @@ return function(context)
         local theme = settings.theme
         if not VALID_THEMES[theme] then theme = 'red' end
         lines[#lines + 1] = '    "theme": "' .. theme .. '",'
+        local startup = settings.audio_startup_source
+        if not VALID_STARTUP_SOURCES[startup] then startup = 'stock' end
+        lines[#lines + 1] = '    "audio_startup_source": "' .. startup .. '",'
         local delay = settings[FUEL_KEY]
         if not valid_delay(delay) then delay = FUEL_DEFAULT end
         lines[#lines + 1] = '    "' .. FUEL_KEY .. '": ' .. tostring(delay) .. ','
@@ -299,6 +410,28 @@ return function(context)
         fs.write_atomic(settings_path, serialize_js(settings))
     end
 
+    -- Without a report the tuner is asked, at once: later it tells no source. NONE
+    -- is the state after a silent start, for which the system can save the radio.
+    local function band_unreported()
+        if read_settings().audio_startup_source ~= 'mute_radio' then return false end
+        local source = active_source()
+        if source == 'NONE' then return 'FM' end
+        return RADIO[source] and source or false
+    end
+
+    local function watch_ignition()
+        if acc_state() ~= '0' then
+            ticks_off = 0
+            return
+        end
+        ticks_off = ticks_off + 1
+        if ticks_off == 1 and radio_band == nil then
+            radio_band = false
+            radio_band = band_unreported()
+        end
+        if radio_band and ticks_off % SAVE_EVERY == SAVE_FIRST then save_silent_start(radio_band) end
+    end
+
     return {
         request = function(operation, args)
             if operation == 'get' then
@@ -323,6 +456,15 @@ return function(context)
                     local settings, valid = read_settings()
                     if not valid then error('Cannot read saved settings.', 0) end
                     settings.statusbar_date = args.value
+                    write_settings(settings)
+                    return { settings = settings }
+                elseif args.key == 'audio_startup_source' then
+                    if type(args.value) ~= 'string' or not VALID_STARTUP_SOURCES[args.value] then
+                        error('Invalid setting value.', 0)
+                    end
+                    local settings, valid = read_settings()
+                    if not valid then error('Cannot read saved settings.', 0) end
+                    settings.audio_startup_source = args.value
                     write_settings(settings)
                     return { settings = settings }
                 elseif args.key == 'theme' then
@@ -415,9 +557,30 @@ return function(context)
                 else
                     error('Unknown setting: ' .. tostring(args.key), 0)
                 end
+            elseif operation == 'radio-mute' then
+                if type(args) ~= 'table' or type(args.mute) ~= 'boolean' then
+                    error('Invalid arguments.', 0)
+                end
+                if args.mute then
+                    radio_band = args.source == 'AMRadio' and 'AM' or 'FM'
+                    if not speech_active(active_source()) then
+                        muted = true -- first: a mute without an answer may still have worked
+                        tuner_mute(true)
+                    end
+                else
+                    radio_band = false
+                    if muted then
+                        tuner_mute(false)
+                        muted = false
+                    end
+                end
+                return { muted = muted }
             else
                 error('Unknown operation: ' .. tostring(operation), 0)
             end
+        end,
+        tick = function()
+            if radio_band == false then ticks_off = 0 else watch_ignition() end
         end
     }
 end
