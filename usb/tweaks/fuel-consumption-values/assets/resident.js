@@ -88,8 +88,13 @@
             gauge: { r: 42, line: 6, value: 28, unit: 16, label: 18, labelMin: 16, labelTop: 47, labelH: 20, gap: 30,
                 // wide: the centres of the two columns on the widescreen display, room: the width of a name there
                 wide: [106, 194], room: 84,
-                column: 65, centre: 141 }               // column: the button column's outer edge incl. the selected button's glow
+                column: 65, centre: 141 },              // column: the button column's outer edge incl. the selected button's glow
                                                         // (measured); centre: the gauges' centre from the button side
+            // Engine oil level: x: the dipstick's centre from the button side, top and height on the screen (the widths are in
+            // the stylesheet). It never moves, whatever the gauges and the car do. step: buttons on the right, normal display:
+            // that far before the engine picture, at the start of the row. words: least space beside its title
+            oil: { x: 256, top: 401, height: 46, step: 100, words: 12, font: 17, fontMin: 13 },
+            oilWide: { x: 288, top: 364, height: 78, words: 8, font: 17, fontMin: 13 }
         }
     };
 
@@ -117,6 +122,7 @@
     var trip = null;                                   // {litres, km, seconds, minutes: [[litres, km], ...]}, null without a counter
     var engine;                                        // {coolant, pedal, intake, battery} from the car's data store: undefined before
                                                        // the first answer, null when the car gives none
+    var oil;                                           // the engine oil level's name in the car's last signal, undefined before the first
     var obdGot = 0;                                    // when the last answer with bt-obd's values came (its obd_age is that old)
     var waiting = false, stopped = false, current = null, refresh = null, host = null, steering = null;
     var request = function () {}, ask = function () {}, report = function () {}, save = function () {};
@@ -977,7 +983,7 @@
                 // an answer without values keeps the last values (a missed read must not move the car); with none
                 // so far the car gives none: no gauges
                 if (any) { engine = e; } else if (!engine) { engine = null; }
-                if (JSON.stringify(engine) !== before) { try { self.update(); } catch (x) { self.fail(x); } }
+                if (JSON.stringify(engine) !== before || self.oilDrawn !== oilName()) { try { self.update(); } catch (x) { self.fail(x); } }
                 if (self.refreshing && !self.stopped) { self.dim(); }
             });
         };
@@ -1074,7 +1080,7 @@
             icons.push(e ? String(e.className) + (e.offsetWidth ? '' : '!') : '-');
         }
         return JSON.stringify([c._iStopMode, icons, c.properties.CylinderStatus, c.properties.text2Id,
-            engineShape(), tyreData(), settings.battery_soc, this.baseX, this.side, language()]);
+            engineShape(), oilName(), tyreData(), settings.battery_soc, this.baseX, this.side, language()]);
     };
     // The engine values in the key: only which gauges have a value and the battery text; a new gauge value alone
     // (the pedal changes twice a second) moves its ring without a rebuild (gaugeValues()).
@@ -1108,6 +1114,7 @@
             this.hideStock();
             if (this.baseX === undefined) { this.baseX = this.carX = LAYOUT.width / 2; this.out = 0; }
             this.rowX = this.baseX;
+            this.engineItem = null;
             // i-stop icon row in the bottom outer corner; without i-stop the stock "i-ELOOP" label and/or the cylinder item there
             var under = this.istop && this.side === 'right' && !wide();
             if (!this.istop) { this.bottomRow(); } else if (!under) { this.icons(); }
@@ -1116,6 +1123,7 @@
             this.place(gauges, this.tyreRoom());
             // buttons on the right: the row stands under the car, so it needs the car's final place
             if (under) { this.icons(gauges && gauges.low !== undefined ? gauges.low : LAYOUT.width - LAYOUT.column - 4); }
+            this.oilLevel(gauges);
             this.tyreDivs = this.tyres(tyreData());
             this.dim();
         } finally {
@@ -1258,7 +1266,11 @@
             cx = labels[i]._cx;
             labels[i].style.left = Math.round(cx - w / 2) + 'px';
             // left edge of the gauges on the icon row's line
-            if (labels[i]._low) { out.low = Math.min(out.low === undefined ? LAYOUT.width : out.low, cx - Math.max(w / 2, up * across())); }
+            if (labels[i]._low) {
+                var halfLow = Math.max(w / 2, up * across());
+                out.low = Math.min(out.low === undefined ? LAYOUT.width : out.low, cx - halfLow);
+                out.lowEnd = Math.max(out.lowEnd || 0, cx + halfLow);
+            }
             out.l = Math.min(out.l, cx - w / 2); out.r = Math.max(out.r, cx + w / 2);
         }
         return out;
@@ -1299,11 +1311,62 @@
     };
     // The rings in the changed theme colour, at the value they show now.
     ControlScreen.prototype.recolour = function () {
+        this.oilColour();
         for (var i in this.anim || {}) {
             if (!this.anim.hasOwnProperty(i)) { continue; }
             var a = this.anim[i];
             drawGauge(a.canvas, a.now === null ? 0 : gaugeShare(GAUGE_KINDS[a.kind], a.now));
         }
+    };
+    // ----- Engine oil level: a dipstick with its MIN and MAX lines. The car sends a step, not a measure: each has a fixed
+    // height (share of the stick, MIN at 0.22 and MAX at 0.78 as in the stylesheet). warn: the text for a level outside the
+    // lines. Any other name (not ready, measuring, grey, fault) and a car without the signal: no dipstick and no title.
+    var OIL_LEVELS = {
+        Extreme_Low_Level: { share: 0.08, warn: ['oil_low', 'low'] }, LowLevel: { share: 0.14, warn: ['oil_low', 'low'] },
+        Normal_Level_quarter: { share: 0.36 }, Normal_Level_half: { share: 0.5 }, Normal_Level_3Quarters: { share: 0.64 }, Normal_Level_Full: { share: 0.78 },
+        Over_High_Level_GE: { share: 0.89, warn: ['oil_high', 'too high'] }, Over_High_Level_DE: { share: 0.89, warn: ['oil_high', 'too high'] },
+        Extreme_High_Level: { share: 1, warn: ['oil_high', 'too high'] }
+    };
+    // The signal goes to the stock oil level app, whose menu entry is hidden: seen on its way (installMessages), and one
+    // that came before this module was there is still kept by that app. It may come only once in a drive.
+    function oilName() {
+        var app = oil === undefined && framework.getAppInstance('vsm'), name = app ? app._barValue : oil;
+        return OIL_LEVELS.hasOwnProperty(name) ? name : null;
+    }
+    ControlScreen.prototype.oilLevel = function (gauges) {
+        var name = this.oilDrawn = oilName(), level = OIL_LEVELS[name], right = this.side === 'right', isWide = wide(), item = this.engineItem;
+        var O = isWide ? LAYOUT.control.oilWide : LAYOUT.control.oil, R = LAYOUT.control.iconRow, x, stick, title, w, f, lo = 0, hi = LAYOUT.width;
+        this.oilFill = null;
+        if (!level) { return; }
+        x = right ? LAYOUT.width - O.x : O.x;
+        // the gauges' bottom row and the engine item limit the title
+        if (gauges && gauges.low !== undefined) { if (right) { hi = gauges.low; } else { lo = gauges.lowEnd; } }
+        if (item) {
+            if (right) { x = item.x - O.step; lo = 0; }
+            hi = Math.min(hi, item.l);
+        }
+        title = el(this.layer, 'FuelOilLabel', 'top:' + (R.y - this.top + R.label) + 'px;', tr('oil_level', 'Oil level'));
+        if (level.warn) {
+            title.firstChild.data += ': ';
+            span(title, 'FuelOilWarn', tr(level.warn[0], level.warn[1]));
+        }
+        for (f = O.font; f >= O.fontMin; f--) {
+            title.style.fontSize = f + 'px'; w = title.offsetWidth;
+            if (w <= hi - lo - 2 * O.words) { break; }
+        }
+        title.style.left = Math.round(Math.max(lo + O.words, Math.min(x - w / 2, hi - O.words - w))) + 'px';
+        // the names of the lines on the gauges' side, away from the car
+        stick = el(this.layer, 'FuelOil' + (level.warn ? ' FuelOilOff' : '') + (right ? '' : ' FuelOilLeft'), 'left:' + Math.round(x) + 'px;top:' + (O.top - this.top) + 'px;height:' + O.height + 'px;');
+        el(stick, 'FuelOilTube', '');
+        this.oilFill = el(stick, 'FuelOilFill' + (level.share > 0.78 ? ' FuelOilOver' : ''), 'height:' + Math.round(level.share * (O.height - 2)) + 'px;');
+        this.oilFill._warn = !!level.warn;
+        el(stick, 'FuelOilLine FuelOilMax', ''); el(stick, 'FuelOilLine FuelOilMin', '');
+        el(stick, 'FuelOilName FuelOilMax', '', 'MAX'); el(stick, 'FuelOilName FuelOilMin', '', 'MIN');
+        this.oilColour();
+    };
+    // a good level in the theme's colour, as the gauge rings; the warning keeps its own (stylesheet)
+    ControlScreen.prototype.oilColour = function () {
+        if (this.oilFill && !this.oilFill._warn) { this.oilFill.style.backgroundColor = theme() ? accent(1) : ''; }
     };
     // Without the i-stop row: the "i-ELOOP" logo; with cylinder deactivation the logo and the cylinder item side by
     // side (the cylinder item alone on cars without i-ELOOP), in the bottom outer corner.
@@ -1404,10 +1467,12 @@
             var pic = stockPicture(this.layer, ECO_IMG + k.img + (good ? '_Glow' : '') + '.png', Math.round(x - k.ink[0] * S * sx), Math.round(line - 14 - k.ink[1] * S),
                 Math.round(k.w * S * sx), Math.round(88 * S), cls ? '' : 'unknown');
             if (pic && !cls) { pic.style.opacity = UNKNOWN_OPACITY; }
+            if (i === 0 && !column) { this.engineItem = { x: x, l: x - k.ink[0] * S }; if (under) { this.engineItem.l = Math.min(this.engineItem.l, x - titles[0].offsetWidth / 2); } }
             if (column || under) { continue; }
             var t = el(this.layer, 'FuelItemLabel FuelIconLabel', 'left:' + (x - 38) + 'px;top:' + (y + LABEL_DY) + 'px;', label[i]);
             // a title wider than its box (the battery with its charge) is centred on its own width
             if (t.scrollWidth > 76) { t.style.width = 'auto'; t.style.left = Math.round(x - t.offsetWidth / 2) + 'px'; }
+            if (i === 0 && t.style.width === 'auto') { this.engineItem.l = Math.min(this.engineItem.l, x - t.offsetWidth / 2); }
         }
     };
     // A stock i-stop picture on a canvas. The stock glow pictures are cut at their top and bottom edge
@@ -2381,6 +2446,8 @@
                     }
                 } catch (error) { report(error); }
                 try { keepStockRow(m); } catch (error3) { report(error3); }
+                // the engine oil level on its way to the stock app; an open control screen shows it with its next engine values
+                if (m && m.uiaId === 'vsm' && m.msgId === 'FluidlevelGauge' && m.params && m.params.payload && m.params.payload.Level) { oil = m.params.payload.Level; }
                 var r = route.apply(this, arguments);
                 try {
                     if (m && m.params && m.params.payload && m.params.payload.SteeringLocation && m.uiaId === 'backupparking') {

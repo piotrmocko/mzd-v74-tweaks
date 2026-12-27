@@ -82,6 +82,25 @@ body.widescreen .FuelUnit { height: 24px; line-height: 24px; }
 .FuelGaugeLabel { font-size: 18px; line-height: 20px; }
 .FuelItemLabel { font-size: 17px; line-height: 20px; color: #fff; }
 .FuelIconLabel { width: 76px; text-align: center; }
+/* Engine oil level: a dipstick around its centre line (place and height: LAYOUT.control.oil in resident.js); the names
+   of its lines only on the widescreen display. FuelOilOff: too low or too high */
+.FuelOilLabel { font-size: 17px; line-height: 20px; color: #fff; }
+.FuelOilWarn { color: #ffb000; }
+.FuelOil { width: 0; }
+.FuelOilTube { left: -6px; top: 0; bottom: 0; width: 10px; background: #3a3d45; border: 1px solid #d5d8de; border-radius: 6px; }
+.FuelOilFill { left: -5px; bottom: 1px; width: 10px; background-color: #b0bdf9; border-radius: 0 0 5px 5px; }
+.FuelOilOver { border-radius: 5px; }
+.FuelOilOff .FuelOilFill { background-color: #ffb000; }
+.FuelOilLine { left: -10px; width: 20px; height: 2px; margin-bottom: -1px; background: #fff; }
+.FuelOilMin { bottom: 22%; }
+.FuelOilMax { bottom: 78%; }
+.FuelOilName { display: none; left: 11px; margin-bottom: -9px; font-size: 16px; line-height: 18px; color: #fff; }
+.FuelOilLeft .FuelOilName { left: auto; right: 11px; }
+body.widescreen .FuelOilTube { left: -5px; width: 9px; border-radius: 5.4px / 8px; }
+body.widescreen .FuelOilFill { left: -4px; width: 9px; border-radius: 0 0 4.7px 4.7px / 0 0 7px 7px; }
+body.widescreen .FuelOilOver { border-radius: 4.7px / 7px; }
+body.widescreen .FuelOilLine { left: -8px; width: 17px; }
+body.widescreen .FuelOilName { display: block; }
 .FuelIeloopLogo { width: 159px; height: 27px; background: url(/jci/gui/apps/ecoenergy/controls/EcoStatus/images/iEloopLogo.png) no-repeat; }
 body.widescreen .FuelIeloopLogo { width: 107px; background-size: 107px 27px; }
 .FuelCylinder { width: 81px; height: 61px; background-repeat: no-repeat; background-size: 81px 61px; }

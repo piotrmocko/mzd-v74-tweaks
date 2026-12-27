@@ -557,6 +557,38 @@ for (const side of ['left', 'right']) {
         }
     }
 }
+// Engine oil level: the dipstick with the car's signal, on its fixed place; no signal or no valid level: nothing of it
+const oilMessage = (q, Level) => { q.win.framework.routeMmuiMsg({ msgType: 'msg', uiaId: 'vsm', msgId: 'FluidlevelGauge', params: { payload: { Level } } }); };
+for (const side of ['left', 'right']) {
+    for (const wide of [false, true]) {
+        const q = page({ loaded: true }); if (wide) { wideBody(q); }
+        q.set({ button_side: side, tyre_data: 'off', battery_soc: 'off' }); q.load('EcoStatusCtrl');
+        let s = q.control('iEloopiStop'); q.engine.forEach(cb => cb(null, sixth)); q.run();
+        const one = name => all(s._screen.layer, name)[0], at = x => side === 'right' ? 800 - x : x, hint = side + wide;
+        const send = level => { oilMessage(q, level); s.setIEloopData(); q.run(); };
+        assert(!one('FuelOil') && !one('FuelOilLabel'), 'no signal yet: ' + hint);
+        send('Normal_Level_half');
+        assert.equal(one('FuelOilLabel').text(), 'Oil level', hint); assert(!/FuelOilOff/.test(one('FuelOil').className), hint);
+        const place = px(one('FuelOil'), 'left'), half = px(one('FuelOilFill'), 'height');
+        if (wide || side === 'left') { assert.equal(place, at(wide ? 288 : 256), hint); } else { assert(place < s._screen.engineItem.l, 'before the engine: ' + hint); }
+        send('LowLevel'); assert.equal(one('FuelOilLabel').text(), 'Oil level: |low', hint); assert(/FuelOilOff/.test(one('FuelOil').className) && px(one('FuelOilFill'), 'height') < half, hint);
+        send('Over_High_Level_GE'); assert.equal(one('FuelOilLabel').text(), 'Oil level: |too high', hint); assert(/FuelOilOff/.test(one('FuelOil').className) && px(one('FuelOilFill'), 'height') > half, hint);
+        assert.equal(px(one('FuelOil'), 'left'), place, 'never moves: ' + hint);
+        for (const level of ['NotReady', 'UnderMeasurement', 'GrayOut', 'systemMalfunction', 'toString']) { send(level); assert(!one('FuelOil') && !one('FuelOilLabel'), level + hint); assert(/Engine/.test(s._screen.layer.text())); }
+        s.cleanUp(); send('Normal_Level_Full');
+        if (wide) { { q.set({ button_side: side, gauge_1: 'off', gauge_2: 'off', gauge_3: 'off', gauge_4: 'off', gauge_5: 'off', gauge_6: 'off' }); } s = q.control('iEloopiStop'); q.run(); assert.equal(px(one('FuelOil'), 'left'), place, 'same place without gauges: ' + hint); s.cleanUp(); }
+    }
+}
+// a level that came before this module: the stock app still has it; without the i-stop row it is shown too; the theme colours it
+{
+    const q = page({ loaded: true }), get = q.win.framework.getAppInstance;
+    q.win.framework.getAppInstance = id => id === 'vsm' ? { _barValue: 'Normal_Level_3Quarters' } : get(id);
+    q.set({ tyre_data: 'off', battery_soc: 'off' }); q.load('EcoStatusCtrl');
+    const s = q.control('iEloopOnly'); q.run(); const fill = all(s._screen.layer, 'FuelOilFill')[0];
+    assert(fill && !fill.style.backgroundColor, 'kept by the stock app, stock blue');
+    q.win.document.body = Object.assign(node(), { className: 'mzd-theme-green' }); s._screen.recolour(); assert(/16,220,96/.test(fill.style.backgroundColor), 'theme colour');
+    oilMessage(q, 'NotReady'); s.setIEloopData(); q.run(); assert.equal(all(s._screen.layer, 'FuelOil').length, 0, 'a newer signal counts'); s.cleanUp();
+}
 // Buttons on the right (Piotr, 12. 24.): the fuel screen is the mirror image, from the right the buttons, the values, the charts
 for (const wide of [false, true]) {
     const at = {};
@@ -670,7 +702,7 @@ const long = h => (h.length === 4 ? '#' + h.slice(1).replace(/./g, '$&$&') : h);
 for (const rule of css.split('}')) {
     const colour = /[{;]\s*color:\s*(#\w+)/.exec(rule), name = rule.split('{')[0].trim();
     const own = /background:\s*(#\w+)/.exec(rule);   // a rule with its own ground: against that
-    if (colour) { const r = contrast(long(colour[1]), own ? long(own[1]) : '#15171b'); assert(r >= (name === '.FuelTyreWarn' ? 4.5 : 10), name + ' ' + r.toFixed(1) + ':1'); }
+    if (colour) { const r = contrast(long(colour[1]), own ? long(own[1]) : '#15171b'); assert(r >= (['.FuelTyreWarn', '.FuelOilWarn'].includes(name) ? 4.5 : 10), name + ' ' + r.toFixed(1) + ':1'); }
 }
 // The tyre values stay readable while a new reading is awaited: the temperature's grey, blended with the dark ground
 const busy = +/\.FuelTyreBusy \{ opacity: ([\d.]+)/.exec(css)[1], ground = [4, 7, 7];
