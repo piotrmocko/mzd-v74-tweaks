@@ -69,6 +69,7 @@ const DEFAULTS = {
   main_menu_order_custom: false,
   main_menu_order: DEFAULT_MAIN_MENU_ORDER,
   usb_reconnect_notification: true,
+  nav_sd_notification: true,
   audio_order_custom: false,
   sharper_text: false,
   fuel_ending_delay: 7,
@@ -377,7 +378,7 @@ function lastResponse(source) {
 {
   const page = residentPage({ list_loop: true, theme: 'blue' });
   assert.equal(lastResponse(page.source), undefined, 'boot values are not shown before the service confirmed them');
-  assert.deepEqual(plain(page.win.mzdTweaks), { main_menu_loop: false, main_menu_coins_layout: 'ellipse', main_menu_coins_size: 100, main_menu_coins_glow: true, main_menu_com_aa_cp: false, main_menu_nav_aa_cp: false, main_menu_ent_first_source: false, list_loop: true, list_beep: true, short_delay: false, statusbar_date: 'off', nav_notification: true, aa_cp_notification: true, bluetooth_notification: true, theme: 'blue', main_menu_order_custom: false, main_menu_order: DEFAULT_MAIN_MENU_ORDER, usb_reconnect_notification: true, audio_order_custom: false, sharper_text: false, fuel_ending_delay: 7, audio_order: DEFAULT_AUDIO_ORDER },
+  assert.deepEqual(plain(page.win.mzdTweaks), { main_menu_loop: false, main_menu_coins_layout: 'ellipse', main_menu_coins_size: 100, main_menu_coins_glow: true, main_menu_com_aa_cp: false, main_menu_nav_aa_cp: false, main_menu_ent_first_source: false, list_loop: true, list_beep: true, short_delay: false, statusbar_date: 'off', nav_notification: true, aa_cp_notification: true, bluetooth_notification: true, theme: 'blue', main_menu_order_custom: false, main_menu_order: DEFAULT_MAIN_MENU_ORDER, usb_reconnect_notification: true, nav_sd_notification: true, audio_order_custom: false, sharper_text: false, fuel_ending_delay: 7, audio_order: DEFAULT_AUDIO_ORDER },
     'existing globals are kept; a settings.js without the fuel ending time gets 7 s');
 }
 
@@ -1567,9 +1568,9 @@ function viewPage(options) {
   page.respond({ main_menu_loop: true, main_menu_coins_glow: true, list_loop: false, short_delay: false, main_menu_order_custom: false, audio_order_custom: false });
   const menu = page.menu();
   assert.equal(menu.title, 'MZD Tweaks');
-  assert.deepEqual(menu.rows.map(r => r.id), ['theme_menu', 'section_main_menu', 'main_menu_loop', 'main_menu_coins_layout', 'main_menu_coins_glow', 'main_menu_coins_size_menu', 'main_menu_order_menu', 'main_menu_com_aa_cp', 'main_menu_nav_aa_cp', 'main_menu_ent_first_source', 'section_list_menu', 'list_loop', 'list_beep', 'short_delay', 'section_status_bar', 'statusbar_date_menu', 'nav_notification', 'aa_cp_notification', 'bluetooth_notification', 'usb_reconnect_notification', 'section_others', 'audio_order_menu', 'sharper_text']);
-  assert.deepEqual(menu.rows.map(r => r.label), ['Theme', 'Main menu', 'Main menu loop', 'Main menu flat layout', 'Main menu icons glow', 'Main menu icons size', 'Main Menu icons order', 'Communication opens AA/CP phone', 'Navigation opens AA/CP maps', 'Entertainment opens first source', 'List menu', 'List menu loop', 'List menu beep', 'List menu shorter delay', 'Status bar', 'Date in status bar', 'Current street notification', 'AA/CP connection notification', 'Bluetooth connection notification', 'USB reconnect notification', 'Others', 'Entertainment menu order', 'Sharper text']);
-  for (const idx of [1, 10, 14, 20]) {
+  assert.deepEqual(menu.rows.map(r => r.id), ['theme_menu', 'section_main_menu', 'main_menu_loop', 'main_menu_coins_layout', 'main_menu_coins_glow', 'main_menu_coins_size_menu', 'main_menu_order_menu', 'main_menu_com_aa_cp', 'main_menu_nav_aa_cp', 'main_menu_ent_first_source', 'section_list_menu', 'list_loop', 'list_beep', 'short_delay', 'section_status_bar', 'statusbar_date_menu', 'nav_notification', 'aa_cp_notification', 'bluetooth_notification', 'usb_reconnect_notification', 'nav_sd_notification', 'section_others', 'audio_order_menu', 'sharper_text']);
+  assert.deepEqual(menu.rows.map(r => r.label), ['Theme', 'Main menu', 'Main menu loop', 'Main menu flat layout', 'Main menu icons glow', 'Main menu icons size', 'Main Menu icons order', 'Communication opens AA/CP phone', 'Navigation opens AA/CP maps', 'Entertainment opens first source', 'List menu', 'List menu loop', 'List menu beep', 'List menu shorter delay', 'Status bar', 'Date in status bar', 'Current street notification', 'AA/CP connection notification', 'Bluetooth connection notification', 'USB reconnect notification', 'SD card notification', 'Others', 'Entertainment menu order', 'Sharper text']);
+  for (const idx of [1, 10, 14, 21]) {
     assert.equal(menu.rows[idx].disabled, true, `section header at ${idx} is disabled`);
     assert.equal(menu.rows[idx].itemStyle, 'style01', `section header at ${idx} uses style01`);
     assert.equal(menu.rows[idx].background, 'lightGrey', `section header at ${idx} uses built-in bgLightGrey`);
@@ -1612,13 +1613,18 @@ function viewPage(options) {
   assert.deepEqual(page.sets().pop(), { key: 'main_menu_ent_first_source', value: false }, 'unchecking Entertainment opens first source saves false');
   page.respond({ main_menu_ent_first_source: false });
   assert.equal(page.menu().rows[9].checked, false);
-  assert.equal(menu.rows[21].detail, 'Default', 'detail shows Default when custom order is off');
-  assert.equal(menu.rows[21].caret, true);
+  assert.equal(menu.rows[22].detail, 'Default', 'detail shows Default when custom order is off');
+  assert.equal(menu.rows[22].caret, true);
   assert.equal(menu.rows[19].checked, true, 'the USB reconnect notification is on (shown) by default');
   page.select(19);
   assert.deepEqual(page.sets().pop(), { key: 'usb_reconnect_notification', value: false }, 'unchecking the USB reconnect row saves false');
   page.respond({ usb_reconnect_notification: false });
   assert.equal(page.menu().rows[19].checked, false);
+  assert.equal(menu.rows[20].checked, true, 'the SD card notification is on (shown) by default');
+  page.select(20);
+  assert.deepEqual(page.sets().pop(), { key: 'nav_sd_notification', value: false }, 'unchecking the SD card notification row saves false');
+  page.respond({ nav_sd_notification: false });
+  assert.equal(page.menu().rows[20].checked, false);
 
   // Toggle flat layout
   page.select(3);
@@ -1737,7 +1743,7 @@ function viewPage(options) {
   assert.equal(page.menu().rows[0].detail, 'Blue');
 
   // Open the Entertainment menu order subpage
-  page.select(21);
+  page.select(22);
   const subMenu = page.menu();
   assert.equal(subMenu.title, 'Entertainment menu order');
   assert.equal(subMenu.rows[0].key, 'audio_order_custom');
@@ -1855,7 +1861,7 @@ function viewPage(options) {
   // Re-enter audio order page, order is unchanged now. Leaving via Back should NOT trigger save again
   const setsCount = page.sets().length;
   const notesCount = page.notes.length;
-  page.select(21);
+  page.select(22);
   assert.equal(page.menu().page, 'audio_order');
   page.input('back', 'release');
   assert.equal(page.menu().page, 'home');
@@ -1863,7 +1869,7 @@ function viewPage(options) {
   assert.equal(page.notes.length, notesCount, 'no notification emitted when order was unchanged');
 
   // Re-enter audio order page, reorder, and leave via Home
-  page.select(21);
+  page.select(22);
   assert.equal(page.menu().page, 'audio_order');
   page.select(2);
   page.input('rotateRight', 'step');
@@ -1943,6 +1949,7 @@ function viewPage(options) {
     assert(dict.aa_cp_notification && dict.aa_cp_notification.length > 0, 'aa_cp_notification present in ' + lang);
     assert(dict.bluetooth_notification && dict.bluetooth_notification.length > 0, 'bluetooth_notification present in ' + lang);
     assert(dict.usb_reconnect_notification && dict.usb_reconnect_notification.length > 0, 'usb_reconnect_notification present in ' + lang);
+    assert(dict.nav_sd_notification && dict.nav_sd_notification.length > 0, 'nav_sd_notification present in ' + lang);
     assert(dict.sharper_text && dict.sharper_text.length > 0, 'sharper_text present in ' + lang);
     for (const day of ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat']) {
       assert(dict['weekday_' + day] && dict['weekday_' + day].length > 0, 'weekday_' + day + ' present in ' + lang);
@@ -2537,6 +2544,33 @@ function viewPage(options) {
   mockFw.common.startTimedSbn('androidauto', 'AndroidAutoConnected', 'deviceConnected', { text1Id: 'ADAutoConnect' });
   mockFw.common.startTimedSbn('carplay', 'CarPlay_ConnectionStatus_Sbn', 'deviceConnected', { text1Id: 'AppleCarPlayConnected' });
   assert.equal(calls.length, 4, 'AA/CP connection SBNs pass through when aa_cp_notification is true');
+}
+
+{
+  // Test Common.prototype.startTimedSbn hook for nav_sd_notification
+  const calls = [];
+  function MockCommon() {}
+  MockCommon.prototype.startTimedSbn = function (uiaId, sbnId, type, props) {
+    calls.push({ uiaId: uiaId, sbnId: sbnId, type: type, props: props });
+  };
+  MockCommon.prototype.showStateSbn = function () {};
+  const mockFw = { common: new MockCommon() };
+  const page = residentPage({ nav_sd_notification: false }, { framework: mockFw, Common: MockCommon });
+
+  // When nav_sd_notification is false, emnaviSDCardSbn with SDCradInserted is suppressed:
+  mockFw.common.startTimedSbn('emnavi', 'emnaviSDCardSbn', 'deviceConnected', { sbnStyle: 'Style02', text1Id: 'SDCradInserted', imagePath1: 'IcnSbnSdCard.png' });
+  assert.equal(calls.length, 0, 'SD card inserted SBN is suppressed when nav_sd_notification is false');
+
+  // SD card removed, invalid SD card, and other emnavi SBNs are NOT suppressed:
+  mockFw.common.startTimedSbn('emnavi', 'emnaviSDCardSbn', 'deviceRemoved', { sbnStyle: 'Style02', text1Id: 'SDCradRemoved', imagePath1: 'IcnSbnSdCard.png' });
+  mockFw.common.startTimedSbn('emnavi', 'emnaviSDCardSbn', 'errorNotification', { sbnStyle: 'Style02', text1Id: 'SDCardInvalid', imagePath1: 'IcnSbnSdCard.png' });
+  mockFw.common.startTimedSbn('emnavi', 'emnaviETCNotif1', 'driverId', { sbnStyle: 'Style01', text1: 'ETC' });
+  assert.equal(calls.length, 3, 'SD card removed, invalid, and other emnavi SBNs are not suppressed when nav_sd_notification is false');
+
+  // When nav_sd_notification is true, SDCradInserted passes through:
+  page.win.mzdTweaks.nav_sd_notification = true;
+  mockFw.common.startTimedSbn('emnavi', 'emnaviSDCardSbn', 'deviceConnected', { sbnStyle: 'Style02', text1Id: 'SDCradInserted', imagePath1: 'IcnSbnSdCard.png' });
+  assert.equal(calls.length, 4, 'SD card inserted SBN passes through when nav_sd_notification is true');
 }
 
 {

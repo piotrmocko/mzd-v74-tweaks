@@ -101,6 +101,7 @@
         main_menu_order_custom: false,
         main_menu_order: DEFAULT_MAIN_MENU_ORDER,
         usb_reconnect_notification: true,
+        nav_sd_notification: true,
         audio_order_custom: false,
         sharper_text: false,
         fuel_ending_delay: 7,
@@ -1762,6 +1763,17 @@
             !(properties && (properties.hasManeuverIcon || properties.hasManeuverDistance));
     }
 
+    function navSdNotificationEnabled() {
+        return !global.mzdTweaks || global.mzdTweaks.nav_sd_notification !== false;
+    }
+
+    function isNavSdNotificationSbn(methodName, uiaId, sbnId, properties) {
+        return methodName === 'startTimedSbn' &&
+            uiaId === 'emnavi' &&
+            sbnId === 'emnaviSDCardSbn' &&
+            !!(properties && properties.text1Id === 'SDCradInserted');
+    }
+
     function aaCpNotificationEnabled() {
         return !global.mzdTweaks || global.mzdTweaks.aa_cp_notification !== false;
     }
@@ -1805,6 +1817,12 @@
                     }
                     if (global.MzdGuiResidents && global.MzdGuiResidents.log) {
                         global.MzdGuiResidents.log('mzd-tweaks', 'Suppressed navigation street SBN (' + methodName + '): ' + uiaId + ' ' + sbnId);
+                    }
+                    return;
+                }
+                if (!navSdNotificationEnabled() && isNavSdNotificationSbn(methodName, uiaId, sbnId, properties)) {
+                    if (global.MzdGuiResidents && global.MzdGuiResidents.log) {
+                        global.MzdGuiResidents.log('mzd-tweaks', 'Suppressed SD card SBN (' + methodName + '): ' + uiaId + ' ' + sbnId);
                     }
                     return;
                 }

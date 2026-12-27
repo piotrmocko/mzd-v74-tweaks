@@ -28,6 +28,7 @@ Adds interface customization options directly inside **Applications > MZD Tweaks
 - **AA/CP connection notification**: Toggles the status bar notification when Android Auto or Apple CarPlay connects.
 - **Bluetooth connection notification**: Toggles the status bar notification when a Bluetooth device connects or imports contacts.
 - **USB reconnect notification**: Toggles the status bar notification when a USB device reconnects.
+- **SD card notification**: Toggles the status bar notification when the navigation SD card is inserted.
 
 ### Others
 - **Entertainment menu order**: Lets you reorder audio sources in the factory Entertainment menu.
