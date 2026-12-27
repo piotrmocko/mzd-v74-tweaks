@@ -11,12 +11,19 @@ Updates every installed tweak that has a newer version on this USB drive, one af
 
 ## How it works
 
-- It only calls the normal `installer.sh action <id> update|uninstall|install` commands. It never edits head unit files itself.
-- Tweaks with a menu or app go first, then the rest. A plain Update is used where the installer accepts it.
-- Tweaks that cannot be updated in place (for example after a GUI API change) are uninstalled and installed again as one group. Before anything is removed, it checks that every member of the group is on this USB, supports the firmware and has no conflict.
-- The group and its settings are saved in `exports/update-all/pending` first. If the run is interrupted, do not restart; select **Run** again and it continues.
+- It only calls the normal `installer.sh action <id> update|uninstall|install` commands. It never edits head unit files itself. Each tweak checks the firmware on its own.
+- Installed tweaks are checked first. If a saved installation is incomplete, the installer refuses every update, so the run stops without changing anything and names it. A tweak whose files on the head unit are damaged is skipped; while a menu tweak is damaged, all menu tweaks are skipped, because they share files.
+- A plain Update is used wherever possible. If the installer refuses it (conflict, missing requirement, firmware, failed preflight), nothing changes on that tweak: it is skipped and the rest is updated.
+- Some updates can never be done in place: a newer GUI API, a changed tweak type, or a tweak that others depend on. These are uninstalled and installed again as one group. Requirements, conflicts, file ownership, settings, compatibility checks and free space are checked for the whole group before anything is removed. If one member cannot come back, the group is left as it is.
+- The group and its settings are saved in `exports/update-all/pending` first. If the run is interrupted, do not restart; select **Run** again and it finishes the removal and the installation.
 - Tweaks that are not on this USB, or are not older than the USB version, stay as they are.
 
-The output of every step is written to `exports/update-all/last-run.log` on the USB drive.
+The result lists every skipped tweak with the reason. The output of every step is written to `exports/update-all/last-run.log` on the USB drive.
 
-If it reports `STOPPED ... Do NOT restart`, keep the ignition on and check that log before doing anything else.
+## Exit codes
+
+| Code | Meaning |
+| --- | --- |
+| 0 | Finished. Skipped tweaks, if any, are listed. |
+| 1 | Stopped. No tweak is half changed; the message says what to do. |
+| 2 | A tweak was left half changed. Do NOT restart; keep the ignition on and check the log first. |
