@@ -15,6 +15,7 @@ local BOOL_DEFAULTS = {
     bluetooth_notification = true,
     main_menu_order_custom = false,
     usb_reconnect_notification = true,
+    nav_sd_notification = true,
     audio_order_custom = false,
     sharper_text = false
 }
@@ -33,6 +34,7 @@ local BOOL_KEYS = {
     'bluetooth_notification',
     'main_menu_order_custom',
     'usb_reconnect_notification',
+    'nav_sd_notification',
     'audio_order_custom',
     'sharper_text'
 }

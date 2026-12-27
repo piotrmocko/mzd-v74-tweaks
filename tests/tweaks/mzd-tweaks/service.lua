@@ -123,6 +123,7 @@ local DEFAULTS = {
     theme = 'red',
     main_menu_order_custom = false,
     usb_reconnect_notification = true,
+    nav_sd_notification = true,
     audio_order_custom = false,
     sharper_text = false,
     fuel_ending_delay = 7
@@ -140,8 +141,9 @@ for i, k in ipairs(AUDIO_KEYS) do
 end
 DEFAULTS.audio_order = DEFAULT_AUDIO_ORDER
 
-local function js(a, b, c, d, custom, audio_table, statusbar_date, theme, main_menu_coins_glow, coins_size, coins_layout, bluetooth_notification, main_menu_custom, main_menu_table, fuel_delay, nav_notification, aa_cp_notification, usb_notification, main_menu_com_aa_cp, main_menu_nav_aa_cp, main_menu_ent_first_source, sharper_text)
+local function js(a, b, c, d, custom, audio_table, statusbar_date, theme, main_menu_coins_glow, coins_size, coins_layout, bluetooth_notification, main_menu_custom, main_menu_table, fuel_delay, nav_notification, aa_cp_notification, usb_notification, main_menu_com_aa_cp, main_menu_nav_aa_cp, main_menu_ent_first_source, sharper_text, nav_sd_notification)
     usb_notification = usb_notification or 'true'
+    nav_sd_notification = nav_sd_notification or 'true'
     main_menu_coins_glow = main_menu_coins_glow or 'true'
     main_menu_com_aa_cp = main_menu_com_aa_cp or 'false'
     main_menu_nav_aa_cp = main_menu_nav_aa_cp or 'false'
@@ -170,6 +172,7 @@ local function js(a, b, c, d, custom, audio_table, statusbar_date, theme, main_m
         '    "bluetooth_notification": ' .. bluetooth_notification .. ',',
         '    "main_menu_order_custom": ' .. main_menu_custom .. ',',
         '    "usb_reconnect_notification": ' .. usb_notification .. ',',
+        '    "nav_sd_notification": ' .. nav_sd_notification .. ',',
         '    "audio_order_custom": ' .. custom .. ',',
         '    "sharper_text": ' .. sharper_text .. ',',
         '    "statusbar_date": "' .. (statusbar_date or 'off') .. '",',
@@ -230,6 +233,7 @@ do
         main_menu_order_custom = false,
         main_menu_order = DEFAULT_MAIN_MENU_ORDER,
         usb_reconnect_notification = false,
+        nav_sd_notification = true,
         audio_order_custom = true,
         sharper_text = false,
         fuel_ending_delay = 7,
@@ -692,4 +696,19 @@ do
     assert(not ok and tostring(err):match('Invalid setting value'), 'non-boolean sharper_text refused')
 end
 
-print('MZD_TWEAKS_SERVICE_PASSED: old settings.js without sharper_text, main_menu_ent_first_source, main_menu_nav_aa_cp, main_menu_com_aa_cp and usb_reconnect_notification, fuel ending time read/saved within 5-30 s and offered only with Fuel Consumption Ending Screen 1.1.0+, status bar date modes and old true/false, defaults, parsing, audio order, js written, refusals change nothing, failed temp write and failed publish keep the saved settings.')
+-- A settings.js saved before nav_sd_notification existed keeps its values; the new key is on.
+do
+    local old_js = js('true', 'true', 'false', 'true'):gsub('    "nav_sd_notification": true,\n', '')
+    assert(not old_js:find('nav_sd_notification'), 'old format has no nav_sd_notification line')
+    local fs = fake_files(old_js)
+    local settings = service(fs).request('get').settings
+    assert(settings.nav_sd_notification == true, 'missing nav_sd_notification reads as true')
+    assert(settings.main_menu_loop == true and settings.list_loop == true and settings.short_delay == true, 'old values kept')
+    local res = service(fs).request('set', { key = 'nav_sd_notification', value = false })
+    assert(res.settings.nav_sd_notification == false and res.settings.main_menu_loop == true, 'set keeps the other values')
+    assert(fs.content == js('true', 'true', 'false', 'true', 'false', nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, 'false'), 'nav_sd_notification written')
+    local ok, err = pcall(service(fs).request, 'set', { key = 'nav_sd_notification', value = 1 })
+    assert(not ok and tostring(err):match('Invalid setting value'), 'non-boolean nav_sd_notification refused')
+end
+
+print('MZD_TWEAKS_SERVICE_PASSED: old settings.js without nav_sd_notification, sharper_text, main_menu_ent_first_source, main_menu_nav_aa_cp, main_menu_com_aa_cp and usb_reconnect_notification, fuel ending time read/saved within 5-30 s and offered only with Fuel Consumption Ending Screen 1.1.0+, status bar date modes and old true/false, defaults, parsing, audio order, js written, refusals change nothing, failed temp write and failed publish keep the saved settings.')

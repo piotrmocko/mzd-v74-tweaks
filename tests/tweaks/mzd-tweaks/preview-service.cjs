@@ -45,6 +45,7 @@ test('emulated MZD Tweaks service', async t => {
             nav_notification: true,
             aa_cp_notification: true,
             bluetooth_notification: true,
+            nav_sd_notification: true,
             theme: 'red'
         }
     });
@@ -65,6 +66,7 @@ test('emulated MZD Tweaks service', async t => {
         assert.equal(env.window.mzdTweaks.nav_notification, true);
         assert.equal(env.window.mzdTweaks.aa_cp_notification, true);
         assert.equal(env.window.mzdTweaks.bluetooth_notification, true);
+        assert.equal(env.window.mzdTweaks.nav_sd_notification, true);
         assert.equal(env.window.mzdTweaks.theme, 'red');
 
         const res = await request(env.services, 'get', {});
@@ -83,6 +85,7 @@ test('emulated MZD Tweaks service', async t => {
         assert.equal(res.settings.nav_notification, true);
         assert.equal(res.settings.aa_cp_notification, true);
         assert.equal(res.settings.bluetooth_notification, true);
+        assert.equal(res.settings.nav_sd_notification, true);
         assert.equal(res.settings.theme, 'red');
     });
 
@@ -102,6 +105,10 @@ test('emulated MZD Tweaks service', async t => {
         const updatedBt = await request(env.services, 'set', { key: 'bluetooth_notification', value: false });
         assert.equal(updatedBt.settings.bluetooth_notification, false);
         assert.equal(env.window.mzdTweaks.bluetooth_notification, false);
+
+        const updatedNavSd = await request(env.services, 'set', { key: 'nav_sd_notification', value: false });
+        assert.equal(updatedNavSd.settings.nav_sd_notification, false);
+        assert.equal(env.window.mzdTweaks.nav_sd_notification, false);
 
         const updatedMainMenuCom = await request(env.services, 'set', { key: 'main_menu_com_aa_cp', value: true });
         assert.equal(updatedMainMenuCom.settings.main_menu_com_aa_cp, true);

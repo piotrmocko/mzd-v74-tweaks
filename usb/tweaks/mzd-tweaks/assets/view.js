@@ -503,6 +503,7 @@
                 { key: 'aa_cp_notification', type: 'bool', label: tr('aa_cp_notification', 'AA/CP connection notification'), defaultValue: true },
                 { key: 'bluetooth_notification', type: 'bool', label: tr('bluetooth_notification', 'Bluetooth connection notification'), defaultValue: true },
                 { key: 'usb_reconnect_notification', type: 'bool', label: tr('usb_reconnect_notification', 'USB reconnect notification'), defaultValue: true },
+                { key: 'nav_sd_notification', type: 'bool', label: tr('nav_sd_notification', 'SD card notification'), defaultValue: true },
                 { id: 'section_others', type: 'section', label: tr('section_others', 'Others') },
                 {
                     key: 'audio_order_menu',

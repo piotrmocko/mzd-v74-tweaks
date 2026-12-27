@@ -1,6 +1,6 @@
 # 🎨 MZD Tweaks
 
-*Part of [All Tweaks](Tweaks) (Interface)* · Version **1.3.1** · Firmware **74.00.324 / 74.00.331 - 333**
+*Part of [All Tweaks](Tweaks) (Interface)* · Version **1.3.2** · Firmware **74.00.324 / 74.00.331 - 333**
 
 Adds interface customization options directly inside **Applications > MZD Tweaks** on your car screen — including custom color themes, flat main menu layout, icon sizing and ordering, list behavior, status bar date, and notification controls. Changes apply immediately in memory without modifying stock system files.
 
@@ -30,6 +30,7 @@ Adds interface customization options directly inside **Applications > MZD Tweaks
 - **AA/CP connection notification**: Toggle the status bar notification when Android Auto or Apple CarPlay connects.
 - **Bluetooth connection notification**: Toggle the status bar notification when a Bluetooth device connects or imports contacts.
 - **USB reconnect notification**: Toggle the status bar notification when a USB device reconnects.
+- **SD card notification**: Toggle the status bar notification when the navigation SD card is inserted.
 
 ### 🔧 Others
 - **Entertainment menu order**: Reorder audio sources in the factory Entertainment menu.

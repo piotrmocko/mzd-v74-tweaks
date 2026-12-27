@@ -12,6 +12,7 @@ window.mzdTweaks = {
     "bluetooth_notification": true,
     "main_menu_order_custom": false,
     "usb_reconnect_notification": true,
+    "nav_sd_notification": true,
     "audio_order_custom": false,
     "sharper_text": false,
     "statusbar_date": "off",
