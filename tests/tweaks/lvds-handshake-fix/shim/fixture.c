@@ -147,8 +147,8 @@ void service_start(void)
             fire_resp(tests[i].slot, 1);
         }
         if (tests[i].slot == 0) {
-            /* Second remap after HDCP already disabled must not spam LVDS_SetHdcpMode. */
-            fire_zeros(0, 4);
+            /* Subsequent failure after confirmation remaps on 1st zero without spamming HDCP. */
+            fire_zeros(0, 1);
         }
         printf("ret_disable_other mode=%s ret=%d\n",
                tests[i].name,
@@ -186,8 +186,9 @@ void service_clock_test(void)
     printf("clock_marker=extend_before_4th\n");
     fire_zeros(0, 1);
 
-    /* SleepModeResp must reset zero_streak. */
+    /* SleepModeResp must reset zero_streak (after real status=1 restores 4U). */
     printf("clock_phase=sleep_resets_streak\n");
+    fire_resp(0, 1);
     test_clock_set(1004);
     fire_zeros(0, 3);
     test_clock_set(1005);
@@ -196,8 +197,9 @@ void service_clock_test(void)
     printf("clock_marker=sleep_before_4th\n");
     fire_zeros(0, 1);
 
-    /* Gap > 10 s resets zero_streak. */
+    /* Gap > 10 s resets zero_streak (after real status=1 restores 4U). */
     printf("clock_phase=gap_timeout\n");
+    fire_resp(0, 1);
     test_clock_set(1100);
     fire_zeros(0, 3);
     test_clock_set(1111);
@@ -205,13 +207,26 @@ void service_clock_test(void)
     printf("clock_marker=gap_before_4th\n");
     fire_zeros(0, 1);
 
-    /* Backwards clock jump resets zero_streak. */
+    /* Backwards clock jump resets zero_streak (after real status=1 restores 4U). */
     printf("clock_phase=clock_backwards\n");
+    fire_resp(0, 1);
     test_clock_set(2000);
     fire_zeros(0, 3);
     test_clock_set(1990);
     fire_zeros(0, 3);
     printf("clock_marker=backwards_before_4th\n");
+    fire_zeros(0, 1);
+
+    /* Confirmed aftermarket state stays at 1U across ExtendMode and >10 s gap,
+     * and resets back to 4U when a real status != 0 arrives. */
+    printf("clock_phase=confirmed_fast_then_reset\n");
+    fire_resp(1, 0);
+    test_clock_set(2020);
+    fire_zeros(0, 1);
+    printf("clock_marker=after_confirmed_fast\n");
+    fire_resp(0, 1);
+    fire_zeros(0, 3);
+    printf("clock_marker=reset_before_4th\n");
     fire_zeros(0, 1);
 
     LVDS_SleepModeResp_enable((void *)0x11, 0, sleep_cb, (void *)0x66);
@@ -236,60 +251,60 @@ void service_recovery_test(void)
     test_sysfs_set_gpio(0, 0, 0, 0);
     fire_zeros(0, 4);
 
-    /* Second remap with lvds_hdcp_mode already disable does not write or call D-Bus again. */
+    /* Second remap (1U after confirmation) with lvds_hdcp_mode already disable does not write or call D-Bus again. */
     printf("recovery_phase=hdcp_already_disabled\n");
-    fire_zeros(0, 4);
+    fire_zeros(0, 1);
 
     /* If something re-enabled lvds_hdcp_mode, next remap disables it and calls D-Bus again. */
     printf("recovery_phase=hdcp_reenabled_recovers\n");
     test_sysfs_set_hdcp("enable\n", 0);
-    fire_zeros(0, 4);
+    fire_zeros(0, 1);
 
     /* HDCP write failure logs warning without breaking remap. */
     printf("recovery_phase=hdcp_write_fail\n");
     test_sysfs_set_hdcp("enable\n", 1);
-    fire_zeros(0, 4);
+    fire_zeros(0, 1);
 
     /* HDCP read failure logs warning with errno without breaking remap. */
     printf("recovery_phase=hdcp_read_fail\n");
     test_sysfs_set_hdcp(NULL, 0);
-    fire_zeros(0, 4);
+    fire_zeros(0, 1);
 
     /* Primary GPIO '1' cleared without export. */
     printf("recovery_phase=gpio_primary\n");
     test_sysfs_reset();
     test_sysfs_set_gpio(2, 0, 0, 0);
-    fire_zeros(0, 4);
+    fire_zeros(0, 1);
 
     /* Alternate gpio130 already exported clears without calling export/unexport. */
     printf("recovery_phase=gpio_alt_already_exported\n");
     test_sysfs_reset();
     test_sysfs_set_gpio(0, 2, 0, 0);
-    fire_zeros(0, 4);
+    fire_zeros(0, 1);
 
     /* Both missing: export exposes gpio130, clears it, and unexports. */
     printf("recovery_phase=gpio_export_unexport\n");
     test_sysfs_reset();
     test_sysfs_set_gpio(0, 0, 2, 0);
-    fire_zeros(0, 4);
+    fire_zeros(0, 1);
 
     /* Concurrent export EBUSY exposes gpio130, clears it, and does NOT unexport. */
     printf("recovery_phase=gpio_export_ebusy\n");
     test_sysfs_reset();
     test_sysfs_set_gpio(0, 0, 3, 0);
-    fire_zeros(0, 4);
+    fire_zeros(0, 1);
 
     /* Empty EOF read must not inherit stale ENOENT or trigger export. */
     printf("recovery_phase=gpio_eof_no_export\n");
     test_sysfs_reset();
     test_sysfs_set_gpio(3, 0, 1, 0);
-    fire_zeros(0, 4);
+    fire_zeros(0, 1);
 
     /* GPIO write failure logs warning without breaking remap. */
     printf("recovery_phase=gpio_write_fail\n");
     test_sysfs_reset();
     test_sysfs_set_gpio(2, 0, 0, 1);
-    fire_zeros(0, 4);
+    fire_zeros(0, 1);
 
     LVDS_NormalModeResp_enable((void *)0x11, 0, normal_cb, (void *)0x44);
 }

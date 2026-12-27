@@ -85,7 +85,7 @@ check_mode_untouched() {
 }
 untouched() {
   exit_ok "$1"
-  check_mode_untouched "$1" normal 0x44 NormalModeResp 11
+  check_mode_untouched "$1" normal 0x44 NormalModeResp 8
   check_mode_untouched "$1" extend 0x55 ExtendModeResp 1
   check_mode_untouched "$1" sleep 0x66 SleepModeResp 5
   check_count "$1 hdcp mode" 0 "real_set_hdcp_mode"
@@ -98,10 +98,11 @@ run 1 0 /other/service.so; untouched "other process"
 
 run 1 0 "$SVC"
 exit_ok "system service"
-check_count "system service normal status=0" 9 "service_cb mode=normal conn=0x11 status=0 user=0x44"
+check_count "system service normal status=0" 6 "service_cb mode=normal conn=0x11 status=0 user=0x44"
 check_count "system service normal status=1" 3 "service_cb mode=normal conn=0x11 status=1 user=0x44"
 check "system service normal" 1 "syslog\[info\]: lvds-handshake-fix: hooked NormalModeResp"
-check_count "system service normal remap" 2 "syslog\[info\]: lvds-handshake-fix: NormalModeResp status 0 -> 1 (streak 4)"
+check_count "system service normal initial remap" 1 "syslog\[info\]: lvds-handshake-fix: NormalModeResp status 0 -> 1 (streak 4)"
+check_count "system service normal confirmed remap" 1 "syslog\[info\]: lvds-handshake-fix: NormalModeResp status 0 -> 1 (streak 1)"
 check_count "system service hdcp disable" 1 "real_set_hdcp_mode conn=0x11 mode=0 cb_null=1 user_null=1"
 CHECKS=$((CHECKS + 1))
 echo "$OUT" | awk '
@@ -142,7 +143,8 @@ check "idle" 0 "lvds-handshake-fix:"
 # Deterministic time-window, wakeup-reset & backwards-clock tests.
 run 1 1 clock "$SVC"
 exit_ok "clock resets"
-check_count "clock total remaps" 4 "syslog\[info\]: lvds-handshake-fix: NormalModeResp status 0 -> 1 (streak 4)"
+check_count "clock total 4U remaps" 5 "syslog\[info\]: lvds-handshake-fix: NormalModeResp status 0 -> 1 (streak 4)"
+check_count "clock total 1U remaps" 1 "syslog\[info\]: lvds-handshake-fix: NormalModeResp status 0 -> 1 (streak 1)"
 _p1=$(echo "$OUT" | awk '/clock_phase=reset_on_success/{f=1} /clock_phase=extend_resets_streak_fast/{f=0} f')
 CHECKS=$((CHECKS + 1))
 echo "$_p1" | grep -q "NormalModeResp status 0 -> 1" && fail "(reset_on_success): unexpected remap"
@@ -158,6 +160,12 @@ echo "$_p4" | grep -q "NormalModeResp status 0 -> 1" && fail "(gap_timeout): une
 _p5=$(echo "$OUT" | awk '/clock_phase=clock_backwards/{f=1} /clock_marker=backwards_before_4th/{f=0} f')
 CHECKS=$((CHECKS + 1))
 echo "$_p5" | grep -q "NormalModeResp status 0 -> 1" && fail "(clock_backwards): unexpected remap before 4th"
+_p6a=$(echo "$OUT" | awk '/clock_phase=confirmed_fast_then_reset/{f=1} /clock_marker=after_confirmed_fast/{f=0} f')
+CHECKS=$((CHECKS + 1))
+echo "$_p6a" | grep -q "NormalModeResp status 0 -> 1 (streak 1)" || fail "(confirmed_fast_then_reset): missing 1U remap after confirm"
+_p6b=$(echo "$OUT" | awk '/clock_marker=after_confirmed_fast/{f=1} /clock_marker=reset_before_4th/{f=0} f')
+CHECKS=$((CHECKS + 1))
+echo "$_p6b" | grep -q "NormalModeResp status 0 -> 1" && fail "(confirmed_fast_then_reset): unexpected remap before 4th after real status=1"
 
 # In-memory /sys HDCP & GPIO 130 recovery tests.
 run 1 1 recovery "$SVC"
@@ -190,13 +198,13 @@ echo "$_r4" | grep -q "syslog\[warn\]: lvds-handshake-fix: failed to disable lvd
 CHECKS=$((CHECKS + 1))
 echo "$_r4" | grep -q "real_set_hdcp_mode conn=0x11 mode=0 cb_null=1 user_null=1" || fail "(hdcp_write_fail): missing D-Bus fallback"
 CHECKS=$((CHECKS + 1))
-echo "$_r4" | grep -q "NormalModeResp status 0 -> 1 (streak 4)" || fail "(hdcp_write_fail): missing remap"
+echo "$_r4" | grep -q "NormalModeResp status 0 -> 1 (streak 1)" || fail "(hdcp_write_fail): missing remap"
 
 _r4b=$(echo "$OUT" | awk '/recovery_phase=hdcp_read_fail/{f=1} /recovery_phase=gpio_primary/{f=0} f')
 CHECKS=$((CHECKS + 1))
 echo "$_r4b" | grep -q "syslog\[warn\]: lvds-handshake-fix: failed to read lvds_hdcp_mode (errno=2)" || fail "(hdcp_read_fail): missing read failure warning"
 CHECKS=$((CHECKS + 1))
-echo "$_r4b" | grep -q "NormalModeResp status 0 -> 1 (streak 4)" || fail "(hdcp_read_fail): missing remap"
+echo "$_r4b" | grep -q "NormalModeResp status 0 -> 1 (streak 1)" || fail "(hdcp_read_fail): missing remap"
 
 _r5=$(echo "$OUT" | awk '/recovery_phase=gpio_primary/{f=1} /recovery_phase=gpio_alt_already_exported/{f=0} f')
 CHECKS=$((CHECKS + 1))
@@ -241,7 +249,8 @@ run 1 0 "$SVC"
 EXTRA_ENV=""
 exit_ok "hdcp error"
 check_count "hdcp error warning" 2 "syslog\[warn\]: lvds-handshake-fix: LVDS_SetHdcpMode(0) failed (rc=-5)"
-check_count "hdcp error remaps" 2 "syslog\[info\]: lvds-handshake-fix: NormalModeResp status 0 -> 1 (streak 4)"
+check_count "hdcp error initial remap" 1 "syslog\[info\]: lvds-handshake-fix: NormalModeResp status 0 -> 1 (streak 4)"
+check_count "hdcp error confirmed remap" 1 "syslog\[info\]: lvds-handshake-fix: NormalModeResp status 0 -> 1 (streak 1)"
 
 # Missing LVDS_SetHdcpMode symbol degrades gracefully with a one-shot warning.
 # shellcheck disable=SC2086
@@ -250,7 +259,8 @@ run 1 0 "$SVC"
 exit_ok "missing hdcp"
 check_count "missing hdcp calls" 0 "real_set_hdcp_mode"
 check_count "missing hdcp warning" 1 "syslog\[warn\]: lvds-handshake-fix: LVDS_SetHdcpMode not found"
-check_count "missing hdcp remaps" 2 "syslog\[info\]: lvds-handshake-fix: NormalModeResp status 0 -> 1 (streak 4)"
+check_count "missing hdcp initial remap" 1 "syslog\[info\]: lvds-handshake-fix: NormalModeResp status 0 -> 1 (streak 4)"
+check_count "missing hdcp confirmed remap" 1 "syslog\[info\]: lvds-handshake-fix: NormalModeResp status 0 -> 1 (streak 1)"
 
 # The head unit's glibc: only libc, libdl and libpthread, no symbol newer than GLIBC_2.4.
 _needed=$("$READELF" -d "$SHIM" | sed -n 's/.*(NEEDED).*\[\(.*\)\]/\1/p' | sort | tr '\n' ' ')
