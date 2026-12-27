@@ -3,7 +3,7 @@
     "lang": "he",
     "siteName": "MZD Tweaks",
     "title": "MZD Tweaks — תן ל-Mazda Connect שלך חיים חדשים (מתקין USB חינמי)",
-    "description": "מתקין USB חינמי ופשוט (Plug & Play) ל-Mazda Connect Gen 1 (v74.00.324, v74.00.331, v74.00.333). פתח ניווט HUD על השמשה ל-Android Auto ו-Apple CarPlay, מסך מגע בזמן נסיעה, ערכות נושא, שעוני DriveDash ועוד — בלי שום תכנות."
+    "description": "מתקין USB חינמי ופשוט (Plug & Play) ל-Mazda Connect Gen 1 (v74.00.324, v74.00.331, v74.00.332, v74.00.333). פתח ניווט HUD על השמשה ל-Android Auto ו-Apple CarPlay, מסך מגע בזמן נסיעה, ערכות נושא, שעוני DriveDash ועוד — בלי שום תכנות."
   },
   "nav": {
     "home": "בית",
@@ -363,6 +363,12 @@
         "note": "מאומת על רכבים ומול גיבוי מערכת — אין צורך לשנמך גרסה"
       },
       {
+        "firmware": "74.00.332 / 74.00.332A",
+        "regions": ["4A / ADR"],
+        "status": "נתמך",
+        "note": "מאומת על רכבים ומול גיבוי מערכת — אין צורך לשנמך גרסה"
+      },
+      {
         "firmware": "74.00.333 / 74.00.333A",
         "regions": ["4A / ADR"],
         "status": "נתמך",
@@ -482,7 +488,7 @@
     "tocTitle": "בדף זה"
   },
   "footer": {
-    "tagline": "מתקין USB חינמי ולא מסחרי עבור Mazda Connect Gen 1 (v74.00.324, v74.00.331, v74.00.333).",
+    "tagline": "מתקין USB חינמי ולא מסחרי עבור Mazda Connect Gen 1 (v74.00.324, v74.00.331, v74.00.332, v74.00.333).",
     "nonCommercial": "ברישיון CC BY-NC-SA 4.0 (שימוש לא מסחרי בלבד — אין להציע שירותי התקנה בתשלום אלא אם הרישיון מתיר זאת)."
   },
   "consent": {

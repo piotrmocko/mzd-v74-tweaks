@@ -3,7 +3,7 @@
     "lang": "lv",
     "siteName": "MZD Tweaks",
     "title": "MZD Tweaks — Piešķir savam Mazda Connect jaunu dzīvi (Bezmaksas USB instalētājs)",
-    "description": "Bezmaksas Plug & Play USB instalētājs Mazda Connect Gen 1 (v74.00.324, v74.00.331, v74.00.333). Atbloķē vējstikla HUD navigāciju Android Auto un Apple CarPlay, skārienekrānu braukšanas laikā, krāsu tēmas, DriveDash mērinstrumentus un vēl vairāk — bez programmēšanas."
+    "description": "Bezmaksas Plug & Play USB instalētājs Mazda Connect Gen 1 (v74.00.324, v74.00.331, v74.00.332, v74.00.333). Atbloķē vējstikla HUD navigāciju Android Auto un Apple CarPlay, skārienekrānu braukšanas laikā, krāsu tēmas, DriveDash mērinstrumentus un vēl vairāk — bez programmēšanas."
   },
   "nav": {
     "home": "Sākums",
@@ -363,6 +363,12 @@
         "note": "Pārbaudīts automašīnās un sistēmas rezerves kopijā — versija nav jāpazemina"
       },
       {
+        "firmware": "74.00.332 / 74.00.332A",
+        "regions": ["4A / ADR"],
+        "status": "Atbalstīts",
+        "note": "Pārbaudīts automašīnās un sistēmas rezerves kopijā — versija nav jāpazemina"
+      },
+      {
         "firmware": "74.00.333 / 74.00.333A",
         "regions": ["4A / ADR"],
         "status": "Atbalstīts",
@@ -482,7 +488,7 @@
     "tocTitle": "Šajā lapā"
   },
   "footer": {
-    "tagline": "Bezmaksas, nekomerciāls USB instalētājs Mazda Connect Gen 1 (v74.00.324, v74.00.331, v74.00.333).",
+    "tagline": "Bezmaksas, nekomerciāls USB instalētājs Mazda Connect Gen 1 (v74.00.324, v74.00.331, v74.00.332, v74.00.333).",
     "nonCommercial": "Licencēts saskaņā ar CC BY-NC-SA 4.0 (Tikai nekomerciālai lietošanai — maksas uzstādīšanas pakalpojumi aizliegti, ja vien licence neatļauj)."
   },
   "consent": {

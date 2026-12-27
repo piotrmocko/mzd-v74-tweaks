@@ -3,7 +3,7 @@
     "lang": "zh-tw",
     "siteName": "MZD Tweaks",
     "title": "MZD Tweaks — 讓你的 Mazda Connect 煥然一新（免費 USB 安裝程式）",
-    "description": "專為 Mazda Connect Gen 1（v74.00.324、v74.00.331、v74.00.333）打造的免費隨插即用 USB 安裝程式。免寫程式即可解鎖 Android Auto 與 Apple CarPlay 擋風玻璃 HUD 導航、行車觸控操作、自訂主題、DriveDash 即時儀表等豐富功能。"
+    "description": "專為 Mazda Connect Gen 1（v74.00.324、v74.00.331、v74.00.332、v74.00.333）打造的免費隨插即用 USB 安裝程式。免寫程式即可解鎖 Android Auto 與 Apple CarPlay 擋風玻璃 HUD 導航、行車觸控操作、自訂主題、DriveDash 即時儀表等豐富功能。"
   },
   "nav": {
     "home": "首頁",
@@ -363,6 +363,12 @@
         "note": "已透過實車與系統備份驗證 — 無需降版"
       },
       {
+        "firmware": "74.00.332 / 74.00.332A",
+        "regions": ["4A / ADR"],
+        "status": "已支援",
+        "note": "已透過實車與系統備份驗證 — 無需降版"
+      },
+      {
         "firmware": "74.00.333 / 74.00.333A",
         "regions": ["4A / ADR"],
         "status": "已支援",
@@ -482,7 +488,7 @@
     "tocTitle": "本頁目錄"
   },
   "footer": {
-    "tagline": "專為 Mazda Connect Gen 1（v74.00.324、v74.00.331、v74.00.333）打造的免費非商用 USB 安裝程式。",
+    "tagline": "專為 Mazda Connect Gen 1（v74.00.324、v74.00.331、v74.00.332、v74.00.333）打造的免費非商用 USB 安裝程式。",
     "nonCommercial": "採用 CC BY-NC-SA 4.0 授權條款（僅限非商業用途 — 除非授權條款允許，嚴禁提供收費安裝服務）。"
   },
   "consent": {

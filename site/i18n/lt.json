@@ -3,7 +3,7 @@
     "lang": "lt",
     "siteName": "MZD Tweaks",
     "title": "MZD Tweaks — Suteikite savo Mazda Connect naują gyvenimą (Nemokama USB diegimo programa)",
-    "description": "Nemokama, iš karto paruošta USB diegimo programa Mazda Connect Gen 1 (v74.00.324, v74.00.331, v74.00.333). Atrakinkite Android Auto ir Apple CarPlay navigaciją HUD ekrane, jutiklinį ekraną važiuojant, spalvų temas, DriveDash prietaisų skydelį ir daugiau — be jokio programavimo."
+    "description": "Nemokama, iš karto paruošta USB diegimo programa Mazda Connect Gen 1 (v74.00.324, v74.00.331, v74.00.332, v74.00.333). Atrakinkite Android Auto ir Apple CarPlay navigaciją HUD ekrane, jutiklinį ekraną važiuojant, spalvų temas, DriveDash prietaisų skydelį ir daugiau — be jokio programavimo."
   },
   "nav": {
     "home": "Pradžia",
@@ -363,6 +363,12 @@
         "note": "Patikrinta automobiliuose ir pagal sistemos kopiją — versijos žeminti nereikia"
       },
       {
+        "firmware": "74.00.332 / 74.00.332A",
+        "regions": ["4A / ADR"],
+        "status": "Palaikoma",
+        "note": "Patikrinta automobiliuose ir pagal sistemos kopiją — versijos žeminti nereikia"
+      },
+      {
         "firmware": "74.00.333 / 74.00.333A",
         "regions": ["4A / ADR"],
         "status": "Palaikoma",
@@ -482,7 +488,7 @@
     "tocTitle": "Šiame puslapyje"
   },
   "footer": {
-    "tagline": "Nemokama, nekomercinė USB diegimo programa Mazda Connect Gen 1 (v74.00.324, v74.00.331, v74.00.333).",
+    "tagline": "Nemokama, nekomercinė USB diegimo programa Mazda Connect Gen 1 (v74.00.324, v74.00.331, v74.00.332, v74.00.333).",
     "nonCommercial": "Licencijuota pagal CC BY-NC-SA 4.0 (tik nekomerciniam naudojimui — jokios mokamos diegimo paslaugos, nebent tai leidžia licencija)."
   },
   "consent": {

@@ -3,7 +3,7 @@
     "lang": "pl",
     "siteName": "MZD Tweaks",
     "title": "MZD Tweaks — Daj swojemu ekranowi Mazda Connect nowe życie (Darmowy instalator USB)",
-    "description": "Darmowy, gotowy do użycia instalator USB dla Mazda Connect Gen 1 (v74.00.324, v74.00.331, v74.00.333). Odblokuj nawigację Android Auto i Apple CarPlay na wyświetlaczu HUD, dotyk podczas jazdy, motywy kolorystyczne, zegary DriveDash i wiele więcej — bez programowania."
+    "description": "Darmowy, gotowy do użycia instalator USB dla Mazda Connect Gen 1 (v74.00.324, v74.00.331, v74.00.332, v74.00.333). Odblokuj nawigację Android Auto i Apple CarPlay na wyświetlaczu HUD, dotyk podczas jazdy, motywy kolorystyczne, zegary DriveDash i wiele więcej — bez programowania."
   },
   "nav": {
     "home": "Start",
@@ -363,6 +363,12 @@
         "note": "Zweryfikowano w samochodach i kopii systemu — nie trzeba obniżać wersji"
       },
       {
+        "firmware": "74.00.332 / 74.00.332A",
+        "regions": ["4A / ADR"],
+        "status": "Obsługiwane",
+        "note": "Zweryfikowano w samochodach i kopii systemu — nie trzeba obniżać wersji"
+      },
+      {
         "firmware": "74.00.333 / 74.00.333A",
         "regions": ["4A / ADR"],
         "status": "Obsługiwane",
@@ -482,7 +488,7 @@
     "tocTitle": "Na tej stronie"
   },
   "footer": {
-    "tagline": "Darmowy, niekomercyjny instalator USB dla Mazda Connect Gen 1 (v74.00.324, v74.00.331, v74.00.333).",
+    "tagline": "Darmowy, niekomercyjny instalator USB dla Mazda Connect Gen 1 (v74.00.324, v74.00.331, v74.00.332, v74.00.333).",
     "nonCommercial": "Licencja CC BY-NC-SA 4.0 (wyłącznie użytek niekomercyjny — zakaz płatnych usług instalacji, o ile licencja nie stanowi inaczej)."
   },
   "consent": {

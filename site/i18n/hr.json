@@ -3,7 +3,7 @@
     "lang": "hr",
     "siteName": "MZD Tweaks",
     "title": "MZD Tweaks — Udahnite novi život svom Mazda Connectu (Besplatni USB instalater)",
-    "description": "Besplatni Plug & Play USB instalater za Mazda Connect Gen 1 (v74.00.324, v74.00.331, v74.00.333). Otključajte HUD navigaciju za Android Auto i Apple CarPlay, zaslon osjetljiv na dodir u vožnji, teme boja, DriveDash mjerače i još mnogo toga — bez programiranja."
+    "description": "Besplatni Plug & Play USB instalater za Mazda Connect Gen 1 (v74.00.324, v74.00.331, v74.00.332, v74.00.333). Otključajte HUD navigaciju za Android Auto i Apple CarPlay, zaslon osjetljiv na dodir u vožnji, teme boja, DriveDash mjerače i još mnogo toga — bez programiranja."
   },
   "nav": {
     "home": "Početna",
@@ -363,6 +363,12 @@
         "note": "Provjereno na vozilima i sigurnosnoj kopiji sustava — nije potrebno vraćanje na stariju verziju"
       },
       {
+        "firmware": "74.00.332 / 74.00.332A",
+        "regions": ["4A / ADR"],
+        "status": "Podržano",
+        "note": "Provjereno na vozilima i sigurnosnoj kopiji sustava — nije potrebno vraćanje na stariju verziju"
+      },
+      {
         "firmware": "74.00.333 / 74.00.333A",
         "regions": ["4A / ADR"],
         "status": "Podržano",
@@ -482,7 +488,7 @@
     "tocTitle": "Na ovoj stranici"
   },
   "footer": {
-    "tagline": "Besplatni, nekomercijalni USB instalater za Mazda Connect Gen 1 (v74.00.324, v74.00.331, v74.00.333).",
+    "tagline": "Besplatni, nekomercijalni USB instalater za Mazda Connect Gen 1 (v74.00.324, v74.00.331, v74.00.332, v74.00.333).",
     "nonCommercial": "Licencirano pod CC BY-NC-SA 4.0 (isključivo nekomercijalna upotreba — bez plaćenih usluga instalacije, osim ako licenca to ne dopušta)."
   },
   "consent": {

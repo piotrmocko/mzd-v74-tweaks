@@ -216,11 +216,7 @@ export function renderHomePage({ base, siteUrl, i18n, tweakCategories, available
             <span class="fw-reg">EU · NA · JP · 4A / ADR</span>
           </div>
           <div class="fw-chip">
-            <span class="fw-ver">v74.00.331</span>
-            <span class="fw-reg">4A / ADR</span>
-          </div>
-          <div class="fw-chip">
-            <span class="fw-ver">v74.00.333</span>
+            <span class="fw-ver">v74.00.331 - 333</span>
             <span class="fw-reg">4A / ADR</span>
           </div>
         </div>
@@ -470,7 +466,7 @@ export function renderHomePage({ base, siteUrl, i18n, tweakCategories, available
     description: i18n.meta.description,
     url: `${siteUrl}/`,
     applicationCategory: 'UtilitiesApplication',
-    operatingSystem: 'Mazda Connect Gen 1 (CMU150, v74.00.324, v74.00.331, v74.00.333)',
+    operatingSystem: 'Mazda Connect Gen 1 (CMU150, v74.00.324, v74.00.331, v74.00.332, v74.00.333)',
     ...(version ? { softwareVersion: version } : {}),
     license: 'https://creativecommons.org/licenses/by-nc-sa/4.0/',
     isAccessibleForFree: true,

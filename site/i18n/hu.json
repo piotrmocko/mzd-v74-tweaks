@@ -3,7 +3,7 @@
     "lang": "hu",
     "siteName": "MZD Tweaks",
     "title": "MZD Tweaks — Lehelj új életet Mazda Connect rendszeredbe (Ingyenes USB telepítő)",
-    "description": "Ingyenes, Plug & Play USB telepítő Mazda Connect Gen 1 rendszerekhez (v74.00.324, v74.00.331, v74.00.333). Aktiváld az Android Auto és Apple CarPlay HUD navigációt, az érintőképernyőt menet közben, egyedi színtémákat, DriveDash műszereket és még sok mást — programozás nélkül."
+    "description": "Ingyenes, Plug & Play USB telepítő Mazda Connect Gen 1 rendszerekhez (v74.00.324, v74.00.331, v74.00.332, v74.00.333). Aktiváld az Android Auto és Apple CarPlay HUD navigációt, az érintőképernyőt menet közben, egyedi színtémákat, DriveDash műszereket és még sok mást — programozás nélkül."
   },
   "nav": {
     "home": "Kezdőlap",
@@ -363,6 +363,12 @@
         "note": "Járműveken és rendszermentés alapján ellenőrizve — nincs szükség visszalépésre"
       },
       {
+        "firmware": "74.00.332 / 74.00.332A",
+        "regions": ["4A / ADR"],
+        "status": "Támogatott",
+        "note": "Járműveken és rendszermentés alapján ellenőrizve — nincs szükség visszalépésre"
+      },
+      {
         "firmware": "74.00.333 / 74.00.333A",
         "regions": ["4A / ADR"],
         "status": "Támogatott",
@@ -482,7 +488,7 @@
     "tocTitle": "Ezen az oldalon"
   },
   "footer": {
-    "tagline": "Ingyenes, nem kereskedelmi USB telepítő Mazda Connect Gen 1 rendszerekhez (v74.00.324, v74.00.331, v74.00.333).",
+    "tagline": "Ingyenes, nem kereskedelmi USB telepítő Mazda Connect Gen 1 rendszerekhez (v74.00.324, v74.00.331, v74.00.332, v74.00.333).",
     "nonCommercial": "CC BY-NC-SA 4.0 licenc alatt (kizárólag nem kereskedelmi használatra — fizetős telepítési szolgáltatások tilosak, kivéve ha a licenc engedélyezi)."
   },
   "consent": {

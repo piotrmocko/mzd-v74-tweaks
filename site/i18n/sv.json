@@ -3,7 +3,7 @@
     "lang": "sv",
     "siteName": "MZD Tweaks",
     "title": "MZD Tweaks — Ge ditt Mazda Connect nytt liv (Gratis USB-installerare)",
-    "description": "Gratis plug-and-play USB-installerare för Mazda Connect Gen 1 (v74.00.324, v74.00.331, v74.00.333). Lås upp HUD-navigering i vindrutan för Android Auto och Apple CarPlay, pekskärm under körning, färgteman, DriveDash-mätare och mer — ingen kodning krävs."
+    "description": "Gratis plug-and-play USB-installerare för Mazda Connect Gen 1 (v74.00.324, v74.00.331, v74.00.332, v74.00.333). Lås upp HUD-navigering i vindrutan för Android Auto och Apple CarPlay, pekskärm under körning, färgteman, DriveDash-mätare och mer — ingen kodning krävs."
   },
   "nav": {
     "home": "Hem",
@@ -363,6 +363,12 @@
         "note": "Verifierad på bilar och en systemsäkerhetskopia — inget behov av nedgradering"
       },
       {
+        "firmware": "74.00.332 / 74.00.332A",
+        "regions": ["4A / ADR"],
+        "status": "Stöds",
+        "note": "Verifierad på bilar och en systemsäkerhetskopia — inget behov av nedgradering"
+      },
+      {
         "firmware": "74.00.333 / 74.00.333A",
         "regions": ["4A / ADR"],
         "status": "Stöds",
@@ -482,7 +488,7 @@
     "tocTitle": "På den här sidan"
   },
   "footer": {
-    "tagline": "Gratis, icke-kommersiell USB-installerare för Mazda Connect Gen 1 (v74.00.324, v74.00.331, v74.00.333).",
+    "tagline": "Gratis, icke-kommersiell USB-installerare för Mazda Connect Gen 1 (v74.00.324, v74.00.331, v74.00.332, v74.00.333).",
     "nonCommercial": "Licensierad under CC BY-NC-SA 4.0 (Endast icke-kommersiellt bruk — inga betalda installationstjänster om inte licensen tillåter det)."
   },
   "consent": {

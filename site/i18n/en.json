@@ -3,7 +3,7 @@
     "lang": "en",
     "siteName": "MZD Tweaks",
     "title": "MZD Tweaks — Give Your Mazda Connect a New Life (Free USB Installer)",
-    "description": "Free, plug-and-play USB installer for Mazda Connect Gen 1 (v74.00.324, v74.00.331, v74.00.333). Unlock windshield HUD navigation for Android Auto & Apple CarPlay, touchscreen while driving, custom themes, DriveDash gauges, and more — no coding required."
+    "description": "Free, plug-and-play USB installer for Mazda Connect Gen 1 (v74.00.324, v74.00.331, v74.00.332, v74.00.333). Unlock windshield HUD navigation for Android Auto & Apple CarPlay, touchscreen while driving, custom themes, DriveDash gauges, and more — no coding required."
   },
   "nav": {
     "home": "Home",
@@ -362,6 +362,12 @@
         "note": "Verified on vehicles and a system backup — no need to downgrade"
       },
       {
+        "firmware": "74.00.332 / 74.00.332A",
+        "regions": ["4A / ADR"],
+        "status": "Supported",
+        "note": "Verified on vehicles and a system backup — no need to downgrade"
+      },
+      {
         "firmware": "74.00.333 / 74.00.333A",
         "regions": ["4A / ADR"],
         "status": "Supported",
@@ -474,7 +480,7 @@
     "tocTitle": "On this page"
   },
   "footer": {
-    "tagline": "Free, non-commercial USB installer for Mazda Connect Gen 1 (v74.00.324, v74.00.331, v74.00.333).",
+    "tagline": "Free, non-commercial USB installer for Mazda Connect Gen 1 (v74.00.324, v74.00.331, v74.00.332, v74.00.333).",
     "nonCommercial": "Licensed under CC BY-NC-SA 4.0 (Non-Commercial Use Only — no paid installation services unless permitted by the license)."
   },
   "consent": {

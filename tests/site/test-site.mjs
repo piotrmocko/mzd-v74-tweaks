@@ -94,6 +94,7 @@ function testBuild(base, siteUrl, { googleTagId = '' } = {}) {
       'Personalize Your Drive',
       'v74.00.324',
       'v74.00.331',
+      'v74.00.332',
       'v74.00.333',
       'EU',
       'NA',
@@ -244,7 +245,7 @@ function testBuild(base, siteUrl, { googleTagId = '' } = {}) {
       );
       assert.ok(locHtml.includes('MZD-AIO'), `Locale ${loc.code} missing MZD-AIO warning`);
       assert.ok(locHtml.includes('CC BY-NC-SA 4.0'), `Locale ${loc.code} missing license`);
-      assert.ok(locHtml.includes('v74.00.324') && locHtml.includes('v74.00.331') && locHtml.includes('v74.00.333'), `Locale ${loc.code} missing firmware versions`);
+      assert.ok(locHtml.includes('v74.00.324') && locHtml.includes('v74.00.331') && locHtml.includes('v74.00.332') && locHtml.includes('v74.00.333'), `Locale ${loc.code} missing firmware versions`);
       assert.ok(locHtml.includes('data-lang-select'), `Locale ${loc.code} missing language dropdown`);
     }
 

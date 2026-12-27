@@ -138,11 +138,11 @@ else:
         command(id_,['run']);assert len(list((usb/'exports'/id_).glob('*-complete')))==2
     # backup-cmu declares firmware=any: every version passes, as does an unreadable version.ini.
     # Firmware-pinned export workers accept their manifest firmware (including 74.00.331 and 74.00.333) and reject others.
-    for fw, logs_expected in [('74.00.331','uninstalled\n'),('74.00.333','uninstalled\n'),('74.00.999','unavailable\n')]:
+    for fw, logs_expected in [('74.00.331','uninstalled\n'),('74.00.332','uninstalled\n'),('74.00.333','uninstalled\n'),('74.00.999','unavailable\n')]:
         write(version,'JCI_SW_VER="MAZ_CMU-150_'+fw+'"\n')
         r=command('backup-cmu',['status']);assert r.stdout=='uninstalled\n' and r.stderr=='',(fw,r.stdout,r.stderr)
         r=command('logs-collector',['status']);assert r.stdout==logs_expected,(fw,r.stdout,r.stderr)
-        assert ('Requires firmware 74.00.324 74.00.331 74.00.333.' in r.stderr)==(logs_expected=='unavailable\n'),(fw,r.stderr)
+        assert ('Requires firmware 74.00.324 74.00.331 74.00.332 74.00.333.' in r.stderr)==(logs_expected=='unavailable\n'),(fw,r.stderr)
     version.rename(base/'version.away')
     r=command('backup-cmu',['status']);assert r.stdout=='uninstalled\n' and r.stderr=='',(r.stdout,r.stderr)
     command('backup-cmu',['run'])

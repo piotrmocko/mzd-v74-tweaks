@@ -3,7 +3,7 @@
     "lang": "et",
     "siteName": "MZD Tweaks",
     "title": "MZD Tweaks — Anna oma Mazda Connectile uus elu (Tasuta USB-paigaldaja)",
-    "description": "Tasuta kohe kasutatav USB-paigaldaja Mazda Connect Gen 1 süsteemile (v74.00.324, v74.00.331, v74.00.333). Ava esiklaasi HUD-navigatsioon Android Auto ja Apple CarPlay jaoks, puuteekraan sõidu ajal, värviteemad, DriveDash näidikud ja palju muud — ilma kodeerimiseta."
+    "description": "Tasuta kohe kasutatav USB-paigaldaja Mazda Connect Gen 1 süsteemile (v74.00.324, v74.00.331, v74.00.332, v74.00.333). Ava esiklaasi HUD-navigatsioon Android Auto ja Apple CarPlay jaoks, puuteekraan sõidu ajal, värviteemad, DriveDash näidikud ja palju muud — ilma kodeerimiseta."
   },
   "nav": {
     "home": "Avaleht",
@@ -363,6 +363,12 @@
         "note": "Kontrollitud autodel ja süsteemi varukoopia põhjal — versiooni alandamine pole vajalik"
       },
       {
+        "firmware": "74.00.332 / 74.00.332A",
+        "regions": ["4A / ADR"],
+        "status": "Toetatud",
+        "note": "Kontrollitud autodel ja süsteemi varukoopia põhjal — versiooni alandamine pole vajalik"
+      },
+      {
         "firmware": "74.00.333 / 74.00.333A",
         "regions": ["4A / ADR"],
         "status": "Toetatud",
@@ -482,7 +488,7 @@
     "tocTitle": "Sellel lehel"
   },
   "footer": {
-    "tagline": "Tasuta, mitteäriline USB-paigaldaja Mazda Connect Gen 1 süsteemile (v74.00.324, v74.00.331, v74.00.333).",
+    "tagline": "Tasuta, mitteäriline USB-paigaldaja Mazda Connect Gen 1 süsteemile (v74.00.324, v74.00.331, v74.00.332, v74.00.333).",
     "nonCommercial": "Litsentseeritud CC BY-NC-SA 4.0 alusel (Ainult mitteäriline kasutus — tasulised paigaldusteenused on keelatud, kui litsents ei luba teisiti)."
   },
   "consent": {

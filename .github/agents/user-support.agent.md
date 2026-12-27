@@ -15,7 +15,7 @@ Before giving a troubleshooting answer, declaring something unsupported, or tell
 - **Pull Requests (open & closed):** `https://github.com/piotrmocko/mzd-v74-tweaks/pulls?q=<keywords>`
 - **Discussions (Q&A, General, Ideas):** `https://github.com/piotrmocko/mzd-v74-tweaks/discussions?discussions_q=<keywords>`
 
-Search by symptom, tweak name/ID, firmware version (e.g. `74.00.333`, `74.00.331`, `NA`, `JP`, `4A` / `ADR`), error message, or hardware (e.g. `HUD`, `combiner`, `widescreen`, `AAWireless`, `Carlinkit`). When citing a result:
+Search by symptom, tweak name/ID, firmware version (e.g. `74.00.333`, `74.00.332`, `74.00.331`, `NA`, `JP`, `4A` / `ADR`), error message, or hardware (e.g. `HUD`, `combiner`, `widescreen`, `AAWireless`, `Carlinkit`). When citing a result:
 - State whether it is **open** (unresolved / workaround only), **closed/merged** (check if it is already included in the latest release or only in `development`), or an **answered Discussion**.
 - If nothing matches, direct the user to [GitHub Discussions](https://github.com/piotrmocko/mzd-v74-tweaks/discussions) for questions/compatibility or [GitHub Issues](https://github.com/piotrmocko/mzd-v74-tweaks/issues) for reproducible bugs ([Issues vs. Discussions guide](../../wiki/Reporting-Issues-and-Discussions.md)).
 
@@ -34,6 +34,7 @@ Search by symptom, tweak name/ID, firmware version (e.g. `74.00.333`, `74.00.331
 - **Supported firmware:**
   - `74.00.324` / `74.00.324A` — `EU`, `NA`, `JP`, `4A` / `ADR`
   - `74.00.331` / `74.00.331A` — `4A` / `ADR` (no downgrade needed)
+  - `74.00.332` / `74.00.332A` — `4A` / `ADR` (no downgrade needed)
   - `74.00.333` / `74.00.333A` — `4A` / `ADR` (no downgrade needed)
 - **NOT compatible:**
   - Mazda Connect Gen 2 (widescreen UI with vertical curved/wheel menu on the left)

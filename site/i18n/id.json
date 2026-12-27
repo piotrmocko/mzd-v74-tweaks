@@ -3,7 +3,7 @@
     "lang": "id",
     "siteName": "MZD Tweaks",
     "title": "MZD Tweaks — Beri Kehidupan Baru untuk Mazda Connect Anda (Installer USB Gratis)",
-    "description": "Installer USB gratis dan plug-and-play untuk Mazda Connect Gen 1 (v74.00.324, v74.00.331, v74.00.333). Aktifkan navigasi HUD di kaca depan untuk Android Auto & Apple CarPlay, layar sentuh saat berkendara, tema warna, gauge DriveDash, dan lainnya — tanpa coding."
+    "description": "Installer USB gratis dan plug-and-play untuk Mazda Connect Gen 1 (v74.00.324, v74.00.331, v74.00.332, v74.00.333). Aktifkan navigasi HUD di kaca depan untuk Android Auto & Apple CarPlay, layar sentuh saat berkendara, tema warna, gauge DriveDash, dan lainnya — tanpa coding."
   },
   "nav": {
     "home": "Beranda",
@@ -363,6 +363,12 @@
         "note": "Terverifikasi pada kendaraan dan cadangan sistem — tidak perlu downgrade"
       },
       {
+        "firmware": "74.00.332 / 74.00.332A",
+        "regions": ["4A / ADR"],
+        "status": "Didukung",
+        "note": "Terverifikasi pada kendaraan dan cadangan sistem — tidak perlu downgrade"
+      },
+      {
         "firmware": "74.00.333 / 74.00.333A",
         "regions": ["4A / ADR"],
         "status": "Didukung",
@@ -482,7 +488,7 @@
     "tocTitle": "Di halaman ini"
   },
   "footer": {
-    "tagline": "Installer USB gratis dan non-komersial untuk Mazda Connect Gen 1 (v74.00.324, v74.00.331, v74.00.333).",
+    "tagline": "Installer USB gratis dan non-komersial untuk Mazda Connect Gen 1 (v74.00.324, v74.00.331, v74.00.332, v74.00.333).",
     "nonCommercial": "Dilisensikan di bawah CC BY-NC-SA 4.0 (Khusus Penggunaan Non-Komersial — dilarang menawarkan jasa pemasangan berbayar kecuali diizinkan oleh lisensi)."
   },
   "consent": {

@@ -3,7 +3,7 @@
     "lang": "tr",
     "siteName": "MZD Tweaks",
     "title": "MZD Tweaks — Mazda Connect Sisteminize Yeni Bir Hayat Verin (Ücretsiz USB Yükleyici)",
-    "description": "Mazda Connect Gen 1 (v74.00.324, v74.00.331, v74.00.333) için ücretsiz, tak-çalıştır USB yükleyici. Android Auto ve Apple CarPlay için ön cam HUD navigasyonu, sürüş sırasında dokunmatik ekran, özel temalar, DriveDash göstergeleri ve daha fazlasını açın — kodlama gerekmez."
+    "description": "Mazda Connect Gen 1 (v74.00.324, v74.00.331, v74.00.332, v74.00.333) için ücretsiz, tak-çalıştır USB yükleyici. Android Auto ve Apple CarPlay için ön cam HUD navigasyonu, sürüş sırasında dokunmatik ekran, özel temalar, DriveDash göstergeleri ve daha fazlasını açın — kodlama gerekmez."
   },
   "nav": {
     "home": "Ana Sayfa",
@@ -363,6 +363,12 @@
         "note": "Araçlar ve bir sistem yedeği ile doğrulandı — sürüm düşürmeye gerek yok"
       },
       {
+        "firmware": "74.00.332 / 74.00.332A",
+        "regions": ["4A / ADR"],
+        "status": "Destekleniyor",
+        "note": "Araçlar ve bir sistem yedeği ile doğrulandı — sürüm düşürmeye gerek yok"
+      },
+      {
         "firmware": "74.00.333 / 74.00.333A",
         "regions": ["4A / ADR"],
         "status": "Destekleniyor",
@@ -482,7 +488,7 @@
     "tocTitle": "Bu sayfada"
   },
   "footer": {
-    "tagline": "Mazda Connect Gen 1 (v74.00.324, v74.00.331, v74.00.333) için ücretsiz, ticari olmayan USB yükleyici.",
+    "tagline": "Mazda Connect Gen 1 (v74.00.324, v74.00.331, v74.00.332, v74.00.333) için ücretsiz, ticari olmayan USB yükleyici.",
     "nonCommercial": "CC BY-NC-SA 4.0 lisansı kapsamındadır (Yalnızca Ticari Olmayan Kullanım — lisans izin vermediği sürece ücretli kurulum hizmeti yasaktır)."
   },
   "consent": {
