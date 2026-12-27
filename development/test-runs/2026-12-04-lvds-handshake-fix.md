@@ -142,3 +142,28 @@
   - **Other counts**: `24x` subsequent `Set Normal Mode Request. HDCP Configuration 0` (`0x` `HDCP Configuration 1` after boot), `0x` `Hdcp mode Status = 1`, `0x` `LVDS Reset HDCP`, `0x` `Restart Serializer`, `0x` `LVDS line fault`, `0x` `Timeout for transition`, `0x` `lvds-handshake-fix:` warnings/errors; `7x` `NormalModeResp status 0 -> 1 (streak 4)`, `4x` `ExtendModeResp status 0 -> 1 (streak 1)` (`00:00:58.902`, `00:01:41.839`, `00:01:51.861`, `00:02:54.652`), `2x` `Sleep Mode Resp = 0` (`00:01:01.966`, `00:01:03.276` — interrupted by wake-up to `NormalMode` at `00:01:05.173` before streak 3), `7x` `Brightness Level Resp` (`10`, `9800`).
 - Result: **Pass** — automatic RAM `lvds_hdcp_mode -> disable` and `LVDS_SetHdcpMode(0)` worked cleanly on both boots without manual `set_hdcp_config.sh`, eliminated HDCP reset / serializer restart loops across all 5 fault-clear cycles, kept `NormalModeResp` recovery at ~0.4–0.5 s, and logged zero shim warnings.
 - Limits: `Pulling Diag pin high` did not occur in these captures (so `cleared LVDS Line Diagnostics pin (1 -> 0)` was not exercised here; previously seen on 2026-12-22), and `SleepModeResp` did not reach streak 3 before wake-up (previously seen on 2026-12-09). `qemu-arm` shim execution runs in CI (`.github/workflows/build-shims.yml`).
+
+### 2026-12-27 — `lvds-handshake-fix` `1.1.0` (`0d7cb604b5c3a0948297140791b1e8e0`, post-boot `4U → 1U` `NormalModeResp`)
+
+- Changes vs `a5ba5714fe96501d599347a39408c3e9`:
+  - After the first `NormalModeResp` remap (`streak 4`, ~0.4 s) confirms an aftermarket display on boot, subsequent `NormalModeResp(0)` failures on the same boot remap on the 1st failure (`streak 1`, ~0.1 s); resets back to `4U` if a real `status != 0` arrives or the callback is re-registered.
+  - Rebuilt via `sh build/build.sh` in Docker: `usb/tweaks/lvds-handshake-fix/assets/lvds_handshake_fix.so` MD5 `0d7cb604b5c3a0948297140791b1e8e0` (`fuel_ending_mmui.so` and `libpatch-svcjciblmsettings.so` unchanged).
+- Isolated / container checks (targeted):
+  - `CMU_TEST_ONLY=lvds-handshake-fix sh tools/test-in-container.sh workers`: Passed (`LVDS_HANDSHAKE_FIX_PASSED: 31 real package checks; ARM ELF header, distinct loaders, native-module refusal, broken states, reset hook, and saved uninstall.`).
+  - `shellcheck tests/tweaks/lvds-handshake-fix/shim/run.sh` + 4-target `fixture.c` ARM cross-compile (`-Wall -Wextra -Werror`) + `readelf` check: Passed (`NEEDED: libc.so.6 libdl.so.2 libpthread.so.0 `, `MAX_GLIBC: 2.4`, `FIXTURE_AND_SHELLCHECK_OK`).
+  - `tests/tweaks/lvds-handshake-fix/shim/run.sh` (`qemu-arm` execution): **Not run locally** (`qemu-arm` not installed in container; runs in `.github/workflows/build-shims.yml`).
+- Vehicle verification:
+  - Tester: piotrmocko
+  - Source: Log Collector export `20261227-200731-0hCUpQ-complete` (Installer `2.1.1`, `log_rotation_size=512`, captured `292 s` after power-on; `log` + `log_0000.tar.gz`–`log_0005.tar.gz`, `00:00:08.766` → `00:04:52.528`).
+  - **Hook registration**: `hooked NormalModeResp` (`00:00:11.853`), `hooked SleepModeResp` (`00:00:11.857`), `hooked ExtendModeResp` (`00:00:11.859`).
+  - **Initial boot confirmation (`4U`) & automatic HDCP disable**: First 4 `Set Normal Mode Request. HDCP Configuration 1` (`00:00:15.014`–`00:00:15.337`) returned `Normal Mode Resp = 0`. On the 4th (`00:00:15.437`, `0.423 s` total):
+    - `lvds-handshake-fix: NormalModeResp status 0 -> 1 (streak 4)` → `Display normal confirmed!`
+    - `lvds-handshake-fix: disabled LVDS HDCP (lvds_hdcp_mode -> disable)`
+    - `lvds-handshake-fix: requested LVDS_SetHdcpMode(0)` → `Hdcp mode Status = 0`, `Set HDCP Mode Request: Mode = 0, return status 0x0`
+  - **9× 360-camera LVDS fault/clear cycles (`1U` fast recovery)** (`00:02:28`–`00:04:02`, `LINE FAULT(S) were detected (0x24)` → `LVDS line fault cleared.`):
+    - Every clear kept `Hdcp mode Status = 0` and recovered on the 1st failure via `NormalModeResp status 0 -> 1 (streak 1)` in **`0.077–0.110 s`** (`00:02:46.465`, `00:02:52.606`, `00:02:58.816`, `00:03:05.974`, `00:03:15.474`, `00:03:25.225`, `00:03:50.421`, `00:03:57.234`, `00:04:02.492`), down from `0.382–0.405 s` with `4U`.
+    - **`0x` `LVDS Reset HDCP`**, **`0x` `Restart Serializer`**, **`0x` `HDCP Configuration 1` after boot**, **`0x` `Hdcp mode Status = 1`**, and **`0x` `lvds-handshake-fix:` warnings/errors**.
+  - **`ExtendModeResp` → wake-up persistence**: `ExtendModeResp status 0 -> 1 (streak 1)` at `00:03:30.541`, followed by wake-up `NormalModeResp status 0 -> 1 (streak 1)` at `00:03:34.320` (`HDCP Configuration 0`), confirming `1U` persisted across `ExtendModeResp`.
+  - **Other counts**: `1x` `NormalModeResp (streak 4)`, `10x` `NormalModeResp (streak 1)`, `1x` `ExtendModeResp (streak 1)`, `19x` `Hdcp mode Status = 0`, `2x` `No INT for last 5 sec.` (`00:02:33.906`, `00:03:14.913`), `9x` `Pulling Diag pin low`, `0x` `Pulling Diag pin high`, `0x` `Timeout for transition`.
+  - Result: **Pass** — initial `4U` boot confirmation + automatic HDCP disable worked cleanly, and all 10 post-boot `NormalModeResp` recoveries (9× 360-camera exits + 1× wake-up) completed in `~0.08–0.11 s` with zero HDCP/serializer loops and zero shim warnings.
+  - Limits: `Pulling Diag pin high` and `SleepModeResp` did not occur in this capture (previously verified on 2026-12-22 and 2026-12-09 respectively).

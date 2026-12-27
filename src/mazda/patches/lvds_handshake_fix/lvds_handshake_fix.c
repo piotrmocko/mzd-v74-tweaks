@@ -51,7 +51,10 @@
  *     failures seen on factory displays) using a per-mode consecutive-zero
  *     threshold with a 10 s inter-failure gap timeout (ZERO_STREAK_WINDOW_SEC,
  *     comparing each status == 0 timestamp against the previous status == 0):
- *       * NormalModeResp: remap 0 -> 1 on the 4th consecutive 0 (~0.4 s at ~10 Hz).
+ *       * NormalModeResp: remap 0 -> 1 on the 4th consecutive 0 (~0.4 s at ~10 Hz)
+ *         to confirm an aftermarket display, then remap on the 1st 0 (~0.1 s) for
+ *         subsequent failures on the same boot (reset back to 4 if a real
+ *         status != 0 arrives or the callback is re-registered).
  *       * ExtendModeResp: remap 0 -> 1 on the 1st 0 (after lvds_service's 3 UART
  *         retries, so Ending Screen starts promptly before ACC-cut displays blank).
  *       * SleepModeResp:  remap 0 -> 1 on the 3rd consecutive 0 (~2.2 s at 1 Hz).
@@ -104,6 +107,7 @@
 #define EXPORT __attribute__((visibility("default")))
 #define ZERO_STREAK_WINDOW_SEC 10
 #define NORMAL_REMAP_AFTER 4U
+#define NORMAL_CONFIRMED_REMAP_AFTER 1U
 #define EXTEND_REMAP_AFTER 1U
 #define SLEEP_REMAP_AFTER 3U
 
@@ -146,6 +150,7 @@ static const char *const kDiagPinAltValPath =
     "/sys/class/gpio/gpio130/value";
 
 static int g_in_system;
+static int g_normal_confirmed;
 static int g_hdcp_dbus_disabled;
 static void *g_set_hdcp_mode;
 static int g_set_hdcp_mode_missing_logged;
@@ -485,6 +490,7 @@ static int enable_mode_resp(struct mode_resp_hook *hook, void *self,
         if (enable != 0) {
             if (hook == &g_normal_hook) {
                 reset_normal_state();
+                g_normal_confirmed = 0;
                 g_hdcp_dbus_disabled = 0;
             } else {
                 hook->zero_streak = 0;
@@ -515,9 +521,18 @@ static struct mode_resp_hook g_sleep_hook = {
 
 static void normal_mode_resp_wrapper(void *conn, short status, void *user)
 {
-    int remapped = dispatch_mode_resp(&g_normal_hook, g_normal_hook.remap_after,
-                                      conn, status, user);
+    unsigned int remap_after = g_normal_confirmed
+                               ? NORMAL_CONFIRMED_REMAP_AFTER
+                               : g_normal_hook.remap_after;
+    int remapped;
+
+    if (status != 0)
+        g_normal_confirmed = 0;
+
+    remapped = dispatch_mode_resp(&g_normal_hook, remap_after,
+                                  conn, status, user);
     if (remapped) {
+        g_normal_confirmed = 1;
         (void)clear_line_diag_pin();
         disable_hdcp(conn);
     }
