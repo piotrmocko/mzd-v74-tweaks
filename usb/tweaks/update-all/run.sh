@@ -452,10 +452,10 @@ scan
 if [ -n "$blocked" ]; then
     if [ "$MODE" != list ] && [ -n "$back" ]; then
         critical "An earlier run was interrupted while changing a tweak:$blocked
-Close and open the installer again, Uninstall that tweak, then Run this again."
+Close and open the installer again, Uninstall that tweak and keep its configuration if it asks, then Run this again."
     fi
     stop "The installer refuses every update until this is repaired or uninstalled:$blocked
-Nothing was changed."
+If you uninstall it, keep its configuration if it asks. Nothing was changed."
 fi
 if [ "$MODE" = update ]; then
     mzd_system_check_allows_install "$ROOT" 2> "$TMP/out" || stop "$(cat "$TMP/out") Nothing was changed."

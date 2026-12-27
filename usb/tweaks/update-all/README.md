@@ -26,4 +26,4 @@ The result lists every skipped tweak with the reason. The output of every step i
 | --- | --- |
 | 0 | Finished. Skipped tweaks, if any, are listed. |
 | 1 | Stopped. No tweak is half changed; the message says what to do. |
-| 2 | A tweak was left half changed. Do NOT restart; keep the ignition on and check the log first. |
+| 2 | A tweak was left half changed. Do NOT restart; keep the ignition on and check the log first. Select **Run** again: it names the tweak to uninstall. Keep its configuration when asked, or its settings are lost. |
