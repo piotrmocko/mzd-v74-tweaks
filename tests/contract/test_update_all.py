@@ -254,7 +254,7 @@ def incomplete_tweak(car):
     write(car.store / "second/state.conf", "format=1\nstate=failed\n")
     before = car.tree()
     out = car.run(code=1)
-    assert "The second: it is in an incomplete state" in out and "Nothing was changed." in out, out
+    assert "The second: it is in an incomplete state" in out and "keep its configuration" in out and "Nothing was changed." in out, out
     assert car.calls() == [] and car.tree() == before
 
 
@@ -476,7 +476,7 @@ def interrupted_half_change(car):
     left = next(id_ for id_ in ["alpha", "beta"] if car.version(id_))
     write(car.store / left / "state.conf", "format=1\nstate=uninstalling\n")
     out = car.run(code=2)
-    assert "Uninstall that tweak, then Run this again" in out and "Do NOT restart" in out and car.calls() == [], out
+    assert "keep its configuration if it asks, then Run this again" in out and "Do NOT restart" in out and car.calls() == [], out
 
 
 def lost_order(car):
