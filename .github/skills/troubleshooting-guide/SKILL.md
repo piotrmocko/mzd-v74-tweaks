@@ -9,7 +9,7 @@ Use this structured workflow to diagnose and resolve common MZD Tweaks issues. A
 
 ## Step 1: Collect Details First
 
-1. **Firmware version & region** — Settings > System > About > Version Information (e.g., `74.00.324A EU N`, `74.00.331A 4A N`, `74.00.333A 4A N`)
+1. **Firmware version & region** — Settings > System > About > Version Information (e.g., `74.00.324A EU N`, `74.00.331A 4A N`, `74.00.332A 4A N`, `74.00.333A 4A N`)
 2. **MZD Tweaks version** — Installer footer or `usb/VERSION`
 3. **Exact symptom & error text** — What happens, when, and any messages/colors shown
 4. **Recent changes** — Fresh install, update from an older version (e.g., 2.0.0), firmware reflash, or prior MZD-AIO / standalone tweaks
@@ -30,7 +30,7 @@ Note whether a matching fix is already in the latest release, only in a PR/`deve
 For full screenshots and user-facing explanations, always link [wiki/Troubleshooting.md](../../../wiki/Troubleshooting.md).
 
 ### Issue 1: Installer Does Not Open
-1. **Verify compatibility:** Must be Gen 1 (circular icons, red glow) on `74.00.324`/`324A` (`EU`, `NA`, `JP`, `4A`/`ADR`), `74.00.331`/`331A` (`4A`/`ADR`), or `74.00.333`/`333A` (`4A`/`ADR`). Not compatible with Gen 2, `CH` region, China-market `KD5J`/`GW3S`/`GW7D`, or older `59.xx`/`70.xx`/`74.00.200`–`311` builds ([wiki/Compatibility-and-Firmware-Update.md](../../../wiki/Compatibility-and-Firmware-Update.md)).
+1. **Verify compatibility:** Must be Gen 1 (circular icons, red glow) on `74.00.324`/`324A` (`EU`, `NA`, `JP`, `4A`/`ADR`), `74.00.331`/`331A` (`4A`/`ADR`), `74.00.332`/`332A` (`4A`/`ADR`), or `74.00.333`/`333A` (`4A`/`ADR`). Not compatible with Gen 2, `CH` region, China-market `KD5J`/`GW3S`/`GW7D`, or older `59.xx`/`70.xx`/`74.00.200`–`311` builds ([wiki/Compatibility-and-Firmware-Update.md](../../../wiki/Compatibility-and-Firmware-Update.md)).
 2. **Check downloaded archive:** Download `mzd-v74-tweaks-X.Y.Z.zip` from **Assets** on [Releases](https://github.com/piotrmocko/mzd-v74-tweaks/releases/latest) — **not** GitHub's *Source code (zip)*.
 3. **Verify USB format & root layout:** FAT32 (≤32 GB recommended). Contents must sit at the **root** of the USB drive (not inside a subfolder), including `jci-autoupdate`, the long `.up` file, `autorun.sh`, `installer.sh`, `tweaks/`, `lib/`, and `ui/`.
 4. **Try another USB port** and unplug other USB drives or phones first.

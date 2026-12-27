@@ -3,7 +3,7 @@
     "lang": "cs",
     "siteName": "MZD Tweaks",
     "title": "MZD Tweaks — Dejte svému Mazda Connect nový život (Bezplatný USB instalátor)",
-    "description": "Bezplatný USB instalátor Plug & Play pro Mazda Connect Gen 1 (v74.00.324, v74.00.331, v74.00.333). Odemkněte navigaci Android Auto a Apple CarPlay na průhledovém displeji HUD, dotykovou obrazovku za jízdy, barevné motivy, budíky DriveDash a další — bez programování."
+    "description": "Bezplatný USB instalátor Plug & Play pro Mazda Connect Gen 1 (v74.00.324, v74.00.331, v74.00.332, v74.00.333). Odemkněte navigaci Android Auto a Apple CarPlay na průhledovém displeji HUD, dotykovou obrazovku za jízdy, barevné motivy, budíky DriveDash a další — bez programování."
   },
   "nav": {
     "home": "Domů",
@@ -363,6 +363,12 @@
         "note": "Ověřeno na vozidlech a podle zálohy systému — není třeba downgrade"
       },
       {
+        "firmware": "74.00.332 / 74.00.332A",
+        "regions": ["4A / ADR"],
+        "status": "Podporováno",
+        "note": "Ověřeno na vozidlech a podle zálohy systému — není třeba downgrade"
+      },
+      {
         "firmware": "74.00.333 / 74.00.333A",
         "regions": ["4A / ADR"],
         "status": "Podporováno",
@@ -482,7 +488,7 @@
     "tocTitle": "Na této stránce"
   },
   "footer": {
-    "tagline": "Bezplatný, nekomerční USB instalátor pro Mazda Connect Gen 1 (v74.00.324, v74.00.331, v74.00.333).",
+    "tagline": "Bezplatný, nekomerční USB instalátor pro Mazda Connect Gen 1 (v74.00.324, v74.00.331, v74.00.332, v74.00.333).",
     "nonCommercial": "Licencováno pod CC BY-NC-SA 4.0 (výhradně nekomerční použití — žádné placené instalační služby, pokud to licence výslovně nepovoluje)."
   },
   "consent": {

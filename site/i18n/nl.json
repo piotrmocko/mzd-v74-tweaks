@@ -3,7 +3,7 @@
     "lang": "nl",
     "siteName": "MZD Tweaks",
     "title": "MZD Tweaks — Geef je Mazda Connect een nieuw leven (Gratis USB-installer)",
-    "description": "Gratis, plug-and-play USB-installer voor Mazda Connect Gen 1 (v74.00.324, v74.00.331, v74.00.333). Ontgrendel HUD-navigatie voor Android Auto & Apple CarPlay, touchscreen tijdens het rijden, eigen kleurthema's, DriveDash-meters en meer — zonder programmeren."
+    "description": "Gratis, plug-and-play USB-installer voor Mazda Connect Gen 1 (v74.00.324, v74.00.331, v74.00.332, v74.00.333). Ontgrendel HUD-navigatie voor Android Auto & Apple CarPlay, touchscreen tijdens het rijden, eigen kleurthema's, DriveDash-meters en meer — zonder programmeren."
   },
   "nav": {
     "home": "Home",
@@ -363,6 +363,12 @@
         "note": "Geverifieerd op voertuigen en een systeemback-up — downgraden niet nodig"
       },
       {
+        "firmware": "74.00.332 / 74.00.332A",
+        "regions": ["4A / ADR"],
+        "status": "Ondersteund",
+        "note": "Geverifieerd op voertuigen en een systeemback-up — downgraden niet nodig"
+      },
+      {
         "firmware": "74.00.333 / 74.00.333A",
         "regions": ["4A / ADR"],
         "status": "Ondersteund",
@@ -482,7 +488,7 @@
     "tocTitle": "Op deze pagina"
   },
   "footer": {
-    "tagline": "Gratis, niet-commerciële USB-installer voor Mazda Connect Gen 1 (v74.00.324, v74.00.331, v74.00.333).",
+    "tagline": "Gratis, niet-commerciële USB-installer voor Mazda Connect Gen 1 (v74.00.324, v74.00.331, v74.00.332, v74.00.333).",
     "nonCommercial": "Gelicentieerd onder CC BY-NC-SA 4.0 (Alleen niet-commercieel gebruik — geen betaalde installatiediensten tenzij toegestaan door de licentie)."
   },
   "consent": {

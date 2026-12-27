@@ -21,7 +21,7 @@ A faulty shim can stop a factory service from starting, so reading the diff is n
 - Threads and signals: hooks can run on several threads. A child process must not inherit a blocked signal mask or
   open descriptors.
 - No blocking calls, unbounded waits or unbounded log files in a hooked path.
-- Firmware differences: a library that differs in `74.00.331` or `74.00.333` needs its own check (skill: `firmware-verify`).
+- Firmware differences: a library that differs in `74.00.331`, `74.00.332` or `74.00.333` needs its own check (skill: `firmware-verify`).
 - Install and removal: several shims can share one `LD_PRELOAD` line. Removing one keeps the others, and a failure in
   a tweak's GUI part must not block removal of its native part.
 

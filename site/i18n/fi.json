@@ -3,7 +3,7 @@
     "lang": "fi",
     "siteName": "MZD Tweaks",
     "title": "MZD Tweaks — Anna Mazda Connectillesi uusi elämä (Ilmainen USB-asennusohjelma)",
-    "description": "Ilmainen, helppokäyttöinen USB-asennusohjelma Mazda Connect Gen 1 -järjestelmälle (v74.00.324, v74.00.331, v74.00.333). Ota käyttöön tuulilasin HUD-navigointi Android Autolle ja Apple CarPlaylle, kosketusnäyttö ajon aikana, väriteemat, DriveDash-mittarit ja paljon muuta — ilman koodaamista."
+    "description": "Ilmainen, helppokäyttöinen USB-asennusohjelma Mazda Connect Gen 1 -järjestelmälle (v74.00.324, v74.00.331, v74.00.332, v74.00.333). Ota käyttöön tuulilasin HUD-navigointi Android Autolle ja Apple CarPlaylle, kosketusnäyttö ajon aikana, väriteemat, DriveDash-mittarit ja paljon muuta — ilman koodaamista."
   },
   "nav": {
     "home": "Etusivu",
@@ -363,6 +363,12 @@
         "note": "Varmistettu autoissa ja järjestelmävarmuuskopiosta — ei tarvetta alentaa versiota"
       },
       {
+        "firmware": "74.00.332 / 74.00.332A",
+        "regions": ["4A / ADR"],
+        "status": "Tuettu",
+        "note": "Varmistettu autoissa ja järjestelmävarmuuskopiosta — ei tarvetta alentaa versiota"
+      },
+      {
         "firmware": "74.00.333 / 74.00.333A",
         "regions": ["4A / ADR"],
         "status": "Tuettu",
@@ -482,7 +488,7 @@
     "tocTitle": "Tällä sivulla"
   },
   "footer": {
-    "tagline": "Ilmainen, ei-kaupallinen USB-asennusohjelma Mazda Connect Gen 1 -järjestelmälle (v74.00.324, v74.00.331, v74.00.333).",
+    "tagline": "Ilmainen, ei-kaupallinen USB-asennusohjelma Mazda Connect Gen 1 -järjestelmälle (v74.00.324, v74.00.331, v74.00.332, v74.00.333).",
     "nonCommercial": "Lisensoitu CC BY-NC-SA 4.0 -lisenssillä (Vain ei-kaupalliseen käyttöön — ei maksullisia asennuspalveluita, ellei lisenssi sitä salli)."
   },
   "consent": {

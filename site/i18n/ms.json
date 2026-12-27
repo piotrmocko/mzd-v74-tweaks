@@ -3,7 +3,7 @@
     "lang": "ms",
     "siteName": "MZD Tweaks",
     "title": "MZD Tweaks — Beri Nafas Baharu kepada Mazda Connect Anda (Pemasang USB Percuma)",
-    "description": "Pemasang USB pasang & guna (plug-and-play) percuma untuk Mazda Connect Gen 1 (v74.00.324, v74.00.331, v74.00.333). Aktifkan navigasi HUD cermin hadapan untuk Android Auto & Apple CarPlay, skrin sentuh semasa memandu, tema tersuai, tolok DriveDash dan banyak lagi — tanpa pengekodan."
+    "description": "Pemasang USB pasang & guna (plug-and-play) percuma untuk Mazda Connect Gen 1 (v74.00.324, v74.00.331, v74.00.332, v74.00.333). Aktifkan navigasi HUD cermin hadapan untuk Android Auto & Apple CarPlay, skrin sentuh semasa memandu, tema tersuai, tolok DriveDash dan banyak lagi — tanpa pengekodan."
   },
   "nav": {
     "home": "Utama",
@@ -363,6 +363,12 @@
         "note": "Disahkan pada kenderaan dan sandaran sistem — tidak perlu turun taraf"
       },
       {
+        "firmware": "74.00.332 / 74.00.332A",
+        "regions": ["4A / ADR"],
+        "status": "Disokong",
+        "note": "Disahkan pada kenderaan dan sandaran sistem — tidak perlu turun taraf"
+      },
+      {
         "firmware": "74.00.333 / 74.00.333A",
         "regions": ["4A / ADR"],
         "status": "Disokong",
@@ -482,7 +488,7 @@
     "tocTitle": "Pada halaman ini"
   },
   "footer": {
-    "tagline": "Pemasang USB percuma dan bukan komersial untuk Mazda Connect Gen 1 (v74.00.324, v74.00.331, v74.00.333).",
+    "tagline": "Pemasang USB percuma dan bukan komersial untuk Mazda Connect Gen 1 (v74.00.324, v74.00.331, v74.00.332, v74.00.333).",
     "nonCommercial": "Dilesenkan di bawah CC BY-NC-SA 4.0 (Kegunaan Bukan Komersial Sahaja — tiada perkhidmatan pemasangan berbayar melainkan dibenarkan oleh lesen)."
   },
   "consent": {

@@ -93,7 +93,7 @@ also round-tripped exactly in the container.
 `/usr/bin/aap_service` (`964e9af092d8ef2d0eddcd881b26c0e2`) and
 `/lib/modules/3.0.35/kernel/net/wireless/cfg80211.ko`
 (`7fc7fe6f63774b82465318ee86fd6542`) are identical across EU, NA, JP
-`74.00.324A`, ADR `74.00.324A`, ADR `74.00.331A`, and ADR `74.00.333A`. The Android Auto EU XMLs
+`74.00.324A`, ADR `74.00.324A`, ADR `74.00.331A`, ADR `74.00.332A`, and ADR `74.00.333A`. The Android Auto EU XMLs
 (`aap_system_attributes.xml`, `aap_system_attributes_UCP.xml`,
 `BdsConfiguration.xml`) passed `mzd_patch_probe` on BusyBox 1.19.2 when built
 through `mzd_bundle_patch`. `carplay_config_create.xml`
@@ -139,6 +139,55 @@ and all 14 `.so` libraries under `private/cmu`.
 - `/lib/modules/3.0.35/kernel/net/wireless/cfg80211.ko`
   (`7fc7fe6f63774b82465318ee86fd6542`, 217,130 bytes; not in `oem-catalog.tsv`)
   is also byte-for-byte identical to both `74.00.324` EU and `74.00.333` ADR.
+
+This check is an offline file and hash comparison only; no emulated-CMU or
+physical-vehicle test was performed.
+
+## ADR 74.00.332A backup validation
+
+The local `cmu150_ADR_74.00.332A_backup_stock.zip` archive (`JCI_SW_VER="MAZ_CMU-150_74.00.332"`,
+`JCI_SW_FLAVOR="cmu150_ADR"`, `JCI_SW_VER_PATCH="A"`, `JCI_SW_PART_NUMBER="SWI10-26479-400R04"`,
+`JCI_CUSTOM_VIP_PARTNUM="SWI10-26479-400F00"`, built `Mon Jun 24 01:52:54 2024 GMT`)
+was compared file-by-file against `cmu150_ADR_74.00.331A_backup_stock.zip` (6,097 files in each
+archive; zero added, zero removed) and validated against
+[oem-catalog.tsv](../usb/tweaks/restore-system/assets/oem-catalog.tsv).
+
+### Full archive diff (`74.00.331A` vs `74.00.332A`)
+
+Only **5 of 6,097 files** differ between ADR `74.00.331A` and ADR `74.00.332A`:
+
+| File | `74.00.331A` MD5 (size) | `74.00.332A` MD5 (size) | Difference |
+| --- | --- | --- | --- |
+| `/jci/gracenote/gracenote_server` | `5e52414b03e86e5a7152587420160cee` (2,493,981 B) | `323d0112837f098cfc3757e2914e031c` (2,493,981 B) | 18 bytes differ; embedded build timestamp only (`Oct 27 2023 08:53:32` → `Jun 20 2024 18:58:41`). |
+| `/jci/gui/resources/js/system/systemAppDict_mn_TW.js` | `ea2a9fadf5fd92476c0dc53dd8247c03` (28,406 B) | `95cfbc295b111c231935b1d6d6bde6a0` (28,460 B) | Traditional Chinese `DisclaimerText` adds `本車非自動駕駛，仍應手握方向盤操作。` ("This vehicle is not autonomous; keep your hands on the steering wheel."). |
+| `/jci/mmui/uia/libjciuiaemnavi.so` | `65c101c2b0d3fff4f485c44b12006619` (187,864 B) | `037bef81f262bcc59918347d2d77b43d` (187,864 B) | Binary change (99,048 bytes differ, shifted code/symbol offsets). |
+| `/jci/settings/svcjciblmsettings.so` | `195372bff94bfdfaceb857a374245fb8` (1,385,013 B) | `66a00e7ff5ee9c69f9029de100e42ba7` (1,385,013 B) | **In `oem-catalog.tsv` (new MD5).** 8 bytes differ; embedded build timestamp only (`Oct 27 2023\009:00:57` → `Jun 20 2024\019:05:27`). |
+| `/jci/version.ini` | `784d78aa070135ddc2d8461a30e88826` (14,626 B) | `3280d93f69230246ea3600672e3503d3` (14,626 B) | Version, part numbers (`301R04`/`301F00` → `400R04`/`400F00`), and build timestamp only. |
+
+### Catalog comparison summary
+
+- **68 of 69 verified `74.00.332` catalog targets** are byte-for-byte identical to `74.00.331` ADR.
+- **1 of 69 verified `74.00.332` catalog targets** has a new MD5 fingerprint:
+  `/jci/settings/svcjciblmsettings.so` (`66a00e7ff5ee9c69f9029de100e42ba7`).
+  Compared to `74.00.333A` (`31d096048414f22413a836e891c3f9a1`), only 9 bytes differ,
+  exclusively the embedded build timestamp (`Jun 20 2024\019:05:27` → `Sep 18 2025\019:04:15`).
+- All **69 of 69** catalog targets are now verified for `74.00.332` in
+  `oem-catalog.tsv`.
+- `/lib/modules/3.0.35/kernel/net/wireless/cfg80211.ko`
+  (`7fc7fe6f63774b82465318ee86fd6542`, 217,130 bytes; not in `oem-catalog.tsv`)
+  is byte-for-byte identical to `74.00.324`, `74.00.331`, and `74.00.333`.
+
+### ADR `74.00.324A` / `74.00.331A` / `74.00.332A` / `74.00.333A` catalog summary
+
+Across all 69 `oem-catalog.tsv` targets, **65 targets are byte-for-byte identical** across
+every ADR version (and EU `74.00.324`). Only these **4 targets** vary by firmware version:
+
+| Target | `74.00.324A` ADR | `74.00.331A` ADR | `74.00.332A` ADR | `74.00.333A` ADR |
+| --- | --- | --- | --- | --- |
+| `/jci/gui/apps/vehsettings/js/vehsettingsApp.js` | `c7efc0822bd22e2566b6cfb06dbabf0a` | `057ed26c9aff007d2e3279ca4d8431e4` | `057ed26c9aff007d2e3279ca4d8431e4` | `057ed26c9aff007d2e3279ca4d8431e4` |
+| `/jci/lib/libjcivbssettingsclient.so` | `66dc19a8be330a8a50f919dc36f6245e` | `35eafd249cbd866b876f1fd9f151e447` | `35eafd249cbd866b876f1fd9f151e447` | `35eafd249cbd866b876f1fd9f151e447` |
+| `/jci/navi/svcjcinavi.so` | `100adcd8b110d4d79afe2dc5e3e769b1` | `e6a6c0e9b82372cfaac0cab164468352` | `e6a6c0e9b82372cfaac0cab164468352` | `e6a6c0e9b82372cfaac0cab164468352` |
+| `/jci/settings/svcjciblmsettings.so` | `44c28a25cfdf2e26777e497aa6a84f80` | `195372bff94bfdfaceb857a374245fb8` | `66a00e7ff5ee9c69f9029de100e42ba7` | `31d096048414f22413a836e891c3f9a1` |
 
 This check is an offline file and hash comparison only; no emulated-CMU or
 physical-vehicle test was performed.

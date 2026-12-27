@@ -1,6 +1,6 @@
 # 🔌 LVDS Handshake Fix
 
-*Part of [All Tweaks](Tweaks) (System)* · Version **1.1.0** · Firmware **74.00.324 / 74.00.331 / 74.00.333**
+*Part of [All Tweaks](Tweaks) (System)* · Version **1.1.0** · Firmware **74.00.324 / 74.00.331 - 333**
 
 Prevents 2-minute boot animation hangs (`TranLogoEnd` stuck on screen), 15-second `ACC OFF` Delay/Ending Screen delays, ~10.5-second Delay → Standby timeouts, background UART retry/log spam, and post-360-camera picture flicker/jitter on aftermarket LVDS displays whose MCU intermittently returns invalid UART responses to `NormalMode`, `ExtendMode`, or `SleepMode` commands.
 

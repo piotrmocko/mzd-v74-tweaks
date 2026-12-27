@@ -3,7 +3,7 @@
     "lang": "ja",
     "siteName": "MZD Tweaks",
     "title": "MZD Tweaks — Mazda Connect に新しい命を（無料 USB インストーラー）",
-    "description": "Mazda Connect Gen 1（v74.00.324、v74.00.331、v74.00.333）向けの無料プラグ＆プレイ USB インストーラー。Android Auto や Apple CarPlay のフロントガラス HUD ナビ表示、走行中のタッチ操作解除、カスタムテーマ、DriveDash メーターなどをプログラミング不要で導入できます。"
+    "description": "Mazda Connect Gen 1（v74.00.324、v74.00.331、v74.00.332、v74.00.333）向けの無料プラグ＆プレイ USB インストーラー。Android Auto や Apple CarPlay のフロントガラス HUD ナビ表示、走行中のタッチ操作解除、カスタムテーマ、DriveDash メーターなどをプログラミング不要で導入できます。"
   },
   "nav": {
     "home": "ホーム",
@@ -363,6 +363,12 @@
         "note": "実車およびシステムバックアップで検証済み — ダウングレード不要"
       },
       {
+        "firmware": "74.00.332 / 74.00.332A",
+        "regions": ["4A / ADR"],
+        "status": "対応済み",
+        "note": "実車およびシステムバックアップで検証済み — ダウングレード不要"
+      },
+      {
         "firmware": "74.00.333 / 74.00.333A",
         "regions": ["4A / ADR"],
         "status": "対応済み",
@@ -482,7 +488,7 @@
     "tocTitle": "このページの内容"
   },
   "footer": {
-    "tagline": "Mazda Connect Gen 1（v74.00.324、v74.00.331、v74.00.333）向けの無料・非商用 USB インストーラー。",
+    "tagline": "Mazda Connect Gen 1（v74.00.324、v74.00.331、v74.00.332、v74.00.333）向けの無料・非商用 USB インストーラー。",
     "nonCommercial": "CC BY-NC-SA 4.0 ライセンス（非商用利用限定 — ライセンスで許可された場合を除き、有料インストール代行サービスは禁止）。"
   },
   "consent": {

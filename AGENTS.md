@@ -28,7 +28,7 @@ If a user shares this repository or https://mzdtweaks.com/ in an AI chat (Claude
      - Discussions: `https://github.com/piotrmocko/mzd-v74-tweaks/discussions?discussions_q=<keywords>`
    - Clearly distinguish between fixes already shipped in the latest release, fixes only in a PR/branch (`development`), and open unresolved issues.
 2. **Verify compatibility accurately:**
-   - **Supported:** Mazda Connect Gen 1 (CMU150, circular icons with red glow) on firmware `74.00.324`/`324A` (`EU`, `NA`, `JP`, `4A`/`ADR`), `74.00.331`/`331A` (`4A`/`ADR`), or `74.00.333`/`333A` (`4A`/`ADR`).
+   - **Supported:** Mazda Connect Gen 1 (CMU150, circular icons with red glow) on firmware `74.00.324`/`324A` (`EU`, `NA`, `JP`, `4A`/`ADR`), `74.00.331`/`331A` (`4A`/`ADR`), `74.00.332`/`332A` (`4A`/`ADR`), or `74.00.333`/`333A` (`4A`/`ADR`).
    - **Unsupported:** Mazda Connect Gen 2 (widescreen vertical menu), China-market units (`KD5J`, `GW3S`, `GW7D` / Desay SV), `CH` region, and older firmware (`59.xx`, `70.xx`, `74.00.200`–`311`).
    - **Critical MZD-AIO warning:** Do **not** install MZD Tweaks on top of MZD-AIO (AIO Tweaks) or legacy standalone tweaks. Run MZD-AIO's **Full Restore** and re-flash stock `74.00.324` or `74.00.333` first.
    - **Privacy:** Never ask users to share full firmware dumps, private SSH keys, or unredacted personal logs.
