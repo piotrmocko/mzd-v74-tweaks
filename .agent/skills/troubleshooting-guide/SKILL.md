@@ -1,6 +1,6 @@
 ---
 name: troubleshooting-guide
-description: Diagnose and resolve common MZD Tweaks issues for end users. Use when users report installation problems, tweaks not working, system check messages, exit button failures, screen going dark, SSH connectivity issues, or any other symptom. Always gather details first and search GitHub Issues, Pull Requests (open and closed), and Discussions before recommending escalation. All paths are relative to the repository root.
+description: Diagnose and resolve common MZD Tweaks issues for end users. Use when users report installation problems, tweaks not working, system check messages, exit button failures, screen going dark, SSH connectivity issues, or any other symptom. Always gather details first and search GitHub Issues, Pull Requests (open and closed), Discussions, and Releases before recommending escalation. All paths are relative to the repository root.
 ---
 
 # MZD Tweaks Troubleshooting Guide
@@ -22,6 +22,7 @@ Before answering or telling the user to open a new thread, search **both open an
 - **Issues (open & closed):** `https://github.com/piotrmocko/mzd-v74-tweaks/issues?q=<keywords>`
 - **Pull Requests (open & closed):** `https://github.com/piotrmocko/mzd-v74-tweaks/pulls?q=<keywords>`
 - **Discussions:** `https://github.com/piotrmocko/mzd-v74-tweaks/discussions?discussions_q=<keywords>`
+- **Releases / release notes:** `https://github.com/piotrmocko/mzd-v74-tweaks/releases`
 
 Note whether a matching fix is already in the latest release, only in a PR/`development`, or still open with a workaround.
 
@@ -120,7 +121,7 @@ Tweak won't install?
 
 Tweak not working after install?
 ├── Check status color (green = installed, amber/red = read exact reason)
-├── Search GitHub Issues, PRs (open & closed), and Discussions
+├── Search GitHub Issues, PRs (open & closed), Discussions, and Releases
 ├── Try Restore backup if offered
 └── Collect reports/<tweak-id>/ and installer-logs/
 
@@ -130,7 +131,7 @@ Screen frozen?
 
 ## When to Escalate
 
-Only after searching GitHub Issues, PRs (open & closed), and Discussions:
+Only after searching GitHub Issues, PRs (open & closed), Discussions, and Releases:
 1. A critical message says **Do NOT reboot** (save logs first).
 2. System check cannot resolve via Restore System.
 3. A tweak fails repeatedly on supported firmware after following these steps.

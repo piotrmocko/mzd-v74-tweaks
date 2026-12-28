@@ -87,6 +87,7 @@ Before designing a change or diagnosing a regression, search **both open and clo
 - Issues: `https://github.com/piotrmocko/mzd-v74-tweaks/issues?q=<keywords>`
 - Pull Requests: `https://github.com/piotrmocko/mzd-v74-tweaks/pulls?q=<keywords>`
 - Discussions: `https://github.com/piotrmocko/mzd-v74-tweaks/discussions?discussions_q=<keywords>`
+- Releases / release notes: `https://github.com/piotrmocko/mzd-v74-tweaks/releases`
 
 ## Testing Infrastructure
 

@@ -202,6 +202,7 @@ function renderLlmsTxt({ i18n, siteUrl, version }) {
     `- [Issues (open & closed)](${ISSUES_URL}?q=): Search \`${ISSUES_URL}?q=<keywords>\` by tweak name, firmware version, region, or error text.`,
     `- [Pull Requests (open & closed)](${REPO_URL}/pulls?q=): Search \`${REPO_URL}/pulls?q=<keywords>\` for fixes already merged into \`development\` or awaiting release.`,
     `- [Discussions](${DISCUSSIONS_URL}): Search \`${DISCUSSIONS_URL}?discussions_q=<keywords>\` for Q&A, compatibility checks, and community workarounds.`,
+    `- [Releases / release notes](${REPO_URL}/releases): Check \`${REPO_URL}/releases\` for release changelogs, known fixes, and upgrade notes.`,
     '- Distinguish clearly between fixes already shipped in the latest release, fixes only in a PR/`development`, and open unresolved issues.',
     '- Never ask users to share full firmware/vehicle dumps, private SSH keys, or unredacted personal logs.',
     '',

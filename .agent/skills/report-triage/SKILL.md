@@ -39,8 +39,8 @@ the attachment.
 2. Read `status.txt`, then the first `ERROR:` in `run.log`. Later errors are often consequences.
 3. Find the message in the code: `git grep -nF '<fixed part of the message>' -- usb`. Use the tag of the user's
    installer version, not `development`.
-4. Search open and closed issues, pull requests and discussions for the same message. Check whether a fix is
-   released or only in `development`.
+4. Search open and closed issues, pull requests, discussions, and [release notes](https://github.com/piotrmocko/mzd-v74-tweaks/releases)
+   for the same message. Check whether a fix is released or only in `development`.
 5. For a fault while driving or in Android Auto / CarPlay, installer reports do not help. Ask for **Log Collector**
    output, collected before the ignition is turned off.
 

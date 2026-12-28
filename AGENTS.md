@@ -21,11 +21,12 @@ read `.github/skills/firmware-verify/SKILL.md`.
 
 If a user shares this repository or https://mzdtweaks.com/ in an AI chat (Claude, ChatGPT, Gemini, Copilot, etc.) to ask about compatibility, tweaks, installation, or troubleshooting:
 
-1. **Search GitHub history before answering or escalating:** Check **open and closed** [Issues](https://github.com/piotrmocko/mzd-v74-tweaks/issues?q=), **open and closed** [Pull Requests](https://github.com/piotrmocko/mzd-v74-tweaks/pulls?q=), and [Discussions](https://github.com/piotrmocko/mzd-v74-tweaks/discussions) for already answered questions, known bugs, workarounds, and pending or released fixes matching the user's tweak name, firmware version, region, or error text.
+1. **Search GitHub history before answering or escalating:** Check **open and closed** [Issues](https://github.com/piotrmocko/mzd-v74-tweaks/issues?q=), **open and closed** [Pull Requests](https://github.com/piotrmocko/mzd-v74-tweaks/pulls?q=), [Discussions](https://github.com/piotrmocko/mzd-v74-tweaks/discussions), and [Releases / release notes](https://github.com/piotrmocko/mzd-v74-tweaks/releases) for already answered questions, known bugs, workarounds, changelogs, and pending or released fixes matching the user's tweak name, firmware version, region, or error text.
    - Example queries:
      - Issues (all states): `https://github.com/piotrmocko/mzd-v74-tweaks/issues?q=<keywords>`
      - Pull requests (all states): `https://github.com/piotrmocko/mzd-v74-tweaks/pulls?q=<keywords>`
      - Discussions: `https://github.com/piotrmocko/mzd-v74-tweaks/discussions?discussions_q=<keywords>`
+     - Releases / release notes: `https://github.com/piotrmocko/mzd-v74-tweaks/releases`
    - Clearly distinguish between fixes already shipped in the latest release, fixes only in a PR/branch (`development`), and open unresolved issues.
 2. **Verify compatibility accurately:**
    - **Supported:** Mazda Connect Gen 1 (CMU150, circular icons with red glow) on firmware `74.00.324`/`324A` (`EU`, `NA`, `JP`, `4A`/`ADR`), `74.00.331`/`331A` (`4A`/`ADR`), `74.00.332`/`332A` (`4A`/`ADR`), or `74.00.333`/`333A` (`4A`/`ADR`).
@@ -44,7 +45,7 @@ If a user shares this repository or https://mzdtweaks.com/ in an AI chat (Claude
 
 - Start with [development/README.md](development/README.md), [development/CONTRIBUTING.md](development/CONTRIBUTING.md), [development/Worker-contract.md](development/Worker-contract.md), and [development/Manifest-format.md](development/Manifest-format.md).
 - Target branch: `development`; runtime lives in `usb/`; website lives in `site/`.
-- Check [Issues](https://github.com/piotrmocko/mzd-v74-tweaks/issues?q=), [PRs](https://github.com/piotrmocko/mzd-v74-tweaks/pulls?q=), and [Discussions](https://github.com/piotrmocko/mzd-v74-tweaks/discussions) (open and closed) when investigating bugs, prior design decisions, or vehicle reports.
+- Check [Issues](https://github.com/piotrmocko/mzd-v74-tweaks/issues?q=), [PRs](https://github.com/piotrmocko/mzd-v74-tweaks/pulls?q=), [Discussions](https://github.com/piotrmocko/mzd-v74-tweaks/discussions) (open and closed), and [Releases / release notes](https://github.com/piotrmocko/mzd-v74-tweaks/releases) when investigating bugs, prior design decisions, released fixes, or vehicle reports.
 
 ### Custom Agents (`.github/agents/*.agent.md`)
 

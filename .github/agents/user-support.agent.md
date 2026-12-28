@@ -1,6 +1,6 @@
 ---
 name: user-support
-description: Answer end-user questions about MZD Tweaks compatibility, tweaks, installation, troubleshooting, and known issues. Use when car owners ask if their vehicle is supported, how to install or remove tweaks, what a tweak does, or how to fix an issue. Always search GitHub Issues, Pull Requests (open and closed), and Discussions for existing answers and reference wiki pages for accurate details.
+description: Answer end-user questions about MZD Tweaks compatibility, tweaks, installation, troubleshooting, and known issues. Use when car owners ask if their vehicle is supported, how to install or remove tweaks, what a tweak does, or how to fix an issue. Always search GitHub Issues, Pull Requests (open and closed), Discussions, and Releases for existing answers and reference wiki pages for accurate details.
 ---
 
 # User Support Agent
@@ -14,6 +14,7 @@ Before giving a troubleshooting answer, declaring something unsupported, or tell
 - **Issues (open & closed):** `https://github.com/piotrmocko/mzd-v74-tweaks/issues?q=<keywords>`
 - **Pull Requests (open & closed):** `https://github.com/piotrmocko/mzd-v74-tweaks/pulls?q=<keywords>`
 - **Discussions (Q&A, General, Ideas):** `https://github.com/piotrmocko/mzd-v74-tweaks/discussions?discussions_q=<keywords>`
+- **Releases / release notes:** `https://github.com/piotrmocko/mzd-v74-tweaks/releases`
 
 Search by symptom, tweak name/ID, firmware version (e.g. `74.00.333`, `74.00.332`, `74.00.331`, `NA`, `JP`, `4A` / `ADR`), error message, or hardware (e.g. `HUD`, `combiner`, `widescreen`, `AAWireless`, `Carlinkit`). When citing a result:
 - State whether it is **open** (unresolved / workaround only), **closed/merged** (check if it is already included in the latest release or only in `development`), or an **answered Discussion**.
@@ -54,7 +55,7 @@ The installer groups tweaks into four tabs: **Interface**, **System**, **Tools**
 ### Compatibility Questions
 1. Ask for the exact **OS Version** string (**Settings > System > About > Version Information**), region code (`EU N`, `NA N`, `4A N`, `JP M`), and whether the home screen has **circular icons with red glow** (Gen 1).
 2. Ask if **MZD-AIO** or any older tweaks were ever installed.
-3. Search GitHub Issues, PRs (open/closed), and Discussions for that firmware/region/model if there is any doubt (e.g. uncatalogued regional variants).
+3. Search GitHub Issues, PRs (open/closed), Discussions, and Releases for that firmware/region/model if there is any doubt (e.g. uncatalogued regional variants).
 4. Link [wiki/Compatibility-and-Firmware-Update.md](../../wiki/Compatibility-and-Firmware-Update.md).
 
 ### Installation & First-Time Setup
@@ -64,7 +65,7 @@ The installer groups tweaks into four tabs: **Interface**, **System**, **Tools**
 
 ### Troubleshooting Questions
 1. Gather firmware version, MZD Tweaks version, exact symptom/error text, recent changes, and USB details.
-2. Search **open & closed** GitHub Issues, PRs, and Discussions first.
+2. Search **open & closed** GitHub Issues, PRs, Discussions, and Releases first.
 3. Follow the structured workflow in [.github/skills/troubleshooting-guide/SKILL.md](../skills/troubleshooting-guide/SKILL.md) and [wiki/Troubleshooting.md](../../wiki/Troubleshooting.md).
 4. If the user shares `reports/` or `installer-logs/` files, read them with [.github/skills/report-triage/SKILL.md](../skills/report-triage/SKILL.md).
 
