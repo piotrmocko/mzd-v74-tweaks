@@ -325,11 +325,24 @@ mzd_extract_flavors_json() {
             [ -f "$_entry/flavor.conf" ] && [ ! -L "$_entry/flavor.conf" ] || continue
             _name=${_entry##*/}
             case "$_name" in *[!A-Za-z0-9_-]*|'') continue ;; esac
-            printf '%s\n' "$_name"
+            _prio=$(awk '
+                BEGIN { prio = 100 }
+                {
+                    sub(/#.*/, "")
+                    sub(/^[ \t]+/, "")
+                    if (substr($0, 1, 1) == "[") exit
+                    if ($0 ~ /^priority[ \t]*=[ \t]*[+-]?[0-9]+/) {
+                        sub(/^priority[ \t]*=[ \t]*/, "")
+                        prio = $0 + 0
+                    }
+                }
+                END { print prio }
+            ' "$_entry/flavor.conf")
+            printf '%d\t%s\n' "$_prio" "$_name"
         done
-    ) | LC_ALL=C sort | awk '
+    ) | LC_ALL=C sort -t "$(printf '\t')" -k1,1n -k2,2 | awk -F "$(printf '\t')" '
         BEGIN { printf "[" }
-        { if (NR > 1) printf ","; printf "\"%s\"", $0 }
+        { if (NR > 1) printf ","; printf "\"%s\"", $2 }
         END { printf "]" }
     '
 }

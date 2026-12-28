@@ -1411,16 +1411,20 @@ assert(w_def.settings.aa_hub_override == true and w_def.settings.aa_speed_limit 
 
 -- aa_hub_override, aa_speed_limit, and aa_speed_limit_flavors can be read and updated in libpatch.conf
 local sp_dir = w_conf:match("^(.*)/") .. "/speed_limit"
-os.execute("rm -rf '" .. sp_dir .. "' && mkdir -p '" .. sp_dir .. "/waze' '" .. sp_dir .. "/google_maps' '" .. sp_dir .. "/no_conf_dir'")
-local f1 = assert(io.open(sp_dir .. "/google_maps/flavor.conf", "w")); f1:write("priority = 10\\n"); f1:close()
+os.execute("rm -rf '" .. sp_dir .. "' && mkdir -p '" .. sp_dir .. "/waze' '" .. sp_dir .. "/google_maps' '" .. sp_dir .. "/z_first' '" .. sp_dir .. "/b_default' '" .. sp_dir .. "/a_default' '" .. sp_dir .. "/no_conf_dir'")
+local f1 = assert(io.open(sp_dir .. "/google_maps/flavor.conf", "w")); f1:write("priority = 10 # comment\\n"); f1:close()
 local f2 = assert(io.open(sp_dir .. "/waze/flavor.conf", "w")); f2:write("priority = 20\\n"); f2:close()
+local f3 = assert(io.open(sp_dir .. "/z_first/flavor.conf", "w")); f3:write("priority = 5\\n"); f3:close()
+local f4 = assert(io.open(sp_dir .. "/b_default/flavor.conf", "w")); f4:write("[eu]\\nstyle = eu_ring\\n"); f4:close()
+local f5 = assert(io.open(sp_dir .. "/a_default/flavor.conf", "w")); f5:write("[eu]\\npriority = 1\\n"); f5:close()
 local w_with_fl = w_svc.request("get")
 assert(w_with_fl.settings.aa_speed_limit_flavors == "", "Expected empty default aa_speed_limit_flavors")
-assert(type(w_with_fl.limits.aa_speed_limit_flavors) == "table" and #w_with_fl.limits.aa_speed_limit_flavors == 2, "Expected 2 valid flavor folders")
-assert(w_with_fl.limits.aa_speed_limit_flavors[1] == "google_maps" and w_with_fl.limits.aa_speed_limit_flavors[2] == "waze", "Expected sorted valid flavor folders")
+assert(type(w_with_fl.limits.aa_speed_limit_flavors) == "table" and #w_with_fl.limits.aa_speed_limit_flavors == 5, "Expected 5 valid flavor folders")
+assert(table.concat(w_with_fl.limits.aa_speed_limit_flavors, ",") == "z_first,google_maps,waze,a_default,b_default",
+    "Expected flavors sorted by priority asc then name asc, got: " .. table.concat(w_with_fl.limits.aa_speed_limit_flavors, ","))
 local fl_set = w_svc.request("set", {{ key = "aa_speed_limit_flavors", value = "waze,google_maps" }})
 assert(fl_set.settings.aa_speed_limit_flavors == "waze,google_maps" and files.read(w_conf):find("aa_speed_limit_flavors = waze,google_maps", 1, true), "Expected saved flavor order")
-assert(fl_set.limits.aa_speed_limit_flavors[1] == "google_maps", "set must retain flavor list in limits")
+assert(fl_set.limits.aa_speed_limit_flavors[1] == "z_first", "set must retain priority-sorted flavor list in limits")
 local fl_auto = w_svc.request("set", {{ key = "aa_speed_limit_flavors", value = "" }})
 assert(fl_auto.settings.aa_speed_limit_flavors == "" and files.read(w_conf):find("aa_speed_limit_flavors =", 1, true), "Expected empty aa_speed_limit_flavors for Auto")
 assert(not pcall(w_svc.request, "set", {{ key = "aa_speed_limit_flavors", value = "unknown_app" }}), "Unknown flavor must fail validation")
@@ -1577,7 +1581,7 @@ assert(files.read(w_conf):find("wireless = false", 1, true), "Refused change kee
         global checks
         write(boot_log, content)
         r = subprocess.run([SHELL, '-c', 'PATH=%s:$PATH; export PATH; BOOTLOG=%s sh %s' % tuple(
-            shlex.quote(bp(p)) for p in [stubs, boot_log, folder / 'assets/start-aa-ap.sh'])],
+            shlex.quote(bp(p)) for p in [stubs, boot_log, folder / 'assets/shims/start-aa-ap.sh'])],
             capture_output=True, text=True, encoding='utf-8')
         # The start goes on to its normal end whatever happened to the log.
         assert r.returncode == 0 and 'not present after 30s' in r.stdout, r.stdout + r.stderr

@@ -1414,8 +1414,12 @@ assert.equal(writes, 14);
     // Turning OFF and leaving via on-screen Back button (left + select) while focused on row 1
     // must NOT leak the subpage focus index onto home (row 1 on home is the Display header)
     click(flavorsParentIdx);
+    assert.equal(control.dataList.items[2].text1, 'Waze', 'Custom order shown while enabled');
+    assert.equal(control.dataList.items[3].text1, 'Google Maps');
     click(0);
     assert.equal(control.dataList.items[0].checked, false);
+    assert.equal(control.dataList.items[2].text1, 'Google Maps', 'Turning custom order off immediately shows Auto priority order');
+    assert.equal(control.dataList.items[3].text1, 'Waze');
     control.focus = 1;
     holdSaves();
     input('left');
@@ -1465,7 +1469,7 @@ assert.equal(writes, 14);
     flush();
     assert.equal(writes, writesBeforePeek, 'Peeking without changes does not write');
 
-    // Loaded partial config value keeps valid flavors first and appends remaining ascending (matches aa_splimit.cpp)
+    // Loaded partial config value keeps valid flavors first and appends remaining in service priority order (matches aa_splimit.cpp)
     savedSettings.aa_speed_limit_flavors = 'waze,removed_app';
     refreshMain();
     assert.equal(rowById('aa_speed_limit_flavors').label1, 'Custom');
@@ -1475,6 +1479,18 @@ assert.equal(writes, 14);
     assert.equal(control.dataList.items[3].text1, 'Google Maps');
     fw.sendEventToMmui('common', 'Global.GoBack');
     flush();
+
+    // Non-alphabetical priority order from service is preserved (not re-sorted alphabetically)
+    availableFlavors = ['waze', 'google_maps'];
+    savedSettings.aa_speed_limit_flavors = '';
+    refreshMain();
+    click(rowIndex('aa_speed_limit_flavors'));
+    assert.equal(control.dataList.items[0].checked, false);
+    assert.equal(control.dataList.items[2].text1, 'Waze', 'Auto mode preserves service priority order');
+    assert.equal(control.dataList.items[3].text1, 'Google Maps');
+    fw.sendEventToMmui('common', 'Global.GoBack');
+    flush();
+    availableFlavors = ['google_maps', 'waze'];
 
     // No available flavor folders disables entire Speed Limit Recognition UI with reason
     availableFlavors = [];

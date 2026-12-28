@@ -55,15 +55,15 @@
     function getAvailableFlavors(api) {
         var lim = api && typeof api.limits === 'function' ? api.limits() : null;
         var raw = lim && lim.aa_speed_limit_flavors;
-        var out = [], i;
+        var out = [], seen = {}, i;
         if (Object.prototype.toString.call(raw) === '[object Array]') {
             for (i = 0; i < raw.length; i += 1) {
-                if (typeof raw[i] === 'string' && raw[i] !== '') {
+                if (typeof raw[i] === 'string' && raw[i] !== '' && !seen[raw[i]]) {
+                    seen[raw[i]] = true;
                     out.push(raw[i]);
                 }
             }
         }
-        out.sort();
         return out;
     }
 
@@ -405,8 +405,9 @@
                     };
                 }
 
-                for (var j = 0; j < currentOrder.length; j += 1) {
-                    var itemId = currentOrder[j];
+                var displayOrder = isCustom ? currentOrder : getAvailableFlavors(api);
+                for (var j = 0; j < displayOrder.length; j += 1) {
+                    var itemId = displayOrder[j];
                     rows.push({
                         id: 'flavor-' + itemId,
                         label: formatFlavorName(itemId),
