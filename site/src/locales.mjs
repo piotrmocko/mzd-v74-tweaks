@@ -35,7 +35,8 @@ export const LOCALES = [
   { code: 'tr', name: 'Türkçe', dir: 'ltr' },
   { code: 'uk', name: 'Українська', dir: 'ltr' },
   { code: 'zh-cn', name: '简体中文', dir: 'ltr' },
-  { code: 'zh-tw', name: '繁體中文', dir: 'ltr' }
+  { code: 'zh-tw', name: '繁體中文', dir: 'ltr' },
+  { code: 'vi', name: 'Tiếng Việt', dir: 'ltr' }
 ];
 
 export const LOCALE_MAP = new Map(LOCALES.map((l) => [l.code, l]));
