@@ -36,6 +36,9 @@ Adds interface customization options directly inside **Applications > MZD Tweaks
 - **Sharper text**: Add a thin dark shadow under all text and brighten the grey second lines and details in lists, so text stands out from the background.
 - **Fuel ending time (s)**: Adjust the [Fuel Consumption Ending Screen](Tweak-Fuel-Consumption-Ending) duration from **5 to 30 seconds** (appears when that tweak is installed).
 
+### Always active (no setting)
+- **Hide empty album art frame**: Automatically hides the empty 146×146 px border square on Now Playing screens when no artwork is available (for example EU/analog FM Radio, AM Radio, or tracks without cover art). Real album art keeps its factory border.
+
 ## 📸 Screenshots
 
 | MZD Tweaks Menu (Cobalt Blue) | Flat Main Menu (Neon Violet) |

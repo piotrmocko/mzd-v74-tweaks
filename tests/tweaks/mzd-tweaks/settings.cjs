@@ -3000,6 +3000,18 @@ function viewPage(options) {
   assert(mzdCss.includes('body.mzd-layout-flat.mzd-coins-60 .MainMenuCtrl .mzd-coin.MainMenuCtrlCoinFocus'),
     'flat + 60% focus selector outranks .mzd-coin');
 
+  // Empty NowPlaying4Ctrl artwork border hide rule (Option A: empty/no_artwork_icon.png only)
+  assert(mzdCss.includes('.NowPlaying4CtrlArtworkImage[src$="no_artwork_icon.png"] + .NowPlaying4CtrlArtworkImageBorder'),
+    'mzd-tweaks.css hides NowPlaying4Ctrl artwork border when placeholder no_artwork_icon.png is shown');
+  assert(mzdCss.includes('.NowPlaying4CtrlArtworkImage[src=""] + .NowPlaying4CtrlArtworkImageBorder'),
+    'mzd-tweaks.css hides NowPlaying4Ctrl artwork border when artwork src is empty');
+  assert(mzdCss.includes('.NowPlaying4CtrlArtworkImage:not([src]) + .NowPlaying4CtrlArtworkImageBorder'),
+    'mzd-tweaks.css hides NowPlaying4Ctrl artwork border when artwork src is absent');
+  assert(!/\.NowPlaying4CtrlArtworkImageDiv\b/.test(mzdCss),
+    'mzd-tweaks.css does not hide NowPlaying4CtrlArtworkImageDiv globally');
+  assert(!/^\s*\.NowPlaying4CtrlArtworkImageBorder\s*\{/m.test(mzdCss),
+    'mzd-tweaks.css preserves OEM artwork border when real album art is shown');
+
   // netmgmtList2Ctrl and carplayList2Ctrl list item focus/hit and scrollbar selectors across all themes
   assert(themeCommonCss.includes('.netmgmtList2CtrlScrollIndicator'),
     'theme-common.css styles .netmgmtList2CtrlScrollIndicator');
