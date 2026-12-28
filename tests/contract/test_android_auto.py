@@ -1646,13 +1646,20 @@ assert(files.read(w_conf):find("wireless = false", 1, true), "Refused change kee
     shutil.copytree(orig_speed_limit, folder / 'assets/shims/speed_limit')
     shutil.rmtree(user_aa)
 
-    # Installing with no HUD hardware forces aa_speed_limit = false even if user libpatch.conf enables it.
-    write(user_aa / 'libpatch.conf', 'aa_speed_limit = true\naa_speed_limit_flavors = google_maps\n')
-    env['TEST_HUD'] = 'none'
-    call(['action', 'android-auto', 'install'])
-    installed_lp = (payload_dir / 'libpatch.conf').read_text()
-    assert 'aa_speed_limit = false' in installed_lp, installed_lp
-    call(['action', 'android-auto', 'uninstall'])
+    # Installing with no HUD or monochrome CHUD forces aa_speed_limit = false even if user libpatch.conf enables it,
+    # whereas CHUD_color (color combiner HUD) preserves aa_speed_limit = true.
+    for hud_mode, expect_splimit, expect_hud in [
+        ('none', 'aa_speed_limit = false', 'hud = false'),
+        ('mono', 'aa_speed_limit = false', 'hud = true'),
+        ('combiner', 'aa_speed_limit = true', 'hud = true'),
+    ]:
+        write(user_aa / 'libpatch.conf', 'hud = true\naa_speed_limit = true\naa_speed_limit_flavors = google_maps\n')
+        env['TEST_HUD'] = hud_mode
+        call(['action', 'android-auto', 'install'])
+        installed_lp = (payload_dir / 'libpatch.conf').read_text()
+        assert expect_splimit in installed_lp, (hud_mode, installed_lp)
+        assert expect_hud in installed_lp, (hud_mode, installed_lp)
+        call(['action', 'android-auto', 'uninstall'])
     env['TEST_HUD'] = 'whud'
     shutil.rmtree(user_aa)
 

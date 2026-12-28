@@ -1499,24 +1499,56 @@ assert.equal(writes, 14);
     assert.equal(rowById('aa_speed_limit').text2, 'No sign reader profiles found');
     assert.equal(rowById('aa_speed_limit_flavors').disabled, true, 'Sign reader profiles disabled when no flavor folders exist');
 
-    // HUD gating: requires hud = true and installed HUD hardware (except turning off an already-enabled setting)
+    // HUD gating: requires color HUD (WHUD_color / CHUD_color) and hud = true (except turning off an already-enabled setting)
     availableFlavors = ['google_maps', 'waze'];
+    vehHudType = 'WHUD_color';
     savedSettings.hud = false;
     savedSettings.aa_speed_limit = false;
     refreshMain();
     assert.equal(rowById('aa_speed_limit').disabled, true, 'aa_speed_limit disabled when hud is off');
+    assert.equal(rowById('aa_speed_limit').text2, 'Enable navigation on HUD first');
     assert.equal(rowById('aa_speed_limit_flavors').disabled, true, 'Sign reader profiles disabled when hud is off');
 
     savedSettings.aa_speed_limit = true;
     refreshMain();
     assert.equal(rowById('aa_speed_limit').disabled, false, 'aa_speed_limit stays enabled when already on so user can disable it');
+    assert.equal(rowById('aa_speed_limit').text2, 'Enable navigation on HUD first');
     assert.equal(rowById('aa_speed_limit_flavors').disabled, true, 'Sign reader profiles disabled when hud is off even if aa_speed_limit is on');
 
+    // CHUD_color is a supported color HUD
+    vehHudType = 'CHUD_color';
+    savedSettings.hud = true;
+    savedSettings.aa_speed_limit = false;
+    refreshMain();
+    assert.equal(rowById('aa_speed_limit').disabled, false, 'aa_speed_limit enabled on CHUD_color when hud is on');
+    assert.equal(rowById('aa_speed_limit').text2, 'Overrides Nav SD limit; camera signs take priority');
+    savedSettings.hud = false;
+    refreshMain();
+    assert.equal(rowById('aa_speed_limit').disabled, true, 'aa_speed_limit disabled on CHUD_color when hud is off');
+    assert.equal(rowById('aa_speed_limit').text2, 'Enable navigation on HUD first');
+
+    // CHUD_mono (monochrome HUD) does not display speed limits
+    vehHudType = 'CHUD_mono';
+    savedSettings.hud = true;
+    savedSettings.aa_speed_limit = false;
+    refreshMain();
+    assert.equal(rowById('aa_speed_limit').disabled, true, 'aa_speed_limit disabled on CHUD_mono');
+    assert.equal(rowById('aa_speed_limit').text2, 'Requires color HUD');
+    assert.equal(rowById('aa_speed_limit_flavors').disabled, true, 'Sign reader profiles disabled on CHUD_mono');
+
+    savedSettings.aa_speed_limit = true;
+    refreshMain();
+    assert.equal(rowById('aa_speed_limit').disabled, false, 'aa_speed_limit stays enabled on CHUD_mono when already on so user can disable it');
+    assert.equal(rowById('aa_speed_limit').text2, 'Requires color HUD');
+    assert.equal(rowById('aa_speed_limit_flavors').disabled, true, 'Sign reader profiles disabled on CHUD_mono even if aa_speed_limit is on');
+
+    // No HUD installed
     vehHudType = 'none';
     savedSettings.hud = false;
     savedSettings.aa_speed_limit = false;
     refreshMain();
     assert.equal(rowById('aa_speed_limit').disabled, true, 'aa_speed_limit disabled when vehicle has no HUD');
+    assert.equal(rowById('aa_speed_limit').text2, 'Requires color HUD');
     assert.equal(rowById('aa_speed_limit_flavors').disabled, true, 'Sign reader profiles disabled when vehicle has no HUD');
 
     // Restore fixture state
