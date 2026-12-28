@@ -132,6 +132,25 @@ return function(context)
         return true
     end
 
+    local function flavor_priority(conf_path)
+        local ok_read, content = pcall(fs.read, conf_path, 16384)
+        if not ok_read or type(content) ~= 'string' then
+            return 100
+        end
+        local prio = 100
+        for line in content:gmatch('[^\r\n]+') do
+            local clean = line:gsub('#.*$', ''):match('^%s*(.-)%s*$')
+            if clean:sub(1, 1) == '[' then
+                break
+            end
+            local val = clean:match('^priority%s*=%s*([+-]?%d+)')
+            if val then
+                prio = tonumber(val) or prio
+            end
+        end
+        return prio
+    end
+
     local function list_flavors()
         local dir = path:match('^(.*)/')
         local flavors_dir = dir and (dir .. '/speed_limit') or nil
@@ -155,6 +174,7 @@ return function(context)
         if not ok_list or type(entries) ~= 'table' then
             return flavors
         end
+        local items = {}
         for _, name in ipairs(entries) do
             if type(name) == 'string' and name:match('^[A-Za-z0-9_-]+$') then
                 local sub = flavors_dir .. '/' .. name
@@ -167,11 +187,17 @@ return function(context)
                         and lfs.attributes(conf_path, 'mode') == 'file'
                 end
                 if is_valid then
-                    flavors[#flavors + 1] = name
+                    items[#items + 1] = { name = name, prio = flavor_priority(conf_path) }
                 end
             end
         end
-        table.sort(flavors)
+        table.sort(items, function(a, b)
+            if a.prio ~= b.prio then return a.prio < b.prio end
+            return a.name < b.name
+        end)
+        for i = 1, #items do
+            flavors[i] = items[i].name
+        end
         return flavors
     end
 
