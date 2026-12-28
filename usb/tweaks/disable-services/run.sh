@@ -194,8 +194,10 @@ disable_services_absolute() {
     case "$1" in /*) printf '%s\n' "$1" ;; *) printf '%s/%s\n' "$PWD" "$1" ;; esac
 }
 
+# True only when the last byte of $1 is a newline: an empty, missing or unreadable file fails.
 disable_services_ends_with_newline() {
-    [ -s "$1" ] && [ -z "$(tail -c 1 "$1")" ]
+    case $(tail -c 1 "$1" 2> /dev/null | od -An -tx1) in *' 0a') return 0 ;; esac
+    return 1
 }
 
 # ---------------------------------------------------------------------------- Service list validation
@@ -266,8 +268,8 @@ disable_services_sm_scan() (
         }
         if (names_seen != values_seen) bad_value = 1
         # <services autorun="..."> sets the default of the services that do not set their own.
-        if (match(code, /<services([ \t>]|$)/) && match(code, /autorun="[^"]*"/))
-            default_start = starts(substr(code, RSTART + 9, RLENGTH - 10))
+        if (match(code, /<services([ \t>]|$)/) && match(code, /[ \t]autorun="[^"]*"/))
+            default_start = starts(substr(code, RSTART + 10, RLENGTH - 11))
         if (match(code, /<service[ \t]/)) {
             current = ""
             if (match(code, /[ \t]name="[^"]*"/)) current = tolower(substr(code, RSTART + 7, RLENGTH - 8))
@@ -275,7 +277,7 @@ disable_services_sm_scan() (
             if (!(current in defined)) service_list[++service_count] = current
             defined[current]++
             start[current] = default_start
-            if (match(code, /autorun="[^"]*"/)) start[current] = starts(substr(code, RSTART + 9, RLENGTH - 10))
+            if (match(code, /[ \t]autorun="[^"]*"/)) start[current] = starts(substr(code, RSTART + 10, RLENGTH - 11))
             closed = (code ~ /\/>[ \t]*$/)
         } else closed = 0
         if (match(code, /<dependency[ \t]/)) {
@@ -338,6 +340,8 @@ disable_services_sm_install_wait() (
     master=$1; chosen=$2; image=$3
     work=$(mktemp -d /tmp/mzd-disable-services.XXXXXX) || exit 1
     trap 'rm -rf "$work"' 0
+    trap 'exit 130' INT
+    trap 'exit 143' TERM
     disable_services_filter_sm "$master" "$chosen" > "$work/prepared.patch" || exit 1
     disable_services_workspace "$work" "$image" || exit 1
     disable_services_sm_scan "$master" "$image" > "$work/before.scan" || exit 1
@@ -405,6 +409,8 @@ disable_services_validate_sm() (
     file=${master##*/}; file=${file%.patch}
     work=$(mktemp -d /tmp/mzd-disable-services.XXXXXX) || exit 1
     trap 'rm -rf "$work"' 0
+    trap 'exit 130' INT
+    trap 'exit 143' TERM
     disable_services_workspace "$work" "$before" || exit 1
     disable_services_sm_scan "$master" "$before" > "$work/before.scan" || exit 1
     disable_services_sm_problem "$work/before.scan" "$work/before.scan" "$file" || exit 1
@@ -466,6 +472,8 @@ disable_services_validate_js() (
     prepared=$(disable_services_absolute "$2"); before=$3
     work=$(mktemp -d /tmp/mzd-disable-services.XXXXXX) || exit 1
     trap 'rm -rf "$work"' 0
+    trap 'exit 130' INT
+    trap 'exit 143' TERM
     disable_services_workspace "$work" "$before" || exit 1
     state=$(disable_services_js_scan "$prepared" "$before") || exit 1
     case "$state" in
@@ -480,9 +488,11 @@ disable_services_validate_js() (
         install:"0 1 0 $lines"|uninstall:"1 0 0 $lines") ;;
         *) printf 'The prepared systemApp.js is not consistent.\n' >&2; exit 1 ;;
     esac
-    [ "$(disable_services_changed_lines "$before" "$work/edit/target.data")" = 1 ] &&
-        disable_services_ends_with_newline "$work/edit/target.data" || {
+    [ "$(disable_services_changed_lines "$before" "$work/edit/target.data")" = 1 ] || {
         printf 'The prepared systemApp.js changes more than one line.\n' >&2; exit 1;
+    }
+    disable_services_ends_with_newline "$work/edit/target.data" || {
+        printf 'The prepared systemApp.js does not end with a newline.\n' >&2; exit 1;
     }
 )
 

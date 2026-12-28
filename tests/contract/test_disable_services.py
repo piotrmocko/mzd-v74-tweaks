@@ -1094,7 +1094,7 @@ def make_neighbour(box):
     sm_md5, wcp_md5 = md5(STOCK_SM.encode()), md5(STOCK_WCP.encode())
     write(folder / 'manifest.conf', f'contract_version=1\nid={NEIGHBOUR}\nname=Neighbour\ncontributors=test\n'
           'description=Adds one service.\nversion=1.0.0\ntype=files\ngroup=system\n'
-          'firmware=74.00.324 74.00.331 74.00.333\nentrypoint=run.sh\nactions=install uninstall status\n'
+          'firmware=74.00.324 74.00.331 74.00.332 74.00.333\nentrypoint=run.sh\nactions=install uninstall status\n'
           f'target={bp(box.sm)}\noem_backup_md5={sm_md5}\nlock_group=sm-config\nstatus_scope=payload\n'
           'reboot_required=true\nrequires=\nconflicts=\nreset_entrypoint=reset.sh\ncomponents=components.tsv\n')
     write(folder / 'components.tsv', '# kind\ttarget\tsource\tservice\toem-md5\n'

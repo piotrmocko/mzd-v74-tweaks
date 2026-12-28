@@ -66,8 +66,8 @@ file must be valid XML before and after the edit. In `systemApp.js`, only the fi
 
 ## Supported firmware and installation blockers
 
-- **Supported**: 74.00.324 EU, 74.00.324 NA, 74.00.331 ADR and 74.00.333 ADR. Other firmware versions are not
-  offered.
+- **Supported**: 74.00.324 EU, 74.00.324 NA, 74.00.331 ADR, 74.00.332 ADR and 74.00.333 ADR. Other firmware
+  versions are not offered.
 - **Region**: not supported on **JP** region firmware: its service lists differ (no Pandora and DAB services; a different
   `stage_vr` line). On JP firmware the installation is refused; Restore System does not change that. More research is required; contributions are welcome.
 - **Refused if** one of these files is missing or is not a stock file (another tool changed it, or the

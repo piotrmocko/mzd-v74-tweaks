@@ -1,6 +1,6 @@
 # 🚫 Disable Services
 
-*Part of [All Tweaks](Tweaks) (System)* · Version **1.0.0** · Firmware **74.00.324 / 74.00.331 / 74.00.333** (not JP)
+*Part of [All Tweaks](Tweaks) (System)* · Version **1.0.0** · Firmware **74.00.324 / 74.00.331 - 333** (not JP)
 
 Stops the services you select from starting.
 
@@ -40,7 +40,7 @@ If the new version cannot be installed (for example, another tool changed a serv
 
 ## ✅ Compatibility
 
-- Firmware **74.00.324** (EU and NA), **74.00.331** (ADR) and **74.00.333** (ADR) with stock `sm.conf`, `sm_WCP.conf` and `systemApp.js`.
+- Firmware **74.00.324** (EU and NA), **74.00.331**, **74.00.332** and **74.00.333** (ADR) with stock `sm.conf`, `sm_WCP.conf` and `systemApp.js`.
 - **Region**: not supported on **JP** region firmware: its service lists differ (no Pandora and DAB services; a different `stage_vr` line). On JP firmware the installation is refused; Restore System does not change that. More research is required; contributions are welcome.
 - The install is refused if one of these files is missing or is not a stock file (another tool changed it, or the firmware is JP). If another tool changed it, uninstall that tool with its original installer, or run **Tools > Restore System** with **Everything, including other mods** first.
 - The install is refused if the chosen edit would leave a service waiting for one that does not start (for example when another tool already stopped `stage_ir`).
