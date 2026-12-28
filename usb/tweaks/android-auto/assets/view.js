@@ -145,11 +145,12 @@
                     : (hudType === 'WHUD_color' || hudType === 'CHUD_color' || hudType === 'CHUD_mono');
                 return {
                     hudInstalled: hudInstalled,
+                    colorHud: hudInstalled && (hudType === 'WHUD_color' || hudType === 'CHUD_color'),
                     whudColor: hudInstalled && hudType === 'WHUD_color'
                 };
             }
         } catch (ignore) {}
-        return { hudInstalled: true, whudColor: true };
+        return { hudInstalled: true, colorHud: true, whudColor: true };
     }
 
     function isMzdWifiNotOff() {
@@ -609,6 +610,7 @@
         entries: function (state, t, api) {
             var hudStatus = getHudDetection();
             var hudInstalled = hudStatus.hudInstalled;
+            var colorHud = hudStatus.colorHud;
             var whudColor = hudStatus.whudColor;
             var requiresWhudText = !whudColor ? t('requires_whud_color', 'Requires windshield color HUD') : undefined;
             var wlan0Active = !!(state && state.wireless === true && state.aa_iface === 'wlan0');
@@ -761,11 +763,15 @@
                     type: 'bool',
                     defaultValue: false,
                     label: t('aa_speed_limit', 'Show speed limit from AA navigation'),
-                    text2: noFlavors
-                        ? t('aa_speed_limit_no_flavors_hint', 'No sign reader profiles found')
-                        : t('aa_speed_limit_hint', 'Overrides Nav SD limit; camera signs take priority'),
+                    text2: !colorHud
+                        ? t('requires_color_hud', 'Requires color HUD')
+                        : (noFlavors
+                            ? t('aa_speed_limit_no_flavors_hint', 'No sign reader profiles found')
+                            : (!(state && state.hud)
+                                ? t('aa_speed_limit_enable_hud_hint', 'Enable navigation on HUD first')
+                                : t('aa_speed_limit_hint', 'Overrides Nav SD limit; camera signs take priority'))),
                     disabled: function (st) {
-                        return noFlavors || ((!hudInstalled || !(st && st.hud)) && !(st && st.aa_speed_limit));
+                        return noFlavors || ((!colorHud || !(st && st.hud)) && !(st && st.aa_speed_limit));
                     }
                 },
                 {
@@ -776,7 +782,7 @@
                     text2: t('aa_speed_limit_flavors_hint', 'Set priority order for your most used nav apps'),
                     detail: flavorsResolved.custom ? t('custom', 'Custom') : t('auto', 'Auto'),
                     caret: true,
-                    disabled: noFlavors || !hudInstalled || !(state && state.hud) || !(state && state.aa_speed_limit),
+                    disabled: noFlavors || !colorHud || !(state && state.hud) || !(state && state.aa_speed_limit),
                     select: function (selApi) {
                         if (getAvailableFlavors(selApi).length === 0) { return; }
                         flavorsOrderCtrl.reset();

@@ -100,10 +100,12 @@ aa_seed_psk() (
 aa_disable_unsupported_hud_options() (
     hud_type=$(mzd_vehicle_hud)
     # The street name, exit number and Latin-folding options need a windshield
-    # color HUD. An undetected type ('unknown') leaves the defaults untouched.
+    # color HUD. Speed limit recognition needs a color HUD (WHUD_color or CHUD_color).
+    # An undetected type ('unknown') leaves the defaults untouched.
     case "$hud_type" in
-        none) no_hud=1; no_whud=1 ;;
-        CHUD_mono|CHUD_color) no_hud=0; no_whud=1 ;;
+        none) no_hud=1; no_color_hud=1; no_whud=1 ;;
+        CHUD_mono) no_hud=0; no_color_hud=1; no_whud=1 ;;
+        CHUD_color) no_hud=0; no_color_hud=0; no_whud=1 ;;
         *) exit 0 ;;
     esac
     . "$ROOT/lib/manifest.sh" && . "$ROOT/lib/config-data.sh" || exit 1
@@ -111,14 +113,14 @@ aa_disable_unsupported_hud_options() (
     conf=$(printf '%s\n' "$records" | awk -F "$(printf '\t')" '$1=="libpatch" && $2=="file"{print $3}') || exit 1
     [ -n "$conf" ] && [ -f "$conf" ] && [ ! -L "$conf" ] || exit 0
     tmp="$conf.hud$$.tmp"
-    (umask 077 && awk -v no_hud="$no_hud" -v no_whud="$no_whud" '
+    (umask 077 && awk -v no_hud="$no_hud" -v no_color_hud="$no_color_hud" -v no_whud="$no_whud" '
         BEGIN { seen_hud = 0; seen_v16 = 0; seen_street = 0; seen_exit = 0; seen_latin = 0; seen_splimit = 0 }
         {
             raw = $0
             sub(/\r$/, "", raw)
             if (no_hud == 1 && raw ~ /^[ \t]*hud[ \t]*=/) { print "hud = false"; seen_hud = 1; next }
             if (no_hud == 1 && raw ~ /^[ \t]*use_protocol_v1_6[ \t]*=/) { print "use_protocol_v1_6 = false"; seen_v16 = 1; next }
-            if (no_hud == 1 && raw ~ /^[ \t]*aa_speed_limit[ \t]*=/) { print "aa_speed_limit = false"; seen_splimit = 1; next }
+            if (no_color_hud == 1 && raw ~ /^[ \t]*aa_speed_limit[ \t]*=/) { print "aa_speed_limit = false"; seen_splimit = 1; next }
             if (no_whud == 1 && raw ~ /^[ \t]*force_street_name[ \t]*=/) { print "force_street_name = false"; seen_street = 1; next }
             if (no_whud == 1 && raw ~ /^[ \t]*roundabout_prepend_exit_number[ \t]*=/) { print "roundabout_prepend_exit_number = false"; seen_exit = 1; next }
             if (no_whud == 1 && raw ~ /^[ \t]*hud_fold_latin[ \t]*=/) { print "hud_fold_latin = false"; seen_latin = 1; next }
@@ -127,7 +129,7 @@ aa_disable_unsupported_hud_options() (
         END {
             if (no_hud == 1 && !seen_hud) print "hud = false"
             if (no_hud == 1 && !seen_v16) print "use_protocol_v1_6 = false"
-            if (no_hud == 1 && !seen_splimit) print "aa_speed_limit = false"
+            if (no_color_hud == 1 && !seen_splimit) print "aa_speed_limit = false"
             if (no_whud == 1 && !seen_street) print "force_street_name = false"
             if (no_whud == 1 && !seen_exit) print "roundabout_prepend_exit_number = false"
             if (no_whud == 1 && !seen_latin) print "hud_fold_latin = false"
