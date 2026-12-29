@@ -119,11 +119,16 @@ time (default: half the CPUs Docker has, at most 8, which leaves headroom for re
 15-second SSH readiness check; more jobs made it fail). The slowest cases (`android-auto`,
 `restore-system`, `ssh`) are split into several runs with `MZD_TEST_SHARD=K/n` ([shard.py](../tests/contract/shard.py));
 each check still runs once. `test_packages.py` and `test_package_inventory.py` run along with the cases. The slowest units start first,
-by the times of the last run kept in `.cache/worker-times` (`.cache/worker-times-x86` for the x86 build; without that file, by a short list of the slowest cases).
+by the times of the last run kept in `.cache/worker-times` (`.cache/worker-times-x86` for the x86 build; without that file, by the list `WEIGHTS` in the script).
 At the end it prints the five slowest units: the slowest one bounds the run, however many run at a time. The
 CI jobs `workers-arm` run the same script, [run-workers.sh](../tools/busybox/image/run-workers.sh).
 `sh tools/test-in-container.sh busybox /usr/local/bin/python3 tests/contract/test_workers.py` runs the whole suite in
 one container, the way CI used to.
+
+A time limit that only stops a hung test goes through [limits.py](../tests/contract/limits.py): `timeout=limit(30)`
+for a command, `range(tries(20, 0.5))` for a polling loop that sleeps 0.5 s between checks. With the CMU-like BusyBox
+each limit is then at least 3 minutes, because `qemu-arm` starts programs many times slower. A check of how fast
+something answers keeps its own number.
 
 These run the same scripts as CI: [prepare.sh](../tools/busybox/prepare.sh) builds and checks the BusyBox (skipped
 when `.cache/cmu-busybox` or `.cache/cmu-busybox-x86` already holds one checked with the current files),
