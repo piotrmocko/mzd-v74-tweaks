@@ -380,6 +380,11 @@
     // newly inserted canvas empty, so new canvases on every rotary step left the selection on the old button (car 12. 14.).
     var HOME = -1;                                     // Buttons.focus on the home button in the header, above the four
     var GLOW_PAD = 26;                                 // the glow icon's margin; every button canvas has room for the glow
+    // the line between the button column and the screen; top: in the parent
+    function buttonsLine(parent, right, top, height) {
+        return el(parent, 'FuelButtonsLine' + (right ? ' FuelButtonsLineRight' : ''),
+            'left:' + (right ? LAYOUT.width - LAYOUT.column - 4 : LAYOUT.column + 2) + 'px;top:' + top + 'px;height:' + height + 'px;');
+    }
     // own (optional): what a button does on this screen instead of the stock event: a function, false (greyed out) or undefined
     function Buttons(parent, kind, side, offsetTop, app, configName, noSwitch, own) {
         var self = this;
@@ -396,7 +401,7 @@
             el(this.root, 'FuelButtonsGround', 'left:' + (side === 'right' ? LAYOUT.width - LAYOUT.column - 3 : 0) + 'px;top:' + (LAYOUT.top - offsetTop) + 'px;width:' +
                 (LAYOUT.column + 3) + 'px;height:' + (LAYOUT.height - LAYOUT.top) + 'px;');
         }
-        el(this.root, 'FuelButtonsLine' + (side === 'right' ? ' FuelButtonsLineRight' : ''), 'left:' + (side === 'right' ? LAYOUT.width - LAYOUT.column - 4 : LAYOUT.column + 2) + 'px;top:' + -offsetTop + 'px;height:' + LAYOUT.height + 'px;');
+        buttonsLine(this.root, side === 'right', -offsetTop, LAYOUT.height);
         this.pics = []; this.shown = []; this.theme = theme();
         this.build();
         this.draw();
@@ -529,7 +534,12 @@
         // the screen's edge, not over the column; none on the fuel screen, whose cards reach up into the header (user, 12. 29.)
         if (bar) {
             bar.className += ' FuelHeader' + (right ? ' FuelHeaderRight' : '');
-            if (!titleCenter) { header.rule = el(bar, 'FuelHeaderLine', 'left:' + (right ? 0 : LAYOUT.column + 4) + 'px;width:' + (LAYOUT.width - LAYOUT.column - 4) + 'px;'); }
+            if (!titleCenter) {
+                header.rule = el(bar, 'FuelHeaderLine', 'left:' + (right ? 0 : LAYOUT.column + 4) + 'px;width:' + (LAYOUT.width - LAYOUT.column - 4) + 'px;');
+                // the bar's translucent ground lies over the line beside the buttons and dims its upper part (car 12. 29.):
+                // that part once more, in the bar
+                header.beside = buttonsLine(bar, right, 0, LAYOUT.top);
+            }
         }
         if (home && right) {
             // the button itself moves, so its touch area goes with it
@@ -574,7 +584,7 @@
         if (h.line) { h.line.style.visibility = ''; }
         for (var i = 0; h.icons && i < h.icons.length; i++) { h.icons[i].style.visibility = ''; }
         if (h.bar) { h.bar.className = h.bar.className.replace(/ FuelHeader(Right)?/g, ''); }
-        remove(h.rule);
+        remove(h.rule); remove(h.beside);
         if (h.bar && 'barBg' in h.saved) { h.bar.style.background = h.saved.barBg || ''; }
         // the stock status bar never sets these: its CSS place
         if (h.name) { h.name.style.left = ''; h.name.style.width = ''; h.name.style.textAlign = ''; h.name.style.visibility = ''; }

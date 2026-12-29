@@ -764,10 +764,13 @@ for (const side of ['left', 'right']) {
         assert.equal(home.style.left || undefined, there, type); assert.equal(mirrored(), side === 'right', type);
         assert.equal(bar.className.split('FuelHeaderRight').length, side === 'right' ? 2 : 1, type);
         assert.equal(rule().length, 1); assert.deepEqual([px(rule()[0], 'left'), px(rule()[0], 'width')], side === 'right' ? [0, 737] : [63, 737], 'from the column to the edge');
+        // the bar's ground would dim the line beside the column: its upper part is in the bar too, once, at the same place
+        const upper = all(bar, 'FuelButtonsLine'); assert.equal(upper.length, 1, type); assert.equal(/ FuelButtonsLineRight$/.test(upper[0].className), side === 'right');
+        assert.deepEqual(['left', 'top', 'height'].map(k => px(upper[0], k)), [side === 'right' ? 737 : 61, 0, 64], type);
         assert.equal(name.style.left, side === 'right' ? '' : '69px', type); s = next;
     }
     s.cleanUp(); stock('closed');
-    assert.equal(rule().length, 0);
+    assert.equal(rule().length, 0); assert.equal(all(bar, 'FuelButtonsLine').length, 0);
     s = q.open(); q.win.framework._setStatusBar('system', 'Applications'); stock('with the title'); s.cleanUp();
     s = q.open({ mode: 'ending' }); assert(!home.style.left, 'the ending screen keeps the stock place'); s.cleanUp();
 }
