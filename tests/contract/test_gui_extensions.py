@@ -189,8 +189,11 @@ exec '''+copy_command+''' "$@"
   expected_hash=hashlib.md5(original).hexdigest()
   assert 'oem_backup_md5='+expected_hash in (usb/'tweaks/ssh/manifest.conf').read_text()
   gui_block=b'# MZD shared GUI services\nsh /data_persist/mzd-tweaks/gui/runtime/service/supervisor.sh boot >/dev/null 2>&1 &\n'
+  # Two parts that can run apart, each from a clean start: --coexist=orders and --coexist=restore. Neither: both.
+  part=next((arg.split('=')[1] for arg in sys.argv if arg.startswith('--coexist=')),'')
+  assert part in ['','orders','restore'],part
   # Both install orders and both removal orders, with real saved SSH/GUI workers.
-  for gui_id in ['tetris','wallpaper-manager']:
+  for gui_id in ['tetris','wallpaper-manager'] if part!='restore' else []:
    for gui_first in [True,False]:
     for gui_remove_first in [True,False]:
      assert startup.read_bytes()==original and not backup.exists()
@@ -216,6 +219,9 @@ exec '''+copy_command+''' "$@"
      assert not (persist/'mzd-tweaks').exists(), 'empty framework containers left after final uninstall'
      # The last managed consumer removes its own shared OEM backup.
   call('ssh','uninstall');assert not (persist/'mzd-tweaks').exists(), 'no-op uninstall recreated storage'
+  if part=='orders':
+   print('SSH_GUI_COEXIST_PASSED:',checks,'real actions/checks (orders); both GUI consumers, both install/removal orders.')
+   raise SystemExit(0)
   # Restore System "Apps and menus only" runs the saved GUI uninstallers and keeps
   # SSH, its startup line and the shared OEM backup it still needs.
   call('tetris','install');call('ssh','install')
@@ -323,7 +329,7 @@ exec '''+copy_command+''' "$@"
    assert not (b/'packages.lock').exists() and not (b/'gui.lock').exists()
   shutil.rmtree(base/'mzd-gui-modules/unknown');restore_gui();orphan_removed()
   call('ssh','uninstall');assert startup.read_bytes()==original and not backup.exists()
-  print('SSH_GUI_COEXIST_PASSED:',checks,'real actions/checks; both GUI consumers, both install/removal orders, exact OEM backup and unmanaged-change refusal.')
+  print('SSH_GUI_COEXIST_PASSED:',checks,'real actions/checks'+(' (restore)' if part else '; both GUI consumers, both install/removal orders')+'; exact OEM backup and unmanaged-change refusal.')
   raise SystemExit(0)
  if '--services-only' in sys.argv:
   write(mounts,mounts.read_text().replace(bp(data)+' relfs rw',bp(data)+' relfs ro'))

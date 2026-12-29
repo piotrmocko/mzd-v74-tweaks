@@ -1,5 +1,5 @@
 #!/bin/sh
-# arm32.sh [--machine | --register | --tries-left N]
+# arm32.sh [--machine | --register | --emulate]
 # Checks that this machine can start 32-bit ARM programs, which the CMU-like BusyBox and the compilers of its build
 # are: it starts one in a container, the way build.sh does. Exit code 0: it can.
 #
@@ -14,33 +14,26 @@
 #
 # --machine: only prints the processor. Always exit code 0.
 #
-# --register (Linux with apt, as root or with sudo; CI uses it before a build and for the last try of the worker
-# tests): if the machine cannot start them, installs the package qemu-user-static when it is missing, registers its
-# qemu-arm for 32-bit ARM programs (binfmt_misc) and checks again. The registration is the one the package makes
-# by itself on an x86 machine (on an ARM machine it makes none): it has the F flag, so it also works inside
-# containers, and it lasts until the machine restarts. A machine that starts these programs already is left as it
-# is.
+# --register (Linux with apt, as root or with sudo; CI uses it before a build and before the worker tests): if the
+# machine cannot start them, installs the package qemu-user-static when it is missing, registers its qemu-arm for
+# 32-bit ARM programs (binfmt_misc) and checks again. The registration is the one the package makes by itself on an
+# x86 machine (on an ARM machine it makes none): it has the F flag, so it also works inside containers, and it lasts
+# until the machine restarts. A machine that starts these programs already is left as it is.
 #
-# --tries-left N (N above 0; for a CI job that another job repeats on another runner; it changes nothing either):
-# a machine that cannot is no failure here, because the next job gets another runner.
-#
-# In GitHub Actions (the file $GITHUB_OUTPUT) the script also tells the steps and jobs that follow what it found:
-# arm32=yes (directly), arm32=qemu (through qemu-arm, several times slower) or arm32=no.
+# --emulate: as --register, but it registers qemu-arm also on a machine that starts these programs directly. The kernel
+# then uses it for all of them, so the slow path can be tested on any runner (a manual run of the workflow
+# validate-tweaks.yml with the input "emulate").
 set -eu
 
 fail() { printf 'arm32.sh: %s\n' "$*" >&2; exit 1; }   # stop with a message
-usage() { echo "usage: sh $0 [--machine | --register | --tries-left N]" >&2; exit 2; }
+usage() { echo "usage: sh $0 [--machine | --register | --emulate]" >&2; exit 2; }
 
 mode=check
-tries=
 case "$#:${1:-}" in
     0:) ;;
     1:--machine) mode=machine ;;
     1:--register) mode=register ;;
-    2:--tries-left)
-        mode=tries
-        tries=$2
-        case $tries in '' | 0 | *[!0-9]*) usage ;; esac ;;
+    1:--emulate) mode=emulate ;;
     *) usage ;;
 esac
 
@@ -84,34 +77,19 @@ found() {
     fi
 }
 
-# answer: tells the steps and jobs that follow (GitHub Actions reads this file after the step).
-answer() { if [ -n "${GITHUB_OUTPUT:-}" ]; then echo "arm32=$1" >>"$GITHUB_OUTPUT"; fi; }
-
 machine
 [ "$mode" != machine ] || exit 0
 
 if starts; then
-    found
-    if through_qemu; then answer qemu; else answer yes; fi
-    exit 0
+    if [ "$mode" != emulate ] || through_qemu; then found; exit 0; fi
+    said='exec format error'    # --emulate: go on as if it had not started
 fi
 case $said in
     *[Ee]"xec format error"*) ;;
     *) printf '%s\n' "$said" >&2; fail "could not start the test container (see above)" ;;
 esac
 
-if [ "$mode" = tries ]; then
-    answer no
-    echo "arm32.sh: this machine cannot start 32-bit ARM programs: its processor has no 32-bit mode."
-    echo "The job that comes next tries another runner (tries left: $tries)."
-    if [ "${GITHUB_ACTIONS:-}" = true ]; then
-        echo "::notice title=Runner with a 64-bit-only processor::This runner cannot start 32-bit ARM programs." \
-            "The tests run in the next job, on another runner."
-    fi
-    exit 0
-fi
 if [ "$mode" = check ]; then
-    answer no
     echo "arm32.sh: this machine cannot start 32-bit ARM programs (\"exec format error\"): its processor has no" >&2
     echo "32-bit mode and no emulator is registered for them. On Linux, \"sh tools/busybox/arm32.sh --register\"" >&2
     echo "registers qemu-arm until the next restart; tools/busybox/README.md (Use) has the other cases." >&2
@@ -149,8 +127,7 @@ if ! starts; then
     fail "qemu-arm is registered, but a 32-bit ARM program still does not start (see above)"
 fi
 found
-answer qemu
 if [ "${GITHUB_ACTIONS:-}" = true ]; then
-    echo "::notice title=32-bit ARM under qemu::The processor of this runner has no 32-bit mode: the 32-bit ARM" \
-        "programs of this job run under qemu-arm, several times slower than on a runner that has one."
+    echo "::notice title=32-bit ARM under qemu::The 32-bit ARM programs of this job run under qemu-arm, several" \
+        "times slower than directly on a processor that has a 32-bit mode."
 fi

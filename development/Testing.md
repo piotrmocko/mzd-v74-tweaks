@@ -24,7 +24,7 @@ reused while the BusyBox, `make-image.sh` and `links.txt` are unchanged.
 
 [tools/container/Dockerfile](../tools/container/Dockerfile) builds the `ubuntu`
 image for the runner steps. `workers` and `busybox` use the same scripts as the
-CI jobs `workers-try-*` and `busybox` (see [Worker tests on the CMU-like BusyBox](#worker-tests-on-the-cmu-like-busybox)):
+CI jobs `workers-arm` and `busybox` (see [Worker tests on the CMU-like BusyBox](#worker-tests-on-the-cmu-like-busybox)):
 the first run builds and checks the BusyBox in `.cache/cmu-busybox` (`.cache/cmu-busybox-x86` on an x86 machine), later runs
 reuse it until its build or check files change.
 [run-ci-steps.py](../tools/container/run-ci-steps.py) reads the steps from the
@@ -84,8 +84,8 @@ where `needs` says otherwise):
 | `contract-rest` | Ubuntu | manifests, `shellcheck`, Lua syntax and the other contract tests, on the runner's own tools (dash, GNU) |
 | `contract` | Ubuntu | runs nothing itself: succeeds only if the four `contract-*` jobs above succeeded, so it is the one check name for all of them |
 | `busybox` | ARM | builds the CMU-like BusyBox 1.19.2 and checks it against the CMU's BusyBox; only when its files change, otherwise it comes from the cache |
-| `workers-try-1`, `-2`, `-3` | ARM | `tests/contract/test_workers.py` in an image that holds only that BusyBox, as user 0 (`cmu`) with the CMU's 128 kB stack; each case in its own container, three at a time. Up to three tries, each on a new runner, because not every runner starts the 32-bit ARM BusyBox: see [Where the jobs run](../tools/busybox/README.md#in-ci-build-and-check-once-then-use) |
-| `workers` | Ubuntu | runs nothing itself: succeeds only if one of the tries ran the worker tests and they passed, so it is the one check name for them |
+| `workers-arm` (6 parts) | ARM | `tests/contract/test_workers.py` and the package tests in an image that holds only that BusyBox, as user 0 (`cmu`) with the CMU's 128 kB stack; each unit in its own container, three at a time. The suite is split over six runners, because a runner that cannot start the 32-bit ARM BusyBox directly runs it many times slower, under `qemu-arm`: see [Where the jobs run](../tools/busybox/README.md#in-ci-build-and-check-once-then-use) |
+| `workers` | Ubuntu | runs nothing itself: succeeds only if every part of `workers-arm` passed, so it is the one check name for them |
 | `launcher` | Ubuntu | the launcher UI tests (Node) |
 | `website` | Ubuntu | builds the website and checks its pages, languages and links (Node), see [Website](Website.md) |
 
@@ -116,11 +116,12 @@ sh tools/test-in-container.sh busybox /usr/local/bin/python3 tests/contract/test
 
 `workers` runs each case of `tests/contract/cases.py` in its own container, `MZD_WORKER_JOBS` at a
 time (default: half the CPUs Docker has, at most 8, which leaves headroom for real-time limits such as the
-15-second SSH readiness check; more jobs made it fail). `restore-system` runs `test_restore_locks.py`, the slowest check,
-split into four runs with `MZD_TEST_SHARD=K/4`; each scenario still runs once. The slowest units start first,
+15-second SSH readiness check; more jobs made it fail). The slowest cases (`android-auto`,
+`restore-system`, `ssh`) are split into several runs with `MZD_TEST_SHARD=K/n` ([shard.py](../tests/contract/shard.py));
+each check still runs once. `test_packages.py` and `test_package_inventory.py` run along with the cases. The slowest units start first,
 by the times of the last run kept in `.cache/worker-times` (`.cache/worker-times-x86` for the x86 build; without that file, by a short list of the slowest cases).
 At the end it prints the five slowest units: the slowest one bounds the run, however many run at a time. The
-CI jobs `workers-try-*` run the same script, [run-workers.sh](../tools/busybox/image/run-workers.sh).
+CI jobs `workers-arm` run the same script, [run-workers.sh](../tools/busybox/image/run-workers.sh).
 `sh tools/test-in-container.sh busybox /usr/local/bin/python3 tests/contract/test_workers.py` runs the whole suite in
 one container, the way CI used to.
 

@@ -14,6 +14,7 @@ import subprocess
 import tempfile
 import sys
 from cases import CASES
+from shard import shard
 
 ROOT = Path(__file__).resolve().parents[2] / 'usb'
 SHELL = 'C:/Program Files/Git/bin/bash.exe' if os.name == 'nt' else '/bin/sh'
@@ -46,9 +47,14 @@ def fixture(patch, installed=False):
 if not os.environ.get("CMU_TEST_ONLY") or os.environ["CMU_TEST_ONLY"]=="restore-system":
     subprocess.run([sys.executable,str(Path(__file__).with_name("test_restore_locks.py"))],check=True)
 
+# The parts of the case ssh; MZD_TEST_SHARD (shard.py) can run them apart. Only the case that is run alone is split.
+SSH_PARTS = ['contract', 'coexist-orders', 'coexist-restore']
+if os.environ.get('CMU_TEST_ONLY') == 'ssh': SSH_PARTS = shard(SSH_PARTS)
+
 checks = 0
 for id_, runner in CASES.items():
     if os.environ.get('CMU_TEST_ONLY') and id_ != os.environ['CMU_TEST_ONLY']: continue
+    if id_ == 'ssh' and 'contract' not in SSH_PARTS: continue
     if runner == 'safety-images':
         test = Path(__file__).resolve().parents[1] / 'tweaks/remove-safety-warnings/test_images.py'
         for profile in ['--full', '--restore-only']:
@@ -601,4 +607,6 @@ esac
 print('WORKER_CONTRACT_PASSED:', checks, 'real-entrypoint checks.')
 
 if not os.environ.get("CMU_TEST_ONLY") or os.environ["CMU_TEST_ONLY"]=="ssh":
-    subprocess.run([sys.executable,str(Path(__file__).with_name("test_gui_extensions.py")),"--ssh-coexist-only"],check=True)
+    for part in ['orders','restore']:
+        if 'coexist-'+part in SSH_PARTS:
+            subprocess.run([sys.executable,str(Path(__file__).with_name("test_gui_extensions.py")),"--ssh-coexist-only","--coexist="+part],check=True)

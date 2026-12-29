@@ -81,7 +81,7 @@ The workflow [`validate-tweaks.yml`](../../.github/workflows/validate-tweaks.yml
 | Stage | Job | What it does | When it does the work |
 | --- | --- | --- | --- |
 | prepare the BusyBox | `busybox` | `prepare.sh`: builds it (`build.sh`) and runs all checks of the BusyBox itself (`tests/check.sh` and `tests/testsuite.sh`) | only when the build or its checks changed |
-| test the tweaks | `workers-try-1` to `-3`, then `workers` (and later other tweak tests) | takes the prepared BusyBox, makes the test image with it (`image/make-image.sh`) and runs the tweak tests in that image (`image/run.sh`); does not check the BusyBox again | on every run |
+| test the tweaks | `workers-arm` (six parts, each on its own runner), then `workers` | takes the prepared BusyBox, makes the test image with it (`image/make-image.sh`) and runs the tweak tests in that image (`image/run.sh`); does not check the BusyBox again | on every run |
 
 The cache holds only a BusyBox that passed its checks: GitHub saves the cache only when the job succeeded, so
 a BusyBox whose build or checks failed is never kept. Its key is the fingerprint that
@@ -113,18 +113,28 @@ runner's processor (the log then shows which kind a job got) and starts a 32-bit
 - the job `busybox`, only before a build, with `--register`: where the program does not start, `qemu-arm` is
   registered and the build and its checks run under it (317 s on a GitHub runner; the program has the size of
   the one built directly, and its checks and the testsuite give the same results);
-- the worker tests have up to three tries, each on a new runner. `workers-try-1` and `workers-try-2` run them only
-  where the BusyBox starts directly; on the other kind of runner the job does nothing more and the next try
-  starts. `workers-try-3` runs them on any runner: where it must, it registers `qemu-arm` and the tests run under
-  it. All cases pass there, several times slower: on a GitHub runner the worker suite took 39 minutes and the
-  whole job 43, against about 3 minutes for the suite when it runs directly;
-- the job `workers` passes only if one try ran the tests and they passed. It is the check to require: a try
-  that only met a 64-bit-only runner succeeds without running a test.
+- the worker tests, also with `--register`, in the jobs `workers-arm`: the suite is split over six runners, and each
+  one runs its part directly or, where it must, under `qemu-arm`;
+- the job `workers` passes only if every part passed. It is the check to require.
 
-`workers-try-1` and `workers-try-2` are temporary. They keep a run fast while runners of the older kind are still
-handed out. When none is left, every run takes the slow path of `workers-try-3`: remove the two tries then, and
-shorten that path with fewer cases under `qemu-arm`, or replace it with a self-hosted ARM runner whose processor
-has a 32-bit mode.
+Under `qemu-arm` the tests take about 12 times longer: as one job on a GitHub runner the worker suite took 39 minutes
+and the whole job 43, against about 3 minutes for the suite when it runs directly. That is why it is split. Every
+part always runs its tests, so a run covers the whole suite whatever runners it gets.
+[`run-workers.sh`](image/run-workers.sh) makes the split (`MZD_WORKER_PART=K/N`): it gives each unit, slowest first, to
+the part with the least work, by the times in its list `WEIGHTS`. A case too slow for one unit is split into shards
+(`SHARDED`, [`shard.py`](../../tests/contract/shard.py)). To change the number of parts, change the list `part` in the
+workflow. To see a split without running it:
+
+```sh
+MZD_WORKER_LIST=1 MZD_WORKER_PART=1/6 sh tools/busybox/image/run-workers.sh    # needs the test image; IMAGE names another
+```
+
+To test the slow path on purpose, run the workflow by hand with the input `emulate`: `arm32.sh --emulate` then registers
+`qemu-arm` on any runner. Look at the slowest units it prints when `WEIGHTS` needs new numbers.
+
+```sh
+gh workflow run validate-tweaks.yml --ref <branch> -f emulate=true
+```
 
 Measured on a runner of the older kind against an x86 runner with qemu:
 the build takes 32 s instead of 5.5 min and gives the same program byte for byte, the testsuite 3 s instead of
@@ -458,7 +468,7 @@ GNU tools) both work, and a tweak that relies on them would pass the test and br
 | `/root` | the home folder of user 0, empty |
 | `/tmp` | empty, writable by everyone |
 
-`image/run.sh` (used by the jobs `workers-try-*` and by `tools/test-in-container.sh`) runs the test the way the CMU runs a tweak: as user 0, with Docker's default capabilities (a
+`image/run.sh` (used by the jobs `workers-arm` and by `tools/test-in-container.sh`) runs the test the way the CMU runs a tweak: as user 0, with Docker's default capabilities (a
 tweak has all capabilities on the CMU; without any, user 0 would be an ordinary user), and with a stack limit of
 128 kB (`--ulimit stack=131072:131072`, the CMU's `ulimit -s 128`). Two more things of a tweak's environment
 are not reproduced yet: the `umask 077`, which the launcher (`usb/autorun.sh`) sets, not the CMU, so the tests
