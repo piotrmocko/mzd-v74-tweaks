@@ -11,9 +11,14 @@ SELF=$(readlink -f "$0") || exit 1
 HERE=$(dirname "$SELF")
 ROOT=$(CDPATH= cd "$HERE/../.." && pwd) || exit 1
 case "${1:-}" in
-    status) printf 'uninstalled\n'; exit 0 ;;
+    ''|-h|--help)
+        [ "$#" -le 1 ] || { printf 'Help takes no other arguments.\n' >&2; exit 1; }
+        printf 'Usage: sh run.sh <run|status> [mode=update|list]\n'; exit 0 ;;
+    status)
+        [ "$#" = 1 ] || { printf 'status takes no other arguments.\n' >&2; exit 1; }
+        printf 'uninstalled\n'; exit 0 ;;
     run) shift ;;
-    *) printf 'Usage: sh run.sh <run|status>\n' >&2; exit 1 ;;
+    *) printf 'Unsupported action. Use run or status.\n' >&2; exit 1 ;;
 esac
 . "$ROOT/lib/defines.sh" && . "$ROOT/lib/manifest.sh" && . "$ROOT/lib/packages.sh" &&
     . "$ROOT/lib/settings.sh" && . "$ROOT/lib/report.sh" && . "$ROOT/lib/system-check.sh" || exit 1
@@ -27,6 +32,8 @@ trap 'interrupted 143' TERM
 if [ -z "${MZD_SETTINGS_FILE:-}" ]; then
     mzd_settings_normalize "$HERE/manifest.conf" "$@" > "$TMP/own" || exit 1
     MZD_SETTINGS_FILE=$TMP/own
+elif [ "$#" != 0 ]; then
+    printf 'Settings are supplied either by the launcher or as arguments, not both.\n' >&2; exit 1
 fi
 MODE=$(mzd_setting mode) || exit 1
 # Not named PROGRESS: loading a manifest sets that one.
