@@ -78,12 +78,12 @@ return function(context)
                 local trip=counter.trip(fs.now())
                 return {trip=trip or json.null}
             elseif operation=='engine' then
-                -- want: the fast fields and OBD values the screen shows; anything else in the list is ignored
+                -- want: the fields and OBD values the screen shows; anything else in the list is ignored
                 local want,obd
                 if type(args)=='table' and type(args.want)=='table' then
                     want={};obd=false
                     for _,key in ipairs(args.want)do
-                        if key=='pedal' or key=='rpm' then want[key]=true elseif key=='oil' or key=='atf' or key=='tyres' then obd=true end
+                        if key=='pedal' or key=='rpm' or key=='coolant' or key=='intake' or key=='battery' then want[key]=true elseif key=='oil' or key=='atf' or key=='tyres' then obd=true end
                     end
                 end
                 local values=engine.read(want)
@@ -100,8 +100,11 @@ return function(context)
             elseif operation=='sample' then
                 return gforce.read(type(args)=='table' and args.after or nil)
             elseif operation=='values' then
-                -- the coolant and the intake air from the engine values' slow read (no fast field wanted), the oils from bt-obd's file
-                local slow,oil=engine.read({}),obds.read(fs)
+                -- want: the rings on the screen; the coolant and the intake air from the car, the oils from bt-obd's file
+                local want={coolant=true,intake=true,oil=true,atf=true}
+                if type(args)=='table' and type(args.want)=='table' then want={};for _,key in ipairs(args.want)do want[key]=true end end
+                local slow=(want.coolant or want.intake) and engine.read({coolant=want.coolant,intake=want.intake}) or {}
+                local oil=(want.oil or want.atf) and obds.read(fs) or {}
                 return {values={coolant=slow.coolant,intake=slow.intake,oil=oil.oil,atf=oil.atf}}
             elseif operation=='keep' then
                 -- the highest forces and the side zero point, for the next opening of the view

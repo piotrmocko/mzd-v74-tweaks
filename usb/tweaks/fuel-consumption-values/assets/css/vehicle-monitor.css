@@ -21,8 +21,16 @@ body.widescreen .FuelIcon, body.widescreen .FuelRing { -o-transform: scaleX(0.67
 /* Button column: its plain ground, the line beside it, the four touch areas */
 .FuelButtons { left: 0; top: 0; width: 1px; height: 1px; z-index: 70; }
 .FuelButtonsGround { background: rgb(4, 7, 7); pointer-events: none; }
-.FuelButtonsLine { width: 1px; background: #2c2f36; }
+/* the same two-pixel line as .FuelHeaderLine: the bright pixel on the buttons' side, the darker one on the screen's */
+.FuelButtonsLine { width: 1px; background: #b4b5b5; border-right: 1px solid #969796; pointer-events: none; }
+.FuelButtonsLineRight { border-right: none; border-left: 1px solid #969796; }
+body.widescreen .FuelButtonsLine { -o-transform: scaleX(0.67); transform: scaleX(0.67); -o-transform-origin: 100% 0; transform-origin: 100% 0; }
+body.widescreen .FuelButtonsLineRight { -o-transform-origin: 0 0; transform-origin: 0 0; }
 .FuelButton { cursor: pointer; }
+
+/* Header on our screens: the stock ground without the line in its picture; the line is our own, in the stock one's colours */
+.StatusBarCtrl.FuelHeader { background: rgba(4, 7, 7, 0.7); }
+.FuelHeaderLine { top: 62px; height: 1px; background: #b4b5b5; border-bottom: 1px solid #969796; pointer-events: none; }
 
 /* Header with the buttons on the right: the mirror image of the stock places (home button: resident.js). The clock's
    invisible button (long press = diagnostics) goes with the clock */
@@ -31,6 +39,9 @@ body.widescreen .FuelIcon, body.widescreen .FuelRing { -o-transform: scaleX(0.67
 .FuelHeaderRight .StatusBarCtrlClockBtn { left: 1px; right: auto; }
 .FuelHeaderRight .StatusBarCtrlIconContainer { margin-left: 115px; text-align: left; }
 body.widescreen .FuelHeaderRight .StatusBarCtrlIconContainer { margin-left: 90px; }
+
+/* Still copy of the settings on the way to the OBD menu and back: over everything, the shared runtime's layer is 10000 */
+.FuelCover { left: 0; top: 0; width: 800px; height: 480px; overflow: hidden; background: #000; white-space: normal; z-index: 10001; }
 
 /* Fuel consumption screen. The content area starts at x 60, with the Widescreen tweak at x 35 */
 .FuelDark { left: 0; top: 0; width: 800px; height: 480px; background: rgb(4, 7, 7); }
@@ -81,7 +92,6 @@ body.widescreen .FuelUnit { height: 24px; line-height: 24px; }
 .FuelGaugeSmall .FuelGaugeUnit { display: block; line-height: 16px; }
 .FuelGaugeLabel { font-size: 18px; line-height: 20px; }
 .FuelItemLabel { font-size: 17px; line-height: 20px; color: #fff; }
-.FuelIconLabel { width: 76px; text-align: center; }
 /* Engine oil level: a dipstick around its centre line (place and height: LAYOUT.control.oil in resident.js); the names
    of its lines only on the widescreen display. FuelOilOff: too low or too high */
 .FuelOilLabel { font-size: 17px; line-height: 20px; color: #fff; }
@@ -124,17 +134,21 @@ body.widescreen div.EcoStatusCtrl_iEloop_Container > div[class*=DischargeRight_J
 body.widescreen div.EcoStatusCtrl_iEloop_Container > div[class*=Ctrl_iEloop_CarBottomLayer_J03A] { -o-transform-origin: 202px center; transform-origin: 202px center; }
 body.widescreen div.EcoStatusCtrl_iEloop_Container > div[class*=Ctrl_iEloop_CarBottomLayer_J03K] { -o-transform-origin: 201px center; transform-origin: 201px center; }
 .FuelTyre { text-align: center; }
-/* waiting for a new reading: a dotted line below, the values only a little dimmer (still 10:1) */
-.FuelTyreBusy { opacity: 0.85; border-bottom: 2px dotted #d3d9dd; }
+/* waiting for a reading: a turning ring in place of the values (they keep their room) */
+@-o-keyframes FuelTyreTurn { from { -o-transform: rotate(0deg); } to { -o-transform: rotate(360deg); } }
+@keyframes FuelTyreTurn { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+.FuelTyreSpin { left: 50%; top: 50%; width: 36px; height: 36px; margin: -18px 0 0 -18px; }
+.FuelTyreRing { left: 0; top: 0; width: 28px; height: 28px; border: 4px solid #565d66; border-top-color: #fff; border-radius: 50%; -o-animation: FuelTyreTurn 1s linear infinite; animation: FuelTyreTurn 1s linear infinite; }
+.FuelTyreBusy .FuelTyrePressure, .FuelTyreBusy .FuelTyreTemp { visibility: hidden; }
+body.widescreen .FuelTyreSpin { -o-transform: scaleX(0.67); transform: scaleX(0.67); }
 .FuelTyrePressure { position: static; font-size: 30px; line-height: 30px; color: #fff; }
 .FuelTyreWarn { color: #ffb000; }
 .FuelTyreUnit { font-size: 18px; }
 .FuelTyreTemp { position: static; font-size: 18px; line-height: 23px; color: #d3d9dd; }
 
-/* i-stop effectiveness screen, buttons on the right: the stock content 24 px further from them, on a translucent ground
-   from the screen's left edge to the line beside the buttons (the stock box starts at x 10) */
+/* i-stop effectiveness screen: a plain translucent ground; buttons on the right: the stock content 24 px further from them */
+.EcoEffectCtrl.FuelEffect { background: rgba(0, 0, 0, 0.5); }
 .FuelEffectRight { margin-left: -24px; }
-.FuelEffectVeil { left: 14px; top: 0; width: 737px; height: 416px; background: rgba(4, 7, 7, 0.62); }
 
 /* The window of "Assign by inflating": the car from above on the left, the wheel found and the next one on the right. The
    selected button's glow and line are the Reset confirmation's (FuelResetOn, FuelResetBar: theme colours). */

@@ -13,6 +13,8 @@
     var POLL = 100, FRAME = 40, SAVE = 500, VALUES = 5000, SPEED = 300;   // ms; VALUES: temperatures, SPEED: engine speed
     // Zero point, in samples of 0.1 s: SPAN for the change of speed, then the weights of the running means.
     var SPAN = 5, SLOPE = 50, SIDE = 300, STRAIGHT = 0.05, MOST = 0.3, GRAVITY = 9.80665;
+    // Standing still, less than this is the sensor's noise (car log of 12. 27., engine off: at most 0.0074 g; idling, 95 %: 0.007 g).
+    var STILL = 0.015;
     // The first 62 px belong to the button column, as on the Vehicle Monitor screens. Table (from the panel's corner):
     // title, since, row: baselines, pitch: between two rows, value: end of the number, unit: its g. Rings: centres from the
     // same corner. The font sizes are in the stylesheet.
@@ -88,10 +90,14 @@
                 var point;
                 if (!learn(sample)) { return false; }
                 self.x = zero.left - sample[2]; self.y = zero.forward - sample[1];
+                if (sample[5] === 0 && self.x * self.x + self.y * self.y < STILL * STILL) { self.x = self.y = 0; }
                 self.gas = sample[3]; self.brake = sample[4] === 1;
                 point = [self.x, self.y];
-                self.points = hull(self.points.concat([point]));
-                if (self.points.indexOf(point) >= 0) { self.changed = true; }
+                // the middle is always inside the kept forces: nothing to add, nothing to save
+                if (self.x || self.y) {
+                    self.points = hull(self.points.concat([point]));
+                    if (self.points.indexOf(point) >= 0) { self.changed = true; }
+                }
                 if (Math.sqrt(self.x * self.x + self.y * self.y) > SMALL) { self.limit = LARGE; }
                 // The numbers show the mean of three samples (about 0.3 s), so they stay readable.
                 group.push(point);
@@ -265,7 +271,9 @@
                 showNumber(numbers.left, -n[0], live); showNumber(numbers.right, n[0], live);
                 showGauge(gauges.left, live ? -model.x / limit : 0, live && -model.x / limit > 0.08);
                 showGauge(gauges.right, live ? model.x / limit : 0, live && model.x / limit > 0.08);
-                showGauge(gauges.brake, live ? model.y / limit : 0, live && model.brake);
+                // only with the pedal down: a bump, a change of the slope or lifting off is no braking (drive of 12. 09.: 89 flashes
+                // of up to 0.6 s while speeding up); the dot and the numbers still show every force
+                showGauge(gauges.brake, live && model.brake ? model.y / limit : 0, live && model.brake);
                 showGauge(gauges.gas, live ? model.gas : 0, live && model.gas > 0.02);
                 set(halfScale, 'text', limit === LARGE ? (options.comma ? '0,5' : '0.5') : number(0.25));
                 set(fullScale, 'text', limit === LARGE ? '1 g' : (options.comma ? '0,5 g' : '0.5 g'));
@@ -331,12 +339,15 @@
                 screen.values(values);
             }
         }
+        // only the values of the rings on the screen (engine speed and pedal come with the samples)
+        var asked = (options.rings || RINGS).filter(function (ring) { return ring && ring.key !== 'rpm' && ring.key !== 'pedal'; }).map(function (ring) { return ring.key; });
         // The temperatures change slowly; without an answer the rings show dashes.
         function askValues() {
             var mine = generation, time = new Date().getTime();
+            if (!asked.length) { return; }
             if (time >= valuesAt && time - valuesAt < VALUES) { return; }
             valuesAt = time;
-            options.request('values', {}, function (error, result) {
+            options.request('values', { want: asked }, function (error, result) {
                 var got = !error && result && result.values || {};
                 if (mine !== generation) { return; }
                 values.coolant = got.coolant; values.intake = got.intake; values.oil = got.oil; values.atf = got.atf;

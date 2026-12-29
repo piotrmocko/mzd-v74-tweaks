@@ -1,7 +1,7 @@
 -- Engine values for the control screen from the car's own data store (SMDB), read only on request:
 -- coolant and intake air temperature (raw - 40 = degrees C), accelerator pedal (raw / 10 = %), engine speed (raw * 2 = rpm) and the 12 V battery charge (raw / 2 = %).
 -- Temperatures and battery: same fields and valid ranges as DriveDash. One short shell call reads the fields in parallel; a missing or out-of-range
--- field is left out. The pedal is read on every request (at most every 0.4 s), the others every 2 s; answers in between
+-- field is left out. Only what the screen shows is read: pedal and rpm on every request (at most every 0.4 s), the others every 2 s; answers in between
 -- come from the cache, so several screens cannot multiply the reads.
 local M={}
 local TABLE='vdm_vdt_current_data'
@@ -21,14 +21,14 @@ M.FIELDS={
     {'rpm','EngineSpeed',0,4000,0,0.5},
 }
 M.TTL=0.4                 -- seconds between two reads
-M.SLOW=2                  -- seconds between two reads of all fields
+M.SLOW=2                  -- seconds between two reads of the other fields
 M.FAST={pedal=true,rpm=true}   -- read on every request (only the ones a gauge shows)
 
--- Shell code for the reads (all fields, or only the fast ones); field names are fixed above, never taken from a request.
--- want: the fast fields to read ({pedal=true,...}); nil reads all of them.
-function M.command(fast,want)
+-- Shell code for the reads; field names are fixed above, never taken from a request.
+-- want: the fields to read ({pedal=true,...}); nil reads all of them.
+function M.command(want)
     local lines={'export LD_LIBRARY_PATH=/jci/lib:/usr/lib:/lib'}
-    for i,f in ipairs(M.FIELDS)do if (not fast or M.FAST[f[1]]) and (not M.FAST[f[1]] or not want or want[f[1]]) then
+    for i,f in ipairs(M.FIELDS)do if not want or want[f[1]] then
         -- a newline, not a semicolon, must follow the shell's background operator
         lines[#lines+1]="(v=$(/jci/smdb/smdb-read -n "..TABLE.." -e "..f[2].."); r=$?; case \"$v\" in ''|*[!0-9+-]*) r=1; v=;; esac; printf '"..i.."\\t%s\\t%s\\n' \"$r\" \"$v\") &"
     end end
@@ -58,27 +58,33 @@ end
 
 -- deps.run(program,args,timeout) -> {started,exitCode,stdout,stdoutTruncated}; deps.now() -> seconds
 function M.create(deps)
-    local last,all,cached=nil,nil,{}
-    -- want: the fast fields the screen shows ({rpm=true}); nil reads all of them
+    local last,at,cached=nil,{},{}   -- at: when each field was read last
+    -- want: the fields the screen shows ({rpm=true}); nil reads all of them
     return {read=function(want)
         local now=deps.now()
-        if last and now>=last and now-last<M.TTL then return cached end
-        if want and not next(want) then
-            -- no fast field shown: nothing to read between the slow reads
-            if all and now>=all and now-all<M.SLOW then return cached end
+        local due,new,slow={},false,false
+        for _,f in ipairs(M.FIELDS)do
+            local key=f[1]
+            if not want or want[key] then
+                if not at[key] then new=true end
+                if M.FAST[key] then due[key]=true
+                elseif not at[key] or now<at[key] or now-at[key]>=M.SLOW then due[key]=true;slow=true end
+            end
         end
+        if not next(due) or (last and now>=last and now-last<M.TTL and not new) then return cached end
         last=now
-        local full=not all or now<all or now-all>=M.SLOW
         local got
         if deps.run then
-            local ok,result=pcall(deps.run,'/bin/sh',{'-c',M.command(not full,want)},1)
+            local ok,result=pcall(deps.run,'/bin/sh',{'-c',M.command(due)},1)
             if ok and type(result)=='table' and result.started and not result.stdoutTruncated then got=M.parse(result.stdout)end
         end
-        if full then all=now;cached=got or {} return cached end
-        -- a fast read: the slow fields from the last full read, the fast ones new (the last ones when the read failed)
         local out={}
         for key,value in pairs(cached)do out[key]=value end
-        if got then for key in pairs(M.FAST)do if not want or want[key] then out[key]=got[key] end end end
+        for key in pairs(due)do
+            at[key]=now
+            -- a failed read keeps the last fast values, but not when a slow field was due
+            if got or slow then out[key]=got and got[key] or nil end
+        end
         cached=out
         return cached
     end}

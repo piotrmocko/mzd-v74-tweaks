@@ -94,14 +94,16 @@ assert(next(engine.create({now=function()return 0 end,run=function()error('x')en
 -- Engine speed: field 5, raw * 2 = rpm, raw at most 4000
 e=engine.parse('5\t0\t338\n');assert(e.rpm==676,'idle')
 e=engine.parse('5\t0\t4001\n');assert(e.rpm==nil,'above 8000 rpm is no reading')
--- want: only the fast fields a gauge shows are read; none shown means no fast reads between the slow ones
+-- want: only the fields the screen shows are read, the slow ones every 2 s; nothing shown, nothing read
 t,cmds,out=0,{},'1\t0\t128\n2\t0\t300\n5\t0\t400\n'
 reader=engine.create({now=function()return t end,run=function(program,args)cmds[#cmds+1]=args[2];return {started=true,stdout=out} end})
-e=reader.read({rpm=true});assert(e.rpm==800 and e.coolant==88 and not cmds[1]:find('AccelPedalPosition',1,true) and cmds[1]:find('EngineSpeed',1,true),'full read: the shown fast field only')
-t=0.5;out='5\t0\t1250\n';e=reader.read({rpm=true})
+e=reader.read({rpm=true,coolant=true});assert(e.rpm==800 and e.coolant==88 and not cmds[1]:find('Battery',1,true) and not cmds[1]:find('IntakeAir',1,true) and not cmds[1]:find('AccelPedalPosition',1,true) and cmds[1]:find('EngineSpeed',1,true),'only the shown fields')
+t=0.5;out='5\t0\t1250\n';e=reader.read({rpm=true,coolant=true})
 assert(e.rpm==2500 and e.coolant==88 and cmds[2]:find('EngineSpeed',1,true) and not cmds[2]:find('AccelPedalPosition',1,true) and not cmds[2]:find('EngClnt',1,true),'fast read: rpm only')
-t=1;e=reader.read({});assert(#cmds==2 and e.coolant==88,'no fast gauge: no read before 2 s')
-t=2.1;out='1\t0\t130\n';e=reader.read({});assert(#cmds==3 and e.coolant==90 and not cmds[3]:find('EngineSpeed',1,true),'slow read without the fast fields')
+t=1;e=reader.read({coolant=true});assert(#cmds==2 and e.coolant==88,'no fast gauge: no read before 2 s')
+t=2.1;out='1\t0\t130\n';e=reader.read({coolant=true});assert(#cmds==3 and e.coolant==90 and not cmds[3]:find('EngineSpeed',1,true),'slow read without the fast fields')
+t=2.2;out='4\t0\t120\n';e=reader.read({battery=true});assert(#cmds==4 and e.battery==60 and e.coolant==90,'a field new on the screen is read at once')
+t=60;reader.read({});assert(#cmds==4,'nothing shown: nothing read')
 -- the service passes only known fast field names on
 local wanted
 package.loaded.engine={create=function()return {read=function(w)wanted=w;return {} end} end}

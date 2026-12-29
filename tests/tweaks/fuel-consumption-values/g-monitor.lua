@@ -45,6 +45,8 @@ forks,killed,queue,clock=0,0,{},100
 local v=service.request('values',{}).values;assert(v.coolant==88 and v.intake==12 and v.oil==nil and v.atf==nil and runs==1 and forks==0)
 data['/tmp/bt-obd/car.txt']='uptime=90\noil=94\natf=76\n'
 v=service.request('values',{}).values;assert(v.coolant==88 and v.oil==94 and v.atf==76 and runs==1,'not read again at once')
+v=service.request('values',{want={'atf'}}).values;assert(v.atf==76 and v.oil==94 and v.coolant==nil and runs==1,'only the shown rings')
+clock=200;service.request('values',{want={'oil'}});assert(runs==1,'no ring from the car: no read');clock=100
 assert(service.request('kept',{}).state=='NULL')
 local state={points={{0,0},{0.1,0.2}},limit=0.5,left=0,count=3}
 service.request('keep',{state=state});assert(service.request('kept',{}).state==state)

@@ -23,6 +23,10 @@ run(c, 30, 0.04 + 0.2, 0.02, (i) => (i + 1) * 0.2 * 0.980665); small(c.y, -0.2, 
 run(c, 30, 0.04, 0.02 + 0.3, () => 5.9); small(c.x, -0.3, 0.001);                            // a curve is not learned
 c = create(); run(c, 300, 0, 0.02, () => 25); small(c.x, 0, 0.001);                          // opened while driving
 const side = JSON.parse(JSON.stringify(c.state())); c = create(); c.restore(side); run(c, 6, 0, 0.32, () => 25); small(c.x, -0.3, 0.001);
+c = create(); run(c, 60, 0.04, 0.02, () => 0); run(c, 1, 0.047, 0.013, () => 0);
+assert.deepStrictEqual([c.x, c.y, c.points.length], [0, 0, 1], 'standing: the noise of the sensor does not move the dot');
+run(c, 1, 0.09, 0.02, () => 0); assert(c.y < -0.03, 'setting off shows at once');
+c = create(); run(c, 60, 0, 0.02, () => 25); run(c, 1, 0, 0.03, () => 25); assert(c.x < -0.005, 'driving: every force shows');
 c.gap(); assert.strictEqual(run(c, 5, 0.1, 0.02, () => 0), 0); run(c, 1, 0.1, 0.02, () => 0); small(c.y, 0, 1e-9);   // another slope after a pause
 m.clear();
 for (let i = 0; i < 500; i++) { m.feed([40 + i, 0.3 * Math.sin(i), 0.3 * Math.cos(i), 0, 0]); }
@@ -40,4 +44,13 @@ const resident = fs.readFileSync('usb/tweaks/fuel-consumption-values/assets/resi
 const right = resident.match(/FORCES_RIGHT(_WIDE)? = \{[^}]*\}/g); assert.strictEqual(right.length, 2);
 const layouts = drawing.match(/LAYOUT = \{[\s\S]*?\n {4}\};/g); assert.strictEqual(layouts.length, 2);
 right.forEach((places) => { assert(/waitingEnd: \d+/.test(places)); places.match(/\w+(?=:)/g).forEach((name) => layouts.forEach((own) => assert(new RegExp('\\b' + name + ': ').test(own), name))); });
+// The brake arc belongs to the pedal: a slight pull back without it (a bump, another slope, lifting off) draws none.
+{
+    const made = [], item = (name) => { const n = { name, attributes: {}, style: {}, setAttribute(k, v) { n.attributes[k] = String(v); }, appendChild() {} }; made.push(n); return n; };
+    const box = { setTimeout, clearTimeout }, document = { body: { className: '' }, createElementNS: (ns, name) => item(name) };
+    vm.runInNewContext(drawing.replace('function createScreen(', 'window.testScreen = createScreen; function createScreen('), { window: box, document, Math, Date });
+    const screen = box.testScreen(item('div'), { t: (key, fallback) => fallback }), model = box.MzdGMonitor.createModel();
+    const bar = made.find((n) => /GMonitorArcBrake/.test(n.attributes.class)), show = (pull, brake) => { model.x = 0; model.y = pull; model.brake = brake; screen.draw(model, true); return bar.attributes.d; };
+    assert.strictEqual(show(0.1, false), '', 'no pedal, no arc'); assert(/^M/.test(show(0.1, true)), 'the pedal draws it'); assert.strictEqual(show(0.1, false), '', 'released: gone at once');
+}
 console.log('g-monitor model: ok');
