@@ -272,24 +272,40 @@
         ]
       },
       {
-        "id": "safety-warnings",
+        "id": "disclaimer",
         "icon": "shield",
-        "label": "Odstrániť varovania",
-        "title": "Preskočte úvodné varovania a pruh na cúvacej kamere",
-        "description": "Prejdite rovno k hudbe alebo navigácii hneď po spustení Mazda Connect — už žiadne čakanie na zmiznutie právneho upozornenia pri štarte ani čierny varovný pruh zakrývajúci výhľad z cúvacej kamery.",
+        "label": "Úvodné varovanie",
+        "title": "Preskočte úvodné varovanie",
+        "description": "Po spustení Mazda Connect prejdite rovno k hudbe alebo navigácii — bez potvrdzovania právneho upozornenia.",
         "highlights": [
           "Automaticky preskakuje úvodné bezpečnostné varovanie pri štarte",
-          "Skrýva nepriehľadný varovný pruh na cúvacej kamere pri zachovaní navádzacích čiar",
           "Kedykoľvek čisto vrátiteľné späť cez USB inštalátor"
         ],
-        "linkText": "Preskúmať Remove Safety Warnings (EN)",
-        "linkSlug": "Tweak-Remove-Safety-Warnings",
+        "linkText": "Preskúmať Skip Startup Disclaimer (EN)",
+        "linkSlug": "Tweak-Disclaimer",
         "images": [
           {
             "src": "wiki/images/remove-safety-warnings/safety-warnings-feature.jpg",
             "alt": "Prečiarknutá úvodná bezpečnostná obrazovka Mazda Connect",
             "caption": "Úvodné bezpečnostné upozornenie sa pri každom zapnutí zapaľovania automaticky preskočí"
-          },
+          }
+        ]
+      },
+      {
+        "id": "reverse-camera",
+        "icon": "camera",
+        "label": "Cúvacia kamera",
+        "title": "Čistejší obraz z cúvacej kamery",
+        "description": "Skryte varovný text a spriehľadnite grafiku parkovacích senzorov. Každú voľbu možno zapnúť samostatne.",
+        "highlights": [
+          "Skrýva nepriehľadný varovný pruh na cúvacej kamere pri zachovaní navádzacích čiar",
+          "Voliteľne polopriehľadné parkovacie senzory: auto so 40 % a pruhy vzdialenosti so 70 % krytím",
+          "Kamery s 360° pohľadom nie sú podporované: varovanie je súčasťou videa",
+          "Kedykoľvek čisto vrátiteľné späť cez USB inštalátor"
+        ],
+        "linkText": "Preskúmať Reverse Camera (EN)",
+        "linkSlug": "Tweak-Reverse-Camera",
+        "images": [
           {
             "src": "wiki/images/remove-safety-warnings/safety-warnings-camera.jpg",
             "alt": "Cúvacia kamera Mazda Connect s priehľadným pozadím varovania a jasnými parkovacími čiarami",

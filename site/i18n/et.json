@@ -272,24 +272,40 @@
         ]
       },
       {
-        "id": "safety-warnings",
+        "id": "disclaimer",
         "icon": "shield",
-        "label": "Eemalda hoiatused",
-        "title": "Jäta vahele käivitushoiatus ja kaamera riba",
-        "description": "Liigu otse muusika või navigatsiooni juurde kohe, kui Mazda Connect käivitub — enam ei pea ootama käivituse hoiatusekraani kadumist ega taluma musta hoiatusriba tagurduskaamera pildil.",
+        "label": "Käivitushoiatus",
+        "title": "Jäta käivitushoiatus vahele",
+        "description": "Liigu Mazda Connecti käivitudes otse muusika või navigatsiooni juurde — ilma juriidilist ekraani kinnitamata.",
         "highlights": [
           "Jätab käivituse juriidilise hoiatusekraani automaatselt vahele",
-          "Peidab tagurduskaamera vaadet varjava hoiatusriba",
           "USB-paigaldajast igal ajal puhtalt taastatav"
         ],
-        "linkText": "Tutvu Remove Safety Warnings muudatusega (EN)",
-        "linkSlug": "Tweak-Remove-Safety-Warnings",
+        "linkText": "Tutvu Skip Startup Disclaimer muudatusega (EN)",
+        "linkSlug": "Tweak-Disclaimer",
         "images": [
           {
             "src": "wiki/images/remove-safety-warnings/safety-warnings-feature.jpg",
             "alt": "Mazda Connecti käivituse ohutushoiatus läbi kriipsutatud ja eemaldatud",
             "caption": "Käivituse ohutushoiatus jäetakse igal süüte sisselülitamisel automaatselt vahele"
-          },
+          }
+        ]
+      },
+      {
+        "id": "reverse-camera",
+        "icon": "camera",
+        "label": "Tagurduskaamera",
+        "title": "Puhtam vaade tagurduskaamerast",
+        "description": "Peida hoiatustekst ja muuda parkimisandurite graafika poolläbipaistvaks. Iga valiku saab eraldi sisse lülitada.",
+        "highlights": [
+          "Peidab tagurduskaamera vaadet varjava hoiatusriba",
+          "Soovi korral poolläbipaistvad parkimisandurid: auto 40% ja kaugusribad 70% läbipaistmatusega",
+          "360° kaameraid ei toetata: nende hoiatus on video osa",
+          "USB-paigaldajast igal ajal puhtalt taastatav"
+        ],
+        "linkText": "Tutvu Reverse Camera muudatusega (EN)",
+        "linkSlug": "Tweak-Reverse-Camera",
+        "images": [
           {
             "src": "wiki/images/remove-safety-warnings/safety-warnings-camera.jpg",
             "alt": "Mazda Connecti tagurduskaamera läbipaistva hoiatusriba tausta ja selgete parkimisjoontega",

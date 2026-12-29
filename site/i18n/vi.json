@@ -271,24 +271,40 @@
         ]
       },
       {
-        "id": "safety-warnings",
+        "id": "disclaimer",
         "icon": "shield",
-        "label": "Bỏ cảnh báo an toàn",
-        "title": "Bỏ qua thông báo khi khởi động và thanh cảnh báo trên camera",
-        "description": "Truy cập ngay trình phát nhạc hoặc hệ thống dẫn đường khi Mazda Connect khởi động — không phải chờ màn hình thông báo pháp lý biến mất, và không còn thanh cảnh báo màu đen che khuất hình ảnh camera lùi.",
+        "label": "Thông báo khởi động",
+        "title": "Bỏ qua thông báo khi khởi động",
+        "description": "Vào ngay trình phát nhạc hoặc dẫn đường khi Mazda Connect khởi động — không cần xác nhận màn hình pháp lý.",
         "highlights": [
           "Tự động bỏ qua màn hình thông báo pháp lý khi khởi động",
-          "Ẩn thanh cảnh báo che khuất hình ảnh camera lùi",
           "Có thể hoàn tác bất cứ lúc nào từ bộ cài đặt USB"
         ],
-        "linkText": "Khám phá tính năng bỏ cảnh báo an toàn",
-        "linkSlug": "Tweak-Remove-Safety-Warnings",
+        "linkText": "Khám phá tính năng bỏ qua thông báo khởi động",
+        "linkSlug": "Tweak-Disclaimer",
         "images": [
           {
             "src": "wiki/images/remove-safety-warnings/safety-warnings-feature.jpg",
             "alt": "Màn hình cảnh báo an toàn khi khởi động Mazda Connect được gạch bỏ",
             "caption": "Tự động bỏ qua thông báo an toàn khi khởi động mỗi lần bật hệ thống điện của xe"
-          },
+          }
+        ]
+      },
+      {
+        "id": "reverse-camera",
+        "icon": "camera",
+        "label": "Camera lùi",
+        "title": "Hình ảnh camera lùi thông thoáng hơn",
+        "description": "Ẩn dòng chữ cảnh báo và làm đồ họa cảm biến đỗ xe bán trong suốt. Mỗi tùy chọn được bật riêng.",
+        "highlights": [
+          "Ẩn thanh cảnh báo che khuất hình ảnh camera lùi",
+          "Tùy chọn cảm biến bán trong suốt: xe 40%, vạch khoảng cách 70% độ đậm",
+          "Không hỗ trợ camera 360°: cảnh báo là một phần của video",
+          "Có thể hoàn tác bất cứ lúc nào từ bộ cài đặt USB"
+        ],
+        "linkText": "Khám phá tính năng camera lùi",
+        "linkSlug": "Tweak-Reverse-Camera",
+        "images": [
           {
             "src": "wiki/images/remove-safety-warnings/safety-warnings-camera.jpg",
             "alt": "Camera lùi Mazda Connect với nền thanh cảnh báo trong suốt và vạch hướng dẫn đỗ xe rõ ràng",

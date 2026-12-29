@@ -272,24 +272,40 @@
         ]
       },
       {
-        "id": "safety-warnings",
+        "id": "disclaimer",
         "icon": "shield",
-        "label": "Hapus Peringatan Keamanan",
-        "title": "Lewati Peringatan Awal & Spanduk Kamera",
-        "description": "Langsung masuk ke musik atau navigasi begitu Mazda Connect menyala — tidak perlu lagi menunggu layar peringatan awal hilang, dan tidak ada bilah hitam yang menghalangi kamera mundur Anda.",
+        "label": "Peringatan Awal",
+        "title": "Lewati Peringatan Awal",
+        "description": "Langsung masuk ke musik atau navigasi saat Mazda Connect menyala — tanpa mengonfirmasi layar peringatan.",
         "highlights": [
           "Melewati layar peringatan hukum saat startup secara otomatis",
-          "Menyembunyikan bilah peringatan yang menghalangi di kamera mundur sambil mempertahankan garis parkir",
           "Dapat dikembalikan dengan bersih kapan saja dari installer USB"
         ],
-        "linkText": "Jelajahi Remove Safety Warnings (EN)",
-        "linkSlug": "Tweak-Remove-Safety-Warnings",
+        "linkText": "Jelajahi Skip Startup Disclaimer (EN)",
+        "linkSlug": "Tweak-Disclaimer",
         "images": [
           {
             "src": "wiki/images/remove-safety-warnings/safety-warnings-feature.jpg",
             "alt": "Peringatan keamanan startup Mazda Connect dicoret dan dihilangkan",
             "caption": "Peringatan keamanan awal dilewati otomatis setiap kali mesin dinyalakan"
-          },
+          }
+        ]
+      },
+      {
+        "id": "reverse-camera",
+        "icon": "camera",
+        "label": "Kamera Mundur",
+        "title": "Tampilan Kamera Mundur Lebih Bersih",
+        "description": "Sembunyikan teks peringatan dan buat grafik sensor parkir semi-transparan. Setiap opsi dapat diaktifkan sendiri.",
+        "highlights": [
+          "Menyembunyikan bilah peringatan yang menghalangi di kamera mundur sambil mempertahankan garis parkir",
+          "Sensor parkir semi-transparan opsional: mobil 40%, bilah jarak 70% opasitas",
+          "Kamera 360° tidak didukung: peringatannya bagian dari video",
+          "Dapat dikembalikan dengan bersih kapan saja dari installer USB"
+        ],
+        "linkText": "Jelajahi Reverse Camera (EN)",
+        "linkSlug": "Tweak-Reverse-Camera",
+        "images": [
           {
             "src": "wiki/images/remove-safety-warnings/safety-warnings-camera.jpg",
             "alt": "Kamera mundur Mazda Connect dengan latar peringatan transparan dan garis parkir jelas",

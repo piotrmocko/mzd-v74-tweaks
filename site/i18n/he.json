@@ -272,24 +272,40 @@
         ]
       },
       {
-        "id": "safety-warnings",
+        "id": "disclaimer",
         "icon": "shield",
-        "label": "הסרת אזהרות בטיחות",
-        "title": "דלג על מסך האזהרה בהפעלה ועל פס המצלמה",
-        "description": "עבור מיד למוזיקה או לניווט ברגע ש-Mazda Connect עולה — בלי להמתין למסך האזהרה המשפטית ובלי פס אזהרה שחור שמסתיר את תצוגת מצלמת הרוורס.",
+        "label": "אזהרת הפעלה",
+        "title": "דילוג על אזהרת ההפעלה",
+        "description": "עבור ישר למוזיקה או לניווט כש-Mazda Connect עולה — בלי לאשר את מסך האזהרה המשפטית.",
         "highlights": [
           "מדלג אוטומטית על מסך האזהרה המשפטית בהפעלה",
-          "מסתיר את פס האזהרה האטום במצלמת הרוורס תוך שמירה על קווי החניה",
           "ניתן להסרה נקייה בכל עת ממתקין ה-USB"
         ],
-        "linkText": "גלה את Remove Safety Warnings (EN)",
-        "linkSlug": "Tweak-Remove-Safety-Warnings",
+        "linkText": "גלה את Skip Startup Disclaimer (EN)",
+        "linkSlug": "Tweak-Disclaimer",
         "images": [
           {
             "src": "wiki/images/remove-safety-warnings/safety-warnings-feature.jpg",
             "alt": "אזהרת הבטיחות בהפעלת Mazda Connect מחוקה ומבוטלת",
             "caption": "אזהרת הבטיחות בהפעלה מדולגת אוטומטית בכל התנעה"
-          },
+          }
+        ]
+      },
+      {
+        "id": "reverse-camera",
+        "icon": "camera",
+        "label": "מצלמת רוורס",
+        "title": "תצוגה נקייה יותר במצלמת הרוורס",
+        "description": "הסתר את טקסט האזהרה והפוך את גרפיקת חיישני החניה לשקופה למחצה. אפשר להפעיל כל אפשרות בנפרד.",
+        "highlights": [
+          "מסתיר את פס האזהרה האטום במצלמת הרוורס תוך שמירה על קווי החניה",
+          "חיישני חניה שקופים למחצה לבחירה: הרכב ב-40% ופסי המרחק ב-70% אטימות",
+          "מצלמות 360° אינן נתמכות: האזהרה בהן היא חלק מהווידאו",
+          "ניתן להסרה נקייה בכל עת ממתקין ה-USB"
+        ],
+        "linkText": "גלה את Reverse Camera (EN)",
+        "linkSlug": "Tweak-Reverse-Camera",
+        "images": [
           {
             "src": "wiki/images/remove-safety-warnings/safety-warnings-camera.jpg",
             "alt": "מצלמת רוורס של Mazda Connect עם רקע שקוף וקווי חניה ברורים",

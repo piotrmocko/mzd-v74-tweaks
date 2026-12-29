@@ -272,24 +272,40 @@
         ]
       },
       {
-        "id": "safety-warnings",
+        "id": "disclaimer",
         "icon": "shield",
-        "label": "Güvenlik Uyarılarını Kaldır",
-        "title": "Açılış Uyarı Ekranını ve Kamera Bandını Atlayın",
-        "description": "Mazda Connect açıldığı saniye doğrudan müziğinize veya navigasyonunuza geçin — artık açılış yasal uyarı ekranını beklemek yok ve geri görüş kamerasını kapatan siyah uyarı şeridi yok.",
+        "label": "Açılış Uyarısı",
+        "title": "Açılış Uyarı Ekranını Atlayın",
+        "description": "Mazda Connect açıldığında doğrudan müziğinize veya navigasyonunuza geçin; yasal uyarı ekranını onaylamanız gerekmez.",
         "highlights": [
           "Açılıştaki yasal uyarı ekranını otomatik olarak atlar",
-          "Park kılavuz çizgilerini koruyarak geri görüş kamerasındaki engelleyici uyarı şeridini gizler",
           "USB yükleyiciden istediğiniz zaman temiz biçimde geri alınabilir"
         ],
-        "linkText": "Remove Safety Warnings'i İncele (EN)",
-        "linkSlug": "Tweak-Remove-Safety-Warnings",
+        "linkText": "Skip Startup Disclaimer'i İncele (EN)",
+        "linkSlug": "Tweak-Disclaimer",
         "images": [
           {
             "src": "wiki/images/remove-safety-warnings/safety-warnings-feature.jpg",
             "alt": "Üzeri çizilmiş ve kaldırılmış Mazda Connect açılış güvenlik uyarısı",
             "caption": "Açılış güvenlik uyarısı her kontak açılışında otomatik olarak atlanır"
-          },
+          }
+        ]
+      },
+      {
+        "id": "reverse-camera",
+        "icon": "camera",
+        "label": "Geri Görüş Kamerası",
+        "title": "Daha Temiz Bir Geri Görüş Kamerası",
+        "description": "Uyarı metnini gizleyin ve park sensörü grafiğini yarı saydam yapın. Her seçenek ayrı ayrı açılabilir.",
+        "highlights": [
+          "Park kılavuz çizgilerini koruyarak geri görüş kamerasındaki engelleyici uyarı şeridini gizler",
+          "İsteğe bağlı yarı saydam park sensörleri: araç %40, mesafe çubukları %70 opaklık",
+          "360° kameralar desteklenmez: uyarıları videonun bir parçasıdır",
+          "USB yükleyiciden istediğiniz zaman temiz biçimde geri alınabilir"
+        ],
+        "linkText": "Reverse Camera'i İncele (EN)",
+        "linkSlug": "Tweak-Reverse-Camera",
+        "images": [
           {
             "src": "wiki/images/remove-safety-warnings/safety-warnings-camera.jpg",
             "alt": "Şeffaf uyarı bandı arka planı ve net park kılavuz çizgileriyle Mazda Connect geri görüş kamerası",

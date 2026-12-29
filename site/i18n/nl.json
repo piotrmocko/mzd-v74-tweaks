@@ -272,24 +272,40 @@
         ]
       },
       {
-        "id": "safety-warnings",
+        "id": "disclaimer",
         "icon": "shield",
-        "label": "Waarschuwingen verwijderen",
-        "title": "Sla opstartmeldingen & camerabanners over",
-        "description": "Ga direct door naar je muziek of navigatie zodra Mazda Connect opstart — niet meer wachten op het juridische opstartscherm en geen zwarte waarschuwingsbalk meer over je achteruitrijcamera.",
+        "label": "Opstartmelding",
+        "title": "Sla de opstartmelding over",
+        "description": "Ga direct door naar je muziek of navigatie wanneer Mazda Connect opstart, zonder het juridische scherm te bevestigen.",
         "highlights": [
           "Slaat het juridische opstartscherm automatisch over",
-          "Verbergt de storende waarschuwingsbalk op de achteruitrijcamera",
           "Altijd netjes terug te draaien via de USB-installer"
         ],
-        "linkText": "Ontdek Remove Safety Warnings (EN)",
-        "linkSlug": "Tweak-Remove-Safety-Warnings",
+        "linkText": "Ontdek Skip Startup Disclaimer (EN)",
+        "linkSlug": "Tweak-Disclaimer",
         "images": [
           {
             "src": "wiki/images/remove-safety-warnings/safety-warnings-feature.jpg",
             "alt": "Doorgestreepte veiligheidswaarschuwing bij opstarten van Mazda Connect",
             "caption": "De veiligheidswaarschuwing bij het opstarten wordt elke rit automatisch overgeslagen"
-          },
+          }
+        ]
+      },
+      {
+        "id": "reverse-camera",
+        "icon": "camera",
+        "label": "Achteruitrijcamera",
+        "title": "Een rustiger beeld van de achteruitrijcamera",
+        "description": "Verberg de waarschuwingstekst en maak de weergave van de parkeersensoren halftransparant. Elke optie zet je apart aan.",
+        "highlights": [
+          "Verbergt de storende waarschuwingsbalk op de achteruitrijcamera",
+          "Optioneel halftransparante parkeersensoren: auto op 40%, afstandsbalken op 70% dekking",
+          "360°-camera’s worden niet ondersteund: hun waarschuwing zit in het videobeeld",
+          "Altijd netjes terug te draaien via de USB-installer"
+        ],
+        "linkText": "Ontdek Reverse Camera (EN)",
+        "linkSlug": "Tweak-Reverse-Camera",
+        "images": [
           {
             "src": "wiki/images/remove-safety-warnings/safety-warnings-camera.jpg",
             "alt": "Mazda Connect achteruitrijcamera met transparante waarschuwingsbalk en duidelijke hulplijnen",

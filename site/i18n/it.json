@@ -272,24 +272,40 @@
         ]
       },
       {
-        "id": "safety-warnings",
+        "id": "disclaimer",
         "icon": "shield",
-        "label": "Rimuovi avvisi",
-        "title": "Salta l'avviso iniziale e il banner della retrocamera",
-        "description": "Vai subito alla tua musica o navigazione appena si avvia Mazda Connect — basta attendere la schermata legale all'accensione e basta barra nera che copre la vista della telecamera posteriore.",
+        "label": "Avviso iniziale",
+        "title": "Salta l’avviso iniziale",
+        "description": "Vai subito alla musica o alla navigazione all’avvio di Mazda Connect, senza confermare la schermata legale.",
         "highlights": [
           "Salta automaticamente la schermata legale di avviso all'avvio",
-          "Nasconde il banner di avviso che ostruisce la retrocamera",
           "Reversibile in modo pulito in qualsiasi momento dall'installer USB"
         ],
-        "linkText": "Scopri Remove Safety Warnings (EN)",
-        "linkSlug": "Tweak-Remove-Safety-Warnings",
+        "linkText": "Scopri Skip Startup Disclaimer (EN)",
+        "linkSlug": "Tweak-Disclaimer",
         "images": [
           {
             "src": "wiki/images/remove-safety-warnings/safety-warnings-feature.jpg",
             "alt": "Avviso di sicurezza iniziale Mazda Connect barrato ed eliminato",
             "caption": "Avviso di sicurezza iniziale saltato automaticamente a ogni accensione"
-          },
+          }
+        ]
+      },
+      {
+        "id": "reverse-camera",
+        "icon": "camera",
+        "label": "Retrocamera",
+        "title": "Una vista più pulita della retrocamera",
+        "description": "Nascondi il testo di avviso e rendi semitrasparente la grafica dei sensori di parcheggio. Ogni opzione si attiva separatamente.",
+        "highlights": [
+          "Nasconde il banner di avviso che ostruisce la retrocamera",
+          "Sensori semitrasparenti opzionali: auto al 40%, barre di distanza al 70% di opacità",
+          "Le telecamere a 360° non sono supportate: il loro avviso fa parte del video",
+          "Reversibile in modo pulito in qualsiasi momento dall'installer USB"
+        ],
+        "linkText": "Scopri Reverse Camera (EN)",
+        "linkSlug": "Tweak-Reverse-Camera",
+        "images": [
           {
             "src": "wiki/images/remove-safety-warnings/safety-warnings-camera.jpg",
             "alt": "Retrocamera Mazda Connect con sfondo avviso trasparente e linee guida ben visibili",
