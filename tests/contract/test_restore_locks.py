@@ -1,18 +1,10 @@
 """Restore real saved SSH/patch workers while retaining all operation locks."""
 from pathlib import Path
 import hashlib,os,re,shlex,shutil,subprocess,tempfile
+from shard import shard
 
 ROOT=Path(__file__).resolve().parents[2]
 checks=0
-
-# MZD_TEST_SHARD=k/n runs only every n-th scenario of each list, starting at k (0 <= k < n), so n runs with
-# k = 0..n-1 run every scenario exactly once (tools/test-in-container.sh runs them in parallel). Unset: all.
-def shard(scenarios):
-    spec=os.environ.get('MZD_TEST_SHARD','')
-    if not spec:return scenarios
-    k,n=(int(v) for v in spec.split('/'))
-    assert 0<=k<n,'MZD_TEST_SHARD must be k/n with 0 <= k < n: '+spec
-    return scenarios[k::n]
 
 def write(path,text):
     path.parent.mkdir(parents=True,exist_ok=True)
