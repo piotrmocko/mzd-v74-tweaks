@@ -588,7 +588,7 @@ if [ "$USE_EMU" -eq 1 ]; then
                 /*) emu_target="$EMU_DIR$APP" ;;
                 *) emu_target="$EMU_DIR/${APP:-}" ;;
             esac
-            patch_file="$tweak_dir/assets/change.patch"
+            for patch_file in "$tweak_dir"/assets/*.patch; do break; done
             if [ -z "${APP:-}" ] || [ ! -f "$emu_target" ] || [ ! -f "$patch_file" ]; then
                 echo "Error: Target (${APP:-}) or patch ($patch_file) not found for $tid in emulator." >&2
                 rm -f "$REGISTRY_TMP"

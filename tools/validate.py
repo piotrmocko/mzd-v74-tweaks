@@ -83,14 +83,26 @@ for folder in sorted((USB / 'tweaks').iterdir()):
             'Do not duplicate manifest configuration in run.sh: ' + folder.name)
     require(not re.search(r'(^|\n|;)\s*(/jci/tools/)?(reboot|jci-dialog)(?=\s|$)', '\n'.join(line for line in source.splitlines() if not line.lstrip().startswith('#'))),
             'Workers must not open dialogs or reboot: ' + folder.name)
-    patch = folder / 'assets/change.patch'
-    if patch.is_file():
+    for patch in sorted((folder / 'assets').rglob('*.patch')):
         headers = [line for line in patch.read_text(encoding='utf-8').splitlines() if line.startswith(('--- ', '+++ '))]
         require(headers == ['--- target.data', '+++ target.data'], 'Patch must target only target.data: ' + folder.name)
     manifests[m['id']] = m
+# Removed from the USB drive but possibly still installed on cars; valid only in conflicts=.
+RETIRED_TWEAKS = {'remove-safety-warnings'}
+require(not RETIRED_TWEAKS & set(manifests), 'A retired tweak ID must not be reused.')
 for id_, m in manifests.items():
     for other in m['requires'] + m['conflicts']:
-        require(other in manifests and other != id_, 'Invalid dependency/conflict for ' + id_)
+        known = other in manifests or (other in RETIRED_TWEAKS and other in m['conflicts'])
+        require(known and other != id_, 'Invalid dependency/conflict for ' + id_)
+    paths_file = USB / 'tweaks' / id_ / 'managed-paths.tsv'
+    for line in paths_file.read_text(encoding='utf-8').splitlines() if paths_file.is_file() else []:
+        columns = line.split('\t')
+        require(len(columns) in (2, 3), 'Expected two or three columns in managed-paths.tsv of ' + id_ + ': ' + line)
+        if len(columns) == 3:
+            setting, _, value = columns[2].partition('=')
+            kind = m.get('setting.' + setting + '.type')
+            allowed = ['true', 'false'] if kind == 'boolean' else m.get('setting.' + setting + '.options', '').split()
+            require(setting in m.get('settings', '').split() and value in allowed, 'Unknown setting value in managed-paths.tsv of ' + id_ + ': ' + columns[2])
     require(not set(m['requires']) & set(m['conflicts']), 'A required tweak cannot also conflict: ' + id_)
 def visit(id_, trail):
     require(id_ not in trail, 'Dependency cycle: ' + ' -> '.join(trail + [id_]))

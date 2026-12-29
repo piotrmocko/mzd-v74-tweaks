@@ -100,8 +100,9 @@ prerequisites, dependencies and conflicts, so two tweaks may declare each other.
 Workers sharing a target count another tweak's content there as absent in this
 mode; their normal status and locked recheck still refuse it. A worker running
 from a saved or staged package (`$MZD_PACKAGE_STORE/<entry>/package`) treats a
-conflict without a saved installation as absent. Elsewhere, an unknown conflict
-ID remains unresolved.
+conflict without a saved installation as absent. So does a worker on the USB
+drive when that drive has no folder for the conflicting ID (a retired tweak).
+A conflict whose worker is present but cannot report its state stays unresolved.
 
 ## Modifying actions
 

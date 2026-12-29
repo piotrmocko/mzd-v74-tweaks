@@ -56,8 +56,8 @@ checks = 0
 for id_, runner in CASES.items():
     if os.environ.get('CMU_TEST_ONLY') and id_ != os.environ['CMU_TEST_ONLY']: continue
     if id_ == 'ssh' and 'contract' not in SSH_PARTS: continue
-    if runner == 'safety-images':
-        test = Path(__file__).resolve().parents[1] / 'tweaks/remove-safety-warnings/test_images.py'
+    if runner == 'camera-images':
+        test = Path(__file__).resolve().parents[1] / 'tweaks/reverse-camera/test_images.py'
         for profile in ['--full', '--restore-only']:
             subprocess.run([sys.executable, str(test), profile], check=True)
         continue
@@ -120,7 +120,8 @@ esac
         if grep.exists(): grep.unlink()
         command = shlex.quote(shutil.which('busybox')) + ' grep' if os.environ.get('CMU_TEST_BUSYBOX') else '/usr/bin/grep'
         write(grep, '#!/bin/sh\nfor arg in "$@"; do case "$arg" in -*x*) exit 90 ;; esac; done\nexec ' + command + ' "$@"\n')
-        patch = (worker / 'assets/change.patch').read_text(encoding='utf-8')
+        [patch_path] = (worker / 'assets').glob('*.patch')
+        patch = patch_path.read_text(encoding='utf-8')
         original = fixture(patch)
         write(target, original)
         write(version, 'JCI_SW_VER="MAZ_CMU-150_74.00.324"\n')
@@ -187,7 +188,7 @@ esac
             assert 'Usage:' in run(action).stdout
         run(['unknown'], code=1); run(['status', 'extra'], code=1)
         # Build the installed fixture using the actual patch command, preserving offsets.
-        subprocess.run([SHELL, '-c', 'cd "$1" && patch -N -p0 -i "$2"', '--', bp(base), bp(worker / 'assets/change.patch')], env=env, check=True, capture_output=True)
+        subprocess.run([SHELL, '-c', 'cd "$1" && patch -N -p0 -i "$2"', '--', bp(base), bp(patch_path)], env=env, check=True, capture_output=True)
         backup = Path(str(target) + '.org')
         write(backup, original)
         if id_ == 'ssh':
@@ -252,17 +253,21 @@ esac
         write(version, 'JCI_SW_VER="MAZ_CMU-150_74.00.324"\n')
         lock.mkdir(); run(['status'], code=1); lock.rmdir()
         # Real worker dependency checks: missing requirement, conflict and cycle.
-        for setting, value in [('REQUIRES', 'missing'), ('CONFLICTS', 'missing'), ('REQUIRES', id_)]:
+        # A conflict that is neither saved nor on the USB drive (a retired tweak) is absent.
+        write(usb / 'tweaks/unresolved/run.sh', '#!/bin/sh\nexit 1\n')
+        write(manifest_path, re.sub(r'^conflicts=.*$', 'conflicts=missing', manifest_source, flags=re.M))
+        run(['status'], 'uninstalled')
+        for setting, value in [('REQUIRES', 'missing'), ('CONFLICTS', 'unresolved'), ('REQUIRES', id_)]:
             write(manifest_path, re.sub(r'^' + setting.lower() + '=.*$', setting.lower() + '=' + value, manifest_source, flags=re.M))
             run(['status'], 'unavailable', reason=True)
         write(manifest_path, manifest_source)
+        shutil.rmtree(usb / 'tweaks/unresolved')
         write(p, source)
         # Add a worker-owned component check without changing the status helper.
         injected = 'mzd_check_prerequisites() { printf "Required component missing.\\n" >&2; return 1; }\n'
         write(p, source.replace('if [ "$ACTION" = status ]; then', injected + 'if [ "$ACTION" = status ]; then', 1))
         run(['status'], 'unavailable', reason=True)
         write(p, source)
-        patch_path = worker / 'assets/change.patch'
         write(patch_path, patch.replace('--- target.data', '--- forbidden.data'))
         run(['status'], code=1)
         write(patch_path, patch)
@@ -411,7 +416,7 @@ esac
             (base / 'fail-start').unlink(); mutate('uninstall')
             mutate('install'); write(base / 'fail-stop', 'yes'); mutate('uninstall', 2)
             (base / 'fail-stop').unlink(); mutate('uninstall')
-        if id_ in ['fuel-consumption-values', 'ssh', 'hud-street-name']:
+        if id_ in ['fuel-consumption-values', 'ssh', 'hud-street-name', 'disclaimer']:
             # The real worker must also work from its persistent package with
             # its own helpers and reports still written to the originating USB.
             persist=base/'persist';persist.mkdir()
@@ -431,6 +436,13 @@ esac
                 if expected is not None:assert r.stdout==expected+'\n',(id_,r.stdout,r.stderr)
                 checks+=1
                 return r
+            if id_ == 'disclaimer':
+                # The retired combined tweak must be uninstalled first.
+                retired=persist/'installed/remove-safety-warnings';retired.mkdir(parents=True)
+                before=target.read_bytes()
+                assert 'Conflicting saved installation: remove-safety-warnings' in managed('install',code=1).stderr
+                assert target.read_bytes()==before and not (persist/'installed/disclaimer').exists()
+                retired.rmdir()
             if id_ == 'fuel-consumption-values':
                 backup=Path(str(target)+'.org');backup.unlink(missing_ok=True)
                 write(target,original);target.chmod(0o640);os.utime(target,(1234567800,1234567890))
@@ -488,7 +500,7 @@ esac
                     managed('install'); managed('status', 'installed')
                     env['TEST_HUD'] = bad_hud
                     if bad_hud == 'unknown':
-                        write(worker / 'assets/change.patch', 'new incompatible USB payload\n')
+                        write(patch_path, 'new incompatible USB payload\n')
                     managed('uninstall')
                     assert target.read_text() == original + '// unrelated sentinel\n'
                     assert not (persist / 'installed' / id_).exists()
@@ -601,7 +613,7 @@ esac
                     write(worker/'assets/public.key','changed USB key\n')
                 # A newer USB payload/patch must not be used for the saved uninstall.
                 if id_=='ssh':write(worker/'assets/service.sh','#!/bin/sh\nexit 97\n')
-                else:write(worker/'assets/change.patch','new incompatible USB payload\n')
+                else:write(patch_path,'new incompatible USB payload\n')
                 managed('status','installed');managed('uninstall')
                 assert target.read_text()==original+'// unrelated sentinel\n'
                 assert not (persist/'installed'/id_).exists()

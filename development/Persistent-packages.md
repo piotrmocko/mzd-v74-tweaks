@@ -123,6 +123,10 @@ The manifest target is registered as a patch target by default. An optional
 `managed-paths.tsv` declares additional paths with one literal tab-separated
 `patch`, `create` or `shim` and absolute path per line. Declaring the manifest
 target there overrides its default mode. Use canonical system paths consistently.
+An optional third column, `setting=value`, registers the path only when the
+installation is saved with that value of a declared setting. Use it for files that
+an option leaves untouched: a registered file that is still original looks like a
+firmware reflash to the [system check](System-check.md) and blocks every install.
 Declare created directories too when uninstall removes their containers.
 
 Independent patches can share a file; their workers must reverse only their own
