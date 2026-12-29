@@ -122,8 +122,8 @@ class Car:
             result = self.shell(self.usb / "installer-real.sh", "action", id_, "install")
             assert result.returncode == 0, (id_, result.stdout, result.stderr)
 
-    def shell(self, *args):
-        env = dict(os.environ, PATH=f"{self.base / 'bin'}:{os.environ['PATH']}", MZD_PROGRESS_FILE=str(self.base / "progress"))
+    def shell(self, *args, **extra):
+        env = dict(os.environ, PATH=f"{self.base / 'bin'}:{os.environ['PATH']}", MZD_PROGRESS_FILE=str(self.base / "progress"), **extra)
         return subprocess.run([SHELL, *map(str, args)], capture_output=True, text=True, timeout=TIMEOUT, env=env)
 
     def run(self, *args, code=0):
@@ -191,6 +191,28 @@ def manifest(car):
     assert not re.search(r"\beval\b", script)
     write(car.base / "version.ini", 'JCI_SW_VER="MAZ_CMU-150_74.00.331"\n')
     assert "Everything is up to date." in car.run()
+
+
+def command_line(car):
+    """Worker contract: help on stdout with 0, everything unexpected on stderr with 1, no side effects."""
+    three(car)
+    before = car.tree()
+    worker = car.usb / "tweaks/update-all/run.sh"
+    for args in [[], ["-h"], ["--help"]]:
+        result = car.shell(worker, *args)
+        assert (result.returncode, result.stderr) == (0, "") and result.stdout.startswith("Usage: "), (args, result)
+    result = car.shell(worker, "status")
+    assert (result.returncode, result.stdout, result.stderr) == (0, "uninstalled\n", ""), result
+    for args in [["--help", "extra"], ["", "extra"], ["status", "extra"], ["install"], ["run", "mode=wrong"], ["run", "mode=list", "extra"]]:
+        result = car.shell(worker, *args)
+        assert (result.returncode, result.stdout) == (1, "") and result.stderr, (args, result)
+    # The launcher's settings file and arguments exclude each other.
+    settings = car.base / "launcher.settings"; write(settings, "mode=list\n")
+    result = car.shell(worker, "run", "mode=update", MZD_SETTINGS_FILE=str(settings))
+    assert (result.returncode, result.stdout) == (1, "") and "not both" in result.stderr, result
+    result = car.shell(worker, "run", MZD_SETTINGS_FILE=str(settings))
+    assert result.returncode == 0 and "Newer on USB: The first" in result.stdout, result
+    assert car.tree() == before and not (car.usb / "exports").exists()
 
 
 def list_only(car):
@@ -491,7 +513,7 @@ def lost_order(car):
     car.versions(alpha="2.0.0", beta="1.0.0", first="1.1.0"); car.intact("alpha", "beta", "first")
 
 
-SCENARIOS = [manifest, list_only, update, skip_conflict, skip_refusals, linked_store_entry, incomplete_tweak, damaged_patch,
+SCENARIOS = [manifest, command_line, list_only, update, skip_conflict, skip_refusals, linked_store_entry, incomplete_tweak, damaged_patch,
              damaged_menu, damaged_menu_support, critical_code, half_changed_is_critical, signal_is_critical, group,
              group_conflict, group_requires, group_not_on_usb, group_preflight, group_validate_install, group_system_check,
              group_space, group_dependent, group_path_clash, type_change, type_change_conflict, old_menu_reader,
