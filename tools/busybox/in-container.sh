@@ -1,10 +1,11 @@
 #!/bin/sh
 # in-container.sh
-# Steps 4-8 of build.sh, inside the Debian squeeze armel container. build.sh starts it; do not run it
+# Steps 4-8 of build.sh, inside the Debian squeeze container (armel, or i386 for x86). build.sh starts it; do not run it
 # yourself. What the container sees:
 #   /src            the BusyBox source, read-only
 #   /cmu_defconfig  the decisions, read-only
 #   /w              the output folder: busybox, busybox.config, apt.log, make.log go there
+#   ARCH            arm or x86: the processor to build for
 #   OWNER           uid:gid of the user who started build.sh; the files in /w are given back to them
 set -eu
 
@@ -33,8 +34,14 @@ say "5/8 Generate the configuration"
 # BusyBox's own configurator reads the decisions and writes the complete .config (defaults for the rest).
 # O=/tmp/out: build outside the read-only source.
 mkdir /tmp/out
+decisions=/cmu_defconfig
+if [ "$ARCH" = x86 ]; then
+    # The same decisions, only with the processor flags of x86 (i686) instead of the CMU's.
+    decisions=/tmp/x86_defconfig
+    sed 's/^CONFIG_EXTRA_CFLAGS=.*/CONFIG_EXTRA_CFLAGS="-march=i686"/' /cmu_defconfig >"$decisions"
+fi
 cd /src
-make -s O=/tmp/out defconfig KBUILD_DEFCONFIG=/cmu_defconfig KCONFIG_NOTIMESTAMP=1 </dev/null >/dev/null
+make -s O=/tmp/out defconfig KBUILD_DEFCONFIG=$decisions KCONFIG_NOTIMESTAMP=1 </dev/null >/dev/null
 cp /tmp/out/.config /w/busybox.config         # kept also when a later step fails
 echo "/w/busybox.config"
 
@@ -42,7 +49,7 @@ say "6/8 Check the configuration"
 # Every decision line of cmu_defconfig must be in the .config exactly. The configurator does not stop on a
 # decision it cannot apply: an option whose dependency is off gets the default without a message, a
 # misspelt name only gives a warning (README.md, step 6). Then nothing is compiled.
-missing=$(grep -E '^CONFIG_|^# CONFIG_.* is not set$' /cmu_defconfig | while IFS= read -r line; do
+missing=$(grep -E '^CONFIG_|^# CONFIG_.* is not set$' "$decisions" | while IFS= read -r line; do
     grep -qxF -- "$line" /tmp/out/.config || printf '%s\n' "$line"
 done)
 if [ -n "$missing" ]; then
@@ -50,7 +57,7 @@ if [ -n "$missing" ]; then
     printf '%s\n' "$missing" | head -n 20 >&2
     exit 3
 fi
-echo "all $(grep -cE '^CONFIG_|^# CONFIG_.* is not set$' /cmu_defconfig) decisions are in the .config"
+echo "all $(grep -cE '^CONFIG_|^# CONFIG_.* is not set$' "$decisions") decisions are in the .config"
 
 say "7/8 Compile"
 # BusyBox takes the banner date from the macro BB_BT. Set it for the three files that print it
