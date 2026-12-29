@@ -25,7 +25,7 @@ reused while the BusyBox, `make-image.sh` and `links.txt` are unchanged.
 [tools/container/Dockerfile](../tools/container/Dockerfile) builds the `ubuntu`
 image for the runner steps. `workers` and `busybox` use the same scripts as the
 CI jobs `workers-try-*` and `busybox` (see [Worker tests on the CMU-like BusyBox](#worker-tests-on-the-cmu-like-busybox)):
-the first run builds and checks the BusyBox in `.cache/cmu-busybox`, later runs
+the first run builds and checks the BusyBox in `.cache/cmu-busybox` (`.cache/cmu-busybox-x86` on an x86 machine), later runs
 reuse it until its build or check files change.
 [run-ci-steps.py](../tools/container/run-ci-steps.py) reads the steps from the
 workflow, so new CI steps run locally without editing these tools. Containers
@@ -118,20 +118,32 @@ sh tools/test-in-container.sh busybox /usr/local/bin/python3 tests/contract/test
 time (default: half the CPUs Docker has, at most 8, which leaves headroom for real-time limits such as the
 15-second SSH readiness check; more jobs made it fail). `restore-system` runs `test_restore_locks.py`, the slowest check,
 split into four runs with `MZD_TEST_SHARD=K/4`; each scenario still runs once. The slowest units start first,
-by the times of the last run kept in `.cache/worker-times` (without that file, by a short list of the slowest cases).
+by the times of the last run kept in `.cache/worker-times` (`.cache/worker-times-x86` for the x86 build; without that file, by a short list of the slowest cases).
 At the end it prints the five slowest units: the slowest one bounds the run, however many run at a time. The
 CI jobs `workers-try-*` run the same script, [run-workers.sh](../tools/busybox/image/run-workers.sh).
 `sh tools/test-in-container.sh busybox /usr/local/bin/python3 tests/contract/test_workers.py` runs the whole suite in
 one container, the way CI used to.
 
 These run the same scripts as CI: [prepare.sh](../tools/busybox/prepare.sh) builds and checks the BusyBox (skipped
-when `.cache/cmu-busybox` already holds one checked with the current files),
+when `.cache/cmu-busybox` or `.cache/cmu-busybox-x86` already holds one checked with the current files),
 [make-image.sh](../tools/busybox/image/make-image.sh) makes the image and [run.sh](../tools/busybox/image/run.sh)
 runs the command in it as on the CMU: user 0, 128 kB stack, read-only repository, no network.
 
-Locally this runs through an emulator. The CMU's BusyBox is a 32-bit ARM program, and neither an x86 PC nor an
-Apple Silicon Mac can run 32-bit ARM code directly, so Docker runs it through qemu (`qemu-user-static`, included in
-Docker Desktop). The first run builds and checks the BusyBox (some minutes, once). Measured on an Apple Silicon
+The CMU's BusyBox is a 32-bit ARM program, and neither an x86 PC nor an Apple Silicon Mac can run 32-bit ARM code
+directly.
+
+On an x86 machine the local run therefore uses a 32-bit x86 build of the same BusyBox: same source, configuration,
+compiler versions and checks, without emulation. On an 8-core laptop the whole `sh tools/test-in-container.sh` takes
+about 5 minutes with it, against 37 with the ARM build. It cannot show a fault that only an ARM program has, so the
+`workers` job in CI, which tests the ARM build, stays the deciding result. To test the ARM build locally (slow; under
+load the 60-second limits of the `restore-system` checks can be exceeded, then lower `MZD_WORKER_JOBS`):
+
+```sh
+CMU_BUSYBOX_ARCH=arm sh tools/test-in-container.sh workers
+```
+
+On an Apple Silicon Mac the ARM build runs through qemu (`qemu-user-static`, included in Docker Desktop). The first
+run builds and checks the BusyBox (some minutes, once). Measured on an Apple Silicon
 Mac (Docker with 12 CPUs): the worker suite took about 48 minutes as one run and about 12 minutes split over
 6 containers with the slowest first (the whole `sh tools/test-in-container.sh` also takes about 12 minutes,
 because the other jobs run at the same time); the ARM runner in CI needs about two. A test on the PC's own shell and tools is faster but

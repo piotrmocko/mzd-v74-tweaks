@@ -18,6 +18,7 @@ real entrypoints. Run every check inside the containers.
 | Worker suite on the CMU-like BusyBox | `sh tools/test-in-container.sh workers` |
 | Worker suite, one tweak | `CMU_TEST_ONLY=<tweak-id> sh tools/test-in-container.sh workers` |
 | Worker suite, fewer cases at a time | `MZD_WORKER_JOBS=2 sh tools/test-in-container.sh workers` |
+| Worker suite on the ARM build, as CI (slow on x86) | `CMU_BUSYBOX_ARCH=arm sh tools/test-in-container.sh workers` |
 | One check | `sh tools/test-in-container.sh run python tests/contract/test_packages.py` |
 | One Node check | `sh tools/test-in-container.sh run node tests/installer/test-ui.cjs` |
 | All installer UI checks | `sh tools/test-in-container.sh run node --test "tests/installer/*.cjs"` |
@@ -31,6 +32,10 @@ CI jobs `contract-*` and `launcher` in their own containers, together with the w
 suite, so their output appears when each finishes. The slowest steps are listed at
 the end of each job. The containers have no
 network and mount the repository read-only.
+
+On an x86 machine the worker suite uses a 32-bit x86 build of the CMU-like BusyBox, so it needs no emulation; CI
+tests the ARM build. Name the build in your report (the `=== workers` line shows it). Use the ARM build locally when
+CI's `workers` fails and the local run passes, or when a change depends on the processor.
 
 ## Rules
 

@@ -4,7 +4,10 @@
 # for ARM, statically linked, with gcc 4.4.5 and eglibc 2.11.3 (Debian squeeze armel), compilers of the
 # period of the CMU firmware. No file of the car is used.
 #
-# Result, in OUTDIR (default .cache/cmu-busybox/):
+# CMU_BUSYBOX_ARCH=x86 builds the same source and decisions with the same compiler versions for 32-bit x86 instead
+# (only the processor flags differ), so that local tests on an x86 machine need no emulation. Default: arm.
+#
+# Result, in OUTDIR (default .cache/cmu-busybox/, for x86 .cache/cmu-busybox-x86/):
 #   busybox         the program
 #   busybox.config  the complete .config it was built with
 #   apt.log         what the installation of the compilers printed
@@ -22,12 +25,18 @@ set -eu
 
 here=$(cd "$(dirname "$0")" && pwd)    # tools/busybox
 repo=$(cd "$here/../.." && pwd)        # the repository root
-out=${1:-$repo/.cache/cmu-busybox}
+arch=${CMU_BUSYBOX_ARCH:-arm}
+case $arch in
+    arm) platform=linux/arm/v5 suffix='' ;;
+    x86) platform=linux/386 suffix=-x86 ;;
+    *) echo "build.sh: CMU_BUSYBOX_ARCH must be arm or x86, not '$arch'" >&2; exit 2 ;;
+esac
+out=${1:-$repo/.cache/cmu-busybox$suffix}
 mkdir -p "$out"
 out=$(cd "$out" && pwd)
 
 # Debian squeeze, pinned by digest (an image tag can be moved; a digest cannot). The digest is the
-# multi-platform index; --platform linux/arm/v5 picks its armel image.
+# multi-platform index; --platform picks its armel image, or its i386 image for x86.
 image=debian/eol:squeeze@sha256:80ed3d6f933f102b35efaa1a9a7513e5ed9937c5a93c289dd6e2e1db51d6f331
 
 say() { printf '\n== %s\n' "$*"; }                     # a step header in the output
@@ -91,7 +100,7 @@ echo "$srcdir"
 #   /w                OUTDIR, where the results go
 # It runs as root (it installs packages); OWNER gives the results back to you at the end.
 # --network host: the container downloads the compilers; the host network also works behind a VPN.
-set -- docker run --rm --platform linux/arm/v5 --network host
+set -- docker run --rm --platform "$platform" --network host
 if [ -n "${QEMU_STATIC:-}" ]; then
     set -- "$@" -v "$QEMU_STATIC:/usr/libexec/qemu-binfmt/arm-binfmt-P:ro"
 fi
@@ -100,7 +109,7 @@ set -- "$@" \
     -v "$(host_path "$here")/cmu_defconfig:/cmu_defconfig:ro" \
     -v "$(host_path "$here")/in-container.sh:/in-container.sh:ro" \
     -v "$(host_path "$out"):/w" \
-    -e OWNER="$(id -u):$(id -g)" \
+    -e OWNER="$(id -u):$(id -g)" -e ARCH="$arch" \
     "$image" sh /in-container.sh
 "$@"
 

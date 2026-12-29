@@ -6,6 +6,9 @@
 # the current files of the build and of the checks. CI (the job busybox) and tools/test-in-container.sh both use
 # this script, so a BusyBox is built and checked once and the same way everywhere.
 #
+# CMU_BUSYBOX_ARCH=x86 prepares the 32-bit x86 build instead (see build.sh), by default in .cache/cmu-busybox-x86.
+# It must pass the same checks, except the ARM ELF attributes. Default: arm, which CI uses.
+#
 # After all checks pass, OUTDIR/checked holds the fingerprint of those files (a sha256 over them). The next run
 # compares it and skips the build and the checks when nothing changed. A failed build or check leaves no
 # fingerprint, so a BusyBox that did not pass is never taken as checked.
@@ -39,13 +42,21 @@ fingerprint() {
             printf '%s %s\n' "$(sha256 <"$here/$f")" "$f"
         done | sha256
 }
-fp=$(fingerprint)
+arch=${CMU_BUSYBOX_ARCH:-arm}
+case $arch in
+    arm) suffix='' ;;
+    x86) suffix=-x86 ;;
+    *) echo "prepare.sh: CMU_BUSYBOX_ARCH must be arm or x86, not '$arch'" >&2; exit 2 ;;
+esac
+export CMU_BUSYBOX_ARCH="$arch"
+# The processor is part of it: a program for the other one in the same OUTDIR is not taken as checked.
+fp=$arch-$(fingerprint)
 if [ "${1:-}" = --fingerprint ]; then
     printf '%s\n' "$fp"
     exit 0
 fi
 
-out=${1:-$repo/.cache/cmu-busybox}
+out=${1:-$repo/.cache/cmu-busybox$suffix}
 mkdir -p "$out"
 out=$(cd "$out" && pwd)
 
@@ -55,16 +66,16 @@ if [ -f "$out/busybox" ] && [ "$(cat "$out/checked" 2>/dev/null || true)" = "$fp
 fi
 rm -f "$out/checked"
 
-say "Build the CMU-like BusyBox"
+say "Build the CMU-like BusyBox ($arch)"
 sh "$here/build.sh" "$out"
 
 say "Check it against the CMU's BusyBox (tests/check.sh)"
 if "$out/busybox" true 2>/dev/null; then
     sh "$here/tests/check.sh" "$out/busybox"
 else
-    # This machine cannot start the ARM program itself: run the check in a small Debian container, where Docker
+    # This machine cannot start the program itself: run the check in a small Debian container, where Docker
     # runs it. Its GNU tools stand in for the host's; it has no readelf, so the ELF attributes are skipped there.
-    echo "this machine cannot run ARM programs directly; checking in a container"
+    echo "this machine cannot run the program directly; checking in a container"
     set -- docker run --rm --network none -v "$(host_path "$repo"):/repo:ro" -v "$(host_path "$out"):/out:ro"
     if [ -n "${QEMU_STATIC:-}" ]; then
         set -- "$@" -v "$QEMU_STATIC:/usr/libexec/qemu-binfmt/arm-binfmt-P:ro"

@@ -13,15 +13,17 @@
 # the CPUs Docker has, at most 8).
 # The worker suite and "busybox" use the same scripts as the CI jobs busybox and workers-try-*
 # (tools/busybox/README.md): the BusyBox is built and checked once, then reused while its files do not change.
-# On an x86 machine or an Apple Silicon Mac the ARM BusyBox runs through qemu (Docker Desktop has it); give
-# QEMU_STATIC=/path/to/qemu-arm-static if Docker cannot start ARM programs in containers.
+# On an x86 machine they use a 32-bit x86 build of that BusyBox (same source, configuration and checks), which needs
+# no emulation. CMU_BUSYBOX_ARCH=arm uses the ARM build, as CI does: through qemu on such a machine, many times
+# slower. Any other machine uses the ARM build by default (an Apple Silicon Mac through qemu; Docker Desktop has it);
+# give QEMU_STATIC=/path/to/qemu-arm-static if Docker cannot start ARM programs in containers.
 set -eu
 
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
 IMAGE=mzd-tweaks-test
 
 usage() {
-    sed -n '2,14p' "$0" | sed 's/^# \{0,1\}//'
+    sed -n '2,19p' "$0" | sed 's/^# \{0,1\}//'
     exit 2
 }
 
@@ -81,19 +83,33 @@ online() {
     run_in_online ubuntu python tools/container/run-ci-steps.py --only tplink-rtl8811au-release
 }
 
+# The processor the BusyBox is built for. Each has its own program, image and times, so changing it rebuilds nothing.
+arch=${CMU_BUSYBOX_ARCH:-}
+if [ -z "$arch" ]; then
+    case $(docker version --format '{{.Server.Arch}}') in amd64|386) arch=x86 ;; *) arch=arm ;; esac
+fi
+case $arch in
+    arm) suffix='' tag=local ;;
+    x86) suffix=-x86 tag=local-x86 ;;
+    *) echo "CMU_BUSYBOX_ARCH must be arm or x86, not '$arch'" >&2; exit 2 ;;
+esac
+export CMU_BUSYBOX_ARCH="$arch"
+cmu_image_name=cmu-tweak-test:$tag
+
 # cmu_image: a checked CMU-like BusyBox (built only when its files changed) and the test image made from it.
 # The steps are joined with && because "workers || ..." below turns set -e off inside the function: without them
 # a failed build or check would be ignored.
 cmu_image() {
     sh "$ROOT/tools/busybox/prepare.sh" &&
-        sh "$ROOT/tools/busybox/image/make-image.sh" "$ROOT/.cache/cmu-busybox/busybox" cmu-tweak-test:local
+        sh "$ROOT/tools/busybox/image/make-image.sh" "$ROOT/.cache/cmu-busybox$suffix/busybox" "$cmu_image_name"
 }
 
 # workers: the worker suite, split into units and run in parallel by tools/busybox/image/run-workers.sh (the same
 # script the CI jobs workers-try-* run; see its header for CMU_TEST_ONLY, MZD_WORKER_JOBS and how the units are chosen).
 workers() {
-    echo "=== workers: worker suite in the test image (only the CMU-like BusyBox, user cmu, 128 kB stack)"
-    cmu_image && sh "$ROOT/tools/busybox/image/run-workers.sh"
+    echo "=== workers: worker suite in the test image (only the CMU-like BusyBox, $arch build, user cmu, 128 kB stack)"
+    cmu_image && IMAGE=$cmu_image_name MZD_WORKER_TIMES=${MZD_WORKER_TIMES:-$ROOT/.cache/worker-times$suffix} \
+        sh "$ROOT/tools/busybox/image/run-workers.sh"
 }
 
 # run_bg NAME COMMAND...: runs COMMAND in the background, with its output in the log folder and its exit status
@@ -136,7 +152,7 @@ case "${1:-all}" in
     online) online ;;
     workers) workers ;;
     run) shift; [ $# -gt 0 ] || usage; run_in ubuntu "$@" ;;
-    busybox) shift; [ $# -gt 0 ] || usage; cmu_image && sh "$ROOT/tools/busybox/image/run.sh" "$@" ;;
+    busybox) shift; [ $# -gt 0 ] || usage; cmu_image && IMAGE=$cmu_image_name sh "$ROOT/tools/busybox/image/run.sh" "$@" ;;
     -h|--help|help) usage ;;
     *) usage ;;
 esac

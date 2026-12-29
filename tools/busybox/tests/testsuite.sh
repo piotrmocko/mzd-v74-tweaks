@@ -127,7 +127,10 @@ fi
 say "2/5 Turn it into a Docker image"
 # The applet list comes from the program itself, run inside the image (so this machine never has to run an ARM
 # program itself, which macOS cannot). Then the links are added and the image is made again.
-make_image() { tar -C "$root" -c . | docker import --platform linux/arm - "$image" >/dev/null || exit 1; image_made=1; }
+# The image is for the processor of the program: byte 18 of its ELF header is 3 for 32-bit x86, otherwise ARM.
+platform=linux/arm
+if [ "$(od -An -tu1 -j18 -N1 "$bb" | tr -d ' ')" = 3 ]; then platform=linux/386; fi
+make_image() { tar -C "$root" -c . | docker import --platform "$platform" - "$image" >/dev/null || exit 1; image_made=1; }
 make_image
 set -- docker run --rm --network none -e QEMU_CPU=cortex-a9
 if [ -n "${QEMU_STATIC:-}" ]; then

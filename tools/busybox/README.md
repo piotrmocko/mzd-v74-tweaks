@@ -27,7 +27,33 @@ sh tools/busybox/build.sh                                   # only the build: ab
 sh tools/busybox/tests/check.sh .cache/cmu-busybox/busybox  # only the check: must end with "CHECK failed=0"
 ```
 
-Needs Docker, and a way to run 32-bit ARM programs:
+### Two builds: ARM and x86
+
+`CMU_BUSYBOX_ARCH` chooses the processor the BusyBox is built for. Both builds use the same source, the same
+decisions and the same compiler versions, and must pass the same checks (`tests/check.sh`, `tests/testsuite.sh`).
+
+| | `arm` | `x86` |
+| --- | --- | --- |
+| Used by | CI; `tools/test-in-container.sh` on an ARM machine | `tools/test-in-container.sh` on an x86 machine |
+| Processor flags | the CMU's | `-march=i686` (32-bit, so shell arithmetic is 32-bit too, as on the CMU) |
+| Program | `.cache/cmu-busybox/` | `.cache/cmu-busybox-x86/` |
+| Image | `cmu-tweak-test:local` | `cmu-tweak-test:local-x86` |
+
+An x86 machine runs the ARM build only through qemu, where starting a command takes many times longer, and the
+worker tests do little else. On one 8-core laptop the full local run took 37 minutes that way, with
+`restore-system` over its 60 s limits, and about 5 minutes with the x86 build. The x86 build cannot show a fault
+that only an ARM program has, and its ELF attributes are not checked. CI therefore keeps testing the ARM build. To
+use it locally:
+
+```sh
+CMU_BUSYBOX_ARCH=arm sh tools/test-in-container.sh workers
+```
+
+The scripts in this folder default to `arm`, whatever the machine; only `tools/test-in-container.sh` chooses by it.
+
+### What the ARM build needs
+
+Docker, and a way to run 32-bit ARM programs:
 
 - on an ARM machine whose processor runs them directly (the older kind of GitHub's `ubuntu-24.04-arm` runners,
   which CI uses), nothing else;
@@ -59,7 +85,7 @@ The workflow [`validate-tweaks.yml`](../../.github/workflows/validate-tweaks.yml
 
 The cache holds only a BusyBox that passed its checks: GitHub saves the cache only when the job succeeded, so
 a BusyBox whose build or checks failed is never kept. Its key is the fingerprint that
-`prepare.sh --fingerprint` prints: a sha256 over the files of the build (`prepare.sh`, `build.sh`,
+`prepare.sh --fingerprint` prints: the processor (`arm`) and a sha256 over the files of the build (`prepare.sh`, `build.sh`,
 `in-container.sh`, `source.conf`, `cmu_defconfig`) and of the checks (everything in `tests/`). When
 none of them changed, the job takes the BusyBox from the cache and skips the build and the checks. When one
 changed, it builds and checks again: a new or changed check always runs against the program before that
@@ -186,7 +212,7 @@ root (it installs packages) and gives the files back to you at the end.
 **Steps 4 to 8: [`in-container.sh`](in-container.sh), inside the container**
 
 After step 3, `build.sh` starts a Debian squeeze armel container (`debian/eol:squeeze`, platform
-`linux/arm/v5`, pinned by its digest so it cannot change unnoticed) and runs `in-container.sh` in it.
+`linux/arm/v5`, or `linux/386` for the x86 build; pinned by its digest so it cannot change unnoticed) and runs `in-container.sh` in it.
 
 4. **Install the compilers.** Installs gcc 4.4.5 and eglibc 2.11.3, of the period of the CMU firmware. They
    come from the Debian archive, so this step needs network. What it prints goes to `apt.log`; if it fails, the
@@ -229,7 +255,7 @@ The decisions for BusyBox's configuration questions, written as a file instead o
 comparing with the CMU binary. Every question not decided here takes BusyBox's default. This is the file
 that decides how close the result is to the CMU; change the configuration only here. The compiler flags are
 those of the CMU's processor: `-march=armv7-a -mfpu=neon -mfloat-abi=softfp` (ARMv7-A, VFPv3 and NEON, the
-soft-float calling convention of the CMU's libraries).
+soft-float calling convention of the CMU's libraries). For the x86 build `in-container.sh` replaces only this line.
 
 The complete `.config` (about 1000 lines) is not stored: like the program, it is a result of the build
 (`busybox.config` next to it).
@@ -257,7 +283,7 @@ The complete `.config` (about 1000 lines) is not stored: like the program, it is
 sh tools/busybox/tests/check.sh .cache/cmu-busybox/busybox
 ```
 
-An ARM program needs `qemu-arm` registered for ARM programs, as for the build (see [Use](#use)). The script sets
+An ARM program needs `qemu-arm` registered for ARM programs, as for the build (see [What the ARM build needs](#what-the-arm-build-needs)). The script sets
 `QEMU_CPU=cortex-a9`, the CMU's processor. A dynamically linked BusyBox also needs its libraries:
 `QEMU_LD_PREFIX=FOLDER`.
 
@@ -457,7 +483,7 @@ sh tools/busybox/image/make-image.sh .cache/cmu-busybox/busybox cmu-tweak-test:l
 4. Turns the folder into the image with `docker import` (about 17 MB).
 
 The image is made for the processor of the machine. In CI it runs on the ARM runner, where the 32-bit ARM BusyBox
-runs directly; elsewhere it runs through qemu (see [Use](#use); `QEMU_STATIC` works here too).
+runs directly; elsewhere the ARM build runs through qemu (see [What the ARM build needs](#what-the-arm-build-needs); `QEMU_STATIC` works here too).
 
 #### `image/run.sh`: runs a command in the image
 
