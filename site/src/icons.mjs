@@ -143,6 +143,7 @@ export function iconForSlug(slug) {
   if (s === 'tweaks') return 'layers';
   if (s.includes('boot-animation')) return 'film';
   if (s.includes('drivedash')) return 'gauge';
+  if (s.includes('audio-source')) return 'sliders';
   if (s.includes('fuel-consumption')) return 'fuel';
   if (s.includes('hud') || s.includes('carplay-hud')) return 'navigation';
   if (s.includes('mzd-tweaks')) return 'palette';

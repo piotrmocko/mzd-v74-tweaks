@@ -7,6 +7,7 @@
 ### 🧩 Tweaks
 - 📋 [All Tweaks Overview](Tweaks)
 - 🎨 **Interface**
+  - [Audio source at startup](Tweak-Audio-Source)
   - [Boot Animation](Tweak-Boot-Animation)
   - [DriveDash](Tweak-DriveDash)
   - [Fuel Consumption Ending Screen](Tweak-Fuel-Consumption-Ending)

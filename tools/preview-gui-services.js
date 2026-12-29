@@ -513,8 +513,26 @@
         };
     }
 
+    function audioSource() {
+        var key = 'mzd-preview-audio-source', settings = stored(key, { startup_source: 'stock' });
+        return function (operation, args) {
+            if (operation === 'radio-mute') { return { muted: args.mute === true }; }
+            if (operation === 'set') {
+                if (args.key !== 'startup_source' || ['stock', 'aux', 'mute_radio'].indexOf(args.value) < 0) {
+                    throw new Error('Invalid setting.');
+                }
+                settings.startup_source = args.value;
+                window.localStorage.setItem(key, JSON.stringify(settings));
+            } else if (operation !== 'get') {
+                throw new Error('Unknown operation: ' + operation);
+            }
+            return { settings: copy(settings) };
+        };
+    }
+
     var modules = {
         'android-auto': androidAuto(),
+        'audio-source': audioSource(),
         'mzd-tweaks': mzdTweaks()
     };
     window.MzdGuiServices = {

@@ -1,0 +1,65 @@
+# Audio source at startup
+
+These car tests were done while the feature was a setting of MZD Tweaks (test versions
+up to 1.4.12). It is now a tweak of its own with the same tuner and AUX code. The new
+package and its setting in **Settings > Sound** have not been tested in a car yet, only
+in isolated tests and in the emulator (see below).
+
+- Date: 2026-12-29; earlier test versions on 2026-12-25 and 2026-12-26
+- Commit: `2ffa3e3` (installed as test version 1.4.11); `7af569c` (1.4.12) and the earlier test version 1.4.9 where stated
+- Tester: the author of the feature, in their own car
+- Type: physical CMU
+- Firmware / region / hardware: 74.00.324A ADR, Mazda CX-5 2021, CarPlay, AUX socket
+- Tweaks and actions: MZD Tweaks, update over the installed version and restart
+- Preconditions: the car's own mute off (another source audible before each mute step)
+
+| Step | Expected | Actual | Pass/fail |
+| --- | --- | --- | --- |
+| *AUX*: play FM, ignition off, start | AUX plays without touching anything | As expected | Pass |
+| *AUX*: play CarPlay, ignition off, start | AUX plays without touching anything | As expected | Pass |
+| *AUX*: select another source after the start (earlier test version) | It stays selected until the next start | As expected | Pass |
+| *AUX*: start with AUX unplugged, plug it in more than a minute later | The current source stays | As expected | Pass |
+| *AUX*: start with AUX unplugged, select another source, then plug AUX in | The selected source stays | As expected | Pass |
+| *Mute FM/AM radio*: select FM | Silent; CarPlay and AUX audible | As expected | Pass |
+| *Mute FM/AM radio*: call with FM selected | Call audible, then silent again | As expected | Pass |
+| *Mute FM/AM radio*: spoken directions with FM selected | Directions audible, then silent again | As expected | Pass |
+| *Mute FM/AM radio*: FM last, phone off, ignition off for at least 10 minutes, start | Silent from the start | As expected | Pass |
+| *Mute FM/AM radio* changed to *Default* with FM selected | FM audible again within about 10 seconds | As expected | Pass |
+| *Mute FM/AM radio*, 1.4.12: CarPlay paused, a text message is read out | Message audible, then silent again after a moment | Radio heard for about 0.1 seconds, then silent | Pass |
+| *Mute FM/AM radio*, 1.4.12: CarPlay playing, a text message is read out | Message audible, then the music goes on | As expected, no radio | Pass |
+| *Mute FM/AM radio*, 1.4.12: call | Call audible; at most a moment of radio after it | Radio heard for 0.05 to 0.1 seconds, then silent | Pass |
+| *Mute FM/AM radio*, 1.4.12: spoken directions; CarPlay music | Audible | As expected | Pass |
+
+The results are the tester's observations, with 1.4.11 unless stated; no logs were
+read for it. The log of the 1.4.12 drive has two spoken CarPlay replies or messages with
+FM as the source. After each, the audio manager removed the mute and the mute was back
+0.8 and 0.9 seconds later, longer than the radio was heard. The call and the directions
+in that log had CarPlay as the source, not FM.
+The silent start was also logged with the earlier test version 1.4.9,
+after stops of about 10 and 45 minutes: the tuner started with no source, the car's
+own mute was off and FM was not selected.
+
+## Emulator, 2026-12-30
+
+mzd-emu with the factory screens of 74.00.324A ADR and `audio-source` 1.0.0, preview service:
+
+- The rows are at the end of the Sound tab, with and without the Bose amplifier, and the
+  factory rows still show their values. They can be reached and selected with the
+  commander, and the choice is still marked after the tab is opened again.
+- The longest translation of each row fits.
+- The row under Applications is hidden; the view it opens works.
+
+This shows nothing about the tuner, AUX, the real service or the browser of the car.
+
+## Limits and unresolved observations
+
+- Not provoked in the car, only in the isolated tests: repeating a failed undo of a
+  mute, a call beginning at the same moment as a mute, and the undo when the service
+  stops.
+- One car and one firmware region. AM, DAB and Android Auto were not tested.
+- After a call, or a message read out by CarPlay, while FM is the muted source, a
+  fraction of a second of radio can be heard, because the audio manager removes the
+  mute when it goes on with the radio.
+- When CarPlay was the last source and the phone does not reconnect, the system
+  selects FM after about 90 seconds. About half a second was heard (1.4.8).
+- Changing *Mute FM/AM radio* to *Default* during a short stop was not tested.

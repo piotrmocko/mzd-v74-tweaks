@@ -46,6 +46,7 @@ with tempfile.TemporaryDirectory(prefix='cmu-gui-') as folder:
   write(p,s)
  shutil.copytree(ROOT/'usb/tweaks/tetris',usb/'tweaks/tetris')
  shutil.copytree(ROOT/'usb/tweaks/drivedash',usb/'tweaks/drivedash')
+ shutil.copytree(ROOT/'usb/tweaks/audio-source',usb/'tweaks/audio-source')
  for game_id in TRAFFIC_GAMES:shutil.copytree(ROOT/'usb/tweaks'/game_id,usb/'tweaks'/game_id)
  shutil.copytree(ROOT/'usb/tweaks/wallpaper-manager',usb/'tweaks/wallpaper-manager')
  shutil.copytree(ROOT/'development/examples/gui-hello-world',usb/'tweaks/gui-hello-world')
@@ -61,7 +62,7 @@ with tempfile.TemporaryDirectory(prefix='cmu-gui-') as folder:
    write(dest/'assets/resident.js','window.MzdGuiResidents.register("'+id_+'",function () {});\n')
    write(dest/'assets/service.lua','return function() return {request=function()return {}end}end\n')
   write(b/'startup','#!/bin/sh\n# unrelated SSH hook\necho original\n')
- if '--drivedash-only' in sys.argv or '--tetris-only' in sys.argv or '--tetris-config-only' in sys.argv or '--helper-compat-only' in sys.argv or traffic_profile:
+ if '--drivedash-only' in sys.argv or '--audio-source-only' in sys.argv or '--tetris-only' in sys.argv or '--tetris-config-only' in sys.argv or '--helper-compat-only' in sys.argv or traffic_profile:
   write(b/'startup','#!/bin/sh\necho original\n')
  p=usb/'tweaks/restore-system/manifest.conf';write(p,p.read_text().replace('target=/jci','target='+bp(data)))
  write(version,'JCI_SW_VER="MAZ_CMU-150_74.00.324"\n');write(mounts,'mock '+bp(usb)+' vfat rw 0 0\n/dev/mmcblk0p1 '+bp(data)+' relfs rw 0 0\nmock '+bp(persist)+' relfs rw 0 0\nmock '+bp(b)+' relfs rw 0 0\n')
@@ -92,7 +93,7 @@ if [ "$destination" = '''+shlex.quote(bp(gui/'runtime'))+''' ] && [ -f '''+shlex
 exec '''+copy_command+''' "$@"
 ''')
  write(bins/'rm','#!/bin/sh\nfor arg do destination=$arg; done\nif [ "$destination" = '+shlex.quote(bp(gui/'runtime'))+' ] && [ -f '+shlex.quote(bp(b/'fail-remove'))+' ]; then '+remove_command+' -f '+shlex.quote(bp(b/'fail-remove'))+'; exit 1; fi\nexec '+remove_command+' "$@"\n')
- if traffic_profile or any(flag in sys.argv for flag in ['--drivedash-only','--services-only','--wallpaper-only','--tetris-only','--tetris-config-only','--ssh-coexist-only','--helper-compat-only']):
+ if traffic_profile or any(flag in sys.argv for flag in ['--drivedash-only','--audio-source-only','--services-only','--wallpaper-only','--tetris-only','--tetris-config-only','--ssh-coexist-only','--helper-compat-only']):
   # CMU BusyBox does not decode the literal backslash-t passed through -F.
   # Reject that nonportable form even when the host awk would accept it.
   write(bins/'awk','#!/bin/sh\nif [ \"$1\" = -F ] && [ \"$2\" = '+shlex.quote(r'\t')+' ]; then printf \"Unsupported CMU awk field separator.\\n\" >&2; exit 1; fi\nexec '+awk_command+' \"$@\"\n')
@@ -522,6 +523,25 @@ awk -v p="$3" -v mode="$2" '{$4=($2==p?(mode=="rw,remount"?"rw":"ro"):$4);print}
   shutil.rmtree(usb/'tweaks/drivedash/assets')
   call('drivedash','uninstall');absent();assert not settings.parent.exists() and startup.read_bytes()==original
   print('DRIVEDASH_PACKAGE_PASSED:',checks,'real actions; prerequisite refusal, mutable settings, Update, mixed consumers, preserve/reinstall, full cleanup and saved removal.')
+  raise SystemExit(0)
+ if '--audio-source-only' in sys.argv:
+  startup=b/'startup';original=startup.read_bytes()
+  settings=persist/'mzd-tweaks/data/audio-source/settings.js'
+  deep('audio-source','uninstalled')
+  call('audio-source','install');deep('audio-source','installed')
+  assert '"startup_source": "stock"' in settings.read_text()
+  assert 'audio-source\tassets/service/entry.lua' in services.read_text()
+  edited=settings.read_text().replace('stock','mute_radio')
+  write(settings,edited);deep('audio-source','installed')
+  manifest=usb/'tweaks/audio-source/manifest.conf';content=manifest.read_text()
+  old=next(line for line in content.splitlines() if line.startswith('version='))
+  major,minor,patch=map(int,old.split('=',1)[1].split('.'))
+  write(manifest,content.replace(old,'version=%d.%d.%d' % (major,minor,patch+1),1))
+  call('audio-source','update');assert settings.read_text()==edited
+  call('audio-source','uninstall',extra=['--preserve-config']);absent();assert settings.read_text()==edited and startup.read_bytes()==original
+  call('audio-source','install');assert settings.read_text()==edited
+  call('audio-source','uninstall');absent();assert not settings.exists() and startup.read_bytes()==original
+  print('AUDIO_SOURCE_PACKAGE_PASSED:',checks,'real actions; saved choice kept by Update and preserve/reinstall, full removal.')
   raise SystemExit(0)
  if '--tetris-only' in sys.argv:
   deep('tetris','uninstalled');call('tetris','install');deep('tetris','installed');original_hook=hook.read_bytes()
