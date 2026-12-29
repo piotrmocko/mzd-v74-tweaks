@@ -136,8 +136,7 @@ directly.
 On an x86 machine the local run therefore uses a 32-bit x86 build of the same BusyBox: same source, configuration,
 compiler versions and checks, without emulation. On an 8-core laptop the whole `sh tools/test-in-container.sh` takes
 about 5 minutes with it, against 37 with the ARM build. It cannot show a fault that only an ARM program has, so the
-`workers` job in CI, which tests the ARM build, stays the deciding result. To test the ARM build locally (slow; under
-load the 60-second limits of the `restore-system` checks can be exceeded, then lower `MZD_WORKER_JOBS`):
+`workers` job in CI, which tests the ARM build, stays the deciding result. To test the ARM build locally (slow):
 
 ```sh
 CMU_BUSYBOX_ARCH=arm sh tools/test-in-container.sh workers

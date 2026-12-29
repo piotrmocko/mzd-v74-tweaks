@@ -5,6 +5,9 @@ from shard import shard
 
 ROOT=Path(__file__).resolve().parents[2]
 checks=0
+# Upper limit for one installer action, only to stop a hung one. On the CMU-like BusyBox it can run through qemu, many
+# times slower (test_gui_extensions.py has the same limits).
+ACTION_TIMEOUT=600 if os.environ.get('CMU_TEST_BUSYBOX') else 60
 
 def write(path,text):
     path.parent.mkdir(parents=True,exist_ok=True)
@@ -86,7 +89,7 @@ esac
         write(path,path.read_text()+'\nmzd_gui_services_stop() { :; }\nmzd_gui_services_start() { :; }\n')
     def call(*args,code=0):
         global checks
-        result=subprocess.run(['/bin/sh',str(usb/'installer.sh'),*args],capture_output=True,text=True,timeout=60)
+        result=subprocess.run(['/bin/sh',str(usb/'installer.sh'),*args],capture_output=True,text=True,timeout=ACTION_TIMEOUT)
         assert result.returncode==code,(scenario,args,result.returncode,result.stdout,result.stderr,[p.read_text() for p in (usb/'reports').rglob('run.log')])
         checks+=1;return result
     call('action','ssh','install');call('action','patch-example','install')
@@ -227,7 +230,7 @@ for reflash_scenario in shard(['post-reflash-intact','post-reflash-wiped','post-
     write(gs_path,gs_path.read_text()+'\nmzd_gui_services_stop() { :; }\nmzd_gui_services_start() { :; }\n')
     def rcall(*args,code=0):
         global checks
-        r=subprocess.run(['/bin/sh',str(usb/'installer.sh'),*args],capture_output=True,text=True,timeout=60)
+        r=subprocess.run(['/bin/sh',str(usb/'installer.sh'),*args],capture_output=True,text=True,timeout=ACTION_TIMEOUT)
         assert r.returncode==code,(reflash_scenario,args,r.returncode,r.stdout,r.stderr,[p.read_text() for p in (usb/'reports').rglob('run.log')])
         checks+=1;return r
     rcall('action','tetris','install');rcall('action','wallpaper-manager','install');rcall('action','hybrid-bundle','install');rcall('action','patch-example','install')

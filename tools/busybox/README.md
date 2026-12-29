@@ -40,8 +40,8 @@ decisions and the same compiler versions, and must pass the same checks (`tests/
 | Image | `cmu-tweak-test:local` | `cmu-tweak-test:local-x86` |
 
 An x86 machine runs the ARM build only through qemu, where starting a command takes many times longer, and the
-worker tests do little else. On one 8-core laptop the full local run took 37 minutes that way, with
-`restore-system` over its 60 s limits, and about 5 minutes with the x86 build. The x86 build cannot show a fault
+worker tests do little else. On one 8-core laptop the full local run took 37 minutes that way and
+about 5 minutes with the x86 build. The x86 build cannot show a fault
 that only an ARM program has, and its ELF attributes are not checked. CI therefore keeps testing the ARM build. To
 use it locally:
 
