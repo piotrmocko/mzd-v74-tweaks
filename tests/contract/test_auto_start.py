@@ -28,13 +28,15 @@ class Car:
         self.opened = base / 'opened'
         self.state = self.root / 'installed/mzd-tweaks/state.conf'
         self.resident = self.root / 'gui/modules/mzd-tweaks/assets/resident.js'
+        self.boot = base / 'stage_wifi.sh'
         launcher = (ROOT / 'usb/autorun.sh').read_text(encoding='utf-8')
-        write(self.usb / 'autorun.sh', launcher[:launcher.index(BOOTSTRAP)] + ': > "$TEST_OPENED"\n')
+        write(self.usb / 'autorun.sh', launcher[:launcher.index(BOOTSTRAP)] + 'env > "$TEST_OPENED.new"; mv "$TEST_OPENED.new" "$TEST_OPENED"\n')
         for name in ['auto-start.sh', 'logging.sh']:
             write(self.usb / 'lib' / name, (ROOT / 'usb/lib' / name).read_text(encoding='utf-8'))
         shipped = (ROOT / 'usb/installer.conf').read_text(encoding='utf-8')
         assert '\nauto_start=on\n' in shipped
         self.config(shipped.replace('\nauto_start=on\n', '\nauto_start=off\n'))
+        write(self.boot, '#!/bin/sh\n# MZD shared GUI services\nsh supervisor.sh boot &\n')
         write(self.state, 'format=1\nstate=installed\n')
         write(self.resident, (ROOT / 'usb/tweaks/mzd-tweaks/assets/resident.js').read_text(encoding='utf-8'))
 
@@ -49,9 +51,13 @@ class Car:
         (self.sys / 'class/block').mkdir(parents=True)
         (self.sys / 'class/block/sda1').symlink_to(partition)
 
-    def opens(self, *arguments):
+    def closing(self, marker):
+        write(self.session / 'owner', '1\n1\n' + str(self.session / 'state') + '\n')
+        write(self.session / 'state' / marker, '')
+
+    def opens(self, *arguments, **inherited):
         self.opened.unlink(missing_ok=True)
-        env = dict(os.environ, MZD_AUTO_START_ROOT=str(self.root), MZD_SESSION_DIR=str(self.session),
+        env = dict(os.environ, **inherited, MZD_AUTO_START_ROOT=str(self.root), MZD_AUTO_START_BOOT=str(self.boot), MZD_SESSION_DIR=str(self.session),
                    MZD_SYS_BLOCK=str(self.sys / 'class/block'), TEST_OPENED=str(self.opened))
         result = subprocess.run([SHELL, str(self.usb / 'autorun.sh'), *arguments], env=env,
                                 capture_output=True, text=True, timeout=10)
@@ -82,6 +88,8 @@ for state in ['prepared', 'installing', 'uninstalling', 'restoring', 'failed']:
     check('unfinished package opens: ' + state, True, lambda car: write(car.state, 'format=1\nstate=' + state + '\n'))
 check('MZD Tweaks too old to open the installer', True, lambda car: write(car.resident, 'SelectUSBA\n'))
 check('a missing resident opens', True, lambda car: car.resident.unlink())
+check('a firmware update that removed the GUI services opens', True, lambda car: write(car.boot, '#!/bin/sh\n'))
+check('a missing startup script opens', True, lambda car: car.boot.unlink())
 check('a running installer hears about a replug', True, lambda car: car.session.mkdir())
 
 PORTS = [
@@ -103,4 +111,23 @@ def with_auto_start(car):
 
 
 check('with auto-start on, selecting the USB plays music', False, with_auto_start, '--selected', 'USB_A')
-print('AUTO_START_PASSED: installer.conf option, missing, unfinished or older MZD Tweaks, replug and both USB rows on all three hub layouts.')
+
+def closing(marker):
+    def prepare(car):
+        car.plug(HUB + '2-1.2')
+        car.closing(marker)
+    return prepare
+
+
+for marker, expected in [('ui-close', False), ('ui-closing', False), ('usb-root', True)]:
+    check('session with ' + marker, expected, closing(marker), '--selected', 'USB_A')
+
+with tempfile.TemporaryDirectory(prefix='cmu-auto-start-') as directory:
+    car = Car(Path(directory).resolve())
+    car.plug(HUB + '2-1.2')
+    assert car.opens('--selected', 'USB_A', ACTION='install', MZD_WORKER_DIRECT='1', MZD_PACKAGE_STATE='installing', KEPT='yes')
+    names = [line.split('=')[0] for line in car.opened.read_text(encoding='utf-8').splitlines()]
+    assert 'KEPT' in names
+    assert [name for name in names if name == 'ACTION' or name.startswith('MZD_')] == [], names
+
+print('AUTO_START_PASSED: installer.conf option, firmware update, closing session, worker variables, missing, unfinished or older MZD Tweaks, replug and both USB rows on all three hub layouts.')

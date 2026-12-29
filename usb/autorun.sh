@@ -8,7 +8,7 @@ HERE=$(dirname "$SELF")
 if [ "${1:-}" != --session ]; then
   . "$HERE/lib/logging.sh" && . "$HERE/lib/auto-start.sh" || exit 1
   case "${1:-}" in
-    --selected) mzd_selected "${2:-}" || exit 1 ;;
+    --selected) mzd_selected "${2:-}" || exit 1; mzd_worker_env_clear ;;
     *) mzd_auto_start || exit 0 ;;
   esac
   sh "$SELF" --session </dev/null >/dev/null 2>&1 &

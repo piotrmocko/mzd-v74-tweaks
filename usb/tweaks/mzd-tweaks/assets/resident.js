@@ -1597,13 +1597,17 @@
 
     // Set once the service is available: requestInstaller(source, playMusic).
     var requestInstaller = null;
+    // The USB selection waiting for the service. Any newer selection replaces it.
+    var pendingUsb = null;
 
     function wrapUsbSelect(origSelect) {
         return function (listCtrlObj, appData) {
             var self = this, args = arguments, source = appData && appData.audioSourceId;
             if (!requestInstaller || (source !== 'USB_A' && source !== 'USB_B')) {
+                pendingUsb = null;
                 return origSelect.apply(self, args);
             }
+            if (pendingUsb && pendingUsb.source === source) { return; }
             requestInstaller(source, function () { origSelect.apply(self, args); });
         };
     }
@@ -1635,8 +1639,8 @@
             var currentApp = global.framework.getAppInstance('system');
             // A systemApp that is already running has bound the stock callback.
             var entertainment = currentApp && currentApp._contextTable && currentApp._contextTable.Entertainment;
-            if (entertainment) {
-                var listProps = entertainment.controlProperties.List2Ctrl;
+            var listProps = entertainment && entertainment.controlProperties && entertainment.controlProperties.List2Ctrl;
+            if (listProps && typeof listProps.selectCallback === 'function') {
                 listProps.selectCallback = wrapUsbSelect(listProps.selectCallback);
             }
             if (currentApp && currentApp._currentContext && currentApp._currentContext.ctxtId === 'Entertainment' &&
@@ -2093,10 +2097,11 @@
         context.loadLanguage(function () { refreshStatusbarDisplays(context.log); });
 
         requestInstaller = function (source, playMusic) {
-            var answered = false;
+            var selection = { source: source };
+            pendingUsb = selection;
             function answer(error, result) {
-                if (answered) { return; }
-                answered = true;
+                if (pendingUsb !== selection) { return; }
+                pendingUsb = null;
                 if (!error && result && result.opened) {
                     context.notify('Opening installer', false);
                 } else {
@@ -2105,7 +2110,13 @@
             }
             // The shared service waits up to 2 minutes; music must not.
             global.setTimeout(function () { answer('No answer.'); }, 3000);
-            context.service.request('open-installer', { source: source }, answer);
+            // A sent request cannot be cancelled, so wait until the service is free before asking it to open.
+            context.service.request('get', {}, function (error) {
+                if (error) { answer(error); return; }
+                if (pendingUsb === selection) {
+                    context.service.request('open-installer', { source: source }, answer);
+                }
+            });
         };
 
         global.MzdSettingsHost.create(context, {

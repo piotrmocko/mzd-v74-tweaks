@@ -3819,7 +3819,7 @@ function viewPage(options) {
 
 // Selecting a USB in Entertainment: the installer opens instead of music only when the service says so.
 {
-  const page = running => {
+  const page = (running, withoutList) => {
     const played = [], timers = [];
     function SystemApp() {}
     SystemApp.prototype._buildEntertainmentDataList = () => ({ items: [] });
@@ -3830,6 +3830,7 @@ function viewPage(options) {
     };
     const early = new SystemApp();
     early.appInit();
+    if (withoutList) { early._contextTable.Entertainment = {}; }
     const { ctx } = residentPage(null, {
       systemApp: SystemApp,
       framework: { getAppInstance: () => (running ? early : null) },
@@ -3842,8 +3843,11 @@ function viewPage(options) {
       app._contextTable.Entertainment.controlProperties.List2Ctrl.selectCallback({}, appData, { fromVui: true });
     };
     const opens = () => ctx.requests.filter(r => r.op === 'open-installer');
-    return { app, ctx, played, timers, select, opens };
+    const ready = error => ctx.requests.filter(r => r.op === 'get').pop().cb(error || null, {});
+    return { app, ctx, played, timers, select, opens, ready };
   };
+
+  assert.doesNotThrow(() => page(true, true), 'an Entertainment list without its control is skipped');
 
   // The shared service bridge refuses other operation names.
   assert.match('open-installer', /^[a-z][a-z0-9-]{0,31}$/);
@@ -3856,6 +3860,10 @@ function viewPage(options) {
 
     usb.select('USB_B');
     assert.equal(usb.played.length, 1, 'music waits for the answer');
+    assert.equal(usb.opens().length, 0, 'nothing opens until the service is free');
+    usb.select('USB_B');
+    assert.equal(usb.timers.filter(t => t.delay === 3000).length, 1, 'a repeated tap is ignored');
+    usb.ready();
     assert.deepEqual(usb.opens().map(r => r.args), [{ source: 'USB_B' }], 'asked once');
     usb.opens()[0].cb(null, { opened: true });
     assert.equal(usb.played.length, 1, 'no music under the installer');
@@ -3864,6 +3872,7 @@ function viewPage(options) {
     for (const answer of [[null, { opened: false }], ['Module service is unavailable.'], [null, undefined]]) {
       usb.played.length = 0;
       usb.select('USB_A');
+      usb.ready();
       usb.opens().pop().cb(...answer);
       assert.equal(usb.played.length, 1, 'music plays');
       assert.equal(usb.played[0][0], usb.app);
@@ -3872,12 +3881,41 @@ function viewPage(options) {
 
     usb.played.length = 0;
     usb.select('USB_A');
+    usb.ready('Module service is unavailable.');
+    assert.equal(usb.played.length, 1, 'music plays without the service');
+
+    usb.played.length = 0;
+    usb.select('USB_A');
+    usb.ready();
     const timeout = usb.timers.pop();
     assert.equal(timeout.delay, 3000);
     timeout.fn();
     assert.equal(usb.played.length, 1, 'a stuck service does not block music');
     usb.opens().pop().cb(null, { opened: false });
     assert.equal(usb.played.length, 1, 'a late answer does not play twice');
+
+    const asked = usb.opens().length;
+    usb.played.length = 0;
+    usb.select('USB_A');
+    usb.timers.pop().fn();
+    usb.ready();
+    assert.equal(usb.opens().length, asked, 'the installer does not open after music started');
+
+    usb.played.length = 0;
+    usb.select('USB_A');
+    usb.select('FMRadio');
+    usb.timers.pop().fn();
+    usb.ready();
+    assert.deepEqual(usb.played.map(p => p[1]), ['SelectFMRadio'], 'a newer source is kept');
+    assert.equal(usb.opens().length, asked);
+
+    usb.played.length = 0;
+    usb.select('USB_A');
+    usb.select('USB_B');
+    usb.timers.splice(-2, 1)[0].fn();
+    assert.equal(usb.played.length, 0, 'the first USB no longer plays');
+    usb.timers.pop().fn();
+    assert.deepEqual(usb.played.map(p => p[1]), ['SelectUSBB']);
   }
 }
 
