@@ -272,24 +272,40 @@
         ]
       },
       {
-        "id": "safety-warnings",
+        "id": "disclaimer",
         "icon": "shield",
-        "label": "Usuń ostrzeżenia",
-        "title": "Pomiń komunikat startowy i pasek kamery cofania",
-        "description": "Przejdź od razu do muzyki lub nawigacji po uruchomieniu Mazda Connect — bez czekania na ekran ostrzegawczy przy każdym zapłonie i bez czarnego paska zasłaniającego dół obrazu z kamery cofania.",
+        "label": "Komunikat startowy",
+        "title": "Pomiń komunikat startowy",
+        "description": "Przejdź od razu do muzyki lub nawigacji po uruchomieniu Mazda Connect — bez potwierdzania ekranu ostrzegawczego.",
         "highlights": [
           "Automatycznie pomija ekran ostrzeżenia bezpieczeństwa przy starcie systemu",
-          "Usuwa nieprzezroczysty czarny pasek z kamery cofania, zachowując linie pomocnicze",
           "W pełni odwracalne w dowolnym momencie z poziomu instalatora USB"
         ],
-        "linkText": "Zobacz Remove Safety Warnings (EN)",
-        "linkSlug": "Tweak-Remove-Safety-Warnings",
+        "linkText": "Zobacz Skip Startup Disclaimer (EN)",
+        "linkSlug": "Tweak-Disclaimer",
         "images": [
           {
             "src": "wiki/images/remove-safety-warnings/safety-warnings-feature.jpg",
             "alt": "Przekreślony ekran ostrzegawczy przy uruchamianiu Mazda Connect",
             "caption": "Ekran ostrzegawczy przy zapłonie jest pomijany automatycznie"
-          },
+          }
+        ]
+      },
+      {
+        "id": "reverse-camera",
+        "icon": "camera",
+        "label": "Kamera cofania",
+        "title": "Czystszy obraz z kamery cofania",
+        "description": "Ukryj tekst ostrzeżenia i ustaw półprzezroczystość grafiki czujników parkowania. Każdą opcję włącza się osobno.",
+        "highlights": [
+          "Usuwa nieprzezroczysty czarny pasek z kamery cofania, zachowując linie pomocnicze",
+          "Opcjonalnie półprzezroczyste czujniki: samochód 40%, paski odległości 70% krycia",
+          "Kamery 360° nie są obsługiwane: ich ostrzeżenie jest częścią obrazu wideo",
+          "W pełni odwracalne w dowolnym momencie z poziomu instalatora USB"
+        ],
+        "linkText": "Zobacz Reverse Camera (EN)",
+        "linkSlug": "Tweak-Reverse-Camera",
+        "images": [
           {
             "src": "wiki/images/remove-safety-warnings/safety-warnings-camera.jpg",
             "alt": "Kamera cofania Mazda Connect z przezroczystym tłem komunikatu i widocznymi liniami",

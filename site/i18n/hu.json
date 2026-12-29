@@ -272,24 +272,40 @@
         ]
       },
       {
-        "id": "safety-warnings",
+        "id": "disclaimer",
         "icon": "shield",
-        "label": "Figyelmeztetések eltávolítása",
-        "title": "Indítási figyelmeztetés és tolatókamera-sáv kihagyása",
-        "description": "Ugorj rögtön a zenéhez vagy a navigációhoz, amint elindul a Mazda Connect — nincs több várakozás az indítási jogi képernyőre, és nincs fekete figyelmeztető sáv, amely kitakarja a tolatókamera képét.",
+        "label": "Indítási képernyő",
+        "title": "Indítási figyelmeztetés kihagyása",
+        "description": "Ugorj rögtön a zenéhez vagy a navigációhoz a Mazda Connect indulásakor — a jogi képernyő jóváhagyása nélkül.",
         "highlights": [
           "Automatikusan kihagyja az indítási biztonsági figyelmeztető képernyőt",
-          "Elrejti a tolatókamera képét takaró sávot a segédvonalak megtartásával",
           "Bármikor tisztán visszaállítható az USB telepítőből"
         ],
-        "linkText": "Remove Safety Warnings megismerése (EN)",
-        "linkSlug": "Tweak-Remove-Safety-Warnings",
+        "linkText": "Skip Startup Disclaimer megismerése (EN)",
+        "linkSlug": "Tweak-Disclaimer",
         "images": [
           {
             "src": "wiki/images/remove-safety-warnings/safety-warnings-feature.jpg",
             "alt": "Áthúzott és eltávolított Mazda Connect indítási biztonsági figyelmeztetés",
             "caption": "Az indítási biztonsági figyelmeztetés minden gyújtáskor automatikusan kimarad"
-          },
+          }
+        ]
+      },
+      {
+        "id": "reverse-camera",
+        "icon": "camera",
+        "label": "Tolatókamera",
+        "title": "Tisztább tolatókamera-kép",
+        "description": "Rejtsd el a figyelmeztető szöveget, és tedd félig átlátszóvá a parkolóradar ábráját. A két beállítás külön kapcsolható.",
+        "highlights": [
+          "Elrejti a tolatókamera képét takaró sávot a segédvonalak megtartásával",
+          "Választható félig átlátszó parkolóradar: az autó 40%-os, a távolságsávok 70%-os fedettséggel",
+          "A 360°-os kamerák nem támogatottak: a figyelmeztetés a videó része",
+          "Bármikor tisztán visszaállítható az USB telepítőből"
+        ],
+        "linkText": "Reverse Camera megismerése (EN)",
+        "linkSlug": "Tweak-Reverse-Camera",
+        "images": [
           {
             "src": "wiki/images/remove-safety-warnings/safety-warnings-camera.jpg",
             "alt": "Mazda Connect tolatókamera átlátszó figyelmeztető sávval és jól látható parkolási vonalakkal",

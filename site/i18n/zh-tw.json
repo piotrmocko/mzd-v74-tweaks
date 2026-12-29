@@ -272,24 +272,40 @@
         ]
       },
       {
-        "id": "safety-warnings",
+        "id": "disclaimer",
         "icon": "shield",
-        "label": "移除安全警告",
-        "title": "跳過開機免責畫面與倒車顯影警告條",
-        "description": "Mazda Connect 一開機即可直接進入音樂或導航，不再等待開機警告畫面消失，也沒有黑色警告橫條遮擋倒車顯影視野。",
+        "label": "開機提示",
+        "title": "跳過開機免責畫面",
+        "description": "Mazda Connect 一開機即可直接進入音樂或導航，不必再確認免責聲明畫面。",
         "highlights": [
           "自動略過開機安全免責聲明畫面",
-          "隱藏遮擋倒車顯影畫面的警告橫幅",
           "可隨時從 USB 安裝程式乾淨還原"
         ],
-        "linkText": "深入了解 Remove Safety Warnings (EN)",
-        "linkSlug": "Tweak-Remove-Safety-Warnings",
+        "linkText": "深入了解 Skip Startup Disclaimer (EN)",
+        "linkSlug": "Tweak-Disclaimer",
         "images": [
           {
             "src": "wiki/images/remove-safety-warnings/safety-warnings-feature.jpg",
             "alt": "已移除的 Mazda Connect 開機安全警告畫面",
             "caption": "每次發動自動跳過開機安全免責提示"
-          },
+          }
+        ]
+      },
+      {
+        "id": "reverse-camera",
+        "icon": "camera",
+        "label": "倒車顯影",
+        "title": "更清晰的倒車顯影畫面",
+        "description": "隱藏警告文字，並讓停車感應器圖示呈半透明。兩個選項可分別開啟。",
+        "highlights": [
+          "隱藏遮擋倒車顯影畫面的警告橫幅",
+          "可選半透明停車感應器：車身不透明度 40%，距離條 70%",
+          "不支援 360° 環景影像：其警告是影片畫面的一部分",
+          "可隨時從 USB 安裝程式乾淨還原"
+        ],
+        "linkText": "深入了解 Reverse Camera (EN)",
+        "linkSlug": "Tweak-Reverse-Camera",
+        "images": [
           {
             "src": "wiki/images/remove-safety-warnings/safety-warnings-camera.jpg",
             "alt": "警告橫幅背景透明並保留倒車輔助線的 Mazda Connect 倒車顯影",

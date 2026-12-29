@@ -272,24 +272,40 @@
         ]
       },
       {
-        "id": "safety-warnings",
+        "id": "disclaimer",
         "icon": "shield",
-        "label": "Noņemt brīdinājumus",
-        "title": "Izlaid starta brīdinājumus un kameras joslu",
-        "description": "Pārej tieši uz mūziku vai navigāciju tajā pašā sekundē, kad Mazda Connect ieslēdzas — vairs nav jāgaida starta juridiskais brīdinājums un melnā josla vairs neaizsedz atpakaļskata kameru.",
+        "label": "Starta brīdinājums",
+        "title": "Izlaidiet starta brīdinājumu",
+        "description": "Ieslēdzoties Mazda Connect, uzreiz pārejiet pie mūzikas vai navigācijas — bez juridiskā ekrāna apstiprināšanas.",
         "highlights": [
           "Automātiski izlaiž starta drošības brīdinājuma ekrānu",
-          "Paslēpj traucējošo brīdinājuma joslu uz atpakaļskata kameras",
           "Pilnībā atgriezenisks jebkurā brīdī no USB instalētāja"
         ],
-        "linkText": "Izpētīt Remove Safety Warnings (EN)",
-        "linkSlug": "Tweak-Remove-Safety-Warnings",
+        "linkText": "Izpētīt Skip Startup Disclaimer (EN)",
+        "linkSlug": "Tweak-Disclaimer",
         "images": [
           {
             "src": "wiki/images/remove-safety-warnings/safety-warnings-feature.jpg",
             "alt": "Mazda Connect starta drošības brīdinājums nosvītrots un noņemts",
             "caption": "Starta drošības brīdinājums tiek automātiski izlaists katrā ieslēgšanas reizē"
-          },
+          }
+        ]
+      },
+      {
+        "id": "reverse-camera",
+        "icon": "camera",
+        "label": "Atpakaļskata kamera",
+        "title": "Tīrāks atpakaļskata kameras attēls",
+        "description": "Paslēpiet brīdinājuma tekstu un padariet parkošanās sensoru grafiku puscaurspīdīgu. Katru iespēju var ieslēgt atsevišķi.",
+        "highlights": [
+          "Paslēpj traucējošo brīdinājuma joslu uz atpakaļskata kameras",
+          "Pēc izvēles puscaurspīdīgi sensori: auto ar 40 %, attāluma joslas ar 70 % necaurspīdīgumu",
+          "360° kameras netiek atbalstītas: to brīdinājums ir daļa no video",
+          "Pilnībā atgriezenisks jebkurā brīdī no USB instalētāja"
+        ],
+        "linkText": "Izpētīt Reverse Camera (EN)",
+        "linkSlug": "Tweak-Reverse-Camera",
+        "images": [
           {
             "src": "wiki/images/remove-safety-warnings/safety-warnings-camera.jpg",
             "alt": "Mazda Connect atpakaļskata kamera ar caurspīdīgu joslas fonu un skaidrām līnijām",

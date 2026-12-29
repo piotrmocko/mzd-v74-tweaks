@@ -272,24 +272,40 @@
         ]
       },
       {
-        "id": "safety-warnings",
+        "id": "disclaimer",
         "icon": "shield",
-        "label": "Ta bort varningar",
-        "title": "Hoppa över startvarning och kamerabanner",
-        "description": "Gå direkt till musiken eller navigeringen i samma sekund som Mazda Connect startar — ingen mer väntan på varningsskärmen vid start och ingen svart varningslist som täcker backkameran.",
+        "label": "Startvarning",
+        "title": "Hoppa över startvarningen",
+        "description": "Gå direkt till musiken eller navigeringen när Mazda Connect startar — utan att bekräfta den juridiska skärmen.",
         "highlights": [
           "Hoppar automatiskt över ansvarsfriskrivningen vid start",
-          "Döljer den skymmande varningslisten på backkameran",
           "Lätt att återställa när som helst från USB-installeraren"
         ],
-        "linkText": "Utforska Remove Safety Warnings (EN)",
-        "linkSlug": "Tweak-Remove-Safety-Warnings",
+        "linkText": "Utforska Skip Startup Disclaimer (EN)",
+        "linkSlug": "Tweak-Disclaimer",
         "images": [
           {
             "src": "wiki/images/remove-safety-warnings/safety-warnings-feature.jpg",
             "alt": "Mazda Connect säkerhetsvarning vid start överstruken och borttagen",
             "caption": "Säkerhetsvarningen vid start hoppas automatiskt över vid varje tändning"
-          },
+          }
+        ]
+      },
+      {
+        "id": "reverse-camera",
+        "icon": "camera",
+        "label": "Backkamera",
+        "title": "En renare bild från backkameran",
+        "description": "Dölj varningstexten och gör parkeringssensorernas grafik halvtransparent. Varje val aktiveras för sig.",
+        "highlights": [
+          "Döljer den skymmande varningslisten på backkameran",
+          "Valfria halvtransparenta parkeringssensorer: bilen 40 % och avståndsstaplarna 70 % opacitet",
+          "360°-kameror stöds inte: deras varning är en del av videon",
+          "Lätt att återställa när som helst från USB-installeraren"
+        ],
+        "linkText": "Utforska Reverse Camera (EN)",
+        "linkSlug": "Tweak-Reverse-Camera",
+        "images": [
           {
             "src": "wiki/images/remove-safety-warnings/safety-warnings-camera.jpg",
             "alt": "Mazda Connect backkamera med transparent varningsbakgrund och tydliga hjälplinjer",

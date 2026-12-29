@@ -272,24 +272,40 @@
         ]
       },
       {
-        "id": "safety-warnings",
+        "id": "disclaimer",
         "icon": "shield",
-        "label": "Supprimer les avertissements",
-        "title": "Passer l'avertissement de démarrage et le bandeau caméra",
-        "description": "Accédez directement à votre musique ou navigation dès le démarrage de Mazda Connect — fini l'attente de l'écran légal au démarrage et fini le bandeau noir qui gêne la vue de votre caméra de recul.",
+        "label": "Avertissement",
+        "title": "Passer l’avertissement de démarrage",
+        "description": "Accédez directement à votre musique ou navigation au démarrage de Mazda Connect, sans valider l’écran légal.",
         "highlights": [
           "Ignore automatiquement l'écran d'avertissement légal au démarrage",
-          "Masque le bandeau d'avertissement gênant sur la caméra de recul",
           "Entièrement réversible à tout moment depuis l'installateur USB"
         ],
-        "linkText": "Découvrir Remove Safety Warnings (EN)",
-        "linkSlug": "Tweak-Remove-Safety-Warnings",
+        "linkText": "Découvrir Skip Startup Disclaimer (EN)",
+        "linkSlug": "Tweak-Disclaimer",
         "images": [
           {
             "src": "wiki/images/remove-safety-warnings/safety-warnings-feature.jpg",
             "alt": "Avertissement de sécurité au démarrage Mazda Connect barré et supprimé",
             "caption": "Avertissement de sécurité au démarrage ignoré automatiquement à chaque contact"
-          },
+          }
+        ]
+      },
+      {
+        "id": "reverse-camera",
+        "icon": "camera",
+        "label": "Caméra de recul",
+        "title": "Une caméra de recul plus dégagée",
+        "description": "Masquez le texte d’avertissement et rendez semi-transparent le graphique des capteurs de stationnement. Chaque option s’active séparément.",
+        "highlights": [
+          "Masque le bandeau d'avertissement gênant sur la caméra de recul",
+          "Capteurs semi-transparents en option : voiture à 40 %, barres de distance à 70 % d’opacité",
+          "Caméras 360° non prises en charge : leur avertissement fait partie de la vidéo",
+          "Entièrement réversible à tout moment depuis l'installateur USB"
+        ],
+        "linkText": "Découvrir Reverse Camera (EN)",
+        "linkSlug": "Tweak-Reverse-Camera",
+        "images": [
           {
             "src": "wiki/images/remove-safety-warnings/safety-warnings-camera.jpg",
             "alt": "Caméra de recul Mazda Connect avec fond de bandeau transparent et lignes de guidage visibles",

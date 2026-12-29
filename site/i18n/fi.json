@@ -272,24 +272,40 @@
         ]
       },
       {
-        "id": "safety-warnings",
+        "id": "disclaimer",
         "icon": "shield",
-        "label": "Poista varoitukset",
-        "title": "Ohita käynnistysvaroitus ja peruutuskameran palkki",
-        "description": "Siirry suoraan musiikkiin tai navigointiin heti Mazda Connectin käynnistyttyä — ei enää käynnistysvaroituksen odottelua eikä mustaa varoituspalkkia peittämässä peruutuskameran kuvaa.",
+        "label": "Käynnistysvaroitus",
+        "title": "Ohita käynnistysvaroitus",
+        "description": "Siirry suoraan musiikkiin tai navigointiin Mazda Connectin käynnistyessä — ilman käynnistysnäytön hyväksymistä.",
         "highlights": [
           "Ohittaa käynnistyksen vastuuvapauslausekkeen automaattisesti",
-          "Piilottaa näkymää peittävän varoituspalkin peruutuskamerasta",
           "Palautettavissa siististi milloin tahansa USB-asennusohjelmasta"
         ],
-        "linkText": "Tutustu Remove Safety Warnings -muokkaukseen (EN)",
-        "linkSlug": "Tweak-Remove-Safety-Warnings",
+        "linkText": "Tutustu Skip Startup Disclaimer -muokkaukseen (EN)",
+        "linkSlug": "Tweak-Disclaimer",
         "images": [
           {
             "src": "wiki/images/remove-safety-warnings/safety-warnings-feature.jpg",
             "alt": "Mazda Connectin käynnistyksen turvallisuusvaroitus yliviivattuna ja poistettuna",
             "caption": "Käynnistyksen turvallisuusvaroitus ohitetaan automaattisesti joka käynnistyksellä"
-          },
+          }
+        ]
+      },
+      {
+        "id": "reverse-camera",
+        "icon": "camera",
+        "label": "Peruutuskamera",
+        "title": "Selkeämpi peruutuskameran näkymä",
+        "description": "Piilota varoitusteksti ja tee pysäköintitutkan grafiikasta puoliläpinäkyvä. Kumpikin valinta otetaan käyttöön erikseen.",
+        "highlights": [
+          "Piilottaa näkymää peittävän varoituspalkin peruutuskamerasta",
+          "Valinnainen puoliläpinäkyvä pysäköintitutka: auto 40 % ja etäisyyspalkit 70 % peittävyydellä",
+          "360°-kameroita ei tueta: niiden varoitus on osa videokuvaa",
+          "Palautettavissa siististi milloin tahansa USB-asennusohjelmasta"
+        ],
+        "linkText": "Tutustu Reverse Camera -muokkaukseen (EN)",
+        "linkSlug": "Tweak-Reverse-Camera",
+        "images": [
           {
             "src": "wiki/images/remove-safety-warnings/safety-warnings-camera.jpg",
             "alt": "Mazda Connectin peruutuskamera läpinäkyvällä varoituspalkin taustalla ja selkeillä apuviivoilla",

@@ -272,24 +272,40 @@
         ]
       },
       {
-        "id": "safety-warnings",
+        "id": "disclaimer",
         "icon": "shield",
-        "label": "إزالة تحذيرات السلامة",
-        "title": "تخطّي شاشة التنبيه عند التشغيل وشريط الكاميرا",
-        "description": "انتقل مباشرة إلى الموسيقى أو الملاحة فور تشغيل Mazda Connect — لا مزيد من انتظار اختفاء شاشة التحذير القانوني، ولا شريط تحذير أسود يحجب رؤية كاميرا الرجوع للخلف.",
+        "label": "تنبيه التشغيل",
+        "title": "تخطّي تنبيه التشغيل",
+        "description": "انتقل مباشرة إلى الموسيقى أو الملاحة عند تشغيل Mazda Connect — دون الحاجة إلى تأكيد الشاشة القانونية.",
         "highlights": [
           "يتخطى شاشة التحذير القانوني عند بدء التشغيل تلقائياً",
-          "يخفي شريط التحذير المعتم على كاميرا الرجوع للخلف مع إبقاء خطوط الركن",
           "قابل للإلغاء بسهولة في أي وقت من مثبّت USB"
         ],
-        "linkText": "استكشف Remove Safety Warnings (EN)",
-        "linkSlug": "Tweak-Remove-Safety-Warnings",
+        "linkText": "استكشف Skip Startup Disclaimer (EN)",
+        "linkSlug": "Tweak-Disclaimer",
         "images": [
           {
             "src": "wiki/images/remove-safety-warnings/safety-warnings-feature.jpg",
             "alt": "تحذير السلامة عند تشغيل Mazda Connect مشطوب ومزال",
             "caption": "تخطّي تحذير السلامة عند التشغيل تلقائياً في كل مرة تشغّل فيها السيارة"
-          },
+          }
+        ]
+      },
+      {
+        "id": "reverse-camera",
+        "icon": "camera",
+        "label": "كاميرا الرجوع",
+        "title": "رؤية أوضح عبر كاميرا الرجوع",
+        "description": "أخفِ نص التحذير واجعل رسم حساسات الركن شبه شفاف. يمكن تفعيل كل خيار على حدة.",
+        "highlights": [
+          "يخفي شريط التحذير المعتم على كاميرا الرجوع للخلف مع إبقاء خطوط الركن",
+          "حساسات ركن شبه شفافة اختيارياً: السيارة بعتامة 40% وأشرطة المسافة بعتامة 70%",
+          "كاميرات الرؤية 360° غير مدعومة: التحذير فيها جزء من الفيديو",
+          "قابل للإلغاء بسهولة في أي وقت من مثبّت USB"
+        ],
+        "linkText": "استكشف Reverse Camera (EN)",
+        "linkSlug": "Tweak-Reverse-Camera",
+        "images": [
           {
             "src": "wiki/images/remove-safety-warnings/safety-warnings-camera.jpg",
             "alt": "كاميرا الرجوع للخلف في Mazda Connect بخلفية شفافة وخطوط ركن واضحة",

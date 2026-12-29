@@ -271,24 +271,40 @@
         ]
       },
       {
-        "id": "safety-warnings",
+        "id": "disclaimer",
         "icon": "shield",
-        "label": "Remove Safety Warnings",
-        "title": "Skip Startup Disclaimers & Camera Banners",
-        "description": "Go straight to your music or navigation the second Mazda Connect boots — no more waiting for the startup legal screen to dismiss, and no black warning bar blocking your reversing camera view.",
+        "label": "Startup Disclaimer",
+        "title": "Skip the Startup Disclaimer",
+        "description": "Go straight to your music or navigation when Mazda Connect boots — no more confirming the startup legal screen.",
         "highlights": [
           "Skips the startup legal disclaimer screen automatically",
-          "Hides the obstructing warning banner on the reversing camera",
           "Cleanly reversible anytime from the USB installer"
         ],
-        "linkText": "Explore Remove Safety Warnings",
-        "linkSlug": "Tweak-Remove-Safety-Warnings",
+        "linkText": "Explore Skip Startup Disclaimer",
+        "linkSlug": "Tweak-Disclaimer",
         "images": [
           {
             "src": "wiki/images/remove-safety-warnings/safety-warnings-feature.jpg",
             "alt": "Mazda Connect startup safety warning crossed out and eliminated",
             "caption": "Startup safety disclaimer automatically skipped on every ignition"
-          },
+          }
+        ]
+      },
+      {
+        "id": "reverse-camera",
+        "icon": "camera",
+        "label": "Reverse Camera",
+        "title": "A Cleaner Reversing Camera View",
+        "description": "Hide the warning text and make the parking sensor graphic semi-transparent. Each option can be turned on separately.",
+        "highlights": [
+          "Hides the obstructing warning banner on the reversing camera",
+          "Optional semi-transparent parking sensors: car at 40%, distance bars at 70% opacity",
+          "360° view cameras are not supported: their warning is part of the video",
+          "Cleanly reversible anytime from the USB installer"
+        ],
+        "linkText": "Explore Reverse Camera",
+        "linkSlug": "Tweak-Reverse-Camera",
+        "images": [
           {
             "src": "wiki/images/remove-safety-warnings/safety-warnings-camera.jpg",
             "alt": "Mazda Connect reversing camera with transparent warning banner background and clear parking guidelines",

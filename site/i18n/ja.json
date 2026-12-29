@@ -272,24 +272,40 @@
         ]
       },
       {
-        "id": "safety-warnings",
+        "id": "disclaimer",
         "icon": "shield",
-        "label": "警告表示の削除",
-        "title": "起動時の注意画面とバックカメラの警告帯を非表示に",
-        "description": "Mazda Connect が起動した瞬間からすぐに音楽やナビへアクセス。毎回の起動時免責画面を待つ必要がなくなり、バックカメラ映像を遮る黒い警告バーも消せます。",
+        "label": "起動時の警告",
+        "title": "起動時の注意画面をスキップ",
+        "description": "Mazda Connect の起動後すぐに音楽やナビへ。毎回の免責画面の確認が不要になります。",
         "highlights": [
           "起動時の安全・免責警告画面を自動でスキップ",
-          "バックカメラ映像を遮る警告バナーを非表示（ガイドラインは維持）",
           "USB インストーラーからいつでもきれいに元へ戻せます"
         ],
-        "linkText": "Remove Safety Warnings の詳細を見る (EN)",
-        "linkSlug": "Tweak-Remove-Safety-Warnings",
+        "linkText": "Skip Startup Disclaimer の詳細を見る (EN)",
+        "linkSlug": "Tweak-Disclaimer",
         "images": [
           {
             "src": "wiki/images/remove-safety-warnings/safety-warnings-feature.jpg",
             "alt": "非表示化された Mazda Connect 起動時の安全警告画面",
             "caption": "エンジン始動時の安全警告画面を毎回自動でスキップ"
-          },
+          }
+        ]
+      },
+      {
+        "id": "reverse-camera",
+        "icon": "camera",
+        "label": "バックカメラ",
+        "title": "より見やすいバックカメラ映像",
+        "description": "警告文を非表示にし、パーキングセンサーの図を半透明にします。各オプションは個別に有効化できます。",
+        "highlights": [
+          "バックカメラ映像を遮る警告バナーを非表示（ガイドラインは維持）",
+          "任意で半透明センサー表示：車は不透明度 40%、距離バーは 70%",
+          "360°ビューモニターは非対応：警告は映像の一部です",
+          "USB インストーラーからいつでもきれいに元へ戻せます"
+        ],
+        "linkText": "Reverse Camera の詳細を見る (EN)",
+        "linkSlug": "Tweak-Reverse-Camera",
+        "images": [
           {
             "src": "wiki/images/remove-safety-warnings/safety-warnings-camera.jpg",
             "alt": "警告バナー背景を透過し駐車ガイドラインを維持した Mazda Connect バックカメラ",

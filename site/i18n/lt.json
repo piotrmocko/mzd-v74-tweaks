@@ -272,24 +272,40 @@
         ]
       },
       {
-        "id": "safety-warnings",
+        "id": "disclaimer",
         "icon": "shield",
-        "label": "Pašalinti saugos įspėjimus",
-        "title": "Praleiskite paleidimo įspėjimus ir kameros juostą",
-        "description": "Vos įsijungus Mazda Connect iškart pereikite prie muzikos ar navigacijos — nebereikia laukti, kol dings paleidimo įspėjimas, ir nebėra juodos juostos, užstojančios galinio vaizdo kamerą.",
+        "label": "Paleidimo įspėjimas",
+        "title": "Praleiskite paleidimo įspėjimą",
+        "description": "Įsijungus Mazda Connect iškart pereikite prie muzikos ar navigacijos — nereikia patvirtinti teisinio ekrano.",
         "highlights": [
           "Automatiškai praleidžia teisinio įspėjimo ekraną paleidimo metu",
-          "Paslepia vaizdą užstojančią įspėjimo juostą galinio vaizdo kameroje, išlaikant parkavimo linijas",
           "Bet kada lengvai pašalinama per USB diegimo programą"
         ],
-        "linkText": "Peržiūrėti Remove Safety Warnings (EN)",
-        "linkSlug": "Tweak-Remove-Safety-Warnings",
+        "linkText": "Peržiūrėti Skip Startup Disclaimer (EN)",
+        "linkSlug": "Tweak-Disclaimer",
         "images": [
           {
             "src": "wiki/images/remove-safety-warnings/safety-warnings-feature.jpg",
             "alt": "Perbrauktas ir pašalintas Mazda Connect paleidimo saugos įspėjimas",
             "caption": "Paleidimo saugos įspėjimas automatiškai praleidžiamas kiekvieną kartą užvedus"
-          },
+          }
+        ]
+      },
+      {
+        "id": "reverse-camera",
+        "icon": "camera",
+        "label": "Galinė kamera",
+        "title": "Švaresnis galinio vaizdo kameros vaizdas",
+        "description": "Paslėpkite įspėjimo tekstą ir padarykite parkavimo jutiklių grafiką pusiau permatomą. Kiekviena parinktis įjungiama atskirai.",
+        "highlights": [
+          "Paslepia vaizdą užstojančią įspėjimo juostą galinio vaizdo kameroje, išlaikant parkavimo linijas",
+          "Pasirinktinai pusiau permatomi jutikliai: automobilis 40 %, atstumo juostos 70 % nepermatomumo",
+          "360° kameros nepalaikomos: jų įspėjimas yra vaizdo dalis",
+          "Bet kada lengvai pašalinama per USB diegimo programą"
+        ],
+        "linkText": "Peržiūrėti Reverse Camera (EN)",
+        "linkSlug": "Tweak-Reverse-Camera",
+        "images": [
           {
             "src": "wiki/images/remove-safety-warnings/safety-warnings-camera.jpg",
             "alt": "Mazda Connect galinio vaizdo kamera su skaidriu įspėjimo fonu ir aiškiomis parkavimo linijomis",

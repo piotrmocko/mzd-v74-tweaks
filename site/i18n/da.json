@@ -272,24 +272,40 @@
         ]
       },
       {
-        "id": "safety-warnings",
+        "id": "disclaimer",
         "icon": "shield",
-        "label": "Fjern advarsler",
-        "title": "Spring opstartsadvarsel og kamerabanner over",
-        "description": "Gå direkte til din musik eller navigation i det sekund Mazda Connect starter — ingen ventetid på advarselsskærmen ved opstart og ingen sort advarselsbjælke, der dækker dit bakkamera.",
+        "label": "Opstartsadvarsel",
+        "title": "Spring opstartsadvarslen over",
+        "description": "Gå direkte til musik eller navigation, når Mazda Connect starter — uden at bekræfte den juridiske skærm.",
         "highlights": [
           "Springer automatisk den juridiske opstartsadvarsel over",
-          "Skjuler det forstyrrende advarselsbanner på bakkameraet",
           "Kan nemt gendannes når som helst fra USB-installationsprogrammet"
         ],
-        "linkText": "Udforsk Remove Safety Warnings (EN)",
-        "linkSlug": "Tweak-Remove-Safety-Warnings",
+        "linkText": "Udforsk Skip Startup Disclaimer (EN)",
+        "linkSlug": "Tweak-Disclaimer",
         "images": [
           {
             "src": "wiki/images/remove-safety-warnings/safety-warnings-feature.jpg",
             "alt": "Mazda Connect sikkerhedsadvarsel ved opstart overstreget og fjernet",
             "caption": "Sikkerhedsadvarslen ved opstart springes automatisk over ved hver tænding"
-          },
+          }
+        ]
+      },
+      {
+        "id": "reverse-camera",
+        "icon": "camera",
+        "label": "Bakkamera",
+        "title": "Et renere billede fra bakkameraet",
+        "description": "Skjul advarselsteksten, og gør grafikken for parkeringssensorerne halvgennemsigtig. Hver mulighed kan slås til for sig.",
+        "highlights": [
+          "Skjuler det forstyrrende advarselsbanner på bakkameraet",
+          "Valgfrit halvgennemsigtige parkeringssensorer: bilen med 40 % og afstandsbjælkerne med 70 % dækning",
+          "360°-kameraer understøttes ikke: deres advarsel er en del af videoen",
+          "Kan nemt gendannes når som helst fra USB-installationsprogrammet"
+        ],
+        "linkText": "Udforsk Reverse Camera (EN)",
+        "linkSlug": "Tweak-Reverse-Camera",
+        "images": [
           {
             "src": "wiki/images/remove-safety-warnings/safety-warnings-camera.jpg",
             "alt": "Mazda Connect bakkamera med gennemsigtig bannerbaggrund og tydelige hjælpelinjer",

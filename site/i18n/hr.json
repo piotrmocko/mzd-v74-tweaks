@@ -272,24 +272,40 @@
         ]
       },
       {
-        "id": "safety-warnings",
+        "id": "disclaimer",
         "icon": "shield",
-        "label": "Ukloni upozorenja",
-        "title": "Preskočite početno upozorenje i traku na kameri za vožnju unatrag",
-        "description": "Krenite odmah na glazbu ili navigaciju čim se Mazda Connect pokrene — bez čekanja da nestane početni zaslon s upozorenjem i bez crne trake koja zaklanja pogled kamere za vožnju unatrag.",
+        "label": "Početno upozorenje",
+        "title": "Preskočite početno upozorenje",
+        "description": "Krenite odmah na glazbu ili navigaciju kad se Mazda Connect pokrene — bez potvrđivanja pravnog zaslona.",
         "highlights": [
           "Automatski preskače početni zaslon sa sigurnosnim upozorenjem",
-          "Skriva neprozirnu traku upozorenja na kameri za vožnju unatrag uz zadržavanje linija vodilja",
           "Potpuno reverzibilno u bilo kojem trenutku putem USB instalatera"
         ],
-        "linkText": "Istraži Remove Safety Warnings (EN)",
-        "linkSlug": "Tweak-Remove-Safety-Warnings",
+        "linkText": "Istraži Skip Startup Disclaimer (EN)",
+        "linkSlug": "Tweak-Disclaimer",
         "images": [
           {
             "src": "wiki/images/remove-safety-warnings/safety-warnings-feature.jpg",
             "alt": "Prekriženo i uklonjeno početno sigurnosno upozorenje Mazda Connecta",
             "caption": "Početno sigurnosno upozorenje automatski se preskače pri svakom paljenju"
-          },
+          }
+        ]
+      },
+      {
+        "id": "reverse-camera",
+        "icon": "camera",
+        "label": "Stražnja kamera",
+        "title": "Čišći prikaz kamere za vožnju unatrag",
+        "description": "Sakrijte tekst upozorenja i učinite grafiku parkirnih senzora poluprozirnom. Svaka se opcija uključuje zasebno.",
+        "highlights": [
+          "Skriva neprozirnu traku upozorenja na kameri za vožnju unatrag uz zadržavanje linija vodilja",
+          "Neobavezno poluprozirni parkirni senzori: automobil na 40 %, trake udaljenosti na 70 % neprozirnosti",
+          "Kamere s prikazom od 360° nisu podržane: njihovo je upozorenje dio videa",
+          "Potpuno reverzibilno u bilo kojem trenutku putem USB instalatera"
+        ],
+        "linkText": "Istraži Reverse Camera (EN)",
+        "linkSlug": "Tweak-Reverse-Camera",
+        "images": [
           {
             "src": "wiki/images/remove-safety-warnings/safety-warnings-camera.jpg",
             "alt": "Kamera za vožnju unatrag Mazda Connect s prozirnom pozadinom upozorenja i jasnim linijama",

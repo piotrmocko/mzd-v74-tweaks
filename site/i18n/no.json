@@ -272,24 +272,40 @@
         ]
       },
       {
-        "id": "safety-warnings",
+        "id": "disclaimer",
         "icon": "shield",
-        "label": "Fjern advarsler",
-        "title": "Hopp over oppstartsadvarsel og kamerabanner",
-        "description": "Gå rett til musikken eller navigasjonen med én gang Mazda Connect starter — slutt på å vente på advarselsskjermen ved oppstart, og ingen svart advarselslinje som dekker ryggekameraet.",
+        "label": "Oppstartsadvarsel",
+        "title": "Hopp over oppstartsadvarselen",
+        "description": "Gå rett til musikken eller navigasjonen når Mazda Connect starter — uten å bekrefte den juridiske skjermen.",
         "highlights": [
           "Hopper automatisk over ansvarsfraskrivelsen ved oppstart",
-          "Skjuler det forstyrrende advarselsbanneret på ryggekameraet",
           "Kan enkelt reverseres når som helst fra USB-installasjonsprogrammet"
         ],
-        "linkText": "Utforsk Remove Safety Warnings (EN)",
-        "linkSlug": "Tweak-Remove-Safety-Warnings",
+        "linkText": "Utforsk Skip Startup Disclaimer (EN)",
+        "linkSlug": "Tweak-Disclaimer",
         "images": [
           {
             "src": "wiki/images/remove-safety-warnings/safety-warnings-feature.jpg",
             "alt": "Mazda Connect sikkerhetsadvarsel ved oppstart overstrøket og fjernet",
             "caption": "Sikkerhetsadvarselen ved oppstart hoppes automatisk over ved hver tenning"
-          },
+          }
+        ]
+      },
+      {
+        "id": "reverse-camera",
+        "icon": "camera",
+        "label": "Ryggekamera",
+        "title": "Et ryddigere bilde fra ryggekameraet",
+        "description": "Skjul advarselsteksten og gjør grafikken for parkeringssensorene halvgjennomsiktig. Hvert valg kan slås på for seg.",
+        "highlights": [
+          "Skjuler det forstyrrende advarselsbanneret på ryggekameraet",
+          "Valgfritt halvgjennomsiktige parkeringssensorer: bilen med 40 % og avstandsstolpene med 70 % dekkevne",
+          "360°-kameraer støttes ikke: advarselen deres er en del av videoen",
+          "Kan enkelt reverseres når som helst fra USB-installasjonsprogrammet"
+        ],
+        "linkText": "Utforsk Reverse Camera (EN)",
+        "linkSlug": "Tweak-Reverse-Camera",
+        "images": [
           {
             "src": "wiki/images/remove-safety-warnings/safety-warnings-camera.jpg",
             "alt": "Mazda Connect ryggekamera med gjennomsiktig bannerbakgrunn og tydelige hjelpelinjer",

@@ -272,24 +272,40 @@
         ]
       },
       {
-        "id": "safety-warnings",
+        "id": "disclaimer",
         "icon": "shield",
-        "label": "Warnhinweise entfernen",
-        "title": "Start-Warnhinweis & Kamera-Banner überspringen",
-        "description": "Starte direkt in deine Musik oder Navigation, sobald Mazda Connect hochfährt — kein Warten mehr auf das Verschwinden des Start-Hinweises und kein schwarzer Warnbalken mehr über der Rückfahrkamera.",
+        "label": "Start-Hinweis",
+        "title": "Start-Warnhinweis überspringen",
+        "description": "Starte direkt in deine Musik oder Navigation, sobald Mazda Connect hochfährt — ohne den rechtlichen Hinweis zu bestätigen.",
         "highlights": [
           "Überspringt den rechtlichen Start-Warnhinweis automatisch",
-          "Entfernt den störenden Warnbalken in der Rückfahrkamera",
           "Jederzeit sauber über den USB-Installer rückgängig machbar"
         ],
-        "linkText": "Remove Safety Warnings entdecken (EN)",
-        "linkSlug": "Tweak-Remove-Safety-Warnings",
+        "linkText": "Skip Startup Disclaimer entdecken (EN)",
+        "linkSlug": "Tweak-Disclaimer",
         "images": [
           {
             "src": "wiki/images/remove-safety-warnings/safety-warnings-feature.jpg",
             "alt": "Durchgestrichener Start-Sicherheitshinweis in Mazda Connect",
             "caption": "Der Start-Sicherheitshinweis wird bei jedem Einschalten automatisch übersprungen"
-          },
+          }
+        ]
+      },
+      {
+        "id": "reverse-camera",
+        "icon": "camera",
+        "label": "Rückfahrkamera",
+        "title": "Freiere Sicht in der Rückfahrkamera",
+        "description": "Blende den Warntext aus und mache die Grafik der Parksensoren halbtransparent. Jede Option lässt sich einzeln aktivieren.",
+        "highlights": [
+          "Entfernt den störenden Warnbalken in der Rückfahrkamera",
+          "Optional halbtransparente Parksensoren: Auto mit 40 %, Abstandsbalken mit 70 % Deckkraft",
+          "360°-Kameras werden nicht unterstützt: Ihr Warnhinweis ist Teil des Videos",
+          "Jederzeit sauber über den USB-Installer rückgängig machbar"
+        ],
+        "linkText": "Reverse Camera entdecken (EN)",
+        "linkSlug": "Tweak-Reverse-Camera",
+        "images": [
           {
             "src": "wiki/images/remove-safety-warnings/safety-warnings-camera.jpg",
             "alt": "Mazda Connect Rückfahrkamera mit transparentem Warnbalken und klaren Hilfslinien",

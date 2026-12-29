@@ -272,24 +272,40 @@
         ]
       },
       {
-        "id": "safety-warnings",
+        "id": "disclaimer",
         "icon": "shield",
-        "label": "Quitar avisos",
-        "title": "Omite el aviso inicial y la franja de la cámara",
-        "description": "Ve directo a tu música o navegación en cuanto arranca Mazda Connect — sin esperar a que desaparezca el aviso legal inicial ni aguantar la barra negra que tapa parte de la cámara de marcha atrás.",
+        "label": "Aviso inicial",
+        "title": "Omite el aviso inicial",
+        "description": "Ve directo a tu música o navegación cuando arranca Mazda Connect, sin confirmar la pantalla legal.",
         "highlights": [
           "Omite automáticamente la pantalla de aviso legal al arrancar",
-          "Oculta la franja de advertencia que estorba en la cámara de marcha atrás",
           "Totalmente reversible en cualquier momento desde el instalador USB"
         ],
-        "linkText": "Explorar Remove Safety Warnings (EN)",
-        "linkSlug": "Tweak-Remove-Safety-Warnings",
+        "linkText": "Explorar Skip Startup Disclaimer (EN)",
+        "linkSlug": "Tweak-Disclaimer",
         "images": [
           {
             "src": "wiki/images/remove-safety-warnings/safety-warnings-feature.jpg",
             "alt": "Aviso de seguridad inicial de Mazda Connect tachado y eliminado",
             "caption": "El aviso de seguridad inicial se omite automáticamente en cada arranque"
-          },
+          }
+        ]
+      },
+      {
+        "id": "reverse-camera",
+        "icon": "camera",
+        "label": "Cámara trasera",
+        "title": "Una cámara de marcha atrás más despejada",
+        "description": "Oculta el texto de advertencia y haz semitransparente el gráfico de los sensores de aparcamiento. Cada opción se activa por separado.",
+        "highlights": [
+          "Oculta la franja de advertencia que estorba en la cámara de marcha atrás",
+          "Sensores semitransparentes opcionales: coche al 40 % y barras de distancia al 70 % de opacidad",
+          "Las cámaras 360° no son compatibles: su aviso forma parte del vídeo",
+          "Totalmente reversible en cualquier momento desde el instalador USB"
+        ],
+        "linkText": "Explorar Reverse Camera (EN)",
+        "linkSlug": "Tweak-Reverse-Camera",
+        "images": [
           {
             "src": "wiki/images/remove-safety-warnings/safety-warnings-camera.jpg",
             "alt": "Cámara de marcha atrás Mazda Connect con fondo de aviso transparente y guías visibles",

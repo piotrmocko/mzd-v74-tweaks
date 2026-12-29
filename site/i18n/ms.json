@@ -272,24 +272,40 @@
         ]
       },
       {
-        "id": "safety-warnings",
+        "id": "disclaimer",
         "icon": "shield",
-        "label": "Buang Amaran Keselamatan",
-        "title": "Langkau Penafian Permulaan & Sepanduk Kamera",
-        "description": "Terus ke muzik atau navigasi sebaik sahaja Mazda Connect dihidupkan — tiada lagi menunggu skrin amaran permulaan hilang, dan tiada bar amaran hitam yang menghalang paparan kamera undur anda.",
+        "label": "Penafian Permulaan",
+        "title": "Langkau Penafian Permulaan",
+        "description": "Terus ke muzik atau navigasi apabila Mazda Connect dihidupkan — tanpa mengesahkan skrin penafian.",
         "highlights": [
           "Melangkau skrin penafian undang-undang permulaan secara automatik",
-          "Menyembunyikan sepanduk amaran yang menghalang kamera undur",
           "Boleh dikembalikan dengan bersih bila-bila masa daripada pemasang USB"
         ],
-        "linkText": "Terokai Remove Safety Warnings (EN)",
-        "linkSlug": "Tweak-Remove-Safety-Warnings",
+        "linkText": "Terokai Skip Startup Disclaimer (EN)",
+        "linkSlug": "Tweak-Disclaimer",
         "images": [
           {
             "src": "wiki/images/remove-safety-warnings/safety-warnings-feature.jpg",
             "alt": "Amaran keselamatan permulaan Mazda Connect dipangkah dan dibuang",
             "caption": "Penafian keselamatan permulaan dilangkau secara automatik setiap kali enjin dihidupkan"
-          },
+          }
+        ]
+      },
+      {
+        "id": "reverse-camera",
+        "icon": "camera",
+        "label": "Kamera Undur",
+        "title": "Paparan Kamera Undur Lebih Jelas",
+        "description": "Sembunyikan teks amaran dan jadikan grafik penderia letak kereta separa lut sinar. Setiap pilihan boleh dihidupkan berasingan.",
+        "highlights": [
+          "Menyembunyikan sepanduk amaran yang menghalang kamera undur",
+          "Penderia separa lut sinar pilihan: kereta pada 40%, bar jarak pada 70% kelegapan",
+          "Kamera 360° tidak disokong: amarannya sebahagian daripada video",
+          "Boleh dikembalikan dengan bersih bila-bila masa daripada pemasang USB"
+        ],
+        "linkText": "Terokai Reverse Camera (EN)",
+        "linkSlug": "Tweak-Reverse-Camera",
+        "images": [
           {
             "src": "wiki/images/remove-safety-warnings/safety-warnings-camera.jpg",
             "alt": "Kamera undur Mazda Connect dengan latar sepanduk amaran lutsinar dan garis panduan parkir yang jelas",

@@ -272,24 +272,40 @@
         ]
       },
       {
-        "id": "safety-warnings",
+        "id": "disclaimer",
         "icon": "shield",
-        "label": "Elimină avertismentele",
-        "title": "Sari peste avertismentul la pornire și banda de pe cameră",
-        "description": "Treci direct la muzică sau navigație imediat ce pornește Mazda Connect — fără să mai aștepți dispariția ecranului de avertizare la pornire și fără banda neagră care acoperă imaginea camerei de marșarier.",
+        "label": "Avertisment pornire",
+        "title": "Sari peste avertismentul de pornire",
+        "description": "Treci direct la muzică sau navigație când pornește Mazda Connect — fără să confirmi ecranul legal.",
         "highlights": [
           "Sare automat peste ecranul legal de avertizare la pornire",
-          "Ascunde banda de avertizare de pe camera de marșarier, păstrând liniile de ghidaj",
           "Complet reversibil oricând din instalatorul USB"
         ],
-        "linkText": "Descoperă Remove Safety Warnings (EN)",
-        "linkSlug": "Tweak-Remove-Safety-Warnings",
+        "linkText": "Descoperă Skip Startup Disclaimer (EN)",
+        "linkSlug": "Tweak-Disclaimer",
         "images": [
           {
             "src": "wiki/images/remove-safety-warnings/safety-warnings-feature.jpg",
             "alt": "Avertismentul de siguranță la pornire Mazda Connect tăiat și eliminat",
             "caption": "Avertismentul de siguranță la pornire este sărit automat la fiecare contact"
-          },
+          }
+        ]
+      },
+      {
+        "id": "reverse-camera",
+        "icon": "camera",
+        "label": "Cameră marșarier",
+        "title": "O imagine mai curată a camerei de marșarier",
+        "description": "Ascunde textul de avertizare și fă semitransparentă grafica senzorilor de parcare. Fiecare opțiune se activează separat.",
+        "highlights": [
+          "Ascunde banda de avertizare de pe camera de marșarier, păstrând liniile de ghidaj",
+          "Senzori semitransparenți opționali: mașina la 40%, barele de distanță la 70% opacitate",
+          "Camerele 360° nu sunt acceptate: avertismentul lor face parte din video",
+          "Complet reversibil oricând din instalatorul USB"
+        ],
+        "linkText": "Descoperă Reverse Camera (EN)",
+        "linkSlug": "Tweak-Reverse-Camera",
+        "images": [
           {
             "src": "wiki/images/remove-safety-warnings/safety-warnings-camera.jpg",
             "alt": "Camera de marșarier Mazda Connect cu fundal transparent al avertismentului și linii clare",
