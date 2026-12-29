@@ -1,6 +1,7 @@
 """Real saved GUI workers: automatic shared support, reuse, rollback and cleanup."""
 from pathlib import Path
 import os,shutil,subprocess,tempfile,shlex,json,sys,hashlib
+from limits import limit
 ROOT=Path(__file__).resolve().parents[2]
 SHELL='C:/Program Files/Git/bin/bash.exe' if os.name=='nt' else '/bin/sh'
 def bp(p):
@@ -9,7 +10,7 @@ def write(p,s):
  p.parent.mkdir(parents=True,exist_ok=True);p.write_text(s,encoding='utf-8',newline='\n');p.chmod(0o755)
 # Upper limit for one installer action. The CMU-like BusyBox is a 32-bit ARM program: on an x86 PC or a Mac it runs
 # through qemu, where an action can take several times longer than on the ARM CI runner.
-ACTION_TIMEOUT=600 if os.environ.get('CMU_TEST_BUSYBOX') else 180 if os.name=='nt' else 60
+ACTION_TIMEOUT=limit(180 if os.name=='nt' else 60)
 # Resolve real commands before installing failure-injection wrappers. Alpine keeps
 # these applets outside /usr/bin; the BusyBox job must use its supplied binary.
 def real_command(name):
@@ -114,7 +115,7 @@ exec '''+copy_command+''' "$@"
  def deep(id_,expected):
   global checks
   p=usb/'tweaks'/id_/'run.sh';before={x.relative_to(b):x.read_bytes() for x in b.rglob('*') if x.is_file()}
-  r=subprocess.run([SHELL,bp(p),'status'],env=dict(os.environ,MZD_WORKER_DIRECT='1'),capture_output=True,text=True,timeout=30)
+  r=subprocess.run([SHELL,bp(p),'status'],env=dict(os.environ,MZD_WORKER_DIRECT='1'),capture_output=True,text=True,timeout=limit(30))
   assert r.returncode==0 and r.stdout==expected+'\n',(r.stdout,r.stderr)
   assert before=={x.relative_to(b):x.read_bytes() for x in b.rglob('*') if x.is_file()},'Status mutated state'
   if expected in ['broken','unavailable']:assert r.stderr
@@ -590,7 +591,7 @@ awk -v p="$3" -v mode="$2" '{$4=($2==p?(mode=="rw,remount"?"rw":"ro"):$4);print}
   raise SystemExit(0)
  if '--status-only' in sys.argv:
   write(b/'gui.lock/pid','fixture\n')
-  result=subprocess.run([SHELL,bp(usb/'tweaks/gui-example/run.sh'),'status'],env=dict(os.environ,MZD_WORKER_DIRECT='1'),capture_output=True,text=True,timeout=30)
+  result=subprocess.run([SHELL,bp(usb/'tweaks/gui-example/run.sh'),'status'],env=dict(os.environ,MZD_WORKER_DIRECT='1'),capture_output=True,text=True,timeout=limit(30))
   assert result.returncode==1 and not result.stdout and 'busy' in result.stderr
   shutil.rmtree(b/'gui.lock')
   write(version,'unsupported firmware\n');deep('gui-example','unavailable');write(version,'JCI_SW_VER="MAZ_CMU-150_74.00.324"\n')
@@ -617,7 +618,7 @@ awk -v p="$3" -v mode="$2" '{$4=($2==p?(mode=="rw,remount"?"rw":"ro"):$4);print}
  wipe_data=b/'recover-data';wipe_data.mkdir()
  def recover(mount='/',tries='50'):
   env=dict(os.environ,MZD_GUI_RECOVER_INTEGRATION=bp(base),MZD_GUI_RECOVER_DATA=bp(wipe_data),MZD_GUI_RECOVER_MOUNT=mount,MZD_GUI_RECOVER_TRIES=tries)
-  r=subprocess.run([SHELL,bp(runtime/'recover.sh')],env=env,capture_output=True,text=True,timeout=30)
+  r=subprocess.run([SHELL,bp(runtime/'recover.sh')],env=env,capture_output=True,text=True,timeout=limit(30))
   assert r.returncode==0 and not r.stdout and not r.stderr,(r.stdout,r.stderr)
  recover(mount=bp(wipe_data),tries='1');assert not base.exists(),'recovered before /data was mounted'
  write(wipe_data/'perform_factory_reset','');recover(tries='1');assert not base.exists(),'recovered before the Factory Reset wipe'

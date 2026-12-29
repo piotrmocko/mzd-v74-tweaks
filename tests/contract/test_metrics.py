@@ -5,6 +5,7 @@ import shlex
 import shutil
 import subprocess
 import tempfile
+from limits import limit
 
 ROOT = Path(__file__).resolve().parents[2]
 SHELL = 'C:/Program Files/Git/bin/bash.exe' if os.name == 'nt' else '/bin/sh'
@@ -36,7 +37,7 @@ with tempfile.TemporaryDirectory(prefix='cmu-metrics-') as folder:
     write(usb/'installer.sh', (ROOT/'usb/installer.sh').read_text().replace('#!/bin/sh\n',
         '#!/bin/sh\nPATH='+shlex.quote(bp(bins)+':/usr/bin:/bin')+'\nexport PATH\n',1))
     def run(*args):
-        return subprocess.run([SHELL,bp(usb/'installer.sh'),'metrics',*args],capture_output=True,text=True,timeout=10)
+        return subprocess.run([SHELL,bp(usb/'installer.sh'),'metrics',*args],capture_output=True,text=True,timeout=limit(10))
     first=run('0','0'); assert first.returncode==0, first.stderr
     assert first.stdout=='cpu\t1000\t750\t-\ndisk\t/\t40\ndisk\t/tmp/mnt/data_persist\t30\n', first.stdout
     # Excludes guest counters, combines idle+iowait; 150/200 ticks busy = 75%.

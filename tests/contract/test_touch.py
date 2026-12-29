@@ -7,6 +7,7 @@ import shlex
 import shutil
 import subprocess
 import tempfile
+from limits import limit
 
 ROOT = Path(__file__).resolve().parents[2]
 SHELL = 'C:/Program Files/Git/bin/bash.exe' if os.name == 'nt' else '/bin/sh'
@@ -113,7 +114,7 @@ printf '%s\\n' "$1" > ''' + shlex.quote(bp(nvram / 'keys')) + '''/"$key"
     def invoke(args, code=0, extra=None):
         global checks
         r = subprocess.run([SHELL] + [bp(x) if isinstance(x, Path) else x for x in args],
-                           env=dict(env, **(extra or {})), capture_output=True, text=True, timeout=60)
+                           env=dict(env, **(extra or {})), capture_output=True, text=True, timeout=limit(60))
         assert r.returncode == code, (args, code, r.returncode, r.stdout, r.stderr)
         checks += 1
         if checks % 10 == 0: print('PASS touch entrypoint checks:', checks, flush=True)

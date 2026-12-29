@@ -6,6 +6,7 @@ import shlex
 import subprocess
 import tempfile
 import time
+from limits import limit
 
 ROOT = Path(__file__).resolve().parents[2]
 source = (ROOT / 'usb/tweaks/ssh/run.sh').read_text()
@@ -35,7 +36,7 @@ printf 'SSH is running: port 22, user cmu.\nIf no address is shown yet, check th
             began = time.monotonic()
             result = subprocess.run(['/bin/sh', str(script), str(child.pid)],
                 env=dict(os.environ, COUNT=str(count), READY_AFTER=str(ready_after)),
-                capture_output=True, text=True, timeout=22)
+                capture_output=True, text=True, timeout=limit(22))
             elapsed = time.monotonic()-began
             assert result.returncode == expected, (result.stdout, result.stderr)
             return elapsed, int(count.read_text()), result.stdout

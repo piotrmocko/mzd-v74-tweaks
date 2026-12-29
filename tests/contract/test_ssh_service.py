@@ -7,6 +7,7 @@ import shlex
 import subprocess
 import tempfile
 import time
+from limits import limit, tries
 
 p = argparse.ArgumentParser(description=__doc__)
 p.add_argument('--bash', default='C:/Program Files/Git/bin/bash.exe' if os.name == 'nt' else '/bin/sh')
@@ -147,7 +148,7 @@ esac
 ''')
     for file in bins.iterdir(): file.chmod(0o700)
     def run(command, expected, text):
-        r = subprocess.run([args.bash, str(service / 'service.sh'), command, str(usb)], capture_output=True, text=True, timeout=20)
+        r = subprocess.run([args.bash, str(service / 'service.sh'), command, str(usb)], capture_output=True, text=True, timeout=limit(20))
         assert r.returncode == expected, r.stdout + r.stderr
         assert text in r.stdout + r.stderr, r.stdout + r.stderr
     run('check', 0, 'prerequisites checked')
@@ -161,7 +162,7 @@ esac
     write(temp / 'fail-daemon', 'fail')
     run('boot', 1, 'SSH could not open port 22')
     assert not ram.exists() and account.read_text() == original
-    failed = subprocess.run([args.bash, str(service / 'service.sh'), 'boot', str(usb)], capture_output=True, text=True, timeout=20)
+    failed = subprocess.run([args.bash, str(service / 'service.sh'), 'boot', str(usb)], capture_output=True, text=True, timeout=limit(20))
     assert failed.returncode == 1 and 'fixture sshd: host key cannot be loaded' in failed.stderr, failed
     assert not ram.exists() and account.read_text() == original
     (temp / 'fail-daemon').unlink()
@@ -201,31 +202,31 @@ esac
         with off_startup.open('wb') as stream:
             off_bg = subprocess.Popen([args.bash, str(service / 'service.sh'), 'boot', str(usb)], stdout=stream, stderr=subprocess.STDOUT)
         try:
-            for _ in range(20):
-                result = subprocess.run([args.bash, str(service / 'service.sh'), 'status'], capture_output=True, timeout=10)
+            for _ in range(tries(20, .5)):
+                result = subprocess.run([args.bash, str(service / 'service.sh'), 'status'], capture_output=True, timeout=limit(10))
                 if result.returncode == 0: break
                 time.sleep(.5)
             else: raise AssertionError(f'Mock SSH ({label}) did not become ready')
-            for _ in range(50):
+            for _ in range(tries(50, .1)):
                 off_logs = [p.read_text() for p in (usb / 'reports/ssh').glob('runtime-*/run.log')]
                 if any('Wi-Fi startup enablement is disabled by settings.' in text for text in off_logs): break
                 time.sleep(.1)
             else: raise AssertionError(f'Missing disabled Wi-Fi log line ({label}): {off_logs}')
             assert not wifi_calls.exists(), f'Wi-Fi must not be enabled ({label})'
             off_stop = subprocess.Popen([args.bash, str(service / 'service.sh'), 'stop'], stdout=subprocess.PIPE, stderr=subprocess.PIPE)
-            for _ in range(40):
+            for _ in range(tries(40, .25)):
                 off_bg.poll()
                 if off_stop.poll() is not None: break
                 time.sleep(.25)
-            out_off, err_off = off_stop.communicate(timeout=10)
+            out_off, err_off = off_stop.communicate(timeout=limit(10))
             assert off_stop.returncode == 0, out_off + err_off
-            off_bg.wait(timeout=10)
+            off_bg.wait(timeout=limit(10))
             assert account.read_text() == original and not ram.exists()
             assert not chain.exists() and not jump.exists()
         finally:
             if off_bg.poll() is None:
-                subprocess.run([args.bash, str(service / 'service.sh'), 'stop'], capture_output=True, timeout=20)
-                off_bg.wait(timeout=10)
+                subprocess.run([args.bash, str(service / 'service.sh'), 'stop'], capture_output=True, timeout=limit(20))
+                off_bg.wait(timeout=limit(10))
             starts.unlink(missing_ok=True)
             (temp / 'firewall-entered').unlink(missing_ok=True)
             for log_dir in (usb / 'reports/ssh').glob('runtime-*'): shutil.rmtree(log_dir)
@@ -241,7 +242,7 @@ esac
     with startup.open('wb') as stream:
         background = subprocess.Popen([args.bash, str(service / 'service.sh'), 'boot', str(usb)], stdout=stream, stderr=subprocess.STDOUT)
     try:
-        for _ in range(80):
+        for _ in range(tries(80, .1)):
             if (temp / 'firewall-entered').exists(): break
             time.sleep(.1)
         else: raise AssertionError('Supervisor did not reach firewall setup')
@@ -250,12 +251,12 @@ esac
         run('status', 1, 'not running')
         assert not (ram / 'ready').exists(), 'PID files alone must not publish readiness.'
         (temp / 'hold-firewall').unlink()
-        for _ in range(20):
-            result = subprocess.run([args.bash, str(service / 'service.sh'), 'status'], capture_output=True, timeout=10)
+        for _ in range(tries(20, .5)):
+            result = subprocess.run([args.bash, str(service / 'service.sh'), 'status'], capture_output=True, timeout=limit(10))
             if result.returncode == 0: break
             time.sleep(.5)
         else: raise AssertionError('Mock SSH did not become ready')
-        for _ in range(20):
+        for _ in range(tries(20, .1)):
             if all(p.exists() and p.stat().st_size for p in [reader_stdout, reader_stderr, temp / 'daemon-stderr']):
                 break
             time.sleep(.1)
@@ -279,7 +280,7 @@ esac
         run('check', 0, 'prerequisites checked')
         run('boot', 0, 'is already running')
         assert starts.read_text().splitlines() == ['start']
-        for _ in range(20):
+        for _ in range(tries(20, .25)):
             calls = wifi_calls.read_text() if wifi_calls.exists() else ''
             if 'WIFI_SetMode int32:117 int32:1' in calls: break
             time.sleep(.25)
@@ -290,22 +291,22 @@ esac
             assert background.poll() is None, state
             assert starts.read_text().splitlines() == ['start'], state
         accept.unlink()
-        for _ in range(15):
+        for _ in range(tries(15, .5)):
             if accept.exists(): break
             time.sleep(.5)
         assert accept.exists(), 'Existing chain must recover its missing ACCEPT rule.'
         chain.unlink(); jump.unlink(); accept.unlink()
-        for _ in range(15):
+        for _ in range(tries(15, .5)):
             if chain.exists() and jump.exists(): break
             time.sleep(.5)
         assert chain.exists() and jump.exists()
         assert wifi_calls.read_text().count('WIFI_SetMode') == 1, 'Wi-Fi must not be continuously forced'
         stop = subprocess.Popen([args.bash, str(service / 'service.sh'), 'stop'], stdout=subprocess.PIPE, stderr=subprocess.PIPE)
-        for _ in range(40):
+        for _ in range(tries(40, .25)):
             background.poll()  # reap the terminated supervisor for kill -0 checks
             if stop.poll() is not None: break
             time.sleep(.25)
-        output, errors = stop.communicate(timeout=10)
+        output, errors = stop.communicate(timeout=limit(10))
         assert stop.returncode == 0, output + errors
         assert account.read_text() == original and not ram.exists()
         assert not chain.exists() and not jump.exists()
@@ -313,6 +314,6 @@ esac
     finally:
         (temp / 'hold-firewall').unlink(missing_ok=True)
         if background.poll() is None:
-            subprocess.run([args.bash, str(service / 'service.sh'), 'stop'], capture_output=True, timeout=20)
-            background.wait(timeout=10)
+            subprocess.run([args.bash, str(service / 'service.sh'), 'stop'], capture_output=True, timeout=limit(20))
+            background.wait(timeout=limit(10))
 print('Passed: absent/disabled/disconnected WLAN, later address arrival/loss without service restart, target grep limitation, OEM port 36000 coexistence, occupied port 22 rejection, duplicate start, RAM password overlay, failed-start rollback, firewall reset recovery, owned-process stop, detached pipeline descriptors, firewall-gated readiness, validated optional public-key and password-only/key-only modes, startup diagnostics and USB-only logs. No real sshd, mounts or firewall used.')

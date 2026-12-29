@@ -6,6 +6,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+from limits import limit
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT/'tools'))
@@ -30,7 +31,7 @@ with tempfile.TemporaryDirectory(prefix='cmu-component-schema-') as temporary:
         except ValueError: valid=False
         assert valid==expected,(text,valid)
         args=['awk','-v','id=bundle-example','-v','storage=/tmp/mnt/data_persist','-v','primary=/jci/sm/sm.conf','-v','original=74d9fc389b74fb01d0cfc2615a82c782','-v','mode=validate','-f',bp(ROOT/'usb/lib/components.awk'),bp(folder/'components.tsv')]
-        r=subprocess.run([SHELL,'-c',' '.join(shlex.quote(a) for a in args)],capture_output=True,text=True,timeout=15)
+        r=subprocess.run([SHELL,'-c',' '.join(shlex.quote(a) for a in args)],capture_output=True,text=True,timeout=limit(15))
         assert (r.returncode==0)==expected,(r.stdout,r.stderr,text)
         checks+=1
     check(original,True)
@@ -106,7 +107,7 @@ with tempfile.TemporaryDirectory(prefix='cmu-component-schema-') as temporary:
     # Verify mode=catalog expands multi-hash rows into one catalog entry per fingerprint
     (folder/'components.tsv').write_text(original + f'patch\t/etc/regional.xml\tassets/alpha.patch\t-\t{h1},{h2}\n', encoding='utf-8', newline='')
     cat_args=['awk','-v','id=bundle-example','-v','storage=/tmp/mnt/data_persist','-v','primary=/jci/sm/sm.conf','-v','original=74d9fc389b74fb01d0cfc2615a82c782','-v','lock=sm-config','-v','mode=catalog','-f',bp(ROOT/'usb/lib/components.awk'),bp(folder/'components.tsv')]
-    cat_r=subprocess.run([SHELL,'-c',' '.join(shlex.quote(a) for a in cat_args)],capture_output=True,text=True,timeout=15)
+    cat_r=subprocess.run([SHELL,'-c',' '.join(shlex.quote(a) for a in cat_args)],capture_output=True,text=True,timeout=limit(15))
     assert cat_r.returncode==0, (cat_r.stdout, cat_r.stderr)
     cat_lines=cat_r.stdout.splitlines()
     assert f'/etc/regional.xml\t{h1}\tsm-config' in cat_lines, cat_lines

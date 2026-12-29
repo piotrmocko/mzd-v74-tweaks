@@ -7,6 +7,7 @@ import shlex
 import shutil
 import subprocess
 import tempfile
+from limits import limit
 
 ROOT=Path(__file__).resolve().parents[2]
 SHELL='C:/Program Files/Git/bin/bash.exe' if os.name=='nt' else '/bin/sh'
@@ -72,7 +73,7 @@ awk -v p="$3" -v mode="$2" '{$4=($2==p?(mode=="rw,remount"?"rw":"ro"):$4);print}
         events.unlink(missing_ok=True)
     def call(*args,code=0):
         global checks
-        r=subprocess.run([SHELL,bp(usb/'installer.sh'),*args],capture_output=True,text=True,timeout=45)
+        r=subprocess.run([SHELL,bp(usb/'installer.sh'),*args],capture_output=True,text=True,timeout=limit(45))
         assert r.returncode==code,(args,r.returncode,r.stdout,r.stderr)
         checks+=1;return r
     def check(code=0):return call('restore-check','fixture',code=code)
@@ -177,7 +178,7 @@ awk -v p="$3" -v mode="$2" '{$4=($2==p?(mode=="rw,remount"?"rw":"ro"):$4);print}
             if owner_mode=='parent-container':write(owned/'managed-paths.tsv','create\t'+bp(internal)+'\n')
             driver=base/'register.sh';stage=store/('.stage-'+owner)
             write(driver,'#!/bin/sh\nPATH='+shlex.quote(bp(bins)+':/usr/bin:/bin')+'\nexport PATH\n. '+shlex.quote(bp(usb/'lib/manifest.sh'))+'\n. '+shlex.quote(bp(usb/'lib/packages.sh'))+'\nmkdir -p '+shlex.quote(bp(store))+'\nmzd_package_stage '+shlex.quote(bp(usb))+' '+shlex.quote(bp(stage))+' '+owner+' || exit 1\nmv '+shlex.quote(bp(stage))+' '+shlex.quote(bp(store/owner))+'\n')
-            r=subprocess.run([SHELL,bp(driver)],capture_output=True,text=True,timeout=45);assert r.returncode==0,(r.stdout,r.stderr)
+            r=subprocess.run([SHELL,bp(driver)],capture_output=True,text=True,timeout=limit(45));assert r.returncode==0,(r.stdout,r.stderr)
         if owner_mode in ['unrelated','unrelated-missing-path']:
             saved={p:p.read_bytes() for p in store.rglob('*') if p.is_file()}
             unchanged_check();restore();assert target.read_text()==original and not backup.exists()

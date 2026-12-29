@@ -6,6 +6,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+from limits import limit
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / 'tools'))
@@ -161,7 +162,7 @@ with tempfile.TemporaryDirectory(prefix='cmu-manifest-') as temporary:
             parsed = parse(data); python_ok = True
         except ValueError:
             python_ok = False
-        r = subprocess.run([SHELL, bp(driver), bp(file)], capture_output=True, text=True, timeout=15)
+        r = subprocess.run([SHELL, bp(driver), bp(file)], capture_output=True, text=True, timeout=limit(15))
         assert python_ok == valid and (r.returncode == 0) == valid, (label, python_ok, r.stdout, r.stderr)
         if valid:
             assert r.stdout.splitlines()[0] == parsed['name'], (label, r.stdout)
@@ -178,7 +179,7 @@ with tempfile.TemporaryDirectory(prefix='cmu-manifest-') as temporary:
                           'mzd_manifest_load "$1" || exit 1\n[ "$PAYLOAD_DIR" = /tmp/mnt/data_persist/custom-dir ] || exit 1\n'
                           'mzd_manifest_load "$2" || exit 1\n[ -z "$PAYLOAD_DIR" ] || exit 1\n',
                           encoding='utf-8', newline='\n')
-    r = subprocess.run([SHELL, bp(seq_driver), bp(manifest_a), bp(manifest_b)], capture_output=True, text=True, timeout=15)
+    r = subprocess.run([SHELL, bp(seq_driver), bp(manifest_a), bp(manifest_b)], capture_output=True, text=True, timeout=limit(15))
     assert r.returncode == 0, (r.stdout, r.stderr)
     checks += 1
     # Direct mzd_firmware_contains checks for any and explicit version lists.
@@ -193,7 +194,7 @@ with tempfile.TemporaryDirectory(prefix='cmu-manifest-') as temporary:
         '! mzd_firmware_contains "74.00.324 74.00.333" 74.00.999 || exit 1\n',
         encoding='utf-8', newline='\n',
     )
-    r = subprocess.run([SHELL, bp(fw_driver)], capture_output=True, text=True, timeout=15)
+    r = subprocess.run([SHELL, bp(fw_driver)], capture_output=True, text=True, timeout=limit(15))
     assert r.returncode == 0, (r.stdout, r.stderr)
     checks += 1
     # Test the real installer adapter; it validates and forwards the same raw data.
@@ -205,7 +206,7 @@ with tempfile.TemporaryDirectory(prefix='cmu-manifest-') as temporary:
     folder = usb / 'tweaks/patch-example'; folder.mkdir(parents=True)
     (folder / 'manifest.conf').write_text(original, encoding='utf-8', newline='\n')
     for args, expected in [(['list'], 'patch-example\n'), (['manifest', 'patch-example'], original)]:
-        r = subprocess.run([SHELL, bp(usb / 'installer.sh')] + args, capture_output=True, text=True, timeout=15)
+        r = subprocess.run([SHELL, bp(usb / 'installer.sh')] + args, capture_output=True, text=True, timeout=limit(15))
         assert r.returncode == 0 and r.stdout == expected, (args, r.stdout, r.stderr)
         checks += 1
 print('MANIFEST_DATA_PASSED:', checks, 'shell/developer/adapter checks; no evaluation or sidecars.')

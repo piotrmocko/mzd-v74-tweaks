@@ -6,6 +6,7 @@ import shlex
 import shutil
 import subprocess
 import tempfile
+from limits import limit
 
 ROOT = Path(__file__).resolve().parents[2]
 SHELL = 'C:/Program Files/Git/bin/bash.exe' if os.name == 'nt' else '/bin/sh'
@@ -146,7 +147,7 @@ with tempfile.TemporaryDirectory(prefix='cmu-lvds-handshake-fix-') as temporary:
     def call(args, code=0):
         global checks
         command = 'exec /bin/sh ' + ' '.join(shlex.quote(a) for a in [bp(usb / 'installer.sh'), *args])
-        r = subprocess.run([SHELL, '-c', command], env=env, capture_output=True, text=True, timeout=150)
+        r = subprocess.run([SHELL, '-c', command], env=env, capture_output=True, text=True, timeout=limit(150))
         assert r.returncode == code, (args, r.returncode, r.stdout, r.stderr)
         checks += 1
         return r
@@ -155,7 +156,7 @@ with tempfile.TemporaryDirectory(prefix='cmu-lvds-handshake-fix-') as temporary:
         global checks
         cfg = dict(env, MZD_WORKER_DIRECT='1', MZD_SETTINGS_FILE=bp(settings))
         before = {p.relative_to(usb).as_posix(): md5(p.read_bytes()) for p in usb.rglob('*') if p.is_file()}
-        r = subprocess.run([SHELL, '-c', 'exec /bin/sh ' + shlex.quote(bp(worker)) + ' status'], env=cfg, capture_output=True, text=True, timeout=90)
+        r = subprocess.run([SHELL, '-c', 'exec /bin/sh ' + shlex.quote(bp(worker)) + ' status'], env=cfg, capture_output=True, text=True, timeout=limit(90))
         assert r.returncode == 0 and r.stdout == state + '\n', (r.returncode, r.stdout, r.stderr)
         assert before == {p.relative_to(usb).as_posix(): md5(p.read_bytes()) for p in usb.rglob('*') if p.is_file()}, 'Status wrote to USB'
         checks += 1
@@ -289,7 +290,7 @@ with tempfile.TemporaryDirectory(prefix='cmu-lvds-handshake-fix-') as temporary:
             env=reset_env,
             capture_output=True,
             text=True,
-            timeout=45,
+            timeout=limit(45),
         )
         assert r.returncode == code, (phase, r.returncode, r.stdout, r.stderr)
         checks += 1

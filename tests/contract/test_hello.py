@@ -4,6 +4,7 @@ import os
 import shutil
 import subprocess
 import tempfile
+from limits import limit
 
 ROOT = Path(__file__).resolve().parents[2]
 SHELL = 'C:/Program Files/Git/bin/bash.exe' if os.name == 'nt' else '/bin/sh'
@@ -22,7 +23,7 @@ with tempfile.TemporaryDirectory(prefix='cmu-hello-') as folder:
     source = (ROOT / 'development/examples/hello/run.sh').read_text(encoding='utf-8')
     script.write_text(source.replace('/jci/version.ini', bp(version)), encoding='utf-8', newline='\n')
     def run(args, code, stdout=None):
-        r = subprocess.run([SHELL, bp(script)] + args, capture_output=True, text=True, timeout=10)
+        r = subprocess.run([SHELL, bp(script)] + args, capture_output=True, text=True, timeout=limit(10))
         assert r.returncode == code, (args, r.stdout, r.stderr)
         if stdout is not None: assert r.stdout == stdout, (args, r.stdout)
         return r

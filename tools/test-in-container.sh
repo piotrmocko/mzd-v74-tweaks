@@ -9,8 +9,8 @@
 #   tools/test-in-container.sh busybox CMD...   one command in the test image (only the CMU-like BusyBox)
 #
 # CMU_TEST_ONLY=<tweak-id> limits the worker suite to one tweak.
-# Without CMU_TEST_ONLY, the worker suite runs one case per container, MZD_WORKER_JOBS at a time (default: half
-# the CPUs Docker has, at most 8).
+# Without CMU_TEST_ONLY, the worker suite runs one unit (a case, or a part of a slow one) per container,
+# MZD_WORKER_JOBS at a time (default: half the CPUs Docker has, at most 8).
 # The worker suite and "busybox" use the same scripts as the CI jobs busybox and workers-arm
 # (tools/busybox/README.md): the BusyBox is built and checked once, then reused while its files do not change.
 # On an x86 machine they use a 32-bit x86 build of that BusyBox (same source, configuration and checks), which needs

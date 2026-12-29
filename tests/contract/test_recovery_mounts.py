@@ -4,6 +4,7 @@ import os
 import shlex
 import subprocess
 import tempfile
+from limits import limit
 
 ROOT=Path(__file__).resolve().parents[2]
 SHELL='C:/Program Files/Git/bin/bash.exe' if os.name=='nt' else '/bin/sh'
@@ -21,7 +22,7 @@ with tempfile.TemporaryDirectory(prefix='cmu-mount-roles-') as directory:
         global checks
         table.write_text(records,encoding='utf-8',newline='\n')
         script='. '+shlex.quote(bp(helper))+'; APP='+shlex.quote(target)+'; ROOT='+shlex.quote(origin)+'; mzd_recovery_mount'
-        result=subprocess.run([SHELL,'-c',script],capture_output=True,text=True,timeout=10)
+        result=subprocess.run([SHELL,'-c',script],capture_output=True,text=True,timeout=limit(10))
         assert result.returncode==(0 if expected else 1),(name,result.returncode,result.stdout,result.stderr)
         assert result.stdout==(expected+'\n' if expected else ''),(name,result.stdout)
         checks+=1

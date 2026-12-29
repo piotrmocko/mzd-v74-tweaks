@@ -7,6 +7,7 @@ import shlex
 import shutil
 import subprocess
 import tempfile
+from limits import limit
 
 ROOT=Path(__file__).resolve().parents[2]
 SHELL='C:/Program Files/Git/bin/bash.exe' if os.name=='nt' else '/bin/sh'
@@ -89,7 +90,7 @@ esac
         return folder,target
     def call(args,code=0,output=None):
         global checks
-        r=subprocess.run([SHELL,bp(usb/'installer.sh'),*args],env=env,capture_output=True,text=True,timeout=30)
+        r=subprocess.run([SHELL,bp(usb/'installer.sh'),*args],env=env,capture_output=True,text=True,timeout=limit(30))
         assert r.returncode==code,(args,r.returncode,r.stdout,r.stderr)
         if output is not None:assert r.stdout==output,(args,r.stdout,r.stderr)
         checks+=1;return r
@@ -202,11 +203,11 @@ esac
         write(bins/'md5sum','#!/bin/sh\nprintf ready > '+shlex.quote(str(ready))+'\nsleep 30\nexec '+shlex.quote(real_hash)+' "$@"\n')
         reader=subprocess.Popen([SHELL,str(usb/'installer.sh'),'details','alpha','settings-info'],env=env,stdout=subprocess.PIPE,stderr=subprocess.PIPE,start_new_session=True)
         try:
-            deadline=time.monotonic()+5
+            deadline=time.monotonic()+limit(5)
             while not ready.exists() and time.monotonic()<deadline:time.sleep(0.01)
             assert ready.exists() and not lock.exists()
         finally:
-            os.killpg(reader.pid,signal.SIGKILL);reader.communicate(timeout=5)
+            os.killpg(reader.pid,signal.SIGKILL);reader.communicate(timeout=limit(5))
             (bins/'md5sum').unlink()
         assert not lock.exists()
         checks+=1
@@ -267,7 +268,7 @@ esac
     for script,expected_checks in scenarios:
         checked_file.write_bytes(original_bytes)
         if counter.exists():counter.unlink()
-        result=subprocess.run([SHELL,'-c',common+script],env=dict(env,MZD_PACKAGE_CACHE='/untrusted-caller-cache'),capture_output=True,text=True,timeout=30)
+        result=subprocess.run([SHELL,'-c',common+script],env=dict(env,MZD_PACKAGE_CACHE='/untrusted-caller-cache'),capture_output=True,text=True,timeout=limit(30))
         assert result.returncode==0,(result.stdout,result.stderr)
         assert len(counter.read_text().splitlines())==expected_checks
         checks+=1
@@ -390,7 +391,7 @@ esac
     shared=base/'shared'
     make('alpha',extra='create\t'+bp(shared)+'\n');action('alpha','install')
     make('beta',target=shared);action('beta','install')
-    order=subprocess.run([SHELL,'-c','. '+shlex.quote(bp(usb/'lib/manifest.sh'))+'; . '+shlex.quote(bp(pkg))+'; mzd_package_removal_order'],capture_output=True,text=True,timeout=20)
+    order=subprocess.run([SHELL,'-c','. '+shlex.quote(bp(usb/'lib/manifest.sh'))+'; . '+shlex.quote(bp(pkg))+'; mzd_package_removal_order'],capture_output=True,text=True,timeout=limit(20))
     assert order.returncode==0 and order.stdout.splitlines()==['beta','alpha'],(order.stdout,order.stderr)
     before=text();action('alpha','uninstall',1);assert text()==before
     action('beta','uninstall');action('alpha','uninstall')
