@@ -1,9 +1,33 @@
 # Audio source at startup
 
-These car tests were done while the feature was a setting of MZD Tweaks (test versions
-up to 1.4.12). It is now a tweak of its own with the same tuner and AUX code. The new
-package and its setting in **Settings > Sound** have not been tested in a car yet, only
-in isolated tests and in the emulator (see below).
+The feature was first a setting of MZD Tweaks (test versions up to 1.4.12) and is now a
+tweak of its own with the same tuner and AUX code. Both were tested in the same car.
+
+## Vehicle, `audio-source` 1.0.0
+
+- Date: 2026-12-30
+- Commit: `fef7c4f`
+- Tester: the author of the feature, in their own car
+- Type: physical CMU
+- Firmware / region / hardware: 74.00.324A ADR, Mazda CX-5 2021, CarPlay, AUX socket
+- Tweaks and actions: MZD Tweaks 1.3.2 and Audio source at startup 1.0.0, install and restart
+- Preconditions: the car's own mute off
+
+| Step | Expected | Actual | Pass/fail |
+| --- | --- | --- | --- |
+| **Settings > Sound** | Heading and three choices at the end of the list | As expected | Pass |
+| Factory rows of the Sound tab | Still work | As expected | Pass |
+| **Applications** | No entry for this tweak | As expected | Pass |
+| *AUX*: play FM or CarPlay, ignition off for a minute, start | AUX plays without touching anything | As expected | Pass |
+| *Mute FM/AM radio*: select FM, then CarPlay | FM silent, CarPlay audible | As expected | Pass |
+| *Mute FM/AM radio*: call with FM selected | Call audible, at most a moment of radio, then silent | As expected | Pass |
+| *Mute FM/AM radio*: FM last, phone in airplane mode, ignition off for at least 10 minutes, start | Silent from the start | As expected | Pass |
+| **Settings > Sound** after that start | The choice is still marked | As expected | Pass |
+| *Mute FM/AM radio* changed to *Default* with FM selected | FM audible again within about 10 seconds | As expected | Pass |
+
+The tester reported that all steps passed; no logs were collected.
+
+## Vehicle, as a setting of MZD Tweaks
 
 - Date: 2026-12-29; earlier test versions on 2026-12-25 and 2026-12-26
 - Commit: `2ffa3e3` (installed as test version 1.4.11); `7af569c` (1.4.12) and the earlier test version 1.4.9 where stated
