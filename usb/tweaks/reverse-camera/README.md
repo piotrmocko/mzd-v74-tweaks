@@ -1,0 +1,28 @@
+# Reverse Camera
+
+Cleans up the reversing camera screen by replacing stock images only. Native programs, camera guidelines and sensor warnings and sounds are not changed.
+
+## Options
+
+Choose at least one option before installing. To change them later, uninstall the tweak and install it again.
+
+- **Hide warning text** (on by default): Replaces the 46 safety warning images, one per language, with transparent ones.
+- **Semi-transparent parking sensors** (off by default): Shows the small car graphic at 40% and the colored distance bars at 70% opacity, so you can see the camera picture behind them. Only the small sensor view next to the camera picture changes, not the full-screen sensor view.
+
+## 360 view cameras
+
+This tweak does not change the 360 view. On those cars the camera module draws the black bar and the safety warning into the video itself, so the CMU cannot remove them.
+
+## Installation blockers
+
+- The images of each selected option must be stock. Undo other mods that replaced them first, for example the MZD-AIO transparent parking sensors.
+- **Remove Safety Warnings** (the older tweak that combined this with the startup disclaimer) must be uninstalled first. It stays in the installer menu while it is installed.
+
+## Installer logs
+
+Installer logs and action reports are saved on the USB drive under `reports/reverse-camera/`.
+
+## Credits and license
+
+- Authors: `@piotrmocko`, `@softwarecrash`; based on MZD-AIO
+- License: [CC BY-NC-SA 4.0](../../../LICENSE) (non-commercial use only).

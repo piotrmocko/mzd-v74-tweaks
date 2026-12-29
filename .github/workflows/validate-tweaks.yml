@@ -338,7 +338,7 @@ jobs:
       - run: node tests/tweaks/wallpaper-manager/localized-view.cjs
       - run: node tests/tweaks/android-auto/test-view.cjs
       - run: node tests/tweaks/mzd-tweaks/settings.cjs
-      - run: node tests/tweaks/remove-safety-warnings/behavior.cjs
+      - run: node tests/tweaks/disclaimer/behavior.cjs
       - run: node tests/tweaks/fuel-consumption-ending/behavior.cjs
       - run: node tests/tweaks/fuel-consumption-values/behavior.cjs
   website:

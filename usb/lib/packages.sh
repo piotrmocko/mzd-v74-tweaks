@@ -152,6 +152,15 @@ mzd_package_storage() (
     p=$MZD_PACKAGE_STORE
     while [ "$p" != / ]; do [ ! -L "$p" ] || exit 1; p=$(dirname "$p"); done
 )
+# A third managed-paths.tsv column, setting=value, limits ownership to installations
+# saved with that value. Without it the path is always owned.
+mzd_package_managed_paths() (
+    settings="${1%/tweaks/*}/settings.conf"
+    if awk -F "$(printf '\t')" 'NF==3 {found=1} END {exit !found}' "$1/managed-paths.tsv"; then
+        [ -f "$settings" ] && [ ! -L "$settings" ] || { mzd_package_error 'Saved settings are required to list the managed files.'; exit 1; }
+    else settings=/dev/null; fi
+    awk -F "$(printf '\t')" 'FILENAME==ARGV[1] {selected[$0]=1; next} NF==3 {if($3 in selected)print $1 "\t" $2; next} {print}' "$settings" "$1/managed-paths.tsv"
+)
 mzd_package_payload_paths() (
     if [ "$TYPE" = gui-extension ] || [ -n "${GUI_API:-}" ]; then
         . "${1%/tweaks/*}/lib/gui-extension.sh" || exit 1
@@ -160,7 +169,7 @@ mzd_package_payload_paths() (
     fi
     if [ -n "${COMPONENTS:-}" ]; then mzd_components paths; exit $?; fi
     if [ -f "$1/managed-paths.tsv" ]; then
-        cat "$1/managed-paths.tsv" || exit 1
+        mzd_package_managed_paths "$1" || exit 1
         awk -F "$(printf '\t')" -v target="$APP" '$2==target {found=1} END {exit !found}' "$1/managed-paths.tsv" && [ -z "${SHIM_PATH:-}" ] && exit 0
     fi
     printf 'patch\t%s\n' "$APP"
@@ -360,12 +369,13 @@ mzd_package_stage() (
     mzd_manifest_load "$stage/package/tweaks/$id/manifest.conf" || exit 1
     [ "$ID" = "$id" ] || { mzd_package_error 'Copied package ID differs from its folder.'; exit 1; }
     [ -z "${4:-}" ] || [ "$VERSION" = "$4" ] || { mzd_package_error 'USB version changed while staging.'; exit 1; }
-    mzd_package_paths "$stage/package/tweaks/$id" > "$stage/paths.tsv" && mzd_package_paths_ok "$stage/paths.tsv" || exit 1
     if [ -n "${SETTINGS:-}${COMPONENTS:-}" ]; then
         . "$stage/package/lib/settings.sh" || exit 1
         mzd_settings_check "$stage/package/tweaks/$id/manifest.conf" "${MZD_SETTINGS_FILE:-}" || exit 1
         cp "$MZD_SETTINGS_FILE" "$stage/package/settings.conf" && cmp -s "$MZD_SETTINGS_FILE" "$stage/package/settings.conf" || exit 1
     fi
+    # Ownership can depend on the settings saved above.
+    mzd_package_paths "$stage/package/tweaks/$id" > "$stage/paths.tsv" && mzd_package_paths_ok "$stage/paths.tsv" || exit 1
     conditional_assets=$(awk -F= '$1~/^setting[.][a-z0-9_]+[.]asset$/ {print $2}' "$stage/package/tweaks/$id/manifest.conf") || exit 1
     for conditional_asset in $conditional_assets; do
         [ -f "$stage/package/tweaks/$id/assets/$conditional_asset" ] && [ ! -L "$stage/package/tweaks/$id/assets/$conditional_asset" ] || {

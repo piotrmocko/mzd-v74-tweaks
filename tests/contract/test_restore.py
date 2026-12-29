@@ -249,10 +249,10 @@ for extra_scenario in ['upstream-shims-and-backups','priority-and-scopes','diffe
     for p in [internal,persist,bins,locks]:p.mkdir()
     shutil.copytree(ROOT/'usb/lib',usb/'lib')
     shutil.copy(ROOT/'usb/installer.sh',usb/'installer.sh')
-    for id_ in ['restore-system','android-auto','carplay-hud','carplay-wireless','fuel-consumption-ending','fuel-consumption-values','hud-street-name','remove-safety-warnings','logs-collector']:
+    for id_ in ['restore-system','android-auto','carplay-hud','carplay-wireless','fuel-consumption-ending','fuel-consumption-values','hud-street-name','reverse-camera','logs-collector']:
       shutil.copytree(ROOT/'usb/tweaks'/id_,usb/'tweaks'/id_)
     # Keep only restore-system and synthetic patch/command manifests needed; disable unrelated hooks on this isolated root.
-    for id_ in ['android-auto','carplay-hud','carplay-wireless','fuel-consumption-ending','remove-safety-warnings']:
+    for id_ in ['android-auto','carplay-hud','carplay-wireless','fuel-consumption-ending','reverse-camera']:
       hook=usb/'tweaks'/id_/'reset.sh'
       if hook.exists():write(hook,'#!/bin/sh\nexit 0\n')
     worker=usb/'tweaks/restore-system/run.sh'
