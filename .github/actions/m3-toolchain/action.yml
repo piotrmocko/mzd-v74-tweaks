@@ -14,7 +14,7 @@ runs:
 
     - name: Cache m3-toolchain (keyed on its submodule commit)
       id: cache
-      uses: actions/cache@v4
+      uses: actions/cache@v6
       with:
         path: src/mazda/m3-toolchain
         key: m3-toolchain-${{ steps.toolchain.outputs.sha }}
