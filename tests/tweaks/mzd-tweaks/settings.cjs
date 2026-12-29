@@ -80,7 +80,8 @@ const DEFAULTS = {
 
 function residentPage(boot, options) {
   options = options || {};
-  const win = { setInterval: () => 1, clearInterval() {}, setTimeout: () => 1, clearTimeout() {}, addEventListener() {} };
+  const win = { setInterval: () => 1, clearInterval() {}, setTimeout: options.setTimeout || (() => 1), clearTimeout() {}, addEventListener() {} };
+  if (options.systemApp) { win.systemApp = options.systemApp; }
   if (options.framework) { win.framework = options.framework; }
   if (options.MainMenuCtrl) { win.MainMenuCtrl = options.MainMenuCtrl; }
   if (options.Common) { win.Common = options.Common; }
@@ -3813,6 +3814,70 @@ function viewPage(options) {
     while ((m = urlRe.exec(css))) {
       assert(fs.existsSync(path.join(themesDir, m[1])), file + ' points to ' + m[1] + ', which must exist');
     }
+  }
+}
+
+// Selecting a USB in Entertainment: the installer opens instead of music only when the service says so.
+{
+  const page = running => {
+    const played = [], timers = [];
+    function SystemApp() {}
+    SystemApp.prototype._buildEntertainmentDataList = () => ({ items: [] });
+    SystemApp.prototype._menuItemSelectCallback = function (list, appData, params) { played.push([this, appData.mmuiEvent, params]); };
+    SystemApp.prototype.appInit = function () {
+      const List2Ctrl = { selectCallback: this._menuItemSelectCallback.bind(this) };
+      this._contextTable = { Entertainment: { controlProperties: { List2Ctrl: List2Ctrl } } };
+    };
+    const early = new SystemApp();
+    early.appInit();
+    const { ctx } = residentPage(null, {
+      systemApp: SystemApp,
+      framework: { getAppInstance: () => (running ? early : null) },
+      setTimeout: (fn, delay) => timers.push({ fn: fn, delay: delay })
+    });
+    const app = running ? early : new SystemApp();
+    if (!running) { app.appInit(); }
+    const select = audioSourceId => {
+      const appData = { audioSourceId: audioSourceId, mmuiEvent: 'Select' + audioSourceId.replace('_', '') };
+      app._contextTable.Entertainment.controlProperties.List2Ctrl.selectCallback({}, appData, { fromVui: true });
+    };
+    const opens = () => ctx.requests.filter(r => r.op === 'open-installer');
+    return { app, ctx, played, timers, select, opens };
+  };
+
+  // The shared service bridge refuses other operation names.
+  assert.match('open-installer', /^[a-z][a-z0-9-]{0,31}$/);
+
+  for (const running of [false, true]) {
+    const usb = page(running);
+    usb.select('FMRadio');
+    assert.equal(usb.played.length, 1, 'other sources are not delayed');
+    assert.equal(usb.opens().length, 0);
+
+    usb.select('USB_B');
+    assert.equal(usb.played.length, 1, 'music waits for the answer');
+    assert.deepEqual(usb.opens().map(r => r.args), [{ source: 'USB_B' }], 'asked once');
+    usb.opens()[0].cb(null, { opened: true });
+    assert.equal(usb.played.length, 1, 'no music under the installer');
+    assert.deepEqual(usb.ctx.notes, [['Opening installer', false]]);
+
+    for (const answer of [[null, { opened: false }], ['Module service is unavailable.'], [null, undefined]]) {
+      usb.played.length = 0;
+      usb.select('USB_A');
+      usb.opens().pop().cb(...answer);
+      assert.equal(usb.played.length, 1, 'music plays');
+      assert.equal(usb.played[0][0], usb.app);
+      assert.deepEqual(plain(usb.played[0].slice(1)), ['SelectUSBA', { fromVui: true }], 'the factory call is unchanged');
+    }
+
+    usb.played.length = 0;
+    usb.select('USB_A');
+    const timeout = usb.timers.pop();
+    assert.equal(timeout.delay, 3000);
+    timeout.fn();
+    assert.equal(usb.played.length, 1, 'a stuck service does not block music');
+    usb.opens().pop().cb(null, { opened: false });
+    assert.equal(usb.played.length, 1, 'a late answer does not play twice');
   }
 }
 

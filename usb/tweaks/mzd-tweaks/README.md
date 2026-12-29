@@ -37,6 +37,7 @@ Adds interface customization options directly inside **Applications > MZD Tweaks
 
 ### Always active (no setting)
 - **Hide empty album art frame**: Hides the empty 146×146 px border square on Now Playing screens when no artwork is available (for example EU/analog FM Radio, AM Radio, or tracks without cover art). Real album art keeps its factory border.
+- **Installer USB in Entertainment**: With `auto_start=off` in `installer.conf` on the installer USB, plugging it in no longer opens the installer; selecting that USB in the **Entertainment** menu does (music on it cannot be played from there). With `auto_start=on` (default), selecting it plays music as usual.
 
 ## Installer logs
 

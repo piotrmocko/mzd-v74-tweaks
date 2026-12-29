@@ -711,4 +711,34 @@ do
     assert(not ok and tostring(err):match('Invalid setting value'), 'non-boolean nav_sd_notification refused')
 end
 
-print('MZD_TWEAKS_SERVICE_PASSED: old settings.js without nav_sd_notification, sharper_text, main_menu_ent_first_source, main_menu_nav_aa_cp, main_menu_com_aa_cp and usb_reconnect_notification, fuel ending time read/saved within 5-30 s and offered only with Fuel Consumption Ending Screen 1.1.0+, status bar date modes and old true/false, defaults, parsing, audio order, js written, refusals change nothing, failed temp write and failed publish keep the saved settings.')
+-- open-installer asks autorun.sh on each installer USB; exit 0 means it is opening.
+do
+    local real_execute, commands, accepted = os.execute, {}, nil
+    os.execute = function(command)
+        commands[#commands + 1] = command
+        return accepted and command:find(accepted, 1, true) and 0 or 256
+    end
+    local function open(source, installers, ...)
+        local others, mounts = {}, {}
+        for _, id in ipairs(installers) do others['/tmp/mnt/' .. id .. '/lib/auto-start.sh'] = '' end
+        for _, id in ipairs({ ... }) do mounts[#mounts + 1] = { id = id, path = '/tmp/mnt/' .. id } end
+        local fs = fake_files(js('false', 'false', 'true', 'false'), others)
+        fs.usb_mounts = function() return mounts end
+        commands = {}
+        return service(fs).request('open-installer', { source = source }).opened
+    end
+
+    assert(open('USB_A', {}) == false, 'no USB')
+    assert(open('USB_A', {}, 'sda1') == false and #commands == 0, 'nothing runs from a music USB or an older installer')
+    assert(open('USB_B', { 'sdb1' }, 'sda1', 'sdb1') == false, 'the installer USB may refuse')
+    assert(#commands == 1 and commands[1] == "/bin/sh '/tmp/mnt/sdb1/autorun.sh' --selected USB_B </dev/null >/dev/null 2>&1", commands[1])
+    accepted = 'sdb1'
+    assert(open('USB_B', { 'sda1', 'sdb1' }, 'sda1', 'sdb1') == true and #commands == 2, 'the next installer USB is asked')
+    for _, source in ipairs({ 'USB_C', 'USB_A; reboot', false }) do
+        local ok, err = pcall(open, source, { 'sdb1' }, 'sdb1')
+        assert(not ok and err == 'Invalid USB source.' and #commands == 0, 'only USB_A and USB_B')
+    end
+    os.execute = real_execute
+end
+
+print('MZD_TWEAKS_SERVICE_PASSED: opening the installer from a selected USB, old settings.js without nav_sd_notification, sharper_text, main_menu_ent_first_source, main_menu_nav_aa_cp, main_menu_com_aa_cp and usb_reconnect_notification, fuel ending time read/saved within 5-30 s and offered only with Fuel Consumption Ending Screen 1.1.0+, status bar date modes and old true/false, defaults, parsing, audio order, js written, refusals change nothing, failed temp write and failed publish keep the saved settings.')

@@ -1595,6 +1595,19 @@
         }
     }
 
+    // Set once the service is available: requestInstaller(source, playMusic).
+    var requestInstaller = null;
+
+    function wrapUsbSelect(origSelect) {
+        return function (listCtrlObj, appData) {
+            var self = this, args = arguments, source = appData && appData.audioSourceId;
+            if (!requestInstaller || (source !== 'USB_A' && source !== 'USB_B')) {
+                return origSelect.apply(self, args);
+            }
+            requestInstaller(source, function () { origSelect.apply(self, args); });
+        };
+    }
+
     function hookSystemApp() {
         if (!global.systemApp || !global.systemApp.prototype || global.systemApp.prototype._mzdTweaksHooked) {
             return;
@@ -1614,8 +1627,18 @@
             return dataList;
         };
 
+        if (typeof proto._menuItemSelectCallback === 'function') {
+            proto._menuItemSelectCallback = wrapUsbSelect(proto._menuItemSelectCallback);
+        }
+
         if (global.framework && typeof global.framework.getAppInstance === 'function') {
             var currentApp = global.framework.getAppInstance('system');
+            // A systemApp that is already running has bound the stock callback.
+            var entertainment = currentApp && currentApp._contextTable && currentApp._contextTable.Entertainment;
+            if (entertainment) {
+                var listProps = entertainment.controlProperties.List2Ctrl;
+                listProps.selectCallback = wrapUsbSelect(listProps.selectCallback);
+            }
             if (currentApp && currentApp._currentContext && currentApp._currentContext.ctxtId === 'Entertainment' &&
                 currentApp._currentContextTemplate && currentApp._currentContextTemplate.list2Ctrl) {
                 var list = currentApp._buildEntertainmentDataList();
@@ -2068,6 +2091,22 @@
 
         // Translations load after the resident starts; redraw the date once they are ready.
         context.loadLanguage(function () { refreshStatusbarDisplays(context.log); });
+
+        requestInstaller = function (source, playMusic) {
+            var answered = false;
+            function answer(error, result) {
+                if (answered) { return; }
+                answered = true;
+                if (!error && result && result.opened) {
+                    context.notify('Opening installer', false);
+                } else {
+                    playMusic();
+                }
+            }
+            // The shared service waits up to 2 minutes; music must not.
+            global.setTimeout(function () { answer('No answer.'); }, 3000);
+            context.service.request('open-installer', { source: source }, answer);
+        };
 
         global.MzdSettingsHost.create(context, {
             prefix: 'mzd-tweaks',

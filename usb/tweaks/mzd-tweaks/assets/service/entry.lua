@@ -301,6 +301,19 @@ return function(context)
         fs.write_atomic(settings_path, serialize_js(settings))
     end
 
+    -- autorun.sh refuses unless this USB is the selected one and has auto_start=off.
+    local function open_installer(source)
+        if source ~= 'USB_A' and source ~= 'USB_B' then error('Invalid USB source.', 0) end
+        for _, mount in ipairs(fs.usb_mounts()) do
+            -- An older autorun.sh ignores its arguments and would always start.
+            if fs.exists(mount.path .. '/lib/auto-start.sh') then
+                local command = "/bin/sh '" .. mount.path .. "/autorun.sh' --selected " .. source
+                if os.execute(command .. ' </dev/null >/dev/null 2>&1') == 0 then return { opened = true } end
+            end
+        end
+        return { opened = false }
+    end
+
     return {
         request = function(operation, args)
             if operation == 'get' then
@@ -417,6 +430,8 @@ return function(context)
                 else
                     error('Unknown setting: ' .. tostring(args.key), 0)
                 end
+            elseif operation == 'open-installer' then
+                return open_installer(args.source)
             else
                 error('Unknown operation: ' .. tostring(operation), 0)
             end

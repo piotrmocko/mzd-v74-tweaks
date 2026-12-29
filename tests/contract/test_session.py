@@ -27,7 +27,7 @@ with tempfile.TemporaryDirectory(prefix='cmu-installer.session-') as directory:
  launcher=(ROOT/'usb/autorun.sh').read_text()
  wrapper=launcher[launcher.index('if [ "${1:-}" != --session ]; then'):launcher.index('\n. "$HERE/lib/defines.sh"')]
  fake=b/'child.sh';write(fake,'echo $$ > '+shlex.quote(bp(b/'child.pid'))+'\nwhile [ ! -f '+shlex.quote(bp(b/'child.release'))+' ];do sleep 0.1;done\n')
- wrapper_driver=b/'wrapper.sh';write(wrapper_driver,'SELF='+shlex.quote(bp(fake))+'\n'+wrapper)
+ wrapper_driver=b/'wrapper.sh';write(wrapper_driver,'HERE='+shlex.quote(bp(ROOT/'usb'))+'\nSELF='+shlex.quote(bp(fake))+'\n'+wrapper)
  started=time.monotonic();r=subprocess.run([SHELL,bp(wrapper_driver)],capture_output=True,text=True,timeout=4)
  assert r.returncode==0 and time.monotonic()-started<3
  for _ in range(30):

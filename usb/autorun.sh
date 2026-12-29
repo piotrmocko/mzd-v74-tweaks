@@ -6,6 +6,11 @@ SELF=$(readlink -f "$0") || exit 1
 HERE=$(dirname "$SELF")
 # Release the firmware USB invocation; all three standard streams are detached.
 if [ "${1:-}" != --session ]; then
+  . "$HERE/lib/logging.sh" && . "$HERE/lib/auto-start.sh" || exit 1
+  case "${1:-}" in
+    --selected) mzd_selected "${2:-}" || exit 1 ;;
+    *) mzd_auto_start || exit 0 ;;
+  esac
   sh "$SELF" --session </dev/null >/dev/null 2>&1 &
   exit 0
 fi
@@ -96,7 +101,7 @@ fail() {
 trap finish 0
 trap 'exit 130' INT
 trap 'exit 143' TERM
-. "$HERE/lib/logging.sh" && mzd_logging_config || fail 'Invalid installer.conf; expected logging=normal, debug or off.'
+. "$HERE/lib/logging.sh" && mzd_logging_config || fail 'Invalid installer.conf; expected logging=normal, debug or off, and auto_start=on or off.'
 MP=$HERE
 while [ "$MP" != / ]; do
   MODE=$(awk -v p="$MP" '$2==p {print $4; exit}' /proc/mounts)

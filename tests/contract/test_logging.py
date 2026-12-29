@@ -18,17 +18,20 @@ with tempfile.TemporaryDirectory(prefix='cmu-logging-') as directory:
     helper = shlex.quote(bp(ROOT / 'usb/lib/logging.sh'))
     def parse():
         return subprocess.run([SHELL, '-c', 'HERE=' + shlex.quote(bp(base)) +
-            '; . ' + helper + '; mzd_logging_config || exit 1; printf "%s" "$MZD_LOG_LEVEL"'],
+            '; . ' + helper + '; mzd_logging_config || exit 1; printf "%s %s" "$MZD_LOG_LEVEL" "$MZD_AUTO_START"'],
             capture_output=True, text=True, timeout=10)
-    assert parse().stdout == 'debug'
+    assert parse().stdout == 'debug on'
     config.write_text('# No explicit logging level\n')
-    assert parse().stdout == 'debug'
+    assert parse().stdout == 'debug on'
     assert 'logging=debug' in (ROOT / 'usb/installer.conf').read_text()
     for mode in ['normal', 'debug', 'off']:
         config.write_bytes(('# comment\r\nlogging=' + mode + '\r\n').encode())
         result = parse()
-        assert result.returncode == 0 and result.stdout == mode, result
-    for value in ['logging=debug\nlogging=off', 'logging=other', 'other=debug',
+        assert result.returncode == 0 and result.stdout == mode + ' on', result
+    for start in ['on', 'off']:
+        config.write_bytes(('auto_start=' + start + '\r\nlogging=normal\r\n').encode())
+        assert parse().stdout == 'normal ' + start
+    for value in ['auto_start=on\nauto_start=off', 'auto_start=no', 'auto_start=', 'logging=debug\nlogging=off', 'logging=other', 'other=debug',
                   'logging=$(touch injection)', 'logging=debug; touch injection']:
         config.write_text(value + '\n')
         assert parse().returncode != 0, value
