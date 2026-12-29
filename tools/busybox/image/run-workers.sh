@@ -4,7 +4,8 @@
 # the way a tweak runs on the CMU. The CI jobs workers-arm and tools/test-in-container.sh both use this script, so
 # the suite is split and run the same way everywhere.
 #
-# CMU_TEST_ONLY=<tweak-id>  runs that one case in one container.
+# CMU_TEST_ONLY=<tweak-id>  runs that one case in one container. MZD_WORKER_PART and MZD_WORKER_LIST split the whole
+#                           suite, so giving one of them too is refused.
 # MZD_WORKER_PART=K/N       runs only part K (1 to N) of the units: the N parts together run each unit exactly once.
 #                           CI runs each part on its own runner.
 # MZD_WORKER_LIST=1         only prints the units it would run.
@@ -37,6 +38,9 @@ carplay-wireless:41 test_package_inventory.py:3 backup-cmu:1 logs-collector:1 sc
 NEW_WEIGHT=150    # a unit without a number
 
 if [ -n "${CMU_TEST_ONLY:-}" ]; then
+    if [ -n "${MZD_WORKER_PART:-}${MZD_WORKER_LIST:-}" ]; then
+        echo "CMU_TEST_ONLY cannot be combined with MZD_WORKER_PART or MZD_WORKER_LIST" >&2; exit 2
+    fi
     exec sh "$here/run.sh" /usr/local/bin/python3 tests/contract/test_workers.py
 fi
 
