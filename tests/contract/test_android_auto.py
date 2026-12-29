@@ -8,6 +8,7 @@ import shutil
 import subprocess
 import tempfile
 from shard import shard
+from limits import limit
 
 ROOT = Path(__file__).resolve().parents[2]
 SHELL = 'C:/Program Files/Git/bin/bash.exe' if os.name == 'nt' else '/bin/sh'
@@ -241,7 +242,7 @@ esac
     def call(args, code=0):
         global checks
         command = 'exec /bin/sh ' + ' '.join(shlex.quote(a) for a in [bp(usb / 'installer.sh'), *args])
-        r = subprocess.run([SHELL, '-c', command], env=env, capture_output=True, text=True, timeout=150)
+        r = subprocess.run([SHELL, '-c', command], env=env, capture_output=True, text=True, timeout=limit(150))
         assert r.returncode == code, (args, r.returncode, r.stdout, r.stderr)
         checks += 1
         return r
@@ -250,15 +251,24 @@ esac
         global checks
         cfg = dict(env, MZD_WORKER_DIRECT='1', MZD_SETTINGS_FILE=bp(settings))
         before = {p.relative_to(usb).as_posix(): hashlib.md5(p.read_bytes()).hexdigest() for p in usb.rglob('*') if p.is_file()}
-        r = subprocess.run([SHELL, '-c', 'exec /bin/sh ' + shlex.quote(bp(worker)) + ' status'], env=cfg, capture_output=True, text=True, timeout=90)
+        r = subprocess.run([SHELL, '-c', 'exec /bin/sh ' + shlex.quote(bp(worker)) + ' status'], env=cfg, capture_output=True, text=True, timeout=limit(90))
         assert r.returncode == 0 and r.stdout == state + '\n', (r.returncode, r.stdout, r.stderr)
         assert before == {p.relative_to(usb).as_posix(): hashlib.md5(p.read_bytes()).hexdigest() for p in usb.rglob('*') if p.is_file()}, 'Status wrote to USB'
         checks += 1
         return r
 
-    # Each section starts and ends without an installation, so any of them can run alone (shard.py). They run in the
-    # order below; the order of this list only decides which ones share a run: with n=4, the first and the last.
-    SECTIONS = shard(['preflight', 'saved-install', 'reinstall', 'settings-matrix', 'diagnostics'])
+    # Each section starts and ends without an installation, so any of them can run alone (shard.py). The list is in
+    # the order they run; with n=4 the first and the last share a run.
+    ALL_SECTIONS = ['preflight', 'saved-install', 'reinstall', 'settings-matrix', 'diagnostics']
+    SECTIONS = shard(ALL_SECTIONS)
+    asked = set()
+
+    def section(name):
+        """Whether this run has the section. A name that is not in the list is an error, not a skipped section."""
+        assert name in ALL_SECTIONS, 'Unknown section: ' + name
+        asked.add(name)
+        return name in SECTIONS
+
     user_dir = usb / 'user/android-auto'
     log_dir = persist / 'log'
     saved = store / 'android-auto/package'
@@ -274,7 +284,7 @@ esac
         if libpatch is not None:
             write(user_dir / 'libpatch.conf', libpatch)
 
-    if 'preflight' in SECTIONS:
+    if section('preflight'):
         # Status before installation
         r = call(['statuses', 'android-auto'])
         assert 'android-auto\tuninstalled\t\n' in r.stdout
@@ -585,7 +595,7 @@ esac
         assert 'Invalid default for resolution_par: invalid' in r.stderr
         (user_dir / 'settings.conf').unlink()
 
-    if 'saved-install' in SECTIONS:
+    if section('saved-install'):
         # User settings defaults override via USB user/<id>/settings.conf
         write(user_dir / 'settings.conf', '# Custom user defaults\nresolution_dpi=153\nresolution_par=15880\n')
         info = call(['settings-info', 'android-auto']).stdout
@@ -714,7 +724,7 @@ esac
         def apply_settings(*args, code=0, extra=None):
             global checks
             command = 'exec /bin/sh ' + ' '.join(shlex.quote(a) for a in [bp(apply), *args])
-            r = subprocess.run([SHELL, '-c', command], env=dict(env, **(extra or {})), capture_output=True, text=True, timeout=90)
+            r = subprocess.run([SHELL, '-c', command], env=dict(env, **(extra or {})), capture_output=True, text=True, timeout=limit(90))
             assert r.returncode == code, (args, r.returncode, r.stdout, r.stderr)
             assert not lock.exists() and not sm_lock.exists(), 'Locks released'
             assert not list(internal.glob('*.mzd-restore-*')) and not list(saved.glob('*.mzd-restore-*')) and not list(entry.glob('*.mzd-restore-*')), 'No temporary files left'
@@ -753,13 +763,13 @@ esac
             assert snapshot() == before, args
 
         # The USB copy cannot change the saved installation
-        r = subprocess.run([SHELL, '-c', 'exec /bin/sh ' + shlex.quote(bp(folder / 'apply-settings.sh')) + ' resolution_dpi=120'], env=env, capture_output=True, text=True, timeout=90)
+        r = subprocess.run([SHELL, '-c', 'exec /bin/sh ' + shlex.quote(bp(folder / 'apply-settings.sh')) + ' resolution_dpi=120'], env=env, capture_output=True, text=True, timeout=limit(90))
         assert r.returncode == 1 and 'saved package copy' in r.stderr, (r.returncode, r.stderr)
         assert snapshot() == before
 
         # Another package operation holds the lock: refused, foreign lock kept
         lock.mkdir()
-        r = subprocess.run([SHELL, '-c', 'exec /bin/sh ' + shlex.quote(bp(apply)) + ' resolution_dpi=120'], env=env, capture_output=True, text=True, timeout=90)
+        r = subprocess.run([SHELL, '-c', 'exec /bin/sh ' + shlex.quote(bp(apply)) + ' resolution_dpi=120'], env=env, capture_output=True, text=True, timeout=limit(90))
         assert r.returncode == 1 and 'Another package operation' in r.stderr, (r.returncode, r.stderr)
         assert lock.is_dir() and snapshot() == before
         lock.rmdir()
@@ -1030,7 +1040,7 @@ exec {real_mv} "$@"
         r = call(['statuses', 'android-auto'])
         assert 'android-auto\tuninstalled\t\n' in r.stdout
 
-    if 'reinstall' in SECTIONS:
+    if section('reinstall'):
         user_defaults(custom_asset_content)
         # A missing shared GUI boot hook must not block native or GUI cleanup
         call(['action', 'android-auto', 'install'])
@@ -1069,7 +1079,7 @@ exec {real_mv} "$@"
         )
         def run_reset(phase, expected=0):
             global checks
-            r = subprocess.run([SHELL, bp(saved_tweak / 'reset.sh'), phase], env=reset_env, capture_output=True, text=True, timeout=20)
+            r = subprocess.run([SHELL, bp(saved_tweak / 'reset.sh'), phase], env=reset_env, capture_output=True, text=True, timeout=limit(20))
             assert r.returncode == expected, (phase, r.returncode, r.stdout, r.stderr)
             checks += 1
             return r
@@ -1182,7 +1192,76 @@ exec {real_mv} "$@"
         env['TEST_HUD'] = 'whud'
         assert not payload_dir.exists() and bds.read_text() == orig_bds
 
-    if 'diagnostics' in SECTIONS:
+    if section('settings-matrix'):
+        user_defaults()
+        # Prune earlier synthetic USB action reports so repeated install/uninstall cycles stay well within the 128 MB BusyBox /tmp tmpfs.
+        if (usb / 'reports').exists():
+            shutil.rmtree(usb / 'reports')
+        # Test each resolution via explicit arguments
+        resolutions = [
+            ('141', '10670'),
+            ('153', '15880'),
+            ('113', '15880'),
+        ]
+        for dpi, par in resolutions:
+            call(['action', 'android-auto', 'install', f'resolution_dpi={dpi}', f'resolution_par={par}'])
+            saved = store / 'android-auto/package'
+            saved_settings = (saved / 'settings.conf').read_text()
+            assert f'resolution_dpi={dpi}\n' in saved_settings
+            assert f'resolution_par={par}\n' in saved_settings
+            # Verify XML patches reflect the new resolution
+            for txt in [xml_std.read_text(), xml_ucp.read_text()]:
+                assert f'<density>{dpi}</density>' in txt
+                assert f'<par>{par}</par>' in txt
+            call(['action', 'android-auto', 'uninstall'])
+
+        # Installing when assets/shims/speed_limit has no valid flavor folders forces aa_speed_limit = false even if user libpatch.conf enables it.
+        user_aa = usb / 'user/android-auto'
+        if user_aa.exists():
+            shutil.rmtree(user_aa)
+        write(user_aa / 'libpatch.conf', 'aa_speed_limit = true\naa_speed_limit_flavors = google_maps\n')
+        orig_speed_limit = base / 'orig_speed_limit'
+        shutil.copytree(folder / 'assets/shims/speed_limit', orig_speed_limit)
+        for sub in list((folder / 'assets/shims/speed_limit').iterdir()):
+            if sub.is_dir():
+                shutil.rmtree(sub)
+        call(['action', 'android-auto', 'install'])
+        installed_lp = (payload_dir / 'libpatch.conf').read_text()
+        assert 'aa_speed_limit = false' in installed_lp, installed_lp
+        assert 'aa_speed_limit_flavors =' in installed_lp and 'google_maps' not in installed_lp, installed_lp
+        call(['action', 'android-auto', 'uninstall'])
+        shutil.rmtree(folder / 'assets/shims/speed_limit')
+        shutil.copytree(orig_speed_limit, folder / 'assets/shims/speed_limit')
+        shutil.rmtree(user_aa)
+
+        # Installing with no HUD or monochrome CHUD forces aa_speed_limit = false even if user libpatch.conf enables it,
+        # whereas CHUD_color (color combiner HUD) preserves aa_speed_limit = true.
+        for hud_mode, expect_splimit, expect_hud in [
+            ('none', 'aa_speed_limit = false', 'hud = false'),
+            ('mono', 'aa_speed_limit = false', 'hud = true'),
+            ('combiner', 'aa_speed_limit = true', 'hud = true'),
+        ]:
+            write(user_aa / 'libpatch.conf', 'hud = true\naa_speed_limit = true\naa_speed_limit_flavors = google_maps\n')
+            env['TEST_HUD'] = hud_mode
+            call(['action', 'android-auto', 'install'])
+            installed_lp = (payload_dir / 'libpatch.conf').read_text()
+            assert expect_splimit in installed_lp, (hud_mode, installed_lp)
+            assert expect_hud in installed_lp, (hud_mode, installed_lp)
+            call(['action', 'android-auto', 'uninstall'])
+        env['TEST_HUD'] = 'whud'
+        shutil.rmtree(user_aa)
+
+        # Direct CLI run.sh install without MZD_WORKER_DIRECT=1 must not mutate existing libpatch.conf on early failure.
+        orig_version_text = version.read_text()
+        write(payload_dir / 'libpatch.conf', 'aa_psk = MazdaAndroidAuto\n')
+        write(version, 'JCI_SW_VER="MAZ_CMU-150_70.00.100"\n')
+        direct = subprocess.run([SHELL, bp(folder / 'run.sh'), 'install'], env=env, capture_output=True, text=True, timeout=limit(30))
+        assert direct.returncode != 0, (direct.returncode, direct.stdout, direct.stderr)
+        assert (payload_dir / 'libpatch.conf').read_text() == 'aa_psk = MazdaAndroidAuto\n'
+        write(version, orig_version_text)
+        shutil.rmtree(payload_dir)
+
+    if section('diagnostics'):
         user_defaults()
         write(log_dir / 'other.log', 'keep-other\n')
         # Uninstall cleans aaw-boot diagnostics while preserving unrelated logs, and
@@ -1198,7 +1277,7 @@ exec {real_mv} "$@"
 
         call(['action', 'android-auto', 'install'])
         saved = store / 'android-auto/package'
-        r = subprocess.run([SHELL, bp(saved / 'tweaks/android-auto/apply-settings.sh'), 'wireless=true', 'aa_iface=wlan0', 'aa_channel=6'], env=env, capture_output=True, text=True, timeout=90)
+        r = subprocess.run([SHELL, bp(saved / 'tweaks/android-auto/apply-settings.sh'), 'wireless=true', 'aa_iface=wlan0', 'aa_channel=6'], env=env, capture_output=True, text=True, timeout=limit(90))
         assert r.returncode == 0, (r.stdout, r.stderr)
         assert '<serialPort id="15" name="Android Auto Wireless"' in bds.read_text()
         write(payload_dir / 'libpatch.conf', (payload_dir / 'libpatch.conf').read_text().replace('wireless = true', 'wireless = false'))
@@ -1523,7 +1602,7 @@ assert(files.read(w_conf):find("wireless = false", 1, true), "Refused change kee
         # reverse cleanly with 0 fuzz on both EU and JP surrounding contexts, so
         # restoring 3-line default diff context (which breaks CMU BusyBox 1.19.2 on
         # JP) is caught immediately in both Ubuntu (GNU patch -F 0) and BusyBox.
-        patch_ver = subprocess.run([SHELL, '-c', 'patch --version 2>&1 || true'], env=env, capture_output=True, text=True, timeout=15).stdout
+        patch_ver = subprocess.run([SHELL, '-c', 'patch --version 2>&1 || true'], env=env, capture_output=True, text=True, timeout=limit(15)).stdout
         patch_fuzz_flag = '-F 0' if 'GNU' in patch_ver else ''
 
         def assert_regional_patch_roundtrip(patch_asset, variants, dpi='141', par='10670', wireless='false'):
@@ -1542,7 +1621,7 @@ assert(files.read(w_conf):find("wireless = false", 1, true), "Refused change kee
             f'. {shlex.quote(bp(folder / "settings-patch.sh"))} && '
             f'mzd_bundle_patch {shlex.quote(bp(patch_asset))} {shlex.quote(bp(prepared_f))}'
             )
-            r = subprocess.run([SHELL, '-c', prep_cmd], env=env, capture_output=True, text=True, timeout=30)
+            r = subprocess.run([SHELL, '-c', prep_cmd], env=env, capture_output=True, text=True, timeout=limit(30))
             assert r.returncode == 0, (patch_asset.name, r.returncode, r.stdout, r.stderr)
             for region, content in variants.items():
                 work = probe_dir / region
@@ -1551,14 +1630,14 @@ assert(files.read(w_conf):find("wireless = false", 1, true), "Refused change kee
                 write(target_f, content)
                 fwd = subprocess.run(
                     [SHELL, '-c', f'cd {shlex.quote(bp(work))} && patch -N {patch_fuzz_flag} -p0 -i {shlex.quote(bp(prepared_f))} < /dev/null'],
-                    env=env, capture_output=True, text=True, timeout=30,
+                    env=env, capture_output=True, text=True, timeout=limit(30),
                 )
                 assert fwd.returncode == 0, (patch_asset.name, region, dpi, par, wireless, fwd.stdout, fwd.stderr)
                 patched = target_f.read_text(encoding='utf-8')
                 assert patched != content, (patch_asset.name, region, 'patch made no change')
                 rev = subprocess.run(
                     [SHELL, '-c', f'cd {shlex.quote(bp(work))} && patch -N -R {patch_fuzz_flag} -p0 -i {shlex.quote(bp(prepared_f))} < /dev/null'],
-                    env=env, capture_output=True, text=True, timeout=30,
+                    env=env, capture_output=True, text=True, timeout=limit(30),
                 )
                 assert rev.returncode == 0, (patch_asset.name, region, 'reverse failed', rev.stdout, rev.stderr)
                 assert target_f.read_text(encoding='utf-8') == content, (patch_asset.name, region, 'roundtrip mismatch')
@@ -1626,73 +1705,5 @@ assert(files.read(w_conf):find("wireless = false", 1, true), "Refused change kee
             assert start_ap(big).startswith(big) and not boot_tmp.exists(), (name, body)
             (stubs / name).unlink()
 
-    if 'settings-matrix' in SECTIONS:
-        user_defaults()
-        # Prune earlier synthetic USB action reports so repeated install/uninstall cycles stay well within the 128 MB BusyBox /tmp tmpfs.
-        if (usb / 'reports').exists():
-            shutil.rmtree(usb / 'reports')
-        # Test each resolution via explicit arguments
-        resolutions = [
-            ('141', '10670'),
-            ('153', '15880'),
-            ('113', '15880'),
-        ]
-        for dpi, par in resolutions:
-            call(['action', 'android-auto', 'install', f'resolution_dpi={dpi}', f'resolution_par={par}'])
-            saved = store / 'android-auto/package'
-            saved_settings = (saved / 'settings.conf').read_text()
-            assert f'resolution_dpi={dpi}\n' in saved_settings
-            assert f'resolution_par={par}\n' in saved_settings
-            # Verify XML patches reflect the new resolution
-            for txt in [xml_std.read_text(), xml_ucp.read_text()]:
-                assert f'<density>{dpi}</density>' in txt
-                assert f'<par>{par}</par>' in txt
-            call(['action', 'android-auto', 'uninstall'])
-
-        # Installing when assets/shims/speed_limit has no valid flavor folders forces aa_speed_limit = false even if user libpatch.conf enables it.
-        user_aa = usb / 'user/android-auto'
-        if user_aa.exists():
-            shutil.rmtree(user_aa)
-        write(user_aa / 'libpatch.conf', 'aa_speed_limit = true\naa_speed_limit_flavors = google_maps\n')
-        orig_speed_limit = base / 'orig_speed_limit'
-        shutil.copytree(folder / 'assets/shims/speed_limit', orig_speed_limit)
-        for sub in list((folder / 'assets/shims/speed_limit').iterdir()):
-            if sub.is_dir():
-                shutil.rmtree(sub)
-        call(['action', 'android-auto', 'install'])
-        installed_lp = (payload_dir / 'libpatch.conf').read_text()
-        assert 'aa_speed_limit = false' in installed_lp, installed_lp
-        assert 'aa_speed_limit_flavors =' in installed_lp and 'google_maps' not in installed_lp, installed_lp
-        call(['action', 'android-auto', 'uninstall'])
-        shutil.rmtree(folder / 'assets/shims/speed_limit')
-        shutil.copytree(orig_speed_limit, folder / 'assets/shims/speed_limit')
-        shutil.rmtree(user_aa)
-
-        # Installing with no HUD or monochrome CHUD forces aa_speed_limit = false even if user libpatch.conf enables it,
-        # whereas CHUD_color (color combiner HUD) preserves aa_speed_limit = true.
-        for hud_mode, expect_splimit, expect_hud in [
-            ('none', 'aa_speed_limit = false', 'hud = false'),
-            ('mono', 'aa_speed_limit = false', 'hud = true'),
-            ('combiner', 'aa_speed_limit = true', 'hud = true'),
-        ]:
-            write(user_aa / 'libpatch.conf', 'hud = true\naa_speed_limit = true\naa_speed_limit_flavors = google_maps\n')
-            env['TEST_HUD'] = hud_mode
-            call(['action', 'android-auto', 'install'])
-            installed_lp = (payload_dir / 'libpatch.conf').read_text()
-            assert expect_splimit in installed_lp, (hud_mode, installed_lp)
-            assert expect_hud in installed_lp, (hud_mode, installed_lp)
-            call(['action', 'android-auto', 'uninstall'])
-        env['TEST_HUD'] = 'whud'
-        shutil.rmtree(user_aa)
-
-        # Direct CLI run.sh install without MZD_WORKER_DIRECT=1 must not mutate existing libpatch.conf on early failure.
-        orig_version_text = version.read_text()
-        write(payload_dir / 'libpatch.conf', 'aa_psk = MazdaAndroidAuto\n')
-        write(version, 'JCI_SW_VER="MAZ_CMU-150_70.00.100"\n')
-        direct = subprocess.run([SHELL, bp(folder / 'run.sh'), 'install'], env=env, capture_output=True, text=True, timeout=30)
-        assert direct.returncode != 0, (direct.returncode, direct.stdout, direct.stderr)
-        assert (payload_dir / 'libpatch.conf').read_text() == 'aa_psk = MazdaAndroidAuto\n'
-        write(version, orig_version_text)
-        shutil.rmtree(payload_dir)
-
+    assert asked == set(ALL_SECTIONS), 'Listed sections without code: %s' % sorted(set(ALL_SECTIONS) - asked)
     print('ANDROID_AUTO_PASSED:', checks, 'real package checks (' + ', '.join(SECTIONS) + '); shims, XML patch hook, user settings defaults and asset overrides, saved uninstall.')

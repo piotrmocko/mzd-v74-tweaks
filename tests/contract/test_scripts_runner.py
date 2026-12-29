@@ -11,6 +11,7 @@ import tempfile
 import time
 
 from cases import CASES
+from limits import limit, tries
 
 ROOT = Path(__file__).resolve().parents[2]
 SHELL = "C:/Program Files/Git/bin/bash.exe" if os.name == "nt" else "/bin/sh"
@@ -101,7 +102,7 @@ class FakeUsb:
             [SHELL, shell_path(self.worker)] + args,
             capture_output=True,
             text=True,
-            timeout=30,
+            timeout=limit(30),
             env=self.env,
         )
         assert result.returncode == expected_code, (args, result.returncode, result.stdout, result.stderr)
@@ -115,7 +116,7 @@ class FakeUsb:
             [SHELL, "-c", command],
             capture_output=True,
             text=True,
-            timeout=30,
+            timeout=limit(30),
             env=self.env,
         )
         assert result.returncode == expected_code, (args, result.returncode, result.stdout, result.stderr)
@@ -242,7 +243,7 @@ def test_background_job_start_run(fx):
     assert token.startswith("job."), token
 
     status = ""
-    for _ in range(100):
+    for _ in range(tries(100, 0.05)):
         status = fx.run_installer(["job-status", token], 0).stdout
         if status.startswith("done\n"):
             break
@@ -336,7 +337,7 @@ def test_timeout_enforcement(fx):
             0,
         ).stdout.strip()
         status = ""
-        for _ in range(100):
+        for _ in range(tries(100, 0.1)):
             status = fx.run_installer(["job-status", token], 0).stdout
             if status.startswith("done\n"):
                 break

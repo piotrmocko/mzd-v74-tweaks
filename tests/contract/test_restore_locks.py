@@ -2,12 +2,13 @@
 from pathlib import Path
 import hashlib,os,re,shlex,shutil,subprocess,tempfile
 from shard import shard
+from limits import limit
 
 ROOT=Path(__file__).resolve().parents[2]
 checks=0
 # Upper limit for one installer action, only to stop a hung one. On the CMU-like BusyBox it can run through qemu, many
 # times slower (test_gui_extensions.py has the same limits).
-ACTION_TIMEOUT=600 if os.environ.get('CMU_TEST_BUSYBOX') else 60
+ACTION_TIMEOUT=limit(60)
 
 def write(path,text):
     path.parent.mkdir(parents=True,exist_ok=True)

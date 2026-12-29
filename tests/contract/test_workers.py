@@ -15,6 +15,7 @@ import tempfile
 import sys
 from cases import CASES
 from shard import shard
+from limits import limit
 
 ROOT = Path(__file__).resolve().parents[2] / 'usb'
 SHELL = 'C:/Program Files/Git/bin/bash.exe' if os.name == 'nt' else '/bin/sh'
@@ -150,7 +151,7 @@ esac
             backup_path = Path(str(target) + '.org')
             backup_data = backup_path.read_bytes() if backup_path.exists() else None
             service_data = {q.name: q.read_bytes() for q in service.glob('*') if q.is_file()}
-            result = subprocess.run([SHELL, bp(p)] + action, env=env, capture_output=True, text=True, timeout=30)
+            result = subprocess.run([SHELL, bp(p)] + action, env=env, capture_output=True, text=True, timeout=limit(30))
             assert result.returncode == code, (id_, action, result.returncode, result.stdout, result.stderr)
             if state is not None:
                 if result.stdout != state + '\n':
@@ -174,12 +175,12 @@ esac
                 env['TEST_HUD'] = hud
                 run(['status'], 'unavailable', reason=True)
                 run(['install'], code=1)
-                r = subprocess.run([SHELL, bp(p), 'preflight'], env=env, capture_output=True, text=True, timeout=15)
+                r = subprocess.run([SHELL, bp(p), 'preflight'], env=env, capture_output=True, text=True, timeout=limit(15))
                 assert r.returncode == 1 and 'block\t' in r.stdout
                 checks += 1
             env['TEST_HUD'] = 'whud'
             run(['status'], 'uninstalled')
-            r = subprocess.run([SHELL, bp(p), 'preflight'], env=env, capture_output=True, text=True, timeout=15)
+            r = subprocess.run([SHELL, bp(p), 'preflight'], env=env, capture_output=True, text=True, timeout=limit(15))
             assert r.returncode == 0 and 'info\tDetected compatible color Windshield HUD.' in r.stdout
             checks += 1
         for action in [[], ['--help'], ['-h']]:
@@ -246,7 +247,7 @@ esac
         run(['status'], 'unavailable', reason=True)
         version.unlink()
         # Version is deliberately absent: capture manually, retaining mutation guards.
-        r = subprocess.run([SHELL, bp(p), 'status'], env=env, capture_output=True, text=True, timeout=30)
+        r = subprocess.run([SHELL, bp(p), 'status'], env=env, capture_output=True, text=True, timeout=limit(30))
         assert r.returncode == 1 and r.stdout == '' and r.stderr.strip(); checks += 1
         write(version, 'JCI_SW_VER="MAZ_CMU-150_74.00.324"\n')
         lock.mkdir(); run(['status'], code=1); lock.rmdir()
@@ -323,7 +324,7 @@ esac
         def mutate(action, code=0):
             global checks
             previous_reports = set((usb / "reports" / id_).glob(action + "-*"))
-            r = subprocess.run([SHELL, bp(p), action], env=env, capture_output=True, text=True, timeout=30)
+            r = subprocess.run([SHELL, bp(p), action], env=env, capture_output=True, text=True, timeout=limit(30))
             if r.returncode != code:
                 print('TARGET_ON_FAILURE', repr(target.read_text()), flush=True)
                 logs = sorted((base / 'probe-debug').rglob('*.log'), key=lambda x: x.stat().st_mtime_ns)
@@ -425,7 +426,7 @@ esac
             write(adapter,(ROOT/'installer.sh').read_text().replace('#!/bin/sh\n','#!/bin/sh\nPATH='+shlex.quote(bp(bins)+':/usr/bin:/bin')+'\nexport PATH\n',1))
             def managed(action, expected=None, settings=(), code=0):
                 global checks
-                r=subprocess.run([SHELL,bp(adapter),'action',id_,action,*settings],env=env,capture_output=True,text=True,timeout=45)
+                r=subprocess.run([SHELL,bp(adapter),'action',id_,action,*settings],env=env,capture_output=True,text=True,timeout=limit(45))
                 assert r.returncode==code,(id_,action,r.returncode,r.stdout,r.stderr)
                 if expected is not None:assert r.stdout==expected+'\n',(id_,r.stdout,r.stderr)
                 checks+=1
@@ -453,11 +454,11 @@ esac
                 assert backup.read_text()==original, 'pre-existing backup must be kept'
             if id_ == 'hud-street-name':
                 env['TEST_HUD'] = 'whud'
-                r = subprocess.run([SHELL, bp(adapter), 'preflight-info', id_], env=env, capture_output=True, text=True, timeout=15)
+                r = subprocess.run([SHELL, bp(adapter), 'preflight-info', id_], env=env, capture_output=True, text=True, timeout=limit(15))
                 assert r.returncode == 0 and 'info\tDetected compatible color Windshield HUD.' in r.stdout
                 checks += 1
                 env['TEST_HUD'] = 'combiner'
-                r = subprocess.run([SHELL, bp(adapter), 'preflight-info', id_], env=env, capture_output=True, text=True, timeout=15)
+                r = subprocess.run([SHELL, bp(adapter), 'preflight-info', id_], env=env, capture_output=True, text=True, timeout=limit(15))
                 assert r.returncode == 1 and 'block\tDetected unsupported Combiner HUD (color).' in r.stdout
                 checks += 1
                 # Multi-firmware 74.00.333 + multi-hash oem_backup_md5 support (secondary OEM hash).

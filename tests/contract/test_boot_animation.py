@@ -6,6 +6,7 @@ import shlex
 import shutil
 import subprocess
 import tempfile
+from limits import limit
 
 ROOT = Path(__file__).resolve().parents[2]
 SHELL = 'C:/Program Files/Git/bin/bash.exe' if os.name == 'nt' else '/bin/sh'
@@ -190,7 +191,7 @@ with tempfile.TemporaryDirectory(prefix='cmu-boot-animation-') as temporary:
     def call(args, code=0):
         global checks
         command = 'exec /bin/sh ' + ' '.join(shlex.quote(a) for a in [bp(usb / 'installer.sh'), *args])
-        r = subprocess.run([SHELL, '-c', command], env=env, capture_output=True, text=True, timeout=150)
+        r = subprocess.run([SHELL, '-c', command], env=env, capture_output=True, text=True, timeout=limit(150))
         assert r.returncode == code, (args, r.returncode, r.stdout, r.stderr)
         checks += 1
         return r
@@ -199,7 +200,7 @@ with tempfile.TemporaryDirectory(prefix='cmu-boot-animation-') as temporary:
         global checks
         cfg = dict(env, MZD_WORKER_DIRECT='1', **(extra_env or {}))
         command = 'exec /bin/sh ' + ' '.join(shlex.quote(a) for a in [bp(folder / 'run.sh'), *args])
-        r = subprocess.run([SHELL, '-c', command], env=cfg, capture_output=True, text=True, timeout=90)
+        r = subprocess.run([SHELL, '-c', command], env=cfg, capture_output=True, text=True, timeout=limit(90))
         assert r.returncode == code, (args, r.returncode, r.stdout, r.stderr)
         checks += 1
         return r
@@ -221,7 +222,7 @@ with tempfile.TemporaryDirectory(prefix='cmu-boot-animation-') as temporary:
             env=cfg,
             capture_output=True,
             text=True,
-            timeout=90,
+            timeout=limit(90),
         )
         assert r.returncode == code, (phase, r.returncode, r.stdout, r.stderr)
         checks += 1
@@ -378,7 +379,7 @@ with tempfile.TemporaryDirectory(prefix='cmu-boot-animation-') as temporary:
 
     # 5a. Reset hook refusals: arguments, environment, OEM backup and table validation.
     for args in [[], ['bogus']]:
-        r = subprocess.run([SHELL, bp(folder / 'reset.sh'), *args], env=env, capture_output=True, text=True, timeout=60)
+        r = subprocess.run([SHELL, bp(folder / 'reset.sh'), *args], env=env, capture_output=True, text=True, timeout=limit(60))
         assert r.returncode == 1 and r.stderr.strip(), (args, r.stderr)
     for missing, reason in [('ACTION', 'ACTION=run'), ('MZD_RESET_DIR', 'MZD_RESET_DIR'), ('MZD_SYSTEM', 'MZD_SYSTEM')]:
         r = run_reset('prepare', 1, dict(reset_env, **{missing: ''}))

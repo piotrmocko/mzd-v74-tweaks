@@ -8,6 +8,7 @@ import subprocess
 import sys
 import tempfile
 import time
+from limits import limit, tries
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / 'tools'))
@@ -58,7 +59,7 @@ with tempfile.TemporaryDirectory(prefix='cmu-settings-') as temporary:
         global checks
         # Windows argv quoting does not preserve a bare newline; quote literal test arguments for the POSIX shell.
         command = 'exec /bin/sh ' + ' '.join(shlex.quote(a) for a in [bp(usb/'installer.sh'), *args])
-        r = subprocess.run([SHELL, '-c', command], env=env, capture_output=True, text=True, timeout=45)
+        r = subprocess.run([SHELL, '-c', command], env=env, capture_output=True, text=True, timeout=limit(45))
         assert r.returncode == code, (args, r.returncode, r.stdout, r.stderr)
         checks += 1
         return r
@@ -192,7 +193,7 @@ with tempfile.TemporaryDirectory(prefix='cmu-settings-') as temporary:
     call(['start-run','settings-example','compress=wrong'], 1)
     assert not (session/'active-job').exists()
     token = call(['start-run','settings-example', *args]).stdout.strip()
-    for _ in range(100):
+    for _ in range(tries(100, 0.1)):
         result = call(['job-status',token]).stdout
         if result.startswith('done\n'): break
         time.sleep(0.1)
@@ -219,7 +220,7 @@ with tempfile.TemporaryDirectory(prefix='cmu-settings-') as temporary:
                            (original+'setting.profile.labels=Stock||Large\n', False),
                            (original+'setting.compress.labels=On|Off\n', False)]:
         write(manifest,text)
-        r = subprocess.run([SHELL,bp(driver),bp(manifest)],env=env,capture_output=True,text=True,timeout=15)
+        r = subprocess.run([SHELL,bp(driver),bp(manifest)],env=env,capture_output=True,text=True,timeout=limit(15))
         assert (r.returncode==0)==accepted, (text,r.stderr)
         try: parse(text); python_ok=True
         except ValueError: python_ok=False
@@ -276,7 +277,7 @@ esac
     hook_driver=base/'hook-driver.sh'
     write(hook_driver,'. '+shlex.quote(bp(usb/'lib/restore.sh'))+'\nmzd_restore_run_hook "$1" "$2"\n')
     for phase in ['check','prepare','finish']:
-        r=subprocess.run([SHELL,bp(hook_driver),bp(hook),phase],env=env,capture_output=True,text=True,timeout=20)
+        r=subprocess.run([SHELL,bp(hook_driver),bp(hook),phase],env=env,capture_output=True,text=True,timeout=limit(20))
         assert r.returncode==0 and r.stdout==phase+' 40\n',(phase,r.stdout,r.stderr)
         checks+=1
     hook.unlink()  # Restore the exact package inventory for the uninstall test.
@@ -309,7 +310,7 @@ esac
     assert 'settings=\n' in call(['settings-info', 'no-settings-cmd']).stdout
     assert 'ok' in call(['action', 'no-settings-cmd', 'run']).stdout
     tok = call(['start-run', 'no-settings-cmd']).stdout.strip()
-    for _ in range(100):
+    for _ in range(tries(100, 0.05)):
         if call(['job-status', tok]).stdout.startswith('done\n'): break
         time.sleep(0.05)
     assert not no_settings_marker.exists()
@@ -332,7 +333,7 @@ esac
     ))
     assert 'ok' in call(['action', 'non-choice-cmd', 'run']).stdout
     tok = call(['start-run', 'non-choice-cmd']).stdout.strip()
-    for _ in range(100):
+    for _ in range(tries(100, 0.05)):
         if call(['job-status', tok]).stdout.startswith('done\n'): break
         time.sleep(0.05)
     assert not non_choice_marker.exists()

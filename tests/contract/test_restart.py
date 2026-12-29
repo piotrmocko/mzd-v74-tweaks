@@ -5,6 +5,7 @@ import shlex
 import shutil
 import subprocess
 import tempfile
+from limits import limit
 
 ROOT=Path(__file__).resolve().parents[2]
 SHELL='C:/Program Files/Git/bin/bash.exe' if os.name=='nt' else '/bin/sh'
@@ -26,7 +27,7 @@ with tempfile.TemporaryDirectory(prefix='cmu-restart-') as folder:
    '[ ! -f '+shlex.quote(bp(base/('fail-'+name)))+' ]\n')
  def adapter(args):
   env=dict(os.environ,INSTALLER_STATE=bp(state),INSTALLER_LOG=bp(logs))
-  return subprocess.run([SHELL,bp(usb/'installer.sh'),*args],env=env,capture_output=True,text=True,timeout=10)
+  return subprocess.run([SHELL,bp(usb/'installer.sh'),*args],env=env,capture_output=True,text=True,timeout=limit(10))
  result=adapter(['event','restart','User confirmed']);assert result.returncode==0,(result.stdout,result.stderr)
  assert (state/'ui-restart').exists() and (state/'ui-close').exists() and not events.exists()
  assert 'restart User confirmed' in (logs/'ui.log').read_text()
@@ -57,7 +58,7 @@ with tempfile.TemporaryDirectory(prefix='cmu-restart-') as folder:
    'ACTIVE=0; OPERA_PID=; HTTP_PID=; BRIDGE_PID=\n'+
    'checkpoint() { echo checkpoint >> '+shlex.quote(bp(events))+'; }\n'+
    'save_logs() { echo logs >> '+shlex.quote(bp(events))+'; }\n'+finish+'\ntrap finish 0\nexit '+('1' if scenario=='launcher-error' else '0')+'\n')
-  result=subprocess.run([SHELL,bp(driver)],capture_output=True,text=True,timeout=10)
+  result=subprocess.run([SHELL,bp(driver)],capture_output=True,text=True,timeout=limit(10))
   sequence=events.read_text().splitlines()
   assert result.returncode==(0 if scenario in ['restart','normal-exit','usb-ro-unavailable'] else 1),(scenario,result.stderr,sequence)
   if scenario in ['restart','reboot-error','usb-ro-unavailable']:

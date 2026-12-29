@@ -7,6 +7,7 @@ import shlex
 import shutil
 import subprocess
 import tempfile
+from limits import limit
 
 ROOT=Path(__file__).resolve().parents[2]
 SHELL='C:/Program Files/Git/bin/bash.exe' if os.name=='nt' else '/bin/sh'
@@ -65,7 +66,7 @@ with tempfile.TemporaryDirectory(prefix='cmu-bundles-') as temporary:
     def call(args,code=0):
         global checks
         command='exec /bin/sh '+' '.join(shlex.quote(a) for a in [bp(usb/'installer.sh'),*args])
-        r=subprocess.run([SHELL,'-c',command],env=env,capture_output=True,text=True,timeout=120)
+        r=subprocess.run([SHELL,'-c',command],env=env,capture_output=True,text=True,timeout=limit(120))
         assert r.returncode==code,(args,r.returncode,r.stdout,r.stderr)
         checks+=1;return r
 
@@ -102,7 +103,7 @@ with tempfile.TemporaryDirectory(prefix='cmu-bundles-') as temporary:
         '[ "$PAYLOAD_DIR" = '+shlex.quote(bp(custom_dir))+' ] || exit 1\n'
         'mzd_manifest_load '+shlex.quote(bp(folder/'manifest.conf'))+' || exit 1\n'
         '[ -z "$PAYLOAD_DIR" ] || exit 1\n')
-    r=subprocess.run([SHELL,'-c',seq],env=env,capture_output=True,text=True,timeout=15)
+    r=subprocess.run([SHELL,'-c',seq],env=env,capture_output=True,text=True,timeout=limit(15))
     assert r.returncode==0,(r.stdout,r.stderr)
     shutil.rmtree(custom_folder)
     checks+=1
@@ -166,7 +167,7 @@ with tempfile.TemporaryDirectory(prefix='cmu-bundles-') as temporary:
     write(reset,'ROOT='+shlex.quote(bp(saved))+'\nHERE='+shlex.quote(bp(saved_tweak))+'\nMZD_SETTINGS_FILE='+shlex.quote(bp(saved/'settings.conf'))+'\nACTION=run\nMZD_RESET_DIR='+shlex.quote(bp(archive))+'\nMZD_SYSTEM='+shlex.quote(bp(system))+'\n. "$ROOT/lib/bundle.sh"\nmzd_bundle_reset_main "$1"\n')
     def hook(phase,code=0):
         global checks
-        r=subprocess.run([SHELL,bp(reset),phase],env=env,capture_output=True,text=True,timeout=45)
+        r=subprocess.run([SHELL,bp(reset),phase],env=env,capture_output=True,text=True,timeout=limit(45))
         assert r.returncode==code,(phase,r.stdout,r.stderr)
         checks+=1;return r
     write(payload_dir/'foreign.txt','keep me\n');hook('check',1);assert (payload_dir/'foreign.txt').exists();(payload_dir/'foreign.txt').unlink()
@@ -189,7 +190,7 @@ with tempfile.TemporaryDirectory(prefix='cmu-bundles-') as temporary:
     shutil.rmtree(archive);archive.mkdir()
     def hook_restoring(phase,code=0):
         global checks
-        r=subprocess.run([SHELL,bp(reset),phase],env=dict(env,MZD_PACKAGE_STATE='restoring'),capture_output=True,text=True,timeout=45)
+        r=subprocess.run([SHELL,bp(reset),phase],env=dict(env,MZD_PACKAGE_STATE='restoring'),capture_output=True,text=True,timeout=limit(45))
         assert r.returncode==code,(phase,r.stdout,r.stderr)
         checks+=1;return r
     hook_restoring('check');hook_restoring('prepare')
@@ -227,7 +228,7 @@ with tempfile.TemporaryDirectory(prefix='cmu-bundles-') as temporary:
         org=path.with_name(path.name+'.org')
         if org.exists():org.unlink()
     write(config,stock);write(second,stock);write(target,'value = 10;\n')
-    deep=subprocess.run(['/bin/sh',str(store/'bundle-example/package/tweaks/bundle-example/run.sh'),'status'],env=dict(os.environ,MZD_WORKER_DIRECT='1',MZD_SETTINGS_FILE=str(store/'bundle-example/package/settings.conf')),capture_output=True,text=True,timeout=30)
+    deep=subprocess.run(['/bin/sh',str(store/'bundle-example/package/tweaks/bundle-example/run.sh'),'status'],env=dict(os.environ,MZD_WORKER_DIRECT='1',MZD_SETTINGS_FILE=str(store/'bundle-example/package/settings.conf')),capture_output=True,text=True,timeout=limit(30))
     assert deep.returncode==0 and deep.stdout=='broken\n',(deep.returncode,deep.stdout,deep.stderr)
     call(['action','bundle-example','uninstall'])
     assert not payload_dir.exists() and not (store/'bundle-example').exists()
@@ -274,7 +275,7 @@ with tempfile.TemporaryDirectory(prefix='cmu-bundles-') as temporary:
     assert call(['action','bundle-example','status']).stdout.strip()=='installed'
     # Drift in owned dir marks deep status broken.
     write(payload_dir/'res_dir/extra.txt', 'drift\n')
-    deep_drift=subprocess.run(['/bin/sh',str(store/'bundle-example/package/tweaks/bundle-example/run.sh'),'status'],env=dict(os.environ,MZD_WORKER_DIRECT='1',MZD_SETTINGS_FILE=str(store/'bundle-example/package/settings.conf')),capture_output=True,text=True,timeout=30)
+    deep_drift=subprocess.run(['/bin/sh',str(store/'bundle-example/package/tweaks/bundle-example/run.sh'),'status'],env=dict(os.environ,MZD_WORKER_DIRECT='1',MZD_SETTINGS_FILE=str(store/'bundle-example/package/settings.conf')),capture_output=True,text=True,timeout=limit(30))
     assert deep_drift.returncode==0 and deep_drift.stdout=='broken\n',(deep_drift.returncode,deep_drift.stdout,deep_drift.stderr)
     (payload_dir/'res_dir/extra.txt').unlink()
     # Partial dir:uninstall failure rolls back (exit 1, not critical exit 2) and restores res_dir.
@@ -294,11 +295,11 @@ with tempfile.TemporaryDirectory(prefix='cmu-bundles-') as temporary:
     (bins/'rm').unlink()
     assert (payload_dir/'res_dir/a.txt').read_text()=='bundled-a\n'
     assert (payload_dir/'res_dir/sub/b.txt').read_text()=='bundled-b\n'
-    deep_rb=subprocess.run(['/bin/sh',str(store/'bundle-example/package/tweaks/bundle-example/run.sh'),'status'],env=dict(os.environ,MZD_WORKER_DIRECT='1',MZD_SETTINGS_FILE=str(store/'bundle-example/package/settings.conf')),capture_output=True,text=True,timeout=30)
+    deep_rb=subprocess.run(['/bin/sh',str(store/'bundle-example/package/tweaks/bundle-example/run.sh'),'status'],env=dict(os.environ,MZD_WORKER_DIRECT='1',MZD_SETTINGS_FILE=str(store/'bundle-example/package/settings.conf')),capture_output=True,text=True,timeout=limit(30))
     assert deep_rb.returncode==0 and deep_rb.stdout=='installed\n',(deep_rb.returncode,deep_rb.stdout,deep_rb.stderr)
     # Leftover *.mzd-restore-<digits> directory is tolerated by status and removed by uninstall.
     write(payload_dir/'res_dir.mzd-restore-12345/stale.txt', 'stale\n')
-    deep_tmp=subprocess.run(['/bin/sh',str(store/'bundle-example/package/tweaks/bundle-example/run.sh'),'status'],env=dict(os.environ,MZD_WORKER_DIRECT='1',MZD_SETTINGS_FILE=str(store/'bundle-example/package/settings.conf')),capture_output=True,text=True,timeout=30)
+    deep_tmp=subprocess.run(['/bin/sh',str(store/'bundle-example/package/tweaks/bundle-example/run.sh'),'status'],env=dict(os.environ,MZD_WORKER_DIRECT='1',MZD_SETTINGS_FILE=str(store/'bundle-example/package/settings.conf')),capture_output=True,text=True,timeout=limit(30))
     assert deep_tmp.returncode==0 and deep_tmp.stdout=='installed\n',(deep_tmp.returncode,deep_tmp.stdout,deep_tmp.stderr)
     call(['action','bundle-example','uninstall'])
     assert not payload_dir.exists() and config.read_text()==stock and second.read_text()==stock

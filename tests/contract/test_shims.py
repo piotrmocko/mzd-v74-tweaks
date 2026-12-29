@@ -7,6 +7,7 @@ import shlex
 import shutil
 import subprocess
 import tempfile
+from limits import limit
 
 ROOT=Path(__file__).resolve().parents[2]
 SHELL='C:/Program Files/Git/bin/bash.exe' if os.name=='nt' else '/bin/sh'
@@ -63,7 +64,7 @@ with tempfile.TemporaryDirectory(prefix='cmu-shims-') as temporary:
     def call(args,code=0):
         global checks
         command='exec /bin/sh '+' '.join(shlex.quote(a) for a in [bp(usb/'installer.sh'),*args])
-        r=subprocess.run([SHELL,'-c',command],env=env,capture_output=True,text=True,timeout=60)
+        r=subprocess.run([SHELL,'-c',command],env=env,capture_output=True,text=True,timeout=limit(60))
         assert r.returncode==code,(args,r.returncode,r.stdout,r.stderr)
         checks+=1;return r
 
@@ -76,7 +77,7 @@ with tempfile.TemporaryDirectory(prefix='cmu-shims-') as temporary:
     first=config.read_text()
     incoming=base/'incoming-paths';write(incoming,'patch\t'+bp(payload)+'\n')
     guard=base/'guard.sh';write(guard,'. '+shlex.quote(bp(usb/'lib/manifest.sh'))+'\n. '+shlex.quote(bp(usb/'lib/packages.sh'))+'\nmzd_package_install_paths "$1"\n')
-    r=subprocess.run([SHELL,bp(guard),bp(incoming)],env=env,capture_output=True,text=True,timeout=30)
+    r=subprocess.run([SHELL,bp(guard),bp(incoming)],env=env,capture_output=True,text=True,timeout=limit(30))
     assert r.returncode==1 and payload.exists();checks+=1
     call(['action','shim-beta','install'])
     assert 'shim-alpha/shim.so' in config.read_text() and 'shim-beta/shim.so' in config.read_text()
@@ -110,10 +111,10 @@ with tempfile.TemporaryDirectory(prefix='cmu-shims-') as temporary:
     # Reset cannot remove unknown payloads, or unlink a library still referenced.
     call(['action','shim-alpha','install'])
     entry=store/'shim-alpha';hook=entry/'package/tweaks/shim-alpha/reset.sh'
-    r=subprocess.run([SHELL,bp(hook),'check'],env=env,capture_output=True,text=True,timeout=30)
+    r=subprocess.run([SHELL,bp(hook),'check'],env=env,capture_output=True,text=True,timeout=limit(30))
     assert r.returncode==0,r.stderr;checks+=1
     saved_payload=payload.read_bytes();payload.write_bytes(b'foreign payload')
-    r=subprocess.run([SHELL,bp(hook),'check'],env=env,capture_output=True,text=True,timeout=30)
+    r=subprocess.run([SHELL,bp(hook),'check'],env=env,capture_output=True,text=True,timeout=limit(30))
     assert r.returncode==1 and payload.read_bytes()==b'foreign payload';checks+=1
     payload.write_bytes(saved_payload)
     # Exercise prepare/finish through the shared export context; Restore System
@@ -121,12 +122,12 @@ with tempfile.TemporaryDirectory(prefix='cmu-shims-') as temporary:
     report=base/'reset-report';reset=report/'reset-hooks';system=report/'system'
     reset.mkdir(parents=True);system.mkdir();write(system/'mounts','');write(system/'locks','')
     reset_env=dict(env,ACTION='run',MZD_REPORT=bp(report),MZD_RESET_DIR=bp(reset),MZD_SYSTEM=bp(system))
-    r=subprocess.run([SHELL,bp(hook),'prepare'],env=reset_env,capture_output=True,text=True,timeout=30)
+    r=subprocess.run([SHELL,bp(hook),'prepare'],env=reset_env,capture_output=True,text=True,timeout=limit(30))
     assert r.returncode==0 and (reset/'shim.so').read_bytes()==saved_payload;checks+=1
-    r=subprocess.run([SHELL,'-e',bp(hook),'finish'],env=reset_env,capture_output=True,text=True,timeout=30)
+    r=subprocess.run([SHELL,'-e',bp(hook),'finish'],env=reset_env,capture_output=True,text=True,timeout=limit(30))
     assert r.returncode==1 and payload.exists();checks+=1
     write(config,stock);write(second,stock)
-    r=subprocess.run([SHELL,'-e',bp(hook),'finish'],env=reset_env,capture_output=True,text=True,timeout=30)
+    r=subprocess.run([SHELL,'-e',bp(hook),'finish'],env=reset_env,capture_output=True,text=True,timeout=limit(30))
     assert r.returncode==0 and not payload.exists();checks+=1
     call(['action','shim-alpha','uninstall'])
 
@@ -148,7 +149,7 @@ with tempfile.TemporaryDirectory(prefix='cmu-shims-') as temporary:
     catalog=base/'catalog';catalog.mkdir();write(catalog/'manifests',bp(alpha/'manifest.conf')+'\n')
     catalog_driver=base/'catalog.sh'
     write(catalog_driver,'. '+shlex.quote(bp(usb/'lib/manifest.sh'))+'\n. '+shlex.quote(bp(usb/'lib/restore.sh'))+'\nMZD_REPORT='+shlex.quote(bp(catalog))+'\nRESTORE_FIRMWARE=74.00.324\nmzd_restore_catalog\n')
-    r=subprocess.run([SHELL,bp(catalog_driver)],env=env,capture_output=True,text=True,timeout=30)
+    r=subprocess.run([SHELL,bp(catalog_driver)],env=env,capture_output=True,text=True,timeout=limit(30))
     assert r.returncode==0 and bp(config) in r.stdout and bp(second) in r.stdout,(r.stdout,r.stderr)
     checks+=1
 
@@ -158,16 +159,16 @@ with tempfile.TemporaryDirectory(prefix='cmu-shims-') as temporary:
     variants=[stock.replace('<services>', '<services>\n<service name="external" external="True"/>\n<!-- <service name="commented">\n<service name="jciMMUI">\n</service> -->'),stock,stock+'\n',stock.replace('        <dependency','        <environ_var env_name="LD_PRELOAD" env_value="/other/a.so:/other/b.so"/>\n        <dependency'),stock.replace('        <dependency','        <environ_var env_name="LD_PRELOAD" env_value=""/>\n        <dependency')]
     for text in variants:
         inp=base/'before';after=base/'after';write(inp,text)
-        r=subprocess.run([SHELL,bp(runner),bp(inp),'install'],env=env,capture_output=True,timeout=20)
+        r=subprocess.run([SHELL,bp(runner),bp(inp),'install'],env=env,capture_output=True,timeout=limit(20))
         assert r.returncode==0,r.stderr
         after.write_bytes(r.stdout)
-        r=subprocess.run([SHELL,bp(runner),bp(after),'uninstall'],env=env,capture_output=True,timeout=20)
+        r=subprocess.run([SHELL,bp(runner),bp(after),'uninstall'],env=env,capture_output=True,timeout=limit(20))
         assert r.returncode==0 and r.stdout==text.encode(),(text,r.stdout,r.stderr)
         checks+=1
     # Ambiguous/unsupported XML is rejected without emitting modified data.
     for text in [stock.replace('name="jciMMUI"','display_name="jciMMUI"'), stock.replace('</services>',stock+'</services>'), stock.replace('name="jciMMUI"','name="jciMMUI" name="other"')]:
         inp=base/'ambiguous';write(inp,text)
-        r=subprocess.run([SHELL,bp(runner),bp(inp),'install'],env=env,capture_output=True,timeout=20)
+        r=subprocess.run([SHELL,bp(runner),bp(inp),'install'],env=env,capture_output=True,timeout=limit(20))
         assert r.returncode==1 and b'Shim:' in r.stderr and not r.stdout,(r.stdout,r.stderr)
         checks+=1
     print('SHIM_TRANSFORMS_PASSED:',checks,'checks including exact preservation of unrelated preload tokens and trailing newlines.')

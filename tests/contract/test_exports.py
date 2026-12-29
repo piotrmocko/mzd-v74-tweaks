@@ -10,6 +10,7 @@ import calendar
 import time
 import zipfile
 from cases import CASES
+from limits import limit, tries
 
 ROOT = Path(__file__).resolve().parents[2]
 SHELL = 'C:/Program Files/Git/bin/bash.exe' if os.name == 'nt' else '/bin/sh'
@@ -111,7 +112,7 @@ else:
     env=dict(os.environ,INSTALLER_STATE=bp(state))
     def command(id_,args,expected=0):
         global checks
-        r=subprocess.run([SHELL,bp(usb/'tweaks'/id_/'run.sh')]+args,env=env,capture_output=True,text=True,timeout=20)
+        r=subprocess.run([SHELL,bp(usb/'tweaks'/id_/'run.sh')]+args,env=env,capture_output=True,text=True,timeout=limit(20))
         assert r.returncode==expected,(id_,args,r.returncode,r.stdout,r.stderr)
         assert not events.exists() or 'FORBIDDEN' not in events.read_text()
         checks+=1;return r
@@ -175,11 +176,11 @@ else:
     adapter=usb/'installer.sh'
     write(adapter,adapter.read_text().replace('#!/bin/sh\n','#!/bin/sh\nPATH='+shlex.quote(bp(bins)+':/usr/bin:/bin')+'\nexport PATH\n',1))
     def job(args):
-        r=subprocess.run([SHELL,bp(adapter)]+args,env=env,capture_output=True,text=True,timeout=20)
+        r=subprocess.run([SHELL,bp(adapter)]+args,env=env,capture_output=True,text=True,timeout=limit(20))
         assert r.returncode==0,(args,r.stdout,r.stderr);return r.stdout
     token=job(['start-run','backup-cmu']).strip();assert token.startswith('job.')
     statuses=[]
-    for _ in range(100):
+    for _ in range(tries(100, 0.05)):
         result=job(['job-status',token]);statuses.append(result)
         if result.startswith('done\n'):break
         time.sleep(0.05)
@@ -194,7 +195,7 @@ else:
     shutil.copytree(usb / 'tweaks/logs-collector', nested / 'tweaks/logs-collector')
     before = set((usb / 'exports/logs-collector').glob('*-complete'))
     result = subprocess.run([SHELL, bp(nested / 'tweaks/logs-collector/run.sh'), 'run'],
-                            env=env, capture_output=True, text=True, timeout=20)
+                            env=env, capture_output=True, text=True, timeout=limit(20))
     assert result.returncode == 0, (result.stdout, result.stderr)
     created = set((usb / 'exports/logs-collector').glob('*-complete')) - before
     assert len(created) == 1 and bp(next(iter(created))) in result.stdout
@@ -205,7 +206,7 @@ else:
     dated=dict(env,MZD_DATETIME_OFFSET='14400',MZD_DATETIME_ASKED='1')
     for id_,own,copied in [('logs-collector','source-files.txt','logs/first.log'),('backup-cmu','jci.zip',None)]:
         before=set((usb/'exports'/id_).glob('*-complete'))
-        r=subprocess.run([SHELL,bp(usb/'tweaks'/id_/'run.sh'),'run'],env=dated,capture_output=True,text=True,timeout=20)
+        r=subprocess.run([SHELL,bp(usb/'tweaks'/id_/'run.sh'),'run'],env=dated,capture_output=True,text=True,timeout=limit(20))
         assert r.returncode==0,(r.stdout,r.stderr)
         created=set((usb/'exports'/id_).glob('*-complete'))-before;assert len(created)==1
         folder=next(iter(created));assert folder.name.startswith('20261101-204939-'),folder.name

@@ -14,6 +14,7 @@ import tempfile
 import time
 
 from cases import CASES
+from limits import limit, tries
 
 ROOT = Path(__file__).resolve().parents[2]
 SHELL = "C:/Program Files/Git/bin/bash.exe" if os.name == "nt" else "/bin/sh"
@@ -140,7 +141,7 @@ class FakeCmu:
             [SHELL, shell_path(script or self.worker)] + arguments,
             capture_output=True,
             text=True,
-            timeout=30,
+            timeout=limit(30),
             env=environment,
         )
         assert result.returncode == expected_code, (arguments, result.returncode, result.stdout, result.stderr)
@@ -301,7 +302,7 @@ def test_terminal_sh_patches_stock_script(cmu):
     runs = {"stock-alpha": start("stock-alpha", ""), "own-alpha": start("own-alpha", "150")}
     patched = {}
     for name, (process, folder, own_tmp) in runs.items():
-        process.communicate(timeout=60)
+        process.communicate(timeout=limit(60))
         assert process.returncode == 2, (name, process.returncode)
         assert not any(own_tmp.iterdir()), list(own_tmp.iterdir())
         patched[name] = (folder / "patched-run-terminal.sh").read_text()
@@ -340,7 +341,7 @@ def test_terminal_sh_configure_surface_widescreen(cmu):
             stderr=subprocess.PIPE,
             text=True,
         )
-        process.communicate(timeout=30)
+        process.communicate(timeout=limit(30))
         up.unlink()
         assert process.returncode == 0, (mode, process.returncode)
         calls = ivi_log.read_text().splitlines()
@@ -416,12 +417,12 @@ def test_terminal_sh_recovers_from_a_failed_hook(cmu):
     runs["surface-never-works"] = start("surface-never-works", "0", "all") + (4, "surface rc=1 (try 3)")
 
     for name, (process, folder, up, own_tmp, code, expected) in runs.items():
-        for _ in range(100):
+        for _ in range(tries(100, 0.1)):
             if (folder / "log").exists() and "terminal: open" in (folder / "log").read_text():
                 break
             time.sleep(0.1)
         up.unlink()
-        process.communicate(timeout=60)
+        process.communicate(timeout=limit(60))
         log = (folder / "log").read_text()
         assert process.returncode == code, (name, process.returncode, log)
         assert expected in log, (name, log)
