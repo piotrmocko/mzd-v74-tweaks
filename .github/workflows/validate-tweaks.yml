@@ -30,7 +30,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           ref: ${{ inputs.ref }}
       - uses: ./.github/actions/contract-setup
@@ -42,7 +42,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           ref: ${{ inputs.ref }}
       - uses: ./.github/actions/contract-setup
@@ -57,7 +57,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           ref: ${{ inputs.ref }}
       - uses: ./.github/actions/contract-setup
@@ -82,7 +82,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           ref: ${{ inputs.ref }}
       - uses: ./.github/actions/contract-setup
@@ -180,7 +180,7 @@ jobs:
     runs-on: ubuntu-24.04-arm
     timeout-minutes: 30
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           ref: ${{ inputs.ref }}
       - name: Show this runner's processor (not every runner starts 32-bit ARM programs)
@@ -195,7 +195,7 @@ jobs:
           echo "value=$fp" >>"$GITHUB_OUTPUT"
       - name: Take the checked BusyBox of the same build and checks from the cache
         id: cache
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: |
             .cache/cmu-busybox/busybox
@@ -209,7 +209,7 @@ jobs:
         run: sh tools/busybox/prepare.sh
       - name: Keep the logs of a failed build or check
         if: failure()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: cmu-busybox-logs
           path: |
@@ -219,7 +219,7 @@ jobs:
             .cache/cmu-busybox/testsuite.log
           if-no-files-found: ignore
           retention-days: 7
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: cmu-busybox
           path: .cache/cmu-busybox/busybox
@@ -251,14 +251,14 @@ jobs:
     outputs:
       arm32: ${{ steps.arm32.outputs.arm32 }}
     steps: &worker-steps
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           ref: ${{ inputs.ref }}
       # arm32.sh also prints the runner's processor and sets the output arm32: yes, qemu or no.
       - name: Check that this runner starts 32-bit ARM programs (the last try registers qemu-arm if it cannot)
         id: arm32
         run: sh tools/busybox/arm32.sh $ARM32_CHECK
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         if: steps.arm32.outputs.arm32 != 'no'
         with:
           name: cmu-busybox
@@ -339,10 +339,10 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           ref: ${{ inputs.ref }}
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v7
         with:
           python-version: '3.12'
       - name: Committed driver files equal the pinned release
@@ -351,10 +351,10 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           ref: ${{ inputs.ref }}
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: '22'
       # Every test file of tests/installer/ (node:test); a new file there runs without editing this list.
@@ -389,10 +389,10 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           ref: ${{ inputs.ref }}
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: '22'
       - name: Build the website and check its pages, languages and links

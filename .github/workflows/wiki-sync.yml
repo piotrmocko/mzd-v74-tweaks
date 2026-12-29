@@ -19,7 +19,7 @@ jobs:
         run: |
           echo "::error::Run Sync Wiki from main: gh workflow run wiki-sync.yml --ref main"
           exit 1
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Publish reviewed Wiki sources
         env:
           WIKI_TOKEN: ${{ secrets.WIKI_TOKEN }}

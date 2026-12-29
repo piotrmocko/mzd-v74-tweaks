@@ -45,7 +45,7 @@ jobs:
       contents: write
       pull-requests: write
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - uses: ./.github/actions/m3-toolchain
 
@@ -80,7 +80,7 @@ jobs:
       # Propose the new binaries as a PR (only if they changed).
       - name: Open PR with updated shims
         if: github.event_name != 'pull_request'
-        uses: peter-evans/create-pull-request@v7
+        uses: peter-evans/create-pull-request@v8
         with:
           base: development
           add-paths: usb/tweaks/*/assets/*.so
