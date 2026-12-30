@@ -169,6 +169,21 @@ Workers that create persistent extras declare `reset_entrypoint=reset.sh` with:
   verified extras. This runs after file restoration; do not restore patch backups
   inside hooks. Failure retains remaining `.org` backups and reports the phase.
 
+### When a hook may refuse
+
+A failing `check` stops the whole Restore System run, so one hook can block the
+recovery of the entire CMU. Scope `all` also runs the hooks of tweaks that are
+only on the USB drive. A saved hook runs from `$MZD_PACKAGE_STORE/<entry>/package`;
+use that path to tell the two cases apart.
+
+- Not installed: the hook owns nothing on the car. A missing, unsupported or
+  foreign target must not fail the hook. Report it, leave it unchanged and continue.
+- Installed: before `finish`, do not refuse a changed or deleted target that
+  Restore System can restore from a verified OEM backup
+  (`mzd_restore_has_oem_backup`). Refuse when it cannot be restored.
+- `finish` runs after file restoration. An installed tweak's target that is still
+  missing or changed is a failure there.
+
 Hooks are trusted repository code, never arbitrary files discovered on the CMU.
 Missing files may be repairable; during normal uninstall, unknown/changed payloads
 must not be blindly removed. During `Tools > Restore System` (`MZD_PACKAGE_STATE=restoring`),

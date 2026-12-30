@@ -125,11 +125,6 @@ CI jobs `workers-arm` run the same script, [run-workers.sh](../tools/busybox/ima
 `sh tools/test-in-container.sh busybox /usr/local/bin/python3 tests/contract/test_workers.py` runs the whole suite in
 one container, the way CI used to.
 
-A time limit that only stops a hung test goes through [limits.py](../tests/contract/limits.py): `timeout=limit(30)`
-for a command, `range(tries(20, 0.5))` for a polling loop that sleeps 0.5 s between checks. With the CMU-like BusyBox
-each limit is then at least 3 minutes, because `qemu-arm` starts programs many times slower. A check of how fast
-something answers keeps its own number.
-
 These run the same scripts as CI: [prepare.sh](../tools/busybox/prepare.sh) builds and checks the BusyBox (skipped
 when `.cache/cmu-busybox` or `.cache/cmu-busybox-x86` already holds one checked with the current files),
 [make-image.sh](../tools/busybox/image/make-image.sh) makes the image and [run.sh](../tools/busybox/image/run.sh)
@@ -169,6 +164,81 @@ Rules for worker fixtures:
   `/bin/cp`, `/bin/grep`, `/bin/cat` (not `/usr/bin/...`, which exists only on a PC). The image has nothing else.
 - Commands the CMU has outside BusyBox (`dbus-send`, `lua`, `zip`, `unzip`, `ip`, the JCI programs) are not in the
   image: a test that needs one fakes it.
+
+## Adding a test without slowing the pipeline
+
+A pull request waits for its slowest job. Put a new test where it adds the least, and split it when it is slow.
+
+### Where it runs
+
+| You add | On Ubuntu | On the CMU-like BusyBox |
+| --- | --- | --- |
+| A tweak with worker actions | Add its test as a step of a `contract-*` job | Add the tweak to [cases.py](../tests/contract/cases.py): it becomes its own unit. Its runner in [test_workers.py](../tests/contract/test_workers.py) decides what the unit runs; `component-bundle` runs `tests/contract/test_<id>.py` (`-` as `_`) |
+| A test that is not a tweak case | Add its step to a `contract-*` job | Only if it depends on the CMU's shell or tools: add the file name to `EXTRA` in [run-workers.sh](../tools/busybox/image/run-workers.sh) |
+
+No job finds test files by itself: a file that no step, case or `EXTRA` lists never runs. See
+[Tests in CI](#tests-in-ci) for how to choose the `contract-*` job.
+
+The runners `export-command`, `restore-command`, `scripts-runner-command` and `terminal-command` run nothing in
+their unit, so their tests run only where a `contract-*` step calls them. The one exception is `restore-system`,
+whose unit also runs `test_restore_locks.py`.
+
+### Time limits
+
+A limit that only stops a hung test goes through [limits.py](../tests/contract/limits.py):
+
+```python
+from limits import limit, tries
+
+subprocess.run(command, timeout=limit(30))
+for _ in range(tries(20, 0.5)):    # a polling loop that sleeps 0.5 s between checks
+    ...
+```
+
+With the CMU-like BusyBox each limit is then at least 3 minutes, because `qemu-arm` starts programs many times
+slower. A check of how fast something answers keeps its own number.
+
+### Weight
+
+Give a new unit its time in the list `WEIGHTS` of `run-workers.sh`: seconds under `qemu-arm` on a GitHub runner. A
+unit without one counts as `NEW_WEIGHT`. A wrong number only makes the parts uneven; no test is left out. To get
+the number, [run the workflow with `emulate`](../tools/busybox/README.md#in-ci-build-and-check-once-then-use) and
+read the unit times that each `workers-arm` job prints.
+
+### Splitting a slow case
+
+Split a case when its unit takes longer than about 7 minutes under `qemu-arm`, which is about what a whole part
+takes. The split helps the `workers-arm` jobs and the local worker suite; on Ubuntu the test still runs as a whole.
+
+1. Make the test run only its share, with [shard.py](../tests/contract/shard.py). For a list of independent
+   scenarios, as in [test_restore_locks.py](../tests/contract/test_restore_locks.py):
+
+   ```python
+   from shard import shard
+
+   for scenario in shard(['fresh-install', 'update', 'uninstall']):
+       run(scenario)
+   ```
+
+   For one long test, cut it into named sections as
+   [test_android_auto.py](../tests/contract/test_android_auto.py) does with `section()`, which also fails on a
+   mistyped or unused name.
+2. Make each scenario or section set up what it needs and leave nothing behind: it must pass alone and in any
+   combination.
+3. Add `<tweak-id>:<n>` to `SHARDED` in `run-workers.sh`, and set its `WEIGHTS` number to the time of one part.
+   Without step 1, every one of the `n` units runs the whole test. A case with two test files (`widescreen`,
+   `boot-animation`) needs step 1 in both. Files in `EXTRA` cannot be split this way.
+4. Check that no check was lost: the check counts of the parts add up to the count of the whole run (setup or
+   cleanup that every part repeats may be counted more than once). Then compare the unit times; if one part is
+   much slower, regroup the sections. `shard()` gives part `k` every `n`-th entry, starting at entry `k`.
+
+To see which units each CI part gets, without running them:
+
+```sh
+MZD_WORKER_LIST=1 MZD_WORKER_PART=1/6 sh tools/busybox/image/run-workers.sh
+```
+
+It needs the test image from an earlier `workers` run; on an x86 machine add `IMAGE=cmu-tweak-test:local-x86`.
 
 ## Offline styling preview on Windows
 
