@@ -11,10 +11,11 @@ Choose at least one option before installing. To change them later, uninstall th
 
 ## 360 view cameras
 
-This tweak does not change the 360 view. On those cars the camera module draws the black bar and the safety warning into the video itself, so the CMU cannot remove them.
+This tweak does not change the 360 view. On those cars the camera module draws the black bar and the safety warning into the video itself, so the CMU cannot remove them. The installer blocks the installation when the car reports a 360 view camera.
 
 ## Installation blockers
 
+- The car must have a reversing camera that is not a 360 view camera. If the installer cannot detect the camera, it shows a warning and lets you continue. The check never blocks **Uninstall**.
 - The images of each selected option must be stock. Undo other mods that replaced them first, for example the MZD-AIO transparent parking sensors.
 - **Remove Safety Warnings** (the older tweak that combined this with the startup disclaimer) must be uninstalled first. It stays in the installer menu while it is installed.
 

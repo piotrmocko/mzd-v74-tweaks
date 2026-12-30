@@ -55,7 +55,8 @@ for standalone and hybrid GUI extensions.
 gui-services.sh: background service supervision, resident IPC bridge registration,
 RPC validation and lifecycle management for tweaks declaring `gui_service` and `gui_resident`.
 
-vehicle.sh: bounded read-only VBS control/HUD queries. It reports facts and
+vehicle.sh: bounded read-only vehicle queries: VBS controls and HUD, `com.jci.settings`
+values such as the display language, and the reversing camera. It reports facts and
 unknown values; feature-specific compatibility policy belongs to each worker.
 
 datetime.sh: the car's date and time for log/report names (`20261101-204939`,
