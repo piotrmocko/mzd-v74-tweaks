@@ -58,6 +58,21 @@ else:
     ok = open(args[args.index('-signature') + 1], 'rb').read() == hashlib.sha256(data).digest()
     print('Verified OK' if ok else 'Verification Failure'); sys.exit(0 if ok else 1)
 '''
+FAKE_CURL = '''#!%(python)s
+import json, os, sys
+base = %(base)r
+args = sys.argv[1:]
+assert args[0] == '-q' and args[args.index('--proto') + 1] == '=https' and not {'-k', '--insecure', '-L'} & set(args)
+url = args[-1]
+open(base + '/curl-requests', 'a').write(url + '\\n')
+config = json.load(open(base + '/network.json'))
+if config.get('curl_exit'):
+    sys.stderr.write('curl: (%%d) failed\\n' %% config['curl_exit']); sys.exit(config['curl_exit'])
+status, headers, body = config['urls'].get(url) or ['404 Not Found', {}, None]
+data = open(body, 'rb').read() if body else b''
+headers = dict({'Content-Length': str(len(data))}, **headers)
+sys.stdout.buffer.write(('HTTP/1.0 ' + status + '\\r\\n' + ''.join(k + ': ' + v + '\\r\\n' for k, v in headers.items()) + '\\r\\n').encode() + data)
+'''
 FAKE_UNZIP = '''#!%(python)s
 import sys, zipfile
 zipfile.ZipFile(sys.argv[3]).extractall(sys.argv[5])
@@ -100,6 +115,9 @@ class Usb:
         values = {'python': sys.executable, 'base': str(base), 'real': REAL_OPENSSL}
         write(self.bins / 'openssl', FAKE_OPENSSL % values)
         write(self.bins / 'unzip', FAKE_UNZIP % values)
+        self.curl, self.curl_exit, self.fake_curl = base / 'curl-ssl/curl', 0, FAKE_CURL % values
+        worker = self.usb / 'tweaks/update-installer/run.sh'
+        write(worker, worker.read_text().replace('/tmp/mnt/data_persist/mzd-tweaks/curl-ssl/curl', str(self.curl)))
         write(self.bins / 'mount', '#!/bin/sh\nexit 0\n')
         self.space(1000000)
         self.route('0.0.0.0 192.168.1.1 0.0.0.0 UG 0 0 0 wlan0')
@@ -152,7 +170,7 @@ class Usb:
         }
 
     def worker(self, *args, code=0):
-        write(self.base / 'network.json', json.dumps({'openssl': self.openssl, 'urls': self.urls}))
+        write(self.base / 'network.json', json.dumps({'openssl': self.openssl, 'urls': self.urls, 'curl_exit': self.curl_exit}))
         result = subprocess.run(['/bin/sh', str(self.usb / 'tweaks/update-installer/run.sh'), *args],
                                 capture_output=True, text=True, timeout=limit(60), env=self.env)
         assert result.returncode == code, (args, result.returncode, result.stdout, result.stderr)
@@ -354,6 +372,57 @@ def test_other_repository(fx):
     assert fx.apply() == 0
     fx.assert_new()
     assert (fx.usb / 'user/update-installer/sources/fork.pem').exists()
+
+
+def test_unsigned_repository(fx):
+    add_source(fx, 'fork', f'repository={FORK}\nunsigned=true\n')
+    fx.release('2.2.0', repo=FORK)
+    del fx.urls[fx.sig_url]
+    settings = fx.worker('settings').stdout
+    assert f'{REPO}|{FORK} (unsigned)\n' in settings and 'default=official\n' in settings, settings
+    kind, reason = fx.worker('preflight').stdout.rstrip('\n').split('\t')
+    assert kind == 'warning' and '(unsigned)' in reason and len(reason) < 480
+    before = fx.package_files()
+    for mode in ['check', 'download']:
+        assert 'Install System > curl with SSL first' in fx.worker('run', 'source=fork', 'mode=' + mode, code=1).stderr
+    assert not (fx.base / 'requests').exists(), 'no unverified request for an unsigned repository'
+
+    write(fx.curl, fx.fake_curl)
+    for code in [60, 77]:
+        fx.curl_exit = code
+        assert 'Could not verify that the answer comes from github.com' in fx.worker('run', 'source=fork', code=1).stderr
+    fx.curl_exit = 7
+    assert 'Could not connect to github.com' in fx.worker('run', 'source=fork', code=1).stderr
+    fx.curl_exit = 0
+    fx.urls[fx.zip_url] = ['302 Found', {'Location': 'http://example.com/x'}, None]
+    assert 'unsupported address' in fx.worker('run', 'source=fork', code=1).stderr
+    assert fx.package_files() == before and not (fx.update / 'ready').exists()
+
+    fx.release('2.2.0', repo=FORK)
+    assert 'is ready' in fx.worker('run', 'source=fork').stdout
+    assert not (fx.base / 'requests').exists() and '.sig' not in (fx.base / 'curl-requests').read_text()
+    assert fx.apply() == 0
+    fx.assert_new()
+    assert (fx.usb / 'user/update-installer/sources/fork.conf').exists()
+
+
+def test_unsigned_applies_only_to_its_own_repository(fx):
+    add_source(fx, 'fork', f'repository={FORK}\nunsigned=true\n')
+    add_source(fx, 'signed', 'repository=a/b\nunsigned=false\n', key=False)
+    add_source(fx, 'official', f'repository={REPO}\nunsigned=true\n', key=False)
+    add_source(fx, 'twice', 'repository=c/d\nunsigned=false\nunsigned=true\n', key=False)
+    add_source(fx, 'other', 'repository=c/d\nunsigned=yes\n', key=False)
+    write(fx.curl, fx.fake_curl)
+    assert f'labels={REPO}|{FORK} (unsigned)|a/b\n' in fx.worker('settings').stdout
+    fx.signature.write_bytes(b'wrong')
+    assert 'not signed with the key for ' + REPO in fx.worker('run', code=1).stderr
+    fx.release('2.2.0', repo='a/b')
+    assert 'no signing key for a/b' in fx.worker('run', 'source=signed', code=1).stderr
+    assert not (fx.base / 'curl-requests').exists()
+    fx.key.unlink()
+    assert fx.worker('status').stdout == 'uninstalled\n' and 'default=fork\n' in fx.worker('settings').stdout
+    fx.curl.unlink()
+    assert fx.worker('status').stdout == 'unavailable\n'
 
 
 def test_replace_with_older_or_same_version(fx):
@@ -760,7 +829,7 @@ def test_release_zip_lists_its_tweaks(fx):
 
 
 test_pure_functions()
-cases = [(test_status_and_arguments,), (test_source_choices,), (test_other_repository,),
+cases = [(test_status_and_arguments,), (test_source_choices,), (test_other_repository,), (test_unsigned_repository,), (test_unsigned_applies_only_to_its_own_repository,),
          (test_replace_with_older_or_same_version,), (test_check,), (test_preflight,), (test_download_failures,), (test_download_and_apply,),
          (test_unfinished_apply_keeps_the_only_copy,), (test_failed_apply_is_reported,), (test_exit_after_failed_apply,),
          (test_own_tweaks_are_kept,), (test_without_a_release_list_every_tweak_is_kept,), (test_failed_copy_of_an_own_tweak,),

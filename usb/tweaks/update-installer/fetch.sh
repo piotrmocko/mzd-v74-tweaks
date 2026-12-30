@@ -1,7 +1,8 @@
 #!/bin/sh
 # HTTPS downloads through "openssl s_client"; the CMU's curl has no SSL support.
 # The peer certificate is not trusted (the CMU clock starts in 1970), so callers
-# must verify the signature of everything they use.
+# must verify the signature of everything they use. With UPDATE_VERIFIED_TLS set,
+# UPDATE_CURL sends the requests instead and refuses an invalid certificate.
 UPDATE_STALL_SECONDS=${UPDATE_STALL_SECONDS:-30}
 UPDATE_ANSWER_MAX_KB=256
 UPDATE_SIGNATURE_MAX_KB=64
@@ -73,8 +74,10 @@ update_transfer() {
     # ulimit counts 512-byte blocks; the kernel then stops a server that never stops sending.
     (
         ulimit -f "$(($4 * 2))" || exit 1
+        [ -z "${UPDATE_VERIFIED_TLS:-}" ] ||
+            exec "$UPDATE_CURL" -q -sS -i --http1.0 --proto '=https' --noproxy '*' -A mzd-tweaks-updater "$1"
         exec openssl s_client -quiet -connect "$transfer_host:443" -servername "$transfer_host"
-    ) < "$UPDATE_TMP/request" > "$2" 2> "$UPDATE_TMP/s_client.log" &
+    ) < "$UPDATE_TMP/request" > "$2" 2> "$UPDATE_TMP/connection.log" &
     UPDATE_CHILD=$!
     transfer_last=0; transfer_idle=0; transfer_total=''
     while kill -0 "$UPDATE_CHILD" 2>/dev/null; do
@@ -97,14 +100,22 @@ update_transfer() {
         fi
     done
     wait "$UPDATE_CHILD" 2>/dev/null
+    transfer_code=$?
     UPDATE_CHILD=''
+    if [ -n "${UPDATE_VERIFIED_TLS:-}" ]; then
+        case "$transfer_code" in 60|77)
+            cat "$UPDATE_TMP/connection.log"
+            printf 'Could not verify that the answer comes from %s. Nothing was changed.\n' "$transfer_host" >&2
+            return 1 ;;
+        esac
+    fi
     [ "$(stat -c %s "$2")" -lt "$(($4 * 1024))" ] || {
         printf '%s sent more data than expected. Nothing was changed.\n' "$transfer_host" >&2
         return 1
     }
     [ -s "$2" ] || {
         printf 'No answer from %s. Connection log:\n' "$transfer_host"
-        cat "$UPDATE_TMP/s_client.log"
+        cat "$UPDATE_TMP/connection.log"
         printf 'Could not connect to %s. Check that the car'\''s Wi-Fi has internet access.\n' "$transfer_host" >&2
         return 1
     }

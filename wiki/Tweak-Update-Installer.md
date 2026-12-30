@@ -19,8 +19,12 @@ Create two files with the same name in `user/update-installer/sources/` on the U
 - `<name>.conf` with one line: `repository=<owner>/<repository>`
 - `<name>.pem`: the public key from the owner of that repository
 
+Updates of the installer keep these files.
+
+If the repository does not sign its releases, leave out the `.pem` file and add a second line to the `.conf` file: `unsigned=true`. Install **System > curl with SSL** first, so that the car can check that the release really comes from GitHub. The repository is then shown as **(unsigned)**. The official repository is always checked for its signature.
+
 > [!WARNING]
-> Releases run with full access to your car. Add only a repository you trust.
+> Releases run with full access to your car. Add only a repository you trust. With `unsigned=true`, anyone who gets into the owner's GitHub account can also reach your car.
 
 ## 🚀 How to Run
 

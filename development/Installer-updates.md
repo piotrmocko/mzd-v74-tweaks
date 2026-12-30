@@ -15,6 +15,9 @@ drive. The launcher applies it on Exit.
 - The official repository is the label of the setting `source` in `manifest.conf`, its key in `assets/release-key.pem`. Sources in
   `user/update-installer/sources/` add a repository and its own key; each release is checked only against the key
   of the selected repository.
+- `unsigned=true` in such a source skips the signature. All its requests then go through the curl of the tweak `curl-ssl`,
+  which verifies the certificate and the host name, and Run refuses without that tweak. It is not declared in `requires`,
+  because signed repositories work without it.
 - **Replace even if older** skips the version comparison, not the signature check.
 - Downloads have fixed size limits (`fetch.sh`), enforced with `ulimit -f`: 256 KB for the latest-release answer,
   which goes to RAM, 64 KB for a signature and 24 MB for a release.
