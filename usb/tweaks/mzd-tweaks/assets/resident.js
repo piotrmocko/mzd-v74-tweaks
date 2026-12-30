@@ -359,6 +359,7 @@
     var SHARPER_TEXT_CLASS = 'mzd-sharper-text';
     var SHARPER_TEXT_CSS_ID = 'mzd-tweaks-sharper-text-css';
     var lastAppliedThemeState = null;
+    var lastIconPack = null;
     var themeDomListenerAttached = false;
 
     function themeState() {
@@ -463,19 +464,57 @@
         return (typeof value === 'string' && Object.prototype.hasOwnProperty.call(ICON_PACKS, value)) ? value : null;
     }
 
-    function preloadIconImages(key, urls) {
-        var i, img;
+    // done runs once, when every image has loaded or failed; not for images requested earlier.
+    function preloadIconImages(key, urls, done) {
+        var i, img, remaining = urls.length;
         if (iconSetImageCache[key] || typeof global.Image !== 'function') { return; }
         iconSetImageCache[key] = [];
+        function settled() {
+            this.onload = this.onerror = null;
+            remaining -= 1;
+            if (remaining === 0 && done) { done(); }
+        }
         for (i = 0; i < urls.length; i++) {
             img = new global.Image();
-            img.src = urls[i];
             iconSetImageCache[key].push(img);
+            img.onload = img.onerror = settled;
+            img.src = urls[i];
         }
     }
 
-    function iconSetImageUrls(iconSet, iconPack) {
-        var base = ICON_SET_BASE + 'images/icon-sets/' + ICON_PACKS[iconPack] + '-', urls = [], i;
+    function preloadIconPack(iconPack) {
+        preloadIconImages('pack-' + iconPack, iconPackImageUrls(iconPack), function () {
+            if (activeIconPack() === iconPack) { repaintStatusBarIcons(); }
+        });
+    }
+
+    // The CMU can keep the old status bar icons on screen after their style changes, until the
+    // bar is drawn again (for example by opening a subpage). Taking each icon out of the layout
+    // and back in one step makes it draw the icon again.
+    function repaintStatusBarIcons() {
+        var doc = global.document, names = ['StatusBarCtrlHomeBtn', 'StatusBarCtrlDomainIcon', 'StatusBarCtrlIcon'];
+        var i, j, elements, style, display;
+        if (!doc || typeof doc.getElementsByClassName !== 'function') { return; }
+        for (i = 0; i < names.length; i++) {
+            elements = doc.getElementsByClassName(names[i]);
+            for (j = 0; j < elements.length; j++) {
+                style = elements[j].style;
+                display = style.display;
+                if (display !== 'none') {
+                    style.display = 'none';
+                    void elements[j].offsetWidth; // Applies the change before it is undone.
+                    style.display = display;
+                }
+            }
+        }
+    }
+
+    function iconSetImageUrls(iconSet, iconPack, themeName) {
+        var folder = ICON_SET_BASE + 'images/icon-sets/', base = folder + ICON_PACKS[iconPack] + '-', urls = [], i;
+        if (iconSet !== 'minimal') {
+            urls.push(folder + 'coin-' + iconSet + '.png');
+            urls.push(folder + 'coin-' + iconSet + '-' + (themeName === 'soul_red' ? 'red' : themeName) + '.png');
+        }
         for (i = 0; i < ICON_GLYPHS.length; i++) {
             urls.push(base + ICON_GLYPHS[i] + '.png');
             if (iconSet === 'minimal') {
@@ -613,7 +652,7 @@
         if (iconSet) {
             cls += ' mzd-icons mzd-icons-' + iconSet;
             loadStylesheet('mzd-tweaks-icon-sets-css', ICON_SET_BASE + 'css/icon-sets.css');
-            preloadIconImages('set-' + iconSet + '-' + iconPack, iconSetImageUrls(iconSet, iconPack));
+            preloadIconImages(['set', iconSet, iconPack, themeName].join('-'), iconSetImageUrls(iconSet, iconPack, themeName));
         } else if (iconLink && iconLink.parentNode) {
             iconLink.parentNode.removeChild(iconLink);
         }
@@ -621,8 +660,11 @@
         packLink = typeof doc.getElementById === 'function' ? doc.getElementById('mzd-tweaks-icon-pack-css') : null;
         if (iconPack) {
             cls += ' mzd-icon-pack mzd-icon-pack-' + iconPack;
-            loadStylesheet('mzd-tweaks-icon-pack-css', ICON_SET_BASE + 'css/icon-pack.css');
-            preloadIconImages('pack-' + iconPack, iconPackImageUrls(iconPack));
+            if (!packLink) {
+                packLink = loadStylesheet('mzd-tweaks-icon-pack-css', ICON_SET_BASE + 'css/icon-pack.css');
+                if (packLink) { packLink.onload = repaintStatusBarIcons; }
+            }
+            preloadIconPack(iconPack);
         } else if (packLink && packLink.parentNode) {
             packLink.parentNode.removeChild(packLink);
         }
@@ -645,6 +687,10 @@
                 recomputeMainMenuHitAreas(liveCtrl);
                 restoreMainMenuFocusState(liveCtrl, focusState);
             }
+        }
+        if (lastIconPack !== iconPack) {
+            lastIconPack = iconPack;
+            repaintStatusBarIcons();
         }
         lastAppliedThemeState = themeState();
     }
@@ -2166,7 +2212,16 @@
                     ensureSettingsViewStylesheet();
                 }
             },
-            onConfirmed: applyGlobals
+            onConfirmed: function (settings) {
+                var pack;
+                applyGlobals(settings);
+                if (typeof context.view === 'function' && context.view()) {
+                    // Ready before one is selected, so the status bar icons change without a gap.
+                    for (pack in ICON_PACKS) {
+                        if (Object.prototype.hasOwnProperty.call(ICON_PACKS, pack)) { preloadIconPack(pack); }
+                    }
+                }
+            }
         });
     });
 }(window));

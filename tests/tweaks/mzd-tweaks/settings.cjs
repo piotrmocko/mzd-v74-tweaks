@@ -1669,7 +1669,7 @@ function viewPage(options) {
   page.select(1);
   assert.deepEqual(page.sets().pop(), { key: 'icon_pack', value: 'solid' });
   page.respond({ icon_pack: 'solid' });
-  assert.equal(page.menu().rows[1].detail, 'Modern solid');
+  assert.equal(page.menu().rows[1].detail, 'Solid', 'the row detail is short enough not to be cut off');
   assert.equal(page.menu().rows[5].disabled, false, 'the modern icons enable the icon style');
   assert.equal(page.menu().rows[5].detail, 'Default', 'the modern icons keep the factory coins until a style is chosen');
   assert.equal(page.menu().rows[5].text2, 'Requires modern icons package');
@@ -1968,6 +1968,14 @@ function viewPage(options) {
   assert(registeredI18n && registeredI18n.languages, 'i18n loaded');
   const langs = Object.keys(registeredI18n.languages);
   assert.equal(langs.length, 41, 'all 41 languages registered');
+  const english = registeredI18n.languages.en_US;
+  for (const lang of langs.filter(name => !name.startsWith('en_'))) {
+    for (const key of ['icon_pack_solid', 'icon_pack_light', 'icon_pack_short_solid', 'icon_pack_short_light',
+      'icons_line', 'icons_solid', 'icons_tile', 'icons_short_line', 'icons_short_solid', 'icons_short_tile']) {
+      assert(registeredI18n.languages[lang][key], lang + ' has ' + key);
+      assert.notEqual(registeredI18n.languages[lang][key], english[key], lang + ' translates ' + key);
+    }
+  }
   for (const lang of langs) {
     const dict = registeredI18n.languages[lang];
     assert(dict.settings_saved && dict.settings_saved.length > 0, 'settings_saved present in ' + lang);
@@ -3127,26 +3135,30 @@ function viewPage(options) {
   assert(!iconSetsCss.includes('background-size: contain'),
     'icon-sets.css keeps the factory coin proportions that compensate for the non-square display pixels');
   assert(!iconSetsCss.includes(':before'), 'icon-sets.css adds no :before element to the coins');
-  assert.deepEqual(iconSetsCss.split(':after').length, 2, 'icon-sets.css touches :after only once');
-  assert(iconSetsCss.includes('div[class$="Focus"]:after {\n    display: none !important;'),
-    'icon-sets.css only hides the theme overlay on the focused coin');
+  // The CMU does not smooth the edges of CSS shapes, so the coins are images.
+  assert(!iconSetsCss.includes('gradient('), 'icon-sets.css draws no shape with a gradient');
+  assert.deepEqual(iconSetsCss.match(/border-radius: [^ ]+/g), ['border-radius: 3px'], 'only the Minimal underline is a CSS shape');
   const cssImages = css => css.split('url(').slice(1).map(part => part.slice(0, part.indexOf(')')));
   const assetsCss = path.join(repo, 'usb/tweaks/mzd-tweaks/assets/css');
   const iconSetImages = cssImages(iconSetsCss);
   assert(iconSetImages.length > 0, 'icon-sets.css draws glyph images');
   for (const image of iconSetImages) {
     const name = path.basename(image);
-    assert(image.startsWith('../images/icon-sets/') && (name.startsWith('line-') || name.startsWith('fill-')),
-      'icon-sets.css uses images for glyphs only: ' + image);
-    assert(fs.existsSync(path.join(assetsCss, image)), 'icon set glyph exists: ' + image);
+    assert(image.startsWith('../images/icon-sets/') && /^(line|fill|coin)-/.test(name),
+      'icon-sets.css uses images for glyphs and coins only: ' + image);
+    assert(fs.existsSync(path.join(assetsCss, image)), 'icon set image exists: ' + image);
   }
   for (const glyph of ['app', 'ent', 'com', 'nav', 'set', 'veh']) {
     for (const file of ['line-' + glyph + '.png', 'line-' + glyph + '-dim.png', 'fill-' + glyph + '.png', 'fill-' + glyph + '-dim.png']) {
       assert(fs.existsSync(path.join(assetsCss, '../images/icon-sets', file)), 'icon set glyph is shipped: ' + file);
     }
   }
-  assert(iconSetsCss.includes('body.mzd-icons .MainMenuCtrl .mzd-coin.mzd-coin > div[class$="Focus"] {\n    background-color: #'),
-    'icon-sets.css colors the focused coin for Stock Red');
+  const coinSets = ['line', 'solid', 'tile'];
+  const focusedCoin = ' .MainMenuCtrl .mzd-coin.mzd-coin > div[class$="Focus"] {\n    background-image: url(';
+  for (const set of coinSets) {
+    assert(iconSetsCss.includes('body.mzd-icons.mzd-icons-' + set + focusedCoin + '../images/icon-sets/coin-' + set + '-red.png)'),
+      'icon-sets.css colors the focused ' + set + ' coin for Stock Red');
+  }
   assert(!iconSetsCss.includes('mzd-theme-'), 'icon-sets.css leaves the other coin colors to the theme files');
   const iconPackCss = fs.readFileSync(path.join(assetsCss, 'icon-pack.css'), 'utf8');
   const packStyles = { solid: 'fill', light: 'line' };
@@ -3154,10 +3166,12 @@ function viewPage(options) {
     for (const pack of Object.keys(packStyles)) {
       for (const [coin, glyph] of [['App', 'app'], ['Ent', 'ent'], ['Com', 'com'], ['Nav', 'nav'], ['Set', 'set']]) {
         for (const layer of ['Normal', 'Focus']) {
-          const selector = 'body.mzd-icons.mzd-icons-' + set + '.mzd-icon-pack-' + pack + ' .MainMenuCtrl .mzd-coin.mzd-coin > .MainMenuCtrl' + coin + layer + ' {';
-          const file = packStyles[pack] + '-' + glyph + (set === 'minimal' && layer === 'Normal' ? '-dim' : '') + '.png';
-          const body = iconSetsCss.slice(iconSetsCss.indexOf(selector)).split('}')[0];
+          const dim = set === 'minimal' && layer === 'Normal';
+          const selector = 'body.mzd-icons' + (dim ? '.mzd-icons-minimal' : '') + '.mzd-icon-pack-' + pack +
+            ' .MainMenuCtrl .mzd-coin.mzd-coin > .MainMenuCtrl' + coin + layer + ':after';
+          const file = packStyles[pack] + '-' + glyph + (dim ? '-dim' : '') + '.png';
           assert(iconSetsCss.includes(selector), 'icon-sets.css has a rule for ' + selector);
+          const body = iconSetsCss.slice(iconSetsCss.indexOf(selector)).split('}')[0];
           assert(body.includes('url(../images/icon-sets/' + file + ')'), set + ' ' + coin + layer + ' uses the glyph of the ' + pack + ' package');
         }
       }
@@ -3195,11 +3209,14 @@ function viewPage(options) {
   for (const names of preloaded) { assert.equal(names.length, 20, 'one icons package is preloaded, not both'); }
   assert.deepEqual([...new Set(preloaded[0].concat(preloaded[1]))].sort(), iconPackImages, 'the resident preloads the images icon-pack.css uses');
   for (const pack of Object.keys(packStyles)) {
-    for (const set of ['line', 'minimal']) {
-      const scope = '.mzd-icons-' + set + '.mzd-icon-pack-' + pack + ' ';
-      const used = iconSetsCss.split('}').filter(rule => rule.includes(scope)).flatMap(cssImages).map(image => path.basename(image, '.png'));
-      assert.deepEqual(preloadedImages({ icon_pack: pack, main_menu_icons: set }, 'icon-sets').sort(), [...new Set(used)].sort(),
-        'the resident preloads the main menu glyphs of ' + set + ' with ' + pack);
+    for (const set of coinSets.concat('minimal')) {
+      for (const [theme, color] of [['red', 'red'], ['blue', 'blue'], ['soul_red', 'red']]) {
+        const expected = ['app', 'ent', 'com', 'nav', 'set'].flatMap(glyph =>
+          [packStyles[pack] + '-' + glyph].concat(set === 'minimal' ? [packStyles[pack] + '-' + glyph + '-dim'] : []));
+        if (set !== 'minimal') { expected.push('coin-' + set, 'coin-' + set + '-' + color); }
+        assert.deepEqual(preloadedImages({ icon_pack: pack, main_menu_icons: set, theme: theme }, 'icon-sets').sort(), expected.sort(),
+          'the resident preloads the main menu images of ' + set + ' with ' + pack + ' and ' + theme);
+      }
     }
   }
   for (const image of cssImages(iconPackCss)) {
@@ -3212,8 +3229,14 @@ function viewPage(options) {
       'theme-' + theme + '.css contains no icon-name coin selectors');
     assert(css.includes('.MainMenuCtrl .mzd-coin > div[class$="Focus"]'),
       'theme-' + theme + '.css styles focused coins generically');
-    assert(css.includes('body.mzd-icons.mzd-theme-' + theme + ' .MainMenuCtrl .mzd-coin.mzd-coin > div[class$="Focus"] {\n    background-color: #'),
-      'theme-' + theme + '.css colors the focused modern coin');
+    assert(css.includes('body.mzd-icons.mzd-icons-minimal.mzd-theme-' + theme + ' .MainMenuCtrl .mzd-coin.mzd-coin > div[class$="Focus"] {\n    background-color: #'),
+      'theme-' + theme + '.css colors the Minimal underline');
+    for (const set of coinSets) {
+      const image = 'images/icon-sets/coin-' + set + '-' + (theme === 'soul_red' ? 'red' : theme) + '.png';
+      assert(css.includes('body.mzd-icons.mzd-icons-' + set + '.mzd-theme-' + theme + focusedCoin + '../../' + image + ')'),
+        'theme-' + theme + '.css colors the focused ' + set + ' coin');
+      assert(fs.existsSync(path.join(assetsCss, '..', image)), 'coin image exists: ' + image);
+    }
   }
 
   // CSS specificity & decoupling checks
@@ -3352,6 +3375,64 @@ function viewPage(options) {
   page.win.mzdTweaks.theme = 'purple';
   bootScript.onload();
   assert.equal(body.className.includes('mzd-coin-images-ready'), true, 'mzd-coin-images-ready is immediately present once cached');
+}
+
+{
+  // The CMU keeps the old status bar icons on screen until they are drawn again.
+  const drawn = [], images = [], links = {};
+  const icon = (name, display) => {
+    const element = { style: { display: display } };
+    Object.defineProperty(element, 'offsetWidth', { get() { drawn.push(name + ':' + this.style.display); return 0; } });
+    return element;
+  };
+  const home = icon('home', 'block'), section = icon('section', ''), hidden = icon('hidden', 'none');
+  const page = residentPage({ icon_pack: 'stock' }, {
+    body: { className: '' },
+    Image: function () { images.push(this); },
+    createElement: () => ({ parentNode: { removeChild(link) { delete links[link.id]; } }, getAttribute() { return null; }, setAttribute() {} })
+  });
+  page.document.getElementById = id => links[id] || null;
+  page.document.head.appendChild = link => { links[link.id] = link; };
+  page.document.getElementsByClassName = name => ({
+    StatusBarCtrlHomeBtn: [home], StatusBarCtrlDomainIcon: [section], StatusBarCtrlIcon: [hidden]
+  }[name] || []);
+  const redraws = () => drawn.splice(0);
+  const once = ['home:none', 'section:none'];
+  const save = settings => {
+    request(page.ctx, 'set', { key: 'icon_pack', value: settings.icon_pack });
+    complete(page.ctx, 'set', null, { settings: Object.assign({}, DEFAULTS, settings) });
+  };
+  const packImages = () => images.filter(image => image.src.includes('/icon-pack/'));
+
+  const view = page.ctx.current;
+  page.ctx.current = null;
+  complete(page.ctx, 'get', null, { settings: Object.assign({}, DEFAULTS) });
+  assert.deepEqual(redraws(), [], 'reading unchanged settings redraws nothing');
+  assert.equal(packImages().length, 0, 'no icons package is preloaded at boot with the original icons');
+  page.ctx.current = view;
+  request(page.ctx, 'get');
+  complete(page.ctx, 'get', null, { settings: Object.assign({}, DEFAULTS) });
+  assert.equal(packImages().length, 40, 'an open settings view preloads both icons packages');
+
+  save({ icon_pack: 'solid' });
+  assert.deepEqual(redraws(), once, 'saving an icons package redraws the visible status bar icons at once');
+  assert.deepEqual([home.style.display, section.style.display, hidden.style.display], ['block', '', 'none'], 'a redraw keeps what is shown');
+  links['mzd-tweaks-icon-pack-css'].onload();
+  assert.deepEqual(redraws(), once, 'the icons are redrawn when the package stylesheet has loaded');
+  packImages().slice(20).forEach(image => image.onload());
+  assert.deepEqual(redraws(), [], 'a preloaded package that is not selected redraws nothing');
+  packImages().slice(0, 20).forEach((image, index) => {
+    assert.deepEqual(redraws(), [], 'still waiting for image ' + index);
+    image[index === 0 ? 'onerror' : 'onload']();
+  });
+  assert.deepEqual(redraws(), once, 'the icons are redrawn when the package images have loaded, even if one failed');
+
+  save({ icon_pack: 'light' });
+  assert.deepEqual(redraws(), once, 'switching between the modern packages redraws the icons');
+  save({ icon_pack: 'light', main_menu_loop: true });
+  assert.deepEqual(redraws(), [], 'another setting does not redraw them');
+  save({ icon_pack: 'stock' });
+  assert.deepEqual(redraws(), once, 'going back to the original icons redraws them');
 }
 
 {

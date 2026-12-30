@@ -146,8 +146,8 @@
 
     var ICON_PACKS = [
         { id: 'stock', defaultLabel: 'Original (default)', defaultShortLabel: 'Default' },
-        { id: 'solid', defaultLabel: 'Modern solid', defaultShortLabel: 'Modern solid' },
-        { id: 'light', defaultLabel: 'Modern light', defaultShortLabel: 'Modern light' }
+        { id: 'solid', defaultLabel: 'Modern solid', defaultShortLabel: 'Solid' },
+        { id: 'light', defaultLabel: 'Modern light', defaultShortLabel: 'Light' }
     ];
 
     function iconPackOptions(state, tr) {
