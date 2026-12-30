@@ -83,7 +83,7 @@ class Car:
             text = path.read_text(encoding="utf-8")
             for old, new in {
                 "/jci/scripts/start_normal_mode.sh": base / "start_normal_mode.sh", "/jci/version.ini": base / "version.ini",
-                "/jci/scripts/stage_wifi.sh": base / "stage_wifi.sh", "/tmp/mnt/data_persist": self.persist,
+                "/jci/scripts/stage_wifi.sh": base / "stage_wifi.sh", "/tmp/mnt/data_persist": self.persist, "/tmp/mnt/resources": base / "resources",
                 "/tmp/mnt/data": base / "data", "/tmp/mzd-": base / "tmp/mzd-", "/proc/mounts": base / "mounts",
                 "/sys/class/gpio/Watchdog\\ Disable/value": base / "watchdog",
             }.items():
@@ -456,6 +456,30 @@ def type_change_conflict(car):
     assert "- The values: " in out and "Conflicting saved installation: first" in out, out
 
 
+def old_resources(car):
+    """SSH and Touch of MZD Tweaks 2.0.0 keep files in /tmp/mnt/resources/mzd-tweaks, the new versions do not."""
+    old, new = car.base / "resources/mzd-tweaks", car.persist / "mzd-tweaks"
+
+    def offer(version, root):
+        for id_ in ["ssh", "touch"]:
+            car.patch(id_, version, paths=[("create", root / id_), ("create", root / id_ / "data")])
+            run = car.usb / "tweaks" / id_ / "run.sh"
+            text = run.read_text(encoding="utf-8")
+            text = text.replace("    install) ", f'    install) mkdir -p "{root / id_}" && echo data > "{root / id_}/data" || exit 1; ')
+            write(run, text.replace('        rm -f "$target" ;;', f'        rm -f "$target" "{root / id_}/data" && rmdir "{root / id_}" ;;'))
+
+    offer("1.0.0", old); car.install("ssh", "touch"); offer("1.1.0", new)
+    write(old / "unknown", "")
+    out = car.run(code=1)
+    assert "Installing is blocked: Files of an older MZD Tweaks version" in out and car.calls() == [], out
+    (old / "unknown").unlink()
+    out = car.run()
+    assert car.calls() == ["ssh update 1.1.0", "touch update 1.1.0"] and "All done" in out, (out, car.calls())
+    car.versions(ssh="1.1.0", touch="1.1.0"); car.intact("ssh", "touch")
+    assert not old.exists() and (new / "ssh/data").exists() and (new / "touch/data").exists()
+    car.patch("other", "1.0.0"); car.install("other")
+
+
 def old_menu_reader(car):
     """The saved menu tweak does not know a field of the newer manifest, so it is renewed first."""
     library = car.usb / "lib/manifest.sh"
@@ -628,7 +652,7 @@ def restored_system(car):
 SCENARIOS = [manifest, command_line, list_only, update, skip_conflict, skip_refusals, linked_store_entry, incomplete_tweak, damaged_patch,
              damaged_menu, damaged_menu_support, critical_code, half_changed_is_critical, signal_is_critical, group,
              group_conflict, group_requires, group_not_on_usb, group_preflight, group_validate_install, group_system_check,
-             group_space, group_dependent, group_path_clash, type_change, type_change_conflict, old_menu_reader,
+             group_space, group_dependent, group_path_clash, type_change, type_change_conflict, old_resources, old_menu_reader,
              interrupted_removal, interrupted_install, interrupted_half_change, lost_order,
              removed_by_hand, reinstalled_then_removed_by_hand, requirement_removed_by_hand, all_removed_by_hand,
              other_car, restored_system]

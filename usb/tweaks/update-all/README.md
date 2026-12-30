@@ -18,6 +18,7 @@ Updates every installed tweak that has a newer version on this USB drive, one af
 - The group and its settings are saved in `exports/update-all/pending/<mark>` first. If the run is interrupted, do not restart; select **Run** again and it finishes the removal and the installation.
 - The mark is a random value, also kept in `/tmp/mnt/data_persist/mzd-tweaks/update-all.id` on the head unit until the group is complete. A list without a matching mark (another car, or this one after Restore System) is named and ignored, but stays on the USB for the car it belongs to.
 - A tweak of an unfinished group that you uninstall yourself stays uninstalled, and so does a removed one that requires it.
+- SSH Access and Touchscreen While Driving from MZD Tweaks 2.0.0 are updated in place, although their files are in an old folder. If that folder holds anything that no intact installation owns, System check still blocks and nothing is changed.
 - Tweaks that are not on this USB, or are not older than the USB version, stay as they are.
 
 The result lists every skipped tweak with the reason. The output of every step is written to `exports/update-all/last-run.log` on the USB drive.
