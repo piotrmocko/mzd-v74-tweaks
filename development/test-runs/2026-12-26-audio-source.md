@@ -3,6 +3,13 @@
 The feature was first a setting of MZD Tweaks (test versions up to 1.4.12) and is now a
 tweak of its own with the same tuner and AUX code. Both were tested in the same car.
 
+The commits named below are from before a rebase and are no longer in the branch. They
+are kept because they are what was tested.
+
+The row with its own page in **Settings > Sound** was added after these vehicle tests.
+It was tested in the emulator only; the steps for the Sound tab have to be repeated in
+the car.
+
 ## Vehicle, `audio-source` 1.0.0
 
 - Date: 2026-12-30
@@ -11,6 +18,7 @@ tweak of its own with the same tuner and AUX code. Both were tested in the same 
 - Type: physical CMU
 - Firmware / region / hardware: 74.00.324A ADR, Mazda CX-5 2021, CarPlay, AUX socket
 - Tweaks and actions: MZD Tweaks 1.3.2 and Audio source at startup 1.0.0, install and restart
+- Layout of the setting: the earlier one, a heading and three choices in the Sound tab itself
 - Preconditions: the car's own mute off
 
 | Step | Expected | Actual | Pass/fail |
@@ -63,15 +71,27 @@ The silent start was also logged with the earlier test version 1.4.9,
 after stops of about 10 and 45 minutes: the tuner started with no source, the car's
 own mute was off and FM was not selected.
 
-## Emulator, 2026-12-30
+## Emulator, 2026-12-31
 
-mzd-emu with the factory screens of 74.00.324A ADR and `audio-source` 1.0.0, preview service:
+mzd-emu with the factory screens of 74.00.324A ADR and `audio-source` 1.0.0, preview
+service, in Chrome. The steps marked with \* were repeated in the Opera 12.16 container of
+mzd-emu:
 
-- The rows are at the end of the Sound tab, with and without the Bose amplifier, and the
-  factory rows still show their values. They can be reached and selected with the
-  commander, and the choice is still marked after the tab is opened again.
-- The longest translation of each row fits.
-- The row under Applications is hidden; the view it opens works.
+| Step | Result |
+| --- | --- |
+| Sound tab, with* and without the Bose amplifier | One row at the end, with the current choice and a caret |
+| Select the row, with the commander* and by touch* | The page with the three choices; the current one is marked and has the focus |
+| Commander on the page | Moves in the page only |
+| BACK key*; left button with the commander; left button by touch* | The Sound tab, focus on the row |
+| Select a choice, with the commander* and by touch | Saved, back in the Sound tab, the row shows it |
+| The factory fills its list again and reports Bass and Beep while the page is open | The page stays as it is; the Sound tab shows the new values after BACK |
+| Another settings tab or Home* while the page is open | The other screen as usual; the Sound tab opens normally after it |
+| Screen of an active call or the camera while the page is open, sent to the GUI as a context change | The same, and the focus is on the row after returning |
+| Widescreen styles | Row and page fit |
+
+The title of the row fits in every language. The choice gets the room that is left; long
+translations of *Mute FM/AM radio* end with an ellipsis on the row and are whole on the
+page.
 
 This shows nothing about the tuner, AUX, the real service or the browser of the car.
 

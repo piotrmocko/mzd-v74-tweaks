@@ -1,6 +1,6 @@
 /*
- * Audio source at startup: the resident with fake Mazda apps, the rows in
- * Settings > Sound, the view under Applications and the translations. No CMU.
+ * Audio source at startup: the resident with fake Mazda apps, the row and page
+ * in Settings > Sound, the view under Applications and the translations. No CMU.
  * Run: node tests/tweaks/audio-source/resident.cjs
  */
 const assert = require('node:assert/strict');
@@ -638,9 +638,13 @@ const languages = dictionaries.languages;
     return SoundApp;
   }
   const row = (name, visible) => ({ appData: { appName: name, isVisible: visible } });
+  const makeList = dataList => ({ dataList: dataList, topItem: 0, events: [], updated: [], properties: {}, divElt: { style: {} },
+    updateItems(first, last) { this.updated.push([first, last]); }, handleControllerEvent(event) { this.events.push(event); return 'consumed'; } });
+  // 12 px a character: the title has 23 in English, 21 in German and 30 in Polish.
+  const canvas = () => ({ getContext: () => ({ measureText: value => ({ width: value.length * 12 }) }) });
   const start = (options) => {
     options = options || {};
-    const logs = [], requests = [], timers = [], added = [], box = { sound: options.sound || null };
+    const logs = [], requests = [], timers = [], added = [], sent = [], box = { sound: options.sound || null };
     const system = {
       handleContext() {}, _messageTable: {},
       _masterApplicationDataList: { items: [row('other', true), row('mzd-gui-module-audio-source', true)] }
@@ -649,22 +653,34 @@ const languages = dictionaries.languages;
     GuiFramework.prototype.registerAppLoaded = function (id) { box.loaded = (box.loaded || []).concat(id); return 'oem loaded'; };
     const framework = new GuiFramework();
     framework.getAppInstance = id => (id === 'system' ? system : id === 'audiosettings' ? box.sound : null);
-    framework.sendEventToMmui = () => {};
-    const win = Object.assign({ GuiFramework, framework, systemApp: function () {}, setInterval: () => 1, clearInterval() {}, clearTimeout() {},
-      setTimeout: fn => { timers.push(fn); return timers.length; } }, options.win);
+    framework.sendEventToMmui = (id, event) => { sent.push(event); return 'oem event'; };
+    // Lists and the left button note what they are told; the knob is in use, not touch.
+    framework.multicontroller = { getMode: () => 'controller' };
+    framework.common = { leftBtn: { btnInstance: { hasFocus: false }, handleControllerEvent(event) { if (event === 'lostFocus') { this.btnInstance.hasFocus = false; } } } };
+    framework.instantiateControl = (uiaId, parent, control, properties) => {
+      assert.deepEqual([uiaId, parent, control], ['audiosettings', box.sound._currentContextTemplate.divElt, 'List2Ctrl']);
+      box.page = Object.assign(makeList(properties.dataList), { properties: properties, titles: [], setTitle(title) { this.titles.push(plain(title)); } });
+      return box.page;
+    };
+    framework.destroyControl = control => { assert.equal(control, box.page, 'only the page is removed'); box.page = null; };
+    const win = Object.assign({ GuiFramework, framework, systemApp: function () {}, setInterval: () => 1, clearInterval() {},
+      clearTimeout(id) { timers[id - 1] = null; }, setTimeout: fn => timers.push(fn) }, options.win);
     win.systemApp.prototype.appInit = function () {};
     let factory = null, language = 'en_US', whenLoaded = null;
     win.MzdGuiI18n = { text: (id, key, fallback) => (whenLoaded.done ? languages[language][key] : fallback) };
     win.MzdGuiResidents = { register(id, fn) { assert.equal(id, 'audio-source'); factory = fn; }, log: (id, text) => logs.push(text) };
-    const document = { getElementsByTagName: () => [{ appendChild: node => added.push(node) }], createElement: () => ({}) };
+    const document = { getElementsByTagName: () => [{ appendChild: node => added.push(node) }], createElement: tag => (tag === 'canvas' ? canvas() : {}) };
     vm.runInNewContext(settingsHostSource, { window: win, document: document });
     vm.runInNewContext(residentSource, { window: win, document: document });
-    const ctx = { view: () => null, onMessage() {}, onViewClose() {}, onDispose() {}, onServiceReady() {}, notify: text => logs.push(text),
+    const disposers = [];
+    const ctx = { view: () => null, onMessage() {}, onViewClose() {}, onDispose(fn) { disposers.push(fn); }, onServiceReady() {}, notify: text => logs.push(text),
       log: text => logs.push(text), loadLanguage(fn) { whenLoaded = () => { whenLoaded.done = true; fn(); }; },
       createNativeMenu: () => ({ close() {}, check() {}, owns: () => false }),
       service: { request(op, args, cb) { if (op !== 'radio-mute') { requests.push({ op: op, args: plain(args), cb: cb }); } } } };
     factory(ctx);
-    const d = { win, box, logs, requests, added, system };
+    const d = { win, box, logs, requests, added, system, sent, framework };
+    d.dispose = () => disposers.forEach(fn => fn());
+    d.runTimers = () => timers.splice(0).forEach(fn => fn && fn());
     d.answer = (error, source) => requests.splice(0).forEach(r => r.cb(error, error ? null : { settings: { startup_source: source } }));
     d.translate = code => { language = code; whenLoaded(); };
     d.appVisible = () => system._masterApplicationDataList.items.map(r => r.appData.isVisible);
@@ -673,69 +689,179 @@ const languages = dictionaries.languages;
     d.open = which => {
       const app = box.sound;
       app._currentContext = { ctxtId: 'SoundTab' };
-      app._currentContextTemplate = { list2Ctrl: { updated: [], updateItems(first, last) { this.updated.push([first, last]); } } };
+      app._currentContextTemplate = { divElt: {}, list2Ctrl: makeList(null), calls: [],
+        handleControllerEvent(event) { return this.list2Ctrl.handleControllerEvent(event); },
+        finishPartialActivity() { this.calls.push('finish'); }, cleanUp() { this.calls.push('cleanUp'); } };
       app._populateListCtrl(app.lists[which || 0]);
       return app._currentContextTemplate.list2Ctrl;
     };
     d.click = (appData, params) => box.sound._contextTable.SoundTab.controlProperties.List2Ctrl.selectCallback({}, appData, params);
     return d;
   };
-  const own = list => plain(list.dataList.items.slice(-4));
-  const checked = list => own(list).map(r => r.checked === true);
+  const ROW = 'mzdAudioSource';
+  const own = list => { const r = plain(list.dataList.items[list.dataList.items.length - 1]); assert.equal(r.appData, ROW); return r; };
+  const shown = list => [own(list).label1, own(list).disabled];
+  const checked = d => plain(d.box.page.dataList.items.map(r => r.checked));
+  // The row is selected; the page is a list of its own in the same template.
+  const openPage = d => { d.click(ROW); assert(d.box.page, 'the page is open'); return d.box.page; };
+  // The factory list calls back while it still works on the selection.
+  const choose = (d, value) => { const list = d.box.page; list.properties.selectCallback(list, value); };
+  const isSoundTab = (d, list, why) => {
+    const template = d.box.sound._currentContextTemplate, index = list.dataList.items.length - 1;
+    assert.equal(d.box.page, null, why + ': the page is gone');
+    assert.equal(list.divElt.style.clip, 'auto', why + ': the Sound list is visible');
+    assert.deepEqual([list.properties.focussedItem, list.topItem], [index, index], why + ': our row has the focus');
+    assert.deepEqual(list.events.splice(0), ['acceptFocusInit', 'controller'], why);
+    template.handleControllerEvent('cw');
+    assert.deepEqual(list.events.splice(0), ['cw'], why + ': the knob moves the Sound list');
+  };
 
   const d = start();
   assert.deepEqual(d.appVisible(), [true, false], 'the setting is in the Sound tab, so its row under Applications is hidden');
   assert.equal(d.load(makeSoundApp()), 'oem loaded', 'the framework is told as before');
   assert.deepEqual(d.box.loaded, ['audiosettings']);
   let list = d.open();
-  assert.deepEqual(d.box.sound.counts, [12, 12], 'the factory shows its own rows and ours');
+  assert.deepEqual(d.box.sound.counts, [9, 9], 'the factory shows its own rows and ours');
   assert.deepEqual(list.dataList.items.slice(0, 8).map(r => r.appData), [0, 1, 2, 3, 4, 5, 6, 7].map(i => 'SetAudio' + i), 'the factory rows keep their places');
-  assert.deepEqual(own(list).map(r => r.appData), ['mzdAudioSource', 'mzdAudioSource.stock', 'mzdAudioSource.aux', 'mzdAudioSource.mute_radio']);
-  assert.deepEqual(own(list).map(r => r.text1), ['Audio source at startup', 'Default', 'AUX', 'Mute FM/AM radio'], 'English until the translations are loaded');
-  assert.deepEqual(own(list).map(r => r.image1), [undefined, 'radio', 'radio', 'radio']);
-  assert.deepEqual(own(list).map(r => r.disabled), [true, true, true, true], 'nothing can be chosen before the saved choice is known');
-  assert.deepEqual(checked(list), [false, false, false, false]);
-  d.click('mzdAudioSource');
+  assert.deepEqual([own(list).text1, own(list).itemStyle, own(list).hasCaret], ['Audio source at startup', 'style06', true], 'English until the translations are loaded');
+  assert.deepEqual(shown(list), ['', true], 'the page cannot be opened before the saved choice is known');
   d.answer(null, 'aux');
-  assert.deepEqual(list.updated, [[8, 11]], 'only our rows are drawn again');
-  assert.deepEqual(own(list).map(r => r.disabled), [true, false, false, false]);
-  assert.deepEqual(checked(list), [false, false, true, false]);
+  assert.deepEqual(list.updated, [[8, 8]], 'only our row is drawn again');
+  assert.deepEqual(shown(list), ['AUX', false], 'the row shows the choice');
   assert.deepEqual(plain(d.win.mzdAudioSource), { startup_source: 'aux' });
+  assert.equal(own(list).labelWidth, 'wide2', 'the choice gets the room the title leaves');
+  d.translate('pl_PL');
+  assert.deepEqual([own(list).text1, own(list).labelWidth], [languages.pl_PL.title, 'wide'], 'a longer title leaves less');
   d.translate('de_DE');
-  assert.deepEqual(own(list).map(r => r.text1), ['Audioquelle beim Start', 'Standard', 'AUX', 'FM/AM-Radio stummschalten']);
+  assert.deepEqual([own(list).text1, own(list).labelWidth], ['Audioquelle beim Start', 'wide2']);
 
   // The other factory list, after the message about the Bose amplifier.
   list = d.open(1);
-  assert.deepEqual(d.box.sound.counts, [11, 11]);
-  assert.deepEqual(checked(list), [false, false, true, false]);
+  assert.deepEqual(d.box.sound.counts, [8, 8]);
+  assert.deepEqual(shown(list), ['AUX', false]);
   list = d.open(1);
-  assert.deepEqual(d.box.sound.counts, [11, 11], 'the rows are added once');
+  assert.deepEqual(d.box.sound.counts, [8, 8], 'the row is added once');
 
-  // Clicks. The factory list moves the mark of a radio row itself.
+  // The page.
   assert.equal(d.click('SetAudio6', { additionalData: 1 }), 'oem click', 'factory rows are left to the factory');
   assert.deepEqual(d.box.sound.clicked, [['SetAudio6', { additionalData: 1 }]]);
-  d.click('mzdAudioSource.aux');
+  assert.equal(d.box.page, undefined);
+  let shownPage = openPage(d);
+  assert.equal(d.box.sound.clicked.length, 1, 'the factory does not hear about our row');
+  assert.deepEqual(plain(shownPage.properties.title), { titleStyle: 'style02', text1: 'Audioquelle beim Start' });
+  assert.deepEqual(plain(shownPage.dataList.items.map(r => [r.appData, r.text1, r.image1, r.disabled])),
+    [['stock', 'Standard', 'radio', false], ['aux', 'AUX', 'radio', false], ['mute_radio', 'FM/AM-Radio stummschalten', 'radio', false]]);
+  assert.deepEqual(checked(d), [false, true, false]);
+  assert.equal(shownPage.properties.focussedItem, 1, 'the current choice has the focus');
+  assert.deepEqual(shownPage.events, ['acceptFocusInit', 'controller']);
+  assert.equal(list.divElt.style.clip, 'rect(0px,0px,0px,0px)', 'the Sound list is not visible');
+  const template = d.box.sound._currentContextTemplate;
+  assert.equal(template.handleControllerEvent('cw'), 'consumed');
+  assert.deepEqual([shownPage.events.pop(), list.events], ['cw', []], 'the knob moves the page only');
+  d.click(ROW);
+  assert.equal(d.box.page, shownPage, 'one page');
+
+  // BACK goes to the Sound tab, and out of it after that. The left button has the focus when it was used.
+  d.framework.common.leftBtn.btnInstance.hasFocus = true;
+  d.framework.sendEventToMmui('common', 'Global.GoBack');
+  assert.deepEqual(d.sent, [], 'Settings is not left');
+  assert.equal(d.framework.common.leftBtn.btnInstance.hasFocus, false, 'one focus on the screen');
+  isSoundTab(d, list, 'BACK');
+  assert.equal(d.framework.sendEventToMmui('common', 'Global.GoBack'), 'oem event');
+  assert.deepEqual(d.sent.splice(0), ['Global.GoBack'], 'the next BACK is the factory one');
+
+  // The factory fills its list and writes a slider value by index while the page is open.
+  shownPage = openPage(d);
+  const app = d.box.sound;
+  app._populateListCtrl(app.lists[0]);
+  list.dataList.items[1].value = 5;
+  list.updateItems(1, 1);
+  assert.equal(d.box.page, shownPage, 'the page stays');
+  assert.equal(list.divElt.style.clip, 'rect(0px,0px,0px,0px)', 'the Sound list stays out of sight');
+  assert.deepEqual(plain(shownPage.dataList.items.map(r => [r.appData, 'value' in r])), [['stock', false], ['aux', false], ['mute_radio', false]], 'no value in our rows');
+  assert.deepEqual(shownPage.updated, []);
+  d.framework.sendEventToMmui('common', 'Global.GoBack');
+  assert.equal(list.dataList.items.length, 9);
+  isSoundTab(d, list, 'BACK to a list filled meanwhile');
+
+  // Another screen: the framework tells the template, and the page goes without taking the focus.
+  for (const leave of ['finishPartialActivity', 'cleanUp']) {
+    openPage(d);
+    list = d.box.sound._currentContextTemplate.list2Ctrl;
+    const left = d.box.sound._currentContextTemplate;
+    list.events = [];
+    left.calls = [];
+    left[leave]();
+    assert.equal(left.calls.length, 1, leave + ': the factory function runs once');
+    assert.equal(d.box.page, null, leave + ' closes the page');
+    assert.deepEqual(list.events, [], leave + ': the focus is left to the next screen');
+    d.framework.sendEventToMmui('common', 'Global.GoBack');
+    assert.deepEqual(d.sent.splice(0), ['Global.GoBack'], leave + ': BACK is the factory one again');
+    list = d.open();
+    assert.deepEqual([list.divElt.style.clip, own(list).label1], [undefined, 'AUX'], leave + ': the tab opens as usual');
+    openPage(d);
+    d.framework.sendEventToMmui('common', 'Global.GoBack');
+    isSoundTab(d, list, 'after ' + leave);
+  }
+
+  // A choice is saved and leads back to the Sound tab, after the factory list is done with it.
+  openPage(d);
+  choose(d, 'aux');
   assert.equal(d.requests.length, 0, 'the current choice is not saved again');
-  d.click('mzdAudioSource.mute_radio');
+  assert(d.box.page, 'the list is still working on the selection');
+  choose(d, 'stock');
+  assert.equal(d.requests.length, 0, 'a second selection is ignored');
+  d.runTimers();
+  isSoundTab(d, list, 'choice');
+  openPage(d);
+  choose(d, 'mute_radio');
   assert.deepEqual(d.requests.map(r => [r.op, r.args]), [['set', { key: 'startup_source', value: 'mute_radio' }]]);
-  assert.deepEqual(checked(list), [false, false, false, true], 'shown at once');
+  assert.deepEqual(checked(d), [false, false, true], 'shown at once');
+  d.runTimers();
+  isSoundTab(d, list, 'new choice');
+  assert.deepEqual(shown(list), ['FM/AM-Radio stummschalten', false]);
   assert.equal(d.win.mzdAudioSource.startup_source, 'aux', 'but used only when it is saved');
   d.answer(null, 'mute_radio');
   assert.equal(d.win.mzdAudioSource.startup_source, 'mute_radio');
-  d.click('mzdAudioSource.stock');
+  openPage(d);
+  choose(d, 'stock');
+  d.runTimers();
+  shownPage = openPage(d);
+  assert.deepEqual(checked(d), [true, false, false]);
   d.answer('disk full');
-  assert.deepEqual(checked(list), [false, false, false, true], 'a failed save goes back to the saved choice');
+  assert.deepEqual(checked(d), [false, false, true], 'a failed save goes back to the saved choice, on the open page too');
+  assert.deepEqual(shown(list), ['FM/AM-Radio stummschalten', false]);
   assert.equal(d.win.mzdAudioSource.startup_source, 'mute_radio');
   assert(d.logs.includes('Failed to save settings'), 'and is shown');
   d.answer(null, 'mute_radio');
+  d.translate('en_US');
+  assert.equal(shownPage.titles.pop().text1, 'Audio source at startup', 'an open page follows the language');
+
+  // The screen changes between the selection and its timer.
+  choose(d, 'aux');
+  d.box.sound._currentContextTemplate.cleanUp();
+  list = d.open();
+  shownPage = openPage(d);
+  d.runTimers();
+  assert.equal(d.box.page, shownPage, 'the timer does not close the next page');
+  d.framework.sendEventToMmui('common', 'Global.GoBack');
+  d.answer(null, 'aux');
 
   // Another tab or app is on the screen.
   d.box.sound._currentContext = { ctxtId: 'Other' };
   const drawn = list.updated.length;
-  d.click('mzdAudioSource.stock');
+  d.click(ROW);
+  assert.equal(d.box.page, null, 'no page there');
+  d.translate('de_DE');
   assert.equal(list.updated.length, drawn, 'nothing is drawn there');
-  d.answer(null, 'stock');
-  assert.deepEqual(checked(d.open()), [false, true, false, false], 'the next opening shows it');
+  assert.deepEqual([own(d.open()).text1, own(d.open()).label1], ['Audioquelle beim Start', 'AUX'], 'the next opening shows it');
+
+  // The resident is stopped.
+  list = d.open();
+  openPage(d);
+  d.dispose();
+  isSoundTab(d, list, 'dispose');
+  assert.deepEqual(d.logs.filter(t => !/^(Failed to save settings|Settings save failed: disk full)$/.test(t)), [], 'nothing else is logged');
 
   // The factory app was loaded before the resident; its open list is left alone.
   const App = makeSoundApp(), early = new App();
@@ -747,8 +873,9 @@ const languages = dictionaries.languages;
   const late = start({ win: { audiosettingsApp: App }, sound: early });
   late.answer(null, 'aux');
   assert.equal(early.lists[0].items.length, 8, 'the list on the screen is not changed');
-  assert.deepEqual(checked(late.open()), [false, false, true, false], 'the next one is');
-  late.click('mzdAudioSource.stock');
+  assert.deepEqual(shown(late.open()), ['AUX', false], 'the next one is');
+  openPage(late);
+  choose(late, 'stock');
   assert.equal(late.requests.length, 1, 'its clicks arrive too');
 
   // Another version of the factory app: the setting stays under Applications.
@@ -787,7 +914,7 @@ const languages = dictionaries.languages;
 }
 
 {
-  // The view under Applications has the same rows.
+  // The view under Applications has the same choices.
   let options = null;
   const saved = [];
   vm.runInNewContext(viewSource, { document: { getElementById: () => null },
@@ -813,4 +940,4 @@ const languages = dictionaries.languages;
   }
 }
 
-console.log('AUDIO_SOURCE_RESIDENT_PASSED: AUX selected once per start when available, also after a short stop, not before the start screens are gone, repeated when it gets lost, not after a source the driver chose or half a minute; FM/AM muted and unmuted, a failed unmute repeated; stock untouched; rows in Settings > Sound for both factory lists, saved, reverted after a failed save, the row under Applications only when the Sound tab cannot be used; choice read at boot; view and 41 languages.');
+console.log('AUDIO_SOURCE_RESIDENT_PASSED: AUX selected once per start when available, also after a short stop, not before the start screens are gone, repeated when it gets lost, not after a source the driver chose or half a minute; FM/AM muted and unmuted, a failed unmute repeated; stock untouched; row in Settings > Sound for both factory lists; its page, BACK, factory updates and other screens while it is open; choice saved, reverted after a failed save; the row under Applications only when the Sound tab cannot be used; choice read at boot; view and languages.');
