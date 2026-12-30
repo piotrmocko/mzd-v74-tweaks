@@ -36,7 +36,6 @@ document and correct the lesson.
   [Restore System](tweaks/restore-system.md) describes. (#86)
 - When a write fails, check whether the target changed before rolling back, and check free space before creating a
   backup. A full partition must not be reported as `Do NOT reboot` while the file is intact. (#84)
-
 - A system file that a tweak patches needs rows in `oem-catalog.tsv` for every supported firmware, also when the
   tweak's own table declares it, or its backup is unverified when only Restore System is on the USB drive. Replaced
   images and animations are covered as the catalog header says. (#213)
