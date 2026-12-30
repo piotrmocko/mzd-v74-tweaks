@@ -7,14 +7,16 @@ Adds interface customization options directly inside **Applications > MZD Tweaks
 ## ✨ Features
 
 ### 🎨 Theme
-- **Theme**: Change the red accent color across menus, glows, sliders, buttons, and media controls (**Stock Red (default)**, **Cobalt Blue**, **Emerald Green**, **Amber Orange**, **Amethyst Purple**, **Hot Pink**, **Titanium Silver**, **Sunset Gold**, **Electric Cyan**). Custom themes cover about **95% of UI elements**, leaving out the **backup camera and 360° view settings**, the **FM radio frequency dial**, and the **intro animation** (on factory 7-inch and 8-inch screens, pair with [Boot Animation](Tweak-Boot-Animation) to replace the stock red-coins transition with a neutral fading Mazda logo).
+- **Theme**: Change the red accent color across menus, glows, sliders, buttons, and media controls (**Stock Red (default)**, **Soul Red**, **Cobalt Blue**, **Emerald Green**, **Amber Orange**, **Amethyst Purple**, **Hot Pink**, **Titanium Silver**, **Sunset Gold**, **Electric Cyan**). Custom themes cover about **95% of UI elements**, leaving out the **backup camera and 360° view settings**, the **FM radio frequency dial**, and the **intro animation** (on factory 7-inch and 8-inch screens, pair with [Boot Animation](Tweak-Boot-Animation) to replace the stock red-coins transition with a neutral fading Mazda logo). Custom themes do not change the stock navigation app, which is standalone software.
+- **Icons package**: **Original** (default) keeps the factory icons. **Modern solid** (filled icons) and **Modern light** (outline icons) replace the status bar icons: the Home button, the section icon shown next to the screen title, and the battery, phone signal and Bluetooth indicators. Battery, phone signal and Bluetooth look the same in both.
 
 ### 🏠 Main Menu
 - **Main menu flat layout**: Switch between the stock curved ellipse arc and a flat bottom dock layout.
-- **Main menu loop**: Wrap around from the last main menu icon back to the first (and vice versa) when rotating the commander knob.
 - **Main menu icons glow**: Toggle the colored glow highlight behind the 5 main menu icons.
+- **Main menu icons style**: Set the look of the 5 main menu icons (**Original**, **Line**, **Solid**, **Tile**, or **Minimal**). Requires a modern **Icons package**, which also decides whether the icons are filled or outlined; with the original package the main menu keeps the factory icons and the chosen style is remembered. The modern styles follow the selected color theme, layout, size, and order.
 - **Main menu icons size**: Resize the 5 main menu icons between **Default** (100%), **Small** (80%), and **Mini** (60%).
 - **Main menu icons order**: Reorder the 5 main menu icons (**Applications**, **Entertainment**, **Communication**, **Navigation**, **Settings**) by pressing and rotating the commander knob.
+- **Main menu loop**: Wrap around from the last main menu icon back to the first (and vice versa) when rotating the commander knob.
 - **Communication opens AA/CP phone**: Open the Android Auto or Apple CarPlay phone/contacts screen instead of the factory Communication menu when AA/CP is connected (same as the steering wheel pick-up switch).
 - **Navigation opens AA/CP maps**: Open Android Auto navigation or Apple CarPlay Maps instead of the factory Navigation screen when AA/CP is connected.
 - **Entertainment opens first source**: Open and start playing the first available source in the Entertainment list (respecting custom order) when AA/CP is playing or no audio source is active; open the currently playing source when another source is active.
@@ -53,6 +55,18 @@ Adds interface customization options directly inside **Applications > MZD Tweaks
 | Settings (Amber Orange) | Media Player (Hot Pink) |
 | --- | --- |
 | ![Settings Amber Orange](images/mzd-tweaks/mzd-settings-theme-orange.png) | ![Media Hot Pink](images/mzd-tweaks/mzd-media-theme-pink.png) |
+
+| Line Icons (Stock Red) | Solid Icons, Flat (Emerald Green) |
+| --- | --- |
+| ![Line icon set](images/mzd-tweaks/mzd-home-icons-line-red.png) | ![Solid icon set](images/mzd-tweaks/mzd-home-icons-solid-green-flat.png) |
+
+| Tile Icons (Amber Orange) | Minimal Icons, Flat No Glow (Sunset Gold) |
+| --- | --- |
+| ![Tile icon set](images/mzd-tweaks/mzd-home-icons-tile-orange.png) | ![Minimal icon set](images/mzd-tweaks/mzd-home-icons-minimal-gold-flat.png) |
+
+| Icons Package: Original | Icons Package: Modern Solid | Icons Package: Modern Light |
+| --- | --- | --- |
+| ![Factory status bar icons](images/mzd-tweaks/mzd-icons-package-default.png) | ![Modern solid status bar icons](images/mzd-tweaks/mzd-icons-package-solid.png) | ![Modern light status bar icons](images/mzd-tweaks/mzd-icons-package-light.png) |
 
 | Status Bar Date Options | Entertainment Menu Order |
 | --- | --- |

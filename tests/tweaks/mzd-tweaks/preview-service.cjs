@@ -178,6 +178,14 @@ test('emulated MZD Tweaks service', async t => {
             /Invalid setting/
         );
         await assert.rejects(
+            () => request(env.services, 'set', { key: 'main_menu_icons', value: 'chrome' }),
+            /Invalid setting/
+        );
+        await assert.rejects(
+            () => request(env.services, 'set', { key: 'icon_pack', value: 'chrome' }),
+            /Invalid setting/
+        );
+        await assert.rejects(
             () => request(env.services, 'set', { key: 'main_menu_coins_size', value: 25 }),
             /Invalid setting/
         );
@@ -191,6 +199,20 @@ test('emulated MZD Tweaks service', async t => {
         const updatedTheme = await request(env.services, 'set', { key: 'theme', value: 'blue' });
         assert.equal(updatedTheme.settings.theme, 'blue');
         assert.equal(env.window.mzdTweaks.theme, 'blue');
+
+        const soulRed = await request(env.services, 'set', { key: 'theme', value: 'soul_red' });
+        assert.equal(soulRed.settings.theme, 'soul_red');
+
+        const updatedIcons = await request(env.services, 'set', { key: 'main_menu_icons', value: 'solid' });
+        assert.equal(updatedIcons.settings.main_menu_icons, 'solid');
+        assert.equal(env.window.mzdTweaks.main_menu_icons, 'solid');
+
+        const factoryIcons = await request(env.services, 'set', { key: 'main_menu_icons', value: 'stock' });
+        assert.equal(factoryIcons.settings.main_menu_icons, 'stock');
+
+        const updatedPack = await request(env.services, 'set', { key: 'icon_pack', value: 'light' });
+        assert.equal(updatedPack.settings.icon_pack, 'light');
+        assert.equal(env.window.mzdTweaks.icon_pack, 'light');
 
         const updatedLayout = await request(env.services, 'set', { key: 'main_menu_coins_layout', value: 'flat' });
         assert.equal(updatedLayout.settings.main_menu_coins_layout, 'flat');
