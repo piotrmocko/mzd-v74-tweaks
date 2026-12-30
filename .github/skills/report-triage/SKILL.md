@@ -20,7 +20,9 @@ the attachment.
 | `.../settings.conf` | Settings used for that action |
 | `installer-logs/<time>-<pid>/launcher.log`, `ui.log` | Installer start, replug and screen events |
 | `installer-logs/<time>-<pid>/http.log`, `opera.log`, `native.log` | Transport, browser and display switching |
-| `exports/logs-collector/` | CMU system logs from **Log Collector**, for faults outside the installer |
+| `exports/logs-collector/<time>-<unique>-complete/logs/` | CMU system logs from **Log Collector**, for faults outside the installer |
+| `.../tweak-logs/` | Logs the tweaks write on the CMU, under their own paths (`tweak-logs/tmp/carplay_bridge.log`). `run.log` names those that were absent, skipped or not copied |
+| `.../system.txt` | Firmware with region, board type, HUD, CMU language, and the **Instrument Cluster and HUD Language** setting |
 
 `status` checks write no report. For "Unavailable" or "Broken", ask for the reason text shown in the installer.
 
