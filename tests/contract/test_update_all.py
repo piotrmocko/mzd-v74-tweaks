@@ -65,6 +65,7 @@ class Car:
         self.base, self.usb, self.persist = base, base / "usb", base / "persist"
         self.store = self.persist / "mzd-tweaks/installed"
         self.pending = self.usb / "exports/update-all/pending"
+        self.mark = self.persist / "mzd-tweaks/update-all.id"
         self.modules = self.persist / "mzd-tweaks/gui/modules"
         for folder in ["bin", "persist", "data/integration", "tmp"]:
             (base / folder).mkdir(parents=True)
@@ -134,6 +135,13 @@ class Car:
         out = result.stdout + result.stderr
         assert result.returncode == code, (args, result.returncode, out, self.log())
         return out
+
+    def list(self):
+        return self.pending / self.mark.read_text().strip()
+
+    def uninstall(self, id_):
+        result = self.shell(self.usb / "installer-real.sh", "action", id_, "uninstall")
+        assert result.returncode == 0, (id_, result.stdout, result.stderr)
 
     def log(self):
         path = self.usb / "exports/update-all/last-run.log"
@@ -504,20 +512,126 @@ def interrupted_half_change(car):
 def lost_order(car):
     two_menus(car)
     # Interrupted while the group was being saved: nothing had been removed.
-    write(car.pending / "alpha.settings", "")
+    write(car.mark, "0123456789abcdef0123\n")
+    write(car.pending / "0123456789abcdef0123/alpha.settings", "")
     assert "Newer on USB: The alpha" in car.run("mode=list")
     kill_after(car, "uninstall")
-    (car.pending / "order").unlink()
+    (car.list() / "order").unlink()
     assert "Unfinished earlier run: The alpha, The beta" in car.run("mode=list")
     car.run()
     car.versions(alpha="2.0.0", beta="1.0.0", first="1.1.0"); car.intact("alpha", "beta", "first")
+
+
+def removed_by_hand(car):
+    """Interrupted after the first removal, then the user uninstalls the other one: it stays away."""
+    two_menus(car)
+    kill_after(car, "uninstall")
+    left = next(id_ for id_ in ["alpha", "beta"] if car.version(id_))
+    ours = "beta" if left == "alpha" else "alpha"
+    car.uninstall(left)
+    listed = car.run("mode=list")
+    assert f"stays uninstalled: The {left}" in listed and f"Unfinished earlier run: The {ours}\n" in listed, listed
+    car.run()
+    car.versions(**{left: None, ours: {"alpha": "2.0.0", "beta": "1.0.0"}[ours], "first": "1.1.0"}); car.intact(ours, "first")
+    assert not car.pending.exists() and not car.mark.exists()
+    assert car.calls() == [f"{ours} install", "first update 1.1.0"], car.calls()
+
+
+def reinstalled_then_removed_by_hand(car):
+    """The first one was back already and the user uninstalls it; the second one still has to return."""
+    two_menus(car)
+    write(car.base / "hook", f'case "$*" in *" install") [ ! -f @/once ] || {{ rm -f @/hook; kill -9 "$PPID"; }}; : > @/once ;; esac\n'
+          .replace("@", shlex.quote(str(car.base))))
+    car.run(code=-9)
+    first = next(call.split()[0] for call in car.calls() if call.endswith(" install"))
+    second = "beta" if first == "alpha" else "alpha"
+    car.uninstall(second); car.uninstall(first)
+    out = car.run()
+    assert f"stays uninstalled: The {first}" in out, out
+    assert car.version(first) is None and not car.pending.exists() and not car.mark.exists()
+
+
+def requirement_removed_by_hand(car):
+    """A removed tweak cannot return without the one it requires; that must not block every later run."""
+    dependent_tweak(car)
+    kill_after(car, "uninstall")
+    car.uninstall("base")
+    out = car.run()
+    assert "Not installed again: The user requires The base" in out and car.calls() == [], (out, car.calls())
+    car.versions(base=None, user=None, other="1.0.0")
+    assert not car.pending.exists() and not car.mark.exists()
+
+
+def all_removed_by_hand(car):
+    """No tweak of the list is noted as removed by the run (all gone by hand): the list is dropped."""
+    two_menus(car)
+    kill_after(car, "uninstall")
+    for path in car.list().glob("*.removing"):
+        path.unlink()
+    car.uninstall(next(id_ for id_ in ["alpha", "beta"] if car.version(id_)))
+    car.run()
+    car.versions(alpha=None, beta=None, first="1.1.0")
+    assert car.calls() == ["first update 1.1.0"] and not car.pending.exists() and not car.mark.exists(), car.calls()
+
+
+def other_car(car):
+    """The same USB in a car without tweaks installs nothing, and the first car can still finish."""
+    two_menus(car)
+    kill_after(car, "uninstall")
+    saved = {path.name: path.read_bytes() for path in car.list().iterdir()}
+    mine, stock = car.base / "first-car", ["persist", "data", "start_normal_mode.sh", "stage_wifi.sh", "first.target"]
+    mine.mkdir()
+    for name in stock:
+        if (car.base / name).exists():
+            shutil.move(car.base / name, mine / name)
+    (car.base / "persist").mkdir(); (car.base / "data/integration").mkdir(parents=True)
+    write(car.base / "start_normal_mode.sh", "#!/bin/sh\n# stock boot script\n")
+    for mode in ["mode=list", "mode=update"]:
+        out = car.run(mode)
+        assert "Ignored, not a list of this car" in out and "The alpha, The beta" in out and car.calls() == [], (out, car.calls())
+    assert not car.tree()
+    # An unfinished group of the second car has its own list.
+    car.patch("base", "1.0.0"); car.patch("user", "1.0.0", requires="base"); car.install("base", "user"); car.patch("base", "1.1.0")
+    kill_after(car, "uninstall")
+    car.run()
+    car.versions(base="1.1.0", user="1.0.0", alpha=None, beta=None)
+    for name in stock:
+        path = car.base / name
+        if path.is_dir():
+            shutil.rmtree(path)
+        elif path.exists():
+            path.unlink()
+        if (mine / name).exists():
+            shutil.move(mine / name, path)
+    assert {path.name: path.read_bytes() for path in car.list().iterdir()} == saved
+    car.run()
+    car.versions(alpha="2.0.0", beta="1.0.0", first="1.1.0"); car.intact("alpha", "beta", "first")
+    assert not car.pending.exists() and not car.mark.exists()
+
+
+def restored_system(car):
+    """Restore System took everything away, the mark included: nothing comes back."""
+    two_menus(car)
+    kill_after(car, "uninstall")
+    for id_ in ["alpha", "beta", "first"]:
+        if car.version(id_):
+            car.uninstall(id_)
+    # Its own leftover search has to find the mark.
+    probe = car.shell("-c", f'ROOT={shlex.quote(str(car.usb))}; RESTORE_SCOPE=tweaks; . "$ROOT/lib/defines.sh"; . "$ROOT/lib/manifest.sh"; '
+                      '. "$ROOT/lib/packages.sh"; . "$ROOT/lib/restore.sh"; mzd_restore_leftover_candidates')
+    assert f"mzd\t{car.mark}" in probe.stdout.splitlines(), (probe.stdout, probe.stderr)
+    car.mark.unlink()
+    out = car.run()
+    assert "Ignored, not a list of this car" in out and car.calls() == [], (out, car.calls())
 
 
 SCENARIOS = [manifest, command_line, list_only, update, skip_conflict, skip_refusals, linked_store_entry, incomplete_tweak, damaged_patch,
              damaged_menu, damaged_menu_support, critical_code, half_changed_is_critical, signal_is_critical, group,
              group_conflict, group_requires, group_not_on_usb, group_preflight, group_validate_install, group_system_check,
              group_space, group_dependent, group_path_clash, type_change, type_change_conflict, old_menu_reader,
-             interrupted_removal, interrupted_install, interrupted_half_change, lost_order]
+             interrupted_removal, interrupted_install, interrupted_half_change, lost_order,
+             removed_by_hand, reinstalled_then_removed_by_hand, requirement_removed_by_hand, all_removed_by_hand,
+             other_car, restored_system]
 
 for scenario in SCENARIOS:
     if sys.argv[1:] and scenario.__name__ not in sys.argv[1:]:
