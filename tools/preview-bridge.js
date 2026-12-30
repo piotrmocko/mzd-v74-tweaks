@@ -76,6 +76,12 @@
     }
     // Mirrors the output of usb/lib/system-check.sh; keep the texts in sync with it.
     var systemChecks = {
+        update_unfinished: {block:true, action:"none",
+            guide:"The installer update to 2.2.0 is not finished, so this USB drive has files from two versions. Select Exit, then unplug the USB drive and plug it in again. If this message comes back, copy the installer to the USB drive on a computer. The log is update/apply.log.",
+            findings:[]},
+        update_failed: {block:false, action:"none",
+            guide:"The installer update to 2.2.0 could not be applied. The previous version was restored and works as before. Run Tools > Update Installer to try again.",
+            findings:["update_failed\tThe installer update to 2.2.0 failed. The log is update/apply.log on the USB drive."]},
         legacy_mzd: {block:true, action:"restore-system:tweaks",
             guide:"Files of an older MZD Tweaks version were found. Run Tools > Restore System with \"All MZD Tweaks\", restart the CMU, then install your tweaks again from this USB.",
             findings:["legacy\tFiles of an older MZD Tweaks version: /tmp/mnt/resources/mzd-tweaks"]},

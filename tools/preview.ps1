@@ -1,4 +1,4 @@
-param([switch]$NoOpen, [switch]$Settings, [switch]$SettingsWarning, [switch]$Restore, [switch]$RestoreDenied, [switch]$BrokenUninstall, [switch]$KeepConfig, [switch]$Contributors, [switch]$Widescreen, [ValidateSet('legacy_mzd','post_reflash','gui_update','aio_installed','upstream_or_modified')][string]$SystemCheck)
+param([switch]$NoOpen, [switch]$Settings, [switch]$SettingsWarning, [switch]$Restore, [switch]$RestoreDenied, [switch]$BrokenUninstall, [switch]$KeepConfig, [switch]$Contributors, [switch]$Widescreen, [ValidateSet('update_unfinished','update_failed','legacy_mzd','post_reflash','gui_update','aio_installed','upstream_or_modified')][string]$SystemCheck)
 $ErrorActionPreference = 'Stop'
 if ($SettingsWarning) { $Settings = $true }
 if ($Settings -and ($Restore -or $RestoreDenied)) { throw 'Choose either -Settings or -Restore.' }

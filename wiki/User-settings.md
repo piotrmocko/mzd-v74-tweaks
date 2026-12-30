@@ -18,5 +18,6 @@ You can also place default settings on your USB drive under `user/<tweak-id>/`:
 - **`user/ssh/settings.conf`**: Pre-configure defaults for 🔐 [SSH Access](Tweak-SSH) (for example, `wifi_on_start=true` to turn MZD Wi-Fi on at unit start instead of the default `false`, `ssh_key=ignore|install`, and `ssh_password=enabled|disabled`).
 - **`user/android-auto/libpatch.conf`**: Full replacement runtime configuration for Android Auto Mod (max 64 KB). Note that this replaces the bundled `libpatch.conf` completely rather than merging.
 - **`user/ssh/public.key`**: Your OpenSSH public key if you enable public-key login in **SSH Access**.
+- **`user/update-installer/sources/`**: Extra GitHub repositories for 🔄 [Update Installer](Tweak-Update-Installer), each as `<name>.conf` with its public key `<name>.pem`.
 
 During **Uninstall**, tweaks with saved user data ask whether to **Keep** or **Remove** your configuration. Updates preserve your settings automatically.

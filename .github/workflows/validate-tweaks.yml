@@ -112,7 +112,7 @@ jobs:
       - name: Test the read-only startup system check and install block
         run: python tests/contract/test_system_check.py
       - name: Check shell errors
-        run: shellcheck --severity=error --shell=sh usb/autorun.sh usb/installer.sh usb/lib/*.sh usb/lib/gui-runtime/service/supervisor.sh usb/tweaks/*/run.sh usb/tweaks/*/reset.sh usb/tweaks/terminal/assets/terminal.sh development/examples/hello/run.sh development/examples/settings/run.sh development/examples/shim/run.sh development/examples/shim/reset.sh development/examples/shim/build.sh development/examples/bundle/run.sh development/examples/bundle/reset.sh development/examples/bundle/build.sh development/examples/gui-extension/run.sh development/examples/gui-extension/reset.sh development/examples/gui-hello-world/run.sh development/examples/gui-hello-world/reset.sh
+        run: shellcheck --severity=error --shell=sh usb/autorun.sh usb/installer.sh usb/lib/*.sh usb/lib/gui-runtime/service/supervisor.sh usb/tweaks/*/run.sh usb/tweaks/*/reset.sh usb/tweaks/update-installer/fetch.sh usb/tweaks/terminal/assets/terminal.sh development/examples/hello/run.sh development/examples/settings/run.sh development/examples/shim/run.sh development/examples/shim/reset.sh development/examples/shim/build.sh development/examples/bundle/run.sh development/examples/bundle/reset.sh development/examples/bundle/build.sh development/examples/gui-extension/run.sh development/examples/gui-extension/reset.sh development/examples/gui-hello-world/run.sh development/examples/gui-hello-world/reset.sh
       - name: Test wallpaper storage domain with generated PNG input
         run: python tests/tweaks/wallpaper-manager/test_backend.py
       - name: Test MZD Tweaks settings service with an in-memory file store
@@ -154,6 +154,8 @@ jobs:
         run: python tests/contract/test_terminal.py
       - name: Test Scripts Runner entrypoint
         run: python tests/contract/test_scripts_runner.py
+      - name: Test installer update download, signature check and interrupted apply
+        run: python tests/contract/test_update_installer.py
       - name: Test drivedash Lua domain
         run: |
           lua5.1 tests/tweaks/drivedash/batch.lua

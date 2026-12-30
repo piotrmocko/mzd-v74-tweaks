@@ -11,7 +11,7 @@ SM configs and plain path tests. The Lua transport treats it as a read-only requ
 Tab-separated data lines, never sourced or evaluated:
 
 ```text
-mode<TAB>clean|legacy_mzd|post_reflash|gui_update|aio_installed|upstream_or_modified
+mode<TAB>clean|update_unfinished|update_failed|legacy_mzd|post_reflash|gui_update|aio_installed|upstream_or_modified
 block_installs<TAB>true|false
 action<TAB>restore-system:gui|restore-system:tweaks|restore-system:all|none<TAB>guidance
 firmware<TAB>full-version          (optional, when readable from /jci/version.ini)
@@ -22,8 +22,10 @@ finding<TAB>tag<TAB>message        (0 to 16 lines)
 
 | Mode | Found | Blocks installs | Action |
 | --- | --- | --- | --- |
+| `update_unfinished` | `update/ready` on the USB drive with files in `update/old/`: an [installer update](Installer-updates.md) started and could neither finish nor be undone | yes | `none` |
 | `legacy_mzd` | Files of an older MZD Tweaks version in old locations: `/tmp/mnt/resources/mzd-tweaks`, or `mzd-gui-modules`, `mzd-gui-runtime`, `mzd-gui-registry.js`, `mzd-gui-services.tsv` in `/tmp/mnt/data/integration`, unless a saved older GUI installation owns them all (see `gui_update`) | yes | `restore-system:tweaks`, `restore-system:all` or `none` (below) |
 | `post_reflash` | An `installed` package whose `patch` target matches the original saved in `package/originals/records.tsv` again, or whose created file is gone | yes | `restore-system:tweaks` |
+| `update_failed` | `update/failed` on the USB drive: an installer update failed and the previous version was restored. Shown until the next Exit. When an earlier mode wins, it is still listed as a finding | no | `none` |
 | `gui_update` | The GUI provider or a saved GUI tweak has a lower `api=` than the highest `gui_api` on the USB (at least 6). Also covers the 2.0.0 layout (GUI API 5) when the only legacy items are in `/tmp/mnt/data/integration`, the provider is below level 6, at least one saved GUI tweak is below level 6, and every `mzd-gui-modules/<id>` folder belongs to such a saved tweak: their saved uninstallers remove exactly these files | no | `restore-system:gui` |
 | `aio_installed` | No saved package or provider, and MZD-AIO apps, userjs files, `/tmp/mnt/resources/aio`, CASDK or AIO lines in `stage_wifi.sh` | no | `none` |
 | `upstream_or_modified` | No saved package or provider, and a foreign `LD_PRELOAD` library in `sm.conf` / `sm_WCP.conf` or a key stock file that differs from `oem-catalog.tsv` for the detected firmware (wording distinguishes confirmed foreign shims from catalog hash mismatches that may come from an unrecognized regional variant) | no | `restore-system:all` when a backup (`.org`, `.orig`, `.bak`, `.fuelend-orig`, `.bak_precphud`) exists, otherwise `none` |

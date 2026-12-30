@@ -59,6 +59,7 @@ Installer language: English only (in-car interface tweaks support up to 41 MZD l
 - Custom scripts (for Scripts Runner): scripts/*.sh
 - Action reports (for troubleshooting): reports/<tweak-id>/
 - Installer logs: installer-logs/
+- Installer updates (from Update Installer) and the previous version: update/
 
 5. NEED HELP?
 -------------

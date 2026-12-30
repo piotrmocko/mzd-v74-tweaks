@@ -101,7 +101,7 @@ with tempfile.TemporaryDirectory(prefix='cmu-system-check-') as temporary:
 
     def allows():
         # The guard alone, so a check that does not block never starts a real install.
-        script = 'cd "$1" && . lib/defines.sh && . lib/manifest.sh && . lib/packages.sh && . lib/report.sh && . lib/system-check.sh && mzd_system_check_allows_install "$1"'
+        script = 'cd "$1" && . lib/defines.sh && . lib/manifest.sh && . lib/packages.sh && . lib/report.sh && . lib/version.sh && . lib/system-check.sh && mzd_system_check_allows_install "$1"'
         return subprocess.run([SHELL, '-c', script, 'guard', bp(usb)], capture_output=True, text=True)
 
     def package(pid, state, rows):
@@ -209,7 +209,12 @@ with tempfile.TemporaryDirectory(prefix='cmu-system-check-') as temporary:
     assert (mode, block, action) == ('gui_update', 'false', 'restore-system:gui'), (mode, block, action)
     assert 'Installed MZD tweaks with an in-car app or menu are from an older version.' in guide, guide
     assert findings == [('gui_update', 'Installed MZD Tweaks use GUI API level 5; tweaks on this USB need level 6.')], findings
+    write(usb / 'update/failed', '2.2.0\n')
+    mode, block, action, guide, findings = check()
+    assert (mode, action) == ('gui_update', 'restore-system:gui') and findings[-1][0] == 'update_failed', findings
     write(provider_api, 'api=6\n')
+    assert check()[:2] == ('update_failed', 'false'), check()
+    (usb / 'update/failed').unlink()
     assert check()[:3] == ('clean', 'false', 'none'), check()
     write(usb / 'tweaks/future-gui/manifest.conf', 'id=future-gui\ntype=gui-extension\ngui_api=7\n')
     gui_entry = persist / 'mzd-tweaks/installed/old-game'

@@ -1743,6 +1743,27 @@ test("RESTORE_UI", async (t) => {
     assert.doesNotMatch(x.nodes["dialog-description"].textContent, /Cannot install/);
   });
 
+  await t.test("a failed installer update is shown without a Restore shortcut or a block", () => {
+    x = boot(undefined, false, false, true, false, false,
+      "mode\tupdate_failed\nblock_installs\tfalse\naction\tnone\tThe installer update to 2.2.0 could not be applied.\n");
+    assert.equal(x.nodes["dialog-title"].textContent, "MZD Tweaks - System check");
+    assert.match(x.nodes["dialog-description"].textContent, /update to 2\.2\.0 could not be applied/);
+    assert(x.nodes.action.className.includes("hidden"));
+    x.click("back");
+    assert(x.nodes.overlay.className.includes("hidden"));
+  });
+
+  await t.test("an unfinished installer update blocks installs", () => {
+    x = boot(undefined, false, false, true, false, false,
+      "mode\tupdate_unfinished\nblock_installs\ttrue\naction\tnone\tThe installer update to 2.2.0 is not finished.\n");
+    assert.match(x.nodes["dialog-description"].textContent, /not finished/);
+    x.click("back");
+    x.nodes.tabs.children.find((n) => n.textContent.indexOf("Interface") === 0).onclick();
+    x.click("tweak-patch-example");
+    x.pump();
+    assert(x.nodes.action.disabled);
+  });
+
   await t.test("system check shortcut opens Restore System with the suggested scope", () => {
     x = boot(undefined, false, false, true, false, false,
       "mode\tupstream_or_modified\nblock_installs\tfalse\naction\trestore-system:all\tOther mods changed system files.\n" +
