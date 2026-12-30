@@ -267,6 +267,24 @@ with tempfile.TemporaryDirectory(prefix='cmu-bundles-') as temporary:
     assert not payload_dir.exists() and config.read_text()==stock and second.read_text()==stock and target.read_text()=='value = 10;\n'
     (bins/'mv').unlink()
     call(['action','bundle-example','uninstall'])
+    # An interrupted removal during install rollback never leaves a partial res_dir.
+    rm_sentinel=base/'fail-rollback-rm'
+    write(rm_sentinel,'1\n')
+    write(bins/'mv', f'#!/bin/sh\nfor value do case "$value" in {shlex.quote(bp(target))}.mzd-restore-*) exit 1 ;; esac; done\nexec {real_mv} "$@"\n')
+    write(bins/'rm', (
+        '#!/bin/sh\n'
+        'for value do case "$value" in\n'
+        f'{shlex.quote(bp(payload_dir/"res_dir"))}|{shlex.quote(bp(payload_dir/"res_dir"))}.mzd-restore-*)\n'
+        f'  if [ -f {shlex.quote(bp(rm_sentinel))} ]; then {real_rm} -f {shlex.quote(bp(rm_sentinel))} "$value/a.txt"; exit 1; fi ;;\n'
+        'esac; done\n'
+        f'exec {real_rm} "$@"\n'
+    ))
+    call(['action','bundle-example','install'], 2)
+    (bins/'mv').unlink();(bins/'rm').unlink()
+    assert not rm_sentinel.exists(),'Injected removal failure must have run'
+    assert not (payload_dir/'res_dir').exists()
+    call(['action','bundle-example','uninstall'])
+    assert not payload_dir.exists() and config.read_text()==stock and second.read_text()==stock
     call(['action','bundle-example','install'])
     assert 'name="demo_tool"' in config.read_text() and '<!-- mzd-service:demo_tool -->' in config.read_text()
     assert 'name="demo_tool"' in second.read_text()
@@ -285,7 +303,8 @@ with tempfile.TemporaryDirectory(prefix='cmu-bundles-') as temporary:
         '#!/bin/sh\n'
         'target=""\n'
         'for arg do target="$arg"; done\n'
-        f'if [ -f {shlex.quote(bp(rm_sentinel))} ] && [ "$target" = {shlex.quote(bp(payload_dir/"res_dir"))} ]; then\n'
+        f'case "$target" in {shlex.quote(bp(payload_dir/"res_dir"))}.mzd-restore-*) match=1 ;; *) match=0 ;; esac\n'
+        f'if [ -f {shlex.quote(bp(rm_sentinel))} ] && [ "$match" = 1 ]; then\n'
         f'  {real_rm} -f {shlex.quote(bp(rm_sentinel))} "$target/a.txt"\n'
         '  exit 1\n'
         'fi\n'
@@ -293,6 +312,7 @@ with tempfile.TemporaryDirectory(prefix='cmu-bundles-') as temporary:
     ))
     call(['action','bundle-example','uninstall'], 1)
     (bins/'rm').unlink()
+    assert not rm_sentinel.exists(),'Injected removal failure must have run'
     assert (payload_dir/'res_dir/a.txt').read_text()=='bundled-a\n'
     assert (payload_dir/'res_dir/sub/b.txt').read_text()=='bundled-b\n'
     deep_rb=subprocess.run(['/bin/sh',str(store/'bundle-example/package/tweaks/bundle-example/run.sh'),'status'],env=dict(os.environ,MZD_WORKER_DIRECT='1',MZD_SETTINGS_FILE=str(store/'bundle-example/package/settings.conf')),capture_output=True,text=True,timeout=limit(30))
@@ -311,7 +331,21 @@ with tempfile.TemporaryDirectory(prefix='cmu-bundles-') as temporary:
     write(reset,'ROOT='+shlex.quote(bp(saved_ext))+'\nHERE='+shlex.quote(bp(saved_ext_tweak))+'\nMZD_SETTINGS_FILE='+shlex.quote(bp(saved_ext/'settings.conf'))+'\nACTION=run\nMZD_RESET_DIR='+shlex.quote(bp(archive))+'\nMZD_SYSTEM='+shlex.quote(bp(system))+'\n. "$ROOT/lib/bundle.sh"\nmzd_bundle_reset_main "$1"\n')
     hook('check');hook('prepare')
     for path in [config,second,target]:shutil.copyfile(path.with_name(path.name+'.org'),path)
-    hook('finish');assert not payload_dir.exists()
+    # An interrupted removal never leaves a partial res_dir, so even a strict rerun completes.
+    write(rm_sentinel,'1\n')
+    write(bins/'rm', (
+        '#!/bin/sh\n'
+        'for value do case "$value" in\n'
+        f'{shlex.quote(bp(payload_dir/"res_dir.mzd-restore-12345"))}*) ;;\n'
+        f'{shlex.quote(bp(payload_dir/"res_dir"))}|{shlex.quote(bp(payload_dir/"res_dir"))}.mzd-restore-*)\n'
+        f'  if [ -f {shlex.quote(bp(rm_sentinel))} ]; then {real_rm} -f {shlex.quote(bp(rm_sentinel))} "$value/a.txt"; exit 1; fi ;;\n'
+        'esac; done\n'
+        f'exec {real_rm} "$@"\n'
+    ))
+    hook('finish',2);(bins/'rm').unlink()
+    assert not rm_sentinel.exists(),'Injected removal failure must have run'
+    assert not (payload_dir/'res_dir').exists() and list(payload_dir.glob('res_dir.mzd-restore-*'))
+    hook('check');hook('prepare');hook('finish');assert not payload_dir.exists()
     # Restoring reset archives and removes an altered dir and a stray directory.
     shutil.rmtree(store/'bundle-example')
     call(['action','bundle-example','install'])

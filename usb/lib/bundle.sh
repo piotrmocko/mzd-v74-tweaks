@@ -372,12 +372,19 @@ mzd_bundle_cleanup() (
             if [ "$kind" = dir ]; then
                 if [ -f "$folder/before.absent" ]; then
                     if [ ! -e "$target" ] && [ ! -L "$target" ]; then continue; fi
-                    if mzd_bundle_dir_same "$target" "$folder/after.data"; then rm -rf "$target" || result=1; else result=1; fi
+                    if mzd_bundle_dir_same "$target" "$folder/after.data"; then
+                        # Rename first, as on uninstall, so a power loss cannot leave a partial payload.
+                        rb_tmp="$target.mzd-restore-$$"
+                        printf '%s\n' "$rb_tmp" >> "$MZD_REPORT/temps" || result=1
+                        mv "$target" "$rb_tmp" && rm -rf "$rb_tmp" || result=1
+                    else result=1; fi
                 elif [ -d "$target" ] && mzd_bundle_dir_same "$target" "$folder/before.data"; then :
                 elif { [ -d "$target" ] && mzd_bundle_dir_same "$target" "$folder/after.data"; } || { [ -f "$folder/deleting" ] && [ ! -L "$target" ] && { [ ! -e "$target" ] || mzd_bundle_dir_tree_ok "$target"; }; }; then
                     rb_tmp="$target.mzd-restore-$$"
                     printf '%s\n' "$rb_tmp" >> "$MZD_REPORT/temps" || result=1
                     if [ -e "$target" ]; then rm -rf "$target" || result=1; fi
+                    # A failed removal can leave this name behind; copying into it would nest.
+                    rm -rf "$rb_tmp" || result=1
                     if [ "$result" = 0 ]; then
                         cp -R "$folder/before.data" "$rb_tmp" && mzd_bundle_dir_mode "$rb_tmp" &&
                             mzd_bundle_dir_same "$rb_tmp" "$folder/before.data" && mv "$rb_tmp" "$target" || result=1
@@ -448,20 +455,26 @@ mzd_bundle_apply() {
     mkdir "$MZD_REPORT/plan" || exit 1
     : > "$MZD_REPORT/changed"; : > "$MZD_REPORT/temps"
     state=$(mzd_bundle_plan "$MZD_REPORT/plan" "$ACTION") || mzd_fail 'Component preflight failed; nothing changed.'
-    gui_pending=0
+    payload_dir="${PAYLOAD_DIR:-$MZD_COMPONENT_STORAGE/mzd-tweaks/shims/$ID}"
+    pending=0
+    if [ "$ACTION" = uninstall ]; then
+        # An interrupted uninstall can leave only temporaries to remove.
+        for leftover in "$payload_dir"/*.mzd-restore-*; do
+            if [ -e "$leftover" ]; then pending=1; fi
+        done
+    fi
     if [ "$ACTION" = uninstall ] && [ -n "${GUI_API:-}" ]; then
         if [ -e "$MZD_GUI_MODULES/$ID" ] || [ -L "$MZD_GUI_MODULES/$ID" ] ||
             [ -e "$MZD_GUI_PROVIDER" ] || [ -L "$MZD_GUI_PROVIDER" ]; then
-            gui_pending=1
+            pending=1
         fi
     fi
-    case "$ACTION:$state:$gui_pending" in
+    case "$ACTION:$state:$pending" in
         install:installed:*|uninstall:uninstalled:0) BUNDLE_COMMITTED=1; MZD_SUCCESS='Requested state is already present.'; return ;;
         install:uninstalled:*|uninstall:installed:*|uninstall:partial:*|uninstall:uninstalled:1) ;;
         *) mzd_fail 'Components are not in a complete supported state.' ;;
     esac
     if [ "$ACTION" = install ]; then mzd_bundle_preflight || mzd_fail 'Vehicle requirements are not met.'; fi
-    payload_dir="${PAYLOAD_DIR:-$MZD_COMPONENT_STORAGE/mzd-tweaks/shims/$ID}"
     for folder in "$MZD_REPORT/plan/"[0-9]*; do
         target=$(cat "$folder/target.path") || exit 1
         mount_point=$(mzd_shim_mount "$target") || mzd_fail 'Unsupported internal component filesystem.'
@@ -520,7 +533,11 @@ mzd_bundle_apply() {
                     rm -f "$target" || mzd_fail 'Payload removal failed.' ;;
                 dir:uninstall)
                     : > "$folder/deleting"
-                    rm -rf "$target" || mzd_fail 'Payload directory removal failed.' ;;
+                    # Rename first: a power loss leaves a recognized temporary, not a partial payload.
+                    dir_tmp="$target.mzd-restore-$$"
+                    printf '%s\n' "$dir_tmp" > "$MZD_REPORT/temp.path" || exit 1
+                    mv "$target" "$dir_tmp" && rm -rf "$dir_tmp" || mzd_fail 'Payload directory removal failed.'
+                    rm -f "$MZD_REPORT/temp.path" ;;
                 dir:install)
                     dir_tmp="$target.mzd-restore-$$"
                     printf '%s\n' "$dir_tmp" > "$MZD_REPORT/temp.path" || exit 1
@@ -765,7 +782,10 @@ mzd_bundle_reset_main() (
         while IFS= read -r target; do rm -f "$target" || exit 2; done < "$scratch/payloads"
     fi
     if [ -f "$scratch/payload-dirs" ]; then
-        while IFS= read -r target; do rm -rf "$target" || exit 2; done < "$scratch/payload-dirs"
+        while IFS= read -r target; do
+            # Rename first, as on uninstall, so a power loss cannot leave a partial payload.
+            mv "$target" "$target.mzd-restore-$$" && rm -rf "$target.mzd-restore-$$" || exit 2
+        done < "$scratch/payload-dirs"
     fi
     if [ -d "$payload_dir" ]; then
         if [ -z "${CONFIGS:-}" ];then rmdir "$payload_dir" || exit 2;else rmdir "$payload_dir" 2>/dev/null || :;fi
