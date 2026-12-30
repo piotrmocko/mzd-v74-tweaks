@@ -25,6 +25,9 @@ Do not introduce a second legacy launcher or generated runtime tree.
 6. Register fixture cases for the new tweak in `tests/contract/test_workers.py`.
    Include installed, uninstalled, unavailable, broken, inspection failure,
    dependency/conflict handling and preservation of unrelated edits where applicable.
+   For a tweak with `reset.sh`, also run Restore System with the tweak installed and
+   not installed, each with a changed and a deleted target, with and without a
+   verified backup (see [When a hook may refuse](Worker-contract.md#when-a-hook-may-refuse)).
    Declare additional touched/created paths in managed-paths.tsv for package
    ownership checks. List created containers if uninstall removes them. Use the
    shared package controller; do not bypass it with MZD_WORKER_DIRECT in normal use.

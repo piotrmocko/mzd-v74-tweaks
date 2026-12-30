@@ -1,6 +1,8 @@
 # Verified OEM fingerprints for Restore System, per firmware.
-# Covers MZD-AIO, Opera, UI and system targets, and every target the tweaks in this release
-# change, so backups are authenticated even when only Restore System is on the USB drive.
+# Covers MZD-AIO, Opera, UI and system targets, and for each tweak in this release the manifest target
+# and the patch and loader targets in components.tsv, so their backups are authenticated even when only
+# Restore System is on the USB drive. Other images and animations a tweak replaces are not listed here:
+# Restore System reads their fingerprints from the tweak's assets/camera-images.tsv or assets/animations.tsv.
 # The 74.00.324 baseline comes from the EU region and was verified against the NA, JP and ADR regions.
 # The 74.00.331 baseline comes from the ADR region (backup verified).
 # The 74.00.332 baseline comes from the ADR region (backup verified).
