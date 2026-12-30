@@ -3,8 +3,9 @@
 `sharpen.py` makes CMU pictures look sharper on the 800 x 480 screen without the
 usual side effects of sharpening: no bright or dark halos, and no stair-steps on
 round edges. It is a developer tool for theme, button and wallpaper work. It runs
-on a computer, never on the CMU, and needs Python 3, Pillow and NumPy. No tweak
-uses it yet.
+on a computer, never on the CMU, and needs Python 3, Pillow and NumPy. MZD Tweaks
+ships the focused main menu coins of its color themes (`assets/images/coins/`)
+sharpened with it at full strength.
 
 ## What it does
 
