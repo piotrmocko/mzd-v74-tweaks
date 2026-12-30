@@ -8,6 +8,8 @@ USER_SOURCES="$ROOT/user/update-installer/sources"
 TAB=$(printf '\t')
 UPDATE="$ROOT/update"
 UPDATE_MIN_KB=65536
+# From the tweak curl-ssl; it verifies certificates.
+UPDATE_CURL=/tmp/mnt/data_persist/mzd-tweaks/curl-ssl/curl
 
 case "${1:-}" in
     ''|-h|--help) printf 'Usage: sh run.sh <run|status|settings|preflight> [source=<id>] [mode=download|check|replace]\n'; exit 0 ;;
@@ -25,15 +27,21 @@ ACTION=$1; shift
 mzd_manifest_load "$HERE/manifest.conf" || exit 1
 
 update_official() { sed -n 's/^setting\.source\.labels=//p' "$HERE/manifest.conf" | tr -d '\r'; }
+# Prints the repository, followed by " unsigned" when the file says so.
 update_repository() {
     awk '
         {sub(/\r$/, "")}
         /^repository=[A-Za-z0-9._-]+\/[A-Za-z0-9._-]+$/ {if (++seen == 1) value = substr($0, 12); next}
+        /^unsigned=(true|false)$/ {if (++flags > 1) bad = 1; unsigned = $0 == "unsigned=true"; next}
         {bad = 1}
-        END {if (bad || seen != 1) exit 1; print value}
+        END {
+            if (bad || seen != 1) exit 1
+            if (unsigned) value = value " unsigned"
+            print value
+        }
     ' "$1"
 }
-# One line per source: ID, repository, public key file.
+# One line per source: ID, repository, public key file or "unsigned".
 update_sources() {
     printf 'official\t%s\t%s\n' "$(update_official)" "$HERE/assets/release-key.pem"
     for source_file in "$USER_SOURCES"/*.conf; do
@@ -41,19 +49,25 @@ update_sources() {
         source_id=${source_file##*/}; source_id=${source_id%.conf}
         case "$source_id" in official|[!a-z0-9]*|*[!a-z0-9_-]*) continue ;; esac
         [ "${#source_id}" -le 32 ] && repository=$(update_repository "$source_file") || continue
-        printf '%s\t%s\t%s\n' "$source_id" "$repository" "$USER_SOURCES/$source_id.pem"
+        source_key="$USER_SOURCES/$source_id.pem"
+        case "$repository" in *' unsigned') source_key=unsigned ;; esac
+        printf '%s\t%s\t%s\n' "$source_id" "${repository%% *}" "$source_key"
     done | head -n 32
 }
-# The default is the first source that has a key, because only that one can install.
+update_can_install() {
+    if [ "$1" = unsigned ]; then [ -x "$UPDATE_CURL" ]; else mzd_asset_readable "$1"; fi
+}
+# The default is the first source that can install.
 update_source_settings() {
     update_sources | while IFS="$TAB" read -r source_id repository key; do
-        usable=0; ! mzd_asset_readable "$key" || usable=1
+        usable=0; ! update_can_install "$key" || usable=1
+        [ "$key" != unsigned ] || repository="$repository (unsigned)"
         printf '%s\t%s\t%s\n' "$source_id" "$repository" "$usable"
-    done | awk '
+    done | awk -F"$TAB" '
         NR == 1 {options = $1; labels = $2}
         NR > 1 {options = options " " $1; labels = labels "|" $2}
-        NR == 1 || ($3 && !usable) {first = $1}
-        $3 {usable = 1}
+        NR == 1 || ($3 == 1 && !usable) {first = $1}
+        $3 == 1 {usable = 1}
         END {
             if (!NR) exit 1
             print "setting.source.options=" options
@@ -64,7 +78,7 @@ update_source_settings() {
 }
 update_any_key() {
     update_sources | {
-        while IFS="$TAB" read -r source_id repository key; do ! mzd_asset_readable "$key" || exit 0; done
+        while IFS="$TAB" read -r source_id repository key; do ! update_can_install "$key" || exit 0; done
         exit 1
     }
 }
@@ -108,6 +122,8 @@ update_online() {
 
 if [ "$ACTION" = preflight ]; then
     reason=$(update_online 2>/dev/null) || printf 'warning\t%s\n' "${reason:-Cannot check the internet connection.}"
+    ! update_sources | grep -q "${TAB}unsigned\$" ||
+        printf 'warning\tReleases of repositories marked (unsigned) are not checked for a signature. Whoever controls such a repository gets full access to your car.\n'
     exit 0
 fi
 if [ "$ACTION" = settings ]; then update_source_settings; exit $?; fi
@@ -144,6 +160,8 @@ update_sources | awk -F"$TAB" -v want="$SOURCE" '$1 == want {print $2; print $3}
 REPOSITORY=$(sed -n '1p' "$UPDATE_TMP/source"); KEY=$(sed -n '2p' "$UPDATE_TMP/source")
 [ -n "$REPOSITORY" ] || { printf 'The selected update source no longer exists.\n' >&2; exit 1; }
 update_ready_check || exit 1
+UPDATE_VERIFIED_TLS=''
+[ "$KEY" != unsigned ] || UPDATE_VERIFIED_TLS=true
 
 mzd_begin "$SELF" "$ID" update_cleanup
 mzd_report_start
@@ -163,6 +181,8 @@ CURRENT=$(mzd_installer_version "$ROOT")
 [ "$CURRENT" != unknown ] || mzd_fail 'The VERSION file on this USB drive is missing or invalid.'
 [ "$MODE" = check ] || ! update_all_pending ||
     mzd_fail 'Update All was interrupted and still has tweaks to put back from this USB drive. Run Update All in that car first. If no car needs it any more, delete the folders in exports/update-all/pending/.'
+[ -z "$UPDATE_VERIFIED_TLS" ] || [ -x "$UPDATE_CURL" ] ||
+    mzd_fail "$REPOSITORY is marked unsigned. Install System > curl with SSL first; without it the car cannot check that a release comes from GitHub."
 reason=$(update_online) || mzd_fail "$reason"
 
 mzd_export_progress 0 0 'Checking for updates'
@@ -179,19 +199,20 @@ if [ "$MODE" = check ]; then
     MZD_SUCCESS="Version $UPDATE_TAG is available in $REPOSITORY (this USB drive has $CURRENT). Choose Download if newer to get it."; exit 0
 fi
 
-mzd_asset_readable "$KEY" || mzd_fail "There is no signing key for $REPOSITORY, so its releases cannot be verified. Nothing was changed."
+[ -n "$UPDATE_VERIFIED_TLS" ] || mzd_asset_readable "$KEY" || mzd_fail "There is no signing key for $REPOSITORY, so its releases cannot be verified. Nothing was changed."
 rm -f "$UPDATE/ready" && rm -rf "$UPDATE/download" "$UPDATE/new" "$UPDATE/old" "$UPDATE/failed" || mzd_fail 'Cannot write to the USB drive.'
 update_space "$UPDATE_MIN_KB"
 mkdir -p "$UPDATE/download" "$UPDATE/new" || mzd_fail 'Cannot write to the USB drive.'
 archive="$UPDATE/download/release.zip"
 url="https://github.com/$REPOSITORY/releases/download/$UPDATE_TAG/mzd-v74-tweaks-$UPDATE_TAG.zip"
-update_step update_fetch "$url.sig" "$archive.sig" 'Downloading the signature' "$UPDATE_SIGNATURE_MAX_KB" ||
+[ -n "$UPDATE_VERIFIED_TLS" ] ||
+    update_step update_fetch "$url.sig" "$archive.sig" 'Downloading the signature' "$UPDATE_SIGNATURE_MAX_KB" ||
     mzd_fail "Version $UPDATE_TAG has no signature, so it cannot be installed from the car. Download it on a computer."
 update_step update_fetch "$url" "$archive" "Downloading version $UPDATE_TAG" "$UPDATE_ARCHIVE_MAX_KB" ||
     mzd_fail "Version $UPDATE_TAG has no installer package."
 
 mzd_export_progress 0 0 'Verifying the download'
-openssl dgst -sha256 -verify "$KEY" -signature "$archive.sig" "$archive" ||
+[ -n "$UPDATE_VERIFIED_TLS" ] || openssl dgst -sha256 -verify "$KEY" -signature "$archive.sig" "$archive" ||
     mzd_fail "The download is not signed with the key for $REPOSITORY. Nothing was changed."
 mzd_export_progress 0 0 'Unpacking the update'
 unzip -q -o "$archive" -d "$UPDATE/new" || mzd_fail 'Could not unpack the update. Nothing was changed.'

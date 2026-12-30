@@ -21,6 +21,10 @@ A source is two files with the same name (lowercase letters, digits, `-` and `_`
 
 Without a key only **Only check** works. Updates keep these files.
 
+For a repository that does not sign its releases, add the line `unsigned=true` to its `.conf`. This needs the tweak
+**System -> curl with SSL**, so that the car can at least check that the release comes from GitHub. The official
+repository is always checked for its signature.
+
 ## Notes
 
 - Only the installer on the USB drive is updated. Installed tweaks stay as they are until you update them.
