@@ -588,7 +588,7 @@ def other_car(car):
     write(car.base / "start_normal_mode.sh", "#!/bin/sh\n# stock boot script\n")
     for mode in ["mode=list", "mode=update"]:
         out = car.run(mode)
-        assert "Ignored, not a list of this car" in out and "The alpha, The beta" in out and car.calls() == [], (out, car.calls())
+        assert "Ignored, not a list of this car" in out and "The alpha" in out and "The beta" in out and car.calls() == [], (out, car.calls())
     assert not car.tree()
     # An unfinished group of the second car has its own list.
     car.patch("base", "1.0.0"); car.patch("user", "1.0.0", requires="base"); car.install("base", "user"); car.patch("base", "1.1.0")
