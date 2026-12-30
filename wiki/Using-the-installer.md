@@ -54,6 +54,19 @@ For example, on an unsupported firmware such as `74.00.300A EU N`, firmware-spec
 > The **Exit** button runs a cleanup script from the USB drive (`installer.sh`). If you unplug the USB drive while the installer menu is still open, the **Exit** button stops working (`Exit failed; retry Exit`).
 > - **How to recover:** Plug the same USB drive back in, wait a few seconds for it to reconnect, and tap **Exit** — or hold **NAV + MUTE** for ~10 seconds to manually reboot the CMU (only if no install/uninstall/backup action is running).
 
+## 🔌 Stop the Installer Opening on Every Plug-in
+
+To leave the USB drive plugged in without the installer opening each time, delete the `jci-autoupdate` file from the root of the drive. Keep all the other files.
+
+To open the installer when you need it, go to Mazda **Settings > System > Music Database Update** and select **Search**.
+
+To turn automatic opening back on, create an empty file named `jci-autoupdate` (no extension) in the root of the drive. Copying a new release onto the drive also brings it back.
+
+> [!NOTE]
+> Without `jci-autoupdate`, an open installer does not notice when you unplug the drive and plug it back in. If **Exit** stops working, hold **NAV + MUTE** for ~10 seconds to reboot instead (only if no install/uninstall/backup action is running).
+
+You can also switch this from the car with the [example script for Scripts Runner](Tweak-Scripts-Runner#-example-turn-automatic-opening-on-or-off).
+
 ## 📱 After Installation: Applications Menu
 
 Tweaks with in-car menus (**MZD Tweaks**, **Android Auto Settings**, **Wallpaper Manager**, **DriveDash**, and **Traffic Jam** games) appear under Mazda's **Applications** menu after restarting:

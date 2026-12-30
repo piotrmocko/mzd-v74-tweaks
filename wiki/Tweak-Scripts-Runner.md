@@ -29,6 +29,20 @@ Configurable in the MZD Tweaks installer before selecting **Run**:
 
 ![Scripts Runner screen with the Script and Timeout settings](images/troubleshooting/scripts-runner.png)
 
+## 💡 Example: Turn Automatic Opening On or Off
+
+This script adds or removes `jci-autoupdate`, the file that makes the [installer open when you plug in the USB drive](Using-the-installer#-stop-the-installer-opening-on-every-plug-in). Save it as `scripts/toggle-auto-start.sh` and run it again to switch back.
+
+```sh
+#!/bin/sh
+flag=../jci-autoupdate
+if [ -f "$flag" ]; then
+    rm "$flag" && sync && echo 'Automatic opening is OFF'
+else
+    : > "$flag" && sync && echo 'Automatic opening is ON'
+fi
+```
+
 ## 📂 Notes and Diagnostics
 
 - Symbolic links, hidden dotfiles, and non-`.sh` files in `scripts/` are ignored.
