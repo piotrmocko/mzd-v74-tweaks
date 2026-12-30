@@ -6,6 +6,7 @@ import hashlib
 import os
 import shlex
 import shutil
+import signal
 import subprocess
 import tempfile
 import time
@@ -355,6 +356,36 @@ def test_timeout_enforcement(fx):
     assert r.stdout == "Script: fast.sh\nExit code: 0\nLast output: fast-done\n", r.stdout
 
 
+def process_running(pid):
+    try:
+        state = Path(f"/proc/{pid}/stat").read_text(encoding="utf-8").rsplit(")", 1)[1].split()[0]
+    except (FileNotFoundError, ProcessLookupError):
+        return False
+    return state != "Z"
+
+
+def test_watchdog_stops_with_script(fx):
+    """A TERM sent while the watchdog starts can get lost, so stopping it must not depend on TERM."""
+    real_sleep = shlex.quote(shutil.which("sleep"))
+    pid_file = fx.base / "sleep.pid"
+    bins = fx.base / "bin"
+    write(bins / "sleep", f"#!/bin/sh\ntrap '' TERM INT\necho $$ > {shlex.quote(shell_path(pid_file))}\nexec {real_sleep} \"$@\"\n", 0o755)
+    write(fx.scripts_dir / "wait.sh", f"#!/bin/sh\nwhile [ ! -s {shlex.quote(shell_path(pid_file))} ]; do {real_sleep} 1; done\necho ready\n")
+    fx.env["PATH"] = shell_path(bins) + ":" + fx.env["PATH"]
+
+    r = fx.run_worker(["run", f"script={script_token('wait.sh')}", "timeout=300"], 0)
+    assert r.stdout == "Script: wait.sh\nExit code: 0\nLast output: ready\n", r.stdout
+    assert r.stderr == "", r.stderr
+    pid = int(pid_file.read_text(encoding="utf-8"))
+    for _ in range(tries(20, 0.1)):
+        if not process_running(pid):
+            break
+        time.sleep(0.1)
+    if process_running(pid):
+        os.kill(pid, signal.SIGKILL)
+        raise AssertionError("The time limit's sleep outlived the script.")
+
+
 TESTS = [
     test_usage_and_arguments,
     test_empty_and_missing_scripts_dir,
@@ -365,6 +396,7 @@ TESTS = [
     test_pipe_and_cap_64_scripts,
     test_stdin_redirect_and_clean_env,
     test_timeout_enforcement,
+    test_watchdog_stops_with_script,
 ]
 
 for test in TESTS:
@@ -372,6 +404,6 @@ for test in TESTS:
         test(FakeUsb(Path(directory)))
 
 print(
-    "SCRIPTS_RUNNER_CONTRACT_PASSED: %d groups: usage, empty scripts, firmware, discovery/execution/exit codes, background job."
+    "SCRIPTS_RUNNER_CONTRACT_PASSED: %d groups: usage, empty scripts, firmware, discovery/execution/exit codes, background job, time limit."
     % len(TESTS)
 )
