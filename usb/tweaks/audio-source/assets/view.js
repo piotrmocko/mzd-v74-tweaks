@@ -1,4 +1,4 @@
-/* Settings view under Applications. Normally hidden: the same rows are in Settings > Sound (resident.js). */
+/* Settings view under Applications. Normally hidden: a row in Settings > Sound opens the same choices (resident.js). */
 (function () {
     'use strict';
     var sdk = window.MzdGuiModule, View = window.MzdSettingsView, status = document.getElementById('status');
