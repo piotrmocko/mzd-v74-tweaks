@@ -29,7 +29,7 @@ Adds interface customization options directly inside **Applications > MZD Tweaks
 - **Current street notification**: Toggle the status bar banner showing the current street name.
 - **AA/CP connection notification**: Toggle the status bar notification when Android Auto or Apple CarPlay connects.
 - **Bluetooth connection notification**: Toggle the status bar notification when a Bluetooth device connects or imports contacts.
-- **USB reconnect notification**: Toggle the status bar notification when a USB device reconnects.
+- **USB reconnect notification**: When on (default), keeps the factory "Reconnecting USB device to resume" message at startup, and the USB screen opens once the device connects. When off, skips this message and its failure message for USB audio and Android Auto and shows the main menu instead; playback still resumes in the background.
 - **SD card notification**: Toggle the status bar notification when the navigation SD card is inserted.
 
 ### 🔧 Others
