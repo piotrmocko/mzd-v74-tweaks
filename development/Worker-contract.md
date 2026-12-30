@@ -174,7 +174,8 @@ Workers that create persistent extras declare `reset_entrypoint=reset.sh` with:
 A failing `check` stops the whole Restore System run, so one hook can block the
 recovery of the entire CMU. Scope `all` also runs the hooks of tweaks that are
 only on the USB drive. A saved hook runs from `$MZD_PACKAGE_STORE/<entry>/package`;
-use that path to tell the two cases apart.
+use that path to tell the two cases apart. `MZD_PACKAGE_STORE` is not exported to hooks:
+source `lib/packages.sh` before using it.
 
 - Not installed: the hook owns nothing on the car. A missing, unsupported or
   foreign target must not fail the hook. Report it, leave it unchanged and continue.
@@ -183,6 +184,10 @@ use that path to tell the two cases apart.
   (`mzd_restore_has_oem_backup`). Refuse when it cannot be restored.
 - `finish` runs after file restoration. An installed tweak's target that is still
   missing or changed is a failure there.
+
+Known gap: the `boot-animation` and `widescreen` hooks do not follow this yet. Their `check` refuses
+a missing animation resource even when its verified `.org` backup exists, and a changed one without a
+verified backup even when the tweak is not installed. Do not copy these checks into a new hook.
 
 Hooks are trusted repository code, never arbitrary files discovered on the CMU.
 Missing files may be repairable; during normal uninstall, unknown/changed payloads
