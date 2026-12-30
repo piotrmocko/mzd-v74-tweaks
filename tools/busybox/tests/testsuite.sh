@@ -28,10 +28,10 @@
 #   2. Turn it into a temporary Docker image with "docker import" (tar of the root piped in), named after this
 #      run (two runs at the same time do not collide); removed at the end. The applet list for the links comes
 #      from the program run inside that image, so this machine never runs an ARM program itself (macOS cannot).
-#   3. Copy the source's testsuite/ into a writable scratch folder, plus bin/ with the program as busybox and
-#      busybox.config as .config.
+#   3. Add the source's testsuite/ to the image's /work, plus bin/ with the program as busybox and busybox.config
+#      as .config.
 #   4. docker run with a read-only root, no network, an ordinary user, no capabilities, an empty /tmp in memory,
-#      a minimal environment (PATH, TERM, HOME, QEMU_CPU, QEMU_UNAME), the writable folder at /work, optional
+#      a minimal environment (PATH, TERM, HOME, QEMU_CPU, QEMU_UNAME), /work on a temporary Docker volume, optional
 #      QEMU_STATIC mount: /bin/sh -c 'cd /work/testsuite && bindir=/work/bin ./runtest'. Time limit 20 minutes.
 #   5. Extract the FAIL names (lines "FAIL: NAME" -> the whole NAME), sorted. --print-fails prints them. Normal mode
 #      compares with testsuite-fails.txt next to this script; prints step headers like check.sh (== ...),
@@ -44,10 +44,9 @@ export LC_ALL
 
 here=$(cd "$(dirname "$0")" && pwd)   # the folder of this script, where testsuite-fails.txt is
 say() { printf '\n== %s\n' "$*"; }    # a step header in the output
-# Git Bash on Windows rewrites paths given to Docker; give it a Windows path instead (as tools/test-in-container.sh).
+# Git Bash on Windows rewrites paths given to Docker (as tools/test-in-container.sh).
 MSYS_NO_PATHCONV=1
 export MSYS_NO_PATHCONV
-host_path() { if (cd "$1" && pwd -W) >/dev/null 2>&1; then (cd "$1" && pwd -W); else (cd "$1" && pwd); fi; }
 ok() { echo "ok    $*"; }
 fails=0
 fail() { echo "FAIL  $*"; fails=$((fails + 1)); }
@@ -144,32 +143,32 @@ while IFS= read -r applet; do
     [ "$applet" = busybox ] && continue   # a newer BusyBox lists itself too
     ln -s busybox "$root/bin/$applet"
 done <"$tmp/applets"
-make_image
-echo "image $image with $(wc -l <"$tmp/applets") applets"
 
-say "3/5 Copy the source testsuite into a writable folder"
-work=$tmp/work
-mkdir -p "$work"
+say "3/5 Add the source testsuite to the image"
+work=$root/work
 cp -r "$srcdir/testsuite" "$work/"
 chmod -R u+w "$work/testsuite"   # the source is read-only, make the copy writable
 mkdir -p "$work/bin"
 cp "$bb" "$work/bin/busybox"
 chmod 755 "$work/bin/busybox"    # the program must be executable
 cp "$build_dir/busybox.config" "$work/bin/.config"
-echo "testsuite copied to $work"
+make_image
+echo "image $image with $(wc -l <"$tmp/applets") applets"
 
 say "4/5 Run the testsuite in the closed environment"
 # docker run: --rm (remove after the run), --read-only (the root cannot be changed), --network none,
 # --user UID:GID (not root), --cap-drop ALL and no-new-privileges (no special rights),
 # --tmpfs /tmp:...,mode=1777 (an empty /tmp in memory, writable by everyone like a real /tmp),
-# a minimal environment, the writable folder at /work, optional QEMU_STATIC mount.
+# a minimal environment, optional QEMU_STATIC mount, and -v /work: a temporary Docker volume that starts with the
+# image's /work and is removed with the container. It is on Docker's own Linux disk; a folder of a macOS or Windows
+# host, or a tmpfs, answers some tests differently (file modes, Unicode names, the size of a folder).
 # The log is kept next to the build results, so it can be read after a failed check.
 log=$build_dir/testsuite.log
 set -- docker run --rm --read-only --network none --user "$(id -u):$(id -g)" \
     --cap-drop ALL --security-opt no-new-privileges --tmpfs /tmp:rw,exec,size=256m,mode=1777 \
     -e PATH=/bin:/usr/bin:/sbin:/usr/sbin -e TERM=linux -e HOME=/ \
     -e QEMU_CPU=cortex-a9 -e QEMU_UNAME=3.0.35 \
-    -v "$(host_path "$work"):/work"
+    -v /work
 if [ -n "${QEMU_STATIC:-}" ]; then
     set -- "$@" -v "$QEMU_STATIC:/usr/libexec/qemu-binfmt/arm-binfmt-P:ro"
 fi

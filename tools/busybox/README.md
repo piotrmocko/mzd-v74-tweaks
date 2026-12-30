@@ -411,9 +411,11 @@ What the script does (shown as `== N/5` in the output):
 1. Makes a minimal root folder: the program as `/bin/busybox` and one link per applet, empty `/tmp`, `/work` and
    the other usual folders; nothing else.
 2. Turns it into a temporary Docker image (`docker import`); the image is deleted at the end.
-3. Copies the `testsuite/` folder of the build's source and the build's `busybox.config` (the testsuite skips the
-   tests of switched-off features by reading it) into a writable folder.
-4. Runs the testsuite in the container. If it did not really run (far fewer passed tests than normal), the
+3. Adds the `testsuite/` folder of the build's source and the build's `busybox.config` (the testsuite skips the
+   tests of switched-off features by reading it) to the image's `/work`.
+4. Runs the testsuite in the container, with `/work` on a temporary Docker volume. The volume is on Docker's own
+   Linux disk: in a folder shared from macOS or Windows some tests give other results (file modes, Unicode names,
+   the size of a folder). If it did not really run (far fewer passed tests than normal), the
    script stops with an error instead of reporting a difference.
 5. Takes the names of the failing tests from the log and compares them with `testsuite-fails.txt`: it lists the
    tests that fail only here and those that fail only on the CMU.
