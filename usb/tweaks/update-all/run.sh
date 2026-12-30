@@ -1,9 +1,10 @@
 #!/bin/sh
-# Update All: drives the normal installer.sh actions, never edits head unit files itself.
+# Update All: drives the normal installer.sh actions, never edits tweak or system files itself.
 # Everything is checked and planned first. A tweak that cannot be updated is skipped with its
 # reason. Only what a plain Update can never do (new GUI API, changed type, another tweak
 # depends on it) is removed and installed again, as one group. The group and its settings are
-# saved on the USB first, so Run finishes an interrupted group.
+# saved on the USB first, so Run finishes an interrupted group. A random mark on the head unit
+# ties that list to this car until the group is complete.
 # Exit codes: 0 done (skipped tweaks are listed), 1 stopped with every tweak on the car
 # complete, 2 a tweak was left half changed: do not restart.
 set -u
@@ -42,7 +43,15 @@ unset MZD_SETTINGS_FILE MZD_SETTINGS_LIVE MZD_PROGRESS_FILE
 
 STORE=$MZD_PACKAGE_STORE
 WORK=$ROOT/exports/update-all
-PENDING=$WORK/pending
+# The unfinished group of this car is in pending/<content of MARK>. Another car has no such mark,
+# and Restore System removes it as a leftover together with the tweaks.
+MARK=$MZD_PACKAGE_MOUNT/mzd-tweaks/update-all.id
+mark() (
+    [ -f "$MARK" ] && [ ! -L "$MARK" ] && value=$(cat "$MARK") && [ "${#value}" = 20 ] || exit 1
+    case "$value" in *[!0-9a-f]*) exit 1 ;; esac
+    printf '%s\n' "$value"
+)
+PENDING=$WORK/pending/$(mark || echo none)
 RESTORE_HINT='Use Tools > Restore System with "Apps and menus only", then install the tweaks again.'
 say() { printf '%s\n' "$*"; }
 stop() { say "STOPPED: $*" >&2; exit 1; }
@@ -359,16 +368,19 @@ remove_group() {
     for id in $order; do
         in_list "$id" "$group" && present "$id" || continue
         progress "Removing $(name "$id")"
+        # Written first: a tweak that is gone without this note was removed by the user.
+        : > "$PENDING/$id.removing" && sync || stop 'Cannot write to the USB. Run this again to put the tweaks back.'
         if [ -n "$(field "$(saved "$id")" CONFIGS)" ]; then act "$id" uninstall --preserve-config; else act "$id" uninstall; fi || {
             say "$(brief "$TMP/out")" >&2
             [ "$rc" = 1 ] && healthy "$id" || critical "$(name "$id") failed during its removal."
+            rm -f "$PENDING/$id.removing"
             stop "$(name "$id") could not be removed. Run this again: it finishes the removal and puts the others back."; }
     done
     : > "$PENDING/removed" && sync || stop 'Cannot write to the USB. Run this again to put the tweaks back.'
 }
 install_group() {
     left=''
-    for id in $back; do present "$id" || left="$left $id"; done
+    for id in $back; do if present "$id"; then : > "$PENDING/$id.done"; else left="$left $id"; fi; done
     tried=''
     while [ -n "$left" ]; do
         next=''; moved=0
@@ -376,7 +388,7 @@ install_group() {
             in_list "$id" "$tried" || { tried="$tried $id"; progress "Installing $(name "$id")"; }
             set --
             while IFS= read -r line || [ -n "$line" ]; do [ -z "$line" ] || set -- "$@" "$line"; done < "$PENDING/$id.settings"
-            if act "$id" install "$@"; then say "Installed again: $(name "$id") $(field "$(saved "$id")" VERSION)"; moved=1
+            if act "$id" install "$@"; then : > "$PENDING/$id.done"; sync; say "Installed again: $(name "$id") $(field "$(saved "$id")" VERSION)"; moved=1
             elif [ "$rc" = 1 ] && ! present "$id"; then next="$next $id"; brief "$TMP/out" > "$TMP/skip.$id"
             else say "$(brief "$TMP/out")" >&2; critical "$(name "$id") did not install completely."; fi
         done
@@ -385,13 +397,17 @@ install_group() {
             for id in $left; do say "- $(name "$id"): $(cat "$TMP/skip.$id")" >&2; done
             stop 'These tweaks are not installed at the moment. Their settings are saved on this USB; Run this again, or install them one by one.'; }
     done
-    rm -rf "$PENDING"; sync
+    forget
 }
 replace_group() {
-    say "Needs reinstall: $(for id in $group; do name "$id"; done | tr '\n' ',' | sed 's/,$//; s/,/, /g')"
+    say "Needs reinstall: $(names $group)"
     back=''
     for id in $order; do ! in_list "$id" "$group" || back="$id $back"; done
-    rm -rf "$PENDING"; mkdir -p "$PENDING" || stop 'Cannot write to the USB. Nothing was changed.'
+    value=$(dd if=/dev/urandom bs=64 count=1 2>/dev/null | md5sum | cut -c1-20)
+    printf '%s\n' "$value" > "$MARK" && sync && [ "$(mark)" = "$value" ] || {
+        rm -f "$MARK"; stop 'Cannot write to the persistent storage. Nothing was changed.'; }
+    PENDING=$WORK/pending/$value
+    mkdir -p "$PENDING" || stop 'Cannot write to the USB. Nothing was changed.'
     for id in $group; do cp "$TMP/settings.$id" "$PENDING/$id.settings" || stop 'Cannot write to the USB. Nothing was changed.'; done
     printf '%s\n' $back > "$PENDING/order" && sync && : > "$PENDING/ready" && sync || stop 'Cannot write to the USB. Nothing was changed.'
     remove_group
@@ -421,12 +437,44 @@ plain_updates() {
 }
 
 # --- An unfinished group of an earlier run -----------------------------------------------------
-# Without "ready" nothing had been removed yet. The list survives a lost order file.
+# pending_ids FOLDER: the tweaks of that list. Without "ready" nothing had been removed yet.
+# The list survives a lost order file.
 pending_ids() {
-    [ -f "$PENDING/ready" ] || return 0
-    if [ -s "$PENDING/order" ]; then cat "$PENDING/order"
-    else for path in "$PENDING"/*.settings; do path=${path##*/}; printf '%s\n' "${path%.settings}"; done; fi |
-        while IFS= read -r id; do ! mzd_manifest_id "$id" || [ ! -f "$PENDING/$id.settings" ] || printf '%s\n' "$id"; done
+    [ -f "$1/ready" ] || return 0
+    if [ -s "$1/order" ]; then cat "$1/order"
+    else for path in "$1"/*.settings; do path=${path##*/}; printf '%s\n' "${path%.settings}"; done; fi |
+        while IFS= read -r id || [ -n "$id" ]; do ! mzd_manifest_id "$id" || [ ! -f "$1/$id.settings" ] || printf '%s\n' "$id"; done
+}
+names() { for id in "$@"; do name "$id"; done | tr '\n' ',' | sed 's/,$//; s/,/, /g'; }
+# The list is done with. The mark goes last: alone it means nothing.
+forget() { rm -rf "$PENDING"; rmdir "$WORK/pending" 2>/dev/null; sync; rm -f "$MARK"; rmdir "${MARK%/*}" 2>/dev/null; sync; }
+# Lists of other cars stay on the USB for them, but are never used here.
+foreign_lists() {
+    for path in "$WORK"/pending/*/ready; do
+        path=${path%/ready}
+        [ -f "$path/ready" ] && [ "$path" != "$PENDING" ] || continue
+        say "Ignored, not a list of this car as it is now: unfinished reinstall of $(names $(pending_ids "$path")). If no other car needs it, delete exports/update-all/pending/${path##*/} on this USB."
+    done
+}
+# drop_removed: takes out of $back what the user has uninstalled since, and what requires that.
+drop_removed() {
+    keep=''; gone=''
+    for id in $back; do
+        if present "$id" || { [ -f "$PENDING/$id.removing" ] && [ ! -f "$PENDING/$id.done" ]; }; then keep="$keep $id"
+        else gone="$gone $id"; say "Uninstalled since the earlier run, stays uninstalled: $(name "$id")"; fi
+    done
+    while :; do
+        back=$keep; keep=''
+        for id in $back; do
+            missing=''
+            present "$id" || for other in $(field "$(usb "$id")" REQUIRES); do
+                present "$other" || in_list "$other" "$back" || missing=$other
+            done
+            if [ -z "$missing" ]; then keep="$keep $id"
+            else gone="$gone $id"; say "Not installed again: $(name "$id") requires $(name "$missing"), which is no longer installed."; fi
+        done
+        [ "$keep" != "$back" ] || break
+    done
 }
 find_updates() {
     todo=''
@@ -453,9 +501,11 @@ resume() {
 # --- Main --------------------------------------------------------------------------------
 resuming=0; changed=0
 show 0 0 'Checking installed tweaks'
-back=$(pending_ids | tr '\n' ' ')
+back=$(pending_ids "$PENDING" | tr '\n' ' ')
 scan
-[ -z "$back" ] || say "Unfinished earlier run: $(for id in $back; do name "$id"; done | tr '\n' ',' | sed 's/,$//; s/,/, /g')"
+foreign_lists
+drop_removed
+[ -z "$back" ] || say "Unfinished earlier run: $(names $back)"
 if [ -n "$blocked" ]; then
     if [ "$MODE" != list ] && [ -n "$back" ]; then
         critical "An earlier run was interrupted while changing a tweak:$blocked
@@ -467,11 +517,12 @@ fi
 if [ "$MODE" = update ]; then
     mzd_system_check_allows_install "$ROOT" 2> "$TMP/out" || stop "$(cat "$TMP/out") Nothing was changed."
     mkdir -p "$WORK" && : > "$WORK/last-run.log" || stop 'Cannot write to the USB. Nothing was changed.'
+    for id in $gone; do rm -f "$PENDING/$id.settings"; done
     if [ -n "$back" ]; then
         order=$(mzd_package_removal_order) || stop 'Cannot determine a safe order. Nothing was changed.'
         resume; scan
         [ -z "$blocked" ] || critical "A tweak is damaged after the reinstall:$blocked"
-    else rm -rf "$PENDING"; fi
+    elif [ -d "$PENDING" ]; then forget; fi
 fi
 
 find_updates
