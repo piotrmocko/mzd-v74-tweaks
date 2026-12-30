@@ -22,9 +22,9 @@ finding<TAB>tag<TAB>message        (0 to 16 lines)
 
 | Mode | Found | Blocks installs | Action |
 | --- | --- | --- | --- |
-| `legacy_mzd` | Files of an older MZD Tweaks version in old locations: `/tmp/mnt/resources/mzd-tweaks`, or `mzd-gui-modules`, `mzd-gui-runtime`, `mzd-gui-registry.js`, `mzd-gui-services.tsv` in `/tmp/mnt/data/integration`, unless a saved older GUI installation owns them all (see `gui_update`) | yes | `restore-system:tweaks`, `restore-system:all` or `none` (below) |
+| `legacy_mzd` | Files of an older MZD Tweaks version in old locations: `/tmp/mnt/resources/mzd-tweaks`, or `mzd-gui-modules`, `mzd-gui-runtime`, `mzd-gui-registry.js`, `mzd-gui-services.tsv` in `/tmp/mnt/data/integration`, unless saved installations own them (see [Files of saved installations](#files-of-saved-installations) and `gui_update`) | yes | `restore-system:tweaks`, `restore-system:all` or `none` (below) |
 | `post_reflash` | An `installed` package whose `patch` target matches the original saved in `package/originals/records.tsv` again, or whose created file is gone | yes | `restore-system:tweaks` |
-| `gui_update` | The GUI provider or a saved GUI tweak has a lower `api=` than the highest `gui_api` on the USB (at least 6). Also covers the 2.0.0 layout (GUI API 5) when the only legacy items are in `/tmp/mnt/data/integration`, the provider is below level 6, at least one saved GUI tweak is below level 6, and every `mzd-gui-modules/<id>` folder belongs to such a saved tweak: their saved uninstallers remove exactly these files | no | `restore-system:gui` |
+| `gui_update` | The GUI provider or a saved GUI tweak has a lower `api=` than the highest `gui_api` on the USB (at least 6). Also covers the 2.0.0 layout (GUI API 5) when the only legacy items left are in `/tmp/mnt/data/integration`, the provider is below level 6, at least one saved GUI tweak is below level 6, and every `mzd-gui-modules/<id>` folder belongs to such a saved tweak: their saved uninstallers remove exactly these files | no | `restore-system:gui` |
 | `aio_installed` | No saved package or provider, and MZD-AIO apps, userjs files, `/tmp/mnt/resources/aio`, CASDK or AIO lines in `stage_wifi.sh` | no | `none` |
 | `upstream_or_modified` | No saved package or provider, and a foreign `LD_PRELOAD` library in `sm.conf` / `sm_WCP.conf` or a key stock file that differs from `oem-catalog.tsv` for the detected firmware (wording distinguishes confirmed foreign shims from catalog hash mismatches that may come from an unrecognized regional variant) | no | `restore-system:all` when a backup (`.org`, `.orig`, `.bak`, `.fuelend-orig`, `.bak_precphud`) exists, otherwise `none` |
 | `clean` | Nothing of the above | no | `none` |
@@ -34,6 +34,18 @@ tweak's own preflight reports its conflicts. A GUI API difference does not block
 tweaks still install, and a GUI install already names what to uninstall
 (`usb/lib/gui-services.sh`). The stock-file comparison is skipped when the firmware
 version or the Restore System catalog is not available.
+
+### Files of saved installations
+
+SSH Access and Touchscreen While Driving 1.0.0 (MZD Tweaks 2.0.0) keep their files in
+`/tmp/mnt/resources/mzd-tweaks`. The folder is not a legacy finding when every file and
+folder in it is a `create` path in `paths.tsv` of an installation whose quick status is
+`installed`. **Update** (also from Update All Tweaks) then removes it with the saved
+uninstaller and installs the new version with the saved settings. Anything else in the
+folder, a link, or an incomplete installation still blocks.
+
+The last of these uninstallers normally removes the empty folder too. If an empty folder
+is left anyway, it is ignored: nothing can start from it.
 
 Restore System removes legacy files only while `sm.conf`, `sm_WCP.conf`, `stage_wifi.sh`
 and `start_normal_mode.sh` match the catalog. For `legacy_mzd` the check compares each

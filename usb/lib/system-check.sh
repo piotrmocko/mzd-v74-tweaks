@@ -66,6 +66,27 @@ mzd_check_tweaks_finds() (
     done
 )
 
+# True when intact saved installations registered everything inside an old folder, or it is
+# empty: their saved uninstallers remove these files on Update. Shared GUI support in
+# /data/integration has no single owner and gets its own check below.
+mzd_check_legacy_saved() (
+    item=$1; tab=$(printf '\t')
+    case "$item" in "$MZD_CHECK_LEGACY_INTEGRATION"/*) exit 1 ;; esac
+    [ -d "$item" ] && [ ! -L "$item" ] || exit 1
+    links=$(find "$item" ! -type d ! -type f -print 2>/dev/null) && [ -z "$links" ] || exit 1
+    present=$(find "$item" -print 2>/dev/null) || exit 1
+    owned=$(
+        for receipt in "$MZD_PACKAGE_STORE"/*; do
+            [ "$(mzd_package_status "${receipt##*/}" 2>/dev/null)" = installed ] || continue
+            awk -F "$tab" '$1=="create" {print "owned\t" $2}' "$receipt/paths.tsv"
+        done
+    )
+    printf '%s\n%s\n' "$owned" "$present" | awk -F "$tab" -v root="$item" '
+        $1=="owned" {ok[$2]=1; next}
+        $0!="" && $0!=root && !ok[$0] {bad=1}
+        END {exit bad}'
+)
+
 # True when every legacy item is old shared GUI support in /data/integration that a saved
 # older installation owns: an older GUI provider, at least one saved older GUI tweak and a
 # saved older GUI tweak for every module folder. Their saved uninstallers remove exactly
@@ -73,6 +94,7 @@ mzd_check_tweaks_finds() (
 mzd_check_legacy_gui_owned() (
     for item in $MZD_CHECK_LEGACY_ITEMS; do
         [ -e "$item" ] || [ -L "$item" ] || continue
+        ! mzd_check_legacy_saved "$item" || continue
         [ ! -L "$item" ] || exit 1
         case "$item" in "$MZD_CHECK_LEGACY_INTEGRATION"/*) ;; *) exit 1 ;; esac
     done
@@ -111,6 +133,7 @@ mzd_system_check() (
     legacy=0
     for item in $MZD_CHECK_LEGACY_ITEMS; do
         [ -e "$item" ] || [ -L "$item" ] || continue
+        ! mzd_check_legacy_saved "$item" || continue
         legacy=1; note legacy "Files of an older MZD Tweaks version: $item"
     done
     # Old shared GUI support that saved older GUI tweaks own is a GUI update (below), not
