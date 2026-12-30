@@ -68,3 +68,7 @@ patch	/jci/nativegui/images/MiniView/FrontLt_3_sm.png	transparent_sensors=true
 patch	/jci/nativegui/images/MiniView/FrontRt_1_sm.png	transparent_sensors=true
 patch	/jci/nativegui/images/MiniView/FrontRt_2_sm.png	transparent_sensors=true
 patch	/jci/nativegui/images/MiniView/FrontRt_3_sm.png	transparent_sensors=true
+patch	/jci/nativegui/images/AdjustBtn_Ds.png	hide_buttons=true
+patch	/jci/nativegui/images/PSMClose_Ds.png	hide_buttons=true
+patch	/jci/nativegui/images/PSMOpen_Ds.png	hide_buttons=true
+patch	/jci/gui/apps/backupparking/js/backupparkingApp.js	hide_buttons=true

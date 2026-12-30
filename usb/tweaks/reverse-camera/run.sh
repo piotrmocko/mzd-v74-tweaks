@@ -1,7 +1,7 @@
 #!/bin/sh
 # Reverse Camera for Mazda firmware 74.00.324, 331, 332 and 333.
 # Launcher worker; shared runtime helpers are in ../../lib/.
-# Replaces the stock images of the selected options in one transaction.
+# Replaces the stock images and patches the camera page of the selected options in one transaction.
 set -u
 
 # Help and invalid actions return before reports, mounts or system changes.
@@ -38,7 +38,7 @@ ROOT=$(CDPATH= cd "$HERE/../.." && pwd) || exit 1
 if [ "${MZD_WORKER_DIRECT:-}" != 1 ] && [ "$ACTION" != preflight ]; then
     exec sh "$ROOT/installer.sh" action "$(basename "$HERE")" "$ACTION"
 fi
-for library in manifest report system status settings restore shim vehicle packages; do
+for library in manifest report system patch status settings restore shim vehicle packages; do
     file="$ROOT/lib/$library.sh"
     [ -f "$file" ] && [ ! -L "$file" ] && [ -r "$file" ] || {
         printf 'ERROR: Missing or unreadable library: %s\n' "$library" >&2
@@ -86,10 +86,10 @@ camera_state() (
     tab=$(printf '\t')
     while IFS="$tab" read -r name hash asset setting; do
         total=$((total+1))
-        target="$CAMERA_ROOT/$name"
+        target=$(camera_target "$name")
         mzd_shim_parent_ok "$target" || exit 1
         if ! mzd_asset_readable "$target"; then
-            printf 'Missing or unsupported camera image: %s\n' "$target" >&2
+            printf 'Missing or unsupported camera file: %s\n' "$target" >&2
             unknown=1; continue
         fi
         backup=missing
@@ -104,17 +104,17 @@ camera_state() (
                 unknown=1; continue
             fi
         fi
-        current=$(camera_hash "$target") || exit 1
-        if [ "$current" = "$hash" ]; then original=$((original+1))
-        elif cmp -s "$target" "$HERE/assets/$asset"; then
+        current=$(camera_file_state "$target" "$hash" "$asset") || exit 1
+        if [ "$current" = original ]; then original=$((original+1))
+        elif [ "$current" = installed ]; then
             installed=$((installed+1))
             if [ "$backup" != valid ]; then
-                printf 'Replaced camera image has no verified original: %s\n' "$target" >&2
+                printf 'Replaced camera file has no verified original: %s\n' "$target" >&2
                 unknown=1
             fi
         elif [ "${MZD_STATUS_CONFLICT_PROBE:-}" = 1 ]; then original=$((original+1))
         else
-            printf 'Unknown camera image; nothing overwritten: %s\n' "$target" >&2
+            printf 'Unknown camera file; nothing overwritten: %s\n' "$target" >&2
             unknown=1
         fi
     done <<CAMERA_ROWS
@@ -124,14 +124,14 @@ CAMERA_ROWS
         if [ "$installed" -gt 0 ]; then printf 'broken\n'; else printf 'unavailable\n'; fi
     elif [ "$installed" = "$total" ]; then printf 'installed\n'
     elif [ "$original" = "$total" ]; then printf 'uninstalled\n'
-    else printf 'Camera images are only partly replaced.\n' >&2; printf 'broken\n'; fi
+    else printf 'Camera files are only partly replaced.\n' >&2; printf 'broken\n'; fi
 )
 
 camera_status() (
     status_restore_report=${MZD_REPORT:-}; status_restore_system=${MZD_SYSTEM:-}
     mzd_status_lock_available || mzd_fail 'Target is busy; retry status after the other operation.'
     mzd_require_assets "$SELF" "$HERE/manifest.conf" || exit 1
-    mzd_require_tools awk md5sum cp cmp cut || exit 1
+    mzd_require_tools awk md5sum cp cmp cut patch mktemp || exit 1
     rc=0
     mzd_check_firmware "$FIRMWARE" || rc=$?
     case "$rc" in
@@ -166,11 +166,11 @@ camera_plan() {
     while IFS="$tab" read -r name hash asset setting; do
         number=$((number+1)); folder="$MZD_REPORT/files/$number"
         mkdir "$folder" || return 1
-        target="$CAMERA_ROOT/$name"
+        target=$(camera_target "$name")
         printf '%s\n' "$target" > "$folder/target.path" || return 1
         printf '%s\n' "$hash" > "$folder/oem.md5" || return 1
         cp -a "$target" "$folder/before.data" && cmp -s "$target" "$folder/before.data" || return 1
-        if [ "$ACTION" = install ]; then cp "$HERE/assets/$asset" "$folder/after.data" || return 1
+        if [ "$ACTION" = install ]; then camera_replacement "$folder/before.data" "$asset" "$folder/after.data" || return 1
         elif [ "$(mzd_hash "$target")" = "$hash" ]; then cp "$target" "$folder/after.data" || return 1
         else cp "$target.org" "$folder/after.data" || return 1; fi
         mzd_hash "$folder/before.data" > "$folder/before.md5" || return 1
@@ -238,7 +238,7 @@ camera_apply() {
     for folder in "$MZD_REPORT/files/"*; do
         target=$(cat "$folder/target.path") || return 1
         hash=$(cat "$folder/oem.md5") || return 1
-        cmp -s "$target" "$folder/before.data" || mzd_fail 'Camera image changed after preflight.'
+        cmp -s "$target" "$folder/before.data" || mzd_fail 'Camera file changed after preflight.'
         if [ -e "$target.org" ] || [ -L "$target.org" ]; then
             mzd_asset_readable "$target.org" && [ "$(mzd_hash "$target.org")" = "$hash" ] || mzd_fail 'OEM backup changed after preflight.'
         elif ! cmp -s "$folder/before.data" "$folder/after.data"; then
@@ -252,7 +252,7 @@ camera_apply() {
         target=$(cat "$folder/target.path") || return 1
         [ "$(mzd_hash "$folder/before.data")" = "$(cat "$folder/before.md5")" ] &&
             [ "$(mzd_hash "$folder/after.data")" = "$(cat "$folder/after.md5")" ] || mzd_fail 'Transaction archive changed.'
-        cmp -s "$target" "$folder/before.data" || mzd_fail 'Camera image changed before commit.'
+        cmp -s "$target" "$folder/before.data" || mzd_fail 'Camera file changed before commit.'
         cmp -s "$folder/before.data" "$folder/after.data" && continue
         printf '%s\n' "${folder##*/}" >> "$MZD_REPORT/changed" || return 1
         camera_write "$target" "$folder/after.data" || return 1
@@ -268,31 +268,31 @@ if [ "$ACTION" = status ]; then camera_status; exit $?; fi
 state=$(camera_status) || exit 1
 case "$state" in
     installed|uninstalled) ;;
-    *) printf 'Unsupported or incomplete camera image state; nothing changed.\n' >&2; exit 1 ;;
+    *) printf 'Unsupported or incomplete camera file state; nothing changed.\n' >&2; exit 1 ;;
 esac
 CAMERA_COMMITTED=0
 mzd_begin "$SELF" "$ID" camera_cleanup
 mzd_system_begin
-mzd_require_tools awk md5sum cp cmp cut readlink dirname mv rm cat sync || exit 1
+mzd_require_tools awk md5sum cp cmp cut patch mktemp readlink dirname mv rm cat sync || exit 1
 mzd_validate_firmware "$FIRMWARE" || exit 1
 mzd_system_lock "$LOCK" || exit 1
 # Recheck under the lock: only OEM images or this tweak's own may be replaced.
-state=$(camera_state 2> "$MZD_REPORT/state-reason") || mzd_fail "Cannot inspect the camera images. $(cat "$MZD_REPORT/state-reason")"
+state=$(camera_state 2> "$MZD_REPORT/state-reason") || mzd_fail "Cannot inspect the camera files. $(cat "$MZD_REPORT/state-reason")"
 case "$state" in
     installed|uninstalled) ;;
-    *) mzd_fail "The camera images are not in a complete supported state. $(cat "$MZD_REPORT/state-reason")" ;;
+    *) mzd_fail "The camera files are not in a complete supported state. $(cat "$MZD_REPORT/state-reason")" ;;
 esac
 mzd_report_start
 if [ "$ACTION:$state" = install:installed ] || [ "$ACTION:$state" = uninstall:uninstalled ]; then
     CAMERA_COMMITTED=1
-    MZD_SUCCESS="Camera images are already $state; nothing changed.
+    MZD_SUCCESS="Camera files are already $state; nothing changed.
 Reports: $MZD_REPORT"
     exit 0
 fi
-camera_plan || mzd_fail 'Cannot prepare all camera images; nothing changed.'
+camera_plan || mzd_fail 'Cannot prepare all camera files; nothing changed.'
 mzd_system_watchdog_disable || exit 1
 mount_point=$(mzd_shim_mount "$CAMERA_ROOT") || exit 1
 mzd_system_remount_rw "$mount_point" || exit 1
-camera_apply || mzd_fail 'Camera image transaction failed; restoring entry state.'
-MZD_SUCCESS="$number camera images verified. Restart to apply.
+camera_apply || mzd_fail 'Camera file transaction failed; restoring entry state.'
+MZD_SUCCESS="$number camera screen files verified. Restart to apply.
 Reports: $MZD_REPORT"

@@ -139,7 +139,7 @@ mzd_restore_catalog() (
         if [ -f "$tweak_dir/assets/camera-images.tsv" ] && [ ! -L "$tweak_dir/assets/camera-images.tsv" ]; then
             awk -F "$tab" -v dir="$MZD_RESTORE_CAMERA_DIR" -v lock="$LOCK" '
                 /^#/ || /^$/ { next }
-                NF>=2 && $2 ~ /^[0-9a-f]+$/ && length($2)==32 { printf "%s/%s\t%s\t%s\n", dir, $1, $2, lock }
+                NF>=2 && $2 ~ /^[0-9a-f]+$/ && length($2)==32 { printf "%s\t%s\t%s\n", ($1 ~ /^\// ? $1 : dir "/" $1), $2, lock }
             ' "$tweak_dir/assets/camera-images.tsv" || exit 1
         fi
     done < "$MZD_REPORT/manifests"

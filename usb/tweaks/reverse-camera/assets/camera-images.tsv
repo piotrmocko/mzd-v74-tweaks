@@ -68,3 +68,7 @@ MiniView/FrontLt_3_sm.png	09bb5416b8d929f9c3e16bcebb6a886c	sensors/FrontLt_3_sm.
 MiniView/FrontRt_1_sm.png	cf48212c923545f791060c4a0183063b	sensors/FrontRt_1_sm.png	transparent_sensors
 MiniView/FrontRt_2_sm.png	93b7ab9830944a445c7453657aa6fb34	sensors/FrontRt_2_sm.png	transparent_sensors
 MiniView/FrontRt_3_sm.png	b8eb113a0157bead2d83dea90b8908d5	sensors/FrontRt_3_sm.png	transparent_sensors
+AdjustBtn_Ds.png	7bedcae288f879b33326447166864d3b	transparent-60x70.png	hide_buttons
+PSMClose_Ds.png	2cd69043d92d45d0df1f893af1b147a9	transparent-60x70.png	hide_buttons
+PSMOpen_Ds.png	afeda8bb7649548a4e2a12f36d95a2ee	transparent-60x70.png	hide_buttons
+/jci/gui/apps/backupparking/js/backupparkingApp.js	47b5c74e6257d18a79fb7d0398f31c3b	backupparkingApp.patch	hide_buttons

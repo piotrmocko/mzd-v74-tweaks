@@ -1,0 +1,96 @@
+--- target.data
++++ target.data
+@@ -575,6 +575,7 @@
+         {
+             this._updateAtSpeed();
+         }
++        this._hideButtonsUntilInput();
+ 	}
+     else if(this._currentContext && this._currentContextTemplate &&(this._currentContext.ctxtId == "TVMCameraDisplay" || this._currentContext.ctxtId == "TVMCameraInhibit" )&&( this._steeringWheelPos === "LHD" || this._steeringWheelPos ==="RHD"))
+     {
+@@ -652,6 +653,7 @@
+             this._updateAtSpeed();
+         }
+         this._updateMiniViewStatus();
++        this._hideButtonsUntilInput();
+     }
+ }
+ 
+@@ -668,6 +670,7 @@
+     if (this._currentContext && this._currentContextTemplate && this._currentContext.ctxtId == "NoVideoSignalNotification")
+     {
+         this._updateMiniViewStatus();
++        this._hideButtonsUntilInput();
+     }
+ }
+ 
+@@ -1149,6 +1152,69 @@
+     }
+ }
+ 
++// MZD Tweaks, Reverse Camera: keep the buttons hidden until the screen or the commander is used.
++// The input that shows them does nothing else. They fade out again after 5 seconds without input.
++backupparkingApp.prototype._hideButtonsUntilInput = function()
++{
++    var template = this._currentContextTemplate;
++    var buttons = template.screenSettings2Ctrl.divElt;
++    var stockHandler = template.handleControllerEvent;
++    var hidden = true;
++    var ignoredRelease = null;
++    var timer = null;
++    // A held button must get its release, so the timer runs only while nothing is pressed.
++    var show = function(pressed)
++    {
++        clearTimeout(timer);
++        hidden = false;
++        buttons.style.opacity = "1";
++        if (!pressed)
++        {
++            timer = setTimeout(function()
++            {
++                hidden = true;
++                buttons.style.opacity = "0";
++            }, 5000);
++        }
++    };
++    template.handleControllerEvent = function(eventId)
++    {
++        var input = /^(cw|ccw|select|left|right|up|down)(Start)?$/.exec(eventId);
++        if (input)
++        {
++            var wasHidden = hidden;
++            var pressed = !!input[2];
++            show(pressed);
++            if (wasHidden)
++            {
++                ignoredRelease = pressed ? input[1] : null;
++                return "consumed";
++            }
++            if (eventId === ignoredRelease)
++            {
++                ignoredRelease = null;
++                return "consumed";
++            }
++            ignoredRelease = null;
++        }
++        return stockHandler.apply(template, arguments);
++    };
++    template.divElt.addEventListener("mousedown", function(evt)
++    {
++        if (hidden)
++        {
++            evt.stopPropagation();
++        }
++        show(true);
++    }, true);
++    template.divElt.addEventListener("mouseup", function()
++    {
++        show(false);
++    }, true);
++    buttons.style.OTransition = "opacity 0.3s linear 0s";
++    buttons.style.transition = "opacity 0.3s linear 0s";
++    buttons.style.opacity = "0";
++}
+ 
+ //Tell framework this .js file has finished loading, it has no controls to load, and it has no dictionaries
+ framework.registerAppLoaded("backupparking", null, true);
