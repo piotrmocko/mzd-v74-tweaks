@@ -63,7 +63,8 @@
         "title": "Eigen kleurthema's, platte balk & live aanpassing",
         "description": "Vervang de standaard rode gloed door strakke kleurthema's, schakel over op een modern startscherm met platte balk, wijzig de volgorde of grootte van iconen, zet de datum in de statusbalk en kies eigen achtergronden — allemaal live in de auto in te stellen.",
         "highlights": [
-          "Kleurthema's: Rood, Blauw, Groen, Paars, Oranje, Roze, Goud, Cyaan, Zilver",
+          "Kleurthema's: Soul Red, Rood, Blauw, Groen, Paars, Oranje, Roze, Goud, Cyaan, Zilver",
+          "Moderne icoonpakketten en nieuwe pictogramstijlen voor het hoofdmenu",
           "Modern startscherm met platte balk, eigen icoonvolgorde en datum in de statusbalk",
           "Eigen achtergronden, diavoorstellingen en neutraal vervagend Mazda-opstartlogo"
         ],
@@ -79,6 +80,16 @@
             "src": "wiki/images/mzd-tweaks/mzd-tweaks-theme-colors.png",
             "alt": "MZD Tweaks kleurthema-keuzemenu in de auto",
             "caption": "Kies live in je auto uit de ingebouwde kleurthema's"
+          },
+          {
+            "src": "wiki/images/mzd-tweaks/mzd-home-icons-line-red.png",
+            "alt": "Lijnpictogrammen — standaard rood",
+            "caption": "Lijnpictogrammen — standaard rood"
+          },
+          {
+            "src": "wiki/images/mzd-tweaks/mzd-home-icons-tile-orange.png",
+            "alt": "Tegelpictogrammen — oranje thema",
+            "caption": "Tegelpictogrammen — oranje thema"
           },
           {
             "src": "wiki/images/mzd-tweaks/mzd-media-theme-pink.png",
@@ -127,9 +138,10 @@
         "icon": "smartphone",
         "label": "Android Auto",
         "title": "Android Auto HUD-navigatie, draadloos & audio-fixes",
-        "description": "Breng afslagpijlen, rijstrookbegeleiding, straatnamen uit Google Maps en Waze en SD-kaart-snelheidslimieten naar je voorruit-HUD, ontgrendel het touchscreen tijdens het rijden, schakel draadloze Android Auto in en los afgebroken gesproken aanwijzingen op.",
+        "description": "Breng afslagpijlen, rijstrookbegeleiding, straatnamen uit Google Maps en Waze en snelheidslimieten naar je voorruit-HUD, ontgrendel het touchscreen tijdens het rijden, schakel draadloze Android Auto in en los afgebroken gesproken aanwijzingen op.",
         "highlights": [
           "Afslagpijlen, rijstroken, straatnamen & snelheidslimieten op het Active Driving Display",
+          "Optionele herkenning van snelheidslimieten uit Google Maps en Waze, met of zonder navigatie-SD-kaart (kleuren-HUD)",
           "Touchscreen ontgrendeld tijdens het rijden in Android Auto",
           "Optionele draadloze Android Auto & audio-oplossingen voor navigatie"
         ],

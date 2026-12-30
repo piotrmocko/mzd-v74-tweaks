@@ -63,7 +63,8 @@
         "title": "Vlastné farebné motívy, plochý dock a úpravy naživo",
         "description": "Nahraďte továrenskú červenú žiaru jedným z čistých farebných motívov, prepnite domovskú obrazovku na moderný plochý dock, zmeňte poradie alebo veľkosť ikon, pridajte dátum na stavovú lištu a nastavte vlastné tapety — všetko priamo v aute.",
         "highlights": [
-          "Farebné motívy: Červený, Modrý, Zelený, Fialový, Oranžový, Ružový, Zlatý, Tyrkysový, Strieborný",
+          "Farebné motívy: Soul Red, Červený, Modrý, Zelený, Fialový, Oranžový, Ružový, Zlatý, Tyrkysový, Strieborný",
+          "Moderné sady ikon a nové štýly ikon hlavného menu",
           "Moderný plochý dock, vlastné poradie ikon a dátum na stavovej lište",
           "Vlastné tapety, prezentácie a neutrálne plynulo sa objavujúce logo Mazda pri štarte"
         ],
@@ -79,6 +80,16 @@
             "src": "wiki/images/mzd-tweaks/mzd-tweaks-theme-colors.png",
             "alt": "Ponuka výberu farebných motívov MZD Tweaks v aute",
             "caption": "Vyberte si zo vstavaných farebných motívov priamo v aute"
+          },
+          {
+            "src": "wiki/images/mzd-tweaks/mzd-home-icons-line-red.png",
+            "alt": "Čiarový štýl ikon — továrenská červená",
+            "caption": "Čiarový štýl ikon — továrenská červená"
+          },
+          {
+            "src": "wiki/images/mzd-tweaks/mzd-home-icons-tile-orange.png",
+            "alt": "Dlaždicový štýl ikon — oranžový motív",
+            "caption": "Dlaždicový štýl ikon — oranžový motív"
           },
           {
             "src": "wiki/images/mzd-tweaks/mzd-media-theme-pink.png",
@@ -127,9 +138,10 @@
         "icon": "smartphone",
         "label": "Android Auto",
         "title": "Android Auto na HUD, bezdrôtové pripojenie a opravy zvuku",
-        "description": "Preneste šípky odbočovania, radenie do pruhov, názvy ulíc z Google Maps a Waze aj rýchlostné limity z SD karty na priehľadový displej HUD, odomknite dotyk počas jazdy, zapnite bezdrôtové Android Auto a opravte useknuté hlasové pokyny.",
+        "description": "Preneste šípky odbočovania, radenie do pruhov, názvy ulíc z Google Maps a Waze aj rýchlostné limity na priehľadový displej HUD, odomknite dotyk počas jazdy, zapnite bezdrôtové Android Auto a opravte useknuté hlasové pokyny.",
         "highlights": [
           "Šípky odbočovania, pruhy, názvy ulíc a rýchlostné limity na Active Driving Display",
+          "Voliteľné rozpoznávanie rýchlostných limitov z Google Maps a Waze, s navigačnou SD kartou aj bez nej (farebný HUD)",
           "Odomknutý dotykový displej počas jazdy v Android Auto",
           "Voliteľné bezdrôtové Android Auto (AAW) a opravy zvuku navigácie"
         ],

@@ -63,7 +63,8 @@
         "title": "Egyedi színtémák, lapos dokk és élő testreszabás",
         "description": "Cseréld le a gyári piros ragyogást a tiszta színtémák egyikére, válts modern lapos dokk kezdőképernyőre, rendezd át vagy méretezd át az ikonokat, jelenítsd meg a dátumot az állapotsoron, és állíts be egyedi háttérképeket — mindezt élőben az autóban.",
         "highlights": [
-          "Színtémák: Piros, Kék, Zöld, Lila, Narancs, Rózsaszín, Arany, Cián, Ezüst",
+          "Színtémák: Soul Red, Piros, Kék, Zöld, Lila, Narancs, Rózsaszín, Arany, Cián, Ezüst",
+          "Modern ikoncsomagok és új főmenü-ikonstílusok",
           "Modern lapos dokk elrendezés, egyedi ikonsorrend és dátum az állapotsoron",
           "Egyedi háttérképek, diavetítés és semleges, finoman megjelenő Mazda indítólogó"
         ],
@@ -79,6 +80,16 @@
             "src": "wiki/images/mzd-tweaks/mzd-tweaks-theme-colors.png",
             "alt": "MZD Tweaks autós színtéma-választó menü",
             "caption": "Válassz a beépített színtémák közül élőben az autóban"
+          },
+          {
+            "src": "wiki/images/mzd-tweaks/mzd-home-icons-line-red.png",
+            "alt": "Vonalas ikonstílus — gyári piros",
+            "caption": "Vonalas ikonstílus — gyári piros"
+          },
+          {
+            "src": "wiki/images/mzd-tweaks/mzd-home-icons-tile-orange.png",
+            "alt": "Csempés ikonstílus — narancs téma",
+            "caption": "Csempés ikonstílus — narancs téma"
           },
           {
             "src": "wiki/images/mzd-tweaks/mzd-media-theme-pink.png",
@@ -127,9 +138,10 @@
         "icon": "smartphone",
         "label": "Android Auto",
         "title": "Android Auto HUD navigáció, vezeték nélküli mód és hangjavítások",
-        "description": "Jelenítsd meg a Google Maps és Waze kanyarodási nyilait, sávsegédjét, utcaneveit és az SD-kártyás sebességkorlátozásokat a HUD kijelzőn, oldd fel az érintőképernyőt menet közben, kapcsold be a vezeték nélküli Android Autót, és javítsd a levágott hangutasításokat.",
+        "description": "Jelenítsd meg a Google Maps és Waze kanyarodási nyilait, sávsegédjét, utcaneveit és sebességkorlátozásait a HUD kijelzőn, oldd fel az érintőképernyőt menet közben, kapcsold be a vezeték nélküli Android Autót, és javítsd a levágott hangutasításokat.",
         "highlights": [
           "Kanyarodási nyilak, sávok, utcanevek és sebességkorlátozások az Active Driving Display-en",
+          "Választható sebességkorlátozás-felismerés a Google Maps és a Waze alapján, navigációs SD-kártyával vagy anélkül (színes HUD)",
           "Feloldott érintőképernyő menet közben az Android Auto felületén",
           "Opcionális vezeték nélküli Android Auto (AAW) és navigációs hangjavítások"
         ],

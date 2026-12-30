@@ -63,7 +63,8 @@
         "title": "Tema Warna Tersuai, Dok Rata & Penyesuaian Langsung",
         "description": "Gantikan cahaya merah asal kilang dengan tema warna yang tajam, tukar ke skrin utama dok rata moden, susun semula atau ubah saiz ikon, tambah tarikh pada bar status, dan tetapkan kertas dinding tersuai — semuanya dilaras terus di dalam kereta.",
         "highlights": [
-          "Tema warna: Red, Blue, Green, Purple, Orange, Pink, Gold, Cyan, Silver",
+          "Tema warna: Soul Red, Red, Blue, Green, Purple, Orange, Pink, Gold, Cyan, Silver",
+          "Pakej ikon moden dan gaya ikon menu utama yang baharu",
           "Susun atur dok rata moden, susunan ikon tersuai dan tarikh pada bar status",
           "Kertas dinding tersuai, tayangan slaid dan logo permulaan Mazda pudar neutral"
         ],
@@ -79,6 +80,16 @@
             "src": "wiki/images/mzd-tweaks/mzd-tweaks-theme-colors.png",
             "alt": "Menu pemilihan warna tema MZD Tweaks di dalam kereta",
             "caption": "Pilih daripada tema warna terbina secara langsung di dalam kereta"
+          },
+          {
+            "src": "wiki/images/mzd-tweaks/mzd-home-icons-line-red.png",
+            "alt": "Gaya ikon garisan — merah asal",
+            "caption": "Gaya ikon garisan — merah asal"
+          },
+          {
+            "src": "wiki/images/mzd-tweaks/mzd-home-icons-tile-orange.png",
+            "alt": "Gaya ikon jubin — tema oren",
+            "caption": "Gaya ikon jubin — tema oren"
           },
           {
             "src": "wiki/images/mzd-tweaks/mzd-media-theme-pink.png",
@@ -127,9 +138,10 @@
         "icon": "smartphone",
         "label": "Android Auto",
         "title": "Navigasi HUD Android Auto, Wayarles & Pembaikan Audio",
-        "description": "Paparkan anak panah belokan Google Maps dan Waze, panduan lorong, nama jalan serta had laju kad SD ke HUD cermin hadapan anda, buka kunci skrin sentuh semasa memandu, aktifkan Wireless Android Auto dan baiki arahan suara yang terputus.",
+        "description": "Paparkan anak panah belokan Google Maps dan Waze, panduan lorong, nama jalan serta had laju ke HUD cermin hadapan anda, buka kunci skrin sentuh semasa memandu, aktifkan Wireless Android Auto dan baiki arahan suara yang terputus.",
         "highlights": [
           "Anak panah belokan, lorong, nama jalan & had laju pada Active Driving Display",
+          "Pengecaman had laju pilihan daripada Google Maps dan Waze, dengan atau tanpa kad SD navigasi (HUD berwarna)",
           "Skrin sentuh dibuka semasa memandu di dalam Android Auto",
           "Pilihan Wireless Android Auto & pembaikan audio navigasi"
         ],

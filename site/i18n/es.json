@@ -63,7 +63,8 @@
         "title": "Temas de color, barra plana y personalización en vivo",
         "description": "Sustituye el brillo rojo de fábrica por temas de color nítidos, cambia a una pantalla de inicio moderna con barra plana, reordena o redimensiona iconos, añade la fecha en la barra de estado y pon fondos de pantalla propios — todo configurado en vivo dentro del coche.",
         "highlights": [
-          "Temas de color: Rojo, Azul, Verde, Morado, Naranja, Rosa, Dorado, Cian, Plateado",
+          "Temas de color: Soul Red, Rojo, Azul, Verde, Morado, Naranja, Rosa, Dorado, Cian, Plateado",
+          "Paquetes de iconos modernos y nuevos estilos de iconos del menú principal",
           "Diseño moderno de barra plana, orden personalizado de iconos y fecha en la barra de estado",
           "Fondos personalizados, presentaciones y logotipo de inicio Mazda con fundido neutro"
         ],
@@ -79,6 +80,16 @@
             "src": "wiki/images/mzd-tweaks/mzd-tweaks-theme-colors.png",
             "alt": "Menú de selección de temas de color de MZD Tweaks en el coche",
             "caption": "Elige entre los temas de color integrados en vivo en tu coche"
+          },
+          {
+            "src": "wiki/images/mzd-tweaks/mzd-home-icons-line-red.png",
+            "alt": "Iconos de línea — rojo de serie",
+            "caption": "Iconos de línea — rojo de serie"
+          },
+          {
+            "src": "wiki/images/mzd-tweaks/mzd-home-icons-tile-orange.png",
+            "alt": "Iconos en mosaico — tema naranja",
+            "caption": "Iconos en mosaico — tema naranja"
           },
           {
             "src": "wiki/images/mzd-tweaks/mzd-media-theme-pink.png",
@@ -127,9 +138,10 @@
         "icon": "smartphone",
         "label": "Android Auto",
         "title": "Navegación HUD en Android Auto, inalámbrico y mejoras de audio",
-        "description": "Lleva las flechas giro a giro, guía de carriles, nombres de calles de Google Maps y Waze y los límites de velocidad de la tarjeta SD a tu HUD del parabrisas, desbloquea el táctil en marcha, activa Android Auto inalámbrico y corrige indicaciones de voz cortadas.",
+        "description": "Lleva las flechas giro a giro, guía de carriles, nombres de calles de Google Maps y Waze y los límites de velocidad a tu HUD del parabrisas, desbloquea el táctil en marcha, activa Android Auto inalámbrico y corrige indicaciones de voz cortadas.",
         "highlights": [
           "Flechas de giro, carriles, nombres de calles y límites de velocidad en el Active Driving Display",
+          "Reconocimiento opcional de límites de velocidad de Google Maps y Waze, con o sin tarjeta SD de navegación (HUD en color)",
           "Pantalla táctil desbloqueada en marcha dentro de Android Auto",
           "Android Auto inalámbrico opcional y correcciones de audio de navegación"
         ],

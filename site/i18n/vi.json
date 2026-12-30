@@ -62,7 +62,8 @@
         "title": "Chủ đề màu sắc tùy chỉnh, giao diện Dock phẳng và tùy chỉnh trực tiếp",
         "description": "Thay hiệu ứng ánh sáng đỏ nguyên bản bằng các chủ đề màu sắc sắc nét, chuyển sang màn hình chính với thanh Dock phẳng hiện đại, thay đổi thứ tự và kích thước biểu tượng, thêm ngày vào thanh trạng thái và đặt hình nền tùy ý — tất cả đều được thiết lập trực tiếp trên xe.",
         "highlights": [
-          "Chủ đề màu sắc: Đỏ, Xanh dương, Xanh lá, Tím, Cam, Hồng, Vàng kim, Xanh lơ, Bạc",
+          "Chủ đề màu sắc: Soul Red, Đỏ, Xanh dương, Xanh lá, Tím, Cam, Hồng, Vàng kim, Xanh lơ, Bạc",
+          "Bộ biểu tượng hiện đại và các kiểu biểu tượng mới cho menu chính",
           "Bố cục Dock phẳng hiện đại, tùy chỉnh thứ tự biểu tượng và hiển thị ngày trên thanh trạng thái",
           "Hình nền tùy chỉnh, trình chiếu ảnh và hiệu ứng logo Mazda mờ dần với màu trung tính khi khởi động"
         ],
@@ -78,6 +79,16 @@
             "src": "wiki/images/mzd-tweaks/mzd-tweaks-theme-colors.png",
             "alt": "Menu chọn màu giao diện MZD Tweaks trên xe",
             "caption": "Chọn trực tiếp các chủ đề màu sắc có sẵn trên xe"
+          },
+          {
+            "src": "wiki/images/mzd-tweaks/mzd-home-icons-line-red.png",
+            "alt": "Biểu tượng nét — màu đỏ nguyên bản",
+            "caption": "Biểu tượng nét — màu đỏ nguyên bản"
+          },
+          {
+            "src": "wiki/images/mzd-tweaks/mzd-home-icons-tile-orange.png",
+            "alt": "Biểu tượng ô vuông — chủ đề cam",
+            "caption": "Biểu tượng ô vuông — chủ đề cam"
           },
           {
             "src": "wiki/images/mzd-tweaks/mzd-media-theme-pink.png",
@@ -126,9 +137,10 @@
         "icon": "smartphone",
         "label": "Android Auto",
         "title": "Android Auto — Chỉ dẫn đường trên HUD, kết nối không dây và sửa lỗi âm thanh",
-        "description": "Hiển thị mũi tên chỉ đường theo từng chặng, hướng dẫn làn đường, tên đường và giới hạn tốc độ từ thẻ SD trên HUD kính lái cho Google Maps và Waze; mở khóa cảm ứng khi xe di chuyển, bật Android Auto không dây và khắc phục lỗi lời nhắc chỉ đường bị ngắt.",
+        "description": "Hiển thị mũi tên chỉ đường theo từng chặng, hướng dẫn làn đường, tên đường và giới hạn tốc độ trên HUD kính lái cho Google Maps và Waze; mở khóa cảm ứng khi xe di chuyển, bật Android Auto không dây và khắc phục lỗi lời nhắc chỉ đường bị ngắt.",
         "highlights": [
           "Mũi tên chỉ hướng rẽ, chỉ dẫn làn đường, tên đường và giới hạn tốc độ trên màn hình hiển thị thông tin lái xe (Active Driving Display)",
+          "Tùy chọn nhận diện giới hạn tốc độ từ Google Maps và Waze, có hoặc không có thẻ SD dẫn đường (HUD màu)",
           "Mở khóa cảm ứng trong Android Auto khi xe di chuyển",
           "Tùy chọn Android Auto không dây và khắc phục lỗi âm thanh chỉ đường"
         ],

@@ -63,7 +63,8 @@
         "title": "Prilagođene teme boja, ravni dock i prilagodba uživo",
         "description": "Zamijenite tvornički crveni sjaj jednom od čistih tema boja, prebacite početni zaslon na moderni ravni dock, promijenite redoslijed ili veličinu ikona, dodajte datum na statusnu traku i postavite vlastite pozadine — sve izravno u automobilu.",
         "highlights": [
-          "Teme boja: Crvena, Plava, Zelena, Ljubičasta, Narančasta, Ružičasta, Zlatna, Cijan, Srebrna",
+          "Teme boja: Soul Red, Crvena, Plava, Zelena, Ljubičasta, Narančasta, Ružičasta, Zlatna, Cijan, Srebrna",
+          "Moderni paketi ikona i novi stilovi ikona glavnog izbornika",
           "Moderni ravni dock, vlastiti redoslijed ikona i datum na statusnoj traci",
           "Vlastite pozadine, prikazi slajdova i neutralni animirani Mazda logotip pri pokretanju"
         ],
@@ -79,6 +80,16 @@
             "src": "wiki/images/mzd-tweaks/mzd-tweaks-theme-colors.png",
             "alt": "Izbornik za odabir tema boja MZD Tweaks u automobilu",
             "caption": "Odaberite jednu od ugrađenih tema boja uživo u automobilu"
+          },
+          {
+            "src": "wiki/images/mzd-tweaks/mzd-home-icons-line-red.png",
+            "alt": "Linijske ikone — tvornička crvena",
+            "caption": "Linijske ikone — tvornička crvena"
+          },
+          {
+            "src": "wiki/images/mzd-tweaks/mzd-home-icons-tile-orange.png",
+            "alt": "Ikone u pločicama — narančasta tema",
+            "caption": "Ikone u pločicama — narančasta tema"
           },
           {
             "src": "wiki/images/mzd-tweaks/mzd-media-theme-pink.png",
@@ -127,9 +138,10 @@
         "icon": "smartphone",
         "label": "Android Auto",
         "title": "Android Auto HUD navigacija, bežično spajanje i ispravci zvuka",
-        "description": "Prikažite strelice skretanja, navođenje po trakama, nazive ulica iz Google Mapsa i Wazea te ograničenja brzine s SD kartice na HUD zaslonu, otključajte dodir tijekom vožnje, uključite bežični Android Auto i popravite prekinute glasovne upute.",
+        "description": "Prikažite strelice skretanja, navođenje po trakama, nazive ulica iz Google Mapsa i Wazea te ograničenja brzine na HUD zaslonu, otključajte dodir tijekom vožnje, uključite bežični Android Auto i popravite prekinute glasovne upute.",
         "highlights": [
           "Strelice skretanja, trake, nazivi ulica i ograničenja brzine na Active Driving Displayu",
+          "Neobavezno prepoznavanje ograničenja brzine iz Google Mapsa i Wazea, sa ili bez navigacijske SD kartice (HUD u boji)",
           "Otključan zaslon osjetljiv na dodir tijekom vožnje u Android Autu",
           "Opcionalni bežični Android Auto (AAW) i ispravci zvuka navigacije"
         ],

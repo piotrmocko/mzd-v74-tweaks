@@ -63,7 +63,8 @@
         "title": "Temas de cor, barra plana e personalização ao vivo",
         "description": "Substitua o brilho vermelho de fábrica por temas de cor nítidos, mude para um ecrã inicial moderno com barra plana, reordene ou redimensione ícones, adicione a data na barra de estado e defina fundos personalizados — tudo configurado ao vivo dentro do carro.",
         "highlights": [
-          "Temas de cor: Vermelho, Azul, Verde, Roxo, Laranja, Rosa, Dourado, Ciano, Prateado",
+          "Temas de cor: Soul Red, Vermelho, Azul, Verde, Roxo, Laranja, Rosa, Dourado, Ciano, Prateado",
+          "Pacotes de ícones modernos e novos estilos de ícones do menu principal",
           "Ecrã inicial moderno com barra plana, ordem personalizada de ícones e data na barra de estado",
           "Fundos personalizados, apresentações de diapositivos e logótipo de arranque Mazda com desvanecimento neutro"
         ],
@@ -79,6 +80,16 @@
             "src": "wiki/images/mzd-tweaks/mzd-tweaks-theme-colors.png",
             "alt": "Menu de seleção de temas de cor MZD Tweaks no carro",
             "caption": "Escolha entre os temas de cor integrados ao vivo no carro"
+          },
+          {
+            "src": "wiki/images/mzd-tweaks/mzd-home-icons-line-red.png",
+            "alt": "Ícones de linha — vermelho de origem",
+            "caption": "Ícones de linha — vermelho de origem"
+          },
+          {
+            "src": "wiki/images/mzd-tweaks/mzd-home-icons-tile-orange.png",
+            "alt": "Ícones em mosaico — tema laranja",
+            "caption": "Ícones em mosaico — tema laranja"
           },
           {
             "src": "wiki/images/mzd-tweaks/mzd-media-theme-pink.png",
@@ -127,9 +138,10 @@
         "icon": "smartphone",
         "label": "Android Auto",
         "title": "Navegação HUD Android Auto, sem fios e correções de áudio",
-        "description": "Leve setas curva a curva, indicação de vias, nomes de ruas do Google Maps e Waze e limites de velocidade do cartão SD para o HUD do para-brisas, desbloqueie o ecrã tátil em movimento, ative Android Auto sem fios e corrija indicações de voz cortadas.",
+        "description": "Leve setas curva a curva, indicação de vias, nomes de ruas do Google Maps e Waze e limites de velocidade para o HUD do para-brisas, desbloqueie o ecrã tátil em movimento, ative Android Auto sem fios e corrija indicações de voz cortadas.",
         "highlights": [
           "Setas de direção, vias, nomes de ruas e limites de velocidade no Active Driving Display",
+          "Reconhecimento opcional de limites de velocidade do Google Maps e Waze, com ou sem cartão SD de navegação (HUD a cores)",
           "Ecrã tátil desbloqueado em andamento no Android Auto",
           "Android Auto sem fios opcional e correções de áudio da navegação"
         ],

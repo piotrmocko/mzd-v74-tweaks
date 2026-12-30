@@ -63,7 +63,8 @@
         "title": "Fargetemaer, flat dock og direktetilpasning i bilen",
         "description": "Bytt ut den røde fabrikkgløden med skarpe fargetemaer, gå over til en moderne flat dock på startskjermen, endre rekkefølge eller størrelse på ikoner, legg til dato i statuslinjen og velg egne bakgrunner — alt konfigurert direkte i bilen.",
         "highlights": [
-          "Fargetemaer: Rød, Blå, Grønn, Lilla, Oransje, Rosa, Gull, Cyan, Sølv",
+          "Fargetemaer: Soul Red, Rød, Blå, Grønn, Lilla, Oransje, Rosa, Gull, Cyan, Sølv",
+          "Moderne ikonpakker og nye ikonstiler for hovedmenyen",
           "Moderne flat dock-layout, valgfri ikonrekkefølge og dato i statuslinjen",
           "Egne bakgrunner, lysbildefremvisning og nøytral innfading av Mazda-oppstartslogo"
         ],
@@ -79,6 +80,16 @@
             "src": "wiki/images/mzd-tweaks/mzd-tweaks-theme-colors.png",
             "alt": "MZD Tweaks meny for valg av fargetema i bilen",
             "caption": "Velg mellom de innebygde fargetemaene direkte i bilen"
+          },
+          {
+            "src": "wiki/images/mzd-tweaks/mzd-home-icons-line-red.png",
+            "alt": "Strekikoner — original rød",
+            "caption": "Strekikoner — original rød"
+          },
+          {
+            "src": "wiki/images/mzd-tweaks/mzd-home-icons-tile-orange.png",
+            "alt": "Flisikoner — oransje tema",
+            "caption": "Flisikoner — oransje tema"
           },
           {
             "src": "wiki/images/mzd-tweaks/mzd-media-theme-pink.png",
@@ -127,9 +138,10 @@
         "icon": "smartphone",
         "label": "Android Auto",
         "title": "Android Auto HUD-navigasjon, trådløst og lydrettelser",
-        "description": "Få sving-for-sving-piler fra Google Maps og Waze, feltveiledning, gatenavn og fartsgrenser fra SD-kort rett i frontrutens HUD, lås opp berøringsskjermen under kjøring, aktiver trådløs Android Auto og fiks avkuttede talemeldinger.",
+        "description": "Få sving-for-sving-piler fra Google Maps og Waze, feltveiledning, gatenavn og fartsgrenser rett i frontrutens HUD, lås opp berøringsskjermen under kjøring, aktiver trådløs Android Auto og fiks avkuttede talemeldinger.",
         "highlights": [
           "Svingpiler, kjørefelt, gatenavn og fartsgrenser på Active Driving Display",
+          "Valgfri gjenkjenning av fartsgrenser fra Google Maps og Waze, med eller uten navigasjons-SD-kort (farge-HUD)",
           "Berøringsskjerm låst opp under kjøring i Android Auto",
           "Valgfri trådløs Android Auto (AAW) og lydrettelser for navigasjon"
         ],

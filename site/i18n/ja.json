@@ -63,7 +63,8 @@
         "title": "カラーテーマ、フラットドック、リアルタイム設定",
         "description": "純正の赤いグロー表示を鮮やかなカラーテーマに変更。モダンなフラットドックのホーム画面、アイコンの並び替えやサイズ変更、ステータスバーの日付表示、カスタム壁紙まで、すべて車内で即座に設定できます。",
         "highlights": [
-          "カラーテーマ：Red、Blue、Green、Purple、Orange、Pink、Gold、Cyan、Silver",
+          "カラーテーマ：Soul Red、Red、Blue、Green、Purple、Orange、Pink、Gold、Cyan、Silver",
+          "モダンなアイコンパッケージと新しいメインメニューのアイコンスタイル",
           "モダンなフラットドック、アイコン順序のカスタム、ステータスバーの日付表示",
           "カスタム壁紙、スライドショー、シンプルなフェード表示の Mazda 起動ロゴ"
         ],
@@ -79,6 +80,16 @@
             "src": "wiki/images/mzd-tweaks/mzd-tweaks-theme-colors.png",
             "alt": "車内の MZD Tweaks テーマカラー選択メニュー",
             "caption": "内蔵カラーテーマを車内で即座に切り替え"
+          },
+          {
+            "src": "wiki/images/mzd-tweaks/mzd-home-icons-line-red.png",
+            "alt": "ラインアイコン — 純正レッド",
+            "caption": "ラインアイコン — 純正レッド"
+          },
+          {
+            "src": "wiki/images/mzd-tweaks/mzd-home-icons-tile-orange.png",
+            "alt": "タイルアイコン — オレンジテーマ",
+            "caption": "タイルアイコン — オレンジテーマ"
           },
           {
             "src": "wiki/images/mzd-tweaks/mzd-media-theme-pink.png",
@@ -127,9 +138,10 @@
         "icon": "smartphone",
         "label": "Android Auto",
         "title": "Android Auto HUD ナビ表示、ワイヤレス接続、音声修正",
-        "description": "Google マップや Waze のターンバイターン矢印、車線案内、通り名、SD カードの制限速度をフロントガラス HUD に表示。さらに走行中のタッチ操作解除、Wireless Android Auto の有効化、音声案内の途切れ修正も行えます。",
+        "description": "Google マップや Waze のターンバイターン矢印、車線案内、通り名、制限速度をフロントガラス HUD に表示。さらに走行中のタッチ操作解除、Wireless Android Auto の有効化、音声案内の途切れ修正も行えます。",
         "highlights": [
           "Active Driving Display に進行矢印、車線、通り名、制限速度を表示",
+          "Google マップと Waze の制限速度認識（任意設定）。ナビ SD カードの有無を問わず利用可能（カラー HUD）",
           "Android Auto での走行中タッチスクリーン操作を解除",
           "オプションの Wireless Android Auto（AAW）およびナビ音声の途切れ修正"
         ],

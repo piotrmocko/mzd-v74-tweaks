@@ -63,7 +63,8 @@
         "title": "Eigene Farbthemen, Flat Dock & Live-Anpassung",
         "description": "Ersetze das rote Werksthema durch klare Farbthemen, wechsle zu einem modernen Flat-Dock-Startbildschirm, sortiere oder skaliere Symbole, zeige das Datum in der Statusleiste an und nutze eigene Hintergrundbilder — alles live im Fahrzeug konfigurierbar.",
         "highlights": [
-          "Farbthemen: Rot, Blau, Grün, Lila, Orange, Pink, Gold, Cyan, Silber",
+          "Farbthemen: Soul Red, Rot, Blau, Grün, Lila, Orange, Pink, Gold, Cyan, Silber",
+          "Moderne Icon-Pakete und neue Symbolstile fürs Hauptmenü",
           "Modernes Flat-Dock-Layout, eigene Symbolreihenfolge und Datum in der Statusleiste",
           "Eigene Hintergrundbilder, Diashows und neutral einblendendes Mazda-Startlogo"
         ],
@@ -79,6 +80,16 @@
             "src": "wiki/images/mzd-tweaks/mzd-tweaks-theme-colors.png",
             "alt": "MZD Tweaks Farbthemen-Auswahlmenü im Fahrzeug",
             "caption": "Wähle live im Auto aus den integrierten Farbthemen"
+          },
+          {
+            "src": "wiki/images/mzd-tweaks/mzd-home-icons-line-red.png",
+            "alt": "Linien-Symbole — Serienrot",
+            "caption": "Linien-Symbole — Serienrot"
+          },
+          {
+            "src": "wiki/images/mzd-tweaks/mzd-home-icons-tile-orange.png",
+            "alt": "Kachel-Symbole — Theme Orange",
+            "caption": "Kachel-Symbole — Theme Orange"
           },
           {
             "src": "wiki/images/mzd-tweaks/mzd-media-theme-pink.png",
@@ -127,9 +138,10 @@
         "icon": "smartphone",
         "label": "Android Auto",
         "title": "Android Auto HUD-Navigation, Wireless & Audio-Fixes",
-        "description": "Bringe Abbiegepfeile, Spurführung, Straßennamen aus Google Maps und Waze sowie SD-Karten-Tempolimits direkt auf dein Windschutzscheiben-HUD, schalte den Touchscreen während der Fahrt frei, aktiviere Wireless Android Auto und behebe abgeschnittene Sprachansagen.",
+        "description": "Bringe Abbiegepfeile, Spurführung, Straßennamen aus Google Maps und Waze sowie Tempolimits direkt auf dein Windschutzscheiben-HUD, schalte den Touchscreen während der Fahrt frei, aktiviere Wireless Android Auto und behebe abgeschnittene Sprachansagen.",
         "highlights": [
           "Abbiegepfeile, Fahrspuren, Straßennamen & Tempolimits auf dem Active Driving Display",
+          "Optionale Tempolimit-Erkennung aus Google Maps und Waze, mit oder ohne Navi-SD-Karte (Farb-HUD)",
           "Touchscreen während der Fahrt in Android Auto freigeschaltet",
           "Optionales Wireless Android Auto & Korrekturen für Navigationsansagen"
         ],
