@@ -34,7 +34,7 @@ def fixture(patch, installed=False):
                 lines.append(line[1:])
     return ''.join(lines)
 
-assert hashlib.sha256((ROOT/'usb/tweaks/carplay-hud/assets/libpatch-blmjcicarplay.so').read_bytes()).hexdigest() == '76c9f329dab61e5530b31c84ecf403890ce0846acd57213813d0e1dbda449a2e'
+assert hashlib.sha256((ROOT/'usb/tweaks/carplay-hud/assets/libpatch-blmjcicarplay.so').read_bytes()).hexdigest() == '90cac3c0ff226916960e479d8fe09d881e10d2fb3b5e84bbcb1752bb8c5cfa13'
 assert hashlib.sha256((ROOT/'usb/tweaks/carplay-hud/source/mazda-carplay-hud-source.zip').read_bytes()).hexdigest() == '2d6955d2dd13e804b5258901e381467d9d323a9828d2836548b18c94d53db1cb'
 
 checks=0
