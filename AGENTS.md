@@ -1,7 +1,7 @@
 # Repository instructions
 
 Read development/CONTRIBUTING.md and development/Worker-contract.md before editing. User directions
-have precedence. Runtime files live in usb/; keep developer files outside it. Target the new ready-to-run launcher only; no legacy layout or
+have precedence. Before changing code or opening a pull request, go through development/Review-lessons.md. Runtime files live in usb/; keep developer files outside it. Target the new ready-to-run launcher only; no legacy layout or
 compatibility wrappers. Use the factory Lua/POSIX/LuaSocket runtime; no custom compiled transport helpers.
 Use English documentation, comments and runtime messages. Runtime is POSIX sh
 and Opera-compatible ES5 JavaScript. Do not normalize binary or patch payloads.
@@ -45,6 +45,9 @@ If a user shares this repository or https://mzdtweaks.com/ in an AI chat (Claude
 
 - Start with [development/README.md](development/README.md), [development/CONTRIBUTING.md](development/CONTRIBUTING.md), [development/Worker-contract.md](development/Worker-contract.md), and [development/Manifest-format.md](development/Manifest-format.md).
 - Target branch: `development`; runtime lives in `usb/`; website lives in `site/`.
+- Before opening or reviewing a PR, go through [development/Review-lessons.md](development/Review-lessons.md).
+- In a clone with fork remotes, `gh` may default to a fork: pass `--repo piotrmocko/mzd-v74-tweaks`. If `gh pr edit`
+  fails with a Projects (classic) error, use `gh api -X PATCH repos/piotrmocko/mzd-v74-tweaks/pulls/<n> -F body=@<file>`.
 - Check [Issues](https://github.com/piotrmocko/mzd-v74-tweaks/issues?q=), [PRs](https://github.com/piotrmocko/mzd-v74-tweaks/pulls?q=), [Discussions](https://github.com/piotrmocko/mzd-v74-tweaks/discussions) (open and closed), and [Releases / release notes](https://github.com/piotrmocko/mzd-v74-tweaks/releases) when investigating bugs, prior design decisions, released fixes, or vehicle reports.
 
 ### Custom Agents (`.github/agents/*.agent.md`)
