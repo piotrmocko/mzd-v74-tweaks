@@ -3,12 +3,33 @@
 The feature was first a setting of MZD Tweaks (test versions up to 1.4.12) and is now a
 tweak of its own with the same tuner and AUX code. Both were tested in the same car.
 
-The commits named below are from before a rebase and are no longer in the branch. They
-are kept because they are what was tested.
+The commits `fef7c4f`, `2ffa3e3` and `7af569c` named below are from before a rebase and
+are no longer in the branch. They are kept because they are what was tested.
 
-The row with its own page in **Settings > Sound** was added after these vehicle tests.
-It was tested in the emulator only; the steps for the Sound tab have to be repeated in
-the car.
+## Vehicle, `audio-source` 1.0.0, row and page in the Sound tab
+
+- Date: 2026-12-31
+- Commit: `52b7734`
+- Tester: the author of the feature, in their own car
+- Type: physical CMU
+- Firmware / region / hardware: 74.00.324A ADR, Mazda CX-5 2021, CarPlay
+- Tweaks and actions: Audio source at startup 1.0.0, uninstall with the settings kept, install and restart
+
+| Step | Expected | Actual | Pass/fail |
+| --- | --- | --- | --- |
+| **Settings > Sound** | One row at the end of the list, with the saved choice and a caret | As expected | Pass |
+| Select the row with the commander | The page with the three choices; the current one is marked and has the focus | As expected | Pass |
+| BACK key, on-screen back button | The Sound tab, focus on the row | As expected | Pass |
+| Select a choice, with the commander and by touch | The Sound tab, the row shows the new choice | As expected | Pass |
+| Home, reverse camera or a call while the page is open, then the Sound tab again | The Sound tab opens normally | As expected | Pass |
+| Factory rows of the Sound tab | Still work | As expected | Pass |
+| *Mute FM/AM radio*: select FM, then CarPlay | FM silent, CarPlay audible | As expected | Pass |
+| *Mute FM/AM radio* changed to *Default* with FM selected | FM audible again within about 10 seconds | As expected | Pass |
+| **Settings > Sound** after the restart | The row shows the choice | As expected | Pass |
+| *AUX*: ignition off for a minute, start | AUX plays without touching anything | No AUX device at hand | Not tested |
+
+The tester reported that all steps but *AUX* passed; no logs were collected. The code that
+selects AUX is the same as in the test of 2026-12-30 below, where it passed.
 
 ## Vehicle, `audio-source` 1.0.0
 
