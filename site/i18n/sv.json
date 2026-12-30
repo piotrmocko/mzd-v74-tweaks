@@ -63,7 +63,8 @@
         "title": "Färgteman, platt docka och live-anpassning i bilen",
         "description": "Ersätt det fabriksröda skenet med skarpa färgteman, byt till en modern platt docka på hemskärmen, ändra ordning eller storlek på ikoner, lägg till datum i statusfältet och ställ in egna bakgrundsbilder — allt konfigurerat direkt i bilen.",
         "highlights": [
-          "Färgteman: Röd, Blå, Grön, Lila, Orange, Rosa, Guld, Cyan, Silver",
+          "Färgteman: Soul Red, Röd, Blå, Grön, Lila, Orange, Rosa, Guld, Cyan, Silver",
+          "Moderna ikonpaket och nya ikonstilar för huvudmenyn",
           "Modern platt docka, valfri ikonordning och datum i statusfältet",
           "Egna bakgrundsbilder, bildspel och neutralt intonande Mazda-startlogga"
         ],
@@ -79,6 +80,16 @@
             "src": "wiki/images/mzd-tweaks/mzd-tweaks-theme-colors.png",
             "alt": "MZD Tweaks meny för val av färgtema i bilen",
             "caption": "Välj mellan de inbyggda färgtemana direkt i bilen"
+          },
+          {
+            "src": "wiki/images/mzd-tweaks/mzd-home-icons-line-red.png",
+            "alt": "Linjeikoner — originalröd",
+            "caption": "Linjeikoner — originalröd"
+          },
+          {
+            "src": "wiki/images/mzd-tweaks/mzd-home-icons-tile-orange.png",
+            "alt": "Brickikoner — orange tema",
+            "caption": "Brickikoner — orange tema"
           },
           {
             "src": "wiki/images/mzd-tweaks/mzd-media-theme-pink.png",
@@ -127,9 +138,10 @@
         "icon": "smartphone",
         "label": "Android Auto",
         "title": "Android Auto HUD-navigering, trådlöst och ljudfixar",
-        "description": "Få sväng-för-sväng-pilar från Google Maps och Waze, filvägledning, gatunamn och hastighetsgränser från SD-kortet i vindrutans HUD, lås upp pekskärmen under körning, aktivera trådlös Android Auto och fixa avklippta röstmeddelanden.",
+        "description": "Få sväng-för-sväng-pilar från Google Maps och Waze, filvägledning, gatunamn och hastighetsgränser i vindrutans HUD, lås upp pekskärmen under körning, aktivera trådlös Android Auto och fixa avklippta röstmeddelanden.",
         "highlights": [
           "Svängpilar, körfält, gatunamn och hastighetsgränser på Active Driving Display",
+          "Valfri igenkänning av hastighetsgränser från Google Maps och Waze, med eller utan navigations-SD-kort (färg-HUD)",
           "Pekskärm upplåst under körning i Android Auto",
           "Valfri trådlös Android Auto (AAW) och ljudfixar för navigering"
         ],

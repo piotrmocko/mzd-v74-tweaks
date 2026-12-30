@@ -63,7 +63,8 @@
         "title": "Thèmes couleur, barre plate et personnalisation en direct",
         "description": "Remplacez la lueur rouge d'origine par des thèmes couleur nets, passez à un écran d'accueil moderne à barre plate, réorganisez ou redimensionnez les icônes, affichez la date dans la barre d'état et ajoutez vos propres fonds d'écran — le tout réglé en direct dans la voiture.",
         "highlights": [
-          "Thèmes couleur : Rouge, Bleu, Vert, Violet, Orange, Rose, Or, Cyan, Argent",
+          "Thèmes couleur : Soul Red, Rouge, Bleu, Vert, Violet, Orange, Rose, Or, Cyan, Argent",
+          "Packs d'icônes modernes et nouveaux styles d'icônes du menu principal",
           "Écran d'accueil moderne à barre plate, ordre personnalisé des icônes et date dans la barre d'état",
           "Fonds d'écran personnalisés, diaporamas et logo de démarrage Mazda neutre en fondu"
         ],
@@ -79,6 +80,16 @@
             "src": "wiki/images/mzd-tweaks/mzd-tweaks-theme-colors.png",
             "alt": "Menu de sélection des thèmes couleur MZD Tweaks en voiture",
             "caption": "Choisissez parmi les thèmes couleur intégrés en direct dans votre voiture"
+          },
+          {
+            "src": "wiki/images/mzd-tweaks/mzd-home-icons-line-red.png",
+            "alt": "Icônes au trait — rouge d'origine",
+            "caption": "Icônes au trait — rouge d'origine"
+          },
+          {
+            "src": "wiki/images/mzd-tweaks/mzd-home-icons-tile-orange.png",
+            "alt": "Icônes en tuiles — thème orange",
+            "caption": "Icônes en tuiles — thème orange"
           },
           {
             "src": "wiki/images/mzd-tweaks/mzd-media-theme-pink.png",
@@ -127,9 +138,10 @@
         "icon": "smartphone",
         "label": "Android Auto",
         "title": "Navigation HUD Android Auto, sans fil et correctifs audio",
-        "description": "Affichez les flèches directionnelles, le guidage de voie, les noms de rues de Google Maps et Waze ainsi que les limitations de vitesse de la carte SD sur votre affichage tête haute (HUD), débloquez le tactile en roulant, activez Android Auto sans fil et corrigez les annonces vocales coupées.",
+        "description": "Affichez les flèches directionnelles, le guidage de voie, les noms de rues de Google Maps et Waze ainsi que les limitations de vitesse sur votre affichage tête haute (HUD), débloquez le tactile en roulant, activez Android Auto sans fil et corrigez les annonces vocales coupées.",
         "highlights": [
           "Flèches, voies, noms de rues et limitations de vitesse sur l'Active Driving Display",
+          "Reconnaissance en option des limitations de vitesse de Google Maps et Waze, avec ou sans carte SD de navigation (HUD couleur)",
           "Écran tactile débloqué en roulant dans Android Auto",
           "Android Auto sans fil en option et correctifs audio de navigation"
         ],

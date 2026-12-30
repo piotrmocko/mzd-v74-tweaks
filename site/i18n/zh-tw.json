@@ -63,7 +63,8 @@
         "title": "自訂配色主題、扁平底部列與車內即時客製化",
         "description": "以俐落配色主題取代原廠紅色光暈，切換現代化扁平底部列主畫面、自訂圖示排序與大小、在狀態列顯示日期並更換桌布——全部都能在車內即時設定。",
         "highlights": [
-          "配色主題：Red、Blue、Green、Purple、Orange、Pink、Gold、Cyan、Silver",
+          "配色主題：Soul Red、Red、Blue、Green、Purple、Orange、Pink、Gold、Cyan、Silver",
+          "現代化圖示套件與全新的主選單圖示樣式",
           "現代化扁平底部列版面、自訂圖示順序與狀態列日期顯示",
           "自訂桌布、幻燈片輪播以及簡潔淡入淡出的 Mazda 開機標誌"
         ],
@@ -79,6 +80,16 @@
             "src": "wiki/images/mzd-tweaks/mzd-tweaks-theme-colors.png",
             "alt": "車內 MZD Tweaks 主題色彩選擇選單",
             "caption": "在車內即時挑選內建配色主題"
+          },
+          {
+            "src": "wiki/images/mzd-tweaks/mzd-home-icons-line-red.png",
+            "alt": "線條圖示樣式 — 原廠紅色",
+            "caption": "線條圖示樣式 — 原廠紅色"
+          },
+          {
+            "src": "wiki/images/mzd-tweaks/mzd-home-icons-tile-orange.png",
+            "alt": "磁貼圖示樣式 — 橙色主題",
+            "caption": "磁貼圖示樣式 — 橙色主題"
           },
           {
             "src": "wiki/images/mzd-tweaks/mzd-media-theme-pink.png",
@@ -127,9 +138,10 @@
         "icon": "smartphone",
         "label": "Android Auto",
         "title": "Android Auto HUD 導航、無線連線與語音修正",
-        "description": "將 Google Maps 與 Waze 的轉向箭頭、車道指引、路名及 SD 卡速限資訊投影至擋風玻璃 HUD，同時解鎖行車觸控、啟用 Wireless Android Auto 並修正導航語音中斷問題。",
+        "description": "將 Google Maps 與 Waze 的轉向箭頭、車道指引、路名及 速限資訊投影至擋風玻璃 HUD，同時解鎖行車觸控、啟用 Wireless Android Auto 並修正導航語音中斷問題。",
         "highlights": [
           "在 Active Driving Display 顯示轉向箭頭、車道、路名與速限",
+          "可選用的 Google Maps 與 Waze 速限辨識，有無導航 SD 卡皆可使用（彩色 HUD）",
           "在 Android Auto 內解鎖行車時觸控螢幕操作",
           "支援選用 Wireless Android Auto（AAW）與導航語音修正"
         ],

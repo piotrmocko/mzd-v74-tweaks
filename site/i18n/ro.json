@@ -63,7 +63,8 @@
         "title": "Teme de culoare, dock plat și personalizare live",
         "description": "Înlocuiește lumina roșie din fabrică cu teme de culoare clare, treci la un ecran principal modern cu dock plat, reordonează sau redimensionează pictogramele, adaugă data pe bara de stare și setează fundaluri personalizate — totul direct din mașină.",
         "highlights": [
-          "Teme de culoare: Roșu, Albastru, Verde, Violet, Portocaliu, Roz, Auriu, Cyan, Argintiu",
+          "Teme de culoare: Soul Red, Roșu, Albastru, Verde, Violet, Portocaliu, Roz, Auriu, Cyan, Argintiu",
+          "Pachete moderne de pictograme și stiluri noi pentru pictogramele meniului principal",
           "Ecran principal modern cu dock plat, ordine personalizată a pictogramelor și data în bara de stare",
           "Fundaluri personalizate, slideshow-uri și siglă Mazda neutră cu tranziție fină la pornire"
         ],
@@ -79,6 +80,16 @@
             "src": "wiki/images/mzd-tweaks/mzd-tweaks-theme-colors.png",
             "alt": "Meniu de selectare a temelor de culoare MZD Tweaks în mașină",
             "caption": "Alege dintre temele de culoare integrate, direct din mașină"
+          },
+          {
+            "src": "wiki/images/mzd-tweaks/mzd-home-icons-line-red.png",
+            "alt": "Pictograme liniare — roșu din fabrică",
+            "caption": "Pictograme liniare — roșu din fabrică"
+          },
+          {
+            "src": "wiki/images/mzd-tweaks/mzd-home-icons-tile-orange.png",
+            "alt": "Pictograme în dale — tema portocalie",
+            "caption": "Pictograme în dale — tema portocalie"
           },
           {
             "src": "wiki/images/mzd-tweaks/mzd-media-theme-pink.png",
@@ -127,9 +138,10 @@
         "icon": "smartphone",
         "label": "Android Auto",
         "title": "Navigație HUD Android Auto, Wireless și remedieri audio",
-        "description": "Adu săgețile de direcție, ghidarea pe benzi, numele străzilor din Google Maps și Waze și limitele de viteză de pe cardul SD pe HUD, deblochează ecranul tactil în mers, activează Android Auto Wireless și remediază indicațiile vocale întrerupte.",
+        "description": "Adu săgețile de direcție, ghidarea pe benzi, numele străzilor din Google Maps și Waze și limitele de viteză pe HUD, deblochează ecranul tactil în mers, activează Android Auto Wireless și remediază indicațiile vocale întrerupte.",
         "highlights": [
           "Săgeți de direcție, benzi, nume de străzi și limite de viteză pe Active Driving Display",
+          "Recunoaștere opțională a limitelor de viteză din Google Maps și Waze, cu sau fără card SD de navigație (HUD color)",
           "Ecran tactil deblocat în mers în Android Auto",
           "Android Auto Wireless (AAW) opțional și remedieri pentru sunetul navigației"
         ],

@@ -63,7 +63,8 @@
         "title": "Värviteemad, lame dokk ja kohandamine otse autos",
         "description": "Asenda tehase punane kuma selgete värviteemadega, lülitu kaasaegsele lamedale avaekraani dokile, muuda ikoonide järjekorda või suurust, lisa olekuribale kuupäev ja määra oma taustapildid — kõike saab seadistada otse autos.",
         "highlights": [
-          "Värviteemad: Punane, Sinine, Roheline, Lilla, Oranž, Roosa, Kuldne, Tsüaan, Hõbedane",
+          "Värviteemad: Soul Red, Punane, Sinine, Roheline, Lilla, Oranž, Roosa, Kuldne, Tsüaan, Hõbedane",
+          "Kaasaegsed ikoonipaketid ja uued peamenüü ikoonide stiilid",
           "Kaasaegne lame dokk, kohandatud ikoonide järjekord ja kuupäev olekuribal",
           "Kohandatud taustapildid, slaidiseansid ja neutraalne sujuvalt ilmuv Mazda käivituslogo"
         ],
@@ -79,6 +80,16 @@
             "src": "wiki/images/mzd-tweaks/mzd-tweaks-theme-colors.png",
             "alt": "MZD Tweaks värviteemade valikumenüü autos",
             "caption": "Vali sisseehitatud värviteemade seast otse autos"
+          },
+          {
+            "src": "wiki/images/mzd-tweaks/mzd-home-icons-line-red.png",
+            "alt": "Joonikoonid — tehase punane",
+            "caption": "Joonikoonid — tehase punane"
+          },
+          {
+            "src": "wiki/images/mzd-tweaks/mzd-home-icons-tile-orange.png",
+            "alt": "Paanikoonid — oranž teema",
+            "caption": "Paanikoonid — oranž teema"
           },
           {
             "src": "wiki/images/mzd-tweaks/mzd-media-theme-pink.png",
@@ -127,9 +138,10 @@
         "icon": "smartphone",
         "label": "Android Auto",
         "title": "Android Auto HUD-navigatsioon, juhtmevaba ühendus ja heliparandused",
-        "description": "Too Google Mapsi ja Waze'i pöördenooled, sõiduraja juhendamine, tänavanimed ja SD-kaardi kiiruspiirangud esiklaasi HUD-ekraanile, ava puuteekraan sõidu ajal, lülita sisse juhtmevaba Android Auto ja paranda katkevad hääljuhised.",
+        "description": "Too Google Mapsi ja Waze'i pöördenooled, sõiduraja juhendamine, tänavanimed ja kiiruspiirangud esiklaasi HUD-ekraanile, ava puuteekraan sõidu ajal, lülita sisse juhtmevaba Android Auto ja paranda katkevad hääljuhised.",
         "highlights": [
           "Pöördenooled, sõidurajad, tänavanimed ja kiiruspiirangud Active Driving Display ekraanil",
+          "Valikuline kiiruspiirangute tuvastus Google Mapsist ja Waze'ist, navigatsiooni SD-kaardiga või ilma (värviline HUD)",
           "Puuteekraan avatud sõidu ajal Android Autos",
           "Valikuline juhtmevaba Android Auto (AAW) ja navigatsiooni heliparandused"
         ],

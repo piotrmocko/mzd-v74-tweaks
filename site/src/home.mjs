@@ -138,7 +138,7 @@ export function renderHomePage({ base, siteUrl, i18n, tweakCategories, available
 
   const matrixRowsHtml = i18n.compatibility.matrix.map((row, idx) => {
     const badges = row.regions.map((r) => `<span class="region-pill">${escapeHtml(r)}</span>`).join('');
-    const isOk = idx < 3;
+    const isOk = idx < i18n.compatibility.matrix.length - 1;
     const statusCls = isOk ? 'status-ok' : 'status-unknown';
     return `
       <tr>

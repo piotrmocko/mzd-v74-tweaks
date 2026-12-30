@@ -63,7 +63,8 @@
         "title": "Väriteemat, litteä telakka ja suora mukautus autossa",
         "description": "Korvaa tehtaan punainen hehku selkeillä väriteemoilla, vaihda moderniin litteään aloitusnäytön telakkaan, järjestä tai muuta kuvakkeiden kokoa, lisää päivämäärä tilapalkkiin ja aseta omat taustakuvat — kaikki suoraan auton näytöltä.",
         "highlights": [
-          "Väriteemat: Punainen, Sininen, Vihreä, Violetti, Oranssi, Pinkki, Kulta, Syaani, Hopea",
+          "Väriteemat: Soul Red, Punainen, Sininen, Vihreä, Violetti, Oranssi, Pinkki, Kulta, Syaani, Hopea",
+          "Modernit kuvakepaketit ja uudet päävalikon kuvaketyylit",
           "Moderni litteä telakka-asettelu, oma kuvakejärjestys ja päivämäärä tilapalkissa",
           "Omat taustakuvat, diaesitykset ja neutraali häivyttyvä Mazda-käynnistyslogo"
         ],
@@ -79,6 +80,16 @@
             "src": "wiki/images/mzd-tweaks/mzd-tweaks-theme-colors.png",
             "alt": "MZD Tweaksin väriteemavalikko autossa",
             "caption": "Valitse sisäänrakennetuista väriteemoista suoraan autossa"
+          },
+          {
+            "src": "wiki/images/mzd-tweaks/mzd-home-icons-line-red.png",
+            "alt": "Viivakuvakkeet — tehdaspunainen",
+            "caption": "Viivakuvakkeet — tehdaspunainen"
+          },
+          {
+            "src": "wiki/images/mzd-tweaks/mzd-home-icons-tile-orange.png",
+            "alt": "Laattakuvakkeet — oranssi teema",
+            "caption": "Laattakuvakkeet — oranssi teema"
           },
           {
             "src": "wiki/images/mzd-tweaks/mzd-media-theme-pink.png",
@@ -127,9 +138,10 @@
         "icon": "smartphone",
         "label": "Android Auto",
         "title": "Android Auto HUD-navigointi, langaton yhteys ja äänikorjaukset",
-        "description": "Tuo Google Mapsin ja Wazen käännösnuolet, kaistaopastus, kadunnimet ja SD-kortin nopeusrajoitukset tuulilasin HUD-näyttöön, avaa kosketusnäyttö ajon ajaksi, ota käyttöön langaton Android Auto ja korjaa katkeilevat ääniopasteet.",
+        "description": "Tuo Google Mapsin ja Wazen käännösnuolet, kaistaopastus, kadunnimet ja nopeusrajoitukset tuulilasin HUD-näyttöön, avaa kosketusnäyttö ajon ajaksi, ota käyttöön langaton Android Auto ja korjaa katkeilevat ääniopasteet.",
         "highlights": [
           "Käännösnuolet, kaistat, kadunnimet ja nopeusrajoitukset Active Driving Display -näytössä",
+          "Valinnainen nopeusrajoitusten tunnistus Google Mapsista ja Wazesta, navigointi-SD-kortin kanssa tai ilman (väri-HUD)",
           "Kosketusnäyttö avattu ajon ajaksi Android Autossa",
           "Valinnainen langaton Android Auto (AAW) ja navigoinnin äänikorjaukset"
         ],

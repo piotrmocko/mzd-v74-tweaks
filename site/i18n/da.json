@@ -63,7 +63,8 @@
         "title": "Farvetemaer, flad dock og live-tilpasning",
         "description": "Erstat det fabriksmonterede røde skær med skarpe farvetemaer, skift til en moderne flad dock på startskærmen, omarrangér eller tilpas størrelsen på ikoner, vis dato på statuslinjen og vælg egne baggrunde — alt sammen indstillet direkte i bilen.",
         "highlights": [
-          "Farvetemaer: Rød, Blå, Grøn, Lilla, Orange, Pink, Guld, Cyan, Sølv",
+          "Farvetemaer: Soul Red, Rød, Blå, Grøn, Lilla, Orange, Pink, Guld, Cyan, Sølv",
+          "Moderne ikonpakker og nye ikonstile til hovedmenuen",
           "Moderne flad dock-layout, valgfri ikonrækkefølge og dato i statuslinjen",
           "Egne baggrunde, diasshow og neutralt indtonende Mazda-opstartslogo"
         ],
@@ -79,6 +80,16 @@
             "src": "wiki/images/mzd-tweaks/mzd-tweaks-theme-colors.png",
             "alt": "MZD Tweaks farvetema-valgmenu i bilen",
             "caption": "Vælg mellem de indbyggede farvetemaer direkte i bilen"
+          },
+          {
+            "src": "wiki/images/mzd-tweaks/mzd-home-icons-line-red.png",
+            "alt": "Stregikoner — original rød",
+            "caption": "Stregikoner — original rød"
+          },
+          {
+            "src": "wiki/images/mzd-tweaks/mzd-home-icons-tile-orange.png",
+            "alt": "Fliseikoner — orange tema",
+            "caption": "Fliseikoner — orange tema"
           },
           {
             "src": "wiki/images/mzd-tweaks/mzd-media-theme-pink.png",
@@ -127,9 +138,10 @@
         "icon": "smartphone",
         "label": "Android Auto",
         "title": "Android Auto HUD-navigation, trådløst og lydrettelser",
-        "description": "Få sving-for-sving-pile fra Google Maps og Waze, vognbanevejledning, vejnavne og hastighedsgrænser fra SD-kort op i forrudens HUD, lås touchskærmen op under kørsel, aktivér trådløs Android Auto og ret afbrudte stemmevejledninger.",
+        "description": "Få sving-for-sving-pile fra Google Maps og Waze, vognbanevejledning, vejnavne og hastighedsgrænser op i forrudens HUD, lås touchskærmen op under kørsel, aktivér trådløs Android Auto og ret afbrudte stemmevejledninger.",
         "highlights": [
           "Svingpile, vognbaner, vejnavne og hastighedsgrænser på Active Driving Display",
+          "Valgfri genkendelse af hastighedsgrænser fra Google Maps og Waze, med eller uden navigations-SD-kort (farve-HUD)",
           "Touchskærm låst op under kørsel i Android Auto",
           "Valgfri trådløs Android Auto (AAW) og lydrettelser til navigation"
         ],

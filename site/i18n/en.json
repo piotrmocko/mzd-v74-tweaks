@@ -62,7 +62,8 @@
         "title": "Custom Color Themes, Flat Dock & Live Customization",
         "description": "Replace the factory red glow with crisp color themes, switch to a modern flat dock home screen, reorder or resize icons, add the date to the status bar, and set custom wallpapers — all configured live inside your car.",
         "highlights": [
-          "Color themes: Red, Blue, Green, Purple, Orange, Pink, Gold, Cyan, Silver",
+          "Color themes: Soul Red, Red, Blue, Green, Purple, Orange, Pink, Gold, Cyan, Silver",
+          "Modern icon packages and new main menu icon styles",
           "Modern flat dock layout, custom icon order, and status bar date",
           "Custom wallpapers, slideshows, and neutral fading Mazda boot logo"
         ],
@@ -78,6 +79,16 @@
             "src": "wiki/images/mzd-tweaks/mzd-tweaks-theme-colors.png",
             "alt": "MZD Tweaks in-car theme color selection menu",
             "caption": "Choose from the built-in color themes live in your car"
+          },
+          {
+            "src": "wiki/images/mzd-tweaks/mzd-home-icons-line-red.png",
+            "alt": "Line icon style — stock red",
+            "caption": "Line icon style — stock red"
+          },
+          {
+            "src": "wiki/images/mzd-tweaks/mzd-home-icons-tile-orange.png",
+            "alt": "Tile icon style — orange theme",
+            "caption": "Tile icon style — orange theme"
           },
           {
             "src": "wiki/images/mzd-tweaks/mzd-media-theme-pink.png",
@@ -126,9 +137,10 @@
         "icon": "smartphone",
         "label": "Android Auto",
         "title": "Android Auto HUD Navigation, Wireless & Audio Fixes",
-        "description": "Bring Google Maps and Waze turn-by-turn arrows, lane guidance, street names, and SD-card speed limits to your windshield HUD, unlock touchscreen while driving, enable Wireless Android Auto, and fix cut-off voice prompts.",
+        "description": "Bring Google Maps and Waze turn-by-turn arrows, lane guidance, street names, and speed limits to your windshield HUD, unlock touchscreen while driving, enable Wireless Android Auto, and fix cut-off voice prompts.",
         "highlights": [
           "Turn arrows, lanes, street names & speed limits on Active Driving Display",
+          "Optional speed limit recognition from Google Maps and Waze, with or without a Navigation SD card (color HUD)",
           "Touchscreen unlocked while driving inside Android Auto",
           "Optional Wireless Android Auto & navigation audio fixes"
         ],

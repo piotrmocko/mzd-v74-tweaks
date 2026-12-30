@@ -63,7 +63,8 @@
         "title": "Własne motywy, płaski pasek i personalizacja na żywo",
         "description": "Zmień fabryczną czerwoną poświatę na jeden z wyrazistych motywów kolorystycznych, przełącz menu główne na nowoczesny płaski pasek, zmień kolejność lub rozmiar ikon, dodaj datę na pasku stanu i ustaw własne tapety — wszystko na żywo w samochodzie.",
         "highlights": [
-          "Motywy: Czerwony, Niebieski, Zielony, Fioletowy, Pomarańczowy, Różowy, Złoty, Cyjan, Srebrny",
+          "Motywy: Soul Red, Czerwony, Niebieski, Zielony, Fioletowy, Pomarańczowy, Różowy, Złoty, Cyjan, Srebrny",
+          "Nowoczesne pakiety ikon i nowe style ikon menu głównego",
           "Płaski pasek menu głównego, własna kolejność ikon i data na pasku stanu",
           "Własne tapety, pokazy slajdów i neutralne animowane logo Mazdy przy starcie"
         ],
@@ -79,6 +80,16 @@
             "src": "wiki/images/mzd-tweaks/mzd-tweaks-theme-colors.png",
             "alt": "Menu wyboru motywów kolorystycznych MZD Tweaks w aucie",
             "caption": "Wybierz jeden z wbudowanych motywów na żywo w aucie"
+          },
+          {
+            "src": "wiki/images/mzd-tweaks/mzd-home-icons-line-red.png",
+            "alt": "Ikony liniowe — fabryczna czerwień",
+            "caption": "Ikony liniowe — fabryczna czerwień"
+          },
+          {
+            "src": "wiki/images/mzd-tweaks/mzd-home-icons-tile-orange.png",
+            "alt": "Ikony kafelkowe — motyw pomarańczowy",
+            "caption": "Ikony kafelkowe — motyw pomarańczowy"
           },
           {
             "src": "wiki/images/mzd-tweaks/mzd-media-theme-pink.png",
@@ -127,9 +138,10 @@
         "icon": "smartphone",
         "label": "Android Auto",
         "title": "Android Auto na HUD, połączenie bezprzewodowe i poprawki dźwięku",
-        "description": "Wyświetlaj strzałki zakrętów, pasy ruchu, nazwy ulic oraz ograniczenia prędkości z karty SD na wyświetlaczu HUD, odblokuj dotyk w czasie jazdy, uruchom bezprzewodowe Android Auto (AAW) i napraw ucinane komunikaty głosowe.",
+        "description": "Wyświetlaj strzałki zakrętów, pasy ruchu, nazwy ulic oraz ograniczenia prędkości na wyświetlaczu HUD, odblokuj dotyk w czasie jazdy, uruchom bezprzewodowe Android Auto (AAW) i napraw ucinane komunikaty głosowe.",
         "highlights": [
           "Strzałki zakrętów, pasy ruchu, nazwy ulic i ograniczenia prędkości na HUD",
+          "Opcjonalne rozpoznawanie ograniczeń prędkości z Google Maps i Waze, z kartą SD nawigacji lub bez niej (kolorowy HUD)",
           "Odblokowany ekran dotykowy podczas jazdy w Android Auto",
           "Opcjonalne bezprzewodowe Android Auto (AAW) oraz poprawki dźwięku nawigacji"
         ],

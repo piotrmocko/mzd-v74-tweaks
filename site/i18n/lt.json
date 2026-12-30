@@ -63,7 +63,8 @@
         "title": "Spalvų temos, plokščia juosta ir pritaikymas gyvai",
         "description": "Pakeiskite gamyklinį raudoną švytėjimą viena iš ryškių spalvų temų, pereikite prie modernios plokščios pradžios juostos, keiskite piktogramų tvarką ar dydį, pridėkite datą būsenos juostoje ir nustatykite pasirinktinius fonus — viskas tiesiogiai automobilyje.",
         "highlights": [
-          "Spalvų temos: raudona, mėlyna, žalia, violetinė, oranžinė, rožinė, auksinė, žydra, sidabrinė",
+          "Spalvų temos: Soul Red, raudona, mėlyna, žalia, violetinė, oranžinė, rožinė, auksinė, žydra, sidabrinė",
+          "Modernūs piktogramų paketai ir nauji pagrindinio meniu piktogramų stiliai",
           "Moderni plokščia pradžios juosta, pasirinktinė piktogramų tvarka ir data būsenos juostoje",
           "Pasirinktiniai fonai, skaidrių demonstracijos ir neutralus išnykstantis Mazda paleidimo logotipas"
         ],
@@ -79,6 +80,16 @@
             "src": "wiki/images/mzd-tweaks/mzd-tweaks-theme-colors.png",
             "alt": "MZD Tweaks temų spalvų pasirinkimo meniu automobilyje",
             "caption": "Rinkitės iš integruotų spalvų temų tiesiog automobilyje"
+          },
+          {
+            "src": "wiki/images/mzd-tweaks/mzd-home-icons-line-red.png",
+            "alt": "Linijinės piktogramos — gamyklinė raudona",
+            "caption": "Linijinės piktogramos — gamyklinė raudona"
+          },
+          {
+            "src": "wiki/images/mzd-tweaks/mzd-home-icons-tile-orange.png",
+            "alt": "Plytelių piktogramos — oranžinė tema",
+            "caption": "Plytelių piktogramos — oranžinė tema"
           },
           {
             "src": "wiki/images/mzd-tweaks/mzd-media-theme-pink.png",
@@ -127,9 +138,10 @@
         "icon": "smartphone",
         "label": "Android Auto",
         "title": "Android Auto HUD navigacija, belaidis ryšys ir garso pataisymai",
-        "description": "Perkelkite Google Maps ir Waze posūkių rodykles, eismo juostų nuorodas, gatvių pavadinimus ir greičio ribojimus iš SD kortelės į HUD ekraną, atrakinkite jutiklinį ekraną važiuojant, įjunkite belaidį Android Auto ir ištaisykite nukerpamus balso pranešimus.",
+        "description": "Perkelkite Google Maps ir Waze posūkių rodykles, eismo juostų nuorodas, gatvių pavadinimus ir greičio ribojimus į HUD ekraną, atrakinkite jutiklinį ekraną važiuojant, įjunkite belaidį Android Auto ir ištaisykite nukerpamus balso pranešimus.",
         "highlights": [
           "Posūkių rodyklės, juostos, gatvių pavadinimai ir greičio ribojimai Active Driving Display ekrane",
+          "Pasirenkamas greičio ribojimų atpažinimas iš Google Maps ir Waze, su navigacijos SD kortele arba be jos (spalvotas HUD)",
           "Atrakintas jutiklinis ekranas važiuojant Android Auto režime",
           "Pasirenkamas belaidis Android Auto (AAW) ir navigacijos garso pataisymai"
         ],

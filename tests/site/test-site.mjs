@@ -111,6 +111,9 @@ function testBuild(base, siteUrl, { googleTagId = '' } = {}) {
     ]) {
       assert.ok(homeHtml.includes(required), `Homepage missing required content: ${required}`);
     }
+    // Only the last matrix row (CH region) is unsupported.
+    const { matrix } = JSON.parse(fs.readFileSync(path.join(REPO_ROOT, 'site', 'i18n', 'en.json'), 'utf8')).compatibility;
+    assert.equal(homeHtml.split('status-pill status-ok').length - 1, matrix.length - 1, 'Every supported firmware row must be marked as supported');
     assert.ok(!homeHtml.includes('class="brand-logo"'), 'Navbar/footer should not render brand-logo img');
     assert.ok(homeHtml.includes('hreflang="pl"'), 'Homepage should advertise Polish alternate link');
     assert.ok(homeHtml.includes('data-lang-select'), 'Homepage should include language dropdown');

@@ -63,7 +63,8 @@
         "title": "Tema Warna Khusus, Flat Dock & Kustomisasi Langsung",
         "description": "Ganti pendar merah bawaan pabrik dengan tema warna yang tajam, beralih ke layar utama flat dock modern, atur urutan atau ukuran ikon, tambahkan tanggal di bilah status, dan pasang wallpaper khusus — semua diatur langsung di dalam mobil.",
         "highlights": [
-          "Tema warna: Merah, Biru, Hijau, Ungu, Oranye, Merah Muda, Emas, Sian, Perak",
+          "Tema warna: Soul Red, Merah, Biru, Hijau, Ungu, Oranye, Merah Muda, Emas, Sian, Perak",
+          "Paket ikon modern dan gaya ikon menu utama yang baru",
           "Tampilan flat dock modern, urutan ikon khusus, dan tanggal di bilah status",
           "Wallpaper khusus, slideshow, dan logo boot Mazda yang memudar netral"
         ],
@@ -79,6 +80,16 @@
             "src": "wiki/images/mzd-tweaks/mzd-tweaks-theme-colors.png",
             "alt": "Menu pemilihan warna tema MZD Tweaks di dalam mobil",
             "caption": "Pilih dari tema warna bawaan langsung di mobil Anda"
+          },
+          {
+            "src": "wiki/images/mzd-tweaks/mzd-home-icons-line-red.png",
+            "alt": "Gaya ikon garis — merah bawaan",
+            "caption": "Gaya ikon garis — merah bawaan"
+          },
+          {
+            "src": "wiki/images/mzd-tweaks/mzd-home-icons-tile-orange.png",
+            "alt": "Gaya ikon ubin — tema oranye",
+            "caption": "Gaya ikon ubin — tema oranye"
           },
           {
             "src": "wiki/images/mzd-tweaks/mzd-media-theme-pink.png",
@@ -127,9 +138,10 @@
         "icon": "smartphone",
         "label": "Android Auto",
         "title": "Navigasi HUD Android Auto, Nirkabel & Perbaikan Audio",
-        "description": "Tampilkan panah belokan Google Maps dan Waze, panduan lajur, nama jalan, serta batas kecepatan dari kartu SD ke HUD kaca depan Anda, buka layar sentuh saat berkendara, aktifkan Wireless Android Auto, dan perbaiki suara panduan yang terpotong.",
+        "description": "Tampilkan panah belokan Google Maps dan Waze, panduan lajur, nama jalan, serta batas kecepatan ke HUD kaca depan Anda, buka layar sentuh saat berkendara, aktifkan Wireless Android Auto, dan perbaiki suara panduan yang terpotong.",
         "highlights": [
           "Panah belokan, lajur, nama jalan & batas kecepatan di Active Driving Display",
+          "Pengenalan batas kecepatan opsional dari Google Maps dan Waze, dengan atau tanpa kartu SD navigasi (HUD berwarna)",
           "Layar sentuh terbuka saat berkendara di dalam Android Auto",
           "Opsional Wireless Android Auto (AAW) & perbaikan audio navigasi"
         ],

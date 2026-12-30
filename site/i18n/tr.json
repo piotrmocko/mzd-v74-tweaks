@@ -63,7 +63,8 @@
         "title": "Özel Renk Temaları, Düz Alt Menü ve Canlı Kişiselleştirme",
         "description": "Fabrika çıkışı kırmızı parıltıyı net renk temalarıyla değiştirin, modern düz alt menülü ana ekrana geçin, simgeleri yeniden sıralayın veya boyutlandırın, durum çubuğuna tarih ekleyin ve özel duvar kağıtları ayarlayın — hepsi aracınızın içinde canlı olarak.",
         "highlights": [
-          "Renk temaları: Kırmızı, Mavi, Yeşil, Mor, Turuncu, Pembe, Altın, Camgöbeği, Gümüş",
+          "Renk temaları: Soul Red, Kırmızı, Mavi, Yeşil, Mor, Turuncu, Pembe, Altın, Camgöbeği, Gümüş",
+          "Modern simge paketleri ve yeni ana menü simge stilleri",
           "Modern düz alt menü düzeni, özel simge sırası ve durum çubuğunda tarih",
           "Özel duvar kağıtları, slayt gösterileri ve sade açılış Mazda logosu"
         ],
@@ -79,6 +80,16 @@
             "src": "wiki/images/mzd-tweaks/mzd-tweaks-theme-colors.png",
             "alt": "Araç içi MZD Tweaks tema rengi seçim menüsü",
             "caption": "Aracınızda canlı olarak dahili renk temalarından birini seçin"
+          },
+          {
+            "src": "wiki/images/mzd-tweaks/mzd-home-icons-line-red.png",
+            "alt": "Çizgi simge stili — fabrika kırmızısı",
+            "caption": "Çizgi simge stili — fabrika kırmızısı"
+          },
+          {
+            "src": "wiki/images/mzd-tweaks/mzd-home-icons-tile-orange.png",
+            "alt": "Döşeme simge stili — turuncu tema",
+            "caption": "Döşeme simge stili — turuncu tema"
           },
           {
             "src": "wiki/images/mzd-tweaks/mzd-media-theme-pink.png",
@@ -127,9 +138,10 @@
         "icon": "smartphone",
         "label": "Android Auto",
         "title": "Android Auto HUD Navigasyonu, Kablosuz Bağlantı ve Ses Düzeltmeleri",
-        "description": "Google Maps ve Waze dönüş oklarını, şerit rehberliğini, sokak adlarını ve SD kart hız sınırlarını ön cam HUD ekranınıza taşıyın; sürüş sırasında dokunmatik ekranı açın, Kablosuz Android Auto'yu etkinleştirin ve kesilen sesli yönlendirmeleri düzeltin.",
+        "description": "Google Maps ve Waze dönüş oklarını, şerit rehberliğini, sokak adlarını ve hız sınırlarını ön cam HUD ekranınıza taşıyın; sürüş sırasında dokunmatik ekranı açın, Kablosuz Android Auto'yu etkinleştirin ve kesilen sesli yönlendirmeleri düzeltin.",
         "highlights": [
           "Active Driving Display üzerinde dönüş okları, şeritler, sokak adları ve hız sınırları",
+          "Google Maps ve Waze'den isteğe bağlı hız sınırı tanıma, navigasyon SD kartı olsa da olmasa da (renkli HUD)",
           "Android Auto içinde sürüş sırasında kilitsiz dokunmatik ekran",
           "İsteğe bağlı Kablosuz Android Auto (AAW) ve navigasyon sesi düzeltmeleri"
         ],
