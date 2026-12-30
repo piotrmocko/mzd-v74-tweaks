@@ -18,7 +18,7 @@ import tempfile
 import webbrowser
 
 
-SYSTEM_CHECK_MODES = ("legacy_mzd", "post_reflash", "gui_update", "aio_installed", "upstream_or_modified")
+SYSTEM_CHECK_MODES = ("update_unfinished", "update_failed", "legacy_mzd", "post_reflash", "gui_update", "aio_installed", "upstream_or_modified")
 
 
 def parse_args():

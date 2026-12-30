@@ -179,7 +179,7 @@ A pull request waits for its slowest job. Put a new test where it adds the least
 No job finds test files by itself: a file that no step, case or `EXTRA` lists never runs. See
 [Tests in CI](#tests-in-ci) for how to choose the `contract-*` job.
 
-The runners `export-command`, `restore-command`, `scripts-runner-command` and `terminal-command` run nothing in
+The runners `export-command`, `restore-command`, `scripts-runner-command`, `terminal-command` and `update-command` run nothing in
 their unit, so their tests run only where a `contract-*` step calls them. The one exception is `restore-system`,
 whose unit also runs `test_restore_locks.py`.
 
@@ -256,7 +256,8 @@ for a simulated MD5 refusal. Use `-Widescreen` (or `--widescreen` with
 widescreen horizontal scaling. Use `--system-check [MODE]` with `tools/preview.py` (or `-SystemCheck MODE` with
 `tools/preview.ps1`, where MODE is required) to
 open the startup System check dialog after the Welcome screen; MODE is `legacy_mzd`
-(default), `post_reflash`, `gui_update`, `aio_installed` or `upstream_or_modified`. The
+(default), `update_unfinished`, `update_failed`, `post_reflash`, `gui_update`, `aio_installed` or
+`upstream_or_modified`. The
 blocking modes also disable Install in the detail views. These shortcuts execute no real worker or restore.
 
 Settings checks: `python tests/contract/test_settings.py` exercises schema

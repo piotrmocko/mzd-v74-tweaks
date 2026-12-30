@@ -1090,7 +1090,7 @@
             if (/[\x00-\x08\x0a-\x1f\x7f]/.test(lines[i])) return null;
             f = lines[i].split("\t");
             if (f[0] !== "finding") {if (seen[f[0]]) return null; seen[f[0]] = true;}
-            if (f[0] === "mode" && f.length === 2 && /^(clean|legacy_mzd|post_reflash|gui_update|aio_installed|upstream_or_modified)$/.test(f[1])) check.mode = f[1];
+            if (f[0] === "mode" && f.length === 2 && /^(clean|update_unfinished|update_failed|legacy_mzd|post_reflash|gui_update|aio_installed|upstream_or_modified)$/.test(f[1])) check.mode = f[1];
             else if (f[0] === "block_installs" && f.length === 2 && /^(true|false)$/.test(f[1])) check.block = f[1] === "true";
             else if (f[0] === "action" && f.length === 3 && /^(restore-system:(gui|tweaks|all)|none)$/.test(f[1])) {check.action = f[1]; check.guidance = f[2];}
             else if (f[0] === "firmware" && f.length === 2 && f[1]) check.firmware = f[1];

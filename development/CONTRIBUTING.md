@@ -100,5 +100,7 @@ release already checked the tagged commit.
 Prepare release and Publish release run only in `piotrmocko/mzd-v74-tweaks`; in
 forks their jobs are skipped, so a fork never prepares or publishes a release or
 receives the Copilot token. The other workflows also run in forks.
+In-car updates need signed releases; see
+[Installer updates](Installer-updates.md#signing-key).
 `releases/1.0.0.md` and `releases/1.0.1.md` are copies of releases published
 before this process, in their original format.

@@ -35,6 +35,7 @@
   - [Scripts Runner](Tweak-Scripts-Runner)
   - [SSH Access](Tweak-SSH)
   - [Terminal](Tweak-Terminal)
+  - [Update Installer](Tweak-Update-Installer)
 - 🎮 **Traffic Jam**
   - [Minesweeper](Tweak-Minesweeper)
   - [Snake](Tweak-Snake)

@@ -1,8 +1,8 @@
 #!/bin/sh
 # Read-only startup check: does this CMU need Restore System
 # before tweaks are installed? No writes, mounts, workers or D-Bus calls.
-# Source after packages.sh and report.sh. Output, tab-separated data only:
-#   mode<TAB>clean|legacy_mzd|post_reflash|gui_update|aio_installed|upstream_or_modified
+# Source after packages.sh, report.sh and version.sh. Output, tab-separated data only:
+#   mode<TAB>clean|update_unfinished|update_failed|legacy_mzd|post_reflash|gui_update|aio_installed|upstream_or_modified
 #   block_installs<TAB>true|false
 #   action<TAB>restore-system:gui|restore-system:tweaks|restore-system:all|none<TAB>guidance
 #   firmware<TAB>full-version        (optional, when readable from /jci/version.ini)
@@ -284,8 +284,15 @@ MZD_CHECK_LIBS
         fi
     fi
 
+    update_failed=''
+    [ ! -f "$root/update/failed" ] || update_failed=$(sed -n '1p' "$root/update/failed")
+    [ -z "$update_failed" ] || note update_failed "The installer update to $update_failed failed. The log is update/apply.log on the USB drive."
+
     block=false
-    if [ "$legacy" = 1 ] && [ "$legacy_unmatched" = 1 ]; then
+    if mzd_update_unfinished "$root"; then
+        mode=update_unfinished; block=true; action='none'
+        guide="The installer update to $(sed -n '1p' "$root/update/ready") is not finished, so this USB drive has files from two versions. Select Exit, then unplug the USB drive and plug it in again. If this message comes back, copy the installer to the USB drive on a computer. The log is update/apply.log."
+    elif [ "$legacy" = 1 ] && [ "$legacy_unmatched" = 1 ]; then
         mode=legacy_mzd; block=true; action='none'
         guide='Files of an older MZD Tweaks version were found, but Restore System cannot remove them: system files that could still start them differ from catalogued stock and have no matching backup (possibly modified by another mod or an unrecognized regional variant). If another mod changed them, uninstall it with its own installer; otherwise flash the stock firmware. Then run Tools > Restore System with "All MZD Tweaks" and install your tweaks again from this USB.'
     elif [ "$legacy" = 1 ] && [ "$legacy_needs_all" = 1 ]; then
@@ -317,6 +324,9 @@ MZD_CHECK_LIBS
         else
             guide='System files differ from catalogued stock without a backup (possibly modified by another mod or an unrecognized regional variant). If another mod changed them, uninstall it with its own installer or flash the stock firmware before installing MZD Tweaks. Tweaks that conflict with them stay blocked.'
         fi
+    elif [ -n "$update_failed" ]; then
+        mode=update_failed; action='none'
+        guide="The installer update to $update_failed could not be applied. The previous version was restored and works as before. Run Tools > Update Installer to try again."
     else
         mode=clean; action='none'; guide=''
     fi
