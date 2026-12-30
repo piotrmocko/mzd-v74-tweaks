@@ -22,14 +22,20 @@ if [ "$phase" != check ]; then
         camera_reset_fail "Reset phase $phase must be started by Restore System."
 fi
 # The hook on the USB drive also runs when this tweak is not installed. It owns no
-# image then, so an image of another mod must not block the recovery of the CMU.
+# image then, so a missing image or one of another mod must not block the recovery of the CMU.
 case "$ROOT" in "$MZD_PACKAGE_STORE"/*/package) owned=1 ;; *) owned=0 ;; esac
 rows=$(camera_rows) || exit 1
 tab=$(printf '\t')
 while IFS="$tab" read -r name hash asset setting; do
     target="$CAMERA_ROOT/$name"
-    mzd_shim_parent_ok "$target" && mzd_asset_readable "$target" ||
-        camera_reset_fail "Missing or unsupported camera image: $target"
+    if ! mzd_shim_parent_ok "$target" || ! mzd_asset_readable "$target"; then
+        # Restore System recreates a deleted image from its verified backup.
+        [ "$phase" = finish ] || [ -e "$target" ] || [ -L "$target" ] ||
+            ! mzd_restore_has_oem_backup "$target" "$hash" || continue
+        [ "$owned" = 0 ] || camera_reset_fail "Missing or unsupported camera image: $target"
+        printf 'Missing or unsupported, not installed by this tweak: %s\n' "$target"
+        continue
+    fi
     current=$(camera_hash "$target") || exit 1
     [ "$current" != "$hash" ] || continue
     [ "$phase" = finish ] || ! mzd_restore_has_oem_backup "$target" "$hash" || continue

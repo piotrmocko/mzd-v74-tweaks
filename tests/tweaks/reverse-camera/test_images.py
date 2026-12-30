@@ -119,9 +119,9 @@ with tempfile.TemporaryDirectory(prefix='cmu-safety-images-') as directory:
         assert gpio.read_text()=='0\n' and not (b/'target.lock').exists()
         assert not list(internal.rglob('*.mzd-restore-*'))
     if '--restore-only' in sys.argv:
-        def restore():
+        def restore(code=0):
             r=subprocess.run([SHELL,bp(usb/'installer.sh'),'action','restore-system','run','scope=all'],capture_output=True,text=True,timeout=600)
-            assert r.returncode==0,(r.stdout,r.stderr,[p.read_text()[-5000:] for p in usb.glob('reports/restore-system/*/run.log')])
+            assert r.returncode==code,(r.stdout,r.stderr,[p.read_text()[-5000:] for p in usb.glob('reports/restore-system/*/run.log')])
         call('install',options=BOTH)
         restore()
         original();assert not list(internal.rglob('*.org'))
@@ -130,11 +130,18 @@ with tempfile.TemporaryDirectory(prefix='cmu-safety-images-') as directory:
         # With one option saved, the hook and the reset cover its images only.
         call('install');restore();original()
         assert not (persist/'mzd-tweaks/installed/reverse-camera').exists()
-        # Not installed: a foreign image without a backup must not block Restore System.
+        # Installed: a deleted image is recreated from its verified backup, and refused without one.
+        call('install');backup=Path(str(first)+'.org');kept=backup.read_bytes()
+        first.unlink();backup.unlink();restore(1)
+        assert not first.exists() and (persist/'mzd-tweaks/installed/reverse-camera').exists()
+        backup.write_bytes(kept);restore();original()
+        assert not (persist/'mzd-tweaks/installed/reverse-camera').exists()
+        # Not installed: a foreign or missing image without a backup must not block Restore System.
         foreign=images/sensors[0][0];foreign.write_bytes(b'foreign image')
+        missing=images/sensors[1][0];missing.unlink()
         first.write_bytes((worker/'assets'/rows[0][2]).read_bytes());Path(str(first)+'.org').write_bytes(originals[rows[0][0]])
         restore()
-        assert foreign.read_bytes()==b'foreign image' and first.read_bytes()==originals[rows[0][0]]
+        assert foreign.read_bytes()==b'foreign image' and not missing.exists() and first.read_bytes()==originals[rows[0][0]]
         print('CAMERA_RESTORE_PASSED: full controller restore, verified originals, receipt and backup cleanup;',len(rows),'images.')
         raise SystemExit(0)
     status('uninstalled')
