@@ -147,11 +147,19 @@ settings_tmp=''
 watchdog_pid=''
 child_pid=''
 
+# TERM can get lost while the watchdog starts; wait would then last for the whole time limit.
+# STOP and KILL cannot be missed. STOP comes first so that the watchdog hardly ever leaves a sleep behind.
+scripts_runner_stop_watchdog() {
+    [ -n "${watchdog_pid:-}" ] || return 0
+    kill -STOP "$watchdog_pid" 2>/dev/null || :
+    pkill -KILL -P "$watchdog_pid" 2>/dev/null || :
+    kill -KILL "$watchdog_pid" 2>/dev/null || :
+    wait "$watchdog_pid" 2>/dev/null || :
+    watchdog_pid=''
+}
+
 scripts_runner_cleanup() {
-    if [ -n "${watchdog_pid:-}" ]; then
-        kill "$watchdog_pid" 2>/dev/null || :
-        wait "$watchdog_pid" 2>/dev/null || :
-    fi
+    scripts_runner_stop_watchdog
     if [ -n "${child_pid:-}" ]; then
         kill "$child_pid" 2>/dev/null || :
         pkill -TERM -P "$child_pid" 2>/dev/null || :
@@ -218,18 +226,12 @@ child_pid=$!
 
 if [ "$TIMEOUT_SECS" -gt 0 ]; then
     (
-        sleep_pid=''
-        trap '[ -z "$sleep_pid" ] || kill "$sleep_pid" 2>/dev/null || :; exit 0' TERM INT
-        sleep "$TIMEOUT_SECS" &
-        sleep_pid=$!
-        wait "$sleep_pid" 2>/dev/null || exit 0
+        sleep "$TIMEOUT_SECS" || exit 0
         if kill -0 "$child_pid" 2>/dev/null; then
             : > "$timed_out_flag"
             kill -TERM "$child_pid" 2>/dev/null || :
             pkill -TERM -P "$child_pid" 2>/dev/null || :
-            sleep 2 &
-            sleep_pid=$!
-            wait "$sleep_pid" 2>/dev/null || exit 0
+            sleep 2 || exit 0
             kill -KILL "$child_pid" 2>/dev/null || :
             pkill -KILL -P "$child_pid" 2>/dev/null || :
         fi
@@ -241,11 +243,7 @@ wait "$child_pid"
 script_code=$?
 child_pid=''
 
-if [ -n "$watchdog_pid" ]; then
-    kill "$watchdog_pid" 2>/dev/null || :
-    wait "$watchdog_pid" 2>/dev/null || :
-    watchdog_pid=''
-fi
+scripts_runner_stop_watchdog
 
 last_line=$(LC_ALL=C awk '
     {
