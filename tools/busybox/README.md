@@ -492,7 +492,8 @@ sh tools/busybox/image/make-image.sh .cache/cmu-busybox/busybox cmu-tweak-test:l
 2. Copies Python out of the official image `python:3.12-alpine`, pinned by digest: the interpreter and its standard
    library (`/usr/local`) and only the shared libraries (`*.so*`) of `/lib` and `/usr/lib`, no program of Alpine.
 3. Checks that the folders of the `PATH` hold nothing but links to our BusyBox, and stops otherwise.
-4. Turns the folder into the image with `docker import` (about 17 MB).
+4. Turns the folder into the image with `docker import` (about 17 MB) and deletes the image it replaces, unless that
+   one has another name or a container uses it.
 
 The image is made for the processor of the machine. In CI it runs on the ARM runner, where the 32-bit ARM BusyBox
 runs directly; elsewhere the ARM build runs through qemu (see [What the ARM build needs](#what-the-arm-build-needs); `QEMU_STATIC` works here too).

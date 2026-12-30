@@ -129,7 +129,12 @@ say "2/5 Turn it into a Docker image"
 # The image is for the processor of the program: byte 18 of its ELF header is 3 for 32-bit x86, otherwise ARM.
 platform=linux/arm
 if [ "$(od -An -tu1 -j18 -N1 "$bb" | tr -d ' ')" = 3 ]; then platform=linux/386; fi
-make_image() { tar -C "$root" -c . | docker import --platform "$platform" - "$image" >/dev/null || exit 1; image_made=1; }
+# The image made before is deleted first: importing again under the same name would leave it behind without a name.
+make_image() {
+    if [ -n "$image_made" ]; then docker rmi "$image" >/dev/null 2>&1 || true; fi
+    tar -C "$root" -c . | docker import --platform "$platform" - "$image" >/dev/null || exit 1
+    image_made=1
+}
 make_image
 set -- docker run --rm --network none -e QEMU_CPU=cortex-a9
 if [ -n "${QEMU_STATIC:-}" ]; then
