@@ -31,13 +31,16 @@ EXPORT_OWN_FILES='source-files.txt system.txt'
 # Empty on the CMU; the tests point it at a fake one.
 DIAG_ROOT=''
 # The log files the tweaks of this repository write on the CMU, saved to tweak-logs/: those of CarPlay HUD Mod,
-# Wireless CarPlay, Android Auto Mod, the TP-Link driver and the GUI service. Logs that a tweak writes to the USB
-# drive (reports/) are already there. A tweak's new log file belongs in this list: tests/contract/test_exports.py
-# fails when a tweak names one that is missing here.
+# Wireless CarPlay, Android Auto Mod, Instrument Cluster and HUD Language, Fuel Consumption Ending Screen, the TP-Link
+# driver and the GUI service. Logs that a tweak writes to the USB drive (reports/) are already there. A tweak's new
+# log file belongs in this list: tests/contract/test_exports.py fails when a tweak names one that is missing here.
 TWEAK_LOGS='
 /tmp/carplay_bridge.log
 /tmp/wcp_board.log
 /tmp/aaw_listend.log
+/tmp/aa-ap-start.log
+/tmp/cluster-language.log
+/tmp/fuel-ending-mmui.log
 /data_persist/log/aaw-boot.log
 /data_persist/log/aaw-boot-*.dmesg
 /data_persist/log/aaw-dongle-reset.log
@@ -91,11 +94,12 @@ mzd_export_run() {
 }
 
 # Copies the tweaks' own log files. Reads only; nothing in it can stop the export. A tweak that is not installed
-# or has not run has no log: run.log names the files that were not there.
+# or has not run has no log: run.log names the files that were not there. Returns 1 when a log could not be copied.
 logs_collector_tweak_logs() {
     out="$EXPORT_PARTIAL/tweak-logs"
-    mkdir "$out" || return 1
+    mkdir "$out" 2>> "$EXPORT_PARTIAL/run.log" || return 1
     saved=0
+    failed=0
     left=$TWEAK_LOGS_MAX_BYTES
     for pattern in $TWEAK_LOGS; do
         # A pattern with * stands for all files it matches; without a match it stays as it is and is reported.
@@ -103,23 +107,30 @@ logs_collector_tweak_logs() {
         set -- "$DIAG_ROOT"$pattern
         for source_file in "$@"; do
             file=${source_file#"$DIAG_ROOT"}
-            if [ ! -f "$source_file" ] || [ -L "$source_file" ] || [ ! -r "$source_file" ]; then
+            if [ ! -e "$source_file" ] && [ ! -L "$source_file" ]; then
                 printf 'Tweak log not present: %s\n' "$file" >> "$EXPORT_PARTIAL/run.log"
+                continue
+            fi
+            if [ ! -f "$source_file" ] || [ -L "$source_file" ] || [ ! -r "$source_file" ]; then
+                printf 'Tweak log skipped: %s (a link or not a readable file)\n' "$file" >> "$EXPORT_PARTIAL/run.log"
                 continue
             fi
             bytes=$(wc -c < "$source_file" 2>/dev/null | awk '{print $1}')
             case "$bytes" in ''|*[!0-9]*) bytes=$((left + 1)) ;; esac
             if [ "$bytes" -gt "$left" ]; then
                 printf 'Tweak log skipped: %s (%s bytes, %s left for tweak logs)\n' "$file" "$bytes" "$left" >> "$EXPORT_PARTIAL/run.log"
-            elif mkdir -p "$out/$(dirname "${file#/}")" && cp "$source_file" "$out/${file#/}" 2>> "$EXPORT_PARTIAL/run.log"; then
+            elif { mkdir -p "$out/$(dirname "${file#/}")" && cp "$source_file" "$out/${file#/}"; } 2>> "$EXPORT_PARTIAL/run.log"; then
                 saved=$((saved + 1))
                 left=$((left - bytes))
             else
+                failed=1
+                rm -f "$out/${file#/}"
                 printf 'Tweak log not copied: %s\n' "$file" >> "$EXPORT_PARTIAL/run.log"
             fi
         done
     done
     printf 'Copied %s tweak log files.\n' "$saved"
+    [ "$failed" = 0 ]
 }
 
 # The CMU display language: the firmware's name for it and its code. The names are the LANGS_language_e table of

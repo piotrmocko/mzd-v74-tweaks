@@ -7,7 +7,7 @@ Copies the car's running logs to your USB drive for troubleshooting, or increase
 ## ✨ Features
 
 - **Collect logs to USB**: Saves current running logs to `exports/logs-collector/` on your USB drive.
-- **Tweak logs and system details**: Each export also has a `tweak-logs/` folder with the log files that tweaks write on the CMU (CarPlay HUD Mod, Wireless CarPlay, Android Auto Mod, the TP-Link driver and the GUI service), and a `system.txt` with the firmware version, the board type, the HUD, the CMU language and the setting of **Instrument Cluster and HUD Language**.
+- **Tweak logs and system details**: Each export also has a `tweak-logs/` folder with the log files that tweaks write on the CMU (CarPlay HUD Mod, Wireless CarPlay, Android Auto Mod, Instrument Cluster and HUD Language, Fuel Consumption Ending Screen, the TP-Link driver and the GUI service), and a `system.txt` with the firmware version, the board type, the HUD, the CMU language and the setting of **Instrument Cluster and HUD Language**.
 - **Adjustable log rotation size**: Increase `/data/log/syslog-ng.conf` rotation size from stock **512 KB** to **1 MB** or **5 MB** (helpful when debugging Android Auto or CarPlay issues).
 
 ## ⚙️ Settings
