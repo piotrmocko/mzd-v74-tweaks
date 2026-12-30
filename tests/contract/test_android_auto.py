@@ -49,7 +49,7 @@ def fixture(patch, installed=False):
 assert hashlib.sha256((ROOT / 'usb/tweaks/android-auto/assets/shims/libpatch-aap_service.so').read_bytes()).hexdigest() == 'd321c7ce49a84fa5c52be3f19f1907507846ef666603faf442ae3e7ed9b99571'
 assert hashlib.sha256((ROOT / 'usb/tweaks/android-auto/assets/shims/libpatch-blmjciaapa.so').read_bytes()).hexdigest() == '29fab10741f5bae0d03bb3f896c0659168e36f80e07616f4408321d329336024'
 assert hashlib.sha256((ROOT / 'usb/tweaks/android-auto/assets/shims/libpatch-svcjcinavi.so').read_bytes()).hexdigest() == '286596628d0d934f7d27e4d96809cbaac43f562040662d4ce0a867855e165870'
-assert hashlib.sha256((ROOT / 'usb/tweaks/android-auto/assets/shims/aa_splimit').read_bytes()).hexdigest() == '9490624fe6ebfe48808adadb3d1e81fe2626cf4ba2524e94ca9e89bc3c5d861f'
+assert hashlib.sha256((ROOT / 'usb/tweaks/android-auto/assets/shims/aa_splimit').read_bytes()).hexdigest() == '4e994f52a892192239c5f13d0d6809f21f63199905bf7efabcfaa8963519c877'
 
 checks = 0
 with tempfile.TemporaryDirectory(prefix='cmu-aa-') as temporary:
@@ -1042,6 +1042,42 @@ exec {real_mv} "$@"
 
     if section('reinstall'):
         user_defaults(custom_asset_content)
+        # Power loss while deleting the last payload directory keeps the receipt:
+        # a rerun must remove the renamed leftover although every component is gone
+        call(['action', 'android-auto', 'install'])
+        receipt = base / 'interrupted-receipt'
+        shutil.copytree(store / 'android-auto', receipt, symlinks=True)
+        call(['action', 'android-auto', 'uninstall'])
+        shutil.copytree(receipt, store / 'android-auto', symlinks=True)
+        shutil.rmtree(receipt)
+        receipt_state = store / 'android-auto/state.conf'
+        write(receipt_state, receipt_state.read_text().replace('state=installed', 'state=uninstalling'))
+        leftover = payload_dir / 'speed_limit.mzd-restore-123'
+        leftover.mkdir(parents=True)
+        (leftover / 'countries.bin').write_text('partially removed')
+        call(['action', 'android-auto', 'uninstall'])
+        assert not payload_dir.exists()
+
+        # A failed directory removal rolls back to the complete original directory
+        call(['action', 'android-auto', 'install'])
+        real_rm = (shlex.quote(bp(shutil.which('busybox'))) + ' rm') if os.environ.get('CMU_TEST_BUSYBOX') else shlex.quote(bp(shutil.which('rm') or '/bin/rm'))
+        rm_failed = base / 'rm-failed'
+        write(bins / 'rm', f'''#!/bin/sh
+for value do case "$value" in {shlex.quote(bp(payload_dir / 'speed_limit'))}.mzd-restore-*)
+    [ -f {shlex.quote(bp(rm_failed))} ] || {{ touch {shlex.quote(bp(rm_failed))}; exit 1; }} ;;
+esac; done
+exec {real_rm} "$@"
+''')
+        call(['action', 'android-auto', 'uninstall'], 1)
+        (bins / 'rm').unlink()
+        assert rm_failed.exists()
+        rm_failed.unlink()
+        assert (payload_dir / 'speed_limit/countries.bin').is_file()
+        assert not list(payload_dir.glob('speed_limit*/speed_limit*')) and not list(payload_dir.glob('*.mzd-restore-*'))
+        deep(saved / 'tweaks/android-auto/run.sh', saved / 'settings.conf', 'installed')
+        call(['action', 'android-auto', 'uninstall'])
+        assert not payload_dir.exists()
+
         # A missing shared GUI boot hook must not block native or GUI cleanup
         call(['action', 'android-auto', 'install'])
         (data / 'integration/developer_mode_GuiConfig.js').unlink()

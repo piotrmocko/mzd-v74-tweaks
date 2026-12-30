@@ -81,8 +81,9 @@ If your infotainment screen feels sluggish or slow to respond (especially if you
 - **Try unplugging your stock Mazda Navigation SD card** (turn the car **OFF** before removing the SD card from the slot). The built-in NNG navigation engine uses significant background RAM and CPU on the CMU, so removing it can noticeably improve responsiveness.
 - **Consequences of removing the Navigation SD card:**
   - **No stock Mazda Navigation** (built-in maps and routing are unavailable).
-  - **No Traffic Sign Recognition (TSR) / speed limit signs** on the Head-Up Display (HUD) and instrument cluster (Mazda's speed-limit display relies on data from the factory Navigation SD card).
-  - *Android Auto Mod note:* If HUD turn arrows fail to appear with the Navigation SD card removed, open **Applications > Android Auto Settings > Navigation** and turn **Show speed limit with Nav SD** off (`vbs` transport).
+  - **No speed limits from Mazda's navigation data** on the Head-Up Display (HUD) and instrument cluster, because that data comes from the factory Navigation SD card.
+  - *Android Auto Mod, speed limit signs:* They can still be shown without the SD card. Turn on **Show speed limit from AA navigation** (off by default) to read them from the Android Auto screen. It needs a color HUD, **Show navigation on HUD**, and Android Auto open on screen; cars with factory TSR also get them on the instrument cluster. See [Android Auto Mod](Tweak-Android-Auto) for supported navigation apps and limits.
+  - *Android Auto Mod, turn arrows:* If HUD turn arrows fail to appear with the Navigation SD card removed, open **Applications > Android Auto Settings > Navigation** and turn **Show speed limit with Nav SD** off (`vbs` transport).
 
 ## ❄️ FAQ: Can MZD Tweaks Disable the 4°C / 39°F Low-Temperature Beep?
 **No.** The chime/beep when outside temperature drops to 4°C (39°F) or lower is generated directly by the vehicle's **instrument cluster / body control module (IC/BCM)**, not by the MZD Connect infotainment head unit. MZD Tweaks cannot disable or mute it.
