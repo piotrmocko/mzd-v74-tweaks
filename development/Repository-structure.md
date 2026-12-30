@@ -17,7 +17,7 @@
 | `releases/` | Release notes, one `<tag>.md` per release; new ones are added by release pull requests |
 | `tools/` | Validation, local styling preview and Wiki publishing tools |
 | `wiki/` | User documentation published to the GitHub Wiki |
-| `docs/` | Website sources |
+| `site/` | Website sources |
 
 Nothing assembles the USB tree at startup. No custom compiled helpers are needed.
 Grouping comes from manifests rather than extra tweak folder levels. Shared
