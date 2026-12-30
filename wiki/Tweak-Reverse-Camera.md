@@ -2,7 +2,7 @@
 
 *Part of [All Tweaks](Tweaks) (Interface)* · Version **1.1.0** · Firmware **74.00.324 / 74.00.331 - 333**
 
-Cleans up the reversing camera screen. It replaces stock images and, for one option, patches the camera page: camera guidelines, sensor detection and warning sounds stay as they are.
+Cleans up the reversing camera screen. It replaces stock images and, for one option, patches the camera page. Camera guidelines, sensor detection and warning sounds stay as they are.
 
 ![Reversing camera screen](images/remove-safety-warnings/safety-warnings-camera.jpg)
 

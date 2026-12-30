@@ -137,6 +137,12 @@ for id_, m in manifests.items():
             cols = line.split('\t')
             if len(cols) >= 5 and cols[0] in ('loader', 'patch') and cols[4] != '-':
                 declared.append((cols[1], cols[4].split(','), m['components']))
+    camera_table = USB / 'tweaks' / id_ / 'assets/camera-images.tsv'
+    for line in camera_table.read_text(encoding='utf-8').splitlines() if camera_table.is_file() else []:
+        cols = line.split('\t')
+        # Only patched files: Restore System reads the image fingerprints from the table itself.
+        if len(cols) >= 3 and cols[2].endswith('.patch'):
+            declared.append((cols[0], [cols[1]], 'assets/camera-images.tsv'))
     for target, hashes, src in declared:
         for digest in hashes:
             require(
