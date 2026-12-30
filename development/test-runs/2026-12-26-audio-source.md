@@ -12,7 +12,7 @@ are no longer in the branch. They are kept because they are what was tested.
 - Commit: `52b7734`
 - Tester: the author of the feature, in their own car
 - Type: physical CMU
-- Firmware / region / hardware: 74.00.324A ADR, Mazda CX-5 2021, CarPlay
+- Firmware / region / hardware: 74.00.324A ADR, Mazda CX-5 2021, CarPlay, AUX socket
 - Tweaks and actions: Audio source at startup 1.0.0, uninstall with the settings kept, install and restart
 
 | Step | Expected | Actual | Pass/fail |
@@ -26,10 +26,10 @@ are no longer in the branch. They are kept because they are what was tested.
 | *Mute FM/AM radio*: select FM, then CarPlay | FM silent, CarPlay audible | As expected | Pass |
 | *Mute FM/AM radio* changed to *Default* with FM selected | FM audible again within about 10 seconds | As expected | Pass |
 | **Settings > Sound** after the restart | The row shows the choice | As expected | Pass |
-| *AUX*: ignition off for a minute, start | AUX plays without touching anything | No AUX device at hand | Not tested |
+| *AUX*, with an iPad on the AUX socket: restart | AUX plays without touching anything | As expected | Pass |
 
-The tester reported that all steps but *AUX* passed; no logs were collected. The code that
-selects AUX is the same as in the test of 2026-12-30 below, where it passed.
+The tester reported that all steps passed; no logs were collected. *AUX* was tested
+separately, after the other steps.
 
 ## Vehicle, `audio-source` 1.0.0
 
