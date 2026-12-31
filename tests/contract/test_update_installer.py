@@ -206,6 +206,16 @@ def fetch_function(call):
                           capture_output=True, text=True, timeout=limit(10))
 
 
+def test_curl_is_the_one_curl_ssl_installs():
+    worker = (ROOT / 'usb/tweaks/update-installer/run.sh').read_text()
+    path = next(line.split('=', 1)[1] for line in worker.splitlines() if line.startswith('UPDATE_CURL='))
+    curl_ssl = ROOT / 'usb/tweaks/curl-ssl'
+    components = [line.split('\t')[:2] for line in (curl_ssl / 'components.tsv').read_text().splitlines()]
+    assert ['executable', path] in components, path
+    name = next(line.split('=', 1)[1] for line in (curl_ssl / 'manifest.conf').read_text().splitlines() if line.startswith('name='))
+    assert f'Install System > {name} first' in worker
+
+
 def test_pure_functions():
     for candidate, current, newer in [('2.2.0', '2.1.9', True), ('2.10.0', '2.9.0', True), ('3.0.0', '2.9.9', True),
                                       ('2.1.0', '2.1.0', False), ('2.0.9', '2.1.0', False), ('1.9.9', '2.0.0', False)]:
@@ -866,6 +876,7 @@ def test_release_zip_lists_its_tweaks(fx):
         assert package.read('lib/release-tweaks.txt') == b'one\ntwo\n' and 'lib/a.sh' in package.namelist()
 
 
+test_curl_is_the_one_curl_ssl_installs()
 test_pure_functions()
 cases = [(test_status_and_arguments,), (test_source_choices,), (test_other_repository,), (test_unsigned_repository,), (test_unsigned_applies_only_to_its_own_repository,),
          (test_missing_signature_keeps_the_downloaded_update,), (test_discard,), (test_discard_does_not_touch_an_unfinished_update,),
