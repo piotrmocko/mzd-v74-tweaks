@@ -37,8 +37,8 @@ conflicts=
 - Version uses three numeric components. `firmware` is `any` or space-separated three-component versions, e.g. `74.00.324 74.00.331 74.00.332 74.00.333`.
 - `actions` is `install uninstall status`, or `run status` for a command.
 - `requires` and `conflicts` are space-separated IDs; an empty value means none.
-  `conflicts` may name a tweak that was removed from the USB drive but can still be
-  installed on a car; list its ID in `RETIRED_TWEAKS` in `tools/validate.py`.
+  They name only tweaks on the USB drive. A tweak that replaces a removed one checks
+  for it in its [preflight](Worker-contract.md#component-workers-and-compatibility-details).
 - `reboot_required` is exactly `true` or `false`.
 - Patch/service workers additionally require `target`, `oem_backup_md5` and
   `lock_group`. A shared lock is derived from the lock group.
@@ -65,8 +65,8 @@ The launcher calls `installer.sh start-run <id>`, polls `job-status <token>`, an
 
 - `confirmation`: optional literal warning shown in a second confirmation dialog
   before a command runs. No shell evaluation. Cancelling executes no worker.
-- `refresh_all`: optional boolean, default false; recheck all tweak statuses after
-  acknowledging an operation result. Restore declares true because it affects
+- `refresh_all`: optional boolean, default false; read the tweak list again and recheck
+  all statuses after acknowledging an operation result. Restore declares true because it affects
   multiple files/tweaks, even when a later cleanup phase fails.
 - `reset_entrypoint`: optional fixed value `reset.sh`. Required by repository
   validation for service/files workers owning persistent extras. The reset hook

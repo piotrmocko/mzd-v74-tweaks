@@ -28,7 +28,7 @@ The second option changes only the small sensor view next to the camera picture,
 - A reversing camera. The installer blocks **Install** when it finds no camera. The CMU tests the camera once after each start, so if your car has one, restart the CMU and check again. If the installer cannot detect the camera, it shows a warning and you can still install. **Uninstall** is never blocked by this check.
 - The installer relies on what the car reports, so it may not recognize an aftermarket 360 camera module.
 - The images of each option you turn on must be stock. If another mod replaced them, for example the MZD-AIO transparent parking sensors, undo that mod first.
-- This tweak and [Skip Startup Disclaimer](Tweak-Disclaimer) replace the older **Remove Safety Warnings** tweak. If that one is installed, it keeps working but gets no more updates; uninstall it before you install this tweak. It stays in the installer menu while it is installed.
+- This tweak and [Skip Startup Disclaimer](Tweak-Disclaimer) replace the older **Remove Safety Warnings** tweak. If that one is installed, it keeps working but gets no more updates; uninstall it before you install this tweak. The installer blocks **Install** until then. The old tweak stays in the installer menu while it is installed.
 
 ## 💿 Installation and Removal
 

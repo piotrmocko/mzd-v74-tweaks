@@ -38,7 +38,7 @@ ROOT=$(CDPATH= cd "$HERE/../.." && pwd) || exit 1
 if [ "${MZD_WORKER_DIRECT:-}" != 1 ] && [ "$ACTION" != preflight ]; then
     exec sh "$ROOT/installer.sh" action "$(basename "$HERE")" "$ACTION"
 fi
-for library in manifest report system status settings restore shim vehicle; do
+for library in manifest report system status settings restore shim vehicle packages; do
     file="$ROOT/lib/$library.sh"
     [ -f "$file" ] && [ ! -L "$file" ] && [ -r "$file" ] || {
         printf 'ERROR: Missing or unreadable library: %s\n' "$library" >&2
@@ -66,7 +66,10 @@ camera_check() {
 
 # The detail view asks before the options are chosen; staging asks with them.
 if [ "$ACTION" = preflight ]; then
-    camera_check || exit 1
+    # An unsupported camera comes first: uninstalling the old tweak would not help then.
+    record=$(camera_check) || { printf '%s\n' "$record"; exit 1; }
+    mzd_package_replaces remove-safety-warnings 'Remove Safety Warnings' || exit 1
+    printf '%s\n' "$record"
     [ -n "${MZD_SETTINGS_FILE:-}" ] || exit 0
     rows=$(camera_rows) || exit 1
     [ -n "$rows" ] || { printf 'block\tTurn on at least one option before installing.\n'; exit 1; }

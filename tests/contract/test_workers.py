@@ -253,15 +253,10 @@ esac
         write(version, 'JCI_SW_VER="MAZ_CMU-150_74.00.324"\n')
         lock.mkdir(); run(['status'], code=1); lock.rmdir()
         # Real worker dependency checks: missing requirement, conflict and cycle.
-        # A conflict that is neither saved nor on the USB drive (a retired tweak) is absent.
-        write(usb / 'tweaks/unresolved/run.sh', '#!/bin/sh\nexit 1\n')
-        write(manifest_path, re.sub(r'^conflicts=.*$', 'conflicts=missing', manifest_source, flags=re.M))
-        run(['status'], 'uninstalled')
-        for setting, value in [('REQUIRES', 'missing'), ('CONFLICTS', 'unresolved'), ('REQUIRES', id_)]:
+        for setting, value in [('REQUIRES', 'missing'), ('CONFLICTS', 'missing'), ('REQUIRES', id_)]:
             write(manifest_path, re.sub(r'^' + setting.lower() + '=.*$', setting.lower() + '=' + value, manifest_source, flags=re.M))
             run(['status'], 'unavailable', reason=True)
         write(manifest_path, manifest_source)
-        shutil.rmtree(usb / 'tweaks/unresolved')
         write(p, source)
         # Add a worker-owned component check without changing the status helper.
         injected = 'mzd_check_prerequisites() { printf "Required component missing.\\n" >&2; return 1; }\n'
@@ -439,10 +434,14 @@ esac
             if id_ == 'disclaimer':
                 # The retired combined tweak must be uninstalled first.
                 retired=persist/'installed/remove-safety-warnings';retired.mkdir(parents=True)
-                before=target.read_bytes()
-                assert 'Conflicting saved installation: remove-safety-warnings' in managed('install',code=1).stderr
+                before=target.read_bytes();blocked='block\tThe older tweak Remove Safety Warnings is installed. Uninstall it first, then install this one.\n'
+                def preflight(): return subprocess.run([SHELL,bp(adapter),'preflight-info',id_],env=env,capture_output=True,text=True,timeout=limit(15))
+                shown=preflight();assert (shown.returncode,shown.stdout)==(1,blocked),shown
+                assert blocked in managed('install',code=1).stderr
                 assert target.read_bytes()==before and not (persist/'installed/disclaimer').exists()
                 retired.rmdir()
+                shown=preflight();assert (shown.returncode,shown.stdout)==(0,''),shown
+                checks+=2
             if id_ == 'fuel-consumption-values':
                 backup=Path(str(target)+'.org');backup.unlink(missing_ok=True)
                 write(target,original);target.chmod(0o640);os.utime(target,(1234567800,1234567890))

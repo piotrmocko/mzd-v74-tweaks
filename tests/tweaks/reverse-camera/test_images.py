@@ -213,7 +213,15 @@ with tempfile.TemporaryDirectory(prefix='cmu-safety-images-') as directory:
         assert call('install',options=options).stdout.endswith('is already installed.\n')
         call('uninstall');original();assert not list(internal.rglob('*.org'))
     retired=persist/'mzd-tweaks/installed/remove-safety-warnings';retired.mkdir(parents=True)
-    assert 'Conflicting saved installation: remove-safety-warnings' in call('install',1).stderr
+    blocked='block\tThe older tweak Remove Safety Warnings is installed. Uninstall it first, then install this one.\n'
+    shown=subprocess.run([SHELL,bp(usb/'installer.sh'),'preflight-info','reverse-camera'],capture_output=True,text=True,timeout=60)
+    assert (shown.returncode,shown.stdout)==(1,blocked),shown
+    assert blocked in call('install',1).stderr
+    # On an unsupported car the camera is the reason: uninstalling the old tweak would not help.
+    camera(3)
+    shown=subprocess.run([SHELL,bp(usb/'installer.sh'),'preflight-info','reverse-camera'],capture_output=True,text=True,timeout=60)
+    assert shown.returncode==1 and shown.stdout.startswith(VIEW360) and shown.stdout.count('\n')==1,shown
+    camera(2)
     retired.rmdir();original()
     call('install',options=BOTH);status('installed')
     assert all((images/r[0]).read_bytes()==(worker/'assets'/r[2]).read_bytes() for r in rows)

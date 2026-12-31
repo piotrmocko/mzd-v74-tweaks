@@ -100,9 +100,8 @@ prerequisites, dependencies and conflicts, so two tweaks may declare each other.
 Workers sharing a target count another tweak's content there as absent in this
 mode; their normal status and locked recheck still refuse it. A worker running
 from a saved or staged package (`$MZD_PACKAGE_STORE/<entry>/package`) treats a
-conflict without a saved installation as absent. So does a worker on the USB
-drive when that drive has no folder for the conflicting ID (a retired tweak).
-A conflict whose worker is present but cannot report its state stays unresolved.
+conflict without a saved installation as absent. Elsewhere, an unknown conflict
+ID remains unresolved.
 
 ## Modifying actions
 
@@ -255,6 +254,11 @@ with a block returns 1; warnings and info messages alone return 0. The GUI calls
 `installer.sh preflight-info ID` only for an opened uninstalled detail view.
 It waits for the result before enabling Install. No new persistent status enum
 is introduced, and compatibility never blocks saved Uninstall.
+
+A tweak that replaces one removed from the USB drive sets `preflight=true` and calls
+`mzd_package_replaces OLD-ID 'Old name'` from `lib/packages.sh` in its preflight. It
+blocks Install while the old tweak is installed. The menu lists the old tweak from its
+saved package and drops it after it is uninstalled.
 
 The internal `validate-install` action validates replacement assets, generated
 configuration, firmware, native module checks and compatibility before the
