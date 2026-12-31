@@ -73,6 +73,13 @@ patch hunks using effective settings (such as resolution or display parameters)
 before validation and application. The resulting patch must retain the unified diff
 header and exact reversibility.
 
+Workers that must check more than an exact, reversible patch can define
+`mzd_bundle_validate_patch source_patch folder direction`. It runs after the patch probe of
+every plan (install, uninstall, status and the final verification). `folder` holds
+`before.data`, `after.data` and `prepared.patch`; `direction` is that of the
+planned edit, not the requested action: `install` when the target is not patched yet, else `uninstall`.
+Print the reason to stderr and return 1 to refuse the plan; do not change any system file.
+
 Payload files must be direct children of
 `/tmp/mnt/data_persist/mzd-tweaks/shims/<id>/`. This keeps library-relative
 configuration working and gives each package an owned container. Paths are

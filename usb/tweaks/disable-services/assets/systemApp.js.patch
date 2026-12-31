@@ -1,0 +1,11 @@
+--- target.data
++++ target.data
+@@ -2068,7 +2068,7 @@
+ 
+     for (var i = 0; i < this._masterEntertainmentDataList.items.length; ++i)
+     {
+-        if (this._masterEntertainmentDataList.items[i].appData.isVisible)
++        if (this._masterEntertainmentDataList.items[i].appData.isVisible && !/^(aharadio|pandora|stitcher|dvd|tv|dab)$/.test(this._masterEntertainmentDataList.items[i].appData.appName))
+         {
+             dataList.items.push(this._masterEntertainmentDataList.items[i]);
+         }

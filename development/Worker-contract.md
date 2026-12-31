@@ -255,7 +255,8 @@ configuration, firmware, native module checks and compatibility before the
 controller removes an old version. It is not a mutation action. Install repeats
 its compatibility check under the shared lock. A worker callback returns plain
 records only: no dialogs, mounts or writes. Workers may also define
-`mzd_bundle_patch` to dynamically configure patch components from effective settings.
+`mzd_bundle_patch` to dynamically configure patch components from effective settings, and
+`mzd_bundle_validate_patch` to check the planned result (see the [bundle example](examples/bundle/README.md)).
 
 Bundles can configure service environment variables using `loader_env` records
 in `components.tsv` (`loader_env<TAB>NAME=VALUE<TAB>-<TAB>service<TAB>-`).
