@@ -9,8 +9,6 @@ TAB=$(printf '\t')
 UPDATE="$ROOT/update"
 UPDATE_REPOSITORY=piotrmocko/mzd-v74-tweaks
 UPDATE_MIN_KB=65536
-# From the tweak curl-ssl; it verifies certificates.
-UPDATE_CURL=/tmp/mnt/data_persist/mzd-tweaks/curl-ssl/curl
 
 case "${1:-}" in
     ''|-h|--help) printf 'Usage: sh run.sh <run|status|settings|preflight> [source=<id>] [mode=download|check|replace|discard]\n'; exit 0 ;;
@@ -23,6 +21,7 @@ ACTION=$1; shift
 . "$ROOT/lib/manifest.sh" || exit 1
 . "$ROOT/lib/report.sh" || exit 1
 . "$ROOT/lib/version.sh" || exit 1
+. "$ROOT/lib/status.sh" || exit 1
 . "$ROOT/lib/export.sh" || exit 1
 . "$HERE/fetch.sh" || exit 1
 mzd_manifest_load "$HERE/manifest.conf" || exit 1
@@ -62,9 +61,7 @@ update_sources() {
         printf '%s\t%s\t%s\n' "$source_id" "${repository%% *}" "$source_key"
     done | head -n 32
 }
-update_can_install() {
-    if [ "$1" = unsigned ]; then [ -x "$UPDATE_CURL" ]; else mzd_asset_readable "$1"; fi
-}
+update_can_install() { [ "$1" = unsigned ] || mzd_asset_readable "$1"; }
 # The default is the first source that can install.
 update_source_settings() {
     update_sources | while IFS="$TAB" read -r source_id repository key; do
@@ -112,10 +109,8 @@ update_ready_check() {
     for tool in openssl unzip route stat df awk; do
         command -v "$tool" >/dev/null 2>&1 || { printf 'Required tool is missing: %s\n' "$tool" >&2; return 1; }
     done
-    openssl_version=$(openssl version 2>/dev/null)
-    update_openssl_supported "$openssl_version" || {
-        printf 'GitHub needs TLS 1.2, which this car does not have (%s). Update the USB drive on a computer.\n' "${openssl_version:-unknown OpenSSL}" >&2
-        return 1
+    mzd_status_dependencies 2>/dev/null || {
+        printf 'Install System > Secure Downloads (curl) first. If it is already installed, install it again.\n' >&2; return 1;
     }
 }
 
@@ -166,12 +161,10 @@ update_sources | awk -F"$TAB" -v want="$SOURCE" '$1 == want {print $2; print $3}
 REPOSITORY=$(sed -n '1p' "$UPDATE_TMP/source"); KEY=$(sed -n '2p' "$UPDATE_TMP/source")
 [ -n "$REPOSITORY" ] || { printf 'The selected update source no longer exists.\n' >&2; exit 1; }
 [ "$MODE" = discard ] || update_ready_check || exit 1
-UPDATE_VERIFIED_TLS=''
-[ "$KEY" != unsigned ] || UPDATE_VERIFIED_TLS=true
 
 mzd_begin "$SELF" "$ID" update_cleanup
 mzd_report_start
-[ "$MODE" = discard ] || printf '%s\nRepository: %s\n' "$openssl_version" "$REPOSITORY"
+[ "$MODE" = discard ] || printf 'Repository: %s\n' "$REPOSITORY"
 
 # Runs a step with its stderr captured, so that the reason reaches the result dialog.
 update_step() {
@@ -192,8 +185,6 @@ CURRENT=$(mzd_installer_version "$ROOT")
 [ "$CURRENT" != unknown ] || mzd_fail 'The VERSION file on this USB drive is missing or invalid.'
 [ "$MODE" = check ] || ! mzd_update_all_pending "$ROOT" ||
     mzd_fail 'Update All was interrupted and still has tweaks to put back from this USB drive. Run Update All in that car first. If no car needs it any more, delete the folders in exports/update-all/pending/.'
-[ -z "$UPDATE_VERIFIED_TLS" ] || [ -x "$UPDATE_CURL" ] ||
-    mzd_fail "$REPOSITORY is marked unsigned. Install System > Secure Downloads (curl) first; without it the car cannot check that a release comes from GitHub."
 reason=$(update_online) || mzd_fail "$reason"
 
 mzd_export_progress 0 0 'Checking for updates'
@@ -211,10 +202,10 @@ if [ "$MODE" = check ]; then
     MZD_SUCCESS="Version $UPDATE_TAG is available in $REPOSITORY (this USB drive has $CURRENT). Choose Download if newer to get it."; exit 0
 fi
 
-[ -n "$UPDATE_VERIFIED_TLS" ] || mzd_asset_readable "$KEY" || mzd_fail "There is no signing key for $REPOSITORY, so its releases cannot be verified. Nothing was changed."
+[ "$KEY" = unsigned ] || mzd_asset_readable "$KEY" || mzd_fail "There is no signing key for $REPOSITORY, so its releases cannot be verified. Nothing was changed."
 url="https://github.com/$REPOSITORY/releases/download/$UPDATE_TAG/mzd-v74-tweaks-$UPDATE_TAG.zip"
 signature="$UPDATE_TMP/release.sig"
-[ -n "$UPDATE_VERIFIED_TLS" ] ||
+[ "$KEY" = unsigned ] ||
     update_step update_fetch "$url.sig" "$signature" 'Downloading the signature' "$UPDATE_SIGNATURE_MAX_KB" ||
     mzd_fail "Version $UPDATE_TAG has no signature, so it cannot be installed from the car. Download it on a computer."
 rm -f "$UPDATE/ready" && rm -rf "$UPDATE/download" "$UPDATE/new" "$UPDATE/old" "$UPDATE/failed" || mzd_fail 'Cannot write to the USB drive.'
@@ -225,7 +216,7 @@ update_step update_fetch "$url" "$archive" "Downloading version $UPDATE_TAG" "$U
     mzd_fail "Version $UPDATE_TAG has no installer package."
 
 mzd_export_progress 0 0 'Verifying the download'
-[ -n "$UPDATE_VERIFIED_TLS" ] || openssl dgst -sha256 -verify "$KEY" -signature "$signature" "$archive" ||
+[ "$KEY" = unsigned ] || openssl dgst -sha256 -verify "$KEY" -signature "$signature" "$archive" ||
     mzd_fail "The download is not signed with the key for $REPOSITORY. Nothing was changed."
 mzd_export_progress 0 0 'Unpacking the update'
 unzip -q -o "$archive" -d "$UPDATE/new" || mzd_fail 'Could not unpack the update. Nothing was changed.'

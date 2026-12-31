@@ -4,11 +4,11 @@ Checks GitHub for a newer version of MZD Installer and its tweaks over the car's
 
 ## Usage
 
-1. Join a Wi-Fi network or phone hotspot in the car settings. The built-in radio is 2.4 GHz only.
-2. Open **Tools -> Update MZD Installer** and select **Run**. **Only check** reports the version without downloading.
+1. Install **System -> Secure Downloads (curl)** once. It makes the secure connection to GitHub.
+2. Join a Wi-Fi network or phone hotspot in the car settings. The built-in radio is 2.4 GHz only.
+3. Open **Tools -> Update MZD Installer** and select **Run**. **Only check** reports the version without downloading.
    **Download even if same or older** always downloads, for example to repair the USB drive or go back to another repository.
-   Use it only on a network you trust: a false server cannot get around the signature, but it could offer an older release.
-3. When the update is ready, select **OK**. MZD Installer closes, applies it and opens again, unless a restart of the CMU is pending; then the CMU restarts. **Cancel** deletes the download, and so does the action **Delete the download** later.
+4. When the update is ready, select **OK**. MZD Installer closes, applies it and opens again, unless a restart of the CMU is pending; then the CMU restarts. **Cancel** deletes the download, and so does the action **Delete the download** later.
 
 ## Other repositories
 
@@ -22,9 +22,8 @@ A source is two files with the same name (lowercase letters, digits, `-` and `_`
 
 Without a key only **Only check** works. Updates keep these files.
 
-For a repository that does not sign its releases, add the line `unsigned=true` to its `.conf`. This needs the tweak
-**System -> Secure Downloads (curl)**, so that the car can at least check that the release comes from GitHub. The official
-repository is always checked for its signature, so a source that points to it is ignored.
+For a repository that does not sign its releases, add the line `unsigned=true` to its `.conf`. The car then only
+checks that the release comes from GitHub. The official repository is always checked for its signature, so a source that points to it is ignored.
 
 ## Notes
 
@@ -35,7 +34,7 @@ repository is always checked for its signature, so a source that points to it is
   drops are removed. Changes to an official tweak, and files you added to `lib/` or `ui/`, are not kept.
 - You can copy MZD Installer to the USB drive on a computer at any time, also after an interrupted update.
 - Does not start while an interrupted **Update All** still needs tweaks from this USB drive.
-- The download must carry a valid release signature. Without one nothing is changed.
+- The download must carry a valid release signature, unless its repository is marked `unsigned=true`. Without one nothing is changed.
 - An update interrupted by a power loss continues the next time the USB drive is plugged in, if its file system survived.
 - If an update cannot be applied, the previous version is restored and MZD Installer opens again with a message.
-- Needs OpenSSL 1.0.1 or newer in the car, about 64 MB of free space and internet access. Wireless Android Auto or CarPlay can keep the built-in Wi-Fi busy.
+- Needs a valid date in the car (from GPS sync), about 64 MB of free space and internet access. Wireless Android Auto or CarPlay can keep the built-in Wi-Fi busy.
