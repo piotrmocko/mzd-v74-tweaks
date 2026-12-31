@@ -1957,6 +1957,63 @@ test("RESTART_UI", async (t) => {
     assert(x.calls.some((a) => a[0] === "event" && a[1] === "restart"));
   });
 
+  const finishExitRun = () => {
+    x = boot();
+    x.states.ssh = "uninstalled";
+    x.customOutput.ssh = "MZD_EXIT_REQUIRED mode=discard\nVersion ready.\n";
+    x.click("refresh");
+    x.pump();
+    x.nodes.tabs.children
+      .find((n) => n.textContent.indexOf("Tools") === 0)
+      .onclick();
+    x.click("tweak-ssh");
+    x.click("action");
+    x.pump();
+    assert.doesNotMatch(x.nodes["dialog-output"].textContent, /MZD_EXIT/);
+    assert.equal(x.nodes.back.textContent, "Cancel");
+    assert.equal(x.doc.activeElement.id, "result-ok");
+  };
+
+  await t.test("OK closes the installer after MZD_EXIT_REQUIRED", () => {
+    finishExitRun();
+    x.click("result-ok");
+    x.pump();
+    assert(x.calls.some((a) => a[0] === "event" && a[1] === "close"));
+  });
+
+  await t.test("Cancel undoes the run and keeps the installer open", () => {
+    finishExitRun();
+    x.customOutput.ssh = "Deleted.\n";
+    x.click("back");
+    x.pump();
+    const last = x.calls.filter((a) => a[0] === "action" && a[2] !== "status").pop();
+    assert.equal(last[last.length - 1], "mode=discard");
+    assert.match(x.nodes["dialog-output"].textContent, /Deleted/);
+    assert.match(x.nodes.back.className, /hidden/);
+    x.click("result-ok");
+    x.pump();
+    assert(!x.calls.some((a) => a[0] === "event" && a[1] === "close"));
+  });
+
+  await t.test("a failed run with MZD_EXIT_REQUIRED does not close", () => {
+    x = boot();
+    x.states.ssh = "uninstalled";
+    x.customOutput.ssh = "MZD_EXIT_REQUIRED mode=discard\n";
+    x.outcomes.ssh = 1;
+    x.click("refresh");
+    x.pump();
+    x.nodes.tabs.children
+      .find((n) => n.textContent.indexOf("Tools") === 0)
+      .onclick();
+    x.click("tweak-ssh");
+    x.click("action");
+    x.pump();
+    assert.notEqual(x.nodes.back.textContent, "Cancel");
+    x.click("result-ok");
+    x.pump();
+    assert(!x.calls.some((a) => a[0] === "event" && a[1] === "close"));
+  });
+
   await t.test("a rejected restart request leaves both choices usable", () => {
     // A rejected restart request leaves both choices usable.
     x = finishPatch();

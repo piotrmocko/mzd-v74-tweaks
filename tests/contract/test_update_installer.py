@@ -440,6 +440,27 @@ def test_missing_signature_keeps_the_downloaded_update(fx):
     assert fx.apply() == 0 and (fx.usb / 'VERSION').read_text() == '2.2.0\n'
 
 
+def test_discard(fx):
+    assert 'no download to delete' in fx.worker('run', 'mode=discard').stdout
+    assert 'MZD_EXIT_REQUIRED' not in fx.worker('run', 'mode=check').stdout
+    before = tree(fx.usb)
+    for _ in range(2):
+        assert 'MZD_EXIT_REQUIRED mode=discard\n' in fx.worker('run').stdout
+    fx.route('192.168.1.0 0.0.0.0 255.255.255.0 U 0 0 0 wlan0')
+    result = fx.worker('run', 'mode=discard')
+    assert 'was deleted' in result.stdout and 'MZD_EXIT_REQUIRED' not in result.stdout
+    after = {k: v for k, v in tree(fx.usb).items() if not k.startswith('reports/update-installer/')}
+    assert after == {k: v for k, v in before.items() if not k.startswith('reports/update-installer/')}
+    assert not (fx.update / 'ready').exists() and not (fx.update / 'apply.sh').exists()
+
+
+def test_discard_does_not_touch_an_unfinished_update(fx):
+    fx.worker('run')
+    interrupt(fx, 'ui')
+    before = tree(fx.update)
+    assert 'not finished' in fx.worker('run', 'mode=discard', code=1).stderr and tree(fx.update) == before
+
+
 def test_replace_with_older_or_same_version(fx):
     for tag in ['2.1.0', '2.0.0']:
         fx.release(tag)
@@ -847,7 +868,8 @@ def test_release_zip_lists_its_tweaks(fx):
 
 test_pure_functions()
 cases = [(test_status_and_arguments,), (test_source_choices,), (test_other_repository,), (test_unsigned_repository,), (test_unsigned_applies_only_to_its_own_repository,),
-         (test_missing_signature_keeps_the_downloaded_update,), (test_replace_with_older_or_same_version,), (test_check,), (test_preflight,), (test_download_failures,), (test_download_and_apply,),
+         (test_missing_signature_keeps_the_downloaded_update,), (test_discard,), (test_discard_does_not_touch_an_unfinished_update,),
+         (test_replace_with_older_or_same_version,), (test_check,), (test_preflight,), (test_download_failures,), (test_download_and_apply,),
          (test_unfinished_apply_keeps_the_only_copy,), (test_failed_apply_is_reported,), (test_exit_after_failed_apply,),
          (test_own_tweaks_are_kept,), (test_without_a_release_list_every_tweak_is_kept,), (test_failed_copy_of_an_own_tweak,),
          (test_interrupted_update_all,), (test_low_space,), (test_cancel_during_download,), (test_status_changes_nothing,),

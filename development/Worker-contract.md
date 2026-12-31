@@ -215,6 +215,12 @@ also leaves without restarting. Status checks, failed operations and operations
 without the flag or dynamic marker do not create a restart recommendation. A critical error blocks
 the Restart choice even if an earlier operation requested one.
 
+### Closing the launcher after a run
+
+A command worker whose result takes effect when the launcher closes prints `MZD_EXIT_REQUIRED <setting>=<value>` on
+stdout. After a successful run, **OK** on the result then does what Exit does, including the restart choice above.
+**Cancel** runs the same worker with only that setting, which must undo the prepared work.
+
 Explicit Restart sends a session event over the existing shell bridge. The
 launcher waits for work, closes its own processes, saves logs and flushes writes
 before invoking `reboot`. The USB is left writable; no USB read-only remount
