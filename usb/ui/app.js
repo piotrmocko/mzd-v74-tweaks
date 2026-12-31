@@ -1574,7 +1574,7 @@
             },status,dotState);
             if (exitUndo) {
                 text("back","Cancel");show("back",true);el("back").disabled=false;
-                el("back").onclick=function () {text("back","Back");perform(item,action,null,exitUndo);};
+                el("back").onclick=function () {text("back","Back");text("dialog-output","");show("result-ok",false);perform(item,action,null,exitUndo);};
             }
         }
         executeAction(item,action,complete,restoreHash,undo);
