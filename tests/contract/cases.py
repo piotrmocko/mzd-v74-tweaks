@@ -20,6 +20,7 @@ CASES = {
     'cluster-language': 'component-bundle',
     'fuel-consumption-ending': 'component-bundle',
     'mzd-tweaks': 'component-bundle',
+    'curl-ssl': 'component-bundle',
     'hud-street-name': 'shared-patch',
     'fuel-consumption-values': 'shared-patch',
     'tplink-rtl8811au': 'component-bundle',

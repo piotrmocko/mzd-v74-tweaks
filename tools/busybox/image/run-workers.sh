@@ -34,7 +34,7 @@ WEIGHTS='android-auto:350 restore-system:275 ssh:290 widescreen:420 test_package
 solitaire:211 reverse-camera:207 boot-animation:156 hud-street-name:152 carplay-hud:128
 wallpaper-manager:124 drivedash:106 cluster-language:94 carplay-display:92 mzd-tweaks:90 touch-while-driving:89
 fuel-consumption-values:89 audio-source:75 lvds-handshake-fix:68 tetris:67 tplink-rtl8811au:55 fuel-consumption-ending:45
-carplay-wireless:41 test_package_inventory.py:3 backup-cmu:1 logs-collector:1 scripts-runner:1 terminal:1'
+carplay-wireless:41 curl-ssl:60 test_package_inventory.py:3 backup-cmu:1 logs-collector:1 scripts-runner:1 terminal:1'
 NEW_WEIGHT=150    # a unit without a number
 
 if [ -n "${CMU_TEST_ONLY:-}" ]; then

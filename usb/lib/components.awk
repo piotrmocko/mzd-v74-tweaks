@@ -70,6 +70,7 @@ BEGIN {
     }
     if(seen[dest]++)fail("Duplicate component target.")
     if(kind=="loader" || kind=="patch") {
+        targets++
         if(!hash_list(md5) || service!="-")fail("Expected OEM fingerprint.")
         if(dest==primary && md5==original)main++
         if(kind=="loader") {if(source!="-" || ++loaders>8)fail("Invalid loader record.")}
@@ -96,6 +97,7 @@ BEGIN {
 }
 END {
     if(bad)exit 1
-    if(main!=1 || count==0 || ((shims || loader_envs || loader_attrs || loader_services) && !loaders))fail("Primary target or loader declaration is missing.")
+    if(primary=="" && (targets || !payload))fail("Without a target, declare only this tweak's own files.")
+    if((primary!="" && main!=1) || count==0 || ((shims || loader_envs || loader_attrs || loader_services) && !loaders))fail("Primary target or loader declaration is missing.")
     if(mode=="paths" && payload)print "create\t" substr(prefix,1,length(prefix)-1)
 }
