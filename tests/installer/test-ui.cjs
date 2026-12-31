@@ -1985,6 +1985,8 @@ test("RESTART_UI", async (t) => {
     finishExitRun();
     x.customOutput.ssh = "Deleted.\n";
     x.click("back");
+    assert.match(x.nodes["result-ok"].className, /hidden/);
+    assert.equal(x.nodes["dialog-output"].textContent, "");
     x.pump();
     const last = x.calls.filter((a) => a[0] === "action" && a[2] !== "status").pop();
     assert.equal(last[last.length - 1], "mode=discard");
