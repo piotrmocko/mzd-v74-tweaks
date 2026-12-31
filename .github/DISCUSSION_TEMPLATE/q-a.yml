@@ -24,6 +24,7 @@ body:
         - CarPlay Display (carplay-display)
         - CarPlay HUD Mod (carplay-hud)
         - CarPlay Wireless (carplay-wireless)
+        - Secure Downloads (curl) (curl-ssl)
         - DriveDash (drivedash)
         - Fuel Consumption Ending Screen (fuel-consumption-ending)
         - Fuel Consumption Values (fuel-consumption-values)

@@ -1,0 +1,48 @@
+name: Build curl-ssl
+
+# The shipped curl and CA certificates must be exactly what build/curl-ssl.sh makes from the
+# pinned sources. The shipped program is then tested under qemu-arm.
+on:
+  pull_request:
+    branches: [development]
+    paths:
+      - 'build/curl-ssl.sh'
+      - 'src/mazda/curl-ssl/**'
+      - 'src/mazda/m3-toolchain'
+      - 'usb/tweaks/curl-ssl/assets/**'
+      - 'tests/tweaks/curl-ssl/**'
+      - '.github/workflows/build-curl-ssl.yml'
+      - '.github/actions/m3-toolchain/**'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: build-curl-ssl-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: ./.github/actions/m3-toolchain
+
+      - name: Build curl from the pinned sources
+        run: sh build/curl-ssl.sh
+
+      - name: Shipped files match their sources
+        run: |
+          if ! git diff --exit-code --stat -- usb/tweaks/curl-ssl/assets; then
+            echo "::error::Run build/curl-ssl.sh and commit usb/tweaks/curl-ssl/assets."
+            exit 1
+          fi
+
+      - name: Test certificate checks under qemu-arm
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq qemu-user-static
+          sudo sh tests/tweaks/curl-ssl/tls.sh "$PWD/src/mazda/m3-toolchain" online

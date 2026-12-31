@@ -3,6 +3,8 @@
 Read development/CONTRIBUTING.md and development/Worker-contract.md before editing. User directions
 have precedence. Before changing code or opening a pull request, go through development/Review-lessons.md. Runtime files live in usb/; keep developer files outside it. Target the new ready-to-run launcher only; no legacy layout or
 compatibility wrappers. Use the factory Lua/POSIX/LuaSocket runtime; no custom compiled transport helpers.
+Exception: an opt-in tweak may ship a compiled program such as `curl-ssl`, if CI rebuilds it from pinned sources, checks
+that the shipped files match, and it replaces no factory file.
 Use English documentation, comments and runtime messages. Runtime is POSIX sh
 and Opera-compatible ES5 JavaScript. Do not normalize binary or patch payloads.
 Do not add dialogs or reboot commands to tweak workers. Status is read-only and

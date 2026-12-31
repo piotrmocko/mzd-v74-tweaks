@@ -112,7 +112,14 @@ with tempfile.TemporaryDirectory(prefix='cmu-manifest-') as temporary:
     cases += [('components with sm-config lock',bundle,True),
               ('components with jci-gui lock',bundle.replace('lock_group=sm-config','lock_group=jci-gui'),True),
               ('components with another lock',bundle.replace('lock_group=sm-config','lock_group=List2Ctrl'),False),
-              ('components without lock',bundle.replace('lock_group=sm-config\n',''),False)]
+              ('components without lock',bundle.replace('lock_group=sm-config\n',''),False),
+              ('components with a target but no restart',bundle.replace('reboot_required=true','reboot_required=false'),False)]
+    no_target=''.join(line for line in bundle.splitlines(keepends=True) if not line.startswith(('target=','oem_backup_md5=')))
+    no_restart=no_target.replace('reboot_required=true','reboot_required=false')
+    cases += [('components without a target',no_restart.replace('lock_group=sm-config','lock_group=jci-gui'),False),
+              ('target without a fingerprint',no_target+'target=/jci/sm/sm.conf\n',False),
+              ('fingerprint without a target',no_target+'oem_backup_md5=74d9fc389b74fb01d0cfc2615a82c782\n',False),
+              ('no target and no components',no_target.replace('components=components.tsv\n',''),False)]
     gui=(ROOT/'development/examples/gui-extension/manifest.conf').read_text()
     cases += [('GUI extension',gui,True),
               ('GUI game container',gui.replace('gui_menu_path=','gui_menu_path=Games'),True),

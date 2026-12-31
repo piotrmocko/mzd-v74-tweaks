@@ -78,7 +78,9 @@ Payload files must be direct children of
 configuration working and gives each package an owned container. Paths are
 explicit data, not shell expressions. Declare at most 64 records, 16 shims and
 8 loader configs. The manifest primary target/fingerprint must appear once.
-Use `lock_group=sm-config`, `type=files`, `reboot_required=true` and reset.sh.
+A bundle without `loader` or `patch` records has no primary target: leave both fields out of the manifest.
+Use `lock_group=sm-config`, `type=files`, `reboot_required=true` and reset.sh. Only a bundle without a primary target
+may set `reboot_required=false`.
 Ownership and Restore catalog entries are derived automatically; no duplicate
 managed-paths.tsv is needed.
 

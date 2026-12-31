@@ -111,9 +111,10 @@ def parse(text):
     if values.get('oem_backup_md5') and not _valid_hash_list(values['oem_backup_md5']):
         raise ValueError('Invalid OEM backup checksum.')
     if values['type'] not in ['command', 'gui-extension']:
-        if not values.get('target', '').startswith('/'):
+        payload_only = values.get('components') and not values.get('target') and not values.get('oem_backup_md5')
+        if not payload_only and not values.get('target', '').startswith('/'):
             raise ValueError('An absolute target is required.')
-        if not _valid_hash_list(values.get('oem_backup_md5', '')):
+        if not payload_only and not _valid_hash_list(values.get('oem_backup_md5', '')):
             raise ValueError('Invalid OEM backup checksum.')
         if not re.fullmatch('[A-Za-z0-9_-]+', values.get('lock_group', '')):
             raise ValueError('Invalid lock group.')
@@ -150,9 +151,11 @@ def parse(text):
                     raise ValueError('Invalid shim path:OEM-MD5 record.')
     if values.get('components'):
         if (values['components'] != 'components.tsv' or values['type'] != 'files'
-                or values.get('reset_entrypoint') != 'reset.sh' or values['reboot_required'] != 'true'
+                or values.get('reset_entrypoint') != 'reset.sh'
                 or values.get('lock_group') not in ('sm-config', 'jci-gui')):
             raise ValueError('Invalid component bundle metadata.')
+        if values['reboot_required'] != 'true' and (values.get('target') or values['lock_group'] != 'sm-config'):
+            raise ValueError('Only a bundle without a target can skip the restart.')
         if any(values.get(k) for k in ('shim_service', 'shim_asset', 'shim_path', 'shim_extra_targets', 'shim_checks')):
             raise ValueError('Use either components or single-shim metadata.')
         if values.get('payload_dir'):

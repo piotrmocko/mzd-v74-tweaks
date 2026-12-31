@@ -221,8 +221,11 @@ mzd_manifest_load() {
         mzd_manifest_error 'GUI metadata requires gui-extension type or gui_api.'; return 1
     fi
     if [ "$TYPE" != command ] && [ "$TYPE" != gui-extension ]; then
-        case "$APP" in /*) ;; *) mzd_manifest_error 'An absolute target is required.'; return 1 ;; esac
-        [ -n "$ORIGINAL" ] || { mzd_manifest_error 'Invalid OEM backup checksum.'; return 1; }
+        # A component bundle may only add its own files; then it names no target.
+        if [ -z "$COMPONENTS" ] || [ -n "$APP$ORIGINAL" ]; then
+            case "$APP" in /*) ;; *) mzd_manifest_error 'An absolute target is required.'; return 1 ;; esac
+            [ -n "$ORIGINAL" ] || { mzd_manifest_error 'Invalid OEM backup checksum.'; return 1; }
+        fi
         case "$LOCK_GROUP" in ''|*[!A-Za-z0-9_-]*) mzd_manifest_error 'Invalid lock group.'; return 1 ;; esac
         LOCK="/tmp/mzd-$LOCK_GROUP-tweak.lock"
     fi
@@ -234,6 +237,8 @@ mzd_manifest_load() {
     if [ -n "$COMPONENTS" ]; then
         case "$COMPONENTS:$TYPE:$RESET_ENTRYPOINT:$REBOOT_REQUIRED:$LOCK_GROUP" in
             components.tsv:files:reset.sh:true:sm-config|components.tsv:files:reset.sh:true:jci-gui) ;;
+            components.tsv:files:reset.sh:false:sm-config)
+                [ -z "$APP" ] || { mzd_manifest_error 'Only a bundle without a target can skip the restart.'; return 1; } ;;
             *) mzd_manifest_error 'Components require components.tsv, files, reset.sh, restart and sm-config or jci-gui lock.'; return 1 ;;
         esac
         [ -z "$SHIM_ASSET$SHIM_PATH$SHIM_SERVICE$SHIM_EXTRA_TARGETS$SHIM_CHECKS" ] || { mzd_manifest_error 'Use either components or single-shim metadata.'; return 1; }

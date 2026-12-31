@@ -9,7 +9,7 @@ def read(manifest, values):
         raise ValueError('Missing or linked component table.')
     rows = []
     seen, checks, seen_env, seen_attr, seen_svc = set(), set(), set(), set(), set()
-    primary = loaders = shims = loader_envs = loader_attrs = loader_services = 0
+    primary = targets = payload = loaders = shims = loader_envs = loader_attrs = loader_services = 0
     if values.get('payload_dir'):
         prefix = values['payload_dir'] + '/'
     else:
@@ -100,7 +100,8 @@ def read(manifest, values):
             if kind in ('loader', 'patch'):
                 if not hash_list(md5) or service != '-':
                     raise ValueError('Missing OEM fingerprint.')
-                if target == values['target'] and md5 == values['oem_backup_md5']:
+                targets += 1
+                if target == values.get('target') and md5 == values.get('oem_backup_md5'):
                     primary += 1
                 if kind == 'loader':
                     loaders += 1
@@ -109,6 +110,7 @@ def read(manifest, values):
                 elif not safe(source, False):
                     raise ValueError('Invalid patch source.')
             elif kind in ('shim', 'file', 'config', 'executable', 'dir'):
+                payload += 1
                 leaf = target[len(prefix):]
                 if not target.startswith(prefix) or not leaf or '/' in leaf or leaf.startswith('.') or not safe(source, False):
                     raise ValueError('Payload must be a direct file in its private persistent folder.')
@@ -141,6 +143,8 @@ def read(manifest, values):
             else:
                 raise ValueError('Unknown component kind.')
         rows.append(fields)
-    if primary != 1 or not rows or ((shims or loader_envs or loader_attrs or loader_services) and not loaders):
+    if not values.get('target') and (targets or not payload):
+        raise ValueError('Without a target, declare only this tweak\'s own files.')
+    if (values.get('target') and primary != 1) or not rows or ((shims or loader_envs or loader_attrs or loader_services) and not loaders):
         raise ValueError('Missing primary target or shim loader.')
     return rows
