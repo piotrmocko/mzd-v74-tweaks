@@ -33,6 +33,7 @@ DIM = '#c9ccd1'
 RING = '#b9bcc2'
 DISC = '#33343a'
 INSIDE = '#0c0c0e'
+INSIDE_OPACITY = 0.7
 PHONE = ('M6.5 3.5h3l1.5 4l-2 1.5a11 11 0 0 0 6 6l1.5-2l4 1.5v3a2 2 0 0 1-2 2'
          'A16 16 0 0 1 4.5 5.5a2 2 0 0 1 2-2z')
 NAV = 'M12 2.5L20 21L12 16.5L4 21Z'
@@ -209,8 +210,14 @@ def coin(shape, color, ring):
     across, down = width / 2 - left, height / 2 - top
     ellipse = '<ellipse cx="%.2f" cy="%.2f" rx="%.2f" ry="%.2f" fill="%s"/>'
     if shape == 'line':
-        return (ellipse % (width / 2, height / 2, across, down, color)
-                + ellipse % (width / 2, height / 2, across * ring, down * ring, INSIDE))
+        # The centre is see-through, so the ring has a hole. The disc reaches under the
+        # ring by most of a pixel, which leaves no light seam between them.
+        circle = 'M%.2f %.2fa%.2f %.2f 0 1 0 %.2f 0a%.2f %.2f 0 1 0 %.2f 0z'
+        outline = [circle % (width / 2 - rx, height / 2, rx, ry, 2 * rx, rx, ry, -2 * rx)
+                   for rx, ry in ((across, down), (across * ring, down * ring))]
+        disc = ellipse % (width / 2, height / 2, across * ring + 0.75, down * ring + 0.75, INSIDE)
+        return (disc.replace('/>', ' fill-opacity="%s"/>' % INSIDE_OPACITY)
+                + '<path fill-rule="evenodd" d="%s" fill="%s"/>' % (''.join(outline), color))
     shine = ('<radialGradient id="shine"><stop offset="0" stop-color="#fff" stop-opacity="0.26"/>'
              '<stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient>')
     if shape == 'tile':
