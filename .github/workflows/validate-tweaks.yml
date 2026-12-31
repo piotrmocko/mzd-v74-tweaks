@@ -343,6 +343,7 @@ jobs:
       - run: node tests/tweaks/mzd-tweaks/settings.cjs
       - run: node tests/tweaks/audio-source/resident.cjs
       - run: node tests/tweaks/disclaimer/behavior.cjs
+      - run: node tests/tweaks/screen-switching-fix/behavior.cjs
       - run: node tests/tweaks/fuel-consumption-ending/behavior.cjs
       - run: node tests/tweaks/fuel-consumption-values/behavior.cjs
   website:

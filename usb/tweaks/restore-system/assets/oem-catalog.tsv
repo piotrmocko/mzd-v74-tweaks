@@ -62,6 +62,7 @@
 74.00.324	/jci/gui/common/js/Common.js	60680f8a729b3a8eef1df0080c249e7c	EU,NA,JP,ADR
 74.00.324	/jci/gui/common/js/Multicontroller.js	15982857f30782c7e5013fe95fa92df7	EU,NA,JP,ADR
 74.00.324	/jci/gui/framework/js/Utility.js	22f2cf3e42827d15c6c52fd7bddf51f6	EU,NA,JP,ADR
+74.00.324	/jci/gui/framework/js/Websockets.js	426032e998ca371914360217fff01993	EU,NA,JP,ADR
 74.00.324	/jci/gui/index.html	0ad187b787e242953a9a7612f55bfcfb	EU,NA,JP,ADR
 74.00.324	/jci/lib/libjcieem_client.so	5aaae4ee3ee4b394258fdb3d99187621	EU,NA,JP,ADR
 74.00.324	/jci/lib/libjcilvds_client.so	3e8fbfa2870ce3f54ff26cb2934ba0b6	EU,NA,JP,ADR

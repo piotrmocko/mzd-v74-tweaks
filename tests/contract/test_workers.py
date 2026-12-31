@@ -351,6 +351,15 @@ esac
             checks += 1
             print('PASS', id_, action, 'exit', code, flush=True)
             return r
+        if id_ == 'screen-switching-fix':
+            # Later firmware has a different handler and message numbering, so it must be refused there.
+            for release in ['331', '332', '333']:
+                write(version, 'JCI_SW_VER="MAZ_CMU-150_74.00.%s"\n' % release)
+                run(['status'], 'unavailable', reason=True)
+                refused = subprocess.run([SHELL, bp(p), 'install'], env=env, capture_output=True, text=True, timeout=limit(30))
+                assert refused.returncode == 1 and 'Requires firmware 74.00.324' in refused.stderr, refused.stderr
+                assert target.read_text() == original
+            write(version, 'JCI_SW_VER="MAZ_CMU-150_74.00.324"\n')
         mutate('install'); run(['status'], 'installed')
         mutate('install')
         # Preserve an unrelated edit through uninstall and reinstall.
@@ -416,7 +425,7 @@ esac
             (base / 'fail-start').unlink(); mutate('uninstall')
             mutate('install'); write(base / 'fail-stop', 'yes'); mutate('uninstall', 2)
             (base / 'fail-stop').unlink(); mutate('uninstall')
-        if id_ in ['fuel-consumption-values', 'ssh', 'hud-street-name', 'disclaimer']:
+        if id_ in ['fuel-consumption-values', 'ssh', 'hud-street-name', 'disclaimer', 'screen-switching-fix']:
             # The real worker must also work from its persistent package with
             # its own helpers and reports still written to the originating USB.
             persist=base/'persist';persist.mkdir()

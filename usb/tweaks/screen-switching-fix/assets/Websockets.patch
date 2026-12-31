@@ -1,0 +1,14 @@
+--- target.data
++++ target.data
+@@ -241,6 +241,11 @@
+ 
+ //        log.debug("MMUI onmessage(): [mMmuiWebsocketSeqCounter]" + mMmuiWebsocketSeqCounter);
+         
++        // Screen Switching Fix: messages arrive in the order MMUI sent them, so deliver each one now.
++        // The queue below can hold later screen changes back and drop focusStack and transition messages.
++        this._doRouteMmuiMsg(jsonStr);
++        return;
++
+         if (this._isTargetMsg(jsonStr) == true)
+         {
+             if (this._isCtxtChg(jsonStr) == true)

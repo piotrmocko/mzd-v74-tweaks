@@ -5,6 +5,7 @@ types must add their own real-entrypoint runner instead of claiming coverage.
 """
 CASES = {
     'disclaimer': 'shared-patch',
+    'screen-switching-fix': 'shared-patch',
     'reverse-camera': 'camera-images',
     'snake': 'traffic-jam',
     'minesweeper': 'traffic-jam',
