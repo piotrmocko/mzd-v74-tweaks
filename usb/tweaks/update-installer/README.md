@@ -6,7 +6,7 @@ Checks GitHub for a newer MZD Tweaks release over the car's own Wi-Fi and downlo
 
 1. Join a Wi-Fi network or phone hotspot in the car settings. The built-in radio is 2.4 GHz only.
 2. Open **Tools -> Update Installer** and select **Run**. **Only check** reports the version without downloading.
-   **Replace even if older** also installs an older or equal version, for example to go back to another repository.
+   **Download even if same or older** always downloads, for example to repair the USB drive or go back to another repository.
 3. When the update is ready, select **Exit**. The installer applies it and opens again, unless a restart of the CMU is pending; then the CMU restarts.
 
 ## Other repositories

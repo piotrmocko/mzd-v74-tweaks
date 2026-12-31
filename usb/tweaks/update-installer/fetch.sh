@@ -68,7 +68,8 @@ update_transfer() {
     transfer_host=$(update_url_host "$1") && transfer_path=$(update_url_path "$1") || {
         printf 'The server sent an unsupported address.\n' >&2; return 1;
     }
-    printf 'GET %s HTTP/1.0\r\nHost: %s\r\nUser-Agent: mzd-tweaks-updater\r\nConnection: close\r\n\r\n' \
+    # Without Accept, GitHub answers a missing file with a page larger than the limits.
+    printf 'GET %s HTTP/1.0\r\nHost: %s\r\nUser-Agent: mzd-tweaks-updater\r\nAccept: */*\r\nConnection: close\r\n\r\n' \
         "$transfer_path" "$transfer_host" > "$UPDATE_TMP/request" || return 1
     rm -f "$2"; touch "$2" || return 1
     # ulimit counts 512-byte blocks; the kernel then stops a server that never stops sending.
