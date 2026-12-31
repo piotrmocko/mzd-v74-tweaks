@@ -122,6 +122,12 @@ test('emulated MZD Tweaks service', async t => {
         assert.equal(updatedMainMenuEnt.settings.main_menu_ent_first_source, true);
         assert.equal(env.window.mzdTweaks.main_menu_ent_first_source, true);
 
+        assert.equal(env.window.mzdTweaks.main_menu_set_opens, 'settings');
+        const updatedSetOpens = await request(env.services, 'set', { key: 'main_menu_set_opens', value: 'vehicle' });
+        assert.equal(updatedSetOpens.settings.main_menu_set_opens, 'vehicle');
+        assert.equal(env.window.mzdTweaks.main_menu_set_opens, 'vehicle');
+        await assert.rejects(request(env.services, 'set', { key: 'main_menu_set_opens', value: 'phone' }), /Invalid setting value/);
+
         const updatedSharperText = await request(env.services, 'set', { key: 'sharper_text', value: true });
         assert.equal(updatedSharperText.settings.sharper_text, true);
         assert.equal(env.window.mzdTweaks.sharper_text, true);
@@ -133,6 +139,7 @@ test('emulated MZD Tweaks service', async t => {
         assert.equal(reloaded.window.mzdTweaks.main_menu_nav_aa_cp, true);
         assert.equal(reloaded.window.mzdTweaks.main_menu_ent_first_source, true);
         assert.equal(reloaded.window.mzdTweaks.sharper_text, true);
+        assert.equal(reloaded.window.mzdTweaks.main_menu_set_opens, 'vehicle');
         const fetched = await request(reloaded.services, 'get', {});
         assert.equal(fetched.settings.main_menu_loop, true);
         assert.equal(fetched.settings.main_menu_com_aa_cp, true);

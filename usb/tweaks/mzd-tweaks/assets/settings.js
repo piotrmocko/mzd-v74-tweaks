@@ -20,6 +20,7 @@ window.mzdTweaks = {
     "main_menu_coins_size": 100,
     "main_menu_icons": "stock",
     "icon_pack": "stock",
+    "main_menu_set_opens": "settings",
     "theme": "red",
     "fuel_ending_delay": 7,
     "main_menu_order": {

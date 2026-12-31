@@ -24,6 +24,7 @@ THEME_CSS = ASSETS / 'css/themes'
 
 SETS = ('line', 'solid', 'tile', 'minimal')
 COINS = (('app', 'App'), ('ent', 'Ent'), ('com', 'Com'), ('nav', 'Nav'), ('set', 'Set'))
+# The Settings coin shows the veh glyph while it opens another screen.
 GLYPHS = ('app', 'ent', 'com', 'nav', 'set', 'veh')
 DOMAIN_ICONS = (('IcnSbnApps', 'app'), ('IcnSbnEnt', 'ent'), ('IcnSbnComm', 'com'),
                 ('IcnSbnMap', 'nav'), ('IcnSbnSettings', 'set'))
@@ -299,9 +300,9 @@ def sets_stylesheet():
     out.append(rule(['%s %s:after' % (minimal, normal), '%s %s:after' % (minimal, focus)],
                     [('background-position', '50% 38%'), ('background-size', '57% 57%')]))
     for pack, style in PACK_STYLES.items():
-        for key, name in COINS:
+        for coin_class, key, name in [('', key, name) for key, name in COINS] + [('.mzd-coin-vehicle', 'veh', 'Set')]:
             layer = LAYER % ('.MainMenuCtrl%s' % name)
-            scope = '.mzd-icon-pack-%s ' % pack
+            scope = '%s.mzd-icon-pack-%s ' % (coin_class, pack)
             out.append(rule(['%s%s%sNormal:after' % (every, scope, layer), '%s%s%sFocus:after' % (every, scope, layer)],
                             [('background-image', 'url(../images/icon-sets/%s-%s.png)' % (style, key))]))
             out.append(rule(['%s%s%sNormal:after' % (minimal, scope, layer)],
