@@ -48,7 +48,7 @@ default from the table above. To choose it yourself, uninstall and install inste
 
 If the new version cannot be installed (for example, another tool changed a service line it needs), the update
 stops after the removal: the tweak is uninstalled and the services start again after the CMU restarts. Fix the
-reason shown in the message, then install again.
+reason given in `run.log` of the installer report, select **Uninstall** to clear the unfinished update, then install again.
 
 ## What it changes
 

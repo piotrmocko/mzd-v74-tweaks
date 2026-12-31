@@ -596,8 +596,8 @@ class FakeCmu:
 
     @staticmethod
     def report_log(result):
-        """The run.log of the report folder an installer run names on its last stderr line."""
-        report = Path(result.stderr.split('Reports: ')[-1].strip())
+        """The run.log of the report folder an installer run names on stderr."""
+        report = Path(result.stderr.split('Reports: ')[-1].splitlines()[0])
         return (report / 'run.log').read_text()
 
 
@@ -671,6 +671,10 @@ def test_t6_blocked_files_and_preflight(box):
     box.wcp.unlink()
     result = box.preflight_info(code=1)
     assert result.stdout == f'block\tA required system file is missing or linked: {bp(box.wcp)}.\n'
+    path = bp(box.wcp)
+    box.wcp.symlink_to(box.sm)
+    result = box.preflight_info(code=1)
+    assert result.stdout == f'block\tA required system file is missing or linked: {path}.\n', result.stdout
     box.restore_stock()
     # The detail view without settings: only the info line.
     result = box.preflight_info()
@@ -783,7 +787,7 @@ def test_t6_waits_the_install_would_create(box):
         write(box.sm, case.text)
         write(org(box.sm), STOCK_SM)
         result = box.worker_preflight(AHA)
-        expected = f'block\t{case.reason}. Nothing was changed.\n'
+        expected = f'block\t{case.reason}.\n'
         assert result.returncode == 1 and result.stdout == expected, (case.id, result.stdout, result.stderr)
         # Stitcher alone makes no wait.
         result = box.worker_preflight(STITCHER)
@@ -798,6 +802,28 @@ def test_t6_waits_the_install_would_create(box):
     result = box.install(AHA, code=None)
     assert case.reason in result.stdout + result.stderr, (result.stdout, result.stderr)
     assert box.target_texts() == [STOCK_SM, text, STOCK_JS] and not box.has_receipt()
+    box.restore_stock()
+
+
+def test_t6_update_refused(box):
+    """T6 a wait that appeared while the tweak was installed: an update removes the old version first, so only the
+    check under the lock can see it. The new version is refused and writes nothing."""
+    manifest = box.folder / 'manifest.conf'
+    original = manifest.read_text()
+    box.install(AHA)
+    dependent = stub('foreign_radio', ['blm_ira_aha'])
+    write(box.wcp, add_services(box.wcp.read_text(), dependent))
+    write(manifest, original.replace('version=1.0.0', 'version=1.0.1'))
+    assert manifest.read_text() != original
+    result = box.installer(['action', ID, 'update'], None)
+    assert WAITS[0].reason + '.' in box.report_log(result), result.stderr
+    assert box.target_texts() == [STOCK_SM, add_services(STOCK_WCP, dependent), STOCK_JS]
+    # As the README says: remove the cause, clear the unfinished update with Uninstall, install again.
+    write(box.wcp, STOCK_WCP)
+    box.uninstall()
+    box.install(AHA)
+    box.uninstall()
+    write(manifest, original)
     box.restore_stock()
 
 
@@ -926,15 +952,15 @@ assert SM_LINES[3] == '    <services>\n'
 JS_DAMAGED = 'The USB file systemApp.js.patch is damaged or does not match this tweak.'
 BadAsset = namedtuple('BadAsset', 'id asset text selection reason')
 BAD_ASSETS = [
-    # One more changed line in systemApp.js: the filter scan stays consistent, the line count does not change.
+    # One more changed line in systemApp.js.
     BadAsset('x-js-second-changed-line', 'systemApp.js.patch',
              with_first_hunk(JS_PATCH, '@@ -1,2 +1,2 @@\n-' + JS_LINES[0] + '+var rows  = [\n ' + JS_LINES[1]),
              AHA, JS_DAMAGED),
-    # One more line in systemApp.js: the line count changes.
+    # One more line in systemApp.js.
     BadAsset('x-js-added-line', 'systemApp.js.patch',
              with_first_hunk(JS_PATCH, '@@ -1,2 +1,3 @@\n ' + JS_LINES[0] + '+var extra = 1;\n ' + JS_LINES[1]),
              PANDORA, JS_DAMAGED),
-    # One more Stitcher hunk in sm.conf: its anchor turns as expected, but a comment is added.
+    # One more Stitcher hunk in sm.conf that adds a comment.
     BadAsset('x-sm-structure-changed', 'sm.conf.patch',
              with_first_hunk(SM_PATCH, '@@ -3,3 +3,3 @@ stitcher\n ' + SM_LINES[2] + '-' + SM_LINES[3]
                              + '+    <services><!-- extra -->\n ' + SM_LINES[4]),
@@ -958,7 +984,7 @@ for name, text in [('sm.conf.patch', SM_PATCH), ('sm_WCP.conf.patch', WCP_PATCH)
 
 
 def test_t6_changed_usb_assets(box):
-    """T6(x) the validator refuses a prepared patch that changes more than the chosen lines; nothing is written."""
+    """T6(x) a damaged asset, or one that changes other lines, is refused before anything is written."""
     for case in BAD_ASSETS:
         asset = box.folder / 'assets' / case.asset
         write(asset, case.text)
@@ -1091,7 +1117,7 @@ SECTIONS = [
     test_t6_accepted_foreign_states,
     test_t6_late_foreign_edits,
     test_t6_unit_table,
-    test_t6_uninstall_refused,
+    test_t6_update_refused, test_t6_uninstall_refused,
     test_t6_service_already_off,
     test_t6_changed_usb_assets,
     test_t9_restore_hook,

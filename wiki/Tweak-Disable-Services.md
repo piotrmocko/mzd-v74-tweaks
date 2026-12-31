@@ -36,7 +36,7 @@ The change takes effect after the CMU restarts. The choice is fixed after instal
 
 When a newer version of this tweak is on the USB drive, **Update** removes the installed version with its saved settings, then installs the new one. Your choices are kept; a setting that is new in that version takes its default from the table above. To choose it yourself, uninstall and install instead of updating.
 
-If the new version cannot be installed (for example, another tool changed a service line it needs), the update stops after the removal: the tweak is uninstalled and the services start again after the CMU restarts. Fix the reason shown in the message, then install again.
+If the new version cannot be installed (for example, another tool changed a service line it needs), the update stops after the removal: the tweak is uninstalled and the services start again after the CMU restarts. Fix the reason given in `run.log` of the action report, select **Uninstall** to clear the unfinished update, then install again.
 
 ## ✅ Compatibility
 

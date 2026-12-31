@@ -101,7 +101,7 @@ disable_services_block_waits() (
         [ "$kind" = patch ] && [ "$(disable_services_kind "$source")" = sm ] || continue
         asset=$(mzd_tweak_asset "$source") || exit 1
         wait=$(disable_services_sm_install_wait "$asset" "$chosen" "$target") || exit 1
-        [ -z "$wait" ] || { printf '%s. Nothing was changed.\n' "$wait"; exit 0; }
+        [ -z "$wait" ] || { printf '%s.\n' "$wait"; exit 0; }
     done <<EOF
 $records
 EOF
