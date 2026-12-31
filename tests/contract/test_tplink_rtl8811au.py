@@ -8,6 +8,7 @@ import shutil
 import subprocess
 import tempfile
 import sys
+from limits import limit
 
 ROOT = Path(__file__).resolve().parents[2]
 SHELL = 'C:/Program Files/Git/bin/bash.exe' if os.name == 'nt' else '/bin/sh'
@@ -116,7 +117,7 @@ with tempfile.TemporaryDirectory(prefix='cmu-tplink-rtl8811au-') as temporary:
             write(aa / 'libpatch.conf', conf)
         if ap_script:
             write(aa / 'start-aa-ap.sh', '#!/bin/sh\nprintf "%s|%s|%s|%s\\n" "$0" "$LIBPATCH_CONF" "$AP_START" "$AAW_RESET" > ' + shlex.quote(bp(started)) + '\n')
-        r = subprocess.run([SHELL, '-c', 'exec /bin/sh ' + shlex.quote(bp(wl / 'start-aa-wlan1.sh'))], env=dict(env, AA_DIR=bp(aa)), capture_output=True, text=True, timeout=30)
+        r = subprocess.run([SHELL, '-c', 'exec /bin/sh ' + shlex.quote(bp(wl / 'start-aa-wlan1.sh'))], env=dict(env, AA_DIR=bp(aa)), capture_output=True, text=True, timeout=limit(30))
         assert r.returncode == 0, (conf, r.returncode, r.stdout, r.stderr)
         checks += 1
         return r.stdout, (started.read_text() if started.exists() else None)
@@ -160,7 +161,7 @@ with tempfile.TemporaryDirectory(prefix='cmu-tplink-rtl8811au-') as temporary:
     def call(args, code=0):
         global checks
         command = 'exec /bin/sh ' + ' '.join(shlex.quote(a) for a in [bp(usb / 'installer.sh'), *args])
-        r = subprocess.run([SHELL, '-c', command], env=env, capture_output=True, text=True, timeout=150)
+        r = subprocess.run([SHELL, '-c', command], env=env, capture_output=True, text=True, timeout=limit(150))
         assert r.returncode == code, (args, r.returncode, r.stdout, r.stderr)
         checks += 1
         return r
@@ -169,7 +170,7 @@ with tempfile.TemporaryDirectory(prefix='cmu-tplink-rtl8811au-') as temporary:
         global checks
         cfg = dict(env, MZD_WORKER_DIRECT='1', MZD_SETTINGS_FILE=bp(settings))
         before = {p.relative_to(usb).as_posix(): md5(p.read_bytes()) for p in usb.rglob('*') if p.is_file()}
-        r = subprocess.run([SHELL, '-c', 'exec /bin/sh ' + shlex.quote(bp(worker)) + ' status'], env=cfg, capture_output=True, text=True, timeout=90)
+        r = subprocess.run([SHELL, '-c', 'exec /bin/sh ' + shlex.quote(bp(worker)) + ' status'], env=cfg, capture_output=True, text=True, timeout=limit(90))
         assert r.returncode == 0 and r.stdout == state + '\n', (r.returncode, r.stdout, r.stderr)
         assert before == {p.relative_to(usb).as_posix(): md5(p.read_bytes()) for p in usb.rglob('*') if p.is_file()}, 'Status wrote to USB'
         checks += 1

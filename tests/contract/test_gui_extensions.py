@@ -1,6 +1,7 @@
 """Real saved GUI workers: automatic shared support, reuse, rollback and cleanup."""
 from pathlib import Path
 import os,shutil,subprocess,tempfile,shlex,json,sys,hashlib,re
+from limits import limit
 ROOT=Path(__file__).resolve().parents[2]
 SHELL='C:/Program Files/Git/bin/bash.exe' if os.name=='nt' else '/bin/sh'
 def bp(p):
@@ -9,7 +10,7 @@ def write(p,s):
  p.parent.mkdir(parents=True,exist_ok=True);p.write_text(s,encoding='utf-8',newline='\n');p.chmod(0o755)
 # Upper limit for one installer action. The CMU-like BusyBox is a 32-bit ARM program: on an x86 PC or a Mac it runs
 # through qemu, where an action can take several times longer than on the ARM CI runner.
-ACTION_TIMEOUT=600 if os.environ.get('CMU_TEST_BUSYBOX') else 180 if os.name=='nt' else 60
+ACTION_TIMEOUT=limit(180 if os.name=='nt' else 60)
 # Resolve real commands before installing failure-injection wrappers. Alpine keeps
 # these applets outside /usr/bin; the BusyBox job must use its supplied binary.
 def real_command(name):
@@ -115,7 +116,7 @@ exec '''+copy_command+''' "$@"
  def deep(id_,expected):
   global checks
   p=usb/'tweaks'/id_/'run.sh';before={x.relative_to(b):x.read_bytes() for x in b.rglob('*') if x.is_file()}
-  r=subprocess.run([SHELL,bp(p),'status'],env=dict(os.environ,MZD_WORKER_DIRECT='1'),capture_output=True,text=True,timeout=30)
+  r=subprocess.run([SHELL,bp(p),'status'],env=dict(os.environ,MZD_WORKER_DIRECT='1'),capture_output=True,text=True,timeout=limit(30))
   assert r.returncode==0 and r.stdout==expected+'\n',(r.stdout,r.stderr)
   assert before=={x.relative_to(b):x.read_bytes() for x in b.rglob('*') if x.is_file()},'Status mutated state'
   if expected in ['broken','unavailable']:assert r.stderr
@@ -136,7 +137,7 @@ exec '''+copy_command+''' "$@"
   return files
  if '--helper-compat-only' in sys.argv:
   api=usb/'lib/gui-runtime/api.conf';current=api.read_text()
-  assert current=='api=6\n','api.conf carries only the GUI API level'
+  assert current=='api=7\n','api.conf carries only the GUI API level'
   provider_api=provider/'package/lib/gui-runtime/api.conf'
   def snapshot():return {str(p.relative_to(persist)):p.read_bytes() for p in persist.rglob('*') if p.is_file()}
   def reinventory(folder,inventory):
@@ -159,9 +160,9 @@ exec '''+copy_command+''' "$@"
   assert 'Uninstall: ' in r.stdout+r.stderr,(r.stdout,r.stderr)
   assert before==snapshot(),'Rejected update changed saved installation'
   call('gui-example','uninstall');absent()
-  # The current provider (api=6) accepts level-6 consumers and is reused by them.
+  # The current provider (api=7) accepts level-7 and level-6 consumers and is reused by them.
   call('wallpaper-manager','install');call('gui-hello-world','install')
-  assert provider_api.read_text()=='api=6\n'
+  assert provider_api.read_text()=='api=7\n'
   call('gui-hello-world','uninstall');call('wallpaper-manager','uninstall');absent()
   # A saved consumer copy older than the tweak needs is refused as well, since it runs on uninstall.
   call('wallpaper-manager','install')
@@ -190,8 +191,11 @@ exec '''+copy_command+''' "$@"
   expected_hash=hashlib.md5(original).hexdigest()
   assert 'oem_backup_md5='+expected_hash in (usb/'tweaks/ssh/manifest.conf').read_text()
   gui_block=b'# MZD shared GUI services\nsh /data_persist/mzd-tweaks/gui/runtime/service/supervisor.sh boot >/dev/null 2>&1 &\n'
+  # Two parts that can run apart, each from a clean start: --coexist=orders and --coexist=restore. Neither: both.
+  part=next((arg.split('=')[1] for arg in sys.argv if arg.startswith('--coexist=')),'')
+  assert part in ['','orders','restore'],part
   # Both install orders and both removal orders, with real saved SSH/GUI workers.
-  for gui_id in ['tetris','wallpaper-manager']:
+  for gui_id in ['tetris','wallpaper-manager'] if part!='restore' else []:
    for gui_first in [True,False]:
     for gui_remove_first in [True,False]:
      assert startup.read_bytes()==original and not backup.exists()
@@ -217,6 +221,9 @@ exec '''+copy_command+''' "$@"
      assert not (persist/'mzd-tweaks').exists(), 'empty framework containers left after final uninstall'
      # The last managed consumer removes its own shared OEM backup.
   call('ssh','uninstall');assert not (persist/'mzd-tweaks').exists(), 'no-op uninstall recreated storage'
+  if part=='orders':
+   print('SSH_GUI_COEXIST_PASSED:',checks,'real actions/checks (orders); both GUI consumers, both install/removal orders.')
+   raise SystemExit(0)
   # Restore System "Apps and menus only" runs the saved GUI uninstallers and keeps
   # SSH, its startup line and the shared OEM backup it still needs.
   call('tetris','install');call('ssh','install')
@@ -324,7 +331,7 @@ exec '''+copy_command+''' "$@"
    assert not (b/'packages.lock').exists() and not (b/'gui.lock').exists()
   shutil.rmtree(base/'mzd-gui-modules/unknown');restore_gui();orphan_removed()
   call('ssh','uninstall');assert startup.read_bytes()==original and not backup.exists()
-  print('SSH_GUI_COEXIST_PASSED:',checks,'real actions/checks; both GUI consumers, both install/removal orders, exact OEM backup and unmanaged-change refusal.')
+  print('SSH_GUI_COEXIST_PASSED:',checks,'real actions/checks'+(' (restore)' if part else '; both GUI consumers, both install/removal orders')+'; exact OEM backup and unmanaged-change refusal.')
   raise SystemExit(0)
  if '--services-only' in sys.argv:
   write(mounts,mounts.read_text().replace(bp(data)+' relfs rw',bp(data)+' relfs ro'))
@@ -423,7 +430,7 @@ awk -v p="$3" -v mode="$2" '{$4=($2==p?(mode=="rw,remount"?"rw":"ro"):$4);print}
   write(user_data/'test-image.png','synthetic user data\n')
   write(user_data/'gallery/gallery.tsv','saved image and slideshow settings\n')
   saved={p.relative_to(user_data):p.read_bytes() for p in user_data.rglob('*') if p.is_file()}
-  p=usb/'tweaks/wallpaper-manager/manifest.conf';write(p,p.read_text().replace('version=1.1.0','version=1.1.1'))
+  p=usb/'tweaks/wallpaper-manager/manifest.conf';write(p,p.read_text().replace('version=1.1.1','version=1.1.2'))
   call('wallpaper-manager','update')
   assert saved=={p.relative_to(user_data):p.read_bytes() for p in user_data.rglob('*') if p.is_file()}
   call('wallpaper-manager','uninstall',extra=['--preserve-config']);assert hook.exists() and (user_data/'test-image.png').exists()
@@ -602,7 +609,7 @@ awk -v p="$3" -v mode="$2" '{$4=($2==p?(mode=="rw,remount"?"rw":"ro"):$4);print}
   raise SystemExit(0)
  if '--status-only' in sys.argv:
   write(b/'gui.lock/pid','fixture\n')
-  result=subprocess.run([SHELL,bp(usb/'tweaks/gui-example/run.sh'),'status'],env=dict(os.environ,MZD_WORKER_DIRECT='1'),capture_output=True,text=True,timeout=30)
+  result=subprocess.run([SHELL,bp(usb/'tweaks/gui-example/run.sh'),'status'],env=dict(os.environ,MZD_WORKER_DIRECT='1'),capture_output=True,text=True,timeout=limit(30))
   assert result.returncode==1 and not result.stdout and 'busy' in result.stderr
   shutil.rmtree(b/'gui.lock')
   write(version,'unsupported firmware\n');deep('gui-example','unavailable');write(version,'JCI_SW_VER="MAZ_CMU-150_74.00.324"\n')
@@ -629,7 +636,7 @@ awk -v p="$3" -v mode="$2" '{$4=($2==p?(mode=="rw,remount"?"rw":"ro"):$4);print}
  wipe_data=b/'recover-data';wipe_data.mkdir()
  def recover(mount='/',tries='50'):
   env=dict(os.environ,MZD_GUI_RECOVER_INTEGRATION=bp(base),MZD_GUI_RECOVER_DATA=bp(wipe_data),MZD_GUI_RECOVER_MOUNT=mount,MZD_GUI_RECOVER_TRIES=tries)
-  r=subprocess.run([SHELL,bp(runtime/'recover.sh')],env=env,capture_output=True,text=True,timeout=30)
+  r=subprocess.run([SHELL,bp(runtime/'recover.sh')],env=env,capture_output=True,text=True,timeout=limit(30))
   assert r.returncode==0 and not r.stdout and not r.stderr,(r.stdout,r.stderr)
  recover(mount=bp(wipe_data),tries='1');assert not base.exists(),'recovered before /data was mounted'
  write(wipe_data/'perform_factory_reset','');recover(tries='1');assert not base.exists(),'recovered before the Factory Reset wipe'

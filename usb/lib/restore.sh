@@ -702,8 +702,8 @@ mzd_restore_gui_run() {
     fi
     removed=''; gui_index=0
     for id in $gui_ids; do
-        mzd_export_progress "$gui_index" "$gui_total" "Uninstalling $id"
         mzd_manifest_load "$MZD_PACKAGE_STORE/$id/package/tweaks/$id/manifest.conf" || mzd_fail "Saved installation cannot be read: $id"
+        mzd_export_progress "$((gui_index+1))" "$gui_total" "Uninstalling $NAME"
         if [ -n "${CONFIGS:-}" ]; then
             printf 'Uninstalling %s with its saved uninstaller, keeping its app data and settings.\n' "$id"
             sh "$ROOT/installer.sh" action "$id" uninstall --preserve-config; code=$?
@@ -915,6 +915,16 @@ mzd_restore_stage_group() {
         required=$((required+g_bsize))
     done < "$MZD_REPORT/target-backups/$group_index.list"
 }
+# Progress of a full reset: <step> <current item> <items> <message>. The step
+# tells how far the whole run is; the item count restarts in every step.
+mzd_restore_progress() {
+    mzd_export_progress "$2" "$3" "Step $1/8: $4"
+}
+mzd_restore_hook_progress() {
+    hook_index=$((hook_index+1))
+    hook_name=$(sed -n 's/^name=//p' "${2%/*}/manifest.conf" 2>/dev/null | head -n 1)
+    mzd_restore_progress "$1" "$hook_index" "$hook_total" "$3 ${hook_name:-$(basename "${2%/*}")}"
+}
 mzd_restore_run() {
     RESTORE_SCOPE=${RESTORE_SCOPE:-all}
     case "$RESTORE_SCOPE" in tweaks|all) ;; *) mzd_fail "Unsupported restore scope: $RESTORE_SCOPE" ;; esac
@@ -923,6 +933,7 @@ mzd_restore_run() {
     tab=$(printf '\t')
     . "$ROOT/lib/packages.sh" || exit 1
     mzd_system_lock "$MZD_PACKAGE_LOCK" || exit 1
+    mzd_restore_progress 1 0 0 'Reading installed tweaks'
     mzd_package_manifests > "$MZD_REPORT/manifests" || mzd_fail 'Saved package catalog cannot be verified.'
     mzd_restore_catalog > "$MZD_REPORT/catalog" || mzd_fail 'Cannot read the target catalog.'
     mzd_restore_catalog_canonical > "$MZD_REPORT/catalog.canon" || mzd_fail 'Cannot canonicalize the target catalog.'
@@ -933,10 +944,12 @@ mzd_restore_run() {
         [ -n "$lock" ] || continue
         mzd_system_lock "$lock" || exit 1
     done < "$MZD_REPORT/target-locks"
+    hook_total=$(awk 'END {print NR}' "$MZD_REPORT/hooks"); hook_index=0
     while IFS= read -r hook; do
+        mzd_restore_hook_progress 1 "$hook" Checking
         mzd_restore_run_hook "$hook" check || mzd_fail 'A managed tweak cannot be safely reset; see the report.'
     done < "$MZD_REPORT/hooks"
-    mzd_export_progress 0 0 'Finding internal backups'
+    mzd_restore_progress 2 0 0 'Finding internal backups'
     # USB/navigation FAT filesystems and RAM/pseudo mounts are never scanned.
     awk '$3!="rootfs" && ($2=="/" || ($1 ~ /^\/dev\/(mmcblk|mtdblock|ubi|root)/ && $3 !~ /^(vfat|msdos|exfat)$/) || (($2=="/jci" || $2=="/tmp/mnt/data" || $2=="/mnt/data" || $2=="/tmp/mnt/data_persist" || $2=="/mnt/data_persist" || $2=="/tmp/mnt/resources" || $2=="/mnt/resources") && $3 ~ /^(relfs|ext2|ext3|ext4|ubifs|jffs2)$/)) && !seen[$2]++ {print $2}' /proc/mounts > "$MZD_REPORT/scan-mounts" || exit 1
     [ -s "$MZD_REPORT/scan-mounts" ] || mzd_fail 'No internal filesystem mounts were identified.'
@@ -1107,8 +1120,10 @@ mzd_restore_run() {
     case "$available" in ''|*[!0-9]*) mzd_fail 'Cannot read USB free space.' ;; esac
     [ "$available" -ge "$required" ] || mzd_fail 'Not enough USB space to archive current files, shim directories and original backups.'
     mkdir "$MZD_REPORT/files" "$MZD_REPORT/reset-hooks" "$MZD_REPORT/shims" || exit 1
+    total=$group_index
     while IFS="$tab" read -r index target backup; do
         folder="$MZD_REPORT/files/$index"
+        mzd_restore_progress 3 "$index" "$total" "Archiving to USB: ${target##*/}"
         mkdir "$folder" || exit 1
         printf '%s\n' "$target" > "$folder/target.path" || exit 1
         printf '%s\n' "$backup" > "$folder/backup.path" || exit 1
@@ -1136,12 +1151,13 @@ mzd_restore_run() {
         done < "$MZD_REPORT/target-backups/$index.list"
         printf '%s\t%s\n' "$index" "$target" >> "$MZD_REPORT/plan.tsv" || exit 1
     done < "$MZD_REPORT/selected.tsv"
-    total=$group_index
+    shim_total=$(awk 'NF {n++} END {print n+0}' "$MZD_REPORT/shim-dirs")
     shim_index=0
     while IFS= read -r shim_dir; do
         [ -n "$shim_dir" ] || continue
         shim_index=$((shim_index+1))
         sfolder="$MZD_REPORT/shims/$shim_index"
+        mzd_restore_progress 3 "$shim_index" "$shim_total" "Archiving folder to USB: ${shim_dir##*/}"
         mkdir "$sfolder" || exit 1
         printf '%s\n' "$shim_dir" > "$sfolder/dir.path" || exit 1
         mzd_restore_archive "$shim_dir" "$sfolder" || mzd_fail 'Shim directory archive verification failed; no internal file was restored.'
@@ -1150,8 +1166,9 @@ mzd_restore_run() {
     # Export session context for reset hooks using the same mount cleanup ledger.
     export MZD_REPORT MZD_SYSTEM MZD_USB ACTION
     mzd_package_mark_restoring || mzd_fail 'Cannot record reset state; no original file restored.'
-    mzd_export_progress 0 0 'Stopping managed tweak services'
+    hook_index=0
     while IFS= read -r hook; do
+        mzd_restore_hook_progress 4 "$hook" Stopping
         hook_id=$(basename "$(dirname "$hook")")
         MZD_RESET_DIR="$MZD_REPORT/reset-hooks/$hook_id"; export MZD_RESET_DIR
         mkdir "$MZD_RESET_DIR" || exit 1
@@ -1168,7 +1185,7 @@ mzd_restore_run() {
         mzd_system_watchdog_disable || exit 1
         mzd_system_remount_rw "$mount_point" || exit 1
         printf '%s\n' "$index" >> "$MZD_REPORT/changed" || exit 1
-        mzd_export_progress "$((index-1))" "$total" "Restoring $target"
+        mzd_restore_progress 5 "$index" "$total" "Restoring $target"
         mzd_restore_write "$target" "$folder/original.data" "$backup" preserve-mtime || mzd_fail 'Restore write failed; rolling back file changes.'
     done < "$MZD_REPORT/selected.tsv"
     # Every target must be verified before cleanup or deletion of any shim/backup.
@@ -1176,7 +1193,9 @@ mzd_restore_run() {
         cmp -s "$target" "$MZD_REPORT/files/$index/original.data" || mzd_fail 'Final restore verification failed.'
     done < "$MZD_REPORT/selected.tsv"
     RESTORE_COMMITTED=1
+    hook_index=0
     while IFS= read -r hook; do
+        mzd_restore_hook_progress 6 "$hook" Resetting
         hook_id=$(basename "$(dirname "$hook")")
         MZD_RESET_DIR="$MZD_REPORT/reset-hooks/$hook_id"; export MZD_RESET_DIR
         mzd_restore_run_hook "$hook" finish; hook_code=$?
@@ -1260,11 +1279,11 @@ mzd_restore_run() {
         done
     fi
     sync
-    mzd_export_progress 0 0 'Removing leftover folders'
+    mzd_restore_progress 8 0 0 'Removing leftover folders'
     mzd_restore_leftovers
-    mzd_export_progress 0 0 'Removing verified backups'
     while IFS="$tab" read -r index target backup; do
         folder="$MZD_REPORT/files/$index"
+        mzd_restore_progress 8 "$index" "$total" 'Removing verified backups'
         cmp -s "$target" "$folder/original.data" || mzd_fatal 'Restored target changed before backup removal. Do NOT reboot.'
         cmp -s "$backup" "$folder/original.data" || mzd_fatal 'Backup changed before removal. Do NOT reboot; check the USB archive.'
         rm -f "$backup" && [ ! -e "$backup" ] && [ ! -L "$backup" ] || mzd_fail 'Files restored, but some backups could not be removed; rerun Restore System.'

@@ -1,18 +1,14 @@
 """Restore real saved SSH/patch workers while retaining all operation locks."""
 from pathlib import Path
 import hashlib,os,re,shlex,shutil,subprocess,tempfile
+from shard import shard
+from limits import limit
 
 ROOT=Path(__file__).resolve().parents[2]
 checks=0
-
-# MZD_TEST_SHARD=k/n runs only every n-th scenario of each list, starting at k (0 <= k < n), so n runs with
-# k = 0..n-1 run every scenario exactly once (tools/test-in-container.sh runs them in parallel). Unset: all.
-def shard(scenarios):
-    spec=os.environ.get('MZD_TEST_SHARD','')
-    if not spec:return scenarios
-    k,n=(int(v) for v in spec.split('/'))
-    assert 0<=k<n,'MZD_TEST_SHARD must be k/n with 0 <= k < n: '+spec
-    return scenarios[k::n]
+# Upper limit for one installer action, only to stop a hung one. On the CMU-like BusyBox it can run through qemu, many
+# times slower (test_gui_extensions.py has the same limits).
+ACTION_TIMEOUT=limit(60)
 
 def write(path,text):
     path.parent.mkdir(parents=True,exist_ok=True)
@@ -94,7 +90,7 @@ esac
         write(path,path.read_text()+'\nmzd_gui_services_stop() { :; }\nmzd_gui_services_start() { :; }\n')
     def call(*args,code=0):
         global checks
-        result=subprocess.run(['/bin/sh',str(usb/'installer.sh'),*args],capture_output=True,text=True,timeout=60)
+        result=subprocess.run(['/bin/sh',str(usb/'installer.sh'),*args],capture_output=True,text=True,timeout=ACTION_TIMEOUT)
         assert result.returncode==code,(scenario,args,result.returncode,result.stdout,result.stderr,[p.read_text() for p in (usb/'reports').rglob('run.log')])
         checks+=1;return result
     call('action','ssh','install');call('action','patch-example','install')
@@ -235,7 +231,7 @@ for reflash_scenario in shard(['post-reflash-intact','post-reflash-wiped','post-
     write(gs_path,gs_path.read_text()+'\nmzd_gui_services_stop() { :; }\nmzd_gui_services_start() { :; }\n')
     def rcall(*args,code=0):
         global checks
-        r=subprocess.run(['/bin/sh',str(usb/'installer.sh'),*args],capture_output=True,text=True,timeout=60)
+        r=subprocess.run(['/bin/sh',str(usb/'installer.sh'),*args],capture_output=True,text=True,timeout=ACTION_TIMEOUT)
         assert r.returncode==code,(reflash_scenario,args,r.returncode,r.stdout,r.stderr,[p.read_text() for p in (usb/'reports').rglob('run.log')])
         checks+=1;return r
     rcall('action','tetris','install');rcall('action','wallpaper-manager','install');rcall('action','hybrid-bundle','install');rcall('action','patch-example','install')

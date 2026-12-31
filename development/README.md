@@ -7,6 +7,7 @@ Runtime source remains in `usb/`, executable tests in `tests/`, and tools in `to
 ## Start here
 
 - [Contribution guide](CONTRIBUTING.md)
+- [Lessons from reviews](Review-lessons.md)
 - [Repository structure](Repository-structure.md)
 - [Tweak layout](Tweak-layout.md)
 - [Manifest format](Manifest-format.md)

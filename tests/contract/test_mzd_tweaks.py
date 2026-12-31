@@ -7,6 +7,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+from limits import limit
 
 ROOT = Path(__file__).resolve().parents[2]
 SHELL = 'C:/Program Files/Git/bin/bash.exe' if os.name == 'nt' else '/bin/sh'
@@ -35,7 +36,7 @@ assert 'components' not in m
 assert 'target' not in m
 assert m['config.settings.path'] == '/tmp/mnt/data_persist/mzd-tweaks/data/mzd-tweaks/settings.js'
 assert m['config.settings.source'] == 'assets/settings.js'
-assert m['gui_api'] == '6'
+assert m['gui_api'] == '7'
 assert m['gui_resident'] == 'assets/resident.js'
 assert m['gui_service'] == 'assets/service/entry.lua'
 checks += 1
@@ -137,7 +138,7 @@ with tempfile.TemporaryDirectory(prefix='cmu-mzd-tweaks-') as temporary:
     def call(args, code=0):
         global checks
         command = 'exec /bin/sh ' + ' '.join(shlex.quote(a) for a in [bp(usb / 'installer.sh'), *args])
-        r = subprocess.run([SHELL, '-c', command], env=env, capture_output=True, text=True, timeout=150)
+        r = subprocess.run([SHELL, '-c', command], env=env, capture_output=True, text=True, timeout=limit(150))
         assert r.returncode == code, (args, r.returncode, r.stdout, r.stderr)
         checks += 1
         return r
@@ -145,7 +146,7 @@ with tempfile.TemporaryDirectory(prefix='cmu-mzd-tweaks-') as temporary:
     def deep(worker, state):
         global checks
         cfg = dict(env, MZD_WORKER_DIRECT='1')
-        r = subprocess.run([SHELL, '-c', 'exec /bin/sh ' + shlex.quote(bp(worker)) + ' status'], env=cfg, capture_output=True, text=True, timeout=90)
+        r = subprocess.run([SHELL, '-c', 'exec /bin/sh ' + shlex.quote(bp(worker)) + ' status'], env=cfg, capture_output=True, text=True, timeout=limit(90))
         assert r.returncode == 0 and r.stdout == state + '\n', (r.returncode, r.stdout, r.stderr)
         checks += 1
         return r
@@ -167,7 +168,7 @@ with tempfile.TemporaryDirectory(prefix='cmu-mzd-tweaks-') as temporary:
     r = call(['action', 'mzd-tweaks', 'install'], code=1)
     assert 'Modified files: Main Menu, List Menu, Status Bar.' in r.stderr, r.stderr
     assert not (store / 'mzd-tweaks').exists()
-    r = subprocess.run([SHELL, '-c', 'exec /bin/sh ' + shlex.quote(bp(folder / 'run.sh')) + ' install'], env=dict(env, MZD_WORKER_DIRECT='1'), capture_output=True, text=True, timeout=90)
+    r = subprocess.run([SHELL, '-c', 'exec /bin/sh ' + shlex.quote(bp(folder / 'run.sh')) + ' install'], env=dict(env, MZD_WORKER_DIRECT='1'), capture_output=True, text=True, timeout=limit(90))
     assert r.returncode == 1 and 'Modified files: Main Menu, List Menu, Status Bar.' in r.stderr, (r.returncode, r.stdout, r.stderr)
     assert not (store / 'mzd-tweaks').exists()
     checks += 1
@@ -269,7 +270,7 @@ mzd_gui_reset "$1"
 
     def run_reset(phase, expected=0):
         global checks
-        r = subprocess.run([SHELL, bp(reset_script), phase], env=env, capture_output=True, text=True, timeout=20)
+        r = subprocess.run([SHELL, bp(reset_script), phase], env=env, capture_output=True, text=True, timeout=limit(20))
         assert r.returncode == expected, (phase, r.returncode, r.stdout, r.stderr)
         checks += 1
         return r

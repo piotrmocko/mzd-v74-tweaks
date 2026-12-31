@@ -1,6 +1,7 @@
 """Mutable config helper on private paths, without mounts or native workers."""
 from pathlib import Path
 import os,re,shutil,subprocess,tempfile,shlex
+from limits import limit
 ROOT=Path(__file__).resolve().parents[2]
 SHELL='C:/Program Files/Git/bin/bash.exe' if os.name=='nt' else '/bin/sh'
 def bp(p):
@@ -18,7 +19,7 @@ with tempfile.TemporaryDirectory(prefix='cmu-config-data-') as temporary:
  checks=0
  def call(action,code=0):
   global checks
-  r=subprocess.run([SHELL,'-c',prefix+'mzd_config_'+action+' '+shlex.quote(bp(folder))],capture_output=True,text=True,timeout=20)
+  r=subprocess.run([SHELL,'-c',prefix+'mzd_config_'+action+' '+shlex.quote(bp(folder))],capture_output=True,text=True,timeout=limit(20))
   assert r.returncode==code,(action,r.returncode,r.stdout,r.stderr);checks+=1;return r
  call('seed');assert one.read_text()=='key=default\n' and (directory/'nested/value.conf').exists()
  write(one,'key=changed\n');write(directory/'created-at-runtime','user data')

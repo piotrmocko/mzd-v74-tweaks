@@ -146,7 +146,8 @@ export function iconForSlug(slug) {
   if (s.includes('fuel-consumption')) return 'fuel';
   if (s.includes('hud') || s.includes('carplay-hud')) return 'navigation';
   if (s.includes('mzd-tweaks')) return 'palette';
-  if (s.includes('safety')) return 'shield';
+  if (s.includes('disclaimer')) return 'shield';
+  if (s.includes('reverse-camera')) return 'camera';
   if (s.includes('touchscreen')) return 'hand';
   if (s.includes('wallpaper')) return 'image';
   if (s.includes('widescreen') || s.includes('carplay-display')) return 'monitor';

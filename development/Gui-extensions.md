@@ -79,7 +79,7 @@ existing provider implicitly.
 Mazda's Factory Reset wipes `/data` (and with it the developer hook) but keeps
 `/data_persist`. The first GUI consumer therefore also adds a managed two-line block
 after line 1 of `/jci/scripts/start_normal_mode.sh` (stock MD5
-`93fc2677f1d16255a918f5da2e2da513` on 74.00.324, 74.00.331 and 74.00.333):
+`93fc2677f1d16255a918f5da2e2da513` on 74.00.324, 74.00.331, 74.00.332 and 74.00.333):
 
 ```sh
 # MZD GUI Factory Reset recovery
@@ -132,6 +132,7 @@ required to be backward compatible across levels.
 | 4 | Dialog template stylesheet preloading (`Dialog3Tmplt.css`) ensuring full-screen modal z-index and layering parity across OEM contexts, shared `settings-view.js` deferred `step` row consolidation, and `row.id`/`menu.page` metadata in `createNativeMenu` `appData`. |
 | 5 | Shared settings host batch `save` action and `loadStylesheet` (`settings-host.js`, `residents.js`) with auto-loaded shared section-header CSS (`settings-view.css`), built-in `section`, `enumBool`, and `choice` row types plus default `IcnUmpInfo_En.png` icon on `hint` rows (`settings-view.js`), and `files.write_atomic` (`service/files.lua`). |
 | 6 | Shared runtime, modules, registry and services table under `/tmp/mnt/data_persist/mzd-tweaks/gui/` (URLs `/data_persist/mzd-tweaks/gui/...`), only the developer hook stays in `/data/integration`; Factory Reset recovery through `runtime/recover.sh` and the managed `start_normal_mode.sh` block. Minimum level for every provider and consumer. |
+| 7 | `style09.hasCaret` row layout in `settings-view.css` (`.line1`/`.line2` widths, hidden `.label2`, vertically centered `.label1`), initial `scrollTo` on page switches in `residents.js`, split-view scrollbar hiding (`.List2CtrlScrollIndicatorWrapper { display: none !important; }` in `residents.js`), and page-scoped `*-native-focus` handling in `residents.js` / `settings-view.js` to prevent stale subpage focus on Back navigation. |
 
 Rules for maintainers: a level is additive only and never reused for different content. Bump
 `api` in `api.conf` whenever the runtime, registry format or shell library gains something a
@@ -327,9 +328,8 @@ for example in a stock settings list:
   returns whether it opened. It works only while Applications is the current context and no
   other view is open. Back returns to Applications.
 
-Both were added after level 6 was released, without a new level: the runtimes of MZD Tweaks
-2.1.0 and 2.1.1 report level 6 and do not have them, and the provider is not replaced by an
-Update. Check for each call and keep a fallback:
+Both were added without a new level: runtimes that report level 6 or 7 may not have them (those
+of MZD Tweaks 2.1.x do not), and the provider is not replaced by an Update. Check for each call and keep a fallback:
 
 ```js
 var runtime = window.MzdGuiRuntime, show = null;

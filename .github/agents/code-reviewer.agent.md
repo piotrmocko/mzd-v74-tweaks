@@ -35,7 +35,7 @@ Do not stall waiting for instructions:
    - Do NOT edit or mutate repository files during review.
 
 ## Authoritative Documentation
-Reference `AGENTS.md`, `development/CONTRIBUTING.md`, `development/Worker-contract.md`, and `development/CMU-BusyBox.md` (never non-existent `CLAUDE.md`).
+Reference `AGENTS.md`, `development/CONTRIBUTING.md`, `development/Worker-contract.md`, `development/Review-lessons.md`, and `development/CMU-BusyBox.md` (never non-existent `CLAUDE.md`).
 
 ## Reporting Format
 Group findings by severity:

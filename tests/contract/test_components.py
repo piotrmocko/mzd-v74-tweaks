@@ -6,6 +6,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+from limits import limit
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT/'tools'))
@@ -30,7 +31,7 @@ with tempfile.TemporaryDirectory(prefix='cmu-component-schema-') as temporary:
         except ValueError: valid=False
         assert valid==expected,(text,valid)
         args=['awk','-v','id=bundle-example','-v','storage=/tmp/mnt/data_persist','-v','primary=/jci/sm/sm.conf','-v','original=74d9fc389b74fb01d0cfc2615a82c782','-v','mode=validate','-f',bp(ROOT/'usb/lib/components.awk'),bp(folder/'components.tsv')]
-        r=subprocess.run([SHELL,'-c',' '.join(shlex.quote(a) for a in args)],capture_output=True,text=True,timeout=15)
+        r=subprocess.run([SHELL,'-c',' '.join(shlex.quote(a) for a in args)],capture_output=True,text=True,timeout=limit(15))
         assert (r.returncode==0)==expected,(r.stdout,r.stderr,text)
         checks+=1
     check(original,True)
@@ -69,6 +70,20 @@ with tempfile.TemporaryDirectory(prefix='cmu-component-schema-') as temporary:
     check(original + 'loader_attr\targs=foo\t-\tjciMMUI\tset\nloader_attr\targs=bar\t-\tjciMMUI\tset\n', False)
     check(original + ''.join(f'loader_attr\tVAR_{i}=val_{i}\t-\tjciMMUI\tset\n' for i in range(16)), True)
     check(original + ''.join(f'loader_attr\tVAR_{i}=val_{i}\t-\tjciMMUI\tset\n' for i in range(17)), False)
+    check(original + 'loader_service\t-\tassets/tool.service.xml\tmy_tool\t-\n', True)
+    check(original + 'loader_service\t/bad\tassets/tool.service.xml\tmy_tool\t-\n', False)
+    check(original + 'loader_service\t-\t-\tmy_tool\t-\n', False)
+    check(original + 'loader_service\t-\tassets/../tool.xml\tmy_tool\t-\n', False)
+    check(original + 'loader_service\t-\tassets/tool.xml\t-\t-\n', False)
+    check(original + 'loader_service\t-\tassets/tool.xml\tbad service\t-\n', False)
+    check(original + 'loader_service\t-\tassets/tool.xml\tmy_tool\tset\n', False)
+    check(original + 'loader_service\t-\tassets/a.xml\tmy_tool\t-\nloader_service\t-\tassets/b.xml\tmy_tool\t-\n', False)
+    check(original + ''.join(f'loader_service\t-\tassets/s{i}.xml\tsvc_{i}\t-\n' for i in range(8)), True)
+    check(original + ''.join(f'loader_service\t-\tassets/s{i}.xml\tsvc_{i}\t-\n' for i in range(9)), False)
+    check(original + 'dir\t/tmp/mnt/data_persist/mzd-tweaks/shims/bundle-example/data_dir\tassets/data_dir\t-\t-\n', True)
+    check(original + 'dir\t/tmp/mnt/data_persist/mzd-tweaks/shims/bundle-example/nested/dir\tassets/data_dir\t-\t-\n', False)
+    check(original + 'dir\t/tmp/mnt/data_persist/mzd-tweaks/shims/bundle-example/data_dir\tassets/data_dir\tjciMMUI\t-\n', False)
+    check(original + 'dir\t/tmp/mnt/data_persist/mzd-tweaks/shims/bundle-example/data_dir\tassets/data_dir\t-\tset\n', False)
     check(original.replace('assets/alpha.so\tjciMMUI\t-', 'assets/alpha.so\tjciMMUI\tno_reset'), False)
     check(original.replace('\n','\r\n'),True)
     # Multi-hash OEM fingerprint lists for loader, patch, and check
@@ -92,7 +107,7 @@ with tempfile.TemporaryDirectory(prefix='cmu-component-schema-') as temporary:
     # Verify mode=catalog expands multi-hash rows into one catalog entry per fingerprint
     (folder/'components.tsv').write_text(original + f'patch\t/etc/regional.xml\tassets/alpha.patch\t-\t{h1},{h2}\n', encoding='utf-8', newline='')
     cat_args=['awk','-v','id=bundle-example','-v','storage=/tmp/mnt/data_persist','-v','primary=/jci/sm/sm.conf','-v','original=74d9fc389b74fb01d0cfc2615a82c782','-v','lock=sm-config','-v','mode=catalog','-f',bp(ROOT/'usb/lib/components.awk'),bp(folder/'components.tsv')]
-    cat_r=subprocess.run([SHELL,'-c',' '.join(shlex.quote(a) for a in cat_args)],capture_output=True,text=True,timeout=15)
+    cat_r=subprocess.run([SHELL,'-c',' '.join(shlex.quote(a) for a in cat_args)],capture_output=True,text=True,timeout=limit(15))
     assert cat_r.returncode==0, (cat_r.stdout, cat_r.stderr)
     cat_lines=cat_r.stdout.splitlines()
     assert f'/etc/regional.xml\t{h1}\tsm-config' in cat_lines, cat_lines

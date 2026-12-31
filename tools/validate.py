@@ -7,7 +7,7 @@ import sys
 
 ROOT = Path(__file__).resolve().parents[1]
 USB = ROOT / 'usb'
-SUPPORTED_FIRMWARES = {'74.00.324', '74.00.331', '74.00.333'}
+SUPPORTED_FIRMWARES = {'74.00.324', '74.00.331', '74.00.332', '74.00.333'}
 SHELL = 'C:/Program Files/Git/bin/bash.exe' if os.name == 'nt' else '/bin/sh'
 sys.path.insert(0, str(ROOT / 'tests/contract'))
 from cases import CASES
@@ -24,13 +24,15 @@ from manifest import read as read_manifest
 _api_lines = [line[4:] for line in (USB / 'lib/gui-runtime/api.conf').read_text().splitlines() if line.startswith('api=')]
 require(len(_api_lines) == 1 and re.fullmatch(r'[1-9][0-9]*', _api_lines[0]) is not None, 'lib/gui-runtime/api.conf must contain one api=<positive integer> line')
 GUI_API_LEVEL = int(_api_lines[0])
+# Level 6 moved the shared runtime and modules to data_persist (Factory Reset safe).
+GUI_STORAGE_FEATURE = (6, re.compile(r'/data_persist/mzd-tweaks/gui/'))
 GUI_FEATURES = [
     (2, re.compile(r'MzdSettings(Host|View)|createNativeMenu|onServiceRequest|MzdGuiModule\.request|\bsdk\.request\b|onSuspend|onResume')),
     (3, re.compile(r'Global\.IntentHome|\bIntentHome\b|action\s*===?\s*[\'"]home[\'"]|\bhome\s*:\s*true\b|\bapi\.home\b|audio_order|_masterEntertainmentDataList|\bonLeave\b|\brightSpinner\b')),
     (4, re.compile(r'Dialog3(?:Tmplt)?|\bdialog\s*:\s*true\b|[-_]native[-_]dialog\b')),
     (5, re.compile(r'(?<!service\.)request\s*\(\s*[\'"]save[\'"]\s*,\s*\{|type\s*:\s*[\'"](?:section|enumBool|choice)[\'"]|\bloadStylesheet\b|\bwrite_atomic\b')),
-    # Level 6 moved the shared runtime and modules to data_persist (Factory Reset safe).
-    (6, re.compile(r'/data_persist/mzd-tweaks/gui/')),
+    GUI_STORAGE_FEATURE,
+    (7, re.compile(r'\bitemStyle\s*:\s*[\'"]style09[\'"]|\bsplit\s*:')),
 ]
 # Asset types that may reference the shared runtime or module URLs.
 GUI_URL_ASSETS = ('*.js', '*.html', '*.css')
@@ -69,8 +71,8 @@ for folder in sorted((USB / 'tweaks').iterdir()):
             for asset in (folder / 'assets').rglob(kind):
                 text = asset.read_text(encoding='utf-8')
                 require('/data/integration/mzd-gui-' not in text, 'Legacy shared GUI path (use /data_persist/mzd-tweaks/gui/): ' + str(asset.relative_to(USB)))
-                if GUI_FEATURES[-1][1].search(text):
-                    needed = max(needed, GUI_FEATURES[-1][0])
+                if GUI_STORAGE_FEATURE[1].search(text):
+                    needed = max(needed, GUI_STORAGE_FEATURE[0])
         require(level >= needed, 'gui_api must be at least ' + str(needed) + ' for the shared GUI features this tweak uses: ' + folder.name)
     for key, val in m.items():
         if key.startswith('config.') and key.endswith('.source') and val != '-':
@@ -81,14 +83,26 @@ for folder in sorted((USB / 'tweaks').iterdir()):
             'Do not duplicate manifest configuration in run.sh: ' + folder.name)
     require(not re.search(r'(^|\n|;)\s*(/jci/tools/)?(reboot|jci-dialog)(?=\s|$)', '\n'.join(line for line in source.splitlines() if not line.lstrip().startswith('#'))),
             'Workers must not open dialogs or reboot: ' + folder.name)
-    patch = folder / 'assets/change.patch'
-    if patch.is_file():
+    for patch in sorted((folder / 'assets').rglob('*.patch')):
         headers = [line for line in patch.read_text(encoding='utf-8').splitlines() if line.startswith(('--- ', '+++ '))]
         require(headers == ['--- target.data', '+++ target.data'], 'Patch must target only target.data: ' + folder.name)
     manifests[m['id']] = m
+# Removed from the USB drive but possibly still installed on cars; valid only in conflicts=.
+RETIRED_TWEAKS = {'remove-safety-warnings'}
+require(not RETIRED_TWEAKS & set(manifests), 'A retired tweak ID must not be reused.')
 for id_, m in manifests.items():
     for other in m['requires'] + m['conflicts']:
-        require(other in manifests and other != id_, 'Invalid dependency/conflict for ' + id_)
+        known = other in manifests or (other in RETIRED_TWEAKS and other in m['conflicts'])
+        require(known and other != id_, 'Invalid dependency/conflict for ' + id_)
+    paths_file = USB / 'tweaks' / id_ / 'managed-paths.tsv'
+    for line in paths_file.read_text(encoding='utf-8').splitlines() if paths_file.is_file() else []:
+        columns = line.split('\t')
+        require(len(columns) in (2, 3), 'Expected two or three columns in managed-paths.tsv of ' + id_ + ': ' + line)
+        if len(columns) == 3:
+            setting, _, value = columns[2].partition('=')
+            kind = m.get('setting.' + setting + '.type')
+            allowed = ['true', 'false'] if kind == 'boolean' else m.get('setting.' + setting + '.options', '').split()
+            require(setting in m.get('settings', '').split() and value in allowed, 'Unknown setting value in managed-paths.tsv of ' + id_ + ': ' + columns[2])
     require(not set(m['requires']) & set(m['conflicts']), 'A required tweak cannot also conflict: ' + id_)
 def visit(id_, trail):
     require(id_ not in trail, 'Dependency cycle: ' + ' -> '.join(trail + [id_]))

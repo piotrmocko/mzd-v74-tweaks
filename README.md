@@ -14,15 +14,16 @@
 ## ✅ Compatibility
 
 Works on **all Mazda vehicles equipped with MZD Connect Generation 1** (the infotainment system with **circular icons and red glow**) running:
-- **Firmware `74.00.324` / `74.00.324A`** — **`EU`**, **`NA`**, and **`JP`**
-- **Firmware `74.00.331` / `74.00.331A`** — **`4A` / `ADR`** (verified against a CMU system backup — no need to downgrade)
+- **Firmware `74.00.324` / `74.00.324A`** — **`EU`**, **`NA`**, **`JP`**, and **`4A` / `ADR`**
+- **Firmware `74.00.331` / `74.00.331A`** — **`4A` / `ADR`** (no need to downgrade)
+- **Firmware `74.00.332` / `74.00.332A`** — **`4A` / `ADR`** (no need to downgrade)
 - **Firmware `74.00.333` / `74.00.333A`** — **`4A` / `ADR`** (no need to downgrade)
 - **`CH` region:** **Unsupported**.
 
 > [!WARNING]
 > **⚠️ Critical — Not Compatible with MZD-AIO (AIO Tweaks):** If MZD-AIO (AIO Tweaks) or legacy standalone tweaks were ever installed on your car, **do not** install MZD Tweaks on top of them. Run MZD-AIO's **Full Restore** script and re-flash stock `74.00.324` or `74.00.333` first. **[Learn how to safely remove MZD-AIO and check compatibility](https://github.com/piotrmocko/mzd-v74-tweaks/wiki/Compatibility-and-Firmware-Update#%EF%B8%8F-mzd-aio-aio-tweaks--other-tweak-projects-compatibility)**.
 
-- **Model year is not what decides compatibility:** Transition years overlap across Mazda 2, 3, 6, CX-3, CX-5, CX-8, CX-9, and MX-5 — what matters is having an **MZD Connect Gen 1 unit** (not the newer **Mazda Connect Gen 2** widescreen UI or China-market `KD5J` / `GW3S` / `GW7D` units) and a supported **`74.00.324`**, **`74.00.331`**, or **`74.00.333`** build.
+- **Model year is not what decides compatibility:** Transition years overlap across Mazda 2, 3, 6, CX-3, CX-5, CX-8, CX-9, and MX-5 — what matters is having an **MZD Connect Gen 1 unit** (not the newer **Mazda Connect Gen 2** widescreen UI or China-market `KD5J` / `GW3S` / `GW7D` units) and a supported **`74.00.324`**, **`74.00.331`**, **`74.00.332`**, or **`74.00.333`** build.
 - **Older firmware:** Older `59.xx` / `70.xx` / earlier `74.00.xxx` builds (`74.00.200`, `74.00.230`, `74.00.310`, `74.00.311`) are **not** compatible and should be updated to **`74.00.324`** first.
 - **Language support:** The project documentation and **MZD Tweaks USB Installer** are in **English only**. Supported in-car interface tweaks (such as **MZD Tweaks**, **DriveDash**, **Wallpaper Manager**, **Android Auto Settings**, and **Tetris**) follow your car's Mazda Connect language (41 languages).
 - Not sure if your car is compatible or need regional details?
@@ -32,9 +33,9 @@ Works on **all Mazda vehicles equipped with MZD Connect Generation 1** (the info
 
 ## ✨ What You Can Customize
 
-- **Interface & Look:** Change the red accent color to custom themes (Blue, Green, Purple, Orange, Pink, Gold, Cyan, Silver), switch to a flat dock home screen, replace the red-coins boot transition with a neutral fading Mazda logo that matches any theme, resize or reorder icons, add the date to the status bar, set custom wallpapers & slideshows, show numeric values on Fuel Consumption graphs and the fuel used on the current trip, and fix widescreen stretching on 10.25"/12.3" displays.
-- **Android Auto & Apple CarPlay:** Unlock touchscreen while driving, show turn-by-turn arrows, lanes, street names, and SD-card speed limits on the HUD, enable Wireless Android Auto or Wireless CarPlay (on compatible CMU150), and fix cut-off navigation voice prompts.
-- **Driving Convenience & Fun:** Skip startup and camera safety warnings, view **DriveDash** instrument gauges (a modern, higher-performance native alternative to MZD-AIO's legacy Speedometer app), or play **Tetris**, **Snake**, **Minesweeper**, and **Solitaire** while parked.
+- **Interface & Look:** Change the red accent color to custom themes (Soul Red, Blue, Green, Purple, Orange, Pink, Gold, Cyan, Silver), change the status bar and main menu icon styles, switch to a flat dock home screen, replace the red-coins boot transition with a neutral fading Mazda logo that matches any theme, resize or reorder icons, add the date to the status bar, set custom wallpapers & slideshows, show numeric values on Fuel Consumption graphs and the fuel used on the current trip, and fix widescreen stretching on 10.25"/12.3" displays.
+- **Android Auto & Apple CarPlay:** Unlock touchscreen while driving, show turn-by-turn arrows, lanes, street names, and speed limits on the HUD, enable Wireless Android Auto or Wireless CarPlay (on compatible CMU150), and fix cut-off navigation voice prompts.
+- **Driving Convenience & Fun:** Skip the startup disclaimer, hide the reversing-camera warning, make the parking sensor graphic semi-transparent, view **DriveDash** instrument gauges (a modern, higher-performance native alternative to MZD-AIO's legacy Speedometer app), or play **Tetris**, **Snake**, **Minesweeper**, and **Solitaire** while parked.
 - **Safe Backup, Recovery & Tools:** Create a full `/jci` and `/etc` backup on USB before making changes, restore stock files anytime, collect logs, or run custom `.sh` scripts from USB with **Scripts Runner**.
 
 🧩 **[See all tweaks with screenshots on the Website](https://mzdtweaks.com/#tweaks)** · 📖 **[Wiki Tweak List](https://github.com/piotrmocko/mzd-v74-tweaks/wiki/Tweaks)**

@@ -3,7 +3,7 @@
     "lang": "tr",
     "siteName": "MZD Tweaks",
     "title": "MZD Tweaks — Mazda Connect Sisteminize Yeni Bir Hayat Verin (Ücretsiz USB Yükleyici)",
-    "description": "Mazda Connect Gen 1 (v74.00.324, v74.00.331, v74.00.333) için ücretsiz, tak-çalıştır USB yükleyici. Android Auto ve Apple CarPlay için ön cam HUD navigasyonu, sürüş sırasında dokunmatik ekran, özel temalar, DriveDash göstergeleri ve daha fazlasını açın — kodlama gerekmez."
+    "description": "Mazda Connect Gen 1 (v74.00.324, v74.00.331, v74.00.332, v74.00.333) için ücretsiz, tak-çalıştır USB yükleyici. Android Auto ve Apple CarPlay için ön cam HUD navigasyonu, sürüş sırasında dokunmatik ekran, özel temalar, DriveDash göstergeleri ve daha fazlasını açın — kodlama gerekmez."
   },
   "nav": {
     "home": "Ana Sayfa",
@@ -63,7 +63,8 @@
         "title": "Özel Renk Temaları, Düz Alt Menü ve Canlı Kişiselleştirme",
         "description": "Fabrika çıkışı kırmızı parıltıyı net renk temalarıyla değiştirin, modern düz alt menülü ana ekrana geçin, simgeleri yeniden sıralayın veya boyutlandırın, durum çubuğuna tarih ekleyin ve özel duvar kağıtları ayarlayın — hepsi aracınızın içinde canlı olarak.",
         "highlights": [
-          "Renk temaları: Kırmızı, Mavi, Yeşil, Mor, Turuncu, Pembe, Altın, Camgöbeği, Gümüş",
+          "Renk temaları: Soul Red, Kırmızı, Mavi, Yeşil, Mor, Turuncu, Pembe, Altın, Camgöbeği, Gümüş",
+          "Modern simge paketleri ve yeni ana menü simge stilleri",
           "Modern düz alt menü düzeni, özel simge sırası ve durum çubuğunda tarih",
           "Özel duvar kağıtları, slayt gösterileri ve sade açılış Mazda logosu"
         ],
@@ -79,6 +80,16 @@
             "src": "wiki/images/mzd-tweaks/mzd-tweaks-theme-colors.png",
             "alt": "Araç içi MZD Tweaks tema rengi seçim menüsü",
             "caption": "Aracınızda canlı olarak dahili renk temalarından birini seçin"
+          },
+          {
+            "src": "wiki/images/mzd-tweaks/mzd-home-icons-line-red.png",
+            "alt": "Çizgi simge stili — fabrika kırmızısı",
+            "caption": "Çizgi simge stili — fabrika kırmızısı"
+          },
+          {
+            "src": "wiki/images/mzd-tweaks/mzd-home-icons-tile-orange.png",
+            "alt": "Döşeme simge stili — turuncu tema",
+            "caption": "Döşeme simge stili — turuncu tema"
           },
           {
             "src": "wiki/images/mzd-tweaks/mzd-media-theme-pink.png",
@@ -127,9 +138,10 @@
         "icon": "smartphone",
         "label": "Android Auto",
         "title": "Android Auto HUD Navigasyonu, Kablosuz Bağlantı ve Ses Düzeltmeleri",
-        "description": "Google Maps ve Waze dönüş oklarını, şerit rehberliğini, sokak adlarını ve SD kart hız sınırlarını ön cam HUD ekranınıza taşıyın; sürüş sırasında dokunmatik ekranı açın, Kablosuz Android Auto'yu etkinleştirin ve kesilen sesli yönlendirmeleri düzeltin.",
+        "description": "Google Maps ve Waze dönüş oklarını, şerit rehberliğini, sokak adlarını ve hız sınırlarını ön cam HUD ekranınıza taşıyın; sürüş sırasında dokunmatik ekranı açın, Kablosuz Android Auto'yu etkinleştirin ve kesilen sesli yönlendirmeleri düzeltin.",
         "highlights": [
           "Active Driving Display üzerinde dönüş okları, şeritler, sokak adları ve hız sınırları",
+          "Google Maps ve Waze'den isteğe bağlı hız sınırı tanıma, navigasyon SD kartı olsa da olmasa da (renkli HUD)",
           "Android Auto içinde sürüş sırasında kilitsiz dokunmatik ekran",
           "İsteğe bağlı Kablosuz Android Auto (AAW) ve navigasyon sesi düzeltmeleri"
         ],
@@ -272,24 +284,40 @@
         ]
       },
       {
-        "id": "safety-warnings",
+        "id": "disclaimer",
         "icon": "shield",
-        "label": "Güvenlik Uyarılarını Kaldır",
-        "title": "Açılış Uyarı Ekranını ve Kamera Bandını Atlayın",
-        "description": "Mazda Connect açıldığı saniye doğrudan müziğinize veya navigasyonunuza geçin — artık açılış yasal uyarı ekranını beklemek yok ve geri görüş kamerasını kapatan siyah uyarı şeridi yok.",
+        "label": "Açılış Uyarısı",
+        "title": "Açılış Uyarı Ekranını Atlayın",
+        "description": "Mazda Connect açıldığında doğrudan müziğinize veya navigasyonunuza geçin; yasal uyarı ekranını onaylamanız gerekmez.",
         "highlights": [
           "Açılıştaki yasal uyarı ekranını otomatik olarak atlar",
-          "Park kılavuz çizgilerini koruyarak geri görüş kamerasındaki engelleyici uyarı şeridini gizler",
           "USB yükleyiciden istediğiniz zaman temiz biçimde geri alınabilir"
         ],
-        "linkText": "Remove Safety Warnings'i İncele (EN)",
-        "linkSlug": "Tweak-Remove-Safety-Warnings",
+        "linkText": "Skip Startup Disclaimer'i İncele (EN)",
+        "linkSlug": "Tweak-Disclaimer",
         "images": [
           {
             "src": "wiki/images/remove-safety-warnings/safety-warnings-feature.jpg",
             "alt": "Üzeri çizilmiş ve kaldırılmış Mazda Connect açılış güvenlik uyarısı",
             "caption": "Açılış güvenlik uyarısı her kontak açılışında otomatik olarak atlanır"
-          },
+          }
+        ]
+      },
+      {
+        "id": "reverse-camera",
+        "icon": "camera",
+        "label": "Geri Görüş Kamerası",
+        "title": "Daha Temiz Bir Geri Görüş Kamerası",
+        "description": "Uyarı metnini gizleyin ve park sensörü grafiğini yarı saydam yapın. Her seçenek ayrı ayrı açılabilir.",
+        "highlights": [
+          "Park kılavuz çizgilerini koruyarak geri görüş kamerasındaki engelleyici uyarı şeridini gizler",
+          "İsteğe bağlı yarı saydam park sensörleri: araç %40, mesafe çubukları %70 opaklık",
+          "360° kameralar desteklenmez: uyarıları videonun bir parçasıdır",
+          "USB yükleyiciden istediğiniz zaman temiz biçimde geri alınabilir"
+        ],
+        "linkText": "Reverse Camera'i İncele (EN)",
+        "linkSlug": "Tweak-Reverse-Camera",
+        "images": [
           {
             "src": "wiki/images/remove-safety-warnings/safety-warnings-camera.jpg",
             "alt": "Şeffaf uyarı bandı arka planı ve net park kılavuz çizgileriyle Mazda Connect geri görüş kamerası",
@@ -352,21 +380,27 @@
     "matrix": [
       {
         "firmware": "74.00.324 / 74.00.324A",
-        "regions": ["EU", "NA", "JP"],
+        "regions": ["EU", "NA", "JP", "4A / ADR"],
         "status": "Destekleniyor",
-        "note": "Araçlar ve yazılım güncelleme paketleri üzerinde doğrulandı"
+        "note": "Araçlar, yazılım paketleri veya bir sistem yedeği üzerinde doğrulandı"
       },
       {
         "firmware": "74.00.331 / 74.00.331A",
         "regions": ["4A / ADR"],
         "status": "Destekleniyor",
-        "note": "CMU sistem yedeği ile doğrulandı — sürüm düşürmeye gerek yok"
+        "note": "Araçlar ve bir sistem yedeği ile doğrulandı — sürüm düşürmeye gerek yok"
+      },
+      {
+        "firmware": "74.00.332 / 74.00.332A",
+        "regions": ["4A / ADR"],
+        "status": "Destekleniyor",
+        "note": "Araçlar ve bir sistem yedeği ile doğrulandı — sürüm düşürmeye gerek yok"
       },
       {
         "firmware": "74.00.333 / 74.00.333A",
         "regions": ["4A / ADR"],
         "status": "Destekleniyor",
-        "note": "Araçlar ve güncelleme paketleri üzerinde doğrulandı — sürüm düşürmeye gerek yok"
+        "note": "Araçlar ve yazılım paketleri üzerinde doğrulandı — sürüm düşürmeye gerek yok"
       },
       {
         "firmware": "CH bölgesi",
@@ -482,7 +516,7 @@
     "tocTitle": "Bu sayfada"
   },
   "footer": {
-    "tagline": "Mazda Connect Gen 1 (v74.00.324, v74.00.331, v74.00.333) için ücretsiz, ticari olmayan USB yükleyici.",
+    "tagline": "Mazda Connect Gen 1 (v74.00.324, v74.00.331, v74.00.332, v74.00.333) için ücretsiz, ticari olmayan USB yükleyici.",
     "nonCommercial": "CC BY-NC-SA 4.0 lisansı kapsamındadır (Yalnızca Ticari Olmayan Kullanım — lisans izin vermediği sürece ücretli kurulum hizmeti yasaktır)."
   },
   "consent": {

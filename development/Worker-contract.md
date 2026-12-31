@@ -100,8 +100,9 @@ prerequisites, dependencies and conflicts, so two tweaks may declare each other.
 Workers sharing a target count another tweak's content there as absent in this
 mode; their normal status and locked recheck still refuse it. A worker running
 from a saved or staged package (`$MZD_PACKAGE_STORE/<entry>/package`) treats a
-conflict without a saved installation as absent. Elsewhere, an unknown conflict
-ID remains unresolved.
+conflict without a saved installation as absent. So does a worker on the USB
+drive when that drive has no folder for the conflicting ID (a retired tweak).
+A conflict whose worker is present but cannot report its state stays unresolved.
 
 ## Modifying actions
 
@@ -136,7 +137,7 @@ System export commands declare `actions=run status`. A ready command returns `un
 
 Export workers load their manifest first (supported firmware comes from it; there is no built-in default) and define `EXPORT_SOURCE` (the directory to be exported) or `EXPORT_SOURCES` (space-separated directories, all must be readable), along with optional `EXPORT_TOOLS`, `EXPORT_OWN_FILES` and `EXPORT_MIN_KB`. Shared `lib/export.sh` does not load manifests or use `target`/`APP`; it operates directly on the sources, and free space is checked against their combined size.
 
-With optional `progress=true`, Run executes as a background job. Shared export workers call `mzd_export_progress <done> <total> <message>`; zero total means a phase without a meaningful percentage. Progress is written atomically in RAM. Completion retains the worker exit code, stdout and stderr for the usual result dialog. Only one progress job runs per session; Exit is disabled while working. Launcher cleanup waits for an active export before restoring storage state. Direct shell `run` remains synchronous.
+With optional `progress=true`, Run executes as a background job. Shared export workers call `mzd_export_progress <done> <total> <message>`; zero total means a phase without a meaningful percentage. Restore System counts the item being worked on (`3/7` is the third of seven) and prefixes a full reset with `Step n/8`. Progress is written atomically in RAM. Completion retains the worker exit code, stdout and stderr for the usual result dialog. Only one progress job runs per session; Exit is disabled while working. Launcher cleanup waits for an active export before restoring storage state. Direct shell `run` remains synchronous.
 
 Exports write unique folders below the originating USB's `exports/<id>/`. Completed folders end in `-complete`; failed exports retain `.incomplete` and diagnostics. They do not alter source data, root mount mode, or watchdog.
 
@@ -168,6 +169,26 @@ Workers that create persistent extras declare `reset_entrypoint=reset.sh` with:
 - `finish`: verify that owned runtime is stopped, then delete only registered,
   verified extras. This runs after file restoration; do not restore patch backups
   inside hooks. Failure retains remaining `.org` backups and reports the phase.
+
+### When a hook may refuse
+
+A failing `check` stops the whole Restore System run, so one hook can block the
+recovery of the entire CMU. Scope `all` also runs the hooks of tweaks that are
+only on the USB drive. A saved hook runs from `$MZD_PACKAGE_STORE/<entry>/package`;
+use that path to tell the two cases apart. `MZD_PACKAGE_STORE` is not exported to hooks:
+source `lib/packages.sh` before using it.
+
+- Not installed: the hook owns nothing on the car. A missing, unsupported or
+  foreign target must not fail the hook. Report it, leave it unchanged and continue.
+- Installed: before `finish`, do not refuse a changed or deleted target that
+  Restore System can restore from a verified OEM backup
+  (`mzd_restore_has_oem_backup`). Refuse when it cannot be restored.
+- `finish` runs after file restoration. An installed tweak's target that is still
+  missing or changed is a failure there.
+
+Known gap: the `boot-animation` and `widescreen` hooks do not follow this yet. Their `check` refuses
+a missing animation resource even when its verified `.org` backup exists, and a changed one without a
+verified backup even when the tweak is not installed. Do not copy these checks into a new hook.
 
 Hooks are trusted repository code, never arbitrary files discovered on the CMU.
 Missing files may be repairable; during normal uninstall, unknown/changed payloads
@@ -252,6 +273,11 @@ Options are `set`, `remove_val`, or `remove_attr` (`-` is not permitted):
 - `remove_val`: Removes a specific token from an attribute (such as `args=wcp`).
 - `remove_attr`: Removes the specified attribute or argument token from the `<service>` line.
 This allows configuring service attributes safely without affecting preloads, other attributes, or other tweaks, and accurately restores OEM attributes on uninstallation (preserving mutations needed by other installed packages). Component status verification confirms that the desired attribute state remains active.
+
+`loader_service` component records (`loader_service<TAB>-<TAB>assets/<snippet>.xml<TAB><service><TAB>-`) insert or remove an owned `<service name="<service>">...</service>` block immediately before `</services>` in declared `loader` files, tagged with `<!-- mzd-service:<service> -->`. Foreign service blocks with the same name are refused, and removal is strictly reversible.
+
+`dir` component records (`dir<TAB><payload_dir>/<name><TAB>assets/<name><TAB>-<TAB>-`) deploy an owned asset directory tree (regular files mode `644`, directories mode `755`, no symlinks) with byte-for-byte verification, rollback, uninstall, and Restore System cleanup.
+
 See the [bundle example](examples/bundle/README.md) for transaction and upgrade limits.
 
 ## Shared GUI extensions

@@ -68,6 +68,17 @@ mzd_loader_attr_transform() (
         cat "$output" >&2; exit 1
     fi
 )
+mzd_loader_service_transform() (
+    input=$1; mode=$2; service=$3; snippet=$4
+    output=$(mktemp /tmp/mzd-loader-service-transform.XXXXXX) || exit 1
+    trap 'rm -f "$output"' 0
+    if awk -v service="$service" -v mode="$mode" \
+        -f "$ROOT/lib/loader-service.awk" "$snippet" "$input" > "$output"; then
+        cat "$output"
+    else
+        cat "$output" >&2; exit 1
+    fi
+)
 mzd_shim_elf() (
     # ELF32 little endian, ET_DYN, ARM, EABI5; no hard-float ABI.
     header=$(dd if="$1" bs=1 count=40 2>/dev/null | od -An -tx1) || exit 1

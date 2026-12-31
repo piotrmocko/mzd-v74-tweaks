@@ -19,6 +19,9 @@ Do not wait or ask the user for target information if it can be inferred:
 
 Evaluate changes across five specialized dimensions. If running in an environment that supports subagent delegation, dispatch to the respective agents; if running standalone, execute all five analytical lenses sequentially within your own review:
 
+Read `development/Review-lessons.md` first and check the change against every section that applies. It also lists
+findings not to raise.
+
 1. **Runtime Portability & Correctness** (@code-reviewer)
    - CMU BusyBox 1.19.2 POSIX sh compatibility (no bashisms, grep has no -x, patch has no --dry-run, patch headers target only target.data).
    - Opera 12 / Presto ES5 compatibility for CMU-facing JavaScript only (no ES6+). Modern Node tests and host tooling may use their documented runtime features; do not apply CMU restrictions to them.

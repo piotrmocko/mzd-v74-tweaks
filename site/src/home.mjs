@@ -138,7 +138,7 @@ export function renderHomePage({ base, siteUrl, i18n, tweakCategories, available
 
   const matrixRowsHtml = i18n.compatibility.matrix.map((row, idx) => {
     const badges = row.regions.map((r) => `<span class="region-pill">${escapeHtml(r)}</span>`).join('');
-    const isOk = idx < 3;
+    const isOk = idx < i18n.compatibility.matrix.length - 1;
     const statusCls = isOk ? 'status-ok' : 'status-unknown';
     return `
       <tr>
@@ -213,14 +213,10 @@ export function renderHomePage({ base, siteUrl, i18n, tweakCategories, available
         <div class="hero-fw-block" aria-label="${escapeHtml(i18n.hero.firmwareLabel)}">
           <div class="fw-chip">
             <span class="fw-ver">v74.00.324</span>
-            <span class="fw-reg">EU · NA · JP</span>
+            <span class="fw-reg">EU · NA · JP · 4A / ADR</span>
           </div>
           <div class="fw-chip">
-            <span class="fw-ver">v74.00.331</span>
-            <span class="fw-reg">4A / ADR</span>
-          </div>
-          <div class="fw-chip">
-            <span class="fw-ver">v74.00.333</span>
+            <span class="fw-ver">v74.00.331 - 333</span>
             <span class="fw-reg">4A / ADR</span>
           </div>
         </div>
@@ -470,7 +466,7 @@ export function renderHomePage({ base, siteUrl, i18n, tweakCategories, available
     description: i18n.meta.description,
     url: `${siteUrl}/`,
     applicationCategory: 'UtilitiesApplication',
-    operatingSystem: 'Mazda Connect Gen 1 (CMU150, v74.00.324, v74.00.331, v74.00.333)',
+    operatingSystem: 'Mazda Connect Gen 1 (CMU150, v74.00.324, v74.00.331, v74.00.332, v74.00.333)',
     ...(version ? { softwareVersion: version } : {}),
     license: 'https://creativecommons.org/licenses/by-nc-sa/4.0/',
     isAccessibleForFree: true,

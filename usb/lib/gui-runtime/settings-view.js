@@ -484,6 +484,7 @@
         function focus(data) {
             var previous = index, def, type;
             if (typeof data.index !== 'number' || data.index < 0) { return; }
+            if (data.page && data.page !== page().id) { return; }
             index = data.index;
             positions[page().id] = index;
             def = definitions()[previous];

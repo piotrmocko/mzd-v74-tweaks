@@ -6,7 +6,7 @@ Target branch: `development`. The `usb/` directory contains the runnable USB pac
 Keep changes scoped to a tweak or a separately explained infrastructure change.
 Do not introduce a second legacy launcher or generated runtime tree.
 
-1. Read [the worker contract](Worker-contract.md).
+1. Read [the worker contract](Worker-contract.md) and the [lessons from reviews](Review-lessons.md).
 2. Copy `development/examples/patch/` or `development/examples/hello/` into `usb/tweaks/<id>/`.
    For a lazy-loaded GUI view, use [the Hello World GUI example](examples/gui-hello-world/)
    and read [Shared GUI extensions](Gui-extensions.md). Menu paths, including nested paths,
@@ -25,6 +25,9 @@ Do not introduce a second legacy launcher or generated runtime tree.
 6. Register fixture cases for the new tweak in `tests/contract/test_workers.py`.
    Include installed, uninstalled, unavailable, broken, inspection failure,
    dependency/conflict handling and preservation of unrelated edits where applicable.
+   For a tweak with `reset.sh`, also run Restore System with the tweak installed and
+   not installed, each with a changed and a deleted target, with and without a
+   verified backup (see [When a hook may refuse](Worker-contract.md#when-a-hook-may-refuse)).
    Declare additional touched/created paths in managed-paths.tsv for package
    ownership checks. List created containers if uninstall removes them. Use the
    shared package controller; do not bypass it with MZD_WORKER_DIRECT in normal use.

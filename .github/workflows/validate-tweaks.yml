@@ -5,6 +5,12 @@ on:
   pull_request:
     branches: [development]
   workflow_dispatch:
+    inputs:
+      emulate:
+        description: Run the ARM worker tests under qemu-arm, as on a runner with a 64-bit-only processor
+        required: false
+        type: boolean
+        default: false
   # Called by release.yml for the tagged commit. Empty ref: the event's commit.
   workflow_call:
     inputs:
@@ -30,7 +36,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           ref: ${{ inputs.ref }}
       - uses: ./.github/actions/contract-setup
@@ -42,7 +48,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           ref: ${{ inputs.ref }}
       - uses: ./.github/actions/contract-setup
@@ -57,7 +63,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           ref: ${{ inputs.ref }}
       - uses: ./.github/actions/contract-setup
@@ -83,7 +89,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           ref: ${{ inputs.ref }}
       - uses: ./.github/actions/contract-setup
@@ -180,13 +186,17 @@ jobs:
     # the build or of its checks changed (it keeps a fingerprint of them next to the program). The cache holds
     # only a BusyBox that passed those checks (actions/cache saves only when the job succeeds), so the jobs that
     # use it do not check it again. tools/test-in-container.sh runs the same script locally. It runs on an ARM
-    # runner, whose processor runs the 32-bit ARM build tools and BusyBox directly, without emulation.
+    # runner. GitHub is taking 32-bit ARM programs off its hosted runners (tools/busybox/README.md, "Where the jobs
+    # run"): a runner of the older kind still runs the build tools and the BusyBox directly, without emulation; on
+    # one with a 64-bit-only processor tools/busybox/arm32.sh registers qemu-arm before a build (slower).
     runs-on: ubuntu-24.04-arm
     timeout-minutes: 30
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           ref: ${{ inputs.ref }}
+      - name: Show this runner's processor (not every runner starts 32-bit ARM programs)
+        run: sh tools/busybox/arm32.sh --machine
       # The fingerprint of the files of the build and of its checks (not the README), as prepare.sh computes it:
       # a change in any of them builds and checks again. prepare.sh holds the only list of these files.
       - name: Fingerprint the build and check files
@@ -196,17 +206,22 @@ jobs:
           [ -n "$fp" ]
           echo "value=$fp" >>"$GITHUB_OUTPUT"
       - name: Take the checked BusyBox of the same build and checks from the cache
-        uses: actions/cache@v4
+        id: cache
+        uses: actions/cache@v6
         with:
           path: |
             .cache/cmu-busybox/busybox
             .cache/cmu-busybox/checked
           key: cmu-busybox-${{ steps.fingerprint.outputs.value }}
+      # Only a build starts ARM programs: with a BusyBox from the cache the next step has nothing to do.
+      - name: Let this runner start 32-bit ARM programs (qemu-arm if its processor cannot)
+        if: steps.cache.outputs.cache-hit != 'true'
+        run: sh tools/busybox/arm32.sh --register
       - name: Build and check the CMU-like BusyBox (only if not already checked)
         run: sh tools/busybox/prepare.sh
       - name: Keep the logs of a failed build or check
         if: failure()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: cmu-busybox-logs
           path: |
@@ -216,25 +231,40 @@ jobs:
             .cache/cmu-busybox/testsuite.log
           if-no-files-found: ignore
           retention-days: 7
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: cmu-busybox
           path: .cache/cmu-busybox/busybox
           retention-days: 7
-  workers:
-    # The real worker entrypoints in a read-only, networkless container that holds only the CMU-like
-    # BusyBox (its sh and its applets, linked as on the CMU) and a Python for the test driver
-    # (tools/busybox/image/), run as a tweak runs on the CMU (tools/busybox/image/run.sh). It uses the BusyBox
-    # prepared and checked by the job busybox and does not check it again. It runs on an ARM runner, whose
-    # processor runs the 32-bit ARM BusyBox directly, without emulation.
+  # The worker tests: the real worker entrypoints in a read-only, networkless container that holds only the
+  # CMU-like BusyBox (its sh and its applets, linked as on the CMU) and a Python for the test driver
+  # (tools/busybox/image/), run as a tweak runs on the CMU (tools/busybox/image/run.sh). They use the BusyBox
+  # prepared and checked by the job busybox and do not check it again.
+  #
+  # They need a runner that starts the 32-bit ARM BusyBox, and GitHub is taking that off its hosted runners
+  # (tools/busybox/README.md, "Where the jobs run"). A runner of the older kind runs it directly; on one with a
+  # 64-bit-only processor arm32.sh registers qemu-arm and everything runs under it, about 12 times slower. So the
+  # suite is split over several runners: each job runs one part (MZD_WORKER_PART in run-workers.sh, which balances
+  # them), and the parts together run every test exactly once, whatever kind of runner each one gets.
+  # The job workers after them is the check to require: it passes only if every part passed.
+  workers-arm:
     needs: busybox
     runs-on: ubuntu-24.04-arm
     timeout-minutes: 30
+    strategy:
+      # A failed part does not stop the others: one run shows every failure.
+      fail-fast: false
+      matrix:
+        # To change the number of parts, change this list only.
+        part: [1, 2, 3, 4, 5, 6]
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           ref: ${{ inputs.ref }}
-      - uses: actions/download-artifact@v4
+      # arm32.sh also prints the runner's processor.
+      - name: Let this runner start 32-bit ARM programs (qemu-arm if its processor cannot)
+        run: sh tools/busybox/arm32.sh ${{ inputs.emulate && '--emulate' || '--register' }}
+      - uses: actions/download-artifact@v8
         with:
           name: cmu-busybox
           path: .cache/cmu-busybox
@@ -242,27 +272,39 @@ jobs:
         run: |
           chmod 755 .cache/cmu-busybox/busybox
           sh tools/busybox/image/make-image.sh .cache/cmu-busybox/busybox cmu-tweak-test:local
-      - name: Test package inventory on the CMU-like BusyBox
-        run: sh tools/busybox/image/run.sh /usr/local/bin/python3 tests/contract/test_package_inventory.py
-      - name: Test package controller on the CMU-like BusyBox
-        run: sh tools/busybox/image/run.sh /usr/local/bin/python3 tests/contract/test_packages.py
-      # Each case of the worker suite runs in its own container of the test image, three at a time (the ARM
-      # runner has 4 CPUs; three leave room for the workers' real-time limits). tools/busybox/image/run-workers.sh
-      # is the script tools/test-in-container.sh runs too; a case that fails keeps its log open in the output.
+      # Each unit of the part (a case of the worker suite, a shard of a slow case, or a package test) runs in its own
+      # container, three at a time (the ARM runner has 4 CPUs; three leave room for the workers' real-time limits).
+      # tools/test-in-container.sh runs the same script; a unit that fails keeps its log open in the output.
       - name: Run actual workers in the test image, as a tweak runs on the CMU
         env:
           MZD_WORKER_JOBS: 3
+          MZD_WORKER_PART: ${{ matrix.part }}/${{ strategy.job-total }}
         run: sh tools/busybox/image/run-workers.sh
+  workers:
+    # One check name for all parts of the worker tests. always(): it must report a failure when a part failed or was
+    # cancelled, or when the job busybox failed and no part ran, not be skipped (a skipped check would count as
+    # passed in a branch rule). The result of a matrix job is success only if every part succeeded.
+    needs: workers-arm
+    if: ${{ always() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Every part of the worker tests must have passed
+        env:
+          RESULT: ${{ needs.workers-arm.result }}
+        run: |
+          echo "Result of the parts together: $RESULT"
+          [ "$RESULT" = success ]
   tplink-rtl8811au-release:
     # The driver files are committed so the branch download stays ready to run.
     # This proves they are exactly the pinned cmu150-rtl8811au release.
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           ref: ${{ inputs.ref }}
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v7
         with:
           python-version: '3.12'
       - name: Committed driver files equal the pinned release
@@ -271,10 +313,10 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           ref: ${{ inputs.ref }}
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: '22'
       # Every test file of tests/installer/ (node:test); a new file there runs without editing this list.
@@ -304,16 +346,16 @@ jobs:
       - run: node tests/tweaks/wallpaper-manager/localized-view.cjs
       - run: node tests/tweaks/android-auto/test-view.cjs
       - run: node tests/tweaks/mzd-tweaks/settings.cjs
-      - run: node tests/tweaks/remove-safety-warnings/behavior.cjs
+      - run: node tests/tweaks/disclaimer/behavior.cjs
       - run: node tests/tweaks/fuel-consumption-ending/behavior.cjs
   website:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           ref: ${{ inputs.ref }}
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: '22'
       - name: Build the website and check its pages, languages and links

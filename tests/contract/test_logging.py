@@ -4,6 +4,7 @@ import os
 import shlex
 import subprocess
 import tempfile
+from limits import limit
 
 ROOT = Path(__file__).resolve().parents[2]
 SHELL = 'C:/Program Files/Git/bin/bash.exe' if os.name == 'nt' else '/bin/sh'
@@ -19,7 +20,7 @@ with tempfile.TemporaryDirectory(prefix='cmu-logging-') as directory:
     def parse():
         return subprocess.run([SHELL, '-c', 'HERE=' + shlex.quote(bp(base)) +
             '; . ' + helper + '; mzd_logging_config || exit 1; printf "%s" "$MZD_LOG_LEVEL"'],
-            capture_output=True, text=True, timeout=10)
+            capture_output=True, text=True, timeout=limit(10))
     assert parse().stdout == 'debug'
     config.write_text('# No explicit logging level\n')
     assert parse().stdout == 'debug'
@@ -38,7 +39,7 @@ with tempfile.TemporaryDirectory(prefix='cmu-logging-') as directory:
     def release():
         return subprocess.run([SHELL, '-c', '. ' + version_helper +
             '; mzd_installer_version ' + shlex.quote(bp(base))],
-            capture_output=True, text=True, timeout=10)
+            capture_output=True, text=True, timeout=limit(10))
     assert release().stdout == 'unknown\n'
     for value, expected in [('0.9.0\n', '0.9.0'), ('1.2.3\r\n', '1.2.3'),
                             ('$(touch injection)\n', 'unknown'),
@@ -58,7 +59,7 @@ with tempfile.TemporaryDirectory(prefix='cmu-logging-') as directory:
         subprocess.run([SHELL, '-c',
             'STATE=' + shlex.quote(bp(state)) + '; LOG_DIR=' + shlex.quote(bp(logs)) +
             '; MZD_LOG_LEVEL=' + mode + '; sync() { :; }; ' + save + '; save_logs'],
-            check=True, capture_output=True, timeout=10)
+            check=True, capture_output=True, timeout=limit(10))
         assert sorted(p.name for p in logs.iterdir()) == ([] if mode == 'off' else ['http.log', 'launcher.log', 'ui.log'])
     assert 'INSTALLER_LOG=$STATE' in source
     assert 'SECONDS_WAITED % 30' in source

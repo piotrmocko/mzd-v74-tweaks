@@ -42,15 +42,12 @@ mzd_status_dependency() (
             mzd_package_check "$MZD_PACKAGE_STORE/$1" || exit 1
             mzd_package_worker "$MZD_PACKAGE_STORE/$1" status; exit $?
         fi
-        # A saved or staged worker snapshot contains only its own tweak. Every
-        # persistent installation is a saved package, so an unsaved conflict is absent.
-        case "$ROOT" in
-            "$MZD_PACKAGE_STORE"/*/package)
-                if [ "${2:-}" = conflict ] && [ ! -e "$ROOT/tweaks/$1" ] && [ ! -L "$ROOT/tweaks/$1" ]; then
-                    printf 'uninstalled\n'; exit 0
-                fi
-                ;;
-        esac
+        # Every persistent installation is a saved package, so an unsaved conflict
+        # without a worker here is absent. A saved or staged snapshot contains only
+        # its own tweak, and a retired tweak is no longer on the USB drive.
+        if [ "${2:-}" = conflict ] && [ ! -e "$ROOT/tweaks/$1" ] && [ ! -L "$ROOT/tweaks/$1" ]; then
+            printf 'uninstalled\n'; exit 0
+        fi
     fi
     sh "$ROOT/tweaks/$1/run.sh" status 2>/dev/null
 )

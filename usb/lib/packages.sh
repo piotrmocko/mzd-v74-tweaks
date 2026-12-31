@@ -152,6 +152,15 @@ mzd_package_storage() (
     p=$MZD_PACKAGE_STORE
     while [ "$p" != / ]; do [ ! -L "$p" ] || exit 1; p=$(dirname "$p"); done
 )
+# A third managed-paths.tsv column, setting=value, limits ownership to installations
+# saved with that value. Without it the path is always owned.
+mzd_package_managed_paths() (
+    settings="${1%/tweaks/*}/settings.conf"
+    if awk -F "$(printf '\t')" 'NF==3 {found=1} END {exit !found}' "$1/managed-paths.tsv"; then
+        [ -f "$settings" ] && [ ! -L "$settings" ] || { mzd_package_error 'Saved settings are required to list the managed files.'; exit 1; }
+    else settings=/dev/null; fi
+    awk -F "$(printf '\t')" 'FILENAME==ARGV[1] {selected[$0]=1; next} NF==3 {if($3 in selected)print $1 "\t" $2; next} {print}' "$settings" "$1/managed-paths.tsv"
+)
 mzd_package_payload_paths() (
     if [ "$TYPE" = gui-extension ] || [ -n "${GUI_API:-}" ]; then
         . "${1%/tweaks/*}/lib/gui-extension.sh" || exit 1
@@ -160,7 +169,7 @@ mzd_package_payload_paths() (
     fi
     if [ -n "${COMPONENTS:-}" ]; then mzd_components paths; exit $?; fi
     if [ -f "$1/managed-paths.tsv" ]; then
-        cat "$1/managed-paths.tsv" || exit 1
+        mzd_package_managed_paths "$1" || exit 1
         awk -F "$(printf '\t')" -v target="$APP" '$2==target {found=1} END {exit !found}' "$1/managed-paths.tsv" && [ -z "${SHIM_PATH:-}" ] && exit 0
     fi
     printf 'patch\t%s\n' "$APP"
@@ -360,12 +369,13 @@ mzd_package_stage() (
     mzd_manifest_load "$stage/package/tweaks/$id/manifest.conf" || exit 1
     [ "$ID" = "$id" ] || { mzd_package_error 'Copied package ID differs from its folder.'; exit 1; }
     [ -z "${4:-}" ] || [ "$VERSION" = "$4" ] || { mzd_package_error 'USB version changed while staging.'; exit 1; }
-    mzd_package_paths "$stage/package/tweaks/$id" > "$stage/paths.tsv" && mzd_package_paths_ok "$stage/paths.tsv" || exit 1
     if [ -n "${SETTINGS:-}${COMPONENTS:-}" ]; then
         . "$stage/package/lib/settings.sh" || exit 1
         mzd_settings_check "$stage/package/tweaks/$id/manifest.conf" "${MZD_SETTINGS_FILE:-}" || exit 1
         cp "$MZD_SETTINGS_FILE" "$stage/package/settings.conf" && cmp -s "$MZD_SETTINGS_FILE" "$stage/package/settings.conf" || exit 1
     fi
+    # Ownership can depend on the settings saved above.
+    mzd_package_paths "$stage/package/tweaks/$id" > "$stage/paths.tsv" && mzd_package_paths_ok "$stage/paths.tsv" || exit 1
     conditional_assets=$(awk -F= '$1~/^setting[.][a-z0-9_]+[.]asset$/ {print $2}' "$stage/package/tweaks/$id/manifest.conf") || exit 1
     for conditional_asset in $conditional_assets; do
         [ -f "$stage/package/tweaks/$id/assets/$conditional_asset" ] && [ ! -L "$stage/package/tweaks/$id/assets/$conditional_asset" ] || {
@@ -745,7 +755,7 @@ mzd_package_gui_uninstalled() (
                 loader|patch)
                     [ -f "$ctarget" ] && [ ! -L "$ctarget" ] &&
                         mzd_hash_matches "$(mzd_hash "$ctarget")" "$coriginal" || exit 1 ;;
-                shim|file|config|executable)
+                shim|file|config|executable|dir)
                     [ ! -e "$ctarget" ] && [ ! -L "$ctarget" ] || exit 1 ;;
             esac
         done || exit 1
@@ -754,11 +764,16 @@ mzd_package_gui_uninstalled() (
 mzd_package_forget_restored() (
     scratch=$(mktemp -d /tmp/mzd-restored-check.XXXXXX) || exit 1
     trap 'rm -rf "$scratch"' 0
-    forgotten=0
+    forgotten=0; entry_total=0; entry_index=0
+    for entry in "$MZD_PACKAGE_STORE"/*; do
+        [ ! -e "$entry" ] || entry_total=$((entry_total+1))
+    done
     for entry in "$MZD_PACKAGE_STORE"/*; do
         [ -e "$entry" ] || continue
+        entry_index=$((entry_index+1))
         mzd_package_check "$entry" || exit 1
         mzd_manifest_load "$entry/package/tweaks/${entry##*/}/manifest.conf" || exit 1
+        mzd_restore_progress 7 "$entry_index" "$entry_total" "Verifying and archiving $NAME"
         # Do not forget unsupported/unrestored installations or unknown changes.
         if ! mzd_firmware_contains "$FIRMWARE" "$RESTORE_FIRMWARE"; then continue; fi
         result=$(mzd_package_worker "$entry" status 2> "$scratch/reason"); code=$?
@@ -790,11 +805,13 @@ mzd_package_forget_restored() (
         pkg_mp=$(mzd_restore_mount_for "$MZD_PACKAGE_STORE") || exit 1
         mzd_system_remount_rw "$pkg_mp" || exit 1
     fi
-    tab=$(printf '\t')
+    tab=$(printf '\t'); entry_index=0
     for entry in "$MZD_PACKAGE_STORE"/*; do
         [ -e "$entry" ] || continue
+        entry_index=$((entry_index+1))
         mzd_manifest_load "$entry/package/tweaks/${entry##*/}/manifest.conf" || exit 1
         mzd_firmware_contains "$FIRMWARE" "$RESTORE_FIRMWARE" || continue
+        mzd_restore_progress 7 "$entry_index" "$entry_total" "Removing $NAME"
         if [ -f "$entry/package/originals/records.tsv" ]; then
             while IFS="$tab" read -r number target hash metadata owned; do
                 [ "$hash" != - ] || continue

@@ -6,6 +6,7 @@ import shlex
 import shutil
 import subprocess
 import tempfile
+from limits import limit
 
 ROOT=Path(__file__).resolve().parents[2]
 SHELL='C:/Program Files/Git/bin/bash.exe' if os.name=='nt' else '/bin/sh'
@@ -21,7 +22,7 @@ checks=0
 catalog_rows=[l.split('\t') for l in (ROOT/'usb/tweaks/restore-system/assets/oem-catalog.tsv').read_text(encoding='utf-8').splitlines() if l and not l.startswith('#')]
 assert catalog_rows
 for row in catalog_rows:
-  assert len(row) in (3,4) and row[0] in ('74.00.324','74.00.331','74.00.333') and row[1].startswith('/') and len(row[2])==32 and all(c in '0123456789abcdef' for c in row[2]),row
+  assert len(row) in (3,4) and row[0] in ('74.00.324','74.00.331','74.00.332','74.00.333') and row[1].startswith('/') and len(row[2])==32 and all(c in '0123456789abcdef' for c in row[2]),row
   if len(row)==4:
     assert row[3] and all(c in 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789/,-' for c in row[3]),row
 # One row per fingerprint: a target may list several (regional) fingerprints per firmware, never twice the same.
@@ -30,7 +31,7 @@ catalog_hashes={}
 for row in catalog_rows:catalog_hashes.setdefault((row[0],row[1]),set()).add(row[2])
 jp_targets={row[1] for row in catalog_rows if row[0]=='74.00.324' and len(row)==4 and 'JP' in row[3].split(',')}
 assert jp_targets=={row[1] for row in catalog_rows if row[0]=='74.00.324'}
-# Regional OEM files, verified against EU/NA/JP 74.00.324 and ADR 74.00.333 images and an ADR 74.00.331 backup.
+# Regional OEM files, verified against EU/NA/JP 74.00.324, ADR 74.00.333 images, and ADR 74.00.331/74.00.332 backups.
 assert catalog_hashes[('74.00.324','/etc/devmgr_config_master.xml')]=={'ee189da9e09388adb7cec4f49563cdbb','81eaa784acdfd8ece5b0022b58692b7a','ea7ccb8e6a0145160464f45fa2c1eaab'}
 assert catalog_hashes[('74.00.324','/etc/aap_system_attributes.xml')]=={'58e287b8fb677d41307178f3b425d09a','672706e348c4cc87e97bab49c4960643'}
 assert catalog_hashes[('74.00.324','/etc/aap_system_attributes_UCP.xml')]=={'357c4fe93baf5a948cf3a70157a4607e','3ed8dfc3f6587a642702edf46f38d4c5'}
@@ -44,6 +45,8 @@ assert catalog_hashes[('74.00.331','/jci/scripts/get_board_type.sh')]=={'89e4842
 assert catalog_hashes[('74.00.331','/jci/settings/svcjciblmsettings.so')]=={'195372bff94bfdfaceb857a374245fb8'}
 assert catalog_hashes[('74.00.331','/jci/sm/sm.conf')]=={'74d9fc389b74fb01d0cfc2615a82c782'}
 assert catalog_hashes[('74.00.331','/jci/sm/sm_WCP.conf')]=={'030e918f5d6edcd62d196ee37b86fe99'}
+assert catalog_hashes[('74.00.332','/jci/gui/apps/vehsettings/js/vehsettingsApp.js')]=={'057ed26c9aff007d2e3279ca4d8431e4'}
+assert catalog_hashes[('74.00.332','/jci/settings/svcjciblmsettings.so')]=={'66a00e7ff5ee9c69f9029de100e42ba7'}
 assert catalog_hashes[('74.00.333','/jci/gui/apps/vehsettings/js/vehsettingsApp.js')]=={'057ed26c9aff007d2e3279ca4d8431e4'}
 checks+=1
 for scenario in ['success','invalid-path','hook-stop-failure','bad-oem','unknown-extra','altered-ssh-config','changed-payload','missing-payload-file','missing-target','write-failure','rollback-failure','delete-failure','archive-failure','no-backups','unsupported','success-managed']:
@@ -154,18 +157,21 @@ esac
       entry=store/'ssh';stage=store/'.stage-ssh';store.mkdir()
       driver=base/'register.sh'
       write(driver,'#!/bin/sh\nPATH='+shlex.quote(bp(bins)+':/usr/bin:/bin')+'\nexport PATH\n. '+shlex.quote(bp(usb/'lib/manifest.sh'))+'\n. '+shlex.quote(bp(package_lib))+'\nmzd_package_stage '+shlex.quote(bp(usb))+' '+shlex.quote(bp(stage))+' ssh || exit 1\nmv '+shlex.quote(bp(stage))+' '+shlex.quote(bp(entry))+' || exit 1\nmzd_package_inventory '+shlex.quote(bp(entry))+' > '+shlex.quote(bp(entry/'package.files'))+' || exit 1\nmzd_package_set_state '+shlex.quote(bp(entry))+' installed\n')
-      setup=subprocess.run([SHELL,bp(driver)],capture_output=True,text=True,timeout=25)
+      setup=subprocess.run([SHELL,bp(driver)],capture_output=True,text=True,timeout=limit(25))
       assert setup.returncode==0,(setup.stdout,setup.stderr)
       # The new USB reset payload deliberately no longer matches the installation.
       write(usb/'tweaks/ssh/assets/service.sh','#!/bin/sh\nexit 97\n')
-    def run(*args):return subprocess.run([SHELL,bp(worker),*args],capture_output=True,text=True,timeout=25)
+      # Record every progress update; the launcher only ever sees the latest one.
+      progress=base/'progress.log'
+      write(usb/'lib/export.sh',(usb/'lib/export.sh').read_text()+'\nmzd_export_progress() { printf "%s/%s %s\\n" "$1" "$2" "$3" >> '+shlex.quote(bp(progress))+'; }\n')
+    def run(*args):return subprocess.run([SHELL,bp(worker),*args],capture_output=True,text=True,timeout=limit(25))
     assert run('--help').returncode==0
     assert run('invalid').returncode==1
     assert run('status','extra').returncode==1
     # Settings are validated before anything is opened or changed.
     assert run('run','scope=bogus').returncode==1
     assert run('run','unknown=1').returncode==1
-    direct=subprocess.run([SHELL,bp(hook),'finish'],capture_output=True,text=True,timeout=10)
+    direct=subprocess.run([SHELL,bp(hook),'finish'],capture_output=True,text=True,timeout=limit(10))
     assert direct.returncode!=0
     if scenario!='no-backups':assert (service/'enabled').exists()
     initial={p:p.read_bytes() for p in base.rglob('*') if p.is_file()}
@@ -203,6 +209,19 @@ esac
       if managed:
         assert not entry.exists()
         assert not list(archives[0].parent.glob('files/*/target.path'))==[]
+        updates=progress.read_text().splitlines()
+        steps=[int(line.split(' Step ')[1].split('/')[0]) for line in updates[:-1]]
+        assert steps==sorted(steps) and set(steps)==set(range(1,9)),updates
+        count=len(values)
+        assert updates[-1]==f'{count}/{count} Restore complete',updates
+        for n in range(1,count+1):
+          assert any(line.startswith(f'{n}/{count} Step 3/8: Archiving to USB: ') for line in updates),updates
+          assert any(line.startswith(f'{n}/{count} Step 5/8: Restoring /') for line in updates),updates
+          assert f'{n}/{count} Step 8/8: Removing verified backups' in updates,updates
+        ssh_name=next(l[5:] for l in (usb/'tweaks/ssh/manifest.conf').read_text(encoding='utf-8').splitlines() if l.startswith('name='))
+        for step,verb in [(4,'Stopping'),(6,'Resetting')]:
+          assert any(f' Step {step}/8: {verb} {ssh_name}' in line for line in updates),updates
+        assert f'1/1 Step 7/8: Verifying and archiving {ssh_name}' in updates and f'1/1 Step 7/8: Removing {ssh_name}' in updates,updates
         saved=archives[0].parent/'reset-hooks/package-ssh'
         assert (saved/'package/tweaks/ssh/assets/must-not-restore.org').read_text()=='package asset, not a system backup\n'
       for folder in archives[0].iterdir():
@@ -230,10 +249,10 @@ for extra_scenario in ['upstream-shims-and-backups','priority-and-scopes','diffe
     for p in [internal,persist,bins,locks]:p.mkdir()
     shutil.copytree(ROOT/'usb/lib',usb/'lib')
     shutil.copy(ROOT/'usb/installer.sh',usb/'installer.sh')
-    for id_ in ['restore-system','android-auto','carplay-hud','carplay-wireless','fuel-consumption-ending','fuel-consumption-values','hud-street-name','remove-safety-warnings','logs-collector']:
+    for id_ in ['restore-system','android-auto','carplay-hud','carplay-wireless','fuel-consumption-ending','fuel-consumption-values','hud-street-name','reverse-camera','logs-collector']:
       shutil.copytree(ROOT/'usb/tweaks'/id_,usb/'tweaks'/id_)
     # Keep only restore-system and synthetic patch/command manifests needed; disable unrelated hooks on this isolated root.
-    for id_ in ['android-auto','carplay-hud','carplay-wireless','fuel-consumption-ending','remove-safety-warnings']:
+    for id_ in ['android-auto','carplay-hud','carplay-wireless','fuel-consumption-ending','reverse-camera']:
       hook=usb/'tweaks'/id_/'reset.sh'
       if hook.exists():write(hook,'#!/bin/sh\nexit 0\n')
     worker=usb/'tweaks/restore-system/run.sh'
@@ -548,7 +567,7 @@ awk -v p="$3" -v mode="$2" '{{$4=($2==p?(mode=="rw,remount"?"rw":"ro"):$4);print
         write(sm_conf,stock[sm_conf]+'<!-- changed by another mod -->\n');write(Path(str(sm_conf)+'.org'),stock[sm_conf])
       if extra_scenario=='tweaks-scope-legacy-missing-gate':
         sm_wcp.unlink()
-      pre_check=subprocess.run([SHELL,bp(usb/'installer.sh'),'system-check'],capture_output=True,text=True,timeout=25)
+      pre_check=subprocess.run([SHELL,bp(usb/'installer.sh'),'system-check'],capture_output=True,text=True,timeout=limit(25))
       pre_action={'tweaks-scope-legacy-unrecognized-sm':'none','tweaks-scope-legacy-missing-gate':'none','legacy-org-undiscovered':'restore-system:all'}.get(extra_scenario,'restore-system:tweaks')
       # Follow the recommended action (with none, show that "All MZD Tweaks" cannot help).
       followed_scope='scope=all' if pre_action=='restore-system:all' else 'scope=tweaks'
@@ -568,7 +587,7 @@ awk -v p="$3" -v mode="$2" '{{$4=($2==p?(mode=="rw,remount"?"rw":"ro"):$4);print
       entry=store/'sm-fixture';stage=store/'.stage-sm-fixture'
       driver=base/'register.sh'
       write(driver,'#!/bin/sh\nPATH='+shlex.quote(bp(bins)+':/usr/bin:/bin')+'\nexport PATH\n. '+shlex.quote(bp(usb/'lib/manifest.sh'))+'\n. '+shlex.quote(bp(usb/'lib/packages.sh'))+'\nmzd_package_stage '+shlex.quote(bp(usb))+' '+shlex.quote(bp(stage))+' sm-fixture || exit 1\nmv '+shlex.quote(bp(stage))+' '+shlex.quote(bp(entry))+' || exit 1\nmzd_package_inventory '+shlex.quote(bp(entry))+' > '+shlex.quote(bp(entry/'package.files'))+' || exit 1\nmzd_package_set_state '+shlex.quote(bp(entry))+' installed\n')
-      setup=subprocess.run([SHELL,bp(driver)],capture_output=True,text=True,timeout=25)
+      setup=subprocess.run([SHELL,bp(driver)],capture_output=True,text=True,timeout=limit(25))
       assert setup.returncode==0,(setup.stdout,setup.stderr)
       own_shim=persist/'mzd-tweaks/shims/sm-fixture';write(own_shim/'libpatch-fixture.so','own shim\n')
       leftover=persist/'mzd-tweaks/ssh/leftover.conf';write(leftover,'left by an interrupted uninstall\n')
@@ -602,7 +621,7 @@ awk -v p="$3" -v mode="$2" '{{$4=($2==p?(mode=="rw,remount"?"rw":"ro"):$4);print
       write(mounts,f'/dev/sdb1 {bp(usb)} vfat rw 0 0\n/dev/mmcblk0p1 {bp(internal)} ext3 ro 0 0\ntmpfs {bp(persist)} tmpfs rw 0 0\n')
     if extra_scenario in legacy_like:scope=followed_scope
     else:scope='scope=tweaks' if extra_scenario.startswith('tweaks-') else 'scope=all'
-    result=subprocess.run([SHELL,bp(worker),'run',scope],capture_output=True,text=True,timeout=25)
+    result=subprocess.run([SHELL,bp(worker),'run',scope],capture_output=True,text=True,timeout=limit(25))
     expected=1 if extra_scenario in ['tweaks-scope-legacy-unrecognized-sm','tweaks-scope-legacy-missing-gate','tweaks-scope-journal-unsaved','tweaks-scope-leftover-tar-corrupt','tweaks-scope-leftover-tar-mismatch','tweaks-scope-leftover-sync-failure','tweaks-scope-resume','tweaks-scope-foreign-shim','differing-uncatalogued','bad-oem-catalog','multi-hash-bad-oem','adr333-bad-veh-oem','restore-system-only-bad-oem','restore-system-only-wrong-firmware-oem','restore-system-only-wrong-firmware-veh','restore-system-only-uncatalogued-regional-sm'] else 0
     assert result.returncode==expected,(extra_scenario,result.returncode,result.stdout,result.stderr,[p.read_text(errors='replace') for p in usb.glob('reports/**/run.log')])
     checks+=1
@@ -702,18 +721,18 @@ awk -v p="$3" -v mode="$2" '{{$4=($2==p?(mode=="rw,remount"?"rw":"ro"):$4);print
       assert stage_wifi.read_text()==stock[stage_wifi] and not Path(str(stage_wifi)+'.org').exists()
       assert not (resources_real/'mzd-tweaks').exists() and not (data_real/'integration/mzd-gui-runtime').exists()
       assert (internal/'unrelated.js').read_text()=='live js\n' and (internal/'unrelated.js.org').exists()
-      post_check=subprocess.run([SHELL,bp(usb/'installer.sh'),'system-check'],capture_output=True,text=True,timeout=25)
+      post_check=subprocess.run([SHELL,bp(usb/'installer.sh'),'system-check'],capture_output=True,text=True,timeout=limit(25))
       assert post_check.returncode==0 and 'mode\tclean\n' in post_check.stdout and 'block_installs\tfalse\n' in post_check.stdout,(post_check.returncode,post_check.stdout,post_check.stderr)
     elif extra_scenario=='legacy-org-undiscovered':
       assert sm_conf.read_text()==stock[sm_conf] and not Path(str(sm_conf)+'.org').exists()
       assert not (resources_real/'mzd-tweaks').exists() and not (data_real/'integration/mzd-gui-runtime').exists()
-      post_check=subprocess.run([SHELL,bp(usb/'installer.sh'),'system-check'],capture_output=True,text=True,timeout=25)
+      post_check=subprocess.run([SHELL,bp(usb/'installer.sh'),'system-check'],capture_output=True,text=True,timeout=limit(25))
       assert post_check.returncode==0 and 'mode\tclean\n' in post_check.stdout,(post_check.stdout,post_check.stderr)
     elif extra_scenario=='tweaks-scope-legacy-missing-gate':
       output=result.stdout+result.stderr
       assert 'Restore finished with incomplete legacy cleanup' in output and bp(sm_wcp) in output,output
       assert (resources_real/'mzd-tweaks/ssh/service.sh').exists() and not sm_wcp.exists()
-      post_check=subprocess.run([SHELL,bp(usb/'installer.sh'),'system-check'],capture_output=True,text=True,timeout=25)
+      post_check=subprocess.run([SHELL,bp(usb/'installer.sh'),'system-check'],capture_output=True,text=True,timeout=limit(25))
       assert post_check.returncode==0 and 'mode\tlegacy_mzd\n' in post_check.stdout and 'action\tnone\t' in post_check.stdout,(post_check.stdout,post_check.stderr)
     elif extra_scenario=='tweaks-scope-journal-unsaved':
       output=result.stdout+result.stderr
@@ -735,7 +754,7 @@ awk -v p="$3" -v mode="$2" '{{$4=($2==p?(mode=="rw,remount"?"rw":"ro"):$4);print
       assert stage_wifi.read_text()==stock[stage_wifi] and not Path(str(stage_wifi)+'.org').exists()
       assert (resources_real/'mzd-tweaks/ssh/service.sh').exists() and (data_real/'integration/mzd-gui-runtime/boot.js').exists()
       assert 'uncatalogued regional sm.conf' in sm_conf.read_text()
-      post_check=subprocess.run([SHELL,bp(usb/'installer.sh'),'system-check'],capture_output=True,text=True,timeout=25)
+      post_check=subprocess.run([SHELL,bp(usb/'installer.sh'),'system-check'],capture_output=True,text=True,timeout=limit(25))
       assert post_check.returncode==0 and 'mode\tlegacy_mzd\n' in post_check.stdout and 'block_installs\ttrue\n' in post_check.stdout and 'action\tnone\t' in post_check.stdout,(post_check.stdout,post_check.stderr)
     elif extra_scenario.startswith('tweaks-scope-leftover-'):
       log=events.read_text().splitlines()
@@ -770,7 +789,7 @@ awk -v p="$3" -v mode="$2" '{{$4=($2==p?(mode=="rw,remount"?"rw":"ro"):$4);print
       assert journal.is_file() and 'target\t'+bp(sm_conf)+'\n' in journal.read_text() and 'shim\t' in journal.read_text(),journal.read_text() if journal.exists() else None
       assert not (persist/'mzd-tweaks/ssh').exists() and not (persist/'mzd-tweaks/shims').exists()
       (bins/'rm').unlink()
-      rerun=subprocess.run([SHELL,bp(worker),'run','scope=tweaks'],capture_output=True,text=True,timeout=25)
+      rerun=subprocess.run([SHELL,bp(worker),'run','scope=tweaks'],capture_output=True,text=True,timeout=limit(25))
       assert rerun.returncode==0,(rerun.stdout,rerun.stderr,[q.read_text(errors='replace') for q in usb.glob('reports/**/run.log')])
       assert 'Restore completed: 1 file(s)' in rerun.stdout+rerun.stderr,(rerun.stdout,rerun.stderr)
       assert sm_conf.read_text()==stock[sm_conf] and not Path(str(sm_conf)+'.org').exists()

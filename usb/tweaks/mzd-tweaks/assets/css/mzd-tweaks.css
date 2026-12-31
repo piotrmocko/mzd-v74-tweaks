@@ -479,3 +479,17 @@ body.mzd-layout-flat.mzd-coins-60 .MainMenuCtrl .mzd-coin-highlight-5 {
     left: 498.5px !important;
 }
 
+/* ==========================================================================
+   6. Now Playing Empty Artwork Frame
+   ========================================================================== */
+
+/*
+ * Hide the empty 146x146 artwork border box when NowPlaying4Ctrl displays the
+ * transparent no_artwork_icon.png placeholder (e.g. EU/analog FM Radio, AM
+ * Radio, or tracks without cover art). Real album art keeps its OEM frame.
+ */
+.NowPlaying4CtrlArtworkImage[src$="no_artwork_icon.png"] + .NowPlaying4CtrlArtworkImageBorder,
+.NowPlaying4CtrlArtworkImage[src=""] + .NowPlaying4CtrlArtworkImageBorder,
+.NowPlaying4CtrlArtworkImage:not([src]) + .NowPlaying4CtrlArtworkImageBorder {
+    display: none !important;
+}

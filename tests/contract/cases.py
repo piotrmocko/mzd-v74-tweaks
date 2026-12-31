@@ -4,7 +4,8 @@ These tests cover the shared patch-worker implementation. New implementation
 types must add their own real-entrypoint runner instead of claiming coverage.
 """
 CASES = {
-    'remove-safety-warnings': 'safety-images',
+    'disclaimer': 'shared-patch',
+    'reverse-camera': 'camera-images',
     'snake': 'traffic-jam',
     'minesweeper': 'traffic-jam',
     'solitaire': 'traffic-jam',

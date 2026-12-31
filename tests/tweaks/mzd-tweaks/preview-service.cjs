@@ -45,6 +45,7 @@ test('emulated MZD Tweaks service', async t => {
             nav_notification: true,
             aa_cp_notification: true,
             bluetooth_notification: true,
+            nav_sd_notification: true,
             theme: 'red'
         }
     });
@@ -65,6 +66,7 @@ test('emulated MZD Tweaks service', async t => {
         assert.equal(env.window.mzdTweaks.nav_notification, true);
         assert.equal(env.window.mzdTweaks.aa_cp_notification, true);
         assert.equal(env.window.mzdTweaks.bluetooth_notification, true);
+        assert.equal(env.window.mzdTweaks.nav_sd_notification, true);
         assert.equal(env.window.mzdTweaks.theme, 'red');
 
         const res = await request(env.services, 'get', {});
@@ -83,6 +85,7 @@ test('emulated MZD Tweaks service', async t => {
         assert.equal(res.settings.nav_notification, true);
         assert.equal(res.settings.aa_cp_notification, true);
         assert.equal(res.settings.bluetooth_notification, true);
+        assert.equal(res.settings.nav_sd_notification, true);
         assert.equal(res.settings.theme, 'red');
     });
 
@@ -102,6 +105,10 @@ test('emulated MZD Tweaks service', async t => {
         const updatedBt = await request(env.services, 'set', { key: 'bluetooth_notification', value: false });
         assert.equal(updatedBt.settings.bluetooth_notification, false);
         assert.equal(env.window.mzdTweaks.bluetooth_notification, false);
+
+        const updatedNavSd = await request(env.services, 'set', { key: 'nav_sd_notification', value: false });
+        assert.equal(updatedNavSd.settings.nav_sd_notification, false);
+        assert.equal(env.window.mzdTweaks.nav_sd_notification, false);
 
         const updatedMainMenuCom = await request(env.services, 'set', { key: 'main_menu_com_aa_cp', value: true });
         assert.equal(updatedMainMenuCom.settings.main_menu_com_aa_cp, true);
@@ -171,6 +178,14 @@ test('emulated MZD Tweaks service', async t => {
             /Invalid setting/
         );
         await assert.rejects(
+            () => request(env.services, 'set', { key: 'main_menu_icons', value: 'chrome' }),
+            /Invalid setting/
+        );
+        await assert.rejects(
+            () => request(env.services, 'set', { key: 'icon_pack', value: 'chrome' }),
+            /Invalid setting/
+        );
+        await assert.rejects(
             () => request(env.services, 'set', { key: 'main_menu_coins_size', value: 25 }),
             /Invalid setting/
         );
@@ -184,6 +199,20 @@ test('emulated MZD Tweaks service', async t => {
         const updatedTheme = await request(env.services, 'set', { key: 'theme', value: 'blue' });
         assert.equal(updatedTheme.settings.theme, 'blue');
         assert.equal(env.window.mzdTweaks.theme, 'blue');
+
+        const soulRed = await request(env.services, 'set', { key: 'theme', value: 'soul_red' });
+        assert.equal(soulRed.settings.theme, 'soul_red');
+
+        const updatedIcons = await request(env.services, 'set', { key: 'main_menu_icons', value: 'solid' });
+        assert.equal(updatedIcons.settings.main_menu_icons, 'solid');
+        assert.equal(env.window.mzdTweaks.main_menu_icons, 'solid');
+
+        const factoryIcons = await request(env.services, 'set', { key: 'main_menu_icons', value: 'stock' });
+        assert.equal(factoryIcons.settings.main_menu_icons, 'stock');
+
+        const updatedPack = await request(env.services, 'set', { key: 'icon_pack', value: 'light' });
+        assert.equal(updatedPack.settings.icon_pack, 'light');
+        assert.equal(env.window.mzdTweaks.icon_pack, 'light');
 
         const updatedLayout = await request(env.services, 'set', { key: 'main_menu_coins_layout', value: 'flat' });
         assert.equal(updatedLayout.settings.main_menu_coins_layout, 'flat');

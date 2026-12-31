@@ -94,6 +94,7 @@ function testBuild(base, siteUrl, { googleTagId = '' } = {}) {
       'Personalize Your Drive',
       'v74.00.324',
       'v74.00.331',
+      'v74.00.332',
       'v74.00.333',
       'EU',
       'NA',
@@ -110,6 +111,9 @@ function testBuild(base, siteUrl, { googleTagId = '' } = {}) {
     ]) {
       assert.ok(homeHtml.includes(required), `Homepage missing required content: ${required}`);
     }
+    // Only the last matrix row (CH region) is unsupported.
+    const { matrix } = JSON.parse(fs.readFileSync(path.join(REPO_ROOT, 'site', 'i18n', 'en.json'), 'utf8')).compatibility;
+    assert.equal(homeHtml.split('status-pill status-ok').length - 1, matrix.length - 1, 'Every supported firmware row must be marked as supported');
     assert.ok(!homeHtml.includes('class="brand-logo"'), 'Navbar/footer should not render brand-logo img');
     assert.ok(homeHtml.includes('hreflang="pl"'), 'Homepage should advertise Polish alternate link');
     assert.ok(homeHtml.includes('data-lang-select'), 'Homepage should include language dropdown');
@@ -244,7 +248,7 @@ function testBuild(base, siteUrl, { googleTagId = '' } = {}) {
       );
       assert.ok(locHtml.includes('MZD-AIO'), `Locale ${loc.code} missing MZD-AIO warning`);
       assert.ok(locHtml.includes('CC BY-NC-SA 4.0'), `Locale ${loc.code} missing license`);
-      assert.ok(locHtml.includes('v74.00.324') && locHtml.includes('v74.00.331') && locHtml.includes('v74.00.333'), `Locale ${loc.code} missing firmware versions`);
+      assert.ok(locHtml.includes('v74.00.324') && locHtml.includes('v74.00.331') && locHtml.includes('v74.00.332') && locHtml.includes('v74.00.333'), `Locale ${loc.code} missing firmware versions`);
       assert.ok(locHtml.includes('data-lang-select'), `Locale ${loc.code} missing language dropdown`);
     }
 

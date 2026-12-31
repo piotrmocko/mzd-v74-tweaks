@@ -3,7 +3,7 @@
     "lang": "ro",
     "siteName": "MZD Tweaks",
     "title": "MZD Tweaks — Oferă sistemului Mazda Connect o viață nouă (Instalator USB gratuit)",
-    "description": "Instalator USB gratuit, Plug & Play pentru Mazda Connect Gen 1 (v74.00.324, v74.00.331, v74.00.333). Deblochează navigația HUD pentru Android Auto și Apple CarPlay, ecranul tactil în mers, teme personalizate, ceasurile DriveDash și multe altele — fără programare."
+    "description": "Instalator USB gratuit, Plug & Play pentru Mazda Connect Gen 1 (v74.00.324, v74.00.331, v74.00.332, v74.00.333). Deblochează navigația HUD pentru Android Auto și Apple CarPlay, ecranul tactil în mers, teme personalizate, ceasurile DriveDash și multe altele — fără programare."
   },
   "nav": {
     "home": "Acasă",
@@ -63,7 +63,8 @@
         "title": "Teme de culoare, dock plat și personalizare live",
         "description": "Înlocuiește lumina roșie din fabrică cu teme de culoare clare, treci la un ecran principal modern cu dock plat, reordonează sau redimensionează pictogramele, adaugă data pe bara de stare și setează fundaluri personalizate — totul direct din mașină.",
         "highlights": [
-          "Teme de culoare: Roșu, Albastru, Verde, Violet, Portocaliu, Roz, Auriu, Cyan, Argintiu",
+          "Teme de culoare: Soul Red, Roșu, Albastru, Verde, Violet, Portocaliu, Roz, Auriu, Cyan, Argintiu",
+          "Pachete moderne de pictograme și stiluri noi pentru pictogramele meniului principal",
           "Ecran principal modern cu dock plat, ordine personalizată a pictogramelor și data în bara de stare",
           "Fundaluri personalizate, slideshow-uri și siglă Mazda neutră cu tranziție fină la pornire"
         ],
@@ -79,6 +80,16 @@
             "src": "wiki/images/mzd-tweaks/mzd-tweaks-theme-colors.png",
             "alt": "Meniu de selectare a temelor de culoare MZD Tweaks în mașină",
             "caption": "Alege dintre temele de culoare integrate, direct din mașină"
+          },
+          {
+            "src": "wiki/images/mzd-tweaks/mzd-home-icons-line-red.png",
+            "alt": "Pictograme liniare — roșu din fabrică",
+            "caption": "Pictograme liniare — roșu din fabrică"
+          },
+          {
+            "src": "wiki/images/mzd-tweaks/mzd-home-icons-tile-orange.png",
+            "alt": "Pictograme în dale — tema portocalie",
+            "caption": "Pictograme în dale — tema portocalie"
           },
           {
             "src": "wiki/images/mzd-tweaks/mzd-media-theme-pink.png",
@@ -127,9 +138,10 @@
         "icon": "smartphone",
         "label": "Android Auto",
         "title": "Navigație HUD Android Auto, Wireless și remedieri audio",
-        "description": "Adu săgețile de direcție, ghidarea pe benzi, numele străzilor din Google Maps și Waze și limitele de viteză de pe cardul SD pe HUD, deblochează ecranul tactil în mers, activează Android Auto Wireless și remediază indicațiile vocale întrerupte.",
+        "description": "Adu săgețile de direcție, ghidarea pe benzi, numele străzilor din Google Maps și Waze și limitele de viteză pe HUD, deblochează ecranul tactil în mers, activează Android Auto Wireless și remediază indicațiile vocale întrerupte.",
         "highlights": [
           "Săgeți de direcție, benzi, nume de străzi și limite de viteză pe Active Driving Display",
+          "Recunoaștere opțională a limitelor de viteză din Google Maps și Waze, cu sau fără card SD de navigație (HUD color)",
           "Ecran tactil deblocat în mers în Android Auto",
           "Android Auto Wireless (AAW) opțional și remedieri pentru sunetul navigației"
         ],
@@ -272,24 +284,40 @@
         ]
       },
       {
-        "id": "safety-warnings",
+        "id": "disclaimer",
         "icon": "shield",
-        "label": "Elimină avertismentele",
-        "title": "Sari peste avertismentul la pornire și banda de pe cameră",
-        "description": "Treci direct la muzică sau navigație imediat ce pornește Mazda Connect — fără să mai aștepți dispariția ecranului de avertizare la pornire și fără banda neagră care acoperă imaginea camerei de marșarier.",
+        "label": "Avertisment pornire",
+        "title": "Sari peste avertismentul de pornire",
+        "description": "Treci direct la muzică sau navigație când pornește Mazda Connect — fără să confirmi ecranul legal.",
         "highlights": [
           "Sare automat peste ecranul legal de avertizare la pornire",
-          "Ascunde banda de avertizare de pe camera de marșarier, păstrând liniile de ghidaj",
           "Complet reversibil oricând din instalatorul USB"
         ],
-        "linkText": "Descoperă Remove Safety Warnings (EN)",
-        "linkSlug": "Tweak-Remove-Safety-Warnings",
+        "linkText": "Descoperă Skip Startup Disclaimer (EN)",
+        "linkSlug": "Tweak-Disclaimer",
         "images": [
           {
             "src": "wiki/images/remove-safety-warnings/safety-warnings-feature.jpg",
             "alt": "Avertismentul de siguranță la pornire Mazda Connect tăiat și eliminat",
             "caption": "Avertismentul de siguranță la pornire este sărit automat la fiecare contact"
-          },
+          }
+        ]
+      },
+      {
+        "id": "reverse-camera",
+        "icon": "camera",
+        "label": "Cameră marșarier",
+        "title": "O imagine mai curată a camerei de marșarier",
+        "description": "Ascunde textul de avertizare și fă semitransparentă grafica senzorilor de parcare. Fiecare opțiune se activează separat.",
+        "highlights": [
+          "Ascunde banda de avertizare de pe camera de marșarier, păstrând liniile de ghidaj",
+          "Senzori semitransparenți opționali: mașina la 40%, barele de distanță la 70% opacitate",
+          "Camerele 360° nu sunt acceptate: avertismentul lor face parte din video",
+          "Complet reversibil oricând din instalatorul USB"
+        ],
+        "linkText": "Descoperă Reverse Camera (EN)",
+        "linkSlug": "Tweak-Reverse-Camera",
+        "images": [
           {
             "src": "wiki/images/remove-safety-warnings/safety-warnings-camera.jpg",
             "alt": "Camera de marșarier Mazda Connect cu fundal transparent al avertismentului și linii clare",
@@ -352,21 +380,27 @@
     "matrix": [
       {
         "firmware": "74.00.324 / 74.00.324A",
-        "regions": ["EU", "NA", "JP"],
+        "regions": ["EU", "NA", "JP", "4A / ADR"],
         "status": "Compatibil",
-        "note": "Verificat pe vehicule și pachete de actualizare firmware"
+        "note": "Verificat pe vehicule, pachete de firmware sau un backup de sistem"
       },
       {
         "firmware": "74.00.331 / 74.00.331A",
         "regions": ["4A / ADR"],
         "status": "Compatibil",
-        "note": "Verificat pe baza unui backup de sistem CMU — nu este necesar downgrade"
+        "note": "Verificat pe vehicule și pe baza unui backup de sistem — nu este necesar downgrade"
+      },
+      {
+        "firmware": "74.00.332 / 74.00.332A",
+        "regions": ["4A / ADR"],
+        "status": "Compatibil",
+        "note": "Verificat pe vehicule și pe baza unui backup de sistem — nu este necesar downgrade"
       },
       {
         "firmware": "74.00.333 / 74.00.333A",
         "regions": ["4A / ADR"],
         "status": "Compatibil",
-        "note": "Verificat pe vehicule și pachete de actualizare — nu este necesar downgrade"
+        "note": "Verificat pe vehicule și pachete de firmware — nu este necesar downgrade"
       },
       {
         "firmware": "Regiunea CH",
@@ -482,7 +516,7 @@
     "tocTitle": "Pe această pagină"
   },
   "footer": {
-    "tagline": "Instalator USB gratuit, necomercial pentru Mazda Connect Gen 1 (v74.00.324, v74.00.331, v74.00.333).",
+    "tagline": "Instalator USB gratuit, necomercial pentru Mazda Connect Gen 1 (v74.00.324, v74.00.331, v74.00.332, v74.00.333).",
     "nonCommercial": "Licențiat sub CC BY-NC-SA 4.0 (strict pentru uz necomercial — fără servicii plătite de instalare, cu excepția cazurilor permise de licență)."
   },
   "consent": {

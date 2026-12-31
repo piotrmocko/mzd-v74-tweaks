@@ -56,6 +56,12 @@ BEGIN {
         if(mode=="records")print kind "\t" dest "\t" source "\t" service "\t" md5
         next
     }
+    if(kind=="loader_service") {
+        if(dest!="-" || !asset(source) || service=="-" || service!~/^[A-Za-z0-9_.-]+$/ || md5!="-" || ++loader_services>8)fail("Invalid loader service record.")
+        if(seen_svc[service]++)fail("Duplicate loader service.")
+        if(mode=="records")print kind "\t" dest "\t" source "\t" service "\t" md5
+        next
+    }
     if(!path(dest))fail("Invalid target path.")
     if(kind=="check") {
         if(source!="-" || service!="-" || !hash_list(md5) || checks[dest]++)fail("Invalid module check.")
@@ -73,7 +79,7 @@ BEGIN {
             n_h=split(md5, h_parts, ",")
             for(i_h=1; i_h<=n_h; i_h++) print dest "\t" h_parts[i_h] "\t" lock
         }
-    } else if(kind=="shim" || kind=="file" || kind=="config" || kind=="executable") {
+    } else if(kind=="shim" || kind=="file" || kind=="config" || kind=="executable" || kind=="dir") {
         leaf=substr(dest,length(prefix)+1)
         if(index(dest,prefix)!=1 || leaf=="" || leaf ~ /\// || leaf ~ /^\./ || !asset(source))fail("Payload must be a direct file in this tweak's persistent folder.")
         if(kind=="shim") {
@@ -90,6 +96,6 @@ BEGIN {
 }
 END {
     if(bad)exit 1
-    if(main!=1 || count==0 || ((shims || loader_envs || loader_attrs) && !loaders))fail("Primary target or loader declaration is missing.")
+    if(main!=1 || count==0 || ((shims || loader_envs || loader_attrs || loader_services) && !loaders))fail("Primary target or loader declaration is missing.")
     if(mode=="paths" && payload)print "create\t" substr(prefix,1,length(prefix)-1)
 }

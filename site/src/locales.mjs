@@ -1,4 +1,4 @@
-// Authoritative registry of all 34 distinct website languages covering all 41
+// Authoritative registry of all 35 distinct website languages covering all 41
 // Mazda Connect Gen 1 GUI locales supported by MZD Tweaks.
 
 export const LOCALES = [
@@ -34,6 +34,7 @@ export const LOCALES = [
   { code: 'th', name: 'ไทย', dir: 'ltr' },
   { code: 'tr', name: 'Türkçe', dir: 'ltr' },
   { code: 'uk', name: 'Українська', dir: 'ltr' },
+  { code: 'vi', name: 'Tiếng Việt', dir: 'ltr' },
   { code: 'zh-cn', name: '简体中文', dir: 'ltr' },
   { code: 'zh-tw', name: '繁體中文', dir: 'ltr' }
 ];

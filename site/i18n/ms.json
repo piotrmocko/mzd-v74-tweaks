@@ -3,7 +3,7 @@
     "lang": "ms",
     "siteName": "MZD Tweaks",
     "title": "MZD Tweaks — Beri Nafas Baharu kepada Mazda Connect Anda (Pemasang USB Percuma)",
-    "description": "Pemasang USB pasang & guna (plug-and-play) percuma untuk Mazda Connect Gen 1 (v74.00.324, v74.00.331, v74.00.333). Aktifkan navigasi HUD cermin hadapan untuk Android Auto & Apple CarPlay, skrin sentuh semasa memandu, tema tersuai, tolok DriveDash dan banyak lagi — tanpa pengekodan."
+    "description": "Pemasang USB pasang & guna (plug-and-play) percuma untuk Mazda Connect Gen 1 (v74.00.324, v74.00.331, v74.00.332, v74.00.333). Aktifkan navigasi HUD cermin hadapan untuk Android Auto & Apple CarPlay, skrin sentuh semasa memandu, tema tersuai, tolok DriveDash dan banyak lagi — tanpa pengekodan."
   },
   "nav": {
     "home": "Utama",
@@ -63,7 +63,8 @@
         "title": "Tema Warna Tersuai, Dok Rata & Penyesuaian Langsung",
         "description": "Gantikan cahaya merah asal kilang dengan tema warna yang tajam, tukar ke skrin utama dok rata moden, susun semula atau ubah saiz ikon, tambah tarikh pada bar status, dan tetapkan kertas dinding tersuai — semuanya dilaras terus di dalam kereta.",
         "highlights": [
-          "Tema warna: Red, Blue, Green, Purple, Orange, Pink, Gold, Cyan, Silver",
+          "Tema warna: Soul Red, Red, Blue, Green, Purple, Orange, Pink, Gold, Cyan, Silver",
+          "Pakej ikon moden dan gaya ikon menu utama yang baharu",
           "Susun atur dok rata moden, susunan ikon tersuai dan tarikh pada bar status",
           "Kertas dinding tersuai, tayangan slaid dan logo permulaan Mazda pudar neutral"
         ],
@@ -79,6 +80,16 @@
             "src": "wiki/images/mzd-tweaks/mzd-tweaks-theme-colors.png",
             "alt": "Menu pemilihan warna tema MZD Tweaks di dalam kereta",
             "caption": "Pilih daripada tema warna terbina secara langsung di dalam kereta"
+          },
+          {
+            "src": "wiki/images/mzd-tweaks/mzd-home-icons-line-red.png",
+            "alt": "Gaya ikon garisan — merah asal",
+            "caption": "Gaya ikon garisan — merah asal"
+          },
+          {
+            "src": "wiki/images/mzd-tweaks/mzd-home-icons-tile-orange.png",
+            "alt": "Gaya ikon jubin — tema oren",
+            "caption": "Gaya ikon jubin — tema oren"
           },
           {
             "src": "wiki/images/mzd-tweaks/mzd-media-theme-pink.png",
@@ -127,9 +138,10 @@
         "icon": "smartphone",
         "label": "Android Auto",
         "title": "Navigasi HUD Android Auto, Wayarles & Pembaikan Audio",
-        "description": "Paparkan anak panah belokan Google Maps dan Waze, panduan lorong, nama jalan serta had laju kad SD ke HUD cermin hadapan anda, buka kunci skrin sentuh semasa memandu, aktifkan Wireless Android Auto dan baiki arahan suara yang terputus.",
+        "description": "Paparkan anak panah belokan Google Maps dan Waze, panduan lorong, nama jalan serta had laju ke HUD cermin hadapan anda, buka kunci skrin sentuh semasa memandu, aktifkan Wireless Android Auto dan baiki arahan suara yang terputus.",
         "highlights": [
           "Anak panah belokan, lorong, nama jalan & had laju pada Active Driving Display",
+          "Pengecaman had laju pilihan daripada Google Maps dan Waze, dengan atau tanpa kad SD navigasi (HUD berwarna)",
           "Skrin sentuh dibuka semasa memandu di dalam Android Auto",
           "Pilihan Wireless Android Auto & pembaikan audio navigasi"
         ],
@@ -272,24 +284,40 @@
         ]
       },
       {
-        "id": "safety-warnings",
+        "id": "disclaimer",
         "icon": "shield",
-        "label": "Buang Amaran Keselamatan",
-        "title": "Langkau Penafian Permulaan & Sepanduk Kamera",
-        "description": "Terus ke muzik atau navigasi sebaik sahaja Mazda Connect dihidupkan — tiada lagi menunggu skrin amaran permulaan hilang, dan tiada bar amaran hitam yang menghalang paparan kamera undur anda.",
+        "label": "Penafian Permulaan",
+        "title": "Langkau Penafian Permulaan",
+        "description": "Terus ke muzik atau navigasi apabila Mazda Connect dihidupkan — tanpa mengesahkan skrin penafian.",
         "highlights": [
           "Melangkau skrin penafian undang-undang permulaan secara automatik",
-          "Menyembunyikan sepanduk amaran yang menghalang kamera undur",
           "Boleh dikembalikan dengan bersih bila-bila masa daripada pemasang USB"
         ],
-        "linkText": "Terokai Remove Safety Warnings (EN)",
-        "linkSlug": "Tweak-Remove-Safety-Warnings",
+        "linkText": "Terokai Skip Startup Disclaimer (EN)",
+        "linkSlug": "Tweak-Disclaimer",
         "images": [
           {
             "src": "wiki/images/remove-safety-warnings/safety-warnings-feature.jpg",
             "alt": "Amaran keselamatan permulaan Mazda Connect dipangkah dan dibuang",
             "caption": "Penafian keselamatan permulaan dilangkau secara automatik setiap kali enjin dihidupkan"
-          },
+          }
+        ]
+      },
+      {
+        "id": "reverse-camera",
+        "icon": "camera",
+        "label": "Kamera Undur",
+        "title": "Paparan Kamera Undur Lebih Jelas",
+        "description": "Sembunyikan teks amaran dan jadikan grafik penderia letak kereta separa lut sinar. Setiap pilihan boleh dihidupkan berasingan.",
+        "highlights": [
+          "Menyembunyikan sepanduk amaran yang menghalang kamera undur",
+          "Penderia separa lut sinar pilihan: kereta pada 40%, bar jarak pada 70% kelegapan",
+          "Kamera 360° tidak disokong: amarannya sebahagian daripada video",
+          "Boleh dikembalikan dengan bersih bila-bila masa daripada pemasang USB"
+        ],
+        "linkText": "Terokai Reverse Camera (EN)",
+        "linkSlug": "Tweak-Reverse-Camera",
+        "images": [
           {
             "src": "wiki/images/remove-safety-warnings/safety-warnings-camera.jpg",
             "alt": "Kamera undur Mazda Connect dengan latar sepanduk amaran lutsinar dan garis panduan parkir yang jelas",
@@ -352,21 +380,27 @@
     "matrix": [
       {
         "firmware": "74.00.324 / 74.00.324A",
-        "regions": ["EU", "NA", "JP"],
+        "regions": ["EU", "NA", "JP", "4A / ADR"],
         "status": "Disokong",
-        "note": "Disahkan pada kenderaan dan pakej kemas kini perisian tegar"
+        "note": "Disahkan pada kenderaan, pakej perisian tegar atau sandaran sistem"
       },
       {
         "firmware": "74.00.331 / 74.00.331A",
         "regions": ["4A / ADR"],
         "status": "Disokong",
-        "note": "Disahkan berdasarkan sandaran sistem CMU — tidak perlu turun taraf"
+        "note": "Disahkan pada kenderaan dan sandaran sistem — tidak perlu turun taraf"
+      },
+      {
+        "firmware": "74.00.332 / 74.00.332A",
+        "regions": ["4A / ADR"],
+        "status": "Disokong",
+        "note": "Disahkan pada kenderaan dan sandaran sistem — tidak perlu turun taraf"
       },
       {
         "firmware": "74.00.333 / 74.00.333A",
         "regions": ["4A / ADR"],
         "status": "Disokong",
-        "note": "Disahkan pada kenderaan dan pakej kemas kini perisian tegar — tidak perlu turun taraf"
+        "note": "Disahkan pada kenderaan dan pakej perisian tegar — tidak perlu turun taraf"
       },
       {
         "firmware": "Wilayah CH",
@@ -482,7 +516,7 @@
     "tocTitle": "Pada halaman ini"
   },
   "footer": {
-    "tagline": "Pemasang USB percuma dan bukan komersial untuk Mazda Connect Gen 1 (v74.00.324, v74.00.331, v74.00.333).",
+    "tagline": "Pemasang USB percuma dan bukan komersial untuk Mazda Connect Gen 1 (v74.00.324, v74.00.331, v74.00.332, v74.00.333).",
     "nonCommercial": "Dilesenkan di bawah CC BY-NC-SA 4.0 (Kegunaan Bukan Komersial Sahaja — tiada perkhidmatan pemasangan berbayar melainkan dibenarkan oleh lesen)."
   },
   "consent": {

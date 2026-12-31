@@ -3,7 +3,7 @@
     "lang": "it",
     "siteName": "MZD Tweaks",
     "title": "MZD Tweaks — Dai nuova vita al tuo Mazda Connect (Installer USB gratuito)",
-    "description": "Installer USB gratuito e pronto all'uso per Mazda Connect Gen 1 (v74.00.324, v74.00.331, v74.00.333). Sblocca la navigazione HUD per Android Auto e Apple CarPlay, il touchscreen in movimento, i temi personalizzati, gli strumenti DriveDash e molto altro — senza programmare."
+    "description": "Installer USB gratuito e pronto all'uso per Mazda Connect Gen 1 (v74.00.324, v74.00.331, v74.00.332, v74.00.333). Sblocca la navigazione HUD per Android Auto e Apple CarPlay, il touchscreen in movimento, i temi personalizzati, gli strumenti DriveDash e molto altro — senza programmare."
   },
   "nav": {
     "home": "Home",
@@ -63,7 +63,8 @@
         "title": "Temi colore, barra piatta e personalizzazione dal vivo",
         "description": "Sostituisci il bagliore rosso di fabbrica con temi colore nitidi, passa a una schermata Home moderna con barra piatta, riordina o ridimensiona le icone, aggiungi la data nella barra di stato e imposta sfondi personalizzati — tutto configurabile dal vivo in auto.",
         "highlights": [
-          "Temi colore: Rosso, Blu, Verde, Viola, Arancione, Rosa, Oro, Ciano, Argento",
+          "Temi colore: Soul Red, Rosso, Blu, Verde, Viola, Arancione, Rosa, Oro, Ciano, Argento",
+          "Pacchetti di icone moderni e nuovi stili per le icone del menu principale",
           "Layout moderno con barra piatta, ordine icone personalizzato e data nella barra di stato",
           "Sfondi personalizzati, presentazioni e logo di avvio Mazda neutro a dissolvenza"
         ],
@@ -79,6 +80,16 @@
             "src": "wiki/images/mzd-tweaks/mzd-tweaks-theme-colors.png",
             "alt": "Menu di selezione dei temi colore MZD Tweaks in auto",
             "caption": "Scegli tra i temi colore integrati dal vivo in auto"
+          },
+          {
+            "src": "wiki/images/mzd-tweaks/mzd-home-icons-line-red.png",
+            "alt": "Icone a linee — rosso di serie",
+            "caption": "Icone a linee — rosso di serie"
+          },
+          {
+            "src": "wiki/images/mzd-tweaks/mzd-home-icons-tile-orange.png",
+            "alt": "Icone a riquadri — tema arancione",
+            "caption": "Icone a riquadri — tema arancione"
           },
           {
             "src": "wiki/images/mzd-tweaks/mzd-media-theme-pink.png",
@@ -127,9 +138,10 @@
         "icon": "smartphone",
         "label": "Android Auto",
         "title": "Navigazione HUD Android Auto, wireless e correzioni audio",
-        "description": "Porta frecce di svolta, indicazioni di corsia, nomi delle vie di Google Maps e Waze e limiti di velocità dalla scheda SD sul tuo HUD, sblocca il touchscreen durante la guida, attiva Android Auto wireless e risolvi le istruzioni vocali tagliate.",
+        "description": "Porta frecce di svolta, indicazioni di corsia, nomi delle vie di Google Maps e Waze e limiti di velocità sul tuo HUD, sblocca il touchscreen durante la guida, attiva Android Auto wireless e risolvi le istruzioni vocali tagliate.",
         "highlights": [
           "Frecce di svolta, corsie, nomi delle vie e limiti di velocità sull'Active Driving Display",
+          "Riconoscimento opzionale dei limiti di velocità da Google Maps e Waze, con o senza scheda SD di navigazione (HUD a colori)",
           "Touchscreen sbloccato in movimento dentro Android Auto",
           "Android Auto wireless opzionale e correzioni audio per la navigazione"
         ],
@@ -272,24 +284,40 @@
         ]
       },
       {
-        "id": "safety-warnings",
+        "id": "disclaimer",
         "icon": "shield",
-        "label": "Rimuovi avvisi",
-        "title": "Salta l'avviso iniziale e il banner della retrocamera",
-        "description": "Vai subito alla tua musica o navigazione appena si avvia Mazda Connect — basta attendere la schermata legale all'accensione e basta barra nera che copre la vista della telecamera posteriore.",
+        "label": "Avviso iniziale",
+        "title": "Salta l’avviso iniziale",
+        "description": "Vai subito alla musica o alla navigazione all’avvio di Mazda Connect, senza confermare la schermata legale.",
         "highlights": [
           "Salta automaticamente la schermata legale di avviso all'avvio",
-          "Nasconde il banner di avviso che ostruisce la retrocamera",
           "Reversibile in modo pulito in qualsiasi momento dall'installer USB"
         ],
-        "linkText": "Scopri Remove Safety Warnings (EN)",
-        "linkSlug": "Tweak-Remove-Safety-Warnings",
+        "linkText": "Scopri Skip Startup Disclaimer (EN)",
+        "linkSlug": "Tweak-Disclaimer",
         "images": [
           {
             "src": "wiki/images/remove-safety-warnings/safety-warnings-feature.jpg",
             "alt": "Avviso di sicurezza iniziale Mazda Connect barrato ed eliminato",
             "caption": "Avviso di sicurezza iniziale saltato automaticamente a ogni accensione"
-          },
+          }
+        ]
+      },
+      {
+        "id": "reverse-camera",
+        "icon": "camera",
+        "label": "Retrocamera",
+        "title": "Una vista più pulita della retrocamera",
+        "description": "Nascondi il testo di avviso e rendi semitrasparente la grafica dei sensori di parcheggio. Ogni opzione si attiva separatamente.",
+        "highlights": [
+          "Nasconde il banner di avviso che ostruisce la retrocamera",
+          "Sensori semitrasparenti opzionali: auto al 40%, barre di distanza al 70% di opacità",
+          "Le telecamere a 360° non sono supportate: il loro avviso fa parte del video",
+          "Reversibile in modo pulito in qualsiasi momento dall'installer USB"
+        ],
+        "linkText": "Scopri Reverse Camera (EN)",
+        "linkSlug": "Tweak-Reverse-Camera",
+        "images": [
           {
             "src": "wiki/images/remove-safety-warnings/safety-warnings-camera.jpg",
             "alt": "Retrocamera Mazda Connect con sfondo avviso trasparente e linee guida ben visibili",
@@ -352,21 +380,27 @@
     "matrix": [
       {
         "firmware": "74.00.324 / 74.00.324A",
-        "regions": ["EU", "NA", "JP"],
+        "regions": ["EU", "NA", "JP", "4A / ADR"],
         "status": "Supportato",
-        "note": "Verificato su veicoli e pacchetti di aggiornamento firmware"
+        "note": "Verificato su veicoli, pacchetti firmware o un backup di sistema"
       },
       {
         "firmware": "74.00.331 / 74.00.331A",
         "regions": ["4A / ADR"],
         "status": "Supportato",
-        "note": "Verificato su un backup di sistema CMU — nessun downgrade necessario"
+        "note": "Verificato su veicoli e un backup di sistema — nessun downgrade necessario"
+      },
+      {
+        "firmware": "74.00.332 / 74.00.332A",
+        "regions": ["4A / ADR"],
+        "status": "Supportato",
+        "note": "Verificato su veicoli e un backup di sistema — nessun downgrade necessario"
       },
       {
         "firmware": "74.00.333 / 74.00.333A",
         "regions": ["4A / ADR"],
         "status": "Supportato",
-        "note": "Verificato su veicoli e pacchetti di aggiornamento — nessun downgrade necessario"
+        "note": "Verificato su veicoli e pacchetti firmware — nessun downgrade necessario"
       },
       {
         "firmware": "Regione CH",
@@ -482,7 +516,7 @@
     "tocTitle": "In questa pagina"
   },
   "footer": {
-    "tagline": "Installer USB gratuito e non commerciale per Mazda Connect Gen 1 (v74.00.324, v74.00.331, v74.00.333).",
+    "tagline": "Installer USB gratuito e non commerciale per Mazda Connect Gen 1 (v74.00.324, v74.00.331, v74.00.332, v74.00.333).",
     "nonCommercial": "Con licenza CC BY-NC-SA 4.0 (Solo uso non commerciale — nessun servizio di installazione a pagamento salvo quanto consentito dalla licenza)."
   },
   "consent": {

@@ -3,7 +3,7 @@
     "lang": "sk",
     "siteName": "MZD Tweaks",
     "title": "MZD Tweaks — Dajte svojmu Mazda Connect nový život (Bezplatný USB inštalátor)",
-    "description": "Bezplatný USB inštalátor Plug & Play pre Mazda Connect Gen 1 (v74.00.324, v74.00.331, v74.00.333). Odomknite navigáciu Android Auto a Apple CarPlay na priehľadovom displeji HUD, dotykovú obrazovku počas jazdy, farebné motívy, budíky DriveDash a ďalšie — bez programovania."
+    "description": "Bezplatný USB inštalátor Plug & Play pre Mazda Connect Gen 1 (v74.00.324, v74.00.331, v74.00.332, v74.00.333). Odomknite navigáciu Android Auto a Apple CarPlay na priehľadovom displeji HUD, dotykovú obrazovku počas jazdy, farebné motívy, budíky DriveDash a ďalšie — bez programovania."
   },
   "nav": {
     "home": "Domov",
@@ -63,7 +63,8 @@
         "title": "Vlastné farebné motívy, plochý dock a úpravy naživo",
         "description": "Nahraďte továrenskú červenú žiaru jedným z čistých farebných motívov, prepnite domovskú obrazovku na moderný plochý dock, zmeňte poradie alebo veľkosť ikon, pridajte dátum na stavovú lištu a nastavte vlastné tapety — všetko priamo v aute.",
         "highlights": [
-          "Farebné motívy: Červený, Modrý, Zelený, Fialový, Oranžový, Ružový, Zlatý, Tyrkysový, Strieborný",
+          "Farebné motívy: Soul Red, Červený, Modrý, Zelený, Fialový, Oranžový, Ružový, Zlatý, Tyrkysový, Strieborný",
+          "Moderné sady ikon a nové štýly ikon hlavného menu",
           "Moderný plochý dock, vlastné poradie ikon a dátum na stavovej lište",
           "Vlastné tapety, prezentácie a neutrálne plynulo sa objavujúce logo Mazda pri štarte"
         ],
@@ -79,6 +80,16 @@
             "src": "wiki/images/mzd-tweaks/mzd-tweaks-theme-colors.png",
             "alt": "Ponuka výberu farebných motívov MZD Tweaks v aute",
             "caption": "Vyberte si zo vstavaných farebných motívov priamo v aute"
+          },
+          {
+            "src": "wiki/images/mzd-tweaks/mzd-home-icons-line-red.png",
+            "alt": "Čiarový štýl ikon — továrenská červená",
+            "caption": "Čiarový štýl ikon — továrenská červená"
+          },
+          {
+            "src": "wiki/images/mzd-tweaks/mzd-home-icons-tile-orange.png",
+            "alt": "Dlaždicový štýl ikon — oranžový motív",
+            "caption": "Dlaždicový štýl ikon — oranžový motív"
           },
           {
             "src": "wiki/images/mzd-tweaks/mzd-media-theme-pink.png",
@@ -127,9 +138,10 @@
         "icon": "smartphone",
         "label": "Android Auto",
         "title": "Android Auto na HUD, bezdrôtové pripojenie a opravy zvuku",
-        "description": "Preneste šípky odbočovania, radenie do pruhov, názvy ulíc z Google Maps a Waze aj rýchlostné limity z SD karty na priehľadový displej HUD, odomknite dotyk počas jazdy, zapnite bezdrôtové Android Auto a opravte useknuté hlasové pokyny.",
+        "description": "Preneste šípky odbočovania, radenie do pruhov, názvy ulíc z Google Maps a Waze aj rýchlostné limity na priehľadový displej HUD, odomknite dotyk počas jazdy, zapnite bezdrôtové Android Auto a opravte useknuté hlasové pokyny.",
         "highlights": [
           "Šípky odbočovania, pruhy, názvy ulíc a rýchlostné limity na Active Driving Display",
+          "Voliteľné rozpoznávanie rýchlostných limitov z Google Maps a Waze, s navigačnou SD kartou aj bez nej (farebný HUD)",
           "Odomknutý dotykový displej počas jazdy v Android Auto",
           "Voliteľné bezdrôtové Android Auto (AAW) a opravy zvuku navigácie"
         ],
@@ -272,24 +284,40 @@
         ]
       },
       {
-        "id": "safety-warnings",
+        "id": "disclaimer",
         "icon": "shield",
-        "label": "Odstrániť varovania",
-        "title": "Preskočte úvodné varovania a pruh na cúvacej kamere",
-        "description": "Prejdite rovno k hudbe alebo navigácii hneď po spustení Mazda Connect — už žiadne čakanie na zmiznutie právneho upozornenia pri štarte ani čierny varovný pruh zakrývajúci výhľad z cúvacej kamery.",
+        "label": "Úvodné varovanie",
+        "title": "Preskočte úvodné varovanie",
+        "description": "Po spustení Mazda Connect prejdite rovno k hudbe alebo navigácii — bez potvrdzovania právneho upozornenia.",
         "highlights": [
           "Automaticky preskakuje úvodné bezpečnostné varovanie pri štarte",
-          "Skrýva nepriehľadný varovný pruh na cúvacej kamere pri zachovaní navádzacích čiar",
           "Kedykoľvek čisto vrátiteľné späť cez USB inštalátor"
         ],
-        "linkText": "Preskúmať Remove Safety Warnings (EN)",
-        "linkSlug": "Tweak-Remove-Safety-Warnings",
+        "linkText": "Preskúmať Skip Startup Disclaimer (EN)",
+        "linkSlug": "Tweak-Disclaimer",
         "images": [
           {
             "src": "wiki/images/remove-safety-warnings/safety-warnings-feature.jpg",
             "alt": "Prečiarknutá úvodná bezpečnostná obrazovka Mazda Connect",
             "caption": "Úvodné bezpečnostné upozornenie sa pri každom zapnutí zapaľovania automaticky preskočí"
-          },
+          }
+        ]
+      },
+      {
+        "id": "reverse-camera",
+        "icon": "camera",
+        "label": "Cúvacia kamera",
+        "title": "Čistejší obraz z cúvacej kamery",
+        "description": "Skryte varovný text a spriehľadnite grafiku parkovacích senzorov. Každú voľbu možno zapnúť samostatne.",
+        "highlights": [
+          "Skrýva nepriehľadný varovný pruh na cúvacej kamere pri zachovaní navádzacích čiar",
+          "Voliteľne polopriehľadné parkovacie senzory: auto so 40 % a pruhy vzdialenosti so 70 % krytím",
+          "Kamery s 360° pohľadom nie sú podporované: varovanie je súčasťou videa",
+          "Kedykoľvek čisto vrátiteľné späť cez USB inštalátor"
+        ],
+        "linkText": "Preskúmať Reverse Camera (EN)",
+        "linkSlug": "Tweak-Reverse-Camera",
+        "images": [
           {
             "src": "wiki/images/remove-safety-warnings/safety-warnings-camera.jpg",
             "alt": "Cúvacia kamera Mazda Connect s priehľadným pozadím varovania a jasnými parkovacími čiarami",
@@ -352,21 +380,27 @@
     "matrix": [
       {
         "firmware": "74.00.324 / 74.00.324A",
-        "regions": ["EU", "NA", "JP"],
+        "regions": ["EU", "NA", "JP", "4A / ADR"],
         "status": "Podporované",
-        "note": "Overené na vozidlách aj v aktualizačných balíčkoch firmvéru"
+        "note": "Overené na vozidlách, balíčkoch firmvéru alebo zálohe systému"
       },
       {
         "firmware": "74.00.331 / 74.00.331A",
         "regions": ["4A / ADR"],
         "status": "Podporované",
-        "note": "Overené podľa zálohy systému CMU — nie je potrebný downgrade"
+        "note": "Overené na vozidlách a podľa zálohy systému — nie je potrebný downgrade"
+      },
+      {
+        "firmware": "74.00.332 / 74.00.332A",
+        "regions": ["4A / ADR"],
+        "status": "Podporované",
+        "note": "Overené na vozidlách a podľa zálohy systému — nie je potrebný downgrade"
       },
       {
         "firmware": "74.00.333 / 74.00.333A",
         "regions": ["4A / ADR"],
         "status": "Podporované",
-        "note": "Overené na vozidlách aj v aktualizačných balíčkoch — nie je potrebný downgrade"
+        "note": "Overené na vozidlách a balíčkoch firmvéru — nie je potrebný downgrade"
       },
       {
         "firmware": "Región CH",
@@ -482,7 +516,7 @@
     "tocTitle": "Na tejto stránke"
   },
   "footer": {
-    "tagline": "Bezplatný, nekomerčný USB inštalátor pre Mazda Connect Gen 1 (v74.00.324, v74.00.331, v74.00.333).",
+    "tagline": "Bezplatný, nekomerčný USB inštalátor pre Mazda Connect Gen 1 (v74.00.324, v74.00.331, v74.00.332, v74.00.333).",
     "nonCommercial": "Licencované pod CC BY-NC-SA 4.0 (výhradne nekomerčné použitie — žiadne platené inštalačné služby, pokiaľ to licencia výslovne nepovoľuje)."
   },
   "consent": {

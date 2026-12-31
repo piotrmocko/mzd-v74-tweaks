@@ -7,6 +7,7 @@ import shlex
 import shutil
 import subprocess
 import tempfile
+from limits import limit
 
 ROOT=Path(__file__).resolve().parents[2]
 SHELL='C:/Program Files/Git/bin/bash.exe' if os.name=='nt' else '/bin/sh'
@@ -77,7 +78,7 @@ with tempfile.TemporaryDirectory(prefix='cmu-fuel-ending-') as temporary:
     app=internal/'ecoenergyApp.js';app_stock=fixture(patch);write(app,app_stock)
     # Expected result: the shipped diff applied by the same patch command.
     expected=base/'expected';expected.mkdir();write(expected/'target.data',app_stock)
-    r=subprocess.run([SHELL,'-c','cd "$1" && patch -p0 -i "$2" < /dev/null','--',bp(expected),bp(folder/'assets/change.patch')],env=env,capture_output=True,text=True,timeout=15)
+    r=subprocess.run([SHELL,'-c','cd "$1" && patch -p0 -i "$2" < /dev/null','--',bp(expected),bp(folder/'assets/change.patch')],env=env,capture_output=True,text=True,timeout=limit(15))
     assert r.returncode==0,(r.stdout,r.stderr)
     app_mod=(expected/'target.data').read_text()
     assert 'EndingEffectiveness -> EndingFuelConsumption' in app_mod and 'var delay = 7000;' in app_mod and 'mzdTweaks' not in app_mod and 'window.mzdFuelScreen.ending_delay' in app_mod and '5000);' not in app_mod
@@ -95,14 +96,14 @@ with tempfile.TemporaryDirectory(prefix='cmu-fuel-ending-') as temporary:
     def call(args,code=0):
         global checks
         command='exec /bin/sh '+' '.join(shlex.quote(a) for a in [bp(usb/'installer.sh'),*args])
-        r=subprocess.run([SHELL,'-c',command],env=env,capture_output=True,text=True,timeout=150)
+        r=subprocess.run([SHELL,'-c',command],env=env,capture_output=True,text=True,timeout=limit(150))
         assert r.returncode==code,(args,r.returncode,r.stdout,r.stderr)
         checks+=1;return r
     def deep(worker,settings,state):
         global checks
         cfg=dict(env,MZD_WORKER_DIRECT='1',MZD_SETTINGS_FILE=bp(settings))
         before={p.relative_to(usb).as_posix():md5(p.read_bytes()) for p in usb.rglob('*') if p.is_file()}
-        r=subprocess.run([SHELL,'-c','exec /bin/sh '+shlex.quote(bp(worker))+' status'],env=cfg,capture_output=True,text=True,timeout=90)
+        r=subprocess.run([SHELL,'-c','exec /bin/sh '+shlex.quote(bp(worker))+' status'],env=cfg,capture_output=True,text=True,timeout=limit(90))
         assert r.returncode==0 and r.stdout==state+'\n',(r.returncode,r.stdout,r.stderr)
         assert before=={p.relative_to(usb).as_posix():md5(p.read_bytes()) for p in usb.rglob('*') if p.is_file()},'Status wrote to USB'
         checks+=1;return r

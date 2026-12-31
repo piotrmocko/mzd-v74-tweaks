@@ -27,13 +27,45 @@ sh tools/busybox/build.sh                                   # only the build: ab
 sh tools/busybox/tests/check.sh .cache/cmu-busybox/busybox  # only the check: must end with "CHECK failed=0"
 ```
 
-Needs Docker, and a way to run 32-bit ARM programs:
+### Two builds: ARM and x86
 
-- on an ARM machine whose processor runs them directly (GitHub's `ubuntu-24.04-arm` runners, which CI uses),
-  nothing else;
+`CMU_BUSYBOX_ARCH` chooses the processor the BusyBox is built for. Both builds use the same source, the same
+decisions and the same compiler versions, and must pass the same checks (`tests/check.sh`, `tests/testsuite.sh`).
+
+| | `arm` | `x86` |
+| --- | --- | --- |
+| Used by | CI; `tools/test-in-container.sh` on an ARM machine | `tools/test-in-container.sh` on an x86 machine |
+| Processor flags | the CMU's | `-march=i686` (32-bit, so shell arithmetic is 32-bit too, as on the CMU) |
+| Program | `.cache/cmu-busybox/` | `.cache/cmu-busybox-x86/` |
+| Image | `cmu-tweak-test:local` | `cmu-tweak-test:local-x86` |
+
+An x86 machine runs the ARM build only through qemu, where starting a command takes many times longer, and the
+worker tests do little else. On one 8-core laptop the full local run took 37 minutes that way and
+about 5 minutes with the x86 build. The x86 build cannot show a fault
+that only an ARM program has, and its ELF attributes are not checked. CI therefore keeps testing the ARM build. To
+use it locally:
+
+```sh
+CMU_BUSYBOX_ARCH=arm sh tools/test-in-container.sh workers
+```
+
+The scripts in this folder default to `arm`, whatever the machine; only `tools/test-in-container.sh` chooses by it.
+
+### What the ARM build needs
+
+Docker, and a way to run 32-bit ARM programs:
+
+- on an ARM machine whose processor runs them directly (the older kind of GitHub's `ubuntu-24.04-arm` runners,
+  which CI uses), nothing else;
 - with Docker Desktop (macOS, Windows), nothing else: it runs ARM programs in its Linux machine through qemu;
 - on an x86 Linux machine, `qemu-arm` registered for ARM programs (binfmt): on Debian or Ubuntu the package
-  `qemu-user-static`.
+  `qemu-user-static`;
+- on an ARM Linux machine whose processor is 64-bit only (the newer kind of GitHub's runners; the Linux machine
+  of Docker tools other than Docker Desktop on an Apple Silicon Mac), `qemu-arm` registered too. There the package
+  does not register it by itself: `sh tools/busybox/arm32.sh --register` on that machine does, until its next
+  restart.
+
+`sh tools/busybox/arm32.sh` tells whether your machine can start them.
 
 Under emulation everything is several times slower. `tests/check.sh` runs the BusyBox on the machine itself; where
 that is not possible (macOS, Windows), `prepare.sh` runs it in a small Debian container and skips the ELF
@@ -49,11 +81,11 @@ The workflow [`validate-tweaks.yml`](../../.github/workflows/validate-tweaks.yml
 | Stage | Job | What it does | When it does the work |
 | --- | --- | --- | --- |
 | prepare the BusyBox | `busybox` | `prepare.sh`: builds it (`build.sh`) and runs all checks of the BusyBox itself (`tests/check.sh` and `tests/testsuite.sh`) | only when the build or its checks changed |
-| test the tweaks | `workers` (and later other tweak tests) | takes the prepared BusyBox, makes the test image with it (`image/make-image.sh`) and runs the tweak tests in that image (`image/run.sh`); does not check the BusyBox again | on every run |
+| test the tweaks | `workers-arm` (six parts, each on its own runner), then `workers` | takes the prepared BusyBox, makes the test image with it (`image/make-image.sh`) and runs the tweak tests in that image (`image/run.sh`); does not check the BusyBox again | on every run |
 
 The cache holds only a BusyBox that passed its checks: GitHub saves the cache only when the job succeeded, so
 a BusyBox whose build or checks failed is never kept. Its key is the fingerprint that
-`prepare.sh --fingerprint` prints: a sha256 over the files of the build (`prepare.sh`, `build.sh`,
+`prepare.sh --fingerprint` prints: the processor (`arm`) and a sha256 over the files of the build (`prepare.sh`, `build.sh`,
 `in-container.sh`, `source.conf`, `cmu_defconfig`) and of the checks (everything in `tests/`). When
 none of them changed, the job takes the BusyBox from the cache and skips the build and the checks. When one
 changed, it builds and checks again: a new or changed check always runs against the program before that
@@ -63,8 +95,48 @@ Locally `prepare.sh` does the same without the cache: after all checks pass it w
 `.cache/cmu-busybox/checked`, and the next run skips the build and the checks when it still matches. The list of
 these files is kept only in `prepare.sh`. A failed build or check leaves no fingerprint.
 
-Where the jobs run: both jobs run on GitHub's ARM runner (`ubuntu-24.04-arm`). Its processor runs the 32-bit ARM
-compilers and BusyBox directly, without emulation, so CI needs no qemu. Measured against an x86 runner with qemu:
+Where the jobs run: both stages run on GitHub's ARM runner (`ubuntu-24.04-arm`). GitHub is taking 32-bit ARM
+programs off its hosted runners. Its notice
+[Actions for ARM32 Linux & Windows retirement](https://blog.github.com/changelog/2026-11-12-actions-for-arm32-linux-windows-retirement/)
+(12 November 2026) ends ARM32 jobs on hosted runners by 8 December 2026 and adds that this includes "the removal
+of support on hosted runners for native AArch32 User-space execution". A job now gets one of two kinds of
+machine, and no runner label chooses between them:
+
+- the older kind (Neoverse-N2) runs the 32-bit ARM compilers and the BusyBox directly, without emulation;
+- the newer kind (Neoverse-V3) has a 64-bit-only processor: every 32-bit ARM program fails there with "exec
+  format error" (another project reports the same in
+  [actions/runner-images#15508](https://github.com/actions/runner-images/issues/15508)).
+
+Going by the notice, the older kind will not stay. So the ARM jobs first run `arm32.sh`, which prints the
+runner's processor (the log then shows which kind a job got) and starts a 32-bit ARM program:
+
+- the job `busybox`, only before a build, with `--register`: where the program does not start, `qemu-arm` is
+  registered and the build and its checks run under it (317 s on a GitHub runner; the program has the size of
+  the one built directly, and its checks and the testsuite give the same results);
+- the worker tests, also with `--register`, in the jobs `workers-arm`: the suite is split over six runners, and each
+  one runs its part directly or, where it must, under `qemu-arm`;
+- the job `workers` passes only if every part passed. It is the check to require.
+
+Under `qemu-arm` the tests take about 12 times longer: as one job on a GitHub runner the worker suite took 39 minutes
+and the whole job 43, against about 3 minutes for the suite when it runs directly. That is why it is split. Every
+part always runs its tests, so a run covers the whole suite whatever runners it gets.
+[`run-workers.sh`](image/run-workers.sh) makes the split (`MZD_WORKER_PART=K/N`): it gives each unit, slowest first, to
+the part with the least work, by the times in its list `WEIGHTS`. A case too slow for one unit is split into shards
+(`SHARDED`, [`shard.py`](../../tests/contract/shard.py)). To change the number of parts, change the list `part` in the
+workflow. To see a split without running it:
+
+```sh
+MZD_WORKER_LIST=1 MZD_WORKER_PART=1/6 sh tools/busybox/image/run-workers.sh    # needs the test image; IMAGE names another
+```
+
+To test the slow path on purpose, run the workflow by hand with the input `emulate`: `arm32.sh --emulate` then registers
+`qemu-arm` on any runner. Look at the slowest units it prints when `WEIGHTS` needs new numbers.
+
+```sh
+gh workflow run validate-tweaks.yml --ref <branch> -f emulate=true
+```
+
+Measured on a runner of the older kind against an x86 runner with qemu:
 the build takes 32 s instead of 5.5 min and gives the same program byte for byte, the testsuite 3 s instead of
 72 s with the same failing tests, and `test_workers.py` 103 s instead of 676 s. The tests also run on a real ARM
 processor instead of an emulator.
@@ -78,6 +150,7 @@ The folder has three parts: what the program is built from (this folder), how a 
 tools/busybox/
   README.md
   prepare.sh             builds and checks the program once (build.sh, then tests/); CI and local runs
+  arm32.sh               checks that the machine starts 32-bit ARM programs; registers qemu-arm on request
   build.sh               builds the program (steps 1-3 here, then starts the container)
   in-container.sh        steps 4-8 of the build, inside the container
   source.conf            which official source
@@ -93,7 +166,7 @@ tools/busybox/
   image/
     make-image.sh        makes the Docker image for the tweak tests
     run.sh               runs a command in that image as on the CMU
-    run-workers.sh       runs the worker suite in that image, one case per container, several at a time
+    run-workers.sh       runs the worker suite in that image, several containers at a time
     links.txt            where the CMU has its links to BusyBox (267 paths)
 ```
 
@@ -149,7 +222,7 @@ root (it installs packages) and gives the files back to you at the end.
 **Steps 4 to 8: [`in-container.sh`](in-container.sh), inside the container**
 
 After step 3, `build.sh` starts a Debian squeeze armel container (`debian/eol:squeeze`, platform
-`linux/arm/v5`, pinned by its digest so it cannot change unnoticed) and runs `in-container.sh` in it.
+`linux/arm/v5`, or `linux/386` for the x86 build; pinned by its digest so it cannot change unnoticed) and runs `in-container.sh` in it.
 
 4. **Install the compilers.** Installs gcc 4.4.5 and eglibc 2.11.3, of the period of the CMU firmware. They
    come from the Debian archive, so this step needs network. What it prints goes to `apt.log`; if it fails, the
@@ -192,7 +265,7 @@ The decisions for BusyBox's configuration questions, written as a file instead o
 comparing with the CMU binary. Every question not decided here takes BusyBox's default. This is the file
 that decides how close the result is to the CMU; change the configuration only here. The compiler flags are
 those of the CMU's processor: `-march=armv7-a -mfpu=neon -mfloat-abi=softfp` (ARMv7-A, VFPv3 and NEON, the
-soft-float calling convention of the CMU's libraries).
+soft-float calling convention of the CMU's libraries). For the x86 build `in-container.sh` replaces only this line.
 
 The complete `.config` (about 1000 lines) is not stored: like the program, it is a result of the build
 (`busybox.config` next to it).
@@ -220,7 +293,7 @@ The complete `.config` (about 1000 lines) is not stored: like the program, it is
 sh tools/busybox/tests/check.sh .cache/cmu-busybox/busybox
 ```
 
-An ARM program needs `qemu-arm` registered for ARM programs, as for the build (see [Use](#use)). The script sets
+An ARM program needs `qemu-arm` registered for ARM programs, as for the build (see [What the ARM build needs](#what-the-arm-build-needs)). The script sets
 `QEMU_CPU=cortex-a9`, the CMU's processor. A dynamically linked BusyBox also needs its libraries:
 `QEMU_LD_PREFIX=FOLDER`.
 
@@ -338,9 +411,11 @@ What the script does (shown as `== N/5` in the output):
 1. Makes a minimal root folder: the program as `/bin/busybox` and one link per applet, empty `/tmp`, `/work` and
    the other usual folders; nothing else.
 2. Turns it into a temporary Docker image (`docker import`); the image is deleted at the end.
-3. Copies the `testsuite/` folder of the build's source and the build's `busybox.config` (the testsuite skips the
-   tests of switched-off features by reading it) into a writable folder.
-4. Runs the testsuite in the container. If it did not really run (far fewer passed tests than normal), the
+3. Adds the `testsuite/` folder of the build's source and the build's `busybox.config` (the testsuite skips the
+   tests of switched-off features by reading it) to the image's `/work`.
+4. Runs the testsuite in the container, with `/work` on a temporary Docker volume. The volume is on Docker's own
+   Linux disk: in a folder shared from macOS or Windows some tests give other results (file modes, Unicode names,
+   the size of a folder). If it did not really run (far fewer passed tests than normal), the
    script stops with an error instead of reporting a difference.
 5. Takes the names of the failing tests from the log and compares them with `testsuite-fails.txt`: it lists the
    tests that fail only here and those that fail only on the CMU.
@@ -395,7 +470,7 @@ GNU tools) both work, and a tweak that relies on them would pass the test and br
 | `/root` | the home folder of user 0, empty |
 | `/tmp` | empty, writable by everyone |
 
-`image/run.sh` (used by the job `workers` and by `tools/test-in-container.sh`) runs the test the way the CMU runs a tweak: as user 0, with Docker's default capabilities (a
+`image/run.sh` (used by the jobs `workers-arm` and by `tools/test-in-container.sh`) runs the test the way the CMU runs a tweak: as user 0, with Docker's default capabilities (a
 tweak has all capabilities on the CMU; without any, user 0 would be an ordinary user), and with a stack limit of
 128 kB (`--ulimit stack=131072:131072`, the CMU's `ulimit -s 128`). Two more things of a tweak's environment
 are not reproduced yet: the `umask 077`, which the launcher (`usb/autorun.sh`) sets, not the CMU, so the tests
@@ -420,7 +495,7 @@ sh tools/busybox/image/make-image.sh .cache/cmu-busybox/busybox cmu-tweak-test:l
 4. Turns the folder into the image with `docker import` (about 17 MB).
 
 The image is made for the processor of the machine. In CI it runs on the ARM runner, where the 32-bit ARM BusyBox
-runs directly; elsewhere it runs through qemu (see [Use](#use); `QEMU_STATIC` works here too).
+runs directly; elsewhere the ARM build runs through qemu (see [What the ARM build needs](#what-the-arm-build-needs); `QEMU_STATIC` works here too).
 
 #### `image/run.sh`: runs a command in the image
 

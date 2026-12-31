@@ -3,7 +3,7 @@
     "lang": "zh-cn",
     "siteName": "MZD Tweaks",
     "title": "MZD Tweaks — 赋予 Mazda Connect 全新生命（免费 USB 安装器）",
-    "description": "适用于 Mazda Connect Gen 1（v74.00.324、v74.00.331、v74.00.333）的免费即插即用 USB 安装器。无需编写代码，即可解锁 Android Auto 与 Apple CarPlay 挡风玻璃 HUD 导航、行车触屏操作、自定义主题、DriveDash 实时仪表盘等丰富功能。"
+    "description": "适用于 Mazda Connect Gen 1（v74.00.324、v74.00.331、v74.00.332、v74.00.333）的免费即插即用 USB 安装器。无需编写代码，即可解锁 Android Auto 与 Apple CarPlay 挡风玻璃 HUD 导航、行车触屏操作、自定义主题、DriveDash 实时仪表盘等丰富功能。"
   },
   "nav": {
     "home": "首页",
@@ -63,7 +63,8 @@
         "title": "自定义配色主题、扁平底部栏与车内实时定制",
         "description": "用清爽的配色主题替换原厂红色光晕，切换现代扁平底部栏主界面，自由调整图标顺序与大小，在状态栏显示日期并设置自定义壁纸——全部可在车内实时配置。",
         "highlights": [
-          "配色主题：Red、Blue、Green、Purple、Orange、Pink、Gold、Cyan、Silver",
+          "配色主题：Soul Red、Red、Blue、Green、Purple、Orange、Pink、Gold、Cyan、Silver",
+          "现代图标包和全新的主菜单图标样式",
           "现代扁平底部栏布局、自定义图标顺序以及状态栏日期显示",
           "自定义壁纸、幻灯片轮播以及柔和渐变的 Mazda 开机标志"
         ],
@@ -79,6 +80,16 @@
             "src": "wiki/images/mzd-tweaks/mzd-tweaks-theme-colors.png",
             "alt": "车内 MZD Tweaks 主题配色选择菜单",
             "caption": "在车内实时切换内置配色主题"
+          },
+          {
+            "src": "wiki/images/mzd-tweaks/mzd-home-icons-line-red.png",
+            "alt": "线条图标样式 — 原厂红色",
+            "caption": "线条图标样式 — 原厂红色"
+          },
+          {
+            "src": "wiki/images/mzd-tweaks/mzd-home-icons-tile-orange.png",
+            "alt": "磁贴图标样式 — 橙色主题",
+            "caption": "磁贴图标样式 — 橙色主题"
           },
           {
             "src": "wiki/images/mzd-tweaks/mzd-media-theme-pink.png",
@@ -127,9 +138,10 @@
         "icon": "smartphone",
         "label": "Android Auto",
         "title": "Android Auto HUD 导航、无线连接与语音修复",
-        "description": "将 Google Maps 和 Waze 的转向箭头、车道指引、街道名称以及 SD 卡限速信息投射到挡风玻璃 HUD，同时解锁行车触屏、开启 Wireless Android Auto 并修复导航语音截断问题。",
+        "description": "将 Google Maps 和 Waze 的转向箭头、车道指引、街道名称以及 限速信息投射到挡风玻璃 HUD，同时解锁行车触屏、开启 Wireless Android Auto 并修复导航语音截断问题。",
         "highlights": [
           "在 Active Driving Display 上显示转向箭头、车道、街道名与限速信息",
+          "可选的 Google Maps 和 Waze 限速识别，有无导航 SD 卡均可使用（彩色 HUD）",
           "在 Android Auto 中解锁行车时的触摸屏操作",
           "可选 Wireless Android Auto（AAW）及导航语音播报修复"
         ],
@@ -272,24 +284,40 @@
         ]
       },
       {
-        "id": "safety-warnings",
+        "id": "disclaimer",
         "icon": "shield",
-        "label": "移除安全警告",
-        "title": "跳过开机免责提示与倒车影像黑条",
-        "description": "Mazda Connect 启动后即刻进入音乐或导航界面——无需再等待开机免责声明消失，也告别遮挡倒车影像画面的黑色警告横幅。",
+        "label": "开机提示",
+        "title": "跳过开机免责提示",
+        "description": "Mazda Connect 启动后即刻进入音乐或导航，无需再确认免责声明界面。",
         "highlights": [
           "自动跳过开机安全免责提示界面",
-          "隐藏遮挡倒车影像画面的不透明警告横幅",
           "可随时通过 USB 安装器完整还原"
         ],
-        "linkText": "了解 Remove Safety Warnings (EN)",
-        "linkSlug": "Tweak-Remove-Safety-Warnings",
+        "linkText": "了解 Skip Startup Disclaimer (EN)",
+        "linkSlug": "Tweak-Disclaimer",
         "images": [
           {
             "src": "wiki/images/remove-safety-warnings/safety-warnings-feature.jpg",
             "alt": "已移除的 Mazda Connect 开机安全警告界面",
             "caption": "每次点火启动自动跳过开机安全免责提示"
-          },
+          }
+        ]
+      },
+      {
+        "id": "reverse-camera",
+        "icon": "camera",
+        "label": "倒车影像",
+        "title": "更清爽的倒车影像画面",
+        "description": "隐藏警告文字，并让泊车传感器图形呈半透明。两个选项可分别开启。",
+        "highlights": [
+          "隐藏遮挡倒车影像画面的不透明警告横幅",
+          "可选半透明泊车传感器：车身不透明度 40%，距离条 70%",
+          "不支持 360° 全景影像：其警告是视频画面的一部分",
+          "可随时通过 USB 安装器完整还原"
+        ],
+        "linkText": "了解 Reverse Camera (EN)",
+        "linkSlug": "Tweak-Reverse-Camera",
+        "images": [
           {
             "src": "wiki/images/remove-safety-warnings/safety-warnings-camera.jpg",
             "alt": "警告横幅背景透明化且保留辅助线的 Mazda Connect 倒车影像",
@@ -352,21 +380,27 @@
     "matrix": [
       {
         "firmware": "74.00.324 / 74.00.324A",
-        "regions": ["EU", "NA", "JP"],
+        "regions": ["EU", "NA", "JP", "4A / ADR"],
         "status": "已支持",
-        "note": "已在实车与固件升级包上验证"
+        "note": "已在实车、固件包或系统备份上验证"
       },
       {
         "firmware": "74.00.331 / 74.00.331A",
         "regions": ["4A / ADR"],
         "status": "已支持",
-        "note": "已基于 CMU 系统备份验证 — 无需降级"
+        "note": "已在实车和系统备份上验证 — 无需降级"
+      },
+      {
+        "firmware": "74.00.332 / 74.00.332A",
+        "regions": ["4A / ADR"],
+        "status": "已支持",
+        "note": "已在实车和系统备份上验证 — 无需降级"
       },
       {
         "firmware": "74.00.333 / 74.00.333A",
         "regions": ["4A / ADR"],
         "status": "已支持",
-        "note": "已在实车与固件升级包上验证 — 无需降级"
+        "note": "已在实车和固件包上验证 — 无需降级"
       },
       {
         "firmware": "CH 地区",
@@ -482,7 +516,7 @@
     "tocTitle": "本页目录"
   },
   "footer": {
-    "tagline": "适用于 Mazda Connect Gen 1（v74.00.324、v74.00.331、v74.00.333）的免费非商用 USB 安装器。",
+    "tagline": "适用于 Mazda Connect Gen 1（v74.00.324、v74.00.331、v74.00.332、v74.00.333）的免费非商用 USB 安装器。",
     "nonCommercial": "采用 CC BY-NC-SA 4.0 许可协议（仅限非商业用途 — 除非许可协议允许，禁止提供收费安装服务）。"
   },
   "consent": {

@@ -24,6 +24,7 @@ import tempfile
 import textwrap
 import time
 from pathlib import Path
+from limits import limit
 
 ROOT = Path(__file__).resolve().parents[2]
 SHELL = "C:/Program Files/Git/bin/bash.exe" if os.name == "nt" else "/bin/sh"
@@ -201,7 +202,7 @@ class Sandbox:
             env=dict(self.env, **(extra or {})),
             capture_output=True,
             text=True,
-            timeout=20,
+            timeout=limit(20),
         )
         assert result.returncode == 0, (command, result.stdout, result.stderr)
         self.checks += 1

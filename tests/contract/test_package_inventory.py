@@ -1,6 +1,7 @@
 """Real package inventories: byte compatibility, batching and fail-closed input handling."""
 from pathlib import Path
 import hashlib, math, os, shlex, shutil, subprocess, tempfile, time
+from limits import limit
 
 ROOT = Path(__file__).resolve().parents[2]
 SHELL = os.environ.get('INVENTORY_SHELL', '/bin/sh')
@@ -23,7 +24,7 @@ with tempfile.TemporaryDirectory(prefix='mzd-inventory-test-') as temp:
     command = [SHELL, '-c', '. "$1"; mzd_package_inventory "$2"', 'inventory', str(HELPER), str(entry)]
     def run(ok=True):
         global checks
-        result = subprocess.run(command, env=env, capture_output=True, timeout=120)
+        result = subprocess.run(command, env=env, capture_output=True, timeout=limit(120))
         assert (result.returncode == 0) == ok, (result.returncode, result.stdout, result.stderr)
         checks += 1
         return result.stdout

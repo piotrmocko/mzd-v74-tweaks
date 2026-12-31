@@ -3,7 +3,7 @@
     "lang": "fr",
     "siteName": "MZD Tweaks",
     "title": "MZD Tweaks — Donnez une nouvelle vie à votre Mazda Connect (Installateur USB gratuit)",
-    "description": "Installateur USB gratuit et prêt à l'emploi pour Mazda Connect Gen 1 (v74.00.324, v74.00.331, v74.00.333). Débloquez la navigation HUD pour Android Auto et Apple CarPlay, l'écran tactile en roulant, des thèmes personnalisés, les compteurs DriveDash et plus encore — sans aucun codage."
+    "description": "Installateur USB gratuit et prêt à l'emploi pour Mazda Connect Gen 1 (v74.00.324, v74.00.331, v74.00.332, v74.00.333). Débloquez la navigation HUD pour Android Auto et Apple CarPlay, l'écran tactile en roulant, des thèmes personnalisés, les compteurs DriveDash et plus encore — sans aucun codage."
   },
   "nav": {
     "home": "Accueil",
@@ -63,7 +63,8 @@
         "title": "Thèmes couleur, barre plate et personnalisation en direct",
         "description": "Remplacez la lueur rouge d'origine par des thèmes couleur nets, passez à un écran d'accueil moderne à barre plate, réorganisez ou redimensionnez les icônes, affichez la date dans la barre d'état et ajoutez vos propres fonds d'écran — le tout réglé en direct dans la voiture.",
         "highlights": [
-          "Thèmes couleur : Rouge, Bleu, Vert, Violet, Orange, Rose, Or, Cyan, Argent",
+          "Thèmes couleur : Soul Red, Rouge, Bleu, Vert, Violet, Orange, Rose, Or, Cyan, Argent",
+          "Packs d'icônes modernes et nouveaux styles d'icônes du menu principal",
           "Écran d'accueil moderne à barre plate, ordre personnalisé des icônes et date dans la barre d'état",
           "Fonds d'écran personnalisés, diaporamas et logo de démarrage Mazda neutre en fondu"
         ],
@@ -79,6 +80,16 @@
             "src": "wiki/images/mzd-tweaks/mzd-tweaks-theme-colors.png",
             "alt": "Menu de sélection des thèmes couleur MZD Tweaks en voiture",
             "caption": "Choisissez parmi les thèmes couleur intégrés en direct dans votre voiture"
+          },
+          {
+            "src": "wiki/images/mzd-tweaks/mzd-home-icons-line-red.png",
+            "alt": "Icônes au trait — rouge d'origine",
+            "caption": "Icônes au trait — rouge d'origine"
+          },
+          {
+            "src": "wiki/images/mzd-tweaks/mzd-home-icons-tile-orange.png",
+            "alt": "Icônes en tuiles — thème orange",
+            "caption": "Icônes en tuiles — thème orange"
           },
           {
             "src": "wiki/images/mzd-tweaks/mzd-media-theme-pink.png",
@@ -127,9 +138,10 @@
         "icon": "smartphone",
         "label": "Android Auto",
         "title": "Navigation HUD Android Auto, sans fil et correctifs audio",
-        "description": "Affichez les flèches directionnelles, le guidage de voie, les noms de rues de Google Maps et Waze ainsi que les limitations de vitesse de la carte SD sur votre affichage tête haute (HUD), débloquez le tactile en roulant, activez Android Auto sans fil et corrigez les annonces vocales coupées.",
+        "description": "Affichez les flèches directionnelles, le guidage de voie, les noms de rues de Google Maps et Waze ainsi que les limitations de vitesse sur votre affichage tête haute (HUD), débloquez le tactile en roulant, activez Android Auto sans fil et corrigez les annonces vocales coupées.",
         "highlights": [
           "Flèches, voies, noms de rues et limitations de vitesse sur l'Active Driving Display",
+          "Reconnaissance en option des limitations de vitesse de Google Maps et Waze, avec ou sans carte SD de navigation (HUD couleur)",
           "Écran tactile débloqué en roulant dans Android Auto",
           "Android Auto sans fil en option et correctifs audio de navigation"
         ],
@@ -272,24 +284,40 @@
         ]
       },
       {
-        "id": "safety-warnings",
+        "id": "disclaimer",
         "icon": "shield",
-        "label": "Supprimer les avertissements",
-        "title": "Passer l'avertissement de démarrage et le bandeau caméra",
-        "description": "Accédez directement à votre musique ou navigation dès le démarrage de Mazda Connect — fini l'attente de l'écran légal au démarrage et fini le bandeau noir qui gêne la vue de votre caméra de recul.",
+        "label": "Avertissement",
+        "title": "Passer l’avertissement de démarrage",
+        "description": "Accédez directement à votre musique ou navigation au démarrage de Mazda Connect, sans valider l’écran légal.",
         "highlights": [
           "Ignore automatiquement l'écran d'avertissement légal au démarrage",
-          "Masque le bandeau d'avertissement gênant sur la caméra de recul",
           "Entièrement réversible à tout moment depuis l'installateur USB"
         ],
-        "linkText": "Découvrir Remove Safety Warnings (EN)",
-        "linkSlug": "Tweak-Remove-Safety-Warnings",
+        "linkText": "Découvrir Skip Startup Disclaimer (EN)",
+        "linkSlug": "Tweak-Disclaimer",
         "images": [
           {
             "src": "wiki/images/remove-safety-warnings/safety-warnings-feature.jpg",
             "alt": "Avertissement de sécurité au démarrage Mazda Connect barré et supprimé",
             "caption": "Avertissement de sécurité au démarrage ignoré automatiquement à chaque contact"
-          },
+          }
+        ]
+      },
+      {
+        "id": "reverse-camera",
+        "icon": "camera",
+        "label": "Caméra de recul",
+        "title": "Une caméra de recul plus dégagée",
+        "description": "Masquez le texte d’avertissement et rendez semi-transparent le graphique des capteurs de stationnement. Chaque option s’active séparément.",
+        "highlights": [
+          "Masque le bandeau d'avertissement gênant sur la caméra de recul",
+          "Capteurs semi-transparents en option : voiture à 40 %, barres de distance à 70 % d’opacité",
+          "Caméras 360° non prises en charge : leur avertissement fait partie de la vidéo",
+          "Entièrement réversible à tout moment depuis l'installateur USB"
+        ],
+        "linkText": "Découvrir Reverse Camera (EN)",
+        "linkSlug": "Tweak-Reverse-Camera",
+        "images": [
           {
             "src": "wiki/images/remove-safety-warnings/safety-warnings-camera.jpg",
             "alt": "Caméra de recul Mazda Connect avec fond de bandeau transparent et lignes de guidage visibles",
@@ -352,21 +380,27 @@
     "matrix": [
       {
         "firmware": "74.00.324 / 74.00.324A",
-        "regions": ["EU", "NA", "JP"],
+        "regions": ["EU", "NA", "JP", "4A / ADR"],
         "status": "Compatible",
-        "note": "Vérifié sur véhicules et sur les paquets de mise à jour firmware"
+        "note": "Vérifié sur véhicules, paquets firmware ou une sauvegarde système"
       },
       {
         "firmware": "74.00.331 / 74.00.331A",
         "regions": ["4A / ADR"],
         "status": "Compatible",
-        "note": "Vérifié sur une sauvegarde système CMU — inutile de rétrograder"
+        "note": "Vérifié sur véhicules et une sauvegarde système — inutile de rétrograder"
+      },
+      {
+        "firmware": "74.00.332 / 74.00.332A",
+        "regions": ["4A / ADR"],
+        "status": "Compatible",
+        "note": "Vérifié sur véhicules et une sauvegarde système — inutile de rétrograder"
       },
       {
         "firmware": "74.00.333 / 74.00.333A",
         "regions": ["4A / ADR"],
         "status": "Compatible",
-        "note": "Vérifié sur véhicules et paquets de mise à jour — inutile de rétrograder"
+        "note": "Vérifié sur véhicules et paquets firmware — inutile de rétrograder"
       },
       {
         "firmware": "Région CH",
@@ -482,7 +516,7 @@
     "tocTitle": "Sur cette page"
   },
   "footer": {
-    "tagline": "Installateur USB gratuit et non commercial pour Mazda Connect Gen 1 (v74.00.324, v74.00.331, v74.00.333).",
+    "tagline": "Installateur USB gratuit et non commercial pour Mazda Connect Gen 1 (v74.00.324, v74.00.331, v74.00.332, v74.00.333).",
     "nonCommercial": "Sous licence CC BY-NC-SA 4.0 (Usage non commercial uniquement — aucun service d'installation payant sauf autorisation de la licence)."
   },
   "consent": {

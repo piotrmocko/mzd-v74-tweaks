@@ -1,6 +1,6 @@
 # 📜 Scripts Runner
 
-*Part of [All Tweaks](Tweaks) (Tools)* · Version **1.0.0** · Firmware **any**
+*Part of [All Tweaks](Tweaks) (Tools)* · Version **1.0.1** · Firmware **any**
 
 Runs custom POSIX shell (`.sh`) scripts placed in the `scripts/` folder on your USB drive directly from the installer menu and displays the exit code and last line of output.
 
@@ -28,6 +28,20 @@ Configurable in the MZD Tweaks installer before selecting **Run**:
 4. Review the reported **Exit code** and **Last output** line in the result dialog.
 
 ![Scripts Runner screen with the Script and Timeout settings](images/troubleshooting/scripts-runner.png)
+
+## 💡 Example: Turn Automatic Opening On or Off
+
+This script adds or removes `jci-autoupdate`, the file that makes the [installer open when you plug in the USB drive](Using-the-installer#-stop-the-installer-opening-on-every-plug-in). Save it as `scripts/toggle-auto-start.sh` and run it again to switch back.
+
+```sh
+#!/bin/sh
+flag=../jci-autoupdate
+if [ -f "$flag" ]; then
+    rm "$flag" && sync && echo 'Automatic opening is OFF'
+else
+    : > "$flag" && sync && echo 'Automatic opening is ON'
+fi
+```
 
 ## 📂 Notes and Diagnostics
 

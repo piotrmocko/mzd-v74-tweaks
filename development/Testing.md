@@ -24,8 +24,8 @@ reused while the BusyBox, `make-image.sh` and `links.txt` are unchanged.
 
 [tools/container/Dockerfile](../tools/container/Dockerfile) builds the `ubuntu`
 image for the runner steps. `workers` and `busybox` use the same scripts as the
-CI jobs of the same names (see [Worker tests on the CMU-like BusyBox](#worker-tests-on-the-cmu-like-busybox)):
-the first run builds and checks the BusyBox in `.cache/cmu-busybox`, later runs
+CI jobs `workers-arm` and `busybox` (see [Worker tests on the CMU-like BusyBox](#worker-tests-on-the-cmu-like-busybox)):
+the first run builds and checks the BusyBox in `.cache/cmu-busybox` (`.cache/cmu-busybox-x86` on an x86 machine), later runs
 reuse it until its build or check files change.
 [run-ci-steps.py](../tools/container/run-ci-steps.py) reads the steps from the
 workflow, so new CI steps run locally without editing these tools. Containers
@@ -84,7 +84,8 @@ where `needs` says otherwise):
 | `contract-rest` | Ubuntu | manifests, `shellcheck`, Lua syntax and the other contract tests, on the runner's own tools (dash, GNU) |
 | `contract` | Ubuntu | runs nothing itself: succeeds only if the four `contract-*` jobs above succeeded, so it is the one check name for all of them |
 | `busybox` | ARM | builds the CMU-like BusyBox 1.19.2 and checks it against the CMU's BusyBox; only when its files change, otherwise it comes from the cache |
-| `workers` | ARM | `tests/contract/test_workers.py` in an image that holds only that BusyBox, as user 0 (`cmu`) with the CMU's 128 kB stack; each case in its own container, three at a time |
+| `workers-arm` (6 parts) | ARM | `tests/contract/test_workers.py` and the package tests in an image that holds only that BusyBox, as user 0 (`cmu`) with the CMU's 128 kB stack; each unit in its own container, three at a time. The suite is split over six runners, because a runner that cannot start the 32-bit ARM BusyBox directly runs it many times slower, under `qemu-arm`: see [Where the jobs run](../tools/busybox/README.md#in-ci-build-and-check-once-then-use) |
+| `workers` | Ubuntu | runs nothing itself: succeeds only if every part of `workers-arm` passed, so it is the one check name for them |
 | `launcher` | Ubuntu | the launcher UI tests (Node) |
 | `website` | Ubuntu | builds the website and checks its pages, languages and links (Node), see [Website](Website.md) |
 
@@ -115,22 +116,34 @@ sh tools/test-in-container.sh busybox /usr/local/bin/python3 tests/contract/test
 
 `workers` runs each case of `tests/contract/cases.py` in its own container, `MZD_WORKER_JOBS` at a
 time (default: half the CPUs Docker has, at most 8, which leaves headroom for real-time limits such as the
-15-second SSH readiness check; more jobs made it fail). `restore-system` runs `test_restore_locks.py`, the slowest check,
-split into four runs with `MZD_TEST_SHARD=K/4`; each scenario still runs once. The slowest units start first,
-by the times of the last run kept in `.cache/worker-times` (without that file, by a short list of the slowest cases).
+15-second SSH readiness check; more jobs made it fail). The slowest cases (`android-auto`,
+`restore-system`, `ssh`) are split into several runs with `MZD_TEST_SHARD=K/n` ([shard.py](../tests/contract/shard.py));
+each check still runs once. `test_packages.py` and `test_package_inventory.py` run along with the cases. The slowest units start first,
+by the times of the last run kept in `.cache/worker-times` (`.cache/worker-times-x86` for the x86 build; without that file, by the list `WEIGHTS` in the script).
 At the end it prints the five slowest units: the slowest one bounds the run, however many run at a time. The
-CI job `workers` runs the same script, [run-workers.sh](../tools/busybox/image/run-workers.sh).
+CI jobs `workers-arm` run the same script, [run-workers.sh](../tools/busybox/image/run-workers.sh).
 `sh tools/test-in-container.sh busybox /usr/local/bin/python3 tests/contract/test_workers.py` runs the whole suite in
 one container, the way CI used to.
 
 These run the same scripts as CI: [prepare.sh](../tools/busybox/prepare.sh) builds and checks the BusyBox (skipped
-when `.cache/cmu-busybox` already holds one checked with the current files),
+when `.cache/cmu-busybox` or `.cache/cmu-busybox-x86` already holds one checked with the current files),
 [make-image.sh](../tools/busybox/image/make-image.sh) makes the image and [run.sh](../tools/busybox/image/run.sh)
 runs the command in it as on the CMU: user 0, 128 kB stack, read-only repository, no network.
 
-Locally this runs through an emulator. The CMU's BusyBox is a 32-bit ARM program, and neither an x86 PC nor an
-Apple Silicon Mac can run 32-bit ARM code directly, so Docker runs it through qemu (`qemu-user-static`, included in
-Docker Desktop). The first run builds and checks the BusyBox (some minutes, once). Measured on an Apple Silicon
+The CMU's BusyBox is a 32-bit ARM program, and neither an x86 PC nor an Apple Silicon Mac can run 32-bit ARM code
+directly.
+
+On an x86 machine the local run therefore uses a 32-bit x86 build of the same BusyBox: same source, configuration,
+compiler versions and checks, without emulation. On an 8-core laptop the whole `sh tools/test-in-container.sh` takes
+about 5 minutes with it, against 37 with the ARM build. It cannot show a fault that only an ARM program has, so the
+`workers` job in CI, which tests the ARM build, stays the deciding result. To test the ARM build locally (slow):
+
+```sh
+CMU_BUSYBOX_ARCH=arm sh tools/test-in-container.sh workers
+```
+
+On an Apple Silicon Mac the ARM build runs through qemu (`qemu-user-static`, included in Docker Desktop). The first
+run builds and checks the BusyBox (some minutes, once). Measured on an Apple Silicon
 Mac (Docker with 12 CPUs): the worker suite took about 48 minutes as one run and about 12 minutes split over
 6 containers with the slowest first (the whole `sh tools/test-in-container.sh` also takes about 12 minutes,
 because the other jobs run at the same time); the ARM runner in CI needs about two. A test on the PC's own shell and tools is faster but
@@ -151,6 +164,81 @@ Rules for worker fixtures:
   `/bin/cp`, `/bin/grep`, `/bin/cat` (not `/usr/bin/...`, which exists only on a PC). The image has nothing else.
 - Commands the CMU has outside BusyBox (`dbus-send`, `lua`, `zip`, `unzip`, `ip`, the JCI programs) are not in the
   image: a test that needs one fakes it.
+
+## Adding a test without slowing the pipeline
+
+A pull request waits for its slowest job. Put a new test where it adds the least, and split it when it is slow.
+
+### Where it runs
+
+| You add | On Ubuntu | On the CMU-like BusyBox |
+| --- | --- | --- |
+| A tweak with worker actions | Add its test as a step of a `contract-*` job | Add the tweak to [cases.py](../tests/contract/cases.py): it becomes its own unit. Its runner in [test_workers.py](../tests/contract/test_workers.py) decides what the unit runs; `component-bundle` runs `tests/contract/test_<id>.py` (`-` as `_`) |
+| A test that is not a tweak case | Add its step to a `contract-*` job | Only if it depends on the CMU's shell or tools: add the file name to `EXTRA` in [run-workers.sh](../tools/busybox/image/run-workers.sh) |
+
+No job finds test files by itself: a file that no step, case or `EXTRA` lists never runs. See
+[Tests in CI](#tests-in-ci) for how to choose the `contract-*` job.
+
+The runners `export-command`, `restore-command`, `scripts-runner-command` and `terminal-command` run nothing in
+their unit, so their tests run only where a `contract-*` step calls them. The one exception is `restore-system`,
+whose unit also runs `test_restore_locks.py`.
+
+### Time limits
+
+A limit that only stops a hung test goes through [limits.py](../tests/contract/limits.py):
+
+```python
+from limits import limit, tries
+
+subprocess.run(command, timeout=limit(30))
+for _ in range(tries(20, 0.5)):    # a polling loop that sleeps 0.5 s between checks
+    ...
+```
+
+With the CMU-like BusyBox each limit is then at least 3 minutes, because `qemu-arm` starts programs many times
+slower. A check of how fast something answers keeps its own number.
+
+### Weight
+
+Give a new unit its time in the list `WEIGHTS` of `run-workers.sh`: seconds under `qemu-arm` on a GitHub runner. A
+unit without one counts as `NEW_WEIGHT`. A wrong number only makes the parts uneven; no test is left out. To get
+the number, [run the workflow with `emulate`](../tools/busybox/README.md#in-ci-build-and-check-once-then-use) and
+read the unit times that each `workers-arm` job prints.
+
+### Splitting a slow case
+
+Split a case when its unit takes longer than about 7 minutes under `qemu-arm`, which is about what a whole part
+takes. The split helps the `workers-arm` jobs and the local worker suite; on Ubuntu the test still runs as a whole.
+
+1. Make the test run only its share, with [shard.py](../tests/contract/shard.py). For a list of independent
+   scenarios, as in [test_restore_locks.py](../tests/contract/test_restore_locks.py):
+
+   ```python
+   from shard import shard
+
+   for scenario in shard(['fresh-install', 'update', 'uninstall']):
+       run(scenario)
+   ```
+
+   For one long test, cut it into named sections as
+   [test_android_auto.py](../tests/contract/test_android_auto.py) does with `section()`, which also fails on a
+   mistyped or unused name.
+2. Make each scenario or section set up what it needs and leave nothing behind: it must pass alone and in any
+   combination.
+3. Add `<tweak-id>:<n>` to `SHARDED` in `run-workers.sh`, and set its `WEIGHTS` number to the time of one part.
+   Without step 1, every one of the `n` units runs the whole test. A case with two test files (`widescreen`,
+   `boot-animation`) needs step 1 in both. Files in `EXTRA` cannot be split this way.
+4. Check that no check was lost: the check counts of the parts add up to the count of the whole run (setup or
+   cleanup that every part repeats may be counted more than once). Then compare the unit times; if one part is
+   much slower, regroup the sections. `shard()` gives part `k` every `n`-th entry, starting at entry `k`.
+
+To see which units each CI part gets, without running them:
+
+```sh
+MZD_WORKER_LIST=1 MZD_WORKER_PART=1/6 sh tools/busybox/image/run-workers.sh
+```
+
+It needs the test image from an earlier `workers` run; on an x86 machine add `IMAGE=cmu-tweak-test:local-x86`.
 
 ## Offline styling preview on Windows
 

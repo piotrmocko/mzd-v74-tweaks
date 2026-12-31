@@ -3,7 +3,7 @@
     "lang": "ja",
     "siteName": "MZD Tweaks",
     "title": "MZD Tweaks — Mazda Connect に新しい命を（無料 USB インストーラー）",
-    "description": "Mazda Connect Gen 1（v74.00.324、v74.00.331、v74.00.333）向けの無料プラグ＆プレイ USB インストーラー。Android Auto や Apple CarPlay のフロントガラス HUD ナビ表示、走行中のタッチ操作解除、カスタムテーマ、DriveDash メーターなどをプログラミング不要で導入できます。"
+    "description": "Mazda Connect Gen 1（v74.00.324、v74.00.331、v74.00.332、v74.00.333）向けの無料プラグ＆プレイ USB インストーラー。Android Auto や Apple CarPlay のフロントガラス HUD ナビ表示、走行中のタッチ操作解除、カスタムテーマ、DriveDash メーターなどをプログラミング不要で導入できます。"
   },
   "nav": {
     "home": "ホーム",
@@ -63,7 +63,8 @@
         "title": "カラーテーマ、フラットドック、リアルタイム設定",
         "description": "純正の赤いグロー表示を鮮やかなカラーテーマに変更。モダンなフラットドックのホーム画面、アイコンの並び替えやサイズ変更、ステータスバーの日付表示、カスタム壁紙まで、すべて車内で即座に設定できます。",
         "highlights": [
-          "カラーテーマ：Red、Blue、Green、Purple、Orange、Pink、Gold、Cyan、Silver",
+          "カラーテーマ：Soul Red、Red、Blue、Green、Purple、Orange、Pink、Gold、Cyan、Silver",
+          "モダンなアイコンパッケージと新しいメインメニューのアイコンスタイル",
           "モダンなフラットドック、アイコン順序のカスタム、ステータスバーの日付表示",
           "カスタム壁紙、スライドショー、シンプルなフェード表示の Mazda 起動ロゴ"
         ],
@@ -79,6 +80,16 @@
             "src": "wiki/images/mzd-tweaks/mzd-tweaks-theme-colors.png",
             "alt": "車内の MZD Tweaks テーマカラー選択メニュー",
             "caption": "内蔵カラーテーマを車内で即座に切り替え"
+          },
+          {
+            "src": "wiki/images/mzd-tweaks/mzd-home-icons-line-red.png",
+            "alt": "ラインアイコン — 純正レッド",
+            "caption": "ラインアイコン — 純正レッド"
+          },
+          {
+            "src": "wiki/images/mzd-tweaks/mzd-home-icons-tile-orange.png",
+            "alt": "タイルアイコン — オレンジテーマ",
+            "caption": "タイルアイコン — オレンジテーマ"
           },
           {
             "src": "wiki/images/mzd-tweaks/mzd-media-theme-pink.png",
@@ -127,9 +138,10 @@
         "icon": "smartphone",
         "label": "Android Auto",
         "title": "Android Auto HUD ナビ表示、ワイヤレス接続、音声修正",
-        "description": "Google マップや Waze のターンバイターン矢印、車線案内、通り名、SD カードの制限速度をフロントガラス HUD に表示。さらに走行中のタッチ操作解除、Wireless Android Auto の有効化、音声案内の途切れ修正も行えます。",
+        "description": "Google マップや Waze のターンバイターン矢印、車線案内、通り名、制限速度をフロントガラス HUD に表示。さらに走行中のタッチ操作解除、Wireless Android Auto の有効化、音声案内の途切れ修正も行えます。",
         "highlights": [
           "Active Driving Display に進行矢印、車線、通り名、制限速度を表示",
+          "Google マップと Waze の制限速度認識（任意設定）。ナビ SD カードの有無を問わず利用可能（カラー HUD）",
           "Android Auto での走行中タッチスクリーン操作を解除",
           "オプションの Wireless Android Auto（AAW）およびナビ音声の途切れ修正"
         ],
@@ -272,24 +284,40 @@
         ]
       },
       {
-        "id": "safety-warnings",
+        "id": "disclaimer",
         "icon": "shield",
-        "label": "警告表示の削除",
-        "title": "起動時の注意画面とバックカメラの警告帯を非表示に",
-        "description": "Mazda Connect が起動した瞬間からすぐに音楽やナビへアクセス。毎回の起動時免責画面を待つ必要がなくなり、バックカメラ映像を遮る黒い警告バーも消せます。",
+        "label": "起動時の警告",
+        "title": "起動時の注意画面をスキップ",
+        "description": "Mazda Connect の起動後すぐに音楽やナビへ。毎回の免責画面の確認が不要になります。",
         "highlights": [
           "起動時の安全・免責警告画面を自動でスキップ",
-          "バックカメラ映像を遮る警告バナーを非表示（ガイドラインは維持）",
           "USB インストーラーからいつでもきれいに元へ戻せます"
         ],
-        "linkText": "Remove Safety Warnings の詳細を見る (EN)",
-        "linkSlug": "Tweak-Remove-Safety-Warnings",
+        "linkText": "Skip Startup Disclaimer の詳細を見る (EN)",
+        "linkSlug": "Tweak-Disclaimer",
         "images": [
           {
             "src": "wiki/images/remove-safety-warnings/safety-warnings-feature.jpg",
             "alt": "非表示化された Mazda Connect 起動時の安全警告画面",
             "caption": "エンジン始動時の安全警告画面を毎回自動でスキップ"
-          },
+          }
+        ]
+      },
+      {
+        "id": "reverse-camera",
+        "icon": "camera",
+        "label": "バックカメラ",
+        "title": "より見やすいバックカメラ映像",
+        "description": "警告文を非表示にし、パーキングセンサーの図を半透明にします。各オプションは個別に有効化できます。",
+        "highlights": [
+          "バックカメラ映像を遮る警告バナーを非表示（ガイドラインは維持）",
+          "任意で半透明センサー表示：車は不透明度 40%、距離バーは 70%",
+          "360°ビューモニターは非対応：警告は映像の一部です",
+          "USB インストーラーからいつでもきれいに元へ戻せます"
+        ],
+        "linkText": "Reverse Camera の詳細を見る (EN)",
+        "linkSlug": "Tweak-Reverse-Camera",
+        "images": [
           {
             "src": "wiki/images/remove-safety-warnings/safety-warnings-camera.jpg",
             "alt": "警告バナー背景を透過し駐車ガイドラインを維持した Mazda Connect バックカメラ",
@@ -352,21 +380,27 @@
     "matrix": [
       {
         "firmware": "74.00.324 / 74.00.324A",
-        "regions": ["EU", "NA", "JP"],
+        "regions": ["EU", "NA", "JP", "4A / ADR"],
         "status": "対応済み",
-        "note": "実車およびファームウェア更新パッケージで検証済み"
+        "note": "実車、ファームウェアパッケージ、またはシステムバックアップで検証済み"
       },
       {
         "firmware": "74.00.331 / 74.00.331A",
         "regions": ["4A / ADR"],
         "status": "対応済み",
-        "note": "CMU システムバックアップで検証済み — ダウングレード不要"
+        "note": "実車およびシステムバックアップで検証済み — ダウングレード不要"
+      },
+      {
+        "firmware": "74.00.332 / 74.00.332A",
+        "regions": ["4A / ADR"],
+        "status": "対応済み",
+        "note": "実車およびシステムバックアップで検証済み — ダウングレード不要"
       },
       {
         "firmware": "74.00.333 / 74.00.333A",
         "regions": ["4A / ADR"],
         "status": "対応済み",
-        "note": "実車およびファームウェア更新パッケージで検証済み — ダウングレード不要"
+        "note": "実車およびファームウェアパッケージで検証済み — ダウングレード不要"
       },
       {
         "firmware": "CH 地域",
@@ -482,7 +516,7 @@
     "tocTitle": "このページの内容"
   },
   "footer": {
-    "tagline": "Mazda Connect Gen 1（v74.00.324、v74.00.331、v74.00.333）向けの無料・非商用 USB インストーラー。",
+    "tagline": "Mazda Connect Gen 1（v74.00.324、v74.00.331、v74.00.332、v74.00.333）向けの無料・非商用 USB インストーラー。",
     "nonCommercial": "CC BY-NC-SA 4.0 ライセンス（非商用利用限定 — ライセンスで許可された場合を除き、有料インストール代行サービスは禁止）。"
   },
   "consent": {

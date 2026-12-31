@@ -4,6 +4,7 @@ import os
 import shlex
 import subprocess
 import tempfile
+from limits import limit
 
 ROOT=Path(__file__).resolve().parents[2]
 SHELL='C:/Program Files/Git/bin/bash.exe' if os.name=='nt' else '/bin/sh'
@@ -34,7 +35,7 @@ mzd_report_start
 MZD_SUCCESS="$MZD_ACTION_LABEL completed."
 exit CODE
 '''.replace('BIN',shlex.quote(bp(bins))).replace('HELPER',shlex.quote(bp(ROOT/'usb/lib/report.sh'))).replace('ACTION_VALUE',action).replace('REPORT\n',shlex.quote(bp(report))+'\n').replace('CODE',str(code)),encoding='utf-8',newline='\n')
-            result=subprocess.run([SHELL,bp(driver)],capture_output=True,text=True,timeout=10)
+            result=subprocess.run([SHELL,bp(driver)],capture_output=True,text=True,timeout=limit(10))
             assert result.returncode==code,(result.stdout,result.stderr)
             assert 'in progress' not in result.stdout+result.stderr
             label=action.capitalize()
