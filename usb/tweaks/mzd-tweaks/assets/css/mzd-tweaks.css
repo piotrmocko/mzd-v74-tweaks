@@ -117,6 +117,27 @@ body.mzd-main-menu-custom:not([class*="mzd-theme-"]) .MainMenuCtrl .mzd-coin > d
    3. Main Menu Icon Images
    ========================================================================== */
 
+/* Sharpened factory icons that are not selected, in every theme. The class is set when they have loaded. */
+body.mzd-sharp-coins:not(.mzd-icons) .MainMenuCtrl .MainMenuCtrlAppNormal {
+    background-image: url(../images/coins/HomeApps.png);
+}
+
+body.mzd-sharp-coins:not(.mzd-icons) .MainMenuCtrl .MainMenuCtrlEntNormal {
+    background-image: url(../images/coins/HomeAudio.png);
+}
+
+body.mzd-sharp-coins:not(.mzd-icons) .MainMenuCtrl .MainMenuCtrlComNormal {
+    background-image: url(../images/coins/HomeCom.png);
+}
+
+body.mzd-sharp-coins:not(.mzd-icons) .MainMenuCtrl .MainMenuCtrlNavNormal {
+    background-image: url(../images/coins/HomeNav.png);
+}
+
+body.mzd-sharp-coins:not(.mzd-icons) .MainMenuCtrl .MainMenuCtrlSetNormal {
+    background-image: url(../images/coins/HomeSet.png);
+}
+
 /* The gauge replaces the gear while the Settings icon opens another screen; the modern styles set their own glyph. */
 body.mzd-coin-vehicle:not(.mzd-icons) .MainMenuCtrl .MainMenuCtrlSetNormal {
     background-image: url(../images/coins/HomeVeh.png);
