@@ -3351,7 +3351,7 @@ function viewPage(options) {
     Image: MockImage,
     createElement: makeLink
   });
-  const coinImages = createdImages.filter(img => img.src.indexOf('/images/coins/Home') !== -1);
+  const coinImages = createdImages.filter(img => /\/images\/coins\/Home\w+_Focus_base\.png$/.test(img.src));
   assert.equal(coinImages.length, 6, 'all coin base PNGs are preloaded on custom theme boot');
   assert(
     createdImages.some(img => img.src.endsWith('/images/highlights/Glow_blue.png')),
@@ -3376,6 +3376,44 @@ function viewPage(options) {
   page.win.mzdTweaks.theme = 'purple';
   bootScript.onload();
   assert.equal(body.className.includes('mzd-coin-images-ready'), true, 'mzd-coin-images-ready is immediately present once cached');
+}
+
+// Sharpened factory coins: always loaded, used only once all of them can be drawn.
+{
+  const names = ['HomeApps', 'HomeAudio', 'HomeCom', 'HomeNav', 'HomeSet'];
+  const has = body => body.className.split(' ').includes('mzd-sharp-coins');
+  const start = theme => {
+    const images = [], body = { className: 'widescreen' };
+    const page = residentPage({ theme: theme }, {
+      body: body,
+      Image: function () { images.push(this); },
+      createElement: () => ({ parentNode: { removeChild() {} }, getAttribute: () => null, setAttribute() {} })
+    });
+    return { page: page, body: body, all: images, coins: images.filter(img => names.some(name => img.src.endsWith('/images/coins/' + name + '.png'))) };
+  };
+  for (const theme of ['red', 'blue']) {
+    const s = start(theme);
+    assert.equal(s.coins.length, 5, theme + ': all five coins are loaded at startup');
+    s.coins.slice(0, 4).forEach(img => img.onload());
+    assert.equal(has(s.body), false, 'the factory coins stay until every image has loaded');
+    s.coins[4].onload();
+    assert.equal(has(s.body), true);
+    assert(s.body.className.split(' ').includes('widescreen'), 'other body classes stay');
+    const count = s.all.filter(img => names.some(name => img.src.endsWith('/' + name + '.png'))).length;
+    s.page.win.mzdTweaks.theme = theme === 'red' ? 'green' : 'red';
+    s.page.scripts.find(script => script.src && script.src.endsWith('/settings.js')).onload();
+    assert.equal(has(s.body), true, 'a theme change keeps the sharpened coins');
+    assert.equal(s.all.filter(img => names.some(name => img.src.endsWith('/' + name + '.png'))).length, count, 'and does not load them again');
+  }
+  const failed = start('red');
+  failed.coins.slice(0, 4).forEach(img => img.onload());
+  failed.coins[4].onerror();
+  assert.equal(has(failed.body), false, 'a missing image keeps the factory coins');
+  const css = fs.readFileSync(path.join(repo, 'usb/tweaks/mzd-tweaks/assets/css/mzd-tweaks.css'), 'utf8');
+  ['App', 'Ent', 'Com', 'Nav', 'Set'].forEach((coin, i) => {
+    assert(css.includes('body.mzd-sharp-coins:not(.mzd-icons) .MainMenuCtrl .MainMenuCtrl' + coin + 'Normal {\n    background-image: url(../images/coins/' + names[i] + '.png);'));
+    assert(fs.existsSync(path.join(repo, 'usb/tweaks/mzd-tweaks/assets/images/coins', names[i] + '.png')));
+  });
 }
 
 {

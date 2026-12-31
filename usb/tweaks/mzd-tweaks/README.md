@@ -39,6 +39,7 @@ Adds interface customization options directly inside **Applications > MZD Tweaks
 - **Fuel ending time (s)**: Adjusts the **Fuel Consumption Ending Screen** display duration from **5 to 30 seconds** (visible when Fuel Consumption Ending Screen is installed).
 
 ### Always active (no setting)
+- **Sharper main menu icons**: Shows the factory icons that are not selected in a sharpened version, in every color theme. The modern icon styles have their own images.
 - **Hide empty album art frame**: Hides the empty 146×146 px border square on Now Playing screens when no artwork is available (for example EU/analog FM Radio, AM Radio, or tracks without cover art). Real album art keeps its factory border.
 
 ## Installer logs

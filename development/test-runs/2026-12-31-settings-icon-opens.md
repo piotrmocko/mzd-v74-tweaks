@@ -19,6 +19,7 @@
 | feature behavior | DriveDash not installed: its option is disabled and says what it needs; with DriveDash saved, the icon keeps the factory gear and name | as expected | pass |
 | feature behavior | The gauge with the factory look, color themes, both modern packages in all four styles, flat layout, custom order and 80% size | as expected | pass |
 | feature behavior | The gauge in widescreen | as expected with the factory look | pass |
+| feature behavior | Sharpened icons that are not selected: stock red, blue, flat layout and widescreen | as expected; with the modern styles the page keeps their own images | pass |
 | feature behavior | The selected gauge with the stock theme: red painted with CSS, like the factory gear | as expected, without the slight orange tint at the lower right of the factory icons | pass |
 | status after installation | | not applicable in the emulator | |
 | uninstall | | not applicable in the emulator | |

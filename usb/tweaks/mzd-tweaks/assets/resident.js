@@ -377,6 +377,15 @@
         '/data_persist/mzd-tweaks/gui/modules/mzd-tweaks/assets/images/coins/HomeSet_Focus_base.png',
         '/data_persist/mzd-tweaks/gui/modules/mzd-tweaks/assets/images/coins/HomeVeh_Focus_base.png'
     ];
+    // Sharpened factory coins that are not selected; always used, in every theme.
+    var SHARP_COINS_CLASS = 'mzd-sharp-coins';
+    var SHARP_COIN_IMAGE_URLS = [
+        '/data_persist/mzd-tweaks/gui/modules/mzd-tweaks/assets/images/coins/HomeApps.png',
+        '/data_persist/mzd-tweaks/gui/modules/mzd-tweaks/assets/images/coins/HomeAudio.png',
+        '/data_persist/mzd-tweaks/gui/modules/mzd-tweaks/assets/images/coins/HomeCom.png',
+        '/data_persist/mzd-tweaks/gui/modules/mzd-tweaks/assets/images/coins/HomeNav.png',
+        '/data_persist/mzd-tweaks/gui/modules/mzd-tweaks/assets/images/coins/HomeSet.png'
+    ];
     var VEHICLE_COIN_CLASS = 'mzd-coin-vehicle';
     var VEHICLE_COIN_IMAGE_URLS = [
         '/data_persist/mzd-tweaks/gui/modules/mzd-tweaks/assets/images/coins/HomeVeh.png',
@@ -479,21 +488,36 @@
     }
 
     // done runs once, when every image has loaded or failed; not for images requested earlier.
+    // Its argument tells whether an image failed.
     function preloadIconImages(key, urls, done) {
-        var i, img, remaining = urls.length;
+        var i, img, remaining = urls.length, failed = false;
         if (iconSetImageCache[key] || typeof global.Image !== 'function') { return; }
         iconSetImageCache[key] = [];
         function settled() {
             this.onload = this.onerror = null;
             remaining -= 1;
-            if (remaining === 0 && done) { done(); }
+            if (remaining === 0 && done) { done(failed); }
+        }
+        function settledWithError() {
+            failed = true;
+            settled.call(this);
         }
         for (i = 0; i < urls.length; i++) {
             img = new global.Image();
             iconSetImageCache[key].push(img);
-            img.onload = img.onerror = settled;
+            img.onload = settled;
+            img.onerror = settledWithError;
             img.src = urls[i];
         }
+    }
+
+    // The factory coins stay until all sharpened ones can be drawn, so that no coin is ever empty.
+    function preloadSharpCoins() {
+        preloadIconImages('sharp-coins', SHARP_COIN_IMAGE_URLS, function (failed) {
+            var body = global.document && global.document.body;
+            if (failed || !body) { return; }
+            setBodyClass(body, body.className ? (body.className + ' ' + SHARP_COINS_CLASS) : SHARP_COINS_CLASS);
+        });
     }
 
     function preloadIconPack(iconPack) {
@@ -644,6 +668,7 @@
             }
         }
 
+        preloadSharpCoins();
         glowEnabled = !global.mzdTweaks || global.mzdTweaks.main_menu_coins_glow !== false;
         cls = cls ? (cls + ' ' + (glowEnabled ? 'mzd-coins-glow' : 'mzd-no-coins-glow')) : (glowEnabled ? 'mzd-coins-glow' : 'mzd-no-coins-glow');
         if (glowEnabled) {
