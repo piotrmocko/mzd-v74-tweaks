@@ -64,6 +64,8 @@ body.widescreen .GMonitorWaiting { font-size: 22px; }
 
 /* The dot and the four rings have the main colour of the MZD Tweaks theme (assets/css/themes there; purple is a lighter shade, the
  * original can hardly be seen on the dark circle) */
+body.mzd-theme-soul_red .GMonitorDot, body.mzd-theme-soul_red .GMonitorGlow { fill: #f0303a; }
+body.mzd-theme-soul_red .GMonitorRing { stroke: #f0303a; }
 body.mzd-theme-blue .GMonitorDot, body.mzd-theme-blue .GMonitorGlow { fill: #0099ff; }
 body.mzd-theme-blue .GMonitorRing { stroke: #0099ff; }
 body.mzd-theme-green .GMonitorDot, body.mzd-theme-green .GMonitorGlow { fill: #10dc60; }

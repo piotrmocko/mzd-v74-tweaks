@@ -26,12 +26,12 @@
     // and SELECT_GLOW. The Reset confirmation's colours are in the stylesheet.
     var ACCENT = [255, 40, 30];                        // the chart line without a theme
     var ACCENTS = {
-        blue: [0, 153, 255], green: [16, 220, 96], orange: [255, 149, 0], purple: [162, 75, 238],
+        soul_red: [240, 48, 58], blue: [0, 153, 255], green: [16, 220, 96], orange: [255, 149, 0], purple: [162, 75, 238],
         pink: [255, 45, 120], silver: [216, 226, 236], gold: [255, 215, 0], cyan: [0, 229, 255]
     };
     var DARK_ON = { green: true, orange: true, silver: true, gold: true, cyan: true };   // too light for a white icon on it
     function theme() {
-        var m = document.body && /(?:^|\s)mzd-theme-([a-z]+)(?=\s|$)/.exec(String(document.body.className));
+        var m = document.body && /(?:^|\s)mzd-theme-([a-z_]+)(?=\s|$)/.exec(String(document.body.className));
         return m && ACCENTS.hasOwnProperty(m[1]) ? m[1] : '';
     }
     var THEME = {

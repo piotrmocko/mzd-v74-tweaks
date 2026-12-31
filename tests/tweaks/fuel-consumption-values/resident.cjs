@@ -865,7 +865,7 @@ for (const rule of css.split('}')) {
 assert(/\.FuelTyreBusy \.FuelTyrePressure, \.FuelTyreBusy \.FuelTyreTemp \{ visibility: hidden; \}/.test(css));
 assert(/@-o-keyframes FuelTyreTurn/.test(css), 'the car has Opera');
 // Colour theme of MZD Tweaks: charts, gauges and the selected button follow it, also when it changes while the screen is open
-const THEMES = { blue: '0,153,255', green: '16,220,96', orange: '255,149,0', purple: '162,75,238', pink: '255,45,120', silver: '216,226,236', gold: '255,215,0', cyan: '0,229,255' };
+const THEMES = { soul_red: '240,48,58', blue: '0,153,255', green: '16,220,96', orange: '255,149,0', purple: '162,75,238', pink: '255,45,120', silver: '216,226,236', gold: '255,215,0', cyan: '0,229,255' };
 const paints = (themeClass, screen) => {
     const q = page({ loaded: true }), body = Object.assign(node(), { className: themeClass }), used = new Set();
     q.win.document.body = body;

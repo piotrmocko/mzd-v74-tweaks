@@ -248,6 +248,8 @@ body.widescreen .FuelResetPanel { border-radius: 5.36px / 8px; }
 .FuelResetBar { display: none; left: 22%; right: 22%; bottom: 8px; height: 3px; background: rgb(255, 40, 30); }
 .FuelResetOn .FuelResetBar { display: block; }
 /* the MZD Tweaks colour themes: the same colours as ACCENTS in resident.js */
+body.mzd-theme-soul_red .FuelResetOn { text-shadow: 0px 0px 6px rgba(240, 48, 58, 0.95), 0px 0px 12px rgba(240, 48, 58, 0.6); }
+body.mzd-theme-soul_red .FuelResetBar { background: rgb(240, 48, 58); }
 body.mzd-theme-blue .FuelResetOn { text-shadow: 0px 0px 6px rgba(0, 153, 255, 0.95), 0px 0px 12px rgba(0, 153, 255, 0.6); }
 body.mzd-theme-blue .FuelResetBar { background: rgb(0, 153, 255); }
 body.mzd-theme-green .FuelResetOn { text-shadow: 0px 0px 6px rgba(16, 220, 96, 0.95), 0px 0px 12px rgba(16, 220, 96, 0.6); }
