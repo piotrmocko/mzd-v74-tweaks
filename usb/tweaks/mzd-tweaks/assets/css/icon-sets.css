@@ -76,6 +76,13 @@ body.mzd-icons.mzd-icon-pack-solid .MainMenuCtrl .mzd-coin.mzd-coin > .MainMenuC
 body.mzd-icons.mzd-icons-minimal.mzd-icon-pack-solid .MainMenuCtrl .mzd-coin.mzd-coin > .MainMenuCtrlSetNormal:after {
     background-image: url(../images/icon-sets/fill-set-dim.png) !important;
 }
+body.mzd-icons.mzd-coin-vehicle.mzd-icon-pack-solid .MainMenuCtrl .mzd-coin.mzd-coin > .MainMenuCtrlSetNormal:after,
+body.mzd-icons.mzd-coin-vehicle.mzd-icon-pack-solid .MainMenuCtrl .mzd-coin.mzd-coin > .MainMenuCtrlSetFocus:after {
+    background-image: url(../images/icon-sets/fill-veh.png) !important;
+}
+body.mzd-icons.mzd-icons-minimal.mzd-coin-vehicle.mzd-icon-pack-solid .MainMenuCtrl .mzd-coin.mzd-coin > .MainMenuCtrlSetNormal:after {
+    background-image: url(../images/icon-sets/fill-veh-dim.png) !important;
+}
 body.mzd-icons.mzd-icon-pack-light .MainMenuCtrl .mzd-coin.mzd-coin > .MainMenuCtrlAppNormal:after,
 body.mzd-icons.mzd-icon-pack-light .MainMenuCtrl .mzd-coin.mzd-coin > .MainMenuCtrlAppFocus:after {
     background-image: url(../images/icon-sets/line-app.png) !important;
@@ -110,6 +117,13 @@ body.mzd-icons.mzd-icon-pack-light .MainMenuCtrl .mzd-coin.mzd-coin > .MainMenuC
 }
 body.mzd-icons.mzd-icons-minimal.mzd-icon-pack-light .MainMenuCtrl .mzd-coin.mzd-coin > .MainMenuCtrlSetNormal:after {
     background-image: url(../images/icon-sets/line-set-dim.png) !important;
+}
+body.mzd-icons.mzd-coin-vehicle.mzd-icon-pack-light .MainMenuCtrl .mzd-coin.mzd-coin > .MainMenuCtrlSetNormal:after,
+body.mzd-icons.mzd-coin-vehicle.mzd-icon-pack-light .MainMenuCtrl .mzd-coin.mzd-coin > .MainMenuCtrlSetFocus:after {
+    background-image: url(../images/icon-sets/line-veh.png) !important;
+}
+body.mzd-icons.mzd-icons-minimal.mzd-coin-vehicle.mzd-icon-pack-light .MainMenuCtrl .mzd-coin.mzd-coin > .MainMenuCtrlSetNormal:after {
+    background-image: url(../images/icon-sets/line-veh-dim.png) !important;
 }
 /* Coins */
 body.mzd-icons.mzd-icons-line .MainMenuCtrl .mzd-coin.mzd-coin > div[class$="Normal"] {

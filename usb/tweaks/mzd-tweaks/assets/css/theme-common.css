@@ -62,6 +62,9 @@ body[class*="mzd-theme-"].mzd-coin-images-ready .MainMenuCtrlNavFocus:after {
 body[class*="mzd-theme-"].mzd-coin-images-ready .MainMenuCtrlSetFocus:after {
     background-image: url(../images/coins/HomeSet_Focus_base.png);
 }
+body[class*="mzd-theme-"].mzd-coin-images-ready.mzd-coin-vehicle .MainMenuCtrlSetFocus:after {
+    background-image: url(../images/coins/HomeVeh_Focus_base.png);
+}
 
 /* Base sizing and full opacity when coin is focused */
 body[class*="mzd-theme-"] .MainMenuCtrl .mzd-coin.MainMenuCtrlCoinFocus > div[class$="Focus"] {
