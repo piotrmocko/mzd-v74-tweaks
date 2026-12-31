@@ -1745,7 +1745,7 @@ test("RESTORE_UI", async (t) => {
 
   await t.test("a failed installer update is shown without a Restore shortcut or a block", () => {
     x = boot(undefined, false, false, true, false, false,
-      "mode\tupdate_failed\nblock_installs\tfalse\naction\tnone\tThe installer update to 2.2.0 could not be applied.\n");
+      "mode\tupdate_failed\nblock_installs\tfalse\naction\tnone\tThe MZD Installer update to 2.2.0 could not be applied.\n");
     assert.equal(x.nodes["dialog-title"].textContent, "MZD Tweaks - System check");
     assert.match(x.nodes["dialog-description"].textContent, /update to 2\.2\.0 could not be applied/);
     assert(x.nodes.action.className.includes("hidden"));
@@ -1753,9 +1753,18 @@ test("RESTORE_UI", async (t) => {
     assert(x.nodes.overlay.className.includes("hidden"));
   });
 
+  await t.test("an installer update that waits for Update All is shown without a block", () => {
+    x = boot(undefined, false, false, true, false, false,
+      "mode\tupdate_waiting\nblock_installs\tfalse\naction\tnone\tThe MZD Installer update to 2.2.0 is waiting.\n");
+    assert.match(x.nodes["dialog-description"].textContent, /update to 2\.2\.0 is waiting/);
+    assert(x.nodes.action.className.includes("hidden"));
+    x.click("back");
+    assert(x.nodes.overlay.className.includes("hidden"));
+  });
+
   await t.test("an unfinished installer update blocks installs", () => {
     x = boot(undefined, false, false, true, false, false,
-      "mode\tupdate_unfinished\nblock_installs\ttrue\naction\tnone\tThe installer update to 2.2.0 is not finished.\n");
+      "mode\tupdate_unfinished\nblock_installs\ttrue\naction\tnone\tThe MZD Installer update to 2.2.0 is not finished.\n");
     assert.match(x.nodes["dialog-description"].textContent, /not finished/);
     x.click("back");
     x.nodes.tabs.children.find((n) => n.textContent.indexOf("Interface") === 0).onclick();

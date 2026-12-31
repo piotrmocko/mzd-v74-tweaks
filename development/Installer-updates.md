@@ -1,6 +1,6 @@
 # Installer updates over Wi-Fi
 
-**Tools > Update Installer** (`usb/tweaks/update-installer/`) downloads the latest GitHub release to the USB
+**Tools > Update MZD Installer** (`usb/tweaks/update-installer/`) downloads the latest GitHub release to the USB
 drive. The launcher applies it on Exit, which **OK** on the result starts (`MZD_EXIT_REQUIRED`, see the [worker contract](Worker-contract.md#closing-the-launcher-after-a-run)).
 
 ## Download
@@ -12,13 +12,18 @@ drive. The launcher applies it on Exit, which **OK** on the result starts (`MZD_
   be newer than the installed one.
 - `/releases/latest` redirects to the newest tag; prereleases are never offered. They are not signed either: `X.Y.Z-rc`
   contains `VERSION` `X.Y.Z`, so a false server could pass it off as the final release.
-- The official repository is the label of the setting `source` in `manifest.conf`, its key in `assets/release-key.pem`. Sources in
+- The official repository is `UPDATE_REPOSITORY` in `run.sh`, its key is `assets/release-key.pem`. Sources in
   `user/update-installer/sources/` add a repository and its own key; each release is checked only against the key
-  of the selected repository.
+  of the selected repository. Setting values cannot contain `/` or capitals, so the value of `source` is `official` or the file
+  name, and the label is **Official** or the file name.
+- A source that names the official repository is skipped, also with other capitals or a trailing `.git`. Otherwise
+  `unsigned=true` could switch off its signature check.
 - `unsigned=true` in such a source skips the signature. All its requests then go through the curl of the tweak `curl-ssl`,
   which verifies the certificate and the host name, and Run refuses without that tweak. It is not declared in `requires`,
   because signed repositories work without it.
 - **Download even if same or older** (`replace`) skips the version comparison and the update that is already downloaded, not the signature check.
+  For a signed repository the version comes from an unverified connection, so a false server could offer an older signed
+  release here. The other actions never install an older version.
 - The signature is downloaded to RAM before an update that waits for Exit is deleted, so a release without one does not
   discard it.
 - Downloads have fixed size limits (`fetch.sh`), enforced with `ulimit -f`: 256 KB for the latest-release answer,
@@ -56,11 +61,12 @@ survived the power cut. A failed step restores the old version.
 leaves the copy as it is. This does not depend on which version was copied.
 
 The helper does not start while `exports/update-all/pending/*/ready` exists: Update All may still need tweaks of the
-running package. The worker refuses a download for the same reason.
+running package. The worker refuses a download for the same reason. A downloaded update then waits, and the
+[System check](System-check.md) says so at the next start (`update_waiting`).
 
-After a failure that restored the old version the installer opens again and its [System check](System-check.md) shows the reason. If the old version
+After a failure that restored the old version MZD Installer opens again and its [System check](System-check.md) shows the reason. If the old version
 could not be restored either, `ready` stays and `VERSION` still says `updating` (`mzd_update_unfinished`). Then
-Update Installer refuses to run, because `old/` may hold the only copy of some files, and the update is retried only at
+Update MZD Installer refuses to run, because `old/` may hold the only copy of some files, and the update is retried only at
 startup. If `lib/` is missing after that retry, the installer cannot open to show anything; copy the release to the
 USB drive on a computer.
 
@@ -96,7 +102,8 @@ gh release create X.Y.Z dist/mzd-v74-tweaks-X.Y.Z.zip dist/mzd-v74-tweaks-X.Y.Z.
 
 ## Not verified in a vehicle
 
-A full download from GitHub, applying the update, and the relaunch after Exit.
+A signed release, **Cancel**, and a power cut during the swap.
 
-Verified on firmware 74.00.324 (2026-12-24): OpenSSL 1.0.1u, and TLS 1.2 answers from `github.com` and
+Verified on firmware 74.00.324 (2026-12-31): download from an unsigned repository, apply and relaunch, see the
+[test run](test-runs/2026-12-31-update-mzd-installer.md). Verified earlier (2026-12-24): OpenSSL 1.0.1u, and TLS 1.2 answers from `github.com` and
 `release-assets.githubusercontent.com` over `wlan0` with the installer open.

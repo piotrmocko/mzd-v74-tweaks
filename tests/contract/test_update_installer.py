@@ -1,4 +1,4 @@
-"""Update Installer: real worker, apply helper and launcher hooks with a fake network."""
+"""Update MZD Installer: real worker, apply helper and launcher hooks with a fake network."""
 from pathlib import Path
 import hashlib
 import json
@@ -350,13 +350,13 @@ def test_source_choices(fx):
         lines = fx.worker('settings').stdout.splitlines()
         return {line.split('=', 1)[0].rsplit('.', 1)[1]: line.split('=', 1)[1] for line in lines}
 
-    assert choices() == {'options': 'official', 'labels': REPO, 'default': 'official'}
+    assert choices() == {'options': 'official', 'labels': 'Official', 'default': 'official'}
     add_source(fx, 'fork', f'repository={FORK}\r\n')
     add_source(fx, 'nokey', 'repository=a/b\n', key=False)
     for name, text in [('official', 'repository=evil/x'), ('Bad Name', 'repository=a/b'), ('._fork', 'repository=a/b'),
                        ('path', 'repository=a/b/c'), ('extra', 'repository=a/b\nother=1'), ('empty', '')]:
         add_source(fx, name, text, key=False)
-    assert choices() == {'options': 'official fork nokey', 'labels': f'{REPO}|{FORK}|a/b', 'default': 'official'}
+    assert choices() == {'options': 'official fork nokey', 'labels': 'Official|fork|nokey', 'default': 'official'}
     fx.key.unlink()
     assert choices()['default'] == 'fork'
     assert fx.worker('status').stdout == 'uninstalled\n'
@@ -391,12 +391,12 @@ def test_unsigned_repository(fx):
     fx.release('2.2.0', repo=FORK)
     del fx.urls[fx.sig_url]
     settings = fx.worker('settings').stdout
-    assert f'{REPO}|{FORK} (unsigned)\n' in settings and 'default=official\n' in settings, settings
+    assert 'labels=Official|fork (unsigned)\n' in settings and 'default=official\n' in settings, settings
     kind, reason = fx.worker('preflight').stdout.rstrip('\n').split('\t')
     assert kind == 'warning' and '(unsigned)' in reason and len(reason) < 480
     before = fx.package_files()
     for mode in ['check', 'download']:
-        assert 'Install System > curl with SSL first' in fx.worker('run', 'source=fork', 'mode=' + mode, code=1).stderr
+        assert 'Install System > Secure Downloads (curl) first' in fx.worker('run', 'source=fork', 'mode=' + mode, code=1).stderr
     assert not (fx.base / 'requests').exists(), 'no unverified request for an unsigned repository'
 
     write(fx.curl, fx.fake_curl)
@@ -425,7 +425,7 @@ def test_unsigned_applies_only_to_its_own_repository(fx):
     add_source(fx, 'twice', 'repository=c/d\nunsigned=false\nunsigned=true\n', key=False)
     add_source(fx, 'other', 'repository=c/d\nunsigned=yes\n', key=False)
     write(fx.curl, fx.fake_curl)
-    assert f'labels={REPO}|{FORK} (unsigned)|a/b\n' in fx.worker('settings').stdout
+    assert 'labels=Official|fork (unsigned)|signed\n' in fx.worker('settings').stdout
     fx.signature.write_bytes(b'wrong')
     assert 'not signed with the key for ' + REPO in fx.worker('run', code=1).stderr
     fx.release('2.2.0', repo='a/b')
@@ -435,6 +435,21 @@ def test_unsigned_applies_only_to_its_own_repository(fx):
     assert fx.worker('status').stdout == 'uninstalled\n' and 'default=fork\n' in fx.worker('settings').stdout
     fx.curl.unlink()
     assert fx.worker('status').stdout == 'unavailable\n'
+
+
+def test_a_source_cannot_replace_the_official_repository(fx):
+    write(fx.curl, fx.fake_curl)
+    write(fx.usb / 'user/update-installer/settings.conf', 'source=mirror\n')
+    fx.signature.write_bytes(b'wrong')
+    for repository in [REPO, 'PiotrMocko/MZD-V74-Tweaks', REPO + '.git']:
+        for flag in ['', 'unsigned=false\n', 'unsigned=true\n']:
+            add_source(fx, 'mirror', f'repository={repository}\n{flag}')
+            assert 'options=official\n' in fx.worker('settings').stdout, (repository, flag)
+            fx.worker('run', 'source=mirror', code=1)
+            assert 'not signed with the key for ' + REPO in fx.worker('run', code=1).stderr
+    assert not (fx.base / 'curl-requests').exists() and not (fx.update / 'ready').exists()
+    add_source(fx, 'mirror', f'repository={REPO}-fork\n')
+    assert 'options=official mirror\n' in fx.worker('settings').stdout
 
 
 def test_missing_signature_keeps_the_downloaded_update(fx):
@@ -580,6 +595,14 @@ def test_interrupted_update_all(fx):
     after = tree(fx.usb)
     after.pop('update/apply.log')
     assert after == before, 'the update waits'
+    report = system_check(fx)
+    assert report['mode'] == 'update_waiting' and report['block_installs'] == 'false' and '2.2.0' in report['action']
+    assert 'Update All' in report['action'] and report['finding'].startswith('update_waiting\t')
+    interrupt(fx, 'ui')
+    assert system_check(fx)['mode'] == 'update_unfinished', 'an apply that started is the more serious state'
+    (fx.usb / 'VERSION').unlink()
+    (fx.update / 'old/VERSION').rename(fx.usb / 'VERSION')
+    (fx.update / 'old/ui').rename(fx.usb / 'ui')
     pending.unlink()
     assert fx.apply() == 0
     fx.assert_new()
@@ -879,7 +902,7 @@ def test_release_zip_lists_its_tweaks(fx):
 test_curl_is_the_one_curl_ssl_installs()
 test_pure_functions()
 cases = [(test_status_and_arguments,), (test_source_choices,), (test_other_repository,), (test_unsigned_repository,), (test_unsigned_applies_only_to_its_own_repository,),
-         (test_missing_signature_keeps_the_downloaded_update,), (test_discard,), (test_discard_does_not_touch_an_unfinished_update,),
+         (test_a_source_cannot_replace_the_official_repository,), (test_missing_signature_keeps_the_downloaded_update,), (test_discard,), (test_discard_does_not_touch_an_unfinished_update,),
          (test_replace_with_older_or_same_version,), (test_check,), (test_preflight,), (test_download_failures,), (test_download_and_apply,),
          (test_unfinished_apply_keeps_the_only_copy,), (test_failed_apply_is_reported,), (test_exit_after_failed_apply,),
          (test_own_tweaks_are_kept,), (test_without_a_release_list_every_tweak_is_kept,), (test_failed_copy_of_an_own_tweak,),

@@ -256,7 +256,7 @@ for a simulated MD5 refusal. Use `-Widescreen` (or `--widescreen` with
 widescreen horizontal scaling. Use `--system-check [MODE]` with `tools/preview.py` (or `-SystemCheck MODE` with
 `tools/preview.ps1`, where MODE is required) to
 open the startup System check dialog after the Welcome screen; MODE is `legacy_mzd`
-(default), `update_unfinished`, `update_failed`, `post_reflash`, `gui_update`, `aio_installed` or
+(default), `update_unfinished`, `update_failed`, `update_waiting`, `post_reflash`, `gui_update`, `aio_installed` or
 `upstream_or_modified`. The
 blocking modes also disable Install in the detail views. These shortcuts execute no real worker or restore.
 
