@@ -30,6 +30,8 @@ mzd_bundle_dir_same() (
 # One transaction for payload files, generated configuration, shims and patches.
 # Workers may define mzd_bundle_prerequisites: data-only block/warning/info records.
 # Workers may define mzd_bundle_patch: dynamic patch configuration hook.
+# Workers may define mzd_bundle_validate_patch ASSET FOLDER DIRECTION: check a planned patch.
+# FOLDER holds before.data, after.data and prepared.patch; it runs for every plan, also status and verify.
 mzd_bundle_load() {
     for bundle_library in defines manifest report system packages patch restore settings components shim; do
         . "$ROOT/lib/$bundle_library.sh" || return 1
@@ -283,6 +285,9 @@ mzd_bundle_plan() (
                         *) printf 'Unknown or ambiguous patch state: %s\n' "$target" >&2; exit 1 ;;
                     esac
                     cp "$folder/$direction/target.data" "$folder/after.data" || exit 1
+                    if command -v mzd_bundle_validate_patch >/dev/null 2>&1; then
+                        mzd_bundle_validate_patch "$asset_file" "$folder" "$direction" || exit 1
+                    fi
                 else
                     mzd_bundle_transform "$target" uninstall "$folder/removed.data" "$plan/components" "$target" || exit 1
                     mzd_bundle_transform "$folder/removed.data" install "$folder/added.data" "$plan/components" "$target" || exit 1

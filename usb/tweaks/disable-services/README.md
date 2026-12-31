@@ -71,8 +71,7 @@ file must be valid XML before and after the edit. In `systemApp.js`, only the fi
 - **Region**: not supported on **JP** region firmware: its service lists differ (no Pandora and DAB services; a different
   `stage_vr` line). On JP firmware the installation is refused; Restore System does not change that. More research is required; contributions are welcome.
 - **Refused if** one of these files is missing or is not a stock file (another tool changed it, or the
-  firmware is JP). If another tool changed it, uninstall that tool with its original installer, or run
-  **Tools > Restore System** with **Everything, including other mods** first.
+  firmware is JP). The message names the file.
 - **Refused if** the chosen edit would leave a service waiting for one that does not start (for example when
   another tool already stopped `stage_ir`); the message names both services.
 - Other tweaks that edit the service start lists can be installed before or after this one.
