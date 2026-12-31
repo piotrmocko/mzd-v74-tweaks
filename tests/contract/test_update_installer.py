@@ -48,6 +48,8 @@ elif args[0] == 's_client':
         sys.exit(0)
     status, headers, body = answer or ['404 Not Found', {}, None]
     data = open(body, 'rb').read() if body else b''
+    if status.startswith('404') and '\\r\\nAccept: */*\\r\\n' not in request:
+        data = b'x' * 230000
     headers = dict({'Content-Length': str(len(data))}, **headers)
     head = 'HTTP/1.1 ' + status + '\\r\\n' + ''.join(k + ': ' + v + '\\r\\n' for k, v in headers.items())
     sys.stdout.buffer.write(head.encode() + b'\\r\\n' + data)
@@ -425,11 +427,26 @@ def test_unsigned_applies_only_to_its_own_repository(fx):
     assert fx.worker('status').stdout == 'unavailable\n'
 
 
+def test_missing_signature_keeps_the_downloaded_update(fx):
+    add_source(fx, 'fork', f'repository={FORK}\n', key=False)
+    shutil.copy(fx.key, fx.usb / 'user/update-installer/sources/fork.pem')
+    fx.release('2.2.0', repo=FORK)
+    fx.worker('run', 'source=fork')
+    staged = tree(fx.update)
+    fx.release('2.0.0')
+    del fx.urls[fx.sig_url]
+    assert 'Version 2.0.0 has no signature' in fx.worker('run', 'mode=replace', code=1).stderr
+    assert tree(fx.update) == staged
+    assert fx.apply() == 0 and (fx.usb / 'VERSION').read_text() == '2.2.0\n'
+
+
 def test_replace_with_older_or_same_version(fx):
     for tag in ['2.1.0', '2.0.0']:
         fx.release(tag)
         assert 'Nothing newer' in fx.worker('run').stdout
-        assert 'is ready' in fx.worker('run', 'mode=replace').stdout
+        for _ in range(2):
+            write(fx.update / 'new/ui/app.js', 'damaged\n')
+            assert 'is ready' in fx.worker('run', 'mode=replace').stdout
     assert fx.apply() == 0
     fx.assert_new()
 
@@ -830,7 +847,7 @@ def test_release_zip_lists_its_tweaks(fx):
 
 test_pure_functions()
 cases = [(test_status_and_arguments,), (test_source_choices,), (test_other_repository,), (test_unsigned_repository,), (test_unsigned_applies_only_to_its_own_repository,),
-         (test_replace_with_older_or_same_version,), (test_check,), (test_preflight,), (test_download_failures,), (test_download_and_apply,),
+         (test_missing_signature_keeps_the_downloaded_update,), (test_replace_with_older_or_same_version,), (test_check,), (test_preflight,), (test_download_failures,), (test_download_and_apply,),
          (test_unfinished_apply_keeps_the_only_copy,), (test_failed_apply_is_reported,), (test_exit_after_failed_apply,),
          (test_own_tweaks_are_kept,), (test_without_a_release_list_every_tweak_is_kept,), (test_failed_copy_of_an_own_tweak,),
          (test_interrupted_update_all,), (test_low_space,), (test_cancel_during_download,), (test_status_changes_nothing,),

@@ -10,7 +10,7 @@ Checks for a newer MZD Tweaks release over the car's own Wi-Fi and downloads it 
 ## ⚙️ Settings
 
 - **Repository**: the GitHub repository to update from. The official one is built in; you can add others below.
-- **Action**: **Download if newer** (default), **Only check**, or **Replace even if older** to switch to a repository with an older version.
+- **Action**: **Download if newer** (default), **Only check**, or **Download even if same or older** to download the same version again or switch to a repository with an older version.
 
 ### Adding a repository
 

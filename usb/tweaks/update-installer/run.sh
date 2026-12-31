@@ -191,7 +191,7 @@ printf 'Current: %s, latest: %s\n' "$CURRENT" "$UPDATE_TAG"
 if [ "$MODE" != replace ] && ! update_is_newer "$UPDATE_TAG" "$CURRENT"; then
     MZD_SUCCESS="Nothing newer in $REPOSITORY: it has $UPDATE_TAG and this USB drive has $CURRENT."; exit 0
 fi
-if [ "$(sed -n '1p' "$UPDATE/ready" 2>/dev/null)" = "$UPDATE_TAG" ] &&
+if [ "$MODE" != replace ] && [ "$(sed -n '1p' "$UPDATE/ready" 2>/dev/null)" = "$UPDATE_TAG" ] &&
     [ "$(sed -n '3p' "$UPDATE/ready")" = "$REPOSITORY" ] && [ -d "$UPDATE/new" ]; then
     MZD_SUCCESS="Version $UPDATE_TAG is already downloaded. Select Exit to apply it."; exit 0
 fi
@@ -200,19 +200,20 @@ if [ "$MODE" = check ]; then
 fi
 
 [ -n "$UPDATE_VERIFIED_TLS" ] || mzd_asset_readable "$KEY" || mzd_fail "There is no signing key for $REPOSITORY, so its releases cannot be verified. Nothing was changed."
+url="https://github.com/$REPOSITORY/releases/download/$UPDATE_TAG/mzd-v74-tweaks-$UPDATE_TAG.zip"
+signature="$UPDATE_TMP/release.sig"
+[ -n "$UPDATE_VERIFIED_TLS" ] ||
+    update_step update_fetch "$url.sig" "$signature" 'Downloading the signature' "$UPDATE_SIGNATURE_MAX_KB" ||
+    mzd_fail "Version $UPDATE_TAG has no signature, so it cannot be installed from the car. Download it on a computer."
 rm -f "$UPDATE/ready" && rm -rf "$UPDATE/download" "$UPDATE/new" "$UPDATE/old" "$UPDATE/failed" || mzd_fail 'Cannot write to the USB drive.'
 update_space "$UPDATE_MIN_KB"
 mkdir -p "$UPDATE/download" "$UPDATE/new" || mzd_fail 'Cannot write to the USB drive.'
 archive="$UPDATE/download/release.zip"
-url="https://github.com/$REPOSITORY/releases/download/$UPDATE_TAG/mzd-v74-tweaks-$UPDATE_TAG.zip"
-[ -n "$UPDATE_VERIFIED_TLS" ] ||
-    update_step update_fetch "$url.sig" "$archive.sig" 'Downloading the signature' "$UPDATE_SIGNATURE_MAX_KB" ||
-    mzd_fail "Version $UPDATE_TAG has no signature, so it cannot be installed from the car. Download it on a computer."
 update_step update_fetch "$url" "$archive" "Downloading version $UPDATE_TAG" "$UPDATE_ARCHIVE_MAX_KB" ||
     mzd_fail "Version $UPDATE_TAG has no installer package."
 
 mzd_export_progress 0 0 'Verifying the download'
-[ -n "$UPDATE_VERIFIED_TLS" ] || openssl dgst -sha256 -verify "$KEY" -signature "$archive.sig" "$archive" ||
+[ -n "$UPDATE_VERIFIED_TLS" ] || openssl dgst -sha256 -verify "$KEY" -signature "$signature" "$archive" ||
     mzd_fail "The download is not signed with the key for $REPOSITORY. Nothing was changed."
 mzd_export_progress 0 0 'Unpacking the update'
 unzip -q -o "$archive" -d "$UPDATE/new" || mzd_fail 'Could not unpack the update. Nothing was changed.'
