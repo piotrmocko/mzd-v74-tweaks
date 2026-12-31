@@ -102,6 +102,9 @@
                                                        // (the service reads the pedal each time, the other values every 2 s)
     var OBD_REFRESH = 5000;                            // ms between two reads of bt-obd's file (tyres, oil, transmission oil;
                                                        // bt-obd writes it every 30-60 s): the requests between ask only the fast values
+    var ENGINE_WAIT = 15000;                           // ms to wait for an answer before asking again (one request at a time)
+    var ENGINE_MAX_AGE = 5000;                         // ms the car's last values stay without a new answer
+    var OBD_MAX_AGE = 100000;                          // ms the same for bt-obd's reading, its own age included (obd.lua, MAX_AGE)
     var OBD_KEYS = { oil: 1, atf: 1, volt: 1, p1: 1, p2: 1, p3: 1, p4: 1, t1: 1, t2: 1, t3: 1, t4: 1, obd_age: 1 };   // bt-obd's values in an answer
     var IMG = 'apps/ecoenergy/controls/FuelConsumption/images/';
     var ECO_IMG = 'apps/ecoenergy/controls/EcoStatus/images/';
@@ -123,6 +126,7 @@
                                                        // the first answer, null when the car gives none
     var oil;                                           // the engine oil level's name in the car's last signal, undefined before the first
     var obdGot = 0;                                    // when the last answer with bt-obd's values came (its obd_age is that old)
+    var engineGot = 0;                                 // when the last answer with any value came
     var waiting = false, stopped = false, current = null, refresh = null, host = null, steering = null;
     var request = function () {}, ask = function () {}, report = function () {}, save = function () {};
 
@@ -1046,12 +1050,19 @@
         // engine values while the screen is open; a changed answer redraws. bt-obd's values (tyres, oils) only every
         // OBD_REFRESH (the first request at once), and on every request while a double tap waits for a new reading
         this.obdAt = null;
+        this.asked = null;                              // the last request: {at, open: not answered yet}
         var poll = function () {
-            var now = new Date().getTime();
+            var now = new Date().getTime(), last = self.asked;
+            // before anything else: the answer may never come (on opening: the values of a screen closed long ago)
+            if (dropOld(now)) { try { self.update(); } catch (x) { self.fail(x); return; } }
+            // a slow answer: no second request (the service is shared), but a lost one must not stop them for ever
+            if (last && last.open && now >= last.at && now - last.at < ENGINE_WAIT) { return; }
+            var mine = self.asked = { at: now, open: true };
             var obd = !!self.refreshing || self.obdAt === null || now - self.obdAt >= OBD_REFRESH || now < self.obdAt;
             if (obd) { self.obdAt = now; }
             ask('engine', { want: wantedFast(obd) }, function (error, result) {
-                if (error || self.stopped) { return; }
+                mine.open = false;
+                if (error || self.stopped || self.asked !== mine) { return; }   // given up on: its values are old
                 var e = result && result.engine, before = JSON.stringify(engine);
                 var any = false, k, kept;
                 if (e && typeof e === 'object') { for (k in e) { if (e.hasOwnProperty(k) && reading(e[k])) { any = true; } } }
@@ -1062,9 +1073,10 @@
                     for (k in engine || {}) { if (engine.hasOwnProperty(k) && OBD_KEYS[k]) { kept[k] = engine[k]; } }
                     e = kept;
                 }
-                if (any && obd) { obdGot = new Date().getTime(); }
-                // an answer without values keeps the last values (a missed read must not move the car); with none
-                // so far the car gives none: no gauges
+                if (any) { engineGot = new Date().getTime(); }
+                if (any && obd) { obdGot = engineGot; }
+                // an answer without values keeps the last values until dropOld() (a missed read must not move the car);
+                // with none so far the car gives none: no gauges
                 if (any) { engine = e; } else if (!engine) { engine = null; }
                 if (JSON.stringify(engine) !== before || self.oilDrawn !== oilKey() || (self.loading && now >= self.loadUntil)) { try { self.update(); } catch (x) { self.fail(x); } }
                 if (self.refreshing && !self.stopped) { self.dim(); }
@@ -1666,6 +1678,17 @@
     };
     // the age of bt-obd's last reading now (its obd_age came with an answer up to OBD_REFRESH ago)
     function obdAge() { return engine && reading(engine.obd_age) ? engine.obd_age + Math.max(0, new Date().getTime() - obdGot) / 1000 : null; }
+    // Values too old to show leave engine: the car's own after ENGINE_MAX_AGE, bt-obd's after OBD_MAX_AGE (or at once when
+    // the clock was set back). engine stays an object: null would take the gauges away and move the car. True when a value went.
+    function dropOld(now) {
+        if (!engine) { return false; }
+        var car = now < engineGot || now - engineGot > ENGINE_MAX_AGE;
+        var obd = now < obdGot || now - obdGot + (reading(engine.obd_age) ? engine.obd_age * 1000 : 0) > OBD_MAX_AGE;
+        var kept = {}, any = false, k;
+        for (k in engine) { if (engine.hasOwnProperty(k)) { if (OBD_KEYS[k] ? obd : car) { any = true; } else { kept[k] = engine[k]; } } }
+        if (any) { engine = kept; }
+        return any;
+    }
     ControlScreen.prototype.dim = function () {
         var r = this.refreshing, age = obdAge(), i, list = this.tyreDivs || [];
         if (r && (new Date().getTime() > r.until || (age !== null && (r.age === null || age < r.age)))) { r = this.refreshing = null; }

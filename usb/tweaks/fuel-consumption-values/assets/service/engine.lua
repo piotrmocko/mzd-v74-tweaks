@@ -22,6 +22,7 @@ M.FIELDS={
 }
 M.TTL=0.4                 -- seconds between two reads
 M.SLOW=2                  -- seconds between two reads of the other fields
+M.KEEP=5                  -- seconds a fast value stays when its reads fail
 M.FAST={pedal=true,rpm=true}   -- read on every request (only the ones a gauge shows)
 
 -- Shell code for the reads; field names are fixed above, never taken from a request.
@@ -58,7 +59,7 @@ end
 
 -- deps.run(program,args,timeout) -> {started,exitCode,stdout,stdoutTruncated}; deps.now() -> seconds
 function M.create(deps)
-    local last,at,cached=nil,{},{}   -- at: when each field was read last
+    local last,at,good,cached=nil,{},{},{}   -- at: when each field was read last, good: when it last gave an answer
     -- want: the fields the screen shows ({rpm=true}); nil reads all of them
     return {read=function(want)
         local now=deps.now()
@@ -82,8 +83,9 @@ function M.create(deps)
         for key,value in pairs(cached)do out[key]=value end
         for key in pairs(due)do
             at[key]=now
-            -- a failed read keeps the last fast values, but not when a slow field was due
-            if got or slow then out[key]=got and got[key] or nil end
+            if got then good[key]=now end
+            -- a failed read keeps the last fast values for M.KEEP, but not when a slow field was due
+            if got or slow or not good[key] or now<good[key] or now-good[key]>M.KEEP then out[key]=got and got[key] or nil end
         end
         cached=out
         return cached

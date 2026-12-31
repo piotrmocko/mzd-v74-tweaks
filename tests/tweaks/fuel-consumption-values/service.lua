@@ -90,6 +90,13 @@ t=11;out={started=false}
 e=reader.read();assert(e.coolant==88 and e.pedal==50,'a failed fast read keeps the last values')
 t=12;out={started=true,stdout='1\t0\t130\n2\t0\t0\n'}
 e=reader.read();assert(e.coolant==90 and e.pedal==0 and cmds[4]:find('EngClnt_Te_Actl',1,true),'all fields again after 2 s')
+-- fast fields alone (no slow one due): the last value for 5 s of failed reads, not for ever; a new reading starts again
+t=20;out={started=true,stdout='5\t0\t400\n'};local rpm={rpm=true}
+reader=engine.create({now=function()return t end,run=function()return out end});assert(reader.read(rpm).rpm==800)
+out={started=false};for i=1,5 do t=20+i;assert(reader.read(rpm).rpm==800,'kept for 5 s')end
+t=25.5;assert(reader.read(rpm).rpm==nil,'a value older than 5 s is dropped')
+t=26;out={started=true,stdout='5\t0\t500\n'};assert(reader.read(rpm).rpm==1000)
+t=30;out={started=false};assert(reader.read(rpm).rpm==1000,'4 s after the new reading')
 assert(next(engine.create({now=function()return 0 end,run=function()error('x')end}).read())==nil,'a failing runner gives no values')
 -- Engine speed: field 5, raw * 2 = rpm, raw at most 4000
 e=engine.parse('5\t0\t338\n');assert(e.rpm==676,'idle')

@@ -252,7 +252,54 @@ c._screen.obdAt -= 5000; poll(); assert.equal(JSON.stringify(p.want[p.want.lengt
 p.engine[p.engine.length - 1]('', { engine: { coolant: 90, rpm: 1500 } }); p.run(); assert.deepEqual(tyres(), {}, 'a read without tyres: none');
 p.set({ gauge_1: 'oil', gauge_2: 'rpm', tyre_data: 'off' }); c.cleanUp(); c = p.control('iEloopiStop');
 assert.equal(JSON.stringify(p.want[p.want.length - 1]), '["oil","rpm","intake","battery"]', 'a new screen reads the file at once');
-poll(); assert.equal(JSON.stringify(p.want[p.want.length - 1]), '["rpm","intake","battery"]', 'the oil gauge: not within 5 s either');
+p.engine[p.engine.length - 1]('', { engine: { rpm: 900 } }); poll(); assert.equal(JSON.stringify(p.want[p.want.length - 1]), '["rpm","intake","battery"]', 'the oil gauge: not within 5 s either');
+
+// The values must not freeze: without an answer (none, an empty one or an error) the car's own values give way to dashes after
+// 5 s, bt-obd's when its reading is older than 100 s; the gauges and the car keep their places. One request at a time.
+{
+    const all4 = { coolant: 88, rpm: 1500, battery: 64, oil: 97, p1: 2.3, p2: 2.3, p3: 2.3, p4: 2.3, obd_age: 10 };
+    const start = () => {
+        const q = page({ loaded: true }); q.clock = 1e6; q.win.Date = function () { this.getTime = () => q.clock; };
+        q.set({ gauge_2: 'rpm', gauge_3: 'oil', tyre_data: 'obd', battery_soc: 'off' }); q.load('EcoStatusCtrl'); q.c = q.control('iEloopiStop');
+        q.tick = ms => { q.clock += ms; [...q.timers.values()].find(f => /wantedFast/.test(String(f)))(); };
+        q.say = (e, error) => q.engine[q.engine.length - 1](error || '', error ? null : { engine: e });
+        q.text = () => q.c._screen.layer.text(); q.tyres = () => (q.text().match(/2\.3/g) || []).length;
+        q.asksTyres = () => q.want[q.want.length - 1].includes('tyres');
+        return q;
+    };
+    const shown = q => [/88/, /1500/, /Battery: 64 %/].map(r => r.test(q.text()));
+    const answers = { none: () => {}, empty: q => q.say({}), error: q => q.say(null, 'failed') };
+    for (const kind of Object.keys(answers)) {
+        const q = start(); q.say(all4); assert.deepEqual(shown(q), [true, true, true], q.text()); const x = q.c._screen.carX;
+        for (let i = 0; i < 9; i++) { q.tick(500); answers[kind](q); }
+        assert.deepEqual(shown(q), [true, true, true], kind + ': kept for 4.5 s');
+        for (let i = 0; i < 3; i++) { q.tick(500); answers[kind](q); }
+        assert.deepEqual(shown(q), [false, false, false], kind + ': no old values after 6 s: ' + q.text());
+        assert(/Coolant/.test(q.text()) && /Engine speed/.test(q.text()) && /– –/.test(q.text()), kind + ': the gauges stay, with dashes');
+        assert(/97/.test(q.text()) && q.tyres() === 4, kind + ': bt-obd\'s values stay: ' + q.text()); assert.equal(q.c._screen.carX, x, 'the car does not move');
+        while (q.clock < 1e6 + 89000) { q.tick(500); answers[kind](q); }
+        assert(/97/.test(q.text()) && q.tyres() === 4, kind + ': bt-obd\'s reading is 99 s old');
+        while (q.clock < 1e6 + 91000) { q.tick(500); answers[kind](q); }
+        assert(!/97/.test(q.text()) && q.tyres() === 0, kind + ': older than 100 s: ' + q.text()); assert(/Coolant/.test(q.text()));
+        q.tick(15000); q.say(all4); assert.deepEqual(shown(q), [true, true, true], kind + ': a new answer brings them back'); assert.equal(q.tyres(), 4);
+        q.c.cleanUp(); q.clock += 6e5; q.c = q.control('iEloopiStop');
+        assert.deepEqual(shown(q), [false, false, false], kind + ': opened again later: not the old values'); assert.equal(q.tyres(), 0); q.c.cleanUp();
+    }
+    // the car answers, only the requests with bt-obd's values fail: these still get too old
+    let q = start(); q.say(all4);
+    while (q.clock < 1e6 + 91000) { q.tick(500); if (q.asksTyres()) { q.say(null, 'failed'); } else { q.say({ coolant: 88, rpm: 1500, battery: 64 }); } }
+    assert.deepEqual(shown(q), [true, true, true]); assert(!/97/.test(q.text()) && q.tyres() === 0, 'bt-obd\'s values alone too old: ' + q.text());
+    // the clock is set back: no value stays for hours
+    q = start(); q.say(all4); q.tick(-3600000); assert.deepEqual(shown(q), [false, false, false], 'clock set back'); assert.equal(q.tyres(), 0);
+    // slow answers: no pile of requests; a lost answer does not stop them for ever, and coming late it changes nothing
+    q = start(); assert.equal(q.engine.length, 1);
+    for (let i = 0; i < 20; i++) { q.tick(500); } assert.equal(q.engine.length, 1, 'one request at a time');
+    q.tick(5500); assert.equal(q.engine.length, 2, 'asked again after 15 s'); assert(q.asksTyres(), 'a skipped turn does not count as a read of the file');
+    q.engine[0]('', { engine: all4 }); assert(!/88/.test(q.text()), 'the late answer is not shown'); q.tick(500); assert.equal(q.engine.length, 2, 'and does not free the next');
+    q.say(all4); q.say(all4); assert(/88/.test(q.text())); q.tick(500); assert.equal(q.engine.length, 3, 'answered: the next one'); assert(!q.asksTyres());
+    q.say(null, 'failed'); q.tick(500); assert.equal(q.engine.length, 4, 'an error frees the next one too');
+    q.tick(-3600000); assert.equal(q.engine.length, 5, 'clock set back: not blocked');
+}
 
 // Leaving for another app or the settings: the header is stock again when the stock title changes (at the start of the
 // transition), not only when our screen closes; between our own screens and under the Reset dialog it stays ours.
