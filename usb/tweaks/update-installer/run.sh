@@ -7,6 +7,7 @@ ROOT=$(CDPATH= cd "$HERE/../.." && pwd) || exit 1
 USER_SOURCES="$ROOT/user/update-installer/sources"
 TAB=$(printf '\t')
 UPDATE="$ROOT/update"
+UPDATE_REPOSITORY=piotrmocko/mzd-v74-tweaks
 UPDATE_MIN_KB=65536
 # From the tweak curl-ssl; it verifies certificates.
 UPDATE_CURL=/tmp/mnt/data_persist/mzd-tweaks/curl-ssl/curl
@@ -26,7 +27,13 @@ ACTION=$1; shift
 . "$HERE/fetch.sh" || exit 1
 mzd_manifest_load "$HERE/manifest.conf" || exit 1
 
-update_official() { sed -n 's/^setting\.source\.labels=//p' "$HERE/manifest.conf" | tr -d '\r'; }
+# GitHub ignores case and a trailing .git.
+update_is_official() {
+    awk -v name="$1" -v official="$UPDATE_REPOSITORY" 'BEGIN {
+        name = tolower(name); sub(/[.]git$/, "", name)
+        exit name "" != tolower(official)
+    }'
+}
 # Prints the repository, followed by " unsigned" when the file says so.
 update_repository() {
     awk '
@@ -43,12 +50,13 @@ update_repository() {
 }
 # One line per source: ID, repository, public key file or "unsigned".
 update_sources() {
-    printf 'official\t%s\t%s\n' "$(update_official)" "$HERE/assets/release-key.pem"
+    printf 'official\t%s\t%s\n' "$UPDATE_REPOSITORY" "$HERE/assets/release-key.pem"
     for source_file in "$USER_SOURCES"/*.conf; do
         [ -f "$source_file" ] && [ ! -L "$source_file" ] || continue
         source_id=${source_file##*/}; source_id=${source_id%.conf}
         case "$source_id" in official|[!a-z0-9]*|*[!a-z0-9_-]*) continue ;; esac
         [ "${#source_id}" -le 32 ] && repository=$(update_repository "$source_file") || continue
+        ! update_is_official "${repository%% *}" || continue
         source_key="$USER_SOURCES/$source_id.pem"
         case "$repository" in *' unsigned') source_key=unsigned ;; esac
         printf '%s\t%s\t%s\n' "$source_id" "${repository%% *}" "$source_key"
@@ -61,8 +69,10 @@ update_can_install() {
 update_source_settings() {
     update_sources | while IFS="$TAB" read -r source_id repository key; do
         usable=0; ! update_can_install "$key" || usable=1
-        [ "$key" != unsigned ] || repository="$repository (unsigned)"
-        printf '%s\t%s\t%s\n' "$source_id" "$repository" "$usable"
+        label=$source_id
+        [ "$source_id" != official ] || label=Official
+        [ "$key" != unsigned ] || label="$label (unsigned)"
+        printf '%s\t%s\t%s\n' "$source_id" "$label" "$usable"
     done | awk -F"$TAB" '
         NR == 1 {options = $1; labels = $2}
         NR > 1 {options = options " " $1; labels = labels "|" $2}
@@ -91,10 +101,6 @@ update_own_tweaks() {
         ! awk -v id="$own_id" '$0 == id "" {found=1} END {exit !found}' "$ROOT/lib/release-tweaks.txt" 2>/dev/null || continue
         printf '%s\n' "$own_id"
     done
-}
-update_all_pending() {
-    for pending in "$ROOT/exports/update-all/pending"/*/ready; do [ ! -e "$pending" ] || return 0; done
-    return 1
 }
 update_space() {
     free_kb=$(df -Pk "$ROOT" | awk 'NR == 2 {print $4}')
@@ -176,18 +182,18 @@ update_step() {
 }
 
 ! mzd_update_unfinished "$ROOT" ||
-    mzd_fail 'The last update is not finished. Select Exit, then unplug the USB drive and plug it in again. If this message comes back, copy the installer to the USB drive on a computer.'
+    mzd_fail 'The last update is not finished. Select Exit, then unplug the USB drive and plug it in again. If this message comes back, copy MZD Installer to the USB drive on a computer.'
 if [ "$MODE" = discard ]; then
     [ -e "$UPDATE/ready" ] || { MZD_SUCCESS='There is no download to delete.'; exit 0; }
     rm -f "$UPDATE/ready" && sync && rm -rf "$UPDATE/new" "$UPDATE/apply.sh" || mzd_fail 'Cannot write to the USB drive.'
-    MZD_SUCCESS='The download was deleted. The installer on this USB drive was not changed.'; exit 0
+    MZD_SUCCESS='The download was deleted. MZD Installer on this USB drive was not changed.'; exit 0
 fi
 CURRENT=$(mzd_installer_version "$ROOT")
 [ "$CURRENT" != unknown ] || mzd_fail 'The VERSION file on this USB drive is missing or invalid.'
-[ "$MODE" = check ] || ! update_all_pending ||
+[ "$MODE" = check ] || ! mzd_update_all_pending "$ROOT" ||
     mzd_fail 'Update All was interrupted and still has tweaks to put back from this USB drive. Run Update All in that car first. If no car needs it any more, delete the folders in exports/update-all/pending/.'
 [ -z "$UPDATE_VERIFIED_TLS" ] || [ -x "$UPDATE_CURL" ] ||
-    mzd_fail "$REPOSITORY is marked unsigned. Install System > curl with SSL first; without it the car cannot check that a release comes from GitHub."
+    mzd_fail "$REPOSITORY is marked unsigned. Install System > Secure Downloads (curl) first; without it the car cannot check that a release comes from GitHub."
 reason=$(update_online) || mzd_fail "$reason"
 
 mzd_export_progress 0 0 'Checking for updates'
@@ -199,7 +205,7 @@ fi
 if [ "$MODE" != replace ] && [ "$(sed -n '1p' "$UPDATE/ready" 2>/dev/null)" = "$UPDATE_TAG" ] &&
     [ "$(sed -n '3p' "$UPDATE/ready")" = "$REPOSITORY" ] && [ -d "$UPDATE/new" ]; then
     MZD_STATUS='MZD_EXIT_REQUIRED mode=discard'
-    MZD_SUCCESS="Version $UPDATE_TAG is already downloaded. Select OK to close the installer and apply it."; exit 0
+    MZD_SUCCESS="Version $UPDATE_TAG is already downloaded. Select OK to close MZD Installer and apply it."; exit 0
 fi
 if [ "$MODE" = check ]; then
     MZD_SUCCESS="Version $UPDATE_TAG is available in $REPOSITORY (this USB drive has $CURRENT). Choose Download if newer to get it."; exit 0
@@ -246,5 +252,5 @@ printf '%s\n%s\n%s\n' "$UPDATE_TAG" "$CURRENT" "$REPOSITORY" > "$UPDATE/ready.ne
     mzd_fail 'Could not prepare the update on the USB drive.'
 mzd_export_progress 1 1 'Update ready'
 MZD_STATUS='MZD_EXIT_REQUIRED mode=discard'
-MZD_SUCCESS="Version $UPDATE_TAG is ready. Select OK to apply it; the installer closes and opens again. Do not unplug the USB drive until it does.${kept:+
+MZD_SUCCESS="Version $UPDATE_TAG is ready. Select OK to apply it; MZD Installer closes and opens again. Do not unplug the USB drive until it does.${kept:+
 Your own tweaks are kept:$kept.}"
