@@ -1442,8 +1442,9 @@
         el("dialog-body").scrollTop = 0;
         el("result-ok").onclick = function () {closeDialog();callback();}; el("result-ok").focus();
     }
-    function executeAction(item, action, callback, restoreHash) {
+    function executeAction(item, action, callback, restoreHash, undo) {
         if(action==="restore-original") {call(["restore-original",item.id,restoreHash],callback);return;}
+        if(undo){call(["action",item.id,action,undo],callback);return;}
         var options;
         if(action==="uninstall" && item.preserveConfig){call(["action",item.id,"uninstall","--preserve-config"],callback);return;}
         if(action==="update"){call(["action",item.id,"update",item.manifest.version],callback);return;}
@@ -1514,7 +1515,7 @@
         el("action").onclick=function () {perform(item,"restore-original",hash);};
         el("dialog-body").scrollTop=0; updateDialogScrollbar(); el("back").focus();
     }
-    function perform(item, action, restoreHash) {
+    function perform(item, action, restoreHash, undo) {
         if(detailBusy() || choicePicker)return;
         var actionName = action==="restore-original" ? "Restore" : action.charAt(0).toUpperCase() + action.slice(1);
         var workingTimer = null, workingDots = 0;
@@ -1542,6 +1543,8 @@
             if (result && result.stdout) result.stdout=result.stdout.replace(/^MZD_RECOVERY_CANDIDATE\n/gm,"");
             var dynamicRestart=result && /(^|\n)MZD_REBOOT_REQUIRED\n/.test(result.stdout);
             if (result && result.stdout) result.stdout=result.stdout.replace(/^MZD_REBOOT_REQUIRED\n/gm,"");
+            var exitMarker=result && result.stdout && result.stdout.match(/(?:^|\n)MZD_EXIT_REQUIRED ([a-z][a-z0-9_]*=[a-z0-9][a-z0-9_-]*)(?:\n|$)/);
+            if (exitMarker) result.stdout=result.stdout.replace(/^MZD_EXIT_REQUIRED .*(?:\n|$)/gm,"");
             var problem = error || resultError(result);
             var critical = !!error || !result || (result.started && (result.exitCode === 2 || !!result.signal || result.exitCode === null));
             if (critical) locked=true;
@@ -1558,8 +1561,10 @@
             controls(); footer(locked ? "Critical worker failure. Do NOT reboot." : status);
             var title = critical ? "Manual check required" : problem ? "Operation failed" : "Operation completed";
             var dotState = problem ? "error" : (action === "install" || action === "update") ? "installed" : "uninstalled";
+            var exitUndo=exitMarker && !problem && !locked ? exitMarker[1] : "";
             showResult(item.name+" - "+title,message,critical,function () {
                 if (locked) return;
+                if (exitUndo) {exit();return;}
                 if (item.manifest.refresh_all) {refreshAll();return;}
                 scanning=true; controls(); footer("Checking " + item.name + "...");
                 checkStatus(item,function () {
@@ -1567,8 +1572,12 @@
                     if (recoveryCandidate && action==="install" && !locked) openDetails(item);
                 });
             },status,dotState);
+            if (exitUndo) {
+                text("back","Cancel");show("back",true);el("back").disabled=false;
+                el("back").onclick=function () {text("back","Back");perform(item,action,null,exitUndo);};
+            }
         }
-        executeAction(item,action,complete,restoreHash);
+        executeAction(item,action,complete,restoreHash,undo);
     }
     var focusPending=false;
     function checkFocusRequest() {

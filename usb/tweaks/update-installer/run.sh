@@ -12,7 +12,7 @@ UPDATE_MIN_KB=65536
 UPDATE_CURL=/tmp/mnt/data_persist/mzd-tweaks/curl-ssl/curl
 
 case "${1:-}" in
-    ''|-h|--help) printf 'Usage: sh run.sh <run|status|settings|preflight> [source=<id>] [mode=download|check|replace]\n'; exit 0 ;;
+    ''|-h|--help) printf 'Usage: sh run.sh <run|status|settings|preflight> [source=<id>] [mode=download|check|replace|discard]\n'; exit 0 ;;
     status|settings|preflight) [ "$#" = 1 ] || { printf 'Unexpected arguments for %s.\n' "$1" >&2; exit 1; } ;;
     run) ;;
     *) printf 'Unsupported action. Use run, status, settings or preflight.\n' >&2; exit 1 ;;
@@ -159,13 +159,13 @@ SOURCE=$(mzd_setting source) || exit 1
 update_sources | awk -F"$TAB" -v want="$SOURCE" '$1 == want {print $2; print $3}' > "$UPDATE_TMP/source" || exit 1
 REPOSITORY=$(sed -n '1p' "$UPDATE_TMP/source"); KEY=$(sed -n '2p' "$UPDATE_TMP/source")
 [ -n "$REPOSITORY" ] || { printf 'The selected update source no longer exists.\n' >&2; exit 1; }
-update_ready_check || exit 1
+[ "$MODE" = discard ] || update_ready_check || exit 1
 UPDATE_VERIFIED_TLS=''
 [ "$KEY" != unsigned ] || UPDATE_VERIFIED_TLS=true
 
 mzd_begin "$SELF" "$ID" update_cleanup
 mzd_report_start
-printf '%s\nRepository: %s\n' "$openssl_version" "$REPOSITORY"
+[ "$MODE" = discard ] || printf '%s\nRepository: %s\n' "$openssl_version" "$REPOSITORY"
 
 # Runs a step with its stderr captured, so that the reason reaches the result dialog.
 update_step() {
@@ -177,6 +177,11 @@ update_step() {
 
 ! mzd_update_unfinished "$ROOT" ||
     mzd_fail 'The last update is not finished. Select Exit, then unplug the USB drive and plug it in again. If this message comes back, copy the installer to the USB drive on a computer.'
+if [ "$MODE" = discard ]; then
+    [ -e "$UPDATE/ready" ] || { MZD_SUCCESS='There is no download to delete.'; exit 0; }
+    rm -f "$UPDATE/ready" && sync && rm -rf "$UPDATE/new" "$UPDATE/apply.sh" || mzd_fail 'Cannot write to the USB drive.'
+    MZD_SUCCESS='The download was deleted. The installer on this USB drive was not changed.'; exit 0
+fi
 CURRENT=$(mzd_installer_version "$ROOT")
 [ "$CURRENT" != unknown ] || mzd_fail 'The VERSION file on this USB drive is missing or invalid.'
 [ "$MODE" = check ] || ! update_all_pending ||
@@ -193,7 +198,8 @@ if [ "$MODE" != replace ] && ! update_is_newer "$UPDATE_TAG" "$CURRENT"; then
 fi
 if [ "$MODE" != replace ] && [ "$(sed -n '1p' "$UPDATE/ready" 2>/dev/null)" = "$UPDATE_TAG" ] &&
     [ "$(sed -n '3p' "$UPDATE/ready")" = "$REPOSITORY" ] && [ -d "$UPDATE/new" ]; then
-    MZD_SUCCESS="Version $UPDATE_TAG is already downloaded. Select Exit to apply it."; exit 0
+    MZD_STATUS='MZD_EXIT_REQUIRED mode=discard'
+    MZD_SUCCESS="Version $UPDATE_TAG is already downloaded. Select OK to close the installer and apply it."; exit 0
 fi
 if [ "$MODE" = check ]; then
     MZD_SUCCESS="Version $UPDATE_TAG is available in $REPOSITORY (this USB drive has $CURRENT). Choose Download if newer to get it."; exit 0
@@ -239,5 +245,6 @@ mkdir -p "$UPDATE/old" && cp "$ROOT/lib/update-apply.sh" "$UPDATE/apply.sh" && s
 printf '%s\n%s\n%s\n' "$UPDATE_TAG" "$CURRENT" "$REPOSITORY" > "$UPDATE/ready.next" && mv "$UPDATE/ready.next" "$UPDATE/ready" && sync ||
     mzd_fail 'Could not prepare the update on the USB drive.'
 mzd_export_progress 1 1 'Update ready'
-MZD_SUCCESS="Version $UPDATE_TAG is ready. Select Exit to apply it; the installer then opens again. Do not unplug the USB drive until it does.${kept:+
+MZD_STATUS='MZD_EXIT_REQUIRED mode=discard'
+MZD_SUCCESS="Version $UPDATE_TAG is ready. Select OK to apply it; the installer closes and opens again. Do not unplug the USB drive until it does.${kept:+
 Your own tweaks are kept:$kept.}"

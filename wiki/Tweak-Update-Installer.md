@@ -5,12 +5,12 @@
 Checks for a newer MZD Tweaks release over the car's own Wi-Fi and downloads it to your USB drive, without a computer.
 
 > [!NOTE]
-> Not yet tested in a vehicle. If your car's software cannot make the secure connection GitHub requires, the tool shows **Unavailable** with the reason; update the USB drive on a computer instead.
+> Tested in a car on firmware 74.00.324. If your car's software cannot make the secure connection GitHub requires, the tool shows **Unavailable** with the reason; update the USB drive on a computer instead.
 
 ## ⚙️ Settings
 
 - **Repository**: the GitHub repository to update from. The official one is built in; you can add others below.
-- **Action**: **Download if newer** (default), **Only check**, or **Download even if same or older** to download the same version again or switch to a repository with an older version.
+- **Action**: **Download if newer** (default), **Only check**, **Delete the download** (if you have not applied it yet), or **Download even if same or older** to download the same version again or switch to a repository with an older version.
 
 ### Adding a repository
 
@@ -30,7 +30,7 @@ If the repository does not sign its releases, leave out the `.pem` file and add 
 
 1. In the car settings, join a Wi-Fi network or a phone hotspot (2.4 GHz).
 2. In the installer, select **Tools > Update Installer** and select **Run**.
-3. When it reports that the new version is ready, select **Exit**. The installer applies the update and opens again. Keep the USB drive plugged in until it does. If an installed tweak needs a restart and you choose **Restart**, the update is applied first and the CMU then restarts.
+3. When it reports that the new version is ready, select **OK**. The installer closes, applies the update and opens again. Select **Cancel** to delete the download instead. Keep the USB drive plugged in until it does. If an installed tweak needs a restart and you choose **Restart**, the update is applied first and the CMU then restarts.
 
 ## 📂 Notes
 

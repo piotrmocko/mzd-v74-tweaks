@@ -1,7 +1,7 @@
 # Installer updates over Wi-Fi
 
 **Tools > Update Installer** (`usb/tweaks/update-installer/`) downloads the latest GitHub release to the USB
-drive. The launcher applies it on Exit.
+drive. The launcher applies it on Exit, which **OK** on the result starts (`MZD_EXIT_REQUIRED`, see the [worker contract](Worker-contract.md#closing-the-launcher-after-a-run)).
 
 ## Download
 
