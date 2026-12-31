@@ -1,8 +1,8 @@
 # ⏩ Skip Startup Disclaimer
 
-*Part of [All Tweaks](Tweaks) (Interface)* · Version **1.0.0** · Firmware **74.00.324 / 74.00.331 - 333**
+*Part of [All Tweaks](Tweaks) (Interface)* · Version **1.0.1** · Firmware **74.00.324 / 74.00.331 - 333**
 
-Confirms the safety disclaimer for you each time Mazda Connect starts, so you no longer have to press **Agree**.
+Confirms the safety disclaimer for you each time Mazda Connect starts, so you no longer have to press **Agree**. The startup animation is told to stop only after the next screen has opened.
 
 | Stock startup disclaimer | With the tweak |
 | --- | --- |

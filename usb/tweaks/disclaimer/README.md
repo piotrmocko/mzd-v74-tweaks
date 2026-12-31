@@ -5,6 +5,7 @@ Acknowledges the safety disclaimer automatically each time Mazda Connect starts,
 ## Features
 
 - **No startup disclaimer**: The disclaimer screen is confirmed for you as soon as it opens.
+- **Startup animation**: It is told to stop only after the next screen has opened.
 - **Nothing else changes**: The reversing-camera warning is a separate tweak, **Reverse Camera**.
 
 ## Installation blockers

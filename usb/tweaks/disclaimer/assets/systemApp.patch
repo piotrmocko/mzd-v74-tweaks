@@ -1,6 +1,6 @@
 --- target.data
 +++ target.data
-@@ -315,28 +315,20 @@
+@@ -315,27 +315,28 @@
              },
          }, // end of "DisplayOff" 
  
@@ -23,7 +23,7 @@
 -                    text1Id : 'DisclaimerText',     
 -                }
 +        "Disclaimer": {
-+            // No More Disclaimer
++            // Skip Startup Disclaimer: nothing is drawn, the startup animation stays visible.
 +            "template": "NoCtrlTmplt",
 +            "hideHomeBtn": true,
 +            "properties": {
@@ -33,12 +33,19 @@
              },
 -            "displayedFunction" : this._displayedDisclaimer.bind(this),
 -            "noLongerDisplayedFunction" : this._noLongerDisplayedDisclaimer.bind(this),
--            "contextOutFunction": this._displayedDisclaimerOut.bind(this),
 +            "readyFunction": function () {
-+                framework.sendEventToMmui("system", "DisposeIntroVideo");
 +                framework.sendEventToMmui("common", "Global.Yes");
-+                framework.sendEventToMmui("system", "NotifyDisclaimerEnd");
 +            }.bind(this),
++            // If the answer is lost, the stock timer answers again every 3.5 s.
++            "displayedFunction": function () {
++                clearTimeout(this._disclaimerTime.timeoutId);
++                this._disclaimerTime.timeoutId = setTimeout(this._disclaimerTimedout.bind(this), 3500);
++            }.bind(this),
++            // The next screen is up: stop the timer, then the animation.
++            "noLongerDisplayedFunction": function () {
++                this._noLongerDisplayedDisclaimer();
++                framework.sendEventToMmui("system", "DisposeIntroVideo");
++            }.bind(this),
+             "contextOutFunction": this._displayedDisclaimerOut.bind(this),
          }, // end of Disclaimer
  
-         "SystemWarning" : {
