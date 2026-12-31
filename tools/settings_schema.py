@@ -3,7 +3,7 @@ import re
 
 NAME = re.compile(r'[a-z][a-z0-9_]{0,31}')
 TOKEN = re.compile(r'[a-z0-9][a-z0-9_-]{0,31}')
-FIELDS = {'type', 'label', 'default', 'min', 'max', 'step', 'unit', 'help', 'options', 'labels', 'asset', 'asset_source', 'asset_when'}
+FIELDS = {'type', 'label', 'default', 'min', 'max', 'step', 'unit', 'help', 'options', 'labels', 'parent', 'parent_options', 'when', 'asset', 'asset_source', 'asset_when'}
 
 
 def integer(value):
@@ -19,7 +19,7 @@ def definitions(raw):
         if not key.startswith('setting.'):
             continue
         parts = key.split('.')
-        if len(parts) != 3 or parts[1] not in result or parts[2] not in FIELDS or len(value.encode('utf-8')) > (4096 if parts[2] in ('options', 'labels') else 256):
+        if len(parts) != 3 or parts[1] not in result or parts[2] not in FIELDS or len(value.encode('utf-8')) > (4096 if parts[2] in ('options', 'labels', 'parent_options') else 256):
             raise ValueError('Invalid setting field: ' + key)
         result[parts[1]][parts[2]] = value
     seen_assets = set()
@@ -40,8 +40,21 @@ def definitions(raw):
                 labels = d['labels'].split('|')
                 if len(labels) != len(options) or not all(labels):
                     raise ValueError('Labels must match the choices: ' + name)
-        elif 'options' in d or 'labels' in d:
+            if 'parent' in d or 'parent_options' in d:
+                names_before = list(result)[:list(result).index(name)]
+                parent = result[d['parent']] if d.get('parent') in names_before else {}
+                if parent.get('type') != 'choice' or 'parent' in parent:
+                    raise ValueError('Parent must be an earlier independent choice: ' + name)
+                owners = d.get('parent_options', '').split(' ')
+                if len(owners) != len(options) or '*' not in owners or any(o != '*' and not valid(parent, o) for o in owners):
+                    raise ValueError('Invalid parent options: ' + name)
+        elif any(k in d for k in ('options', 'labels', 'parent', 'parent_options')):
             raise ValueError('Options on non-choice setting: ' + name)
+        if 'when' in d:
+            condition, separator, wanted = d['when'].partition(':')
+            earlier = result[condition] if condition in list(result)[:list(result).index(name)] else {}
+            if not separator or earlier.get('type') != 'choice' or wanted and any(not valid(earlier, v) for v in wanted.split(',')):
+                raise ValueError('Invalid condition: ' + name)
         if any(k in d for k in ('asset', 'asset_source', 'asset_when')):
             if (kind != 'choice' or not all(k in d for k in ('asset', 'asset_source', 'asset_when'))
                 or any(not re.fullmatch(r'[A-Za-z0-9][A-Za-z0-9_.-]*\.(conf|key)', d[k]) for k in ('asset', 'asset_source'))

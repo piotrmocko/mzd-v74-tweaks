@@ -7,7 +7,24 @@ function valid(key,v,   t) {
     if(t=="boolean") return v=="true" || v=="false"
     return index(" " field[key,"options"] " "," " v " ") && v ~ /^[a-z0-9][a-z0-9_-]*$/
 }
-function schema(   i,j,k,p,n,a,b,o,seenOptions,seenAssets) {
+function allowed(key,v,parentValue,   a,b,j,n) {
+    if(!present[key,"parent"])return 1
+    n=split(field[key,"options"],a," "); split(field[key,"parent_options"],b," ")
+    for(j=1;j<=n;j++)if(a[j]==v "")return b[j]=="*" || b[j]==parentValue ""
+    return 0
+}
+function common(key,   a,b,j,n) {
+    n=split(field[key,"options"],a," "); split(field[key,"parent_options"],b," ")
+    for(j=1;j<=n;j++)if(b[j]=="*")return a[j]
+    return ""
+}
+# A setting with an unmet condition is not shown and keeps its schema default.
+function applies(key,   a,b) {
+    if(!present[key,"when"])return 1
+    split(field[key,"when"],a,":"); b=effective[a[1]]
+    return index("," a[2] ",","," b ",")>0
+}
+function schema(   i,j,k,p,n,a,b,o,parent,seenKeys,seenOptions,seenAssets) {
     n=split(list,keys," "); if(n>16)fail("At most 16 settings are supported.")
     for(i=1;i<=n;i++) {
         k=keys[i]
@@ -30,7 +47,21 @@ function schema(   i,j,k,p,n,a,b,o,seenOptions,seenAssets) {
                 if(split(field[k,"labels"],b,"|")!=j)fail("Labels must match the choices: " k)
                 for(j in b)if(b[j]=="")fail("Empty choice label: " k)
             }
-        } else if(present[k,"options"] || present[k,"labels"])fail("Options on non-choice setting: " k)
+            if(present[k,"parent"] || present[k,"parent_options"]) {
+                parent=field[k,"parent"]
+                if(!seenKeys[parent] || field[parent,"type"]!="choice" || present[parent,"parent"])fail("Parent must be an earlier independent choice: " k)
+                if(split(field[k,"parent_options"],b," ")!=split(o,a," "))fail("Parent options must match the choices: " k)
+                for(j in b)if(b[j]!="*" && !valid(parent,b[j]))fail("Invalid parent option: " k)
+                if(common(k)=="")fail("One choice must be available for every parent option: " k)
+            }
+        } else if(present[k,"options"] || present[k,"labels"] || present[k,"parent"] || present[k,"parent_options"])fail("Options on non-choice setting: " k)
+        if(present[k,"when"]) {
+            n=split(field[k,"when"],a,":"); parent=a[1]
+            if(n!=2 || !seenKeys[parent] || field[parent,"type"]!="choice")fail("Condition must name an earlier choice: " k)
+            n=split(a[2],b,","); for(j=1;j<=n;j++)if(!valid(parent,b[j]))fail("Invalid condition: " k)
+            n=split(list,keys," ")
+        }
+        seenKeys[k]=1
         if(present[k,"asset"] || present[k,"asset_source"] || present[k,"asset_when"]) {
             if(p!="choice" || !present[k,"asset"] || !present[k,"asset_source"] || !present[k,"asset_when"] ||
                field[k,"asset"] !~ /^[A-Za-z0-9][A-Za-z0-9_.-]*[.](conf|key)$/ ||
@@ -51,8 +82,8 @@ NR==FNR {
         list=value
         if(list!="" && list !~ /^[a-z][a-z0-9_]*( [a-z][a-z0-9_]*)*$/)fail("Invalid settings list.")
     } else if(key ~ /^setting\./) {
-        if(split(key,parts,"[.]")!=3 || parts[3] !~ /^(type|label|default|min|max|step|unit|help|options|labels|asset|asset_source|asset_when)$/)fail("Unknown setting field: " key)
-        if(length(value)>(parts[3]=="options" || parts[3]=="labels"?4096:256) || present[parts[2],parts[3]]++)fail("Duplicate or oversized setting field: " key)
+        if(split(key,parts,"[.]")!=3 || parts[3] !~ /^(type|label|default|min|max|step|unit|help|options|labels|parent|parent_options|when|asset|asset_source|asset_when)$/)fail("Unknown setting field: " key)
+        if(length(value)>(parts[3]=="options" || parts[3]=="labels" || parts[3]=="parent_options"?4096:256) || present[parts[2],parts[3]]++)fail("Duplicate or oversized setting field: " key)
         field[parts[2],parts[3]]=value
     }
     next
@@ -85,8 +116,8 @@ live != "" && FILENAME == live {
     if(!at)fail("Invalid live setting line.")
     key=substr($0,1,at-1); value=substr($0,at+1)
     if(key ~ /^setting\./) {
-        if(split(key,parts,"[.]")!=3 || parts[3] !~ /^(options|labels|default)$/)fail("Unsupported live setting field: " key)
-        if(length(value)>(parts[3]=="default"?256:4096) || live_present[parts[2],parts[3]]++)fail("Duplicate or oversized live setting field: " key)
+        if(split(key,parts,"[.]")!=3 || parts[3] !~ /^(options|labels|parent_options|when|default)$/)fail("Unsupported live setting field: " key)
+        if(length(value)>(parts[3]=="default" || parts[3]=="when"?256:4096) || live_present[parts[2],parts[3]]++)fail("Duplicate or oversized live setting field: " key)
         live_field[parts[2],parts[3]]=value
         next
     }
@@ -130,7 +161,7 @@ END {
             user_warning[++user_warn_count]="Invalid default for " key ": " user_def[key]
             continue
         }
-        field[key,"default"]=user_def[key]
+        chosen[key]=user_def[key]
     }
     for(w=1; w<=user_warn_count; w++) {
         print "::warning::" user_warning[w]
@@ -145,9 +176,21 @@ END {
     for(i=1;i<=count;i++) {
         key=keys[i]
         if(strict && !supplied[key])fail("Saved value missing: " key)
-        value=supplied[key] ? input[key] : field[key,"default"]
-        if(mode=="upgrade" && !valid(key,value))value=field[key,"default"]
-        if(!valid(key,value))fail("Invalid value for " key ": " value)
+        value=supplied[key] ? input[key] : (key in chosen) ? chosen[key] : field[key,"default"]
+        if(mode=="upgrade" && !valid(key,value))value=(key in chosen) ? chosen[key] : field[key,"default"]
+        if(!valid(key,value)) {
+            if((key SUBSEP "options") in live_present)fail("The selected " tolower(field[key,"label"]) " is no longer listed. Go back, open the details again and choose another one.")
+            fail("Invalid value for " key ": " value)
+        }
+        if(!applies(key)) {
+            effective[key]=field[key,"default"]
+            if(supplied[key] && value!=effective[key] "" && mode!="upgrade")fail("Value for " key " does not apply here: " value)
+            if(mode!="info")value=effective[key]
+        } else if(!allowed(key,value,effective[field[key,"parent"]])) {
+            if(supplied[key] && mode!="upgrade")fail("Value for " key " does not belong to the selected " field[key,"parent"] ": " value)
+            value=common(key)
+        }
+        if(applies(key))effective[key]=value
         if(mode!="check")print (mode=="info" ? "value." : "") key "=" value
     }
 }

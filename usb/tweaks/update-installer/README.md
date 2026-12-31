@@ -8,11 +8,12 @@ Checks GitHub for a newer version of MZD Installer and its tweaks over the car's
 2. Join a Wi-Fi network or phone hotspot in the car settings. The built-in radio is 2.4 GHz only.
 3. Open **Tools -> Update MZD Installer** and select **Run**. **Only check** reports the version without downloading.
    **Download even if same or older** always downloads, for example to repair the USB drive or go back to another repository.
+   **Release** offers the releases of the selected repository; the list is loaded when you open the view.
 4. When the update is ready, select **OK**. MZD Installer closes, applies it and opens again, unless a restart of the CMU is pending; then the CMU restarts. **Cancel** deletes the download, and so does the action **Delete the download** later.
 
 ## Other repositories
 
-**Repository** lists **Official** (`piotrmocko/mzd-v74-tweaks`) and, by file name, every source on the USB drive in `user/update-installer/sources/`.
+**Repository** appears once you add a source. It lists **Official** (`piotrmocko/mzd-v74-tweaks`) and, by file name, every source on the USB drive in `user/update-installer/sources/`.
 A source is two files with the same name (lowercase letters, digits, `-` and `_`):
 
 - `<name>.conf` with one line: `repository=<owner>/<repository>`
@@ -24,6 +25,9 @@ Without a key only **Only check** works. Updates keep these files.
 
 For a repository that does not sign its releases, add the line `unsigned=true` to its `.conf`. The car then only
 checks that the release comes from GitHub. The official repository is always checked for its signature, so a source that points to it is ignored.
+
+To install branches of such a repository too, also add the line `branches=true`. Then choose **Branch** in **Install**. Without `unsigned=true` it has no
+effect, because branches are never signed. A branch is downloaded unless the USB drive already has its latest commit.
 
 ## Notes
 
@@ -37,4 +41,4 @@ checks that the release comes from GitHub. The official repository is always che
 - The download must carry a valid release signature, unless its repository is marked `unsigned=true`. Without one nothing is changed.
 - An update interrupted by a power loss continues the next time the USB drive is plugged in, if its file system survived.
 - If an update cannot be applied, the previous version is restored and MZD Installer opens again with a message.
-- Needs a valid date in the car (from GPS sync), about 64 MB of free space and internet access. Wireless Android Auto or CarPlay can keep the built-in Wi-Fi busy.
+- Needs a valid date in the car (from GPS sync), about 64 MB of free space (160 MB for a branch) and internet access. Wireless Android Auto or CarPlay can keep the built-in Wi-Fi busy.

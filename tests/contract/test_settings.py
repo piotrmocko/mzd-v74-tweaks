@@ -97,6 +97,15 @@ with tempfile.TemporaryDirectory(prefix='cmu-settings-') as temporary:
     assert 'value.profile=large' in r.stdout
     assert 'warning.1=Unknown default: unknown_key' in r.stdout
     assert 'Unknown default: unknown_key' in r.stderr
+    # An update keeps valid saved values; one that is no longer an option gets the user's default
+    upgrade = base / 'upgrade.sh'
+    saved = base / 'saved.conf'
+    write(upgrade, '. ' + shlex.quote(bp(usb / 'lib/settings.sh')) + '\nmzd_settings_upgrade "$@"\n')
+    for user, profile in [('profile=large\n', 'large'), ('profile=gone\n', 'stock'), ('', 'stock')]:
+        write(user_conf, user)
+        write(saved, 'log_limit_mb=30\nprofile=huge\n')
+        r = subprocess.run([SHELL, bp(upgrade), bp(manifest), bp(saved)], capture_output=True, text=True, timeout=limit(30))
+        assert r.returncode == 0 and r.stdout == f'log_limit_mb=30\ncompress=true\nprofile={profile}\n', (user, r.stdout, r.stderr)
     # Size limit on settings.conf (exceeding 64 KB is rejected)
     write(user_conf, 'log_limit_mb=30\n' + ('# padding comment line\n' * 3000))
     assert user_conf.stat().st_size > 65536
@@ -204,6 +213,26 @@ with tempfile.TemporaryDirectory(prefix='cmu-settings-') as temporary:
     # Shell and Python readers agree about schema errors and literal labels.
     driver = base/'schema.sh'
     write(driver, '. '+shlex.quote(bp(usb/'lib/manifest.sh'))+'\nmzd_manifest_load "$1"\n')
+    dependent = original[:original.index('settings=')] + (
+        'settings=profile detail compress\nsetting.profile.type=choice\nsetting.profile.label=Profile\nsetting.profile.default=one\nsetting.profile.options=one two\n'
+        'setting.detail.type=choice\nsetting.detail.label=Detail\nsetting.detail.default=all\nsetting.detail.options=all only\n'
+        'setting.detail.parent=profile\nsetting.detail.parent_options=* one\n'
+        'setting.compress.type=boolean\nsetting.compress.label=Compress\nsetting.compress.default=true\nsetting.compress.when=profile:two\n')
+    write(manifest, dependent)
+    normalize = base / 'normalize.sh'
+    write(normalize, '. ' + shlex.quote(bp(usb / 'lib/settings.sh')) + '\nmzd_settings_normalize "$@"\n')
+    for values, detail in [([], 'all'), (['detail=only'], 'only'), (['profile=two'], 'all'), (['profile=two', 'detail=only'], None)]:
+        r = subprocess.run([SHELL, bp(normalize), bp(manifest), *values], env=env, capture_output=True, text=True, timeout=limit(15))
+        if detail:
+            assert f'detail={detail}\n' in r.stdout, (values, r.stderr)
+        else:
+            assert r.returncode == 1 and 'does not belong to the selected profile' in r.stderr, (values, r.stdout)
+    for values, compress in [([], 'true'), (['compress=true'], 'true'), (['compress=false'], None), (['profile=two', 'compress=false'], 'false')]:
+        r = subprocess.run([SHELL, bp(normalize), bp(manifest), *values], env=env, capture_output=True, text=True, timeout=limit(15))
+        if compress:
+            assert f'compress={compress}\n' in r.stdout, (values, r.stderr)
+        else:
+            assert r.returncode == 1 and 'Value for compress does not apply here' in r.stderr, (values, r.stdout)
     options64=' '.join('opt'+str(i).zfill(2)+'x'*27 for i in range(64))
     extended=original.replace('stock medium large',options64).replace('profile.default=stock','profile.default='+options64.split()[0])
     conditional=original+'setting.profile.asset=example.conf\nsetting.profile.asset_source=public.key\nsetting.profile.asset_when=stock\n'
@@ -218,7 +247,12 @@ with tempfile.TemporaryDirectory(prefix='cmu-settings-') as temporary:
                            (original+'setting.profile.labels=Stock|Medium size|Large\n', True),
                            (original+'setting.profile.labels=Stock|Medium\n', False),
                            (original+'setting.profile.labels=Stock||Large\n', False),
-                           (original+'setting.compress.labels=On|Off\n', False)]:
+                           (original+'setting.compress.labels=On|Off\n', False)] + [
+                           (dependent.replace(old, new), old == new) for old, new in [('', ''), ('=* one', '=one one'), ('=* one', '=*'), ('=* one', '=* three'),
+                               ('parent=profile', 'parent=compress'), ('parent=profile', 'parent=detail'), ('settings=profile detail', 'settings=detail profile'),
+                               ('setting.detail.parent=profile\n', ''), ('when=profile:two', 'when=profile'), ('when=profile:two', 'when=profile:three'),
+                               ('when=profile:two', 'when=compress:true'), ('when=profile:two', 'when=missing:two')]] + [
+                           (dependent.replace('when=profile:two', 'when=' + condition), True) for condition in ['profile:', 'profile:one,two', 'detail:only']]:
         write(manifest,text)
         r = subprocess.run([SHELL,bp(driver),bp(manifest)],env=env,capture_output=True,text=True,timeout=limit(15))
         assert (r.returncode==0)==accepted, (text,r.stderr)

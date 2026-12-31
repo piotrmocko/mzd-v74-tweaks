@@ -3342,6 +3342,106 @@ test("CHOICE_SCROLL_UI", async (t) => {
   );
 });
 
+test("DEPENDENT_CHOICE_UI", async (t) => {
+  const schema =
+    "settings=source version\nsetting.source.type=choice\nsetting.source.label=Repository\nsetting.source.default=official\nsetting.source.options=official fork\nsetting.source.labels=Official|Fork\n" +
+    "setting.version.type=choice\nsetting.version.label=Version\nsetting.version.default=latest\nsetting.version.options=latest v1 v2 v3\nsetting.version.labels=Latest|Release 1|Branch a|Branch b\n" +
+    "setting.version.parent=source\nsetting.version.parent_options=* official fork fork\nvalue.source=official\nvalue.version=latest\n";
+  const open = (text) => {
+    x = boot(null, false, false, false, true);
+    x.savedSettings.scriptsRunnerInfo = "settings_saved=false\n" + text;
+    x.usb.manifests["scripts-runner"] = fs.readFileSync(
+      path.join(ROOT, "tweaks/scripts-runner/manifest.conf"),
+      "utf8"
+    );
+    x.states["scripts-runner"] = "uninstalled";
+    x.click("refresh");
+    x.pump();
+    x.nodes.tabs.children
+      .find((n) => n.textContent.indexOf("Tools") === 0)
+      .onclick();
+    x.click("tweak-scripts-runner");
+    x.pump();
+  };
+  const version = () =>
+    x.doc.getElementById("setting-version-choice").textContent;
+
+  await t.test("only the choices of the selected parent are offered", () => {
+    open(schema);
+    x.click("setting-version-choice");
+    assert(!x.doc.getElementById("choice-picker"));
+    assert.equal(version(), "Release 1");
+  });
+
+  await t.test("another parent resets a choice that it does not have", () => {
+    x.click("setting-source-choice");
+    assert.equal(version(), "Latest");
+    x.click("setting-version-choice");
+    assert.equal(
+      x.doc
+        .getElementById("choice-picker")
+        .getElementsByTagName("button").length,
+      4
+    );
+    x.click("choice-option-2");
+    assert.equal(version(), "Branch b");
+    x.click("action");
+    x.pump();
+    assert.deepEqual(
+      Array.from(x.calls.find((a) => a[0] === "start-run")).slice(2),
+      ["source=fork", "version=v3"]
+    );
+  });
+
+  await t.test("a setting with an unmet condition is hidden and not sent", () => {
+    const row = (key) =>
+      x.doc.getElementById(`setting-${key}-choice`).parentNode.parentNode
+        .className;
+    open(
+      schema
+        .replace("settings=source version", "settings=source kind version")
+        .replace(
+          "value.source=official",
+          "setting.version.when=kind:branch\nsetting.kind.type=choice\nsetting.kind.label=Install\nsetting.kind.default=release\nsetting.kind.options=release branch\nsetting.kind.when=source:fork\nvalue.source=official\nvalue.kind=release"
+        )
+    );
+    assert.match(row("kind"), /hidden/);
+    assert.match(row("version"), /hidden/);
+    x.click("setting-source-choice");
+    assert.doesNotMatch(row("kind"), /hidden/);
+    assert.match(row("version"), /hidden/);
+    x.click("setting-kind-choice");
+    assert.doesNotMatch(row("version"), /hidden/);
+    x.click("setting-source-choice");
+    assert.match(row("version"), /hidden/, "the condition is hidden itself");
+    x.doc.getElementById("setting-source-choice").focus();
+    x.doc.onkeydown({ keyCode: 39, preventDefault() {} });
+    assert.doesNotMatch(x.doc.activeElement.id, /^setting-/);
+    x.click("action");
+    x.pump();
+    assert.deepEqual(
+      Array.from(x.calls.find((a) => a[0] === "start-run")).slice(2),
+      ["source=official"]
+    );
+  });
+
+  await t.test("an invalid parent is refused", () => {
+    for (const [from, to] of [
+      ["parent=source", "parent=version"],
+      ["=* official fork fork", "=official official fork fork"],
+      ["=* official fork fork", "=* official fork"],
+      ["=* official fork fork", "=* official fork other"]
+    ]) {
+      open(schema.replace(from, to));
+      assert(x.nodes.action.disabled, to);
+      assert.match(
+        x.nodes["dialog-description"].textContent,
+        /Settings unavailable/
+      );
+    }
+  });
+});
+
 test("TWO_CHOICE_UI", async (t) => {
   await t.test("pressing changes the value without a picker", () => {
     x = boot(null, false, false, false, true);
