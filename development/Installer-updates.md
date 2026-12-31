@@ -5,29 +5,26 @@ drive. The launcher applies it on Exit, which **OK** on the result starts (`MZD_
 
 ## Download
 
-- The CMU's `curl` has no SSL support, so `fetch.sh` sends HTTP/1.0 requests through `openssl s_client`.
-- GitHub requires TLS 1.2, which needs OpenSSL 1.0.1. Status reports `unavailable` on older versions.
-- The CMU clock starts in 1970, so certificates look not yet valid and the peer is not authenticated. Trust
-  comes only from the release signature, and the version inside the package must equal the announced one and
-  be newer than the installed one.
+- `fetch.sh` downloads with the curl of the tweak `curl-ssl`, which checks the certificate and the host name. It is declared
+  in `requires`; status is `unavailable` and Run refuses while it is not installed. **Delete the download** works without it.
+- curl refuses every connection while the car has no valid date, or when GitHub uses a CA that is newer than the installed
+  `cacert.pem`. The USB drive then has to be updated on a computer.
+- A release must also carry a signature, checked with the factory `openssl`. It protects against a release that somebody
+  else published on GitHub. The version inside the package must equal the announced one.
 - `/releases/latest` redirects to the newest tag; prereleases are never offered. They are not signed either: `X.Y.Z-rc`
-  contains `VERSION` `X.Y.Z`, so a false server could pass it off as the final release.
+  contains `VERSION` `X.Y.Z`, so its signature would also fit a false final release.
 - The official repository is `UPDATE_REPOSITORY` in `run.sh`, its key is `assets/release-key.pem`. Sources in
   `user/update-installer/sources/` add a repository and its own key; each release is checked only against the key
   of the selected repository. Setting values cannot contain `/` or capitals, so the value of `source` is `official` or the file
   name, and the label is **Official** or the file name.
 - A source that names the official repository is skipped, also with other capitals or a trailing `.git`. Otherwise
   `unsigned=true` could switch off its signature check.
-- `unsigned=true` in such a source skips the signature. All its requests then go through the curl of the tweak `curl-ssl`,
-  which verifies the certificate and the host name, and Run refuses without that tweak. It is not declared in `requires`,
-  because signed repositories work without it.
+- `unsigned=true` in such a source skips the signature check.
 - **Download even if same or older** (`replace`) skips the version comparison and the update that is already downloaded, not the signature check.
-  For a signed repository the version comes from an unverified connection, so a false server could offer an older signed
-  release here. The other actions never install an older version.
 - The signature is downloaded to RAM before an update that waits for Exit is deleted, so a release without one does not
   discard it.
-- Downloads have fixed size limits (`fetch.sh`), enforced with `ulimit -f`: 256 KB for the latest-release answer,
-  which goes to RAM, 64 KB for a signature and 24 MB for a release.
+- Downloads have fixed size limits (`fetch.sh`), enforced by curl: 64 KB for a signature, which goes to RAM, and 24 MB for a
+  release. A download that stops for 30 seconds is given up.
 - Without a default route the detail view shows a warning (`preflight`). Run stays available, because the car can
   join a network while the view is open.
 
@@ -105,5 +102,4 @@ gh release create X.Y.Z dist/mzd-v74-tweaks-X.Y.Z.zip dist/mzd-v74-tweaks-X.Y.Z.
 A signed release, **Cancel**, and a power cut during the swap.
 
 Verified on firmware 74.00.324 (2026-12-31): download from an unsigned repository, apply and relaunch, see the
-[test run](test-runs/2026-12-31-update-mzd-installer.md). Verified earlier (2026-12-24): OpenSSL 1.0.1u, and TLS 1.2 answers from `github.com` and
-`release-assets.githubusercontent.com` over `wlan0` with the installer open.
+[test run](test-runs/2026-12-31-update-mzd-installer.md). `fetch.sh` was simplified after it.

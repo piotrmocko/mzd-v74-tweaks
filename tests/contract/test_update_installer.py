@@ -21,39 +21,10 @@ UP_NAME = next((ROOT / 'usb').glob('*.up')).name
 assert [k for k, v in CASES.items() if v == 'update-command'] == ['update-installer']
 
 FAKE_OPENSSL = '''#!%(python)s
-import hashlib, json, os, sys, time
-base = %(base)r
+import hashlib, os, sys
 real = %(real)r
 args = sys.argv[1:]
-config = json.load(open(base + '/network.json'))
-if args[0] == 'version':
-    print(config['openssl'])
-elif args[0] == 's_client':
-    host = args[args.index('-connect') + 1].split(':')[0]
-    assert args[args.index('-servername') + 1] == host
-    request = sys.stdin.buffer.read().decode()
-    assert request.endswith('\\r\\n\\r\\n') and 'Host: ' + host + '\\r\\n' in request
-    url = 'https://' + host + request.split(' ')[1]
-    open(base + '/requests', 'a').write(url + '\\n')
-    answer = config['urls'].get(url)
-    if answer == 'refuse':
-        sys.stderr.write('connect:errno=111\\n'); sys.exit(1)
-    if answer == 'stall':
-        time.sleep(60); sys.exit(1)
-    if answer == 'endless':
-        out = os.open(base + '/sent', os.O_WRONLY | os.O_CREAT | os.O_TRUNC)
-        for count in range(1, 1000):
-            sys.stdout.buffer.write(b'x' * 65536); sys.stdout.buffer.flush()
-            os.pwrite(out, str(count * 64).encode(), 0)
-        sys.exit(0)
-    status, headers, body = answer or ['404 Not Found', {}, None]
-    data = open(body, 'rb').read() if body else b''
-    if status.startswith('404') and '\\r\\nAccept: */*\\r\\n' not in request:
-        data = b'x' * 230000
-    headers = dict({'Content-Length': str(len(data))}, **headers)
-    head = 'HTTP/1.1 ' + status + '\\r\\n' + ''.join(k + ': ' + v + '\\r\\n' for k, v in headers.items())
-    sys.stdout.buffer.write(head.encode() + b'\\r\\n' + data)
-elif real:
+if real:
     os.execv(real, [real] + args)
 else:
     data = open(args[-1], 'rb').read()
@@ -61,19 +32,50 @@ else:
     print('Verified OK' if ok else 'Verification Failure'); sys.exit(0 if ok else 1)
 '''
 FAKE_CURL = '''#!%(python)s
-import json, os, sys
+import json, os, sys, time
 base = %(base)r
 args = sys.argv[1:]
-assert args[0] == '-q' and args[args.index('--proto') + 1] == '=https' and not {'-k', '--insecure', '-L'} & set(args)
-url = args[-1]
-open(base + '/curl-requests', 'a').write(url + '\\n')
+option = lambda name: args[args.index(name) + 1]
+assert args[0] == '-q' and args[1] == '-fsSL' and option('--proto') == '=https' and not {'-k', '--insecure'} & set(args)
 config = json.load(open(base + '/network.json'))
-if config.get('curl_exit'):
-    sys.stderr.write('curl: (%%d) failed\\n' %% config['curl_exit']); sys.exit(config['curl_exit'])
-status, headers, body = config['urls'].get(url) or ['404 Not Found', {}, None]
-data = open(body, 'rb').read() if body else b''
-headers = dict({'Content-Length': str(len(data))}, **headers)
-sys.stdout.buffer.write(('HTTP/1.0 ' + status + '\\r\\n' + ''.join(k + ': ' + v + '\\r\\n' for k, v in headers.items()) + '\\r\\n').encode() + data)
+status = '000'
+
+
+def leave(code, text=''):
+    sys.stdout.write(option('-w').replace('%%{http_code}', status).replace('%%{url_effective}', url))
+    if code:
+        sys.stderr.write('curl: (%%d) %%s\\n' %% (code, text))
+    sys.stdout.flush(); sys.stderr.flush(); os._exit(code)
+
+
+url = args[-1]
+for hop in range(int(option('--max-redirs')) + 2):
+    if hop > int(option('--max-redirs')):
+        leave(47, 'Maximum redirects followed')
+    if not url.startswith('https://'):
+        leave(1, 'Protocol "http" disabled')
+    open(base + '/requests', 'a').write(url + '\\n')
+    answer = config['urls'].get(url)
+    if isinstance(answer, int):
+        leave(answer, 'failed')
+    if answer == 'stall':
+        time.sleep(int(option('--speed-time'))); leave(28, 'Operation too slow')
+    line, headers, body = answer or ['404 Not Found', {}, None]
+    status = line.split(' ')[0]
+    data = open(body, 'rb').read() if body and '-I' not in args else b''
+    headers = dict({'Content-Length': str(len(data))}, **headers)
+    open(option('-D'), 'a').write('HTTP/1.1 ' + line + '\\r\\n' + ''.join(k + ': ' + v + '\\r\\n' for k, v in headers.items()) + '\\r\\n')
+    location = headers.get('Location', headers.get('location'))
+    if not location:
+        break
+    url = location
+if status >= '400':
+    leave(22, 'The requested URL returned error: ' + status)
+length = int(headers['Content-Length'])
+if length > int(option('--max-filesize')):
+    leave(63, 'Maximum file size exceeded')
+open(option('-o'), 'wb').write(data)
+leave(0 if length == len(data) else 18, 'transfer closed with bytes remaining to read')
 '''
 FAKE_UNZIP = '''#!%(python)s
 import sys, zipfile
@@ -110,16 +112,17 @@ class Usb:
             helper = self.usb / 'lib' / name
             write(helper, helper.read_text().replace('/proc/mounts', str(mounts))
                   .replace('/tmp/mnt/sd[a-z][0-9]*|/mnt/sd[a-z][0-9]*', shlex.quote(str(self.usb))))
-        write(self.usb / 'lib/release-tweaks.txt', 'update-installer\ndropped\n')
+        write(self.usb / 'lib/release-tweaks.txt', 'update-installer\ncurl-ssl\ndropped\n')
         write(self.usb / 'tweaks/dropped/run.sh', 'dropped\n')
         apply_helper = self.usb / 'lib/update-apply.sh'
         write(apply_helper, apply_helper.read_text().replace('/tmp/mzd-update-apply.lock', str(base / 'apply.lock')))
         values = {'python': sys.executable, 'base': str(base), 'real': REAL_OPENSSL}
         write(self.bins / 'openssl', FAKE_OPENSSL % values)
         write(self.bins / 'unzip', FAKE_UNZIP % values)
-        self.curl, self.curl_exit, self.fake_curl = base / 'curl-ssl/curl', 0, FAKE_CURL % values
-        worker = self.usb / 'tweaks/update-installer/run.sh'
-        write(worker, worker.read_text().replace('/tmp/mnt/data_persist/mzd-tweaks/curl-ssl/curl', str(self.curl)))
+        write(base / 'curl-ssl/curl', FAKE_CURL % values)
+        fetch = self.usb / 'tweaks/update-installer/fetch.sh'
+        write(fetch, fetch.read_text().replace('/tmp/mnt/data_persist/mzd-tweaks/curl-ssl/curl', str(base / 'curl-ssl/curl')))
+        self.curl_state('installed')
         write(self.bins / 'mount', '#!/bin/sh\nexit 0\n')
         self.space(1000000)
         self.route('0.0.0.0 192.168.1.1 0.0.0.0 UG 0 0 0 wlan0')
@@ -132,8 +135,10 @@ class Usb:
                            check=True, capture_output=True)
         else:
             write(self.key, 'fake key\n')
-        self.openssl = 'OpenSSL 1.0.1e 11 Feb 2013'
         self.release('2.2.0')
+
+    def curl_state(self, state):
+        write(self.usb / 'tweaks/curl-ssl/run.sh', f'#!/bin/sh\n[ -z "${{MZD_SETTINGS_FILE:-}}${{MZD_SETTINGS_LIVE:-}}" ] || exit 1\necho {state}\n')
 
     def space(self, free_kb):
         write(self.bins / 'df', f'#!/bin/sh\necho "Filesystem 1024-blocks Used Available Capacity Mounted"\necho "usb 2000000 1 {free_kb} 1% /usb"\n')
@@ -169,10 +174,11 @@ class Usb:
             url + '.sig': ['302 Found', {'location': cdn + '/sig'}, None],
             cdn + '/zip?sig=a%2Bb&x=1': ['200 OK', {}, str(self.archive)],
             cdn + '/sig': ['200 OK', {}, str(self.signature)],
+            f'https://github.com/{repo}/releases/tag/{tag}': ['200 OK', {}, None],
         }
 
     def worker(self, *args, code=0):
-        write(self.base / 'network.json', json.dumps({'openssl': self.openssl, 'urls': self.urls, 'curl_exit': self.curl_exit}))
+        write(self.base / 'network.json', json.dumps({'urls': self.urls}))
         result = subprocess.run(['/bin/sh', str(self.usb / 'tweaks/update-installer/run.sh'), *args],
                                 capture_output=True, text=True, timeout=limit(60), env=self.env)
         assert result.returncode == code, (args, result.returncode, result.stdout, result.stderr)
@@ -188,7 +194,7 @@ class Usb:
         for name, text in self.content.items():
             if name != 'installer.conf':
                 assert (self.usb / name).read_text() == text, name
-        for name in ['update-installer', 'dropped']:
+        for name in ['update-installer', 'curl-ssl', 'dropped']:
             assert not (self.usb / 'tweaks' / name).exists(), 'folders are replaced, not merged'
         self.assert_user_files()
 
@@ -207,31 +213,24 @@ def fetch_function(call):
 
 
 def test_curl_is_the_one_curl_ssl_installs():
-    worker = (ROOT / 'usb/tweaks/update-installer/run.sh').read_text()
-    path = next(line.split('=', 1)[1] for line in worker.splitlines() if line.startswith('UPDATE_CURL='))
+    folder = ROOT / 'usb/tweaks/update-installer'
+    path = next(line.split('=', 1)[1] for line in (folder / 'fetch.sh').read_text().splitlines() if line.startswith('UPDATE_CURL='))
     curl_ssl = ROOT / 'usb/tweaks/curl-ssl'
     components = [line.split('\t')[:2] for line in (curl_ssl / 'components.tsv').read_text().splitlines()]
     assert ['executable', path] in components, path
     name = next(line.split('=', 1)[1] for line in (curl_ssl / 'manifest.conf').read_text().splitlines() if line.startswith('name='))
-    assert f'Install System > {name} first' in worker
+    assert f'Install System > {name} first' in (folder / 'run.sh').read_text()
+    assert 'requires=curl-ssl\n' in (folder / 'manifest.conf').read_text()
 
 
 def test_pure_functions():
     for candidate, current, newer in [('2.2.0', '2.1.9', True), ('2.10.0', '2.9.0', True), ('3.0.0', '2.9.9', True),
                                       ('2.1.0', '2.1.0', False), ('2.0.9', '2.1.0', False), ('1.9.9', '2.0.0', False)]:
         assert (fetch_function(f'update_is_newer {candidate} {current}').returncode == 0) is newer, (candidate, current)
-    for version, supported in [('OpenSSL 0.9.8k', False), ('OpenSSL 1.0.0t 3 Dec 2015', False),
-                               ('OpenSSL 1.0.1e 11 Feb 2013', True), ('OpenSSL 1.0.2u', True), ('', False)]:
-        assert (fetch_function(f'update_openssl_supported "{version}"').returncode == 0) is supported, version
     assert fetch_function('update_tag_from_url https://github.com/a/b/releases/tag/2.1.0').stdout == '2.1.0\n'
     for url in ['https://github.com/a/b/releases', 'https://github.com/a/b/releases/tag/2.1.0-beta',
                 'https://github.com/a/b/releases/tag/../../x', '']:
         assert fetch_function(f'update_tag_from_url "{url}"').returncode == 1, url
-    for url in ['http://github.com/x', 'https:///x', 'https://-connect/x', 'https://a:443/x', 'https://a b/x']:
-        assert fetch_function(f'update_url_host "{url}"').returncode == 1, url
-    assert fetch_function('update_url_path "https://a/b?c=%2F&d=1"').stdout == '/b?c=%2F&d=1\n'
-    assert fetch_function('update_url_path https://a').stdout == '/\n'
-    assert fetch_function('update_url_path "https://a/b c"').returncode == 1
 
 
 def test_status_and_arguments(fx):
@@ -239,11 +238,15 @@ def test_status_and_arguments(fx):
     fx.worker(); fx.worker('--help')
     assert fx.worker('status', 'extra', code=1).stdout == ''
     assert fx.worker('install', code=1).stdout == ''
-    fx.openssl = 'OpenSSL 1.0.0t 3 Dec 2015'
-    result = fx.worker('status')
-    assert result.stdout == 'unavailable\n' and 'TLS 1.2' in result.stderr
-    assert 'TLS 1.2' in fx.worker('run', code=1).stderr
-    fx.openssl = 'OpenSSL 1.0.1e'
+    for state in ['uninstalled', 'broken']:
+        fx.curl_state(state)
+        result = fx.worker('status')
+        assert result.stdout == 'unavailable\n' and 'Install System > Secure Downloads (curl) first' in result.stderr
+        for mode in ['download', 'check', 'replace']:
+            assert 'Install System > Secure Downloads (curl) first' in fx.worker('run', 'mode=' + mode, code=1).stderr
+        assert 'no download to delete' in fx.worker('run', 'mode=discard').stdout
+    assert not (fx.base / 'requests').exists()
+    fx.curl_state('installed')
     fx.key.rename(fx.base / 'moved-key')
     result = fx.worker('status')
     assert result.stdout == 'unavailable\n' and 'signing key' in result.stderr
@@ -283,27 +286,32 @@ def test_download_failures(fx):
         assert fx.package_files() == before
         fx.release('2.2.0')
 
-    fx.urls[fx.latest_url] = 'refuse'
-    refused('Could not connect to github.com')
+    for code in [60, 77]:
+        fx.urls[fx.latest_url] = code
+        refused('Could not verify that the answer comes from GitHub')
+    fx.urls[fx.latest_url] = 7
+    refused('curl: (7) failed')
     fx.urls[fx.latest_url] = 'stall'
-    refused('stopped responding')
-    for url, limit_kb in [(fx.latest_url, 256), (fx.sig_url, 64), (fx.zip_url, 24576)]:
-        fx.urls[url] = 'endless'
-        refused('more data than expected')
-        assert int((fx.base / 'sent').read_text() or 0) <= limit_kb, url
-        (fx.base / 'sent').unlink()
+    refused('curl: (28)')
+    for url, limit_kb in [(fx.sig_url, 64), (fx.zip_url, 24576)]:
+        fx.urls[url] = ['200 OK', {'Content-Length': str(limit_kb * 1024 + 1)}, None]
+        refused('curl: (63)')
     fx.urls[fx.latest_url] = ['500 Oops', {}, None]
-    refused('HTTP 500')
+    refused('returned error: 500')
+    del fx.urls[fx.latest_url]
+    refused('There is no release in ' + REPO)
+    fx.urls[fx.latest_url] = ['200 OK', {}, None]
+    refused('There is no release in ' + REPO)
     del fx.urls[fx.sig_url]
     refused('has no signature')
     del fx.urls[fx.zip_url]
     refused('has no installer package')
     fx.urls[fx.zip_url] = ['302 Found', {'Location': fx.zip_url}, None]
-    refused('Too many redirects')
+    refused('curl: (47)')
     fx.urls[fx.zip_url] = ['302 Found', {'Location': 'http://example.com/x'}, None]
-    refused('unsupported address')
-    fx.urls[fx.zip_url] = ['200 OK', {'Content-Length': '99999999'}, str(fx.archive)]
-    refused('incomplete')
+    refused('curl: (1)')
+    fx.urls[fx.zip_url] = ['200 OK', {'Content-Length': str(24576 * 1024)}, str(fx.archive)]
+    refused('curl: (18)')
     with fx.archive.open('ab') as archive:
         archive.write(b'x')
     refused('not signed with the key')
@@ -319,7 +327,7 @@ def test_download_and_apply(fx):
     assert fx.package_files() == before, 'staging must not touch the running package'
     count = len((fx.base / 'requests').read_text().splitlines())
     assert 'already downloaded' in fx.worker('run').stdout
-    assert len((fx.base / 'requests').read_text().splitlines()) == count + 1
+    assert len((fx.base / 'requests').read_text().splitlines()) == count + 2
     assert fx.apply() == 0
     fx.assert_new()
     assert not (fx.update / 'ready').exists() and not (fx.update / 'new').exists()
@@ -388,31 +396,13 @@ def test_other_repository(fx):
 
 def test_unsigned_repository(fx):
     add_source(fx, 'fork', f'repository={FORK}\nunsigned=true\n')
-    fx.release('2.2.0', repo=FORK)
-    del fx.urls[fx.sig_url]
     settings = fx.worker('settings').stdout
     assert 'labels=Official|fork (unsigned)\n' in settings and 'default=official\n' in settings, settings
     kind, reason = fx.worker('preflight').stdout.rstrip('\n').split('\t')
     assert kind == 'warning' and '(unsigned)' in reason and len(reason) < 480
-    before = fx.package_files()
-    for mode in ['check', 'download']:
-        assert 'Install System > Secure Downloads (curl) first' in fx.worker('run', 'source=fork', 'mode=' + mode, code=1).stderr
-    assert not (fx.base / 'requests').exists(), 'no unverified request for an unsigned repository'
-
-    write(fx.curl, fx.fake_curl)
-    for code in [60, 77]:
-        fx.curl_exit = code
-        assert 'Could not verify that the answer comes from github.com' in fx.worker('run', 'source=fork', code=1).stderr
-    fx.curl_exit = 7
-    assert 'Could not connect to github.com' in fx.worker('run', 'source=fork', code=1).stderr
-    fx.curl_exit = 0
-    fx.urls[fx.zip_url] = ['302 Found', {'Location': 'http://example.com/x'}, None]
-    assert 'unsupported address' in fx.worker('run', 'source=fork', code=1).stderr
-    assert fx.package_files() == before and not (fx.update / 'ready').exists()
-
     fx.release('2.2.0', repo=FORK)
     assert 'is ready' in fx.worker('run', 'source=fork').stdout
-    assert not (fx.base / 'requests').exists() and '.sig' not in (fx.base / 'curl-requests').read_text()
+    assert '.sig' not in (fx.base / 'requests').read_text()
     assert fx.apply() == 0
     fx.assert_new()
     assert (fx.usb / 'user/update-installer/sources/fork.conf').exists()
@@ -424,21 +414,16 @@ def test_unsigned_applies_only_to_its_own_repository(fx):
     add_source(fx, 'official', f'repository={REPO}\nunsigned=true\n', key=False)
     add_source(fx, 'twice', 'repository=c/d\nunsigned=false\nunsigned=true\n', key=False)
     add_source(fx, 'other', 'repository=c/d\nunsigned=yes\n', key=False)
-    write(fx.curl, fx.fake_curl)
     assert 'labels=Official|fork (unsigned)|signed\n' in fx.worker('settings').stdout
     fx.signature.write_bytes(b'wrong')
     assert 'not signed with the key for ' + REPO in fx.worker('run', code=1).stderr
     fx.release('2.2.0', repo='a/b')
     assert 'no signing key for a/b' in fx.worker('run', 'source=signed', code=1).stderr
-    assert not (fx.base / 'curl-requests').exists()
     fx.key.unlink()
     assert fx.worker('status').stdout == 'uninstalled\n' and 'default=fork\n' in fx.worker('settings').stdout
-    fx.curl.unlink()
-    assert fx.worker('status').stdout == 'unavailable\n'
 
 
 def test_a_source_cannot_replace_the_official_repository(fx):
-    write(fx.curl, fx.fake_curl)
     write(fx.usb / 'user/update-installer/settings.conf', 'source=mirror\n')
     fx.signature.write_bytes(b'wrong')
     for repository in [REPO, 'PiotrMocko/MZD-V74-Tweaks', REPO + '.git']:
@@ -447,7 +432,7 @@ def test_a_source_cannot_replace_the_official_repository(fx):
             assert 'options=official\n' in fx.worker('settings').stdout, (repository, flag)
             fx.worker('run', 'source=mirror', code=1)
             assert 'not signed with the key for ' + REPO in fx.worker('run', code=1).stderr
-    assert not (fx.base / 'curl-requests').exists() and not (fx.update / 'ready').exists()
+    assert not (fx.update / 'ready').exists()
     add_source(fx, 'mirror', f'repository={REPO}-fork\n')
     assert 'options=official mirror\n' in fx.worker('settings').stdout
 
@@ -570,7 +555,7 @@ def test_own_tweaks_are_kept(fx):
 
 def test_without_a_release_list_every_tweak_is_kept(fx):
     (fx.usb / 'lib/release-tweaks.txt').unlink()
-    assert 'kept: dropped update-installer.' in fx.worker('run').stdout
+    assert 'kept: curl-ssl dropped update-installer.' in fx.worker('run').stdout
     assert fx.apply() == 0 and (fx.usb / 'tweaks/dropped/run.sh').exists()
 
 
@@ -621,7 +606,7 @@ def test_low_space(fx):
 
 def test_cancel_during_download(fx):
     fx.urls[fx.cdn + '/zip?sig=a%2Bb&x=1'] = 'stall'
-    write(fx.base / 'network.json', json.dumps({'openssl': fx.openssl, 'urls': fx.urls}))
+    write(fx.base / 'network.json', json.dumps({'urls': fx.urls}))
     before = fx.package_files()
     process = subprocess.Popen(['/bin/sh', str(fx.usb / 'tweaks/update-installer/run.sh'), 'run'],
                                env=dict(fx.env, UPDATE_STALL_SECONDS='3000'), stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
@@ -849,7 +834,7 @@ exit 0
 
 
 def test_background_job(fx):
-    write(fx.base / 'network.json', json.dumps({'openssl': fx.openssl, 'urls': fx.urls}))
+    write(fx.base / 'network.json', json.dumps({'urls': fx.urls}))
     state = fx.base / 'state'
     state.mkdir()
     env = dict(fx.env, INSTALLER_STATE=str(state), INSTALLER_LOG=str(state))

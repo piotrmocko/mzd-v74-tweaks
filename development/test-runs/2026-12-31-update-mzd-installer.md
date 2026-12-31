@@ -1,7 +1,7 @@
 # Test run
 
 - Date: 2026-12-31
-- Commit: local build of this branch before the third review, with a version and branch menu that is not part of it
+- Commit: local build of this branch before the third review, with a version and branch menu that is not part of it. It used the same curl, but `fetch.sh` was simplified afterwards
 - Tester: JoelBrenstrum
 - Type: physical CMU
 - Firmware / region / hardware: 74.00.324
