@@ -649,13 +649,51 @@ def restored_system(car):
     assert "Ignored, not a list of this car" in out and car.calls() == [], (out, car.calls())
 
 
+def check(car):
+    result = car.shell(car.usb / "installer-real.sh", "system-check")
+    assert result.returncode == 0, (result.stdout, result.stderr)
+    rows = [line.split("\t") for line in result.stdout.splitlines()]
+    values = {row[0]: row[1:] for row in rows if row[0] != "finding"}
+    return values["mode"][0], values["action"][0], values["action"][1], [row[2] for row in rows if row[0] == "finding"]
+
+
+def prompt(car):
+    """The startup check offers this tool, and following it clears the finding."""
+    two_menus(car)
+    before = car.tree()
+    mode, action, guide, found = check(car)
+    assert (mode, action) == ("tweak_updates", "update-all") and "Apps and menus only" in guide, (mode, action, guide)
+    assert sorted(found) == ["- The alpha: 1.0.0 -> 2.0.0", "- The first: 1.0.0 -> 1.1.0"], found
+    assert car.tree() == before
+    kill_after(car, "uninstall")
+    mode, action, guide, found = check(car)
+    gone = [f"- The {id_}" for id_ in ["alpha", "beta"] if not car.version(id_)]
+    assert (mode, action, found) == ("reinstall_unfinished", "update-all", gone) and len(gone) == 1, (mode, action, found, gone)
+    car.run()
+    assert check(car)[0] == "clean", check(car)
+    # The mark alone, or the list of another car, is not an unfinished reinstall of this one.
+    write(car.mark, "0" * 20 + "\n"); write(car.pending / ("1" * 20) / "ready", "")
+    assert check(car)[0] == "clean", check(car)
+
+
+def prompt_fallback(car):
+    """A menu tweak that is not on the USB keeps the whole group: only then Restore System is left."""
+    two_menus(car)
+    shutil.rmtree(car.usb / "tweaks/beta"); shutil.rmtree(car.usb / "tweaks/first")
+    assert "Skipped" in car.run()
+    mode, action, guide, found = check(car)
+    assert (mode, action) == ("tweak_updates", "update-all") and "If it skips" in guide and len(found) == 1, (mode, action, guide)
+    car.menu("alpha", "1.0.0", api=7)
+    assert check(car)[:2] == ("gui_update", "restore-system:gui"), check(car)
+
+
 SCENARIOS = [manifest, command_line, list_only, update, skip_conflict, skip_refusals, linked_store_entry, incomplete_tweak, damaged_patch,
              damaged_menu, damaged_menu_support, critical_code, half_changed_is_critical, signal_is_critical, group,
              group_conflict, group_requires, group_not_on_usb, group_preflight, group_validate_install, group_system_check,
              group_space, group_dependent, group_path_clash, type_change, type_change_conflict, old_resources, old_menu_reader,
              interrupted_removal, interrupted_install, interrupted_half_change, lost_order,
              removed_by_hand, reinstalled_then_removed_by_hand, requirement_removed_by_hand, all_removed_by_hand,
-             other_car, restored_system]
+             other_car, restored_system, prompt, prompt_fallback]
 
 for scenario in SCENARIOS:
     if sys.argv[1:] and scenario.__name__ not in sys.argv[1:]:

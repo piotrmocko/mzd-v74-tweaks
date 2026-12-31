@@ -41,11 +41,11 @@ mzd_gui_capabilities() (
     done
     [ "$problem" = 0 ] && exit 0
     if [ -n "$names" ]; then
-        list="Uninstall: ${names}. Tools > Restore System with \"Apps and menus only\" uninstalls them all at once. If that fails, use \"All MZD Tweaks\"."
+        list="Run Tools > Update All Tweaks to update them and keep their settings.${nl}If it cannot update them, uninstall them and install them again from this USB: ${names}. Tools > Restore System with \"Apps and menus only\" uninstalls them all at once. If that fails, use \"All MZD Tweaks\"."
     else
-        list="Run Tools > Restore System with \"Apps and menus only\" first; it removes the older shared GUI support."
+        list="Run Tools > Restore System with \"Apps and menus only\" first; it removes the older shared GUI support.${nl}Install those tweaks again from this USB."
     fi
-    mzd_gui_error "This tweak can't be installed yet because tweaks installed on the car are from an older version.${nl}${list}${nl}Install those tweaks again from this USB.${nl}Nothing has been changed."
+    mzd_gui_error "This tweak can't be installed yet because tweaks installed on the car are from an older version.${nl}${list}${nl}Nothing has been changed."
 )
 
 mzd_gui_startup_ok() {

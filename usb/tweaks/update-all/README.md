@@ -4,6 +4,8 @@ Updates every installed tweak that has a newer version on this USB drive, one af
 
 ## Usage
 
+The installer offers this tool when it opens and finds updates, or an unfinished run.
+
 1. Park the car, keep the ignition on and stay in the installer until the run finishes.
 2. Open **Tools -> Update All Tweaks**. Choose **Mode: List only** first to see what would be updated; it changes nothing.
 3. Choose **Mode: Update** and select **Run**.

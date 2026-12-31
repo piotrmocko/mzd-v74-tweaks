@@ -71,7 +71,8 @@ function boot(
   includeExports,
   includeSettings,
   includeBundle,
-  systemCheck
+  systemCheck,
+  includeUpdateAll
 ) {
   const usb = {
       ids: null,
@@ -106,6 +107,7 @@ function boot(
     outcomes = {},
     customOutput = {},
     reasons = { ssh: "A required component is missing." };
+  if (includeUpdateAll) states["update-all"] = "uninstalled";
   if (includeSettings) states["settings-example"] = "uninstalled";
   if (includeBundle) states["bundle-example"] = "uninstalled";
   const doc = {
@@ -502,6 +504,7 @@ function boot(
           (includeExports
             ? "backup-cmu\nlogs-collector\nrestore-system\n"
             : "") +
+          (includeUpdateAll ? "update-all\n" : "") +
           (Object.prototype.hasOwnProperty.call(usb.manifests, "scripts-runner")
             ? "scripts-runner\n"
             : "")
@@ -1781,6 +1784,35 @@ test("RESTORE_UI", async (t) => {
     assert.equal(x.doc.activeElement, x.nodes.back);
     x.click("back");
     assert(x.nodes.overlay.className.includes("hidden"));
+  });
+
+  await t.test("available updates offer Update All, and an interrupted one is shown after a refresh", () => {
+    const updates = "mode\ttweak_updates\nblock_installs\tfalse\naction\tupdate-all\tNewer versions.\n" +
+      "finding\ttweak_updates\t- SSH Access: 1.0.0 -> 1.1.0\n";
+    x = boot(undefined, false, false, true, false, false, updates);
+    // The tool is not on this USB: only Continue is left.
+    assert.equal(x.nodes["dialog-title"].textContent, "MZD Tweaks - Updates available");
+    assert(x.nodes.action.className.includes("hidden"));
+    x = boot(undefined, false, false, true, false, false, updates, true);
+    assert.equal(x.nodes["dialog-state"].textContent, "");
+    assert.equal(x.nodes["dialog-description"].textContent, "Newer versions.\n\nUpdates:\n- SSH Access: 1.0.0 -> 1.1.0");
+    assert.equal(x.nodes.action.textContent, "Go to Update All");
+    x.click("back");
+    x.click("refresh");
+    x.pump();
+    assert(x.nodes.overlay.className.includes("hidden"), "shown once per session");
+    x.usb.systemCheck = "mode\treinstall_unfinished\nblock_installs\tfalse\naction\tupdate-all\tInterrupted.\n" +
+      "finding\treinstall_unfinished\t- DriveDash\n";
+    x.click("refresh");
+    x.pump();
+    assert.equal(x.nodes["dialog-title"].textContent, "MZD Tweaks - System check");
+    assert.equal(x.nodes["dialog-description"].textContent, "Interrupted.\n\nNot installed at the moment:\n- DriveDash");
+    x.click("action");
+    x.pump();
+    assert.match(x.nodes["dialog-title"].textContent, /^Update All Tweaks - /);
+    assert.equal(x.nodes.tabs.children.find((n) => n.className.includes("selected")).textContent.indexOf("Tools"), 0);
+    assert.equal(x.nodes.action.textContent, "Run");
+    assert(!x.calls.some((a) => a[0] === "action" && a[1] === "update-all"), "nothing starts by itself");
   });
 
   await t.test("an invalid system check response is ignored", () => {

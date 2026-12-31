@@ -392,6 +392,34 @@ with tempfile.TemporaryDirectory(prefix='cmu-system-check-') as temporary:
     write(version, 'JCI_SW_VER="MAZ_CMU-150_74.00.324"\nJCI_SW_VER_PATCH="A"\nJCI_SW_FLAVOR="cmu150_EU_N"\n')
     checks += 1
 
+    # 6b. Updates of installed tweaks: only complete installations, a newer version and a supported firmware.
+    reset()
+    def versions(pid, have, new, firmware='any', state='installed'):
+        entry = package(pid, state, [])
+        write(entry / 'package/tweaks' / pid / 'manifest.conf', 'id=%s\nversion=%s\n' % (pid, have))
+        write(usb / 'tweaks' / pid / 'manifest.conf', 'id=%s\nname=The %s\nversion=%s\nfirmware=%s\n' % (pid, pid, new, firmware))
+    versions('same', '1.0.0', '1.0.0')
+    versions('older', '1.10.0', '1.9.0')
+    versions('other-firmware', '1.0.0', '1.1.0', '74.00.331 74.00.332')
+    versions('incomplete', '1.0.0', '1.1.0', state='failed')
+    package('not-on-usb', 'installed', [])
+    assert check() == ('clean', 'false', 'none', '', []), check()
+    versions('newer', '1.9.0', '1.10.0', '74.00.324 74.00.331')
+    mode, block, action, guide, findings = check()
+    assert (mode, block, action) == ('tweak_updates', 'false', 'update-all'), (mode, block, action)
+    assert 'Tools > Update All Tweaks' in guide and 'Restore System' not in guide, guide
+    assert findings == [('tweak_updates', '- The newer: 1.9.0 -> 1.10.0')], findings
+    assert allows().returncode == 0
+    # The list is cut at the 16 lines the launcher accepts, and says so.
+    for n in range(10, 26):
+        versions('many-%d' % n, '1.0.0', '1.1.0')
+    findings = check()[4]
+    assert len(findings) == 16 and findings[-1] == ('tweak_updates', '- and 2 more'), findings
+    # What blocks installs comes first: Update All would be refused.
+    write(data / 'integration/mzd-gui-registry.js', '// old\n')
+    assert check()[:3] == ('legacy_mzd', 'true', 'restore-system:tweaks'), check()
+    checks += 1
+
     # 7. The check never writes: the CMU trees are unchanged.
     reset()
     old_resources()
@@ -403,4 +431,4 @@ with tempfile.TemporaryDirectory(prefix='cmu-system-check-') as temporary:
     assert snapshot() == before
     checks += 1
 
-print('SYSTEM_CHECK_PASSED: %d isolated scenarios; clean, legacy layout, GUI API, post-reflash, MZD-AIO, other mods, install block and read-only.' % checks)
+print('SYSTEM_CHECK_PASSED: %d isolated scenarios; clean, legacy layout, GUI API, tweak updates, post-reflash, MZD-AIO, other mods, install block and read-only.' % checks)

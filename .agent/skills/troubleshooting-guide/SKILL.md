@@ -48,7 +48,8 @@ For full screenshots and user-facing explanations, always link [wiki/Troubleshoo
 | --- | --- |
 | Older MZD Tweaks files (`legacy_mzd`) or firmware flashed over installed tweaks (`post_reflash`) | Run **Restore System > All MZD Tweaks**, restart CMU, then reinstall. If the message says another mod changed startup files, use **Everything, including other mods** instead. |
 | **Restore System cannot remove them** (no matching backup for modified `sm.conf`, `sm_WCP.conf`, `stage_wifi.sh`, or `start_normal_mode.sh`) | Uninstall the other mod with its own installer or flash stock firmware, then run **Restore System > All MZD Tweaks**. |
-| Older in-car apps/menus only (`gui_update`, e.g., upgrade from 2.0.0) | Run **Restore System > Apps and menus only**, then reinstall. Saved app data and settings are kept. |
+| **Updates available** (`tweak_updates`) or Update All was interrupted (`reinstall_unfinished`) | Run **Tools > Update All Tweaks**. Settings are kept. For in-car apps/menus it skips, use the next row. |
+| Older in-car apps/menus without an update on the USB drive (`gui_update`) | Run **Restore System > Apps and menus only**, then reinstall. Saved app data and settings are kept. |
 | **MZD-AIO was found** (`aio_installed`) | Run MZD-AIO's **Full Restore** first, then run **Restore System > Everything, including other mods** (or re-flash stock firmware). |
 | **Other mods changed system files** / differs from catalogued stock | Uninstall the foreign mod with its own installer or run **Restore System > Everything, including other mods**. On an unmodified uncatalogued regional variant without a foreign `LD_PRELOAD` library, installs are not blocked except for tweaks targeting the differing file. |
 
