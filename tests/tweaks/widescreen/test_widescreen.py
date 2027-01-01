@@ -111,6 +111,9 @@ scale63_selectors = [s.strip() for s in scale63_match.group(1).split(',')]
 assert 'body.widescreen .WinkStyle5Image1' in scale63_selectors, (
     'missing scaleX(0.63) selector: body.widescreen .WinkStyle5Image1'
 )
+for state in ('En', 'Ds'):
+    selector = f'body.widescreen .ScreenSettings2CtrlBackBtn_{state}'
+    assert selector in scale63_selectors, f'missing scaleX(0.63) selector: {selector}'
 assert 'text-align: center !important;' in css_text
 
 unscale_match = re.search(
