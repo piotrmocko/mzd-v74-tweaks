@@ -9,10 +9,10 @@ Adds interface customization options directly inside **Applications > MZD Tweaks
 - **Icons package**: **Original** (default) keeps the factory icons. **Modern solid** (filled icons) and **Modern light** (outline icons) replace the status bar icons: the Home button, the section icon shown next to the screen title, and the battery, phone signal and Bluetooth indicators. Battery, phone signal and Bluetooth look the same in both.
 
 ### Main menu
-- **Main menu flat layout**: Switches the 5 main menu icons between the stock curved ellipse arc and a flat bottom dock.
+- **Main menu layout**: Sets how the 5 main menu icons are placed: **Curve (default)** is the stock curved arc, **Flat** is a flat bottom dock, and **Vertical** is a list on the left with the name beside each icon and the selected row enlarged, similar to Mazda Connect Gen 2. **Vertical** has one icon size of its own; the knob works the same in every layout.
 - **Main menu icons glow**: Toggles the colored glow highlight behind the 5 main menu icons.
 - **Main menu icons style**: Sets the look of the 5 main menu icons (**Original**, **Line**, **Solid**, **Tile**, or **Minimal**). Requires a modern **Icons package**, which also decides whether the icons are filled or outlined; with the original package the main menu keeps the factory icons and the chosen style is remembered. The modern styles follow the selected color theme, layout, size, and order. The shapes and the glyphs are images on the factory icon elements; only the underline of **Minimal** is drawn with CSS.
-- **Main menu icons size**: Resizes the 5 main menu icons between **Default** (100%), **Small** (80%), and **Mini** (60%).
+- **Main menu icons size**: Resizes the 5 main menu icons between **Default** (100%), **Small** (80%), and **Mini** (60%). Not available in the **Vertical** layout, which keeps the chosen size for the other layouts.
 - **Main menu icons order**: Lets you reorder the 5 main menu icons (**Applications**, **Entertainment**, **Communication**, **Navigation**, **Settings**) by pressing and rotating the commander knob.
 - **Main menu loop**: Wraps selection from the last main menu icon back to the first (and vice versa) when rotating the commander knob.
 - **Communication opens AA/CP phone**: Opens the Android Auto or Apple CarPlay phone/contacts screen instead of the factory Communication menu when AA/CP is connected (same as the steering wheel pick-up switch).

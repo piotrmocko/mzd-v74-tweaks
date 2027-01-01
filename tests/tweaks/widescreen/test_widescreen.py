@@ -40,6 +40,11 @@ assert 'body.widescreen .MainMenuCtrl .mzd-coin > div' in css_text
 assert '-o-transform: scaleX(0.67);' in css_text
 assert '-o-transform: scaleX(0.63);' in css_text
 
+# The arc positions must not reach the vertical layout of MZD Tweaks.
+for selector in re.findall(r'body\.widescreen:not\(\.mzd-layout-flat\)[^,{]*', css_text):
+    assert ':not(.mzd-layout-vertical)' in selector, selector
+assert re.search(r'body\.widescreen\.mzd-layout-vertical \.MainMenuCtrl \.mzd-coin-highlight \{[^}]*-o-transform: scaleX\(0\.67\) rotate\(90deg\) !important;', css_text)
+
 # Verify main-menu scaling rules cover both MZD Tweaks and standalone OEM DOMs
 # without targeting both parent coin containers and inner icon layers for scaleX(0.67).
 css_no_comments = re.sub(r'/\*.*?\*/', '', css_text, flags=re.S)
@@ -72,11 +77,11 @@ for parent_sel in (
     assert parent_sel not in scale_selectors, f'parent coin container must not be scaled: {parent_sel}'
 
 assert (
-    'body.widescreen:not(.mzd-layout-flat):not(.mzd-coins-80):not(.mzd-coins-60):not(.mzd-main-menu-custom) '
+    'body.widescreen:not(.mzd-layout-flat):not(.mzd-layout-vertical):not(.mzd-coins-80):not(.mzd-coins-60):not(.mzd-main-menu-custom) '
     '.MainMenuCtrl .MainMenuCtrlAppDiv:not(.MainMenuCtrlCoinFocus)'
 ) in css_text
 assert (
-    'body.widescreen:not(.mzd-layout-flat):not(.mzd-coins-80):not(.mzd-coins-60):not(.mzd-main-menu-custom) '
+    'body.widescreen:not(.mzd-layout-flat):not(.mzd-layout-vertical):not(.mzd-coins-80):not(.mzd-coins-60):not(.mzd-main-menu-custom) '
     '.MainMenuCtrl .MainMenuCtrlSetDiv:not(.MainMenuCtrlCoinFocus)'
 ) in css_text
 for cls in (

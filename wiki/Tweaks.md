@@ -13,7 +13,7 @@ Customize the look, menus, HUD options, and driving convenience of Mazda Connect
 | [DriveDash](Tweak-DriveDash) | Modern, higher-performance native alternative to MZD-AIO's Speedometer app — configurable instrument display under **Applications** with 9 themes and automatic units. |
 | [Fuel Consumption Ending Screen](Tweak-Fuel-Consumption-Ending) | Shows the Fuel Consumption screen with filled graphs at ignition off (even on i-stop cars). |
 | [HUD Hidden Street Name Menu](Tweak-HUD-Street-Name) | Unlocks the hidden **Street Information** menu in Active Driving Display settings (color windshield HUD). |
-| [MZD Tweaks](Tweak-MZD-Tweaks) | Live in-car customization menu under **Applications** (color themes, icon styles, flat layout, icon size/order, status bar date, notifications). |
+| [MZD Tweaks](Tweak-MZD-Tweaks) | Live in-car customization menu under **Applications** (color themes, icon styles, flat and vertical layouts, icon size/order, status bar date, notifications). |
 | [Reverse Camera](Tweak-Reverse-Camera) | Hides the reversing-camera warning text and makes the parking sensor graphic semi-transparent (each optional). |
 | [Skip Startup Disclaimer](Tweak-Disclaimer) | Confirms the safety disclaimer for you each time Mazda Connect starts. |
 | [Touchscreen While Driving](Tweak-Touchscreen-While-Driving) | Unlocks touchscreen and menus while moving while keeping GPS and compass working. |

@@ -69,7 +69,8 @@ local VALID_COINS_SIZES = {
 
 local VALID_COINS_LAYOUTS = {
     ellipse = true,
-    flat = true
+    flat = true,
+    vertical = true
 }
 
 local VALID_ICON_SETS = {

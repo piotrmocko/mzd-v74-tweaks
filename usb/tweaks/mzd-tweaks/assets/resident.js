@@ -342,8 +342,10 @@
     };
     var THEME_CLASSES = ['mzd-theme-soul_red', 'mzd-theme-blue', 'mzd-theme-green', 'mzd-theme-orange', 'mzd-theme-purple', 'mzd-theme-pink', 'mzd-theme-silver', 'mzd-theme-gold', 'mzd-theme-cyan'];
     var GLOW_CLASSES = ['mzd-coins-glow', 'mzd-no-coins-glow'];
-    var LAYOUT_CLASSES = ['mzd-layout-flat'];
+    var LAYOUT_CLASSES = ['mzd-layout-flat', 'mzd-layout-vertical'];
     var SIZE_CLASSES = ['mzd-coins-80', 'mzd-coins-60'];
+    var STATUS_BAR_HEIGHT = 64;
+    var VERTICAL_LABEL_ZOOM = 1.25; // scale of the selected name in mzd-tweaks.css
     var ICON_SETS = ['line', 'solid', 'tile', 'minimal'];
     var ICON_SET_CLASSES = ['mzd-icons', 'mzd-icons-line', 'mzd-icons-solid', 'mzd-icons-tile', 'mzd-icons-minimal'];
     var ICON_GLYPHS = ['app', 'ent', 'com', 'nav', 'set'];
@@ -680,11 +682,14 @@
 
         if (global.mzdTweaks && global.mzdTweaks.main_menu_coins_layout === 'flat') {
             cls += ' mzd-layout-flat';
+        } else if (verticalLayout()) {
+            cls += ' mzd-layout-vertical';
         }
 
-        if (global.mzdTweaks && global.mzdTweaks.main_menu_coins_size === 80) {
+        // The vertical layout has one size; the saved size is for the other layouts.
+        if (!verticalLayout() && global.mzdTweaks && global.mzdTweaks.main_menu_coins_size === 80) {
             cls += ' mzd-coins-80';
-        } else if (global.mzdTweaks && global.mzdTweaks.main_menu_coins_size === 60) {
+        } else if (!verticalLayout() && global.mzdTweaks && global.mzdTweaks.main_menu_coins_size === 60) {
             cls += ' mzd-coins-60';
         }
 
@@ -722,10 +727,11 @@
             }
         }
 
-        if (setBodyClass(body, cls)) {
+        if (setBodyClass(body, withOrderClass(cls))) {
             var liveCtrl = findLiveMainMenuCtrl();
             if (liveCtrl) {
                 var focusState = captureMainMenuFocusState(liveCtrl);
+                syncCoinLabels(liveCtrl);
                 recomputeMainMenuHitAreas(liveCtrl);
                 restoreMainMenuFocusState(liveCtrl, focusState);
             }
@@ -904,7 +910,10 @@
             setCoinSlotClass(coin.div, 'mzd-coin', 'mzd-coin-', i + 1);
             setCoinSlotClass(coin.highlight, 'mzd-coin-highlight', 'mzd-coin-highlight-', i + 1);
         }
-        if (!reorderDom) { return; }
+        if (!reorderDom) {
+            syncCoinLabels(ctrl);
+            return;
+        }
         root = ctrl.divElt;
         if (root && typeof root.appendChild === 'function') {
             for (i = 0; i < ctrl._coins.length; i++) {
@@ -936,7 +945,57 @@
             }
             if (ctrl._iconNameDiv) { root.appendChild(ctrl._iconNameDiv); }
         }
+        syncCoinLabels(ctrl);
         recomputeMainMenuHitAreas(ctrl);
+    }
+
+    function verticalLayout() {
+        return !!global.mzdTweaks && global.mzdTweaks.main_menu_coins_layout === 'vertical';
+    }
+
+    // The factory menu shows only the name of the selected icon. The vertical layout shows all of
+    // them, each in an element right after its icon, so that the CSS can enlarge the selected one.
+    function syncCoinLabels(ctrl) {
+        var loc = global.framework && global.framework.localize, i, coin, label, name, cls;
+        if (!verticalLayout() || !ctrl || !ctrl._coins || !ctrl.divElt) { return; }
+        for (i = 0; i < ctrl._coins.length; i++) {
+            coin = ctrl._coins[i];
+            if (!coin || !coin.div) { continue; }
+            label = coin._mzdTweaksLabel;
+            if (!label) {
+                label = coin._mzdTweaksLabel = global.document.createElement('div');
+            }
+            cls = 'mzd-coin-label mzd-coin-label-' + (i + 1);
+            if (label.className !== cls) { label.className = cls; }
+            name = (coin.key === 'Set' && settingsCoinName(settingsCoinTarget(systemAppInstance()))) ||
+                (loc && typeof loc.getLocStr === 'function' ? loc.getLocStr(ctrl.uiaId, coin.nameId) : '');
+            if (name && coin._mzdTweaksLabelText !== name) {
+                coin._mzdTweaksLabelText = name;
+                label.innerHTML = name;
+            }
+            if (coin.div.nextSibling !== label) {
+                ctrl.divElt.insertBefore(label, coin.div.nextSibling);
+            }
+        }
+    }
+
+    // In the vertical layout the icon and its name are one row to touch. The factory circles are
+    // larger than a row, so they would overlap. Measured on touch, when the CSS is in place;
+    // null while it is not.
+    function verticalHitIndex(ctrl, x, y) {
+        var coins = ctrl._coins, first = coins[0].div, last = coins[coins.length - 1].div, i, div, label, center, half;
+        half = (last.offsetTop - first.offsetTop) / (coins.length - 1) / 2;
+        if (!(half > 0)) { return null; }
+        for (i = 0; i < coins.length; i++) {
+            div = coins[i].div;
+            label = coins[i]._mzdTweaksLabel;
+            center = div.offsetTop + div.offsetHeight / 2 + STATUS_BAR_HEIGHT;
+            if (y >= center - half && y < center + half && x >= div.offsetLeft &&
+                x <= (label ? label.offsetLeft + label.offsetWidth * VERTICAL_LABEL_ZOOM : div.offsetLeft + div.offsetWidth)) {
+                return i;
+            }
+        }
+        return -1;
     }
 
     // Identifies the coin order a control was last arranged in. applyMainMenuOrder runs on
@@ -957,18 +1016,20 @@
         return true;
     }
 
-    function applyMainMenuOrder(ctrl) {
-        var doc = global.document, body, cls, isCustom, targetCtrl, focusState, orderKey;
-        if (!doc) { return; }
-        isCustom = !!(global.mzdTweaks && global.mzdTweaks.main_menu_order_custom);
-        body = doc.body;
-        if (body) {
-            cls = (body.className || '').replace(/\bmzd-main-menu-custom\b/g, '').replace(/\s+/g, ' ').replace(/^\s+|\s+$/g, '');
-            if (isCustom) {
-                cls = cls ? (cls + ' mzd-main-menu-custom') : 'mzd-main-menu-custom';
-            }
-            setBodyClass(body, cls);
+    // The custom order class places the icons on the arc; the vertical layout has its own places.
+    function withOrderClass(className) {
+        var cls = (className || '').replace(/\bmzd-main-menu-custom\b/g, '').replace(/\s+/g, ' ').replace(/^\s+|\s+$/g, '');
+        if (global.mzdTweaks && global.mzdTweaks.main_menu_order_custom && !verticalLayout()) {
+            cls = cls ? (cls + ' mzd-main-menu-custom') : 'mzd-main-menu-custom';
         }
+        return cls;
+    }
+
+    function applyMainMenuOrder(ctrl) {
+        var doc = global.document, body, targetCtrl, focusState, orderKey;
+        if (!doc) { return; }
+        body = doc.body;
+        if (body) { setBodyClass(body, withOrderClass(body.className)); }
         targetCtrl = ctrl || findLiveMainMenuCtrl();
         if (!targetCtrl || !targetCtrl._coins || targetCtrl._coins.length !== MAIN_MENU_ITEMS.length) {
             return;
@@ -998,7 +1059,7 @@
     };
 
     function hookMainMenu() {
-        var proto, origCreateStructure, origSetHighlight, origOffsetFocus, firstInstall = false;
+        var proto, origCreateStructure, origSetHighlight, origHitTest, origOffsetFocus, firstInstall = false;
         if (!global.MainMenuCtrl || !global.MainMenuCtrl.prototype) {
             return;
         }
@@ -1028,7 +1089,17 @@
                     if (coin && coin.key === 'Set' && settingsCoinTarget(systemAppInstance())) {
                         showSettingsCoinName(this);
                     }
+                    // Also covers a menu built before the settings loaded, and a changed language.
+                    syncCoinLabels(this);
                     return res;
+                };
+            }
+
+            origHitTest = proto._hitTestEvent;
+            if (typeof origHitTest === 'function') {
+                proto._hitTestEvent = function (evt) {
+                    var index = verticalLayout() && this._coins && evt ? verticalHitIndex(this, evt.pageX, evt.pageY) : null;
+                    return index === null ? origHitTest.apply(this, arguments) : index;
                 };
             }
 
@@ -1867,6 +1938,7 @@
     // Changes the name on screen only while the Settings icon is the highlighted one.
     function updateSettingsCoinName() {
         var ctrl = findLiveMainMenuCtrl(), coins = ctrl && ctrl._coins, i;
+        syncCoinLabels(ctrl);
         for (i = 0; coins && i < coins.length; i++) {
             if (coins[i] && coins[i].key === 'Set' && coins[i].div && typeof coins[i].div.className === 'string' &&
                 coins[i].div.className.indexOf('MainMenuCtrlCoinFocus') !== -1) {

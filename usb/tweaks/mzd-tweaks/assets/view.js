@@ -100,6 +100,27 @@
         return list;
     }
 
+    var COINS_LAYOUTS = [
+        { id: 'ellipse', key: 'layout_curve', shortKey: 'icons_short_stock', defaultLabel: 'Curve (default)', defaultShortLabel: 'Default' },
+        { id: 'flat', key: 'layout_flat', shortKey: 'layout_flat', defaultLabel: 'Flat', defaultShortLabel: 'Flat' },
+        { id: 'vertical', key: 'layout_vertical', shortKey: 'layout_vertical', defaultLabel: 'Vertical', defaultShortLabel: 'Vertical' }
+    ];
+
+    function coinsLayoutOptions(state, tr) {
+        var list = [], i, layout;
+        for (i = 0; i < COINS_LAYOUTS.length; i += 1) {
+            layout = COINS_LAYOUTS[i];
+            list.push({
+                id: 'layout-' + layout.id,
+                key: 'layout_' + layout.id,
+                value: layout.id,
+                label: tr(layout.key, layout.defaultLabel),
+                shortLabel: tr(layout.shortKey, layout.defaultShortLabel)
+            });
+        }
+        return list;
+    }
+
     var COINS_SIZES = [
         { id: 100, defaultLabel: 'Default', defaultShortLabel: 'Default' },
         { id: 80, defaultLabel: 'Small', defaultShortLabel: 'Small' },
@@ -600,12 +621,13 @@
                 },
                 { id: 'section_main_menu', type: 'section', label: tr('section_main_menu', 'Main menu') },
                 {
+                    id: 'main_menu_coins_layout_menu',
                     key: 'main_menu_coins_layout',
-                    type: 'enumBool',
-                    trueValue: 'flat',
-                    falseValue: 'ellipse',
+                    type: 'choice',
+                    pageId: 'coins_layout',
                     defaultValue: 'ellipse',
-                    label: tr('main_menu_flat_layout', 'Main menu flat layout')
+                    label: tr('main_menu_layout', 'Main menu layout'),
+                    options: coinsLayoutOptions
                 },
                 { key: 'main_menu_coins_glow', type: 'bool', label: tr('main_menu_coins_glow', 'Main menu icons glow'), defaultValue: true },
                 {
@@ -625,7 +647,9 @@
                     type: 'choice',
                     pageId: 'coins_size',
                     defaultValue: 100,
+                    disabled: state.main_menu_coins_layout === 'vertical',
                     label: tr('main_menu_coins_size', 'Main menu icons size'),
+                    text2: tr('main_menu_coins_size_hint', 'Not available in vertical layout'),
                     options: coinsSizeOptions
                 },
                 {

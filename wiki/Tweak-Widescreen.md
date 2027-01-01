@@ -1,6 +1,6 @@
 # 🖥️ Widescreen
 
-*Part of [All Tweaks](Tweaks) (Interface)* · Version **1.1.0** · Firmware **74.00.324 / 74.00.331 - 333**
+*Part of [All Tweaks](Tweaks) (Interface)* · Version **1.2.0** · Firmware **74.00.324 / 74.00.331 - 333**
 
 Compensates for horizontal stretching of the Mazda Connect interface on aftermarket **10.25-inch** and **12.3-inch** widescreen displays using a condensed font (*Tipperary ExtraCondensed*) and icon scaling.
 
@@ -48,6 +48,7 @@ To create a properly proportioned wallpaper (for example to import with [Wallpap
 - Designed for aftermarket **10.25-inch** and **12.3-inch** widescreen displays (not needed on factory 7-inch or 8-inch 16:9 screens).
 - Also applies to **dual-system Android head units** that display MZD Connect inside Android on a split screen (MZD Connect on the left and a Mazda logo or static image on the right).
 - Widescreen already installs its own widescreen-scaled boot and transition animations and conflicts with [Boot Animation](Tweak-Boot-Animation) (which is intended for factory 7-inch and 8-inch screens). The installer blocks installing one while the other is installed; uninstall one before installing the other.
+- The **Vertical** main menu layout of [MZD Tweaks](Tweak-MZD-Tweaks) needs Widescreen **1.2.0** or newer. Older versions move some of its icons out of place.
 - For Android Auto or Apple CarPlay scaling on widescreen displays, also configure [Android Auto Mod](Tweak-Android-Auto) (`resolution_par`) or [CarPlay Display](Tweak-CarPlay-Display).
 - If your aftermarket display experiences 2-minute boot animation hangs (`TranLogoEnd` stuck on screen) or 15-second `ACC OFF` delays, also install [LVDS Handshake Fix](Tweak-LVDS-Handshake-Fix).
 

@@ -456,6 +456,9 @@ do
     expected.main_menu_coins_layout = 'flat'
     same(svc.request('set', { key = 'main_menu_coins_layout', value = 'flat' }).settings, expected, 'coins layout set to flat')
     assert(fs.content == js('false', 'false', 'true', 'false', 'false', nil, nil, 'red', 'true', 100, 'flat'), 'coins layout flat written')
+    expected.main_menu_coins_layout = 'vertical'
+    same(svc.request('set', { key = 'main_menu_coins_layout', value = 'vertical' }).settings, expected, 'coins layout set to vertical')
+    same(service(fs).request('get').settings, expected, 'coins layout vertical read back')
 
     -- Invalid layout refused
     local ok, err = pcall(svc.request, 'set', { key = 'main_menu_coins_layout', value = 'round' })

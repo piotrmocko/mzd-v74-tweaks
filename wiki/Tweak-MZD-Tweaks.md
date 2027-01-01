@@ -2,7 +2,7 @@
 
 *Part of [All Tweaks](Tweaks) (Interface)* · Version **1.4.1** · Firmware **74.00.324 / 74.00.331 - 333**
 
-Adds interface customization options directly inside **Applications > MZD Tweaks** on your car screen — including custom color themes, flat main menu layout, icon sizing and ordering, list behavior, status bar date, and notification controls. Changes apply immediately in memory without modifying stock system files.
+Adds interface customization options directly inside **Applications > MZD Tweaks** on your car screen — including custom color themes, flat and vertical main menu layouts, icon sizing and ordering, list behavior, status bar date, and notification controls. Changes apply immediately in memory without modifying stock system files.
 
 ## ✨ Features
 
@@ -11,10 +11,10 @@ Adds interface customization options directly inside **Applications > MZD Tweaks
 - **Icons package**: **Original** (default) keeps the factory icons. **Modern solid** (filled icons) and **Modern light** (outline icons) replace the status bar icons: the Home button, the section icon shown next to the screen title, and the battery, phone signal and Bluetooth indicators. Battery, phone signal and Bluetooth look the same in both.
 
 ### 🏠 Main Menu
-- **Main menu flat layout**: Switch between the stock curved ellipse arc and a flat bottom dock layout.
+- **Main menu layout**: Choose how the 5 main menu icons are placed: **Curve (default)** is the stock curved arc, **Flat** is a flat bottom dock, and **Vertical** is a list on the left with the name beside each icon and the selected row enlarged, similar to Mazda Connect Gen 2. **Vertical** has one icon size of its own; the knob works the same in every layout.
 - **Main menu icons glow**: Toggle the colored glow highlight behind the 5 main menu icons.
 - **Main menu icons style**: Set the look of the 5 main menu icons (**Original**, **Line**, **Solid**, **Tile**, or **Minimal**). Requires a modern **Icons package**, which also decides whether the icons are filled or outlined; with the original package the main menu keeps the factory icons and the chosen style is remembered. The modern styles follow the selected color theme, layout, size, and order.
-- **Main menu icons size**: Resize the 5 main menu icons between **Default** (100%), **Small** (80%), and **Mini** (60%).
+- **Main menu icons size**: Resize the 5 main menu icons between **Default** (100%), **Small** (80%), and **Mini** (60%). Not available in the **Vertical** layout, which keeps the chosen size for the other layouts.
 - **Main menu icons order**: Reorder the 5 main menu icons (**Applications**, **Entertainment**, **Communication**, **Navigation**, **Settings**) by pressing and rotating the commander knob.
 - **Main menu loop**: Wrap around from the last main menu icon back to the first (and vice versa) when rotating the commander knob.
 - **Communication opens AA/CP phone**: Open the Android Auto or Apple CarPlay phone/contacts screen instead of the factory Communication menu when AA/CP is connected (same as the steering wheel pick-up switch).
@@ -49,9 +49,13 @@ Adds interface customization options directly inside **Applications > MZD Tweaks
 | --- | --- |
 | ![MZD Tweaks Cobalt Blue](images/mzd-tweaks/mzd-tweaks-theme-blue.png) | ![Flat Main Menu Neon Violet](images/mzd-tweaks/mzd-home-flat-purple.png) |
 
-| Ellipse Glow (Emerald Green) | Flat No Glow (Amber Orange) |
+| Curve Glow (Emerald Green) | Flat No Glow (Amber Orange) |
 | --- | --- |
-| ![Ellipse Emerald Green](images/mzd-tweaks/mzd-home-ellipse-green.png) | ![Flat Amber Orange](images/mzd-tweaks/mzd-home-flat-orange-no-glow.png) |
+| ![Curve Emerald Green](images/mzd-tweaks/mzd-home-ellipse-green.png) | ![Flat Amber Orange](images/mzd-tweaks/mzd-home-flat-orange-no-glow.png) |
+
+| Vertical Main Menu (Soul Red) | |
+| --- | --- |
+| ![Vertical Main Menu Soul Red](images/mzd-tweaks/mzd-home-vertical-soul-red.png) | |
 
 | Settings (Amber Orange) | Media Player (Hot Pink) |
 | --- | --- |
