@@ -25,6 +25,14 @@ update_total_kb() {
     awk 'tolower($1) == "content-length:" {bytes = $2} END {print int(bytes / 1024)}' "$1"
 }
 
+update_progress_loop() {
+    while kill -0 "$UPDATE_CHILD" 2>/dev/null; do
+        fetch_size=$(stat -c %s "$1" 2>/dev/null) || fetch_size=0
+        mzd_export_progress "$((fetch_size / 1024))" "$(update_total_kb "$UPDATE_TMP/headers")" "$2"
+        sleep 1
+    done
+}
+
 # update_fetch URL FILE MESSAGE MAX_KB [CURL_OPTION...]
 # Sets UPDATE_ANSWER to the last HTTP status and address.
 # Returns 4 when the file does not exist on the server.
@@ -36,14 +44,15 @@ update_fetch() {
         -D "$UPDATE_TMP/headers" -o "$fetch_file" -w '%{http_code} %{url_effective}' "$@" "$fetch_url" \
         > "$UPDATE_TMP/answer" 2> "$UPDATE_TMP/curl.log" &
     UPDATE_CHILD=$!
-    while kill -0 "$UPDATE_CHILD" 2>/dev/null; do
-        sleep 1
-        fetch_size=$(stat -c %s "$fetch_file" 2>/dev/null) || fetch_size=0
-        mzd_export_progress "$((fetch_size / 1024))" "$(update_total_kb "$UPDATE_TMP/headers")" "$fetch_message"
-    done
+    # Its last sleep outlives it and must not keep the worker's output open.
+    update_progress_loop "$fetch_file" "$fetch_message" > /dev/null 2>&1 3>&- 4>&- &
+    UPDATE_TICKER=$!
     wait "$UPDATE_CHILD"
     fetch_code=$?
     UPDATE_CHILD=''
+    kill "$UPDATE_TICKER" 2>/dev/null
+    wait "$UPDATE_TICKER" 2>/dev/null
+    UPDATE_TICKER=''
     UPDATE_ANSWER=$(cat "$UPDATE_TMP/answer")
     printf 'HTTP %s, curl exit %s: %s\n' "${UPDATE_ANSWER%% *}" "$fetch_code" "$fetch_url"
     case "$fetch_code:$UPDATE_ANSWER" in

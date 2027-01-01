@@ -121,10 +121,7 @@ class Usb:
         write(self.bins / 'unzip', FAKE_UNZIP % values)
         write(base / 'curl-ssl/curl', FAKE_CURL % values)
         fetch = self.usb / 'tweaks/update-installer/fetch.sh'
-        text = fetch.read_text()
-        assert text.count('        sleep 1\n') == 1, 'the progress poll of update_fetch sets the time of this test'
-        write(fetch, text.replace('        sleep 1\n', '        sleep 0.05\n')
-              .replace('/tmp/mnt/data_persist/mzd-tweaks/curl-ssl/curl', str(base / 'curl-ssl/curl')))
+        write(fetch, fetch.read_text().replace('/tmp/mnt/data_persist/mzd-tweaks/curl-ssl/curl', str(base / 'curl-ssl/curl')))
         self.curl_state('installed')
         write(self.bins / 'mount', '#!/bin/sh\nexit 0\n')
         self.space(1000000)
@@ -611,15 +608,24 @@ def test_cancel_during_download(fx):
     fx.urls[fx.cdn + '/zip?sig=a%2Bb&x=1'] = 'stall'
     write(fx.base / 'network.json', json.dumps({'urls': fx.urls}))
     before = fx.package_files()
+    progress = fx.base / 'progress'
     process = subprocess.Popen(['/bin/sh', str(fx.usb / 'tweaks/update-installer/run.sh'), 'run'],
-                               env=dict(fx.env, UPDATE_STALL_SECONDS='3000'), stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+                               env=dict(fx.env, UPDATE_STALL_SECONDS='3000', MZD_PROGRESS_FILE=str(progress)), stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     requests = fx.base / 'requests'
     for _ in range(tries(300, 0.1)):
         if requests.exists() and '/zip?' in requests.read_text():
             break
         time.sleep(0.1)
+    for _ in range(tries(50, 0.1)):
+        if 'Downloading version 2.2.0' in progress.read_text():
+            break
+        time.sleep(0.1)
+    assert progress.read_text() == '0\n0\nDownloading version 2.2.0\n'
     process.terminate()
     assert process.wait(limit(30)) != 0
+    progress.unlink()
+    time.sleep(1.5)
+    assert not progress.exists(), 'the progress loop must stop with the worker'
     assert not (fx.update / 'ready').exists() and not (fx.update / 'download').exists()
     assert fx.package_files() == before
 
