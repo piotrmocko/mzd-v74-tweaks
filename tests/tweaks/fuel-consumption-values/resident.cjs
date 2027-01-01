@@ -6,8 +6,13 @@ const LOCALES = 'ar_SA bg_BG cn_HK cs_CS da_DK de_DE el_GR en_AU en_UK en_US es_
 
 // A canvas context that accepts every drawing call.
 const context = () => new Proxy({}, { get: (t, k) => (k in t ? t[k] : () => ({ addColorStop() {} })), set: (t, k, v) => { t[k] = v; return true; } });
+// setProperty and removeProperty of a style; priority: the properties set with !important
+const style = () => Object.defineProperties({}, {
+    priority: { value: {} },
+    setProperty: { value(k, v, important) { this[k.replace(/-(.)/g, (m, c) => c.toUpperCase())] = v; this.priority[k] = important || ''; } },
+    removeProperty: { value(k) { delete this[k.replace(/-(.)/g, (m, c) => c.toUpperCase())]; delete this.priority[k]; } } });
 function node(tag) {
-    return { tagName: tag, style: {}, children: [], className: '', offsetWidth: 10, offsetHeight: 10, offsetLeft: 0, offsetTop: 0, offsetParent: null, parentNode: null,
+    return { tagName: tag, style: style(), children: [], className: '', offsetWidth: 10, offsetHeight: 10, offsetLeft: 0, offsetTop: 0, offsetParent: null, parentNode: null,
         appendChild(c) { c.parentNode = this; this.children.push(c); return c; },
         insertBefore(c) { return this.appendChild(c); },
         removeChild(c) { this.children.splice(this.children.indexOf(c), 1); c.parentNode = null; },
@@ -820,6 +825,26 @@ for (const side of ['left', 'right']) {
     assert.equal(rule().length, 0); assert.equal(all(bar, 'FuelButtonsLine').length, 0);
     s = q.open(); q.win.framework._setStatusBar('system', 'Applications'); stock('with the title'); s.cleanUp();
     s = q.open({ mode: 'ending' }); assert(!home.style.left, 'the ending screen keeps the stock place'); s.cleanUp();
+}
+// ... MZD Tweaks' icons package sets the home button's picture with !important: the selection tile wins over it, with the
+// house of the package; not selected, and after the screen, the package's own picture shows
+for (const pack of ['', 'solid', 'light']) {
+    const q = page({ loaded: true }), home = Object.assign(node(), { offsetLeft: 1, offsetWidth: 58 }), houses = [];
+    home.style.backgroundImage = 'url(stock.png)';
+    q.win.document.body = Object.assign(node(), { className: 'mzd-theme-green' + (pack ? ' mzd-icon-pack mzd-icon-pack-' + pack : '') });
+    q.win.document.querySelector = k => (k === '.StatusBarCtrlHomeBtn' ? home : null);
+    const create = q.win.document.createElement;
+    q.win.document.createElement = tag => {
+        const e = create(tag), at = [], x = new Proxy({}, { get: (t, k) => (k in t ? t[k] : (...a) => { if (k === 'moveTo') { at.push(a.join()); } if (k === 'fill' && at[0] === '6.01,17.67') { houses.push('solid'); } }) });
+        if (tag === 'canvas') { e.getContext = () => x; } return e;
+    };
+    q.load(); const s = q.open(), important = () => home.style.priority['background-image'];
+    assert(!important(), 'the package shows its own'); assert.notEqual(home.style.backgroundImage, 'url(stock.png)');
+    s.handleControllerEvent('ccw'); s.handleControllerEvent('ccw'); assert.equal(s._screen.buttons.focus, -1);
+    assert.equal(important(), 'important', 'the tile over the package: ' + pack); assert.equal(houses.length, pack === 'solid' ? 1 : 0, pack);
+    s.handleControllerEvent('cw'); assert(!important(), 'not selected');
+    s.handleControllerEvent('ccw'); assert.equal(important(), 'important'); s.cleanUp();
+    assert(!important(), 'closed'); assert.equal(home.style.backgroundImage, 'url(stock.png)');
 }
 // ... the i-stop effectiveness screen: its content away from the buttons on a translucent ground; left stays stock
 for (const side of ['left', 'right']) {

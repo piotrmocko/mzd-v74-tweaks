@@ -266,6 +266,11 @@
             x.moveTo(6, 17.5); x.lineTo(18.5, 7); x.lineTo(31, 17.5); x.lineTo(31, 29.5); x.quadraticCurveTo(31, 31, 29.5, 31);
             x.lineTo(7.5, 31); x.quadraticCurveTo(6, 31, 6, 29.5); x.closePath();
         },
+        // the filled house of MZD Tweaks' solid icons package (render-icon-sets.py), for the selection tile
+        homeSolid: function (x) {
+            x.moveTo(6.01, 17.67); x.lineTo(18.5, 6.01); x.lineTo(30.99, 17.67); x.lineTo(30.99, 31.82);
+            x.lineTo(22.56, 31.82); x.lineTo(22.56, 21.83); x.lineTo(14.44, 21.83); x.lineTo(14.44, 31.82); x.lineTo(6.01, 31.82); x.closePath();
+        },
         apps: function (x) {
             // three stacked pages with an "A", scaled to the home icon's ink width (approved 2026-12-12)
             rounded(x, 5, 12, 20, 20, 2.5);
@@ -314,7 +319,9 @@
             x.lineWidth = line / (s * fitScale);
             x.lineCap = 'round'; x.lineJoin = 'round'; x.strokeStyle = colour;
             if (shadow) { x.shadowColor = shadow; x.shadowBlur = blur; x.shadowOffsetX = 0; x.shadowOffsetY = 0; }
-            x.beginPath(); ICONS[name](x); x.stroke();
+            x.beginPath(); ICONS[name](x);
+            if (name === 'homeSolid') { x.lineWidth = 1.67; x.fillStyle = colour; x.fill(); }
+            x.stroke();
             x.restore();
         }
         // the selection: a round i-stop blue spot behind the white icon, with a soft edge of the same blue
@@ -334,12 +341,17 @@
         if (!i.url) { try { i.url = i.canvas.toDataURL('image/png'); } catch (e) { i.url = ''; } }
         return i.url;
     }
+    // MZD Tweaks' icons package: 'solid', 'light' or '' (the factory icons)
+    function iconPack() {
+        var m = document.body && /(?:^|\s)mzd-icon-pack-(solid|light)(?=\s|$)/.exec(String(document.body.className));
+        return m ? m[1] : '';
+    }
     // the home icon on the selection tile, as the selected button of the column; its canvas as large as the plain icon's
     // plus the tile, centred in the stock button
     function homeTileUrl() {
-        var name = theme(), key = 'homeTile|' + name, size = TILE.size + 2, c, x, ic;
+        var name = theme(), solid = iconPack() === 'solid', key = 'homeTile|' + name + (solid ? '|solid' : ''), size = TILE.size + 2, c, x, ic;
         if (iconCache[key]) { return iconCache[key]; }
-        c = canvas(size, size); x = c.getContext('2d'); ic = icon('home', 37, DARK_ON[name] ? THEME.dark : THEME.text, false);
+        c = canvas(size, size); x = c.getContext('2d'); ic = icon(solid ? 'homeSolid' : 'home', 37, DARK_ON[name] ? THEME.dark : THEME.text, false);
         x.beginPath(); rounded(x, 1.5, 1.5, TILE.size - 1, TILE.size - 1, TILE.radius);
         x.fillStyle = selectGlow(0.85); x.fill(); x.lineWidth = 1; x.strokeStyle = selectGlow(1); x.stroke();
         x.drawImage(ic.canvas, (size - ic.canvas.width) / 2, (size - ic.canvas.height) / 2);
@@ -533,7 +545,7 @@
         var clock = document.querySelector('.StatusBarCtrlClock');   // the time's text (the Btn above it stays: long press = diagnostics)
         headerOff();
         header = { on: true, owner: owner, home: home, dom: dom, name: name, bar: bar, line: line, icons: icons, saved: {} };
-        if (home) { header.saved.home = home.style.backgroundImage; var u = iconUrl('home', 37, THEME.text); if (u) { home.style.backgroundImage = 'url(' + u + ')'; } }
+        if (home) { header.saved.home = home.style.backgroundImage; homePicture(home, iconUrl('home', 37, THEME.text)); }
         // the stock ground without its line (it fades out at both ends); ours goes from the line beside the button column to
         // the screen's edge, not over the column; none on the fuel screen, whose cards reach up into the header (user, 12. 29.)
         if (bar) {
@@ -567,12 +579,17 @@
         if (dark && bg) { header.dark = el(bg, 'FuelDark', ''); }
     }
     function homeShown() { return !!(header.on && header.home && header.home.style.display !== 'none'); }
+    // The home button's picture. An icons package sets its own with !important, over the plain one too: only the
+    // selection tile has to win over it.
+    function homePicture(home, url, selected) {
+        home.style.removeProperty('background-image');       // without it an !important one could stay
+        if (url) { home.style.setProperty('background-image', /^url\(/.test(url) ? url : 'url(' + url + ')', selected ? 'important' : ''); }
+    }
     // the home button with or without the selection; the picture is set only when it changes
     function headerHome(selected) {
-        var look = selected ? 'on' + theme() : '', u;
+        var look = selected ? 'on' + theme() + '|' + iconPack() : '';
         if (!header.on || !header.home || (header.look || '') === look) { return; }
-        u = selected ? homeTileUrl() : iconUrl('home', 37, THEME.text);
-        header.home.style.backgroundImage = u ? 'url(' + u + ')' : header.saved.home || '';
+        homePicture(header.home, (selected ? homeTileUrl() : iconUrl('home', 37, THEME.text)) || header.saved.home, selected);
         header.look = look;
     }
     function headerOff(owner) {
@@ -582,7 +599,7 @@
         if (!header.on || (owner && header.owner !== owner)) { return; }
         var h = header;
         header = { on: false };
-        if (h.home) { h.home.style.backgroundImage = h.saved.home || ''; }
+        if (h.home) { homePicture(h.home, h.saved.home); }
         if (h.home && 'homeLeft' in h.saved) { h.home.style.left = h.saved.homeLeft || ''; h.home.style.zIndex = h.saved.homeZ || ''; }
         if (h.dom) { h.dom.style.visibility = ''; }
         if (h.line) { h.line.style.visibility = ''; }
