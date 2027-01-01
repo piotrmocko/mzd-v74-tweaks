@@ -110,6 +110,9 @@ with tempfile.TemporaryDirectory(prefix='cmu-system-check-') as temporary:
         write(entry / 'package/originals/records.tsv', ''.join('%d\t%s\t%s\t644:0:0:1\t1\n' % (i + 1, bp(t), h) for i, (t, h) in enumerate(rows)))
         return entry
 
+    def old_resources():
+        write(resources / 'mzd-tweaks/ssh/service.sh', '#!/bin/sh\n')
+
     # 1. Stock CMU, nothing installed (including a catalogued 4-column regional variant).
     reset()
     raw = subprocess.run([SHELL, bp(usb / 'installer.sh'), 'system-check'], capture_output=True, text=True)
@@ -127,6 +130,8 @@ with tempfile.TemporaryDirectory(prefix='cmu-system-check-') as temporary:
         reset()
         if legacy.suffix:
             write(legacy, '// old\n')
+        elif legacy.parent == resources:
+            old_resources()
         else:
             legacy.mkdir(parents=True)
         mode, block, action, guide, findings = check()
@@ -144,7 +149,7 @@ with tempfile.TemporaryDirectory(prefix='cmu-system-check-') as temporary:
     legacy_finding = ('legacy', 'Files of an older MZD Tweaks version: ' + bp(resources / 'mzd-tweaks'))
     unmatched_finding = ('legacy', bp(sm_conf) + ' differs from catalogued stock and has no matching backup (possibly modified by another mod or an unrecognized regional variant).')
     reset()
-    (resources / 'mzd-tweaks').mkdir()
+    old_resources()
     write(sm_conf, '<services>\n<!-- unrecognized regional sm.conf -->\n</services>\n')
     mode, block, action, guide, findings = check()
     assert (mode, block, action) == ('legacy_mzd', 'true', 'none'), (mode, block, action, guide)
@@ -182,7 +187,7 @@ with tempfile.TemporaryDirectory(prefix='cmu-system-check-') as temporary:
     assert check()[:3] == ('legacy_mzd', 'true', 'restore-system:tweaks'), check()
     # A missing gate file is not stock: without a backup nothing can restore it.
     reset()
-    (resources / 'mzd-tweaks').mkdir()
+    old_resources()
     sm_wcp.unlink()
     mode, block, action, guide, findings = check()
     assert (mode, block, action) == ('legacy_mzd', 'true', 'none'), (mode, block, action)
@@ -190,7 +195,7 @@ with tempfile.TemporaryDirectory(prefix='cmu-system-check-') as temporary:
     write(Path(str(sm_wcp) + '.org'), stock[sm_wcp])
     assert check()[:3] == ('legacy_mzd', 'true', 'restore-system:all'), check()
     reset()
-    (resources / 'mzd-tweaks').mkdir()
+    old_resources()
     write(sm_conf, '<services>\n<!-- JP OEM -->\n</services>\n')
     assert check()[:3] == ('legacy_mzd', 'true', 'restore-system:tweaks'), check()
     # .bak backups count only for the SM configs, as in Restore System.
@@ -253,7 +258,7 @@ with tempfile.TemporaryDirectory(prefix='cmu-system-check-') as temporary:
     for leftover in ['resources', 'module', 'orphan', 'provider6']:
         receipt = api5_installation()
         if leftover == 'resources':
-            (resources / 'mzd-tweaks').mkdir()
+            old_resources()
         elif leftover == 'module':
             (data / 'integration/mzd-gui-modules/old-game').mkdir()
         elif leftover == 'orphan':
@@ -263,6 +268,63 @@ with tempfile.TemporaryDirectory(prefix='cmu-system-check-') as temporary:
         mode, block, action, guide, findings = check()
         assert (mode, block, action) == ('legacy_mzd', 'true', 'restore-system:tweaks'), (leftover, mode, block, action)
         assert 'Restore System with "All MZD Tweaks"' in guide, guide
+    checks += 1
+
+    # 3c. SSH and Touch 1.0.0 (MZD Tweaks 2.0.0) keep their files in /tmp/mnt/resources/mzd-tweaks.
+    # Files that intact saved installations registered are removed by Update, so they do not block.
+    old = resources / 'mzd-tweaks'
+    def saved_in_resources(pid, *names):
+        entry = package(pid, 'installed', [])
+        for file in ['tweaks/%s/run.sh' % pid, 'tweaks/%s/manifest.conf' % pid] + ['lib/%s.sh' % lib for lib in ['manifest', 'report', 'system', 'patch', 'status']]:
+            write(entry / 'package' / file, 'id=%s\n' % pid)
+        write(entry / 'package.files', '%s\tpackage/tweaks/%s/run.sh\n' % ('0' * 32, pid))
+        for name in names:
+            write(old / pid / name, name + '\n')
+        write(entry / 'paths.tsv', ''.join('create\t%s\n' % bp(p) for p in [old / pid] + [old / pid / name for name in names]))
+        return entry
+    def both():
+        reset()
+        return saved_in_resources('ssh', 'service.sh', 'enabled'), saved_in_resources('touch-while-driving', 'original.txt')
+    both()
+    assert check() == ('clean', 'false', 'none', '', []), check()
+    assert allows().returncode == 0
+    # An empty folder left behind does not block either.
+    for pid in ['ssh', 'touch-while-driving']:
+        shutil.rmtree(old / pid)
+        shutil.rmtree(persist / 'mzd-tweaks/installed' / pid)
+        assert check() == ('clean', 'false', 'none', '', []), (pid, check())
+    assert old.is_dir() and not list(old.iterdir())
+    for damage in ['foreign file', 'foreign folder', 'hidden file', 'link', 'no owner', 'incomplete', 'missing file']:
+        ssh, touch = both()
+        if damage == 'foreign file':
+            write(old / 'ssh/extra.sh', '#!/bin/sh\n')
+        elif damage == 'foreign folder':
+            (old / 'other').mkdir()
+        elif damage == 'hidden file':
+            write(old / '.hidden', '')
+        elif damage == 'link':
+            (old / 'ssh/enabled').unlink()
+            (old / 'ssh/enabled').symlink_to('service.sh')
+        elif damage == 'no owner':
+            shutil.rmtree(touch)
+        elif damage == 'incomplete':
+            write(ssh / 'state.conf', 'format=1\nstate=failed\n')
+        else:
+            (old / 'ssh/enabled').unlink()
+        assert check()[:3] == ('legacy_mzd', 'true', 'restore-system:tweaks'), (damage, check())
+        assert ('legacy', 'Files of an older MZD Tweaks version: ' + bp(old)) in check()[4], (damage, check())
+    # A reflash is still recognized.
+    ssh, _touch = both()
+    write(ssh / 'package/originals/records.tsv', '1\t%s\t%s\t644:0:0:1\t1\n' % (bp(stage_wifi), md5(stock[stage_wifi])))
+    assert check()[:3] == ('post_reflash', 'true', 'restore-system:tweaks'), check()
+    # Together with a 2.0.0 GUI installation only the GUI update is reported.
+    api5_installation()
+    saved_in_resources('ssh', 'service.sh')
+    mode, block, action, guide, findings = check()
+    assert (mode, block, action) == ('gui_update', 'false', 'restore-system:gui'), (mode, block, action, findings)
+    assert not [f for f in findings if bp(old) in f[1]], findings
+    write(old / 'other.txt', 'unknown\n')
+    assert check()[:3] == ('legacy_mzd', 'true', 'restore-system:tweaks'), check()
     checks += 1
 
     # 4. Firmware flashed over an installed package: its patch target is the saved original again.
@@ -332,7 +394,7 @@ with tempfile.TemporaryDirectory(prefix='cmu-system-check-') as temporary:
 
     # 7. The check never writes: the CMU trees are unchanged.
     reset()
-    (resources / 'mzd-tweaks').mkdir()
+    old_resources()
     write(sm_conf, foreign)
     def snapshot():
         return sorted((str(p), p.stat().st_mtime_ns, p.read_bytes() if p.is_file() else b'') for root in [internal, persist, data, resources] for p in root.rglob('*'))
