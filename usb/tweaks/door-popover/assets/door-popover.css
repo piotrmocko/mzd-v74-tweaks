@@ -1,0 +1,10 @@
+/* The car is drawn over the page as it is, without a panel. Its images carry their own black shadow. */
+.mzd-door-popover { display: none; position: absolute; left: 324px; top: 152px; width: 152px; height: 176px; z-index: 15000; }
+.mzd-door-popover img { display: none; position: absolute; left: 0; top: 0; width: 152px; height: 176px; border: 0; }
+.mzd-door-popover img.mzd-door-shown { display: block; }
+/* 72 x 72 touch area around the 48 x 48 icon. */
+.mzd-door-popover .mzd-door-close { position: absolute; left: 100px; top: -24px; width: 72px; height: 72px; cursor: pointer; }
+.mzd-door-popover .mzd-door-close img { display: block; left: 12px; top: 12px; width: 48px; height: 48px; }
+.mzd-door-popover .mzd-door-close.mzd-door-pressed img { opacity: 0.6; }
+/* The Widescreen tweak stretches the page to 1.5 times its width. */
+body.widescreen .mzd-door-popover { -o-transform: scaleX(0.67); transform: scaleX(0.67); }

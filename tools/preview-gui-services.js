@@ -530,9 +530,76 @@
         };
     }
 
+    // Doors and ignition are switched with the buttons under the screen. The
+    // backgrounds stand in for Android Auto and CarPlay, which mzd-emu does not have.
+    function doorPopover() {
+        var NAMES = ['front_left', 'front_right', 'rear_left', 'rear_right', 'trunk'];
+        var BACKGROUNDS = ['', 'light map', 'dark map', 'white'];
+        var state = { signal: true, acc: true, starts: 0, background: 0, doors: {} };
+        var bar = null, screen = null;
+
+        function map(dark) {
+            var road = dark ? '#5b6b7d' : '#ffffff', svg = '<svg xmlns="http://www.w3.org/2000/svg" width="800" height="480">' +
+                '<rect width="800" height="480" fill="' + (dark ? '#1c2630' : '#e9e6dc') + '"/>' +
+                '<path d="M0 350 Q200 250 330 330 T800 210 V480 H0Z" fill="' + (dark ? '#12303a' : '#a9d3e6') + '"/>' +
+                '<rect x="500" y="20" width="220" height="140" fill="' + (dark ? '#1f3a2c' : '#c4e3b4') + '"/>' +
+                '<g fill="none" stroke="' + road + '" stroke-width="14"><path d="M0 90 L800 170"/><path d="M160 0 L260 480"/><path d="M600 0 L470 480"/><path d="M0 260 L800 300"/></g>' +
+                '<path d="M400 480 L400 250 L580 160 L600 0" fill="none" stroke="#2f7cf6" stroke-width="16"/></svg>';
+            return 'url("data:image/svg+xml,' + encodeURIComponent(svg) + '")';
+        }
+        function button(text, on, press) {
+            var element = document.createElement('button');
+            element.textContent = text;
+            element.style.cssText = 'margin:0 6px 6px 0;padding:6px 10px;border:0;font:14px Arial,sans-serif;color:#fff;background:' + (on ? '#d6400f' : '#444');
+            element.onclick = function () { press(); draw(); };
+            bar.appendChild(element);
+        }
+        function door(name) {
+            button(name.replace('_', ' '), state.doors[name], function () { state.doors[name] = !state.doors[name]; });
+        }
+        function draw() {
+            var i, frame, name = BACKGROUNDS[state.background];
+            if (!bar) {
+                bar = document.createElement('div');
+                bar.id = 'mzd-preview-doors';
+                bar.style.cssText = 'position:absolute;left:0;top:490px;width:800px;z-index:2147483647;';
+                // mzd-emu clips the body to the screen.
+                document.documentElement.appendChild(bar);
+                // Opera 12 gives the taps to the frame mzd-emu draws over the screen.
+                if (/Presto/.test(navigator.userAgent)) {
+                    frame = document.createElement('style');
+                    frame.textContent = 'body::after { display: none !important; }';
+                    document.head.appendChild(frame);
+                }
+                screen = document.createElement('div');
+                screen.style.cssText = 'position:absolute;left:0;top:0;width:800px;height:480px;z-index:12000;';
+                document.body.appendChild(screen);
+            }
+            bar.innerHTML = '';
+            for (i = 0; i < NAMES.length; i += 1) { door(NAMES[i]); }
+            button('ACC ' + (state.acc ? 'on' : 'off'), state.acc, function () {
+                state.acc = !state.acc;
+                if (state.acc) { state.starts += 1; }
+            });
+            button('signal ' + (state.signal ? 'on' : 'off'), state.signal, function () { state.signal = !state.signal; });
+            button('background: ' + (name || 'none'), !!name, function () { state.background = (state.background + 1) % BACKGROUNDS.length; });
+            screen.style.display = name ? 'block' : 'none';
+            screen.style.background = name === 'white' ? '#fff' : (name ? map(name === 'dark map') : 'none');
+        }
+        return function (operation) {
+            var doors = {}, i;
+            if (operation !== 'get') { throw new Error('Unknown operation: ' + operation); }
+            if (!bar) { draw(); }
+            if (!state.signal) { return { known: false, reason: 'The door signal is not connected yet.', starts: state.starts }; }
+            for (i = 0; i < NAMES.length; i += 1) { doors[NAMES[i]] = !!state.doors[NAMES[i]]; }
+            return { known: true, doors: doors, starts: state.starts };
+        };
+    }
+
     var modules = {
         'android-auto': androidAuto(),
         'audio-source': audioSource(),
+        'door-popover': doorPopover(),
         'mzd-tweaks': mzdTweaks()
     };
     window.MzdGuiServices = {

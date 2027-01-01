@@ -47,6 +47,7 @@ with tempfile.TemporaryDirectory(prefix='cmu-gui-') as folder:
  shutil.copytree(ROOT/'usb/tweaks/tetris',usb/'tweaks/tetris')
  shutil.copytree(ROOT/'usb/tweaks/drivedash',usb/'tweaks/drivedash')
  shutil.copytree(ROOT/'usb/tweaks/audio-source',usb/'tweaks/audio-source')
+ shutil.copytree(ROOT/'usb/tweaks/door-popover',usb/'tweaks/door-popover')
  for game_id in TRAFFIC_GAMES:shutil.copytree(ROOT/'usb/tweaks'/game_id,usb/'tweaks'/game_id)
  shutil.copytree(ROOT/'usb/tweaks/wallpaper-manager',usb/'tweaks/wallpaper-manager')
  shutil.copytree(ROOT/'development/examples/gui-hello-world',usb/'tweaks/gui-hello-world')
@@ -62,7 +63,7 @@ with tempfile.TemporaryDirectory(prefix='cmu-gui-') as folder:
    write(dest/'assets/resident.js','window.MzdGuiResidents.register("'+id_+'",function () {});\n')
    write(dest/'assets/service.lua','return function() return {request=function()return {}end}end\n')
   write(b/'startup','#!/bin/sh\n# unrelated SSH hook\necho original\n')
- if '--drivedash-only' in sys.argv or '--audio-source-only' in sys.argv or '--tetris-only' in sys.argv or '--tetris-config-only' in sys.argv or '--helper-compat-only' in sys.argv or traffic_profile:
+ if '--drivedash-only' in sys.argv or '--audio-source-only' in sys.argv or '--door-popover-only' in sys.argv or '--tetris-only' in sys.argv or '--tetris-config-only' in sys.argv or '--helper-compat-only' in sys.argv or traffic_profile:
   write(b/'startup','#!/bin/sh\necho original\n')
  p=usb/'tweaks/restore-system/manifest.conf';write(p,p.read_text().replace('target=/jci','target='+bp(data)))
  write(version,'JCI_SW_VER="MAZ_CMU-150_74.00.324"\n');write(mounts,'mock '+bp(usb)+' vfat rw 0 0\n/dev/mmcblk0p1 '+bp(data)+' relfs rw 0 0\nmock '+bp(persist)+' relfs rw 0 0\nmock '+bp(b)+' relfs rw 0 0\n')
@@ -93,7 +94,7 @@ if [ "$destination" = '''+shlex.quote(bp(gui/'runtime'))+''' ] && [ -f '''+shlex
 exec '''+copy_command+''' "$@"
 ''')
  write(bins/'rm','#!/bin/sh\nfor arg do destination=$arg; done\nif [ "$destination" = '+shlex.quote(bp(gui/'runtime'))+' ] && [ -f '+shlex.quote(bp(b/'fail-remove'))+' ]; then '+remove_command+' -f '+shlex.quote(bp(b/'fail-remove'))+'; exit 1; fi\nexec '+remove_command+' "$@"\n')
- if traffic_profile or any(flag in sys.argv for flag in ['--drivedash-only','--audio-source-only','--services-only','--wallpaper-only','--tetris-only','--tetris-config-only','--ssh-coexist-only','--helper-compat-only']):
+ if traffic_profile or any(flag in sys.argv for flag in ['--drivedash-only','--audio-source-only','--door-popover-only','--services-only','--wallpaper-only','--tetris-only','--tetris-config-only','--ssh-coexist-only','--helper-compat-only']):
   # CMU BusyBox does not decode the literal backslash-t passed through -F.
   # Reject that nonportable form even when the host awk would accept it.
   write(bins/'awk','#!/bin/sh\nif [ \"$1\" = -F ] && [ \"$2\" = '+shlex.quote(r'\t')+' ]; then printf \"Unsupported CMU awk field separator.\\n\" >&2; exit 1; fi\nexec '+awk_command+' \"$@\"\n')
@@ -542,6 +543,18 @@ awk -v p="$3" -v mode="$2" '{$4=($2==p?(mode=="rw,remount"?"rw":"ro"):$4);print}
   call('audio-source','install');assert settings.read_text()==edited
   call('audio-source','uninstall');absent();assert not settings.exists() and startup.read_bytes()==original
   print('AUDIO_SOURCE_PACKAGE_PASSED:',checks,'real actions; saved choice kept by Update and preserve/reinstall, full removal.')
+  raise SystemExit(0)
+ if '--door-popover-only' in sys.argv:
+  startup=b/'startup';original=startup.read_bytes()
+  deep('door-popover','uninstalled')
+  call('door-popover','install');deep('door-popover','installed')
+  assert 'door-popover\tassets/service/entry.lua' in services.read_text()
+  source=modules/'door-popover/assets/service/doors.lua';content=source.read_bytes()
+  source.unlink();deep('door-popover','broken');source.write_bytes(content);deep('door-popover','installed')
+  # Saved removal must not need the USB assets.
+  shutil.rmtree(usb/'tweaks/door-popover/assets')
+  call('door-popover','uninstall');absent();assert startup.read_bytes()==original
+  print('DOOR_POPOVER_PACKAGE_PASSED:',checks,'real actions; install, missing door source, saved removal.')
   raise SystemExit(0)
  if '--tetris-only' in sys.argv:
   deep('tetris','uninstalled');call('tetris','install');deep('tetris','installed');original_hook=hook.read_bytes()
