@@ -36,7 +36,6 @@ Adds interface customization options directly inside **Applications > MZD Tweaks
 ### Others
 - **Entertainment menu order**: Lets you reorder audio sources in the factory Entertainment menu.
 - **Sharper text**: Adds a thin dark shadow under all text and brightens the grey second lines and details in lists (#c8c8c8 to #e8e8ee), so text stands out from the background. Focused, pressed and disabled rows keep their colors.
-- **Fuel ending time (s)**: Adjusts the **Fuel Consumption Ending Screen** display duration from **5 to 30 seconds** (visible when Fuel Consumption Ending Screen is installed).
 
 ### Always active (no setting)
 - **Sharper main menu icons**: Shows the factory icons that are not selected in a sharpened version, in every color theme. The modern icon styles have their own images.

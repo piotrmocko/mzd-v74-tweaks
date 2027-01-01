@@ -11,12 +11,12 @@
   - [Boot Animation](Tweak-Boot-Animation)
   - [DriveDash](Tweak-DriveDash)
   - [Fuel Consumption Ending Screen](Tweak-Fuel-Consumption-Ending)
-  - [Fuel Consumption Values](Tweak-Fuel-Consumption-Values)
   - [HUD Hidden Street Name Menu](Tweak-HUD-Street-Name)
   - [MZD Tweaks](Tweak-MZD-Tweaks)
   - [Reverse Camera](Tweak-Reverse-Camera)
   - [Skip Startup Disclaimer](Tweak-Disclaimer)
   - [Touchscreen While Driving](Tweak-Touchscreen-While-Driving)
+  - [Vehicle Monitor](Tweak-Fuel-Consumption-Values)
   - [Wallpaper Manager](Tweak-Wallpaper-Manager)
   - [Widescreen](Tweak-Widescreen)
 - ⚙️ **System**

@@ -107,7 +107,6 @@
         nav_sd_notification: true,
         audio_order_custom: false,
         sharper_text: false,
-        fuel_ending_delay: 7,
         audio_order: DEFAULT_AUDIO_ORDER
     };
 

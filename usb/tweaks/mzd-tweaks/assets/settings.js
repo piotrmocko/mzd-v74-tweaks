@@ -22,7 +22,6 @@ window.mzdTweaks = {
     "icon_pack": "stock",
     "main_menu_set_opens": "settings",
     "theme": "red",
-    "fuel_ending_delay": 7,
     "main_menu_order": {
         "main_menu_app": 0,
         "main_menu_ent": 1,

@@ -237,6 +237,7 @@ function harness(failStartup = false, unavailable = false, extraModules = []) {
 
   return {
     win,
+    framework: fw,
     doc,
     app,
     original,
@@ -1118,4 +1119,122 @@ test("submenu adjusts root left offset and width when body has widescreen class"
     assert.equal(root.style.left, expectedLeft, `left for className "${className}"`);
     assert.equal(root.style.width, expectedWidth, `width for className "${className}"`);
   }
+});
+
+const extra = (id, menuPath) => ({
+  id,
+  menuPath,
+  label: id,
+  entrypoint: `/data_persist/mzd-tweaks/gui/modules/${id}/assets/view.html`
+});
+
+test("hide(): a module without a row, and a menu without visible modules", async (t) => {
+  const h = harness(false, false, [
+    extra("car", "Vehicle"),
+    extra("obd", "Vehicle"),
+    extra("deep", "Vehicle/More")
+  ]);
+  const api = h.win.MzdGuiRuntime;
+  const visible = (name) =>
+    h.app._masterApplicationDataList.items.find(
+      (x) => x.appData && x.appData.appName === "mzd-gui-" + name
+    ).appData.isVisible;
+  const listed = () => {
+    const c = h.controls.filter((x) => !x.destroyed).at(-1);
+    return [...c.properties.dataList.items.map((x) => x.text1)];
+  };
+  const vehicle = () => h.win.framework.sendEventToMmui("system", "MzdGui.Open.menu.1");
+  const showDeep = api.hide("deep");
+  let showCar, showObd;
+
+  await t.test("a direct module loses its row and gets it back", () => {
+    const show = api.hide("one");
+    assert.equal(visible("module-one"), false);
+    show();
+    assert.equal(visible("module-one"), true);
+  });
+
+  await t.test("a menu shows only what is not hidden", () => {
+    vehicle();
+    assert.deepEqual(listed(), ["car", "obd"], "the submenu without modules is gone too");
+    h.event("keyup", BACK);
+    showCar = api.hide("car");
+    assert.equal(visible("menu-1"), true, "one module is left");
+    vehicle();
+    assert.deepEqual(listed(), ["obd"]);
+    h.event("keyup", BACK);
+  });
+
+  await t.test("the last hidden module hides the menu; other menus stay", () => {
+    showObd = api.hide("obd");
+    assert.equal(visible("menu-1"), false);
+    assert.equal(visible("menu-0"), true);
+    vehicle();
+    assert.equal(h.doc.body.children.length, 0, "an empty menu does not open");
+  });
+
+  await t.test("a rebuilt Applications list keeps it hidden", () => {
+    h.app._masterApplicationDataList.items = [];
+    h.System.prototype._initApplicationsDataList.call(h.app);
+    assert.equal(visible("menu-1"), false);
+    assert.equal(visible("menu-0"), true);
+  });
+
+  await t.test("callers are counted, and a second undo of one caller does nothing", () => {
+    const second = api.hide("obd");
+    showObd();
+    showObd();
+    assert.equal(visible("menu-1"), false);
+    second();
+    assert.equal(visible("menu-1"), true);
+    showCar();
+    showDeep();
+    vehicle();
+    assert.deepEqual(listed(), ["More", "car", "obd"]);
+    h.event("keyup", BACK);
+  });
+
+  await t.test("an unknown module is ignored", () => {
+    api.hide("missing")();
+    assert.equal(visible("menu-1"), true);
+  });
+
+  await t.test("a flag set by an older consumer is left alone", () => {
+    const row = h.app._masterApplicationDataList.items.find(
+      (x) => x.appData && x.appData.appName === "mzd-gui-module-one"
+    );
+    row.appData.isVisible = false;
+    h.System.prototype._updateApplicationStructure.call(h.app);
+    assert.equal(row.appData.isVisible, false);
+  });
+});
+
+test("hide() before the framework is there", () => {
+  const h = harness(false, true);
+  h.win.MzdGuiRuntime.hide("one");
+  assert.equal(h.win.MzdGuiRuntime.open("one"), false);
+  h.win.framework = h.framework;
+  for (const fn of [...h.intervals.values()]) fn();
+  const row = h.app._masterApplicationDataList.items.find(
+    (x) => x.appData && x.appData.appName === "mzd-gui-module-one"
+  );
+  assert.equal(row.appData.isVisible, false);
+});
+
+test("open(): a hidden module of a menu over Applications", () => {
+  const h = harness();
+  const api = h.win.MzdGuiRuntime;
+  api.hide("two");
+  h.open("two");
+  assert.equal(h.doc.body.children.length, 0, "the event still opens only direct modules");
+  assert.equal(api.open("missing"), false);
+  h.context("HomeScreen");
+  assert.equal(api.open("two"), false, "only over Applications");
+  h.context("Applications");
+  assert.equal(api.open("two"), true);
+  assert.match(h.frame().src, /modules\/two\//);
+  assert.equal(api.open("one"), false, "one view at a time");
+  const token = h.frame().src.split("#mzdgui=")[1];
+  h.event("message", { source: h.frame().contentWindow, data: { type: "mzd-gui-close", token } });
+  assert.equal(h.doc.body.children.length, 0, "Back: Applications, not the menu");
 });
