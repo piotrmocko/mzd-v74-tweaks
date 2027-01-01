@@ -26,8 +26,8 @@
   - [CarPlay Wireless](Tweak-CarPlay-Wireless)
   - [Secure Downloads (curl)](Tweak-Secure-Downloads)
   - [Instrument Cluster & HUD Language](Tweak-Cluster-Language)
-  - [LVDS Handshake Fix](Tweak-LVDS-Handshake-Fix)
   - [TP-Link Archer T2U Wi-Fi 5GHz RTL8811AU Driver](Tweak-TP-Link-RTL8811AU)
+  - [Aftermarket Screen Flicker Fix](Tweak-LVDS-Handshake-Fix)
 - 🛠️ **Tools**
   - [Backup System](Tweak-Backup-System)
   - [Log Collector](Tweak-Logs-Collector)

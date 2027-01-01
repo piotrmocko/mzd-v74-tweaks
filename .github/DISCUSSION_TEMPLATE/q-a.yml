@@ -17,6 +17,7 @@ body:
       options:
         - Firmware Update / Compatibility
         - MZD Installer / USB Launcher (installer)
+        - Aftermarket Screen Flicker Fix (lvds-handshake-fix)
         - Android Auto Mod (android-auto)
         - Audio source at startup (audio-source)
         - Backup System (backup-cmu)
@@ -30,7 +31,6 @@ body:
         - HUD Hidden Street Name Menu (hud-street-name)
         - Instrument Cluster and HUD Language (cluster-language)
         - Log Collector (logs-collector)
-        - LVDS Handshake Fix (lvds-handshake-fix)
         - Minesweeper (minesweeper)
         - MZD Tweaks (mzd-tweaks)
         - Reverse Camera (reverse-camera)

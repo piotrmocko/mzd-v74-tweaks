@@ -170,20 +170,20 @@ body.mzd-theme-blue .EcoStatusCtrl_SwitchView,
 body.mzd-theme-blue .EcoFlowCtrlShowUmp,
 body.mzd-theme-blue .EcoEffectCtrl .switchElementBtn,
 body.mzd-theme-blue .ScreenSettings2CtrlSwitchView {
-    background-image: url(../../images/adjustbtn/AdjustBtn3_icon.png), -o-radial-gradient(center, ellipse cover, rgba(0, 140, 255, 0.88) 0%, rgba(0, 140, 255, 0.48) 54%, transparent 82%) !important;
-    background-image: url(../../images/adjustbtn/AdjustBtn3_icon.png), radial-gradient(ellipse at center, rgba(0, 140, 255, 0.88) 0%, rgba(0, 140, 255, 0.48) 54%, transparent 82%) !important;
+    background-image: url(../../images/adjustbtn/AdjustBtn3_icon.png), -o-linear-gradient(top, #0099ff 0%, #0048b3 100%) !important;
+    background-image: url(../../images/adjustbtn/AdjustBtn3_icon.png), linear-gradient(to bottom, #0099ff 0%, #0048b3 100%) !important;
     border: 1px solid #00aaff !important;
-    box-shadow: inset 0 0 14px rgba(0, 140, 255, 0.90), 0 0 10px rgba(0, 140, 255, 0.85) !important;
+    box-shadow: 0 0 10px rgba(0, 140, 255, 0.85) !important;
 }
 body.mzd-theme-blue .FuelConsumptionCtrlSwitchViewDown,
 body.mzd-theme-blue .EcoStatusCtrl_SwitchView_Hit,
 body.mzd-theme-blue .EcoFlowCtrlShowUmpHit,
 body.mzd-theme-blue .EcoEffectCtrl .switchElementBtnHit,
 body.mzd-theme-blue .ScreenSettings2CtrlSwitchViewDown {
-    background-image: url(../../images/adjustbtn/AdjustBtn3_icon.png), -o-radial-gradient(center, ellipse cover, rgba(0, 140, 255, 0.98) 0%, rgba(0, 140, 255, 0.60) 58%, transparent 85%) !important;
-    background-image: url(../../images/adjustbtn/AdjustBtn3_icon.png), radial-gradient(ellipse at center, rgba(0, 140, 255, 0.98) 0%, rgba(0, 140, 255, 0.60) 58%, transparent 85%) !important;
+    background-image: url(../../images/adjustbtn/AdjustBtn3_icon.png), -o-linear-gradient(top, #0077cc 0%, #003380 100%) !important;
+    background-image: url(../../images/adjustbtn/AdjustBtn3_icon.png), linear-gradient(to bottom, #0077cc 0%, #003380 100%) !important;
     border: 1px solid #00aaff !important;
-    box-shadow: inset 0 0 18px rgba(0, 140, 255, 0.95), 0 0 12px rgba(0, 140, 255, 0.95) !important;
+    box-shadow: 0 0 12px rgba(0, 140, 255, 0.95) !important;
 }
 
 /* Status Bar (CarPlay, Android Auto & RemoteUI) */
@@ -372,72 +372,90 @@ body.mzd-theme-blue .TabsCtrlStyle4PrevNextBtnHit {
     background-image: linear-gradient(to bottom, rgba(0, 140, 255, 0.6) 0%, rgba(0, 140, 255, 0.2) 100%), url(/jci/gui/common/controls/Tabs/images/Tab_StyleArrow.png) !important;
 }
 
-/* ScreenSettings2Ctrl Focus & Press (Gear, PSM Open/Close, 360 View Switch) */
+/* ScreenSettings2Ctrl Focus & Press (Gear, Close, Back, PSM Open/Close, 360 View Switch) */
 body.mzd-theme-blue .ScreenSettings2CtrlAdjustBtn_Focused,
 body.mzd-theme-blue .ScreenSettings2Ctrl_Bottom_AdjustBtn_Focused {
-    background-image: url(../../images/screensettings/SettingsBtn1_icon.png), -o-radial-gradient(center, ellipse cover, rgba(0, 140, 255, 0.88) 0%, rgba(0, 140, 255, 0.48) 54%, transparent 82%) !important;
-    background-image: url(../../images/screensettings/SettingsBtn1_icon.png), radial-gradient(ellipse at center, rgba(0, 140, 255, 0.88) 0%, rgba(0, 140, 255, 0.48) 54%, transparent 82%) !important;
+    background-image: url(../../images/screensettings/SettingsBtn1_icon.png), -o-linear-gradient(top, #0099ff 0%, #0048b3 100%) !important;
+    background-image: url(../../images/screensettings/SettingsBtn1_icon.png), linear-gradient(to bottom, #0099ff 0%, #0048b3 100%) !important;
     border: 1px solid #00aaff !important;
-    box-shadow: inset 0 0 14px rgba(0, 140, 255, 0.90), 0 0 10px rgba(0, 140, 255, 0.85) !important;
+    box-shadow: 0 0 10px rgba(0, 140, 255, 0.85) !important;
 }
 body.mzd-theme-blue .ScreenSettings2CtrlAdjustBtn_Down,
 body.mzd-theme-blue .ScreenSettings2Ctrl_Bottom_AdjustBtn_Down {
-    background-image: url(../../images/screensettings/SettingsBtn1_icon.png), -o-radial-gradient(center, ellipse cover, rgba(0, 140, 255, 0.98) 0%, rgba(0, 140, 255, 0.60) 54%, transparent 85%) !important;
-    background-image: url(../../images/screensettings/SettingsBtn1_icon.png), radial-gradient(ellipse at center, rgba(0, 140, 255, 0.98) 0%, rgba(0, 140, 255, 0.60) 54%, transparent 85%) !important;
+    background-image: url(../../images/screensettings/SettingsBtn1_icon.png), -o-linear-gradient(top, #0077cc 0%, #003380 100%) !important;
+    background-image: url(../../images/screensettings/SettingsBtn1_icon.png), linear-gradient(to bottom, #0077cc 0%, #003380 100%) !important;
     border: 1px solid #00aaff !important;
-    box-shadow: inset 0 0 18px rgba(0, 140, 255, 0.95), 0 0 12px rgba(0, 140, 255, 0.95) !important;
+    box-shadow: 0 0 12px rgba(0, 140, 255, 0.95) !important;
 }
 body.mzd-theme-blue .ScreenSettings2Ctrl_Bottom_RHD_AdjustBtn_Focused,
 body.mzd-theme-blue .ScreenSettings2Ctrl_Bottom_LHD_AdjustBtn_Focused {
-    background-image: url(../../images/screensettings/VideoSettingsBtn1_icon.png), -o-radial-gradient(center, ellipse cover, rgba(0, 140, 255, 0.88) 0%, rgba(0, 140, 255, 0.48) 54%, transparent 82%) !important;
-    background-image: url(../../images/screensettings/VideoSettingsBtn1_icon.png), radial-gradient(ellipse at center, rgba(0, 140, 255, 0.88) 0%, rgba(0, 140, 255, 0.48) 54%, transparent 82%) !important;
+    background-image: url(../../images/screensettings/VideoSettingsBtn1_icon.png), -o-linear-gradient(top, #0099ff 0%, #0048b3 100%) !important;
+    background-image: url(../../images/screensettings/VideoSettingsBtn1_icon.png), linear-gradient(to bottom, #0099ff 0%, #0048b3 100%) !important;
     border: 1px solid #00aaff !important;
-    box-shadow: inset 0 0 14px rgba(0, 140, 255, 0.90), 0 0 10px rgba(0, 140, 255, 0.85) !important;
+    box-shadow: 0 0 10px rgba(0, 140, 255, 0.85) !important;
 }
 body.mzd-theme-blue .ScreenSettings2Ctrl_Bottom_RHD_AdjustBtn_Down,
 body.mzd-theme-blue .ScreenSettings2Ctrl_Bottom_LHD_AdjustBtn_Down {
-    background-image: url(../../images/screensettings/VideoSettingsBtn1_icon.png), -o-radial-gradient(center, ellipse cover, rgba(0, 140, 255, 0.98) 0%, rgba(0, 140, 255, 0.60) 54%, transparent 85%) !important;
-    background-image: url(../../images/screensettings/VideoSettingsBtn1_icon.png), radial-gradient(ellipse at center, rgba(0, 140, 255, 0.98) 0%, rgba(0, 140, 255, 0.60) 54%, transparent 85%) !important;
+    background-image: url(../../images/screensettings/VideoSettingsBtn1_icon.png), -o-linear-gradient(top, #0077cc 0%, #003380 100%) !important;
+    background-image: url(../../images/screensettings/VideoSettingsBtn1_icon.png), linear-gradient(to bottom, #0077cc 0%, #003380 100%) !important;
     border: 1px solid #00aaff !important;
-    box-shadow: inset 0 0 18px rgba(0, 140, 255, 0.95), 0 0 12px rgba(0, 140, 255, 0.95) !important;
+    box-shadow: 0 0 12px rgba(0, 140, 255, 0.95) !important;
 }
 body.mzd-theme-blue .ScreenSettings2CtrlRHDCVCBtn_Focused,
 body.mzd-theme-blue .ScreenSettings2CtrlLHDCVCBtn_Focused {
-    background-image: url(../../images/screensettings/CVCBtn1_icon.png), -o-radial-gradient(center, ellipse cover, rgba(0, 140, 255, 0.88) 0%, rgba(0, 140, 255, 0.48) 54%, transparent 82%) !important;
-    background-image: url(../../images/screensettings/CVCBtn1_icon.png), radial-gradient(ellipse at center, rgba(0, 140, 255, 0.88) 0%, rgba(0, 140, 255, 0.48) 54%, transparent 82%) !important;
+    background-image: url(../../images/screensettings/CVCBtn1_icon.png), -o-linear-gradient(top, #0099ff 0%, #0048b3 100%) !important;
+    background-image: url(../../images/screensettings/CVCBtn1_icon.png), linear-gradient(to bottom, #0099ff 0%, #0048b3 100%) !important;
     border: 1px solid #00aaff !important;
-    box-shadow: inset 0 0 14px rgba(0, 140, 255, 0.90), 0 0 10px rgba(0, 140, 255, 0.85) !important;
+    box-shadow: 0 0 10px rgba(0, 140, 255, 0.85) !important;
 }
 body.mzd-theme-blue .ScreenSettings2CtrlRHDCVCBtn_Down,
 body.mzd-theme-blue .ScreenSettings2CtrlLHDCVCBtn_Down {
-    background-image: url(../../images/screensettings/CVCBtn1_icon.png), -o-radial-gradient(center, ellipse cover, rgba(0, 140, 255, 0.98) 0%, rgba(0, 140, 255, 0.60) 54%, transparent 85%) !important;
-    background-image: url(../../images/screensettings/CVCBtn1_icon.png), radial-gradient(ellipse at center, rgba(0, 140, 255, 0.98) 0%, rgba(0, 140, 255, 0.60) 54%, transparent 85%) !important;
+    background-image: url(../../images/screensettings/CVCBtn1_icon.png), -o-linear-gradient(top, #0077cc 0%, #003380 100%) !important;
+    background-image: url(../../images/screensettings/CVCBtn1_icon.png), linear-gradient(to bottom, #0077cc 0%, #003380 100%) !important;
     border: 1px solid #00aaff !important;
-    box-shadow: inset 0 0 18px rgba(0, 140, 255, 0.95), 0 0 12px rgba(0, 140, 255, 0.95) !important;
+    box-shadow: 0 0 12px rgba(0, 140, 255, 0.95) !important;
 }
+body.mzd-theme-blue .ScreenSettings2CtrlBackBtn_Focused,
 body.mzd-theme-blue .ScreenSettings2CtrlSecondaryOpenBtn_Focused {
-    background-image: url(../../images/screensettings/PSMOpen_icon.png), -o-radial-gradient(center, ellipse cover, rgba(0, 140, 255, 0.88) 0%, rgba(0, 140, 255, 0.48) 54%, transparent 82%) !important;
-    background-image: url(../../images/screensettings/PSMOpen_icon.png), radial-gradient(ellipse at center, rgba(0, 140, 255, 0.88) 0%, rgba(0, 140, 255, 0.48) 54%, transparent 82%) !important;
+    background-image: url(../../images/screensettings/PSMOpen_icon.png), -o-linear-gradient(top, #0099ff 0%, #0048b3 100%) !important;
+    background-image: url(../../images/screensettings/PSMOpen_icon.png), linear-gradient(to bottom, #0099ff 0%, #0048b3 100%) !important;
     border: 1px solid #00aaff !important;
-    box-shadow: inset 0 0 14px rgba(0, 140, 255, 0.90), 0 0 10px rgba(0, 140, 255, 0.85) !important;
+    box-shadow: 0 0 10px rgba(0, 140, 255, 0.85) !important;
 }
+body.mzd-theme-blue .ScreenSettings2CtrlBackBtn_Down,
 body.mzd-theme-blue .ScreenSettings2CtrlSecondaryOpenBtn_Down {
-    background-image: url(../../images/screensettings/PSMOpen_icon.png), -o-radial-gradient(center, ellipse cover, rgba(0, 140, 255, 0.98) 0%, rgba(0, 140, 255, 0.60) 54%, transparent 85%) !important;
-    background-image: url(../../images/screensettings/PSMOpen_icon.png), radial-gradient(ellipse at center, rgba(0, 140, 255, 0.98) 0%, rgba(0, 140, 255, 0.60) 54%, transparent 85%) !important;
+    background-image: url(../../images/screensettings/PSMOpen_icon.png), -o-linear-gradient(top, #0077cc 0%, #003380 100%) !important;
+    background-image: url(../../images/screensettings/PSMOpen_icon.png), linear-gradient(to bottom, #0077cc 0%, #003380 100%) !important;
     border: 1px solid #00aaff !important;
-    box-shadow: inset 0 0 18px rgba(0, 140, 255, 0.95), 0 0 12px rgba(0, 140, 255, 0.95) !important;
+    box-shadow: 0 0 12px rgba(0, 140, 255, 0.95) !important;
 }
 body.mzd-theme-blue .ScreenSettings2CtrlSecondaryCloseBtn_Focused {
-    background-image: url(../../images/screensettings/PSMClose_icon.png), -o-radial-gradient(center, ellipse cover, rgba(0, 140, 255, 0.88) 0%, rgba(0, 140, 255, 0.48) 54%, transparent 82%) !important;
-    background-image: url(../../images/screensettings/PSMClose_icon.png), radial-gradient(ellipse at center, rgba(0, 140, 255, 0.88) 0%, rgba(0, 140, 255, 0.48) 54%, transparent 82%) !important;
+    background-image: url(../../images/screensettings/PSMClose_icon.png), -o-linear-gradient(top, #0099ff 0%, #0048b3 100%) !important;
+    background-image: url(../../images/screensettings/PSMClose_icon.png), linear-gradient(to bottom, #0099ff 0%, #0048b3 100%) !important;
     border: 1px solid #00aaff !important;
-    box-shadow: inset 0 0 14px rgba(0, 140, 255, 0.90), 0 0 10px rgba(0, 140, 255, 0.85) !important;
+    box-shadow: 0 0 10px rgba(0, 140, 255, 0.85) !important;
 }
 body.mzd-theme-blue .ScreenSettings2CtrlSecondaryCloseBtn_Down {
-    background-image: url(../../images/screensettings/PSMClose_icon.png), -o-radial-gradient(center, ellipse cover, rgba(0, 140, 255, 0.98) 0%, rgba(0, 140, 255, 0.60) 54%, transparent 85%) !important;
-    background-image: url(../../images/screensettings/PSMClose_icon.png), radial-gradient(ellipse at center, rgba(0, 140, 255, 0.98) 0%, rgba(0, 140, 255, 0.60) 54%, transparent 85%) !important;
+    background-image: url(../../images/screensettings/PSMClose_icon.png), -o-linear-gradient(top, #0077cc 0%, #003380 100%) !important;
+    background-image: url(../../images/screensettings/PSMClose_icon.png), linear-gradient(to bottom, #0077cc 0%, #003380 100%) !important;
     border: 1px solid #00aaff !important;
-    box-shadow: inset 0 0 18px rgba(0, 140, 255, 0.95), 0 0 12px rgba(0, 140, 255, 0.95) !important;
+    box-shadow: 0 0 12px rgba(0, 140, 255, 0.95) !important;
+}
+body.mzd-theme-blue .ScreenSettings2CtrlCloseBtn_Focused,
+body.mzd-theme-blue .ScreenSettings2Ctrl_Bottom_CloseBtn_Focused,
+body.mzd-theme-blue .ScreenSettings2Ctrl_Bottom_RHD_CloseBtn_Focused {
+    background-image: url(../../images/screensettings/CloseBtn1_icon.png), -o-linear-gradient(top, #0099ff 0%, #0048b3 100%) !important;
+    background-image: url(../../images/screensettings/CloseBtn1_icon.png), linear-gradient(to bottom, #0099ff 0%, #0048b3 100%) !important;
+    border: 1px solid #00aaff !important;
+    box-shadow: 0 0 10px rgba(0, 140, 255, 0.85) !important;
+}
+body.mzd-theme-blue .ScreenSettings2CtrlCloseBtn_Down,
+body.mzd-theme-blue .ScreenSettings2Ctrl_Bottom_CloseBtn_Down,
+body.mzd-theme-blue .ScreenSettings2Ctrl_Bottom_RHD_CloseBtn_Down {
+    background-image: url(../../images/screensettings/CloseBtn1_icon.png), -o-linear-gradient(top, #0077cc 0%, #003380 100%) !important;
+    background-image: url(../../images/screensettings/CloseBtn1_icon.png), linear-gradient(to bottom, #0077cc 0%, #003380 100%) !important;
+    border: 1px solid #00aaff !important;
+    box-shadow: 0 0 12px rgba(0, 140, 255, 0.95) !important;
 }
 
 /* Active UMP Icons (White Icon + Theme Colored Glow) */

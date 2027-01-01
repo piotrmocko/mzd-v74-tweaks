@@ -5,7 +5,7 @@ Adds interface customization options directly inside **Applications > MZD Tweaks
 ## Features
 
 ### Theme
-- **Theme**: Changes the red accent color across menus, glows, sliders, buttons, and media controls (**Stock Red**, **Soul Red**, **Cobalt Blue**, **Emerald Green**, **Amber Orange**, **Amethyst Purple**, **Hot Pink**, **Titanium Silver**, **Sunset Gold**, **Electric Cyan**). Covers ~95% of the UI (excludes backup camera/360° settings, FM frequency dial, and intro animation). Custom themes do not change the stock navigation app, which is standalone software. **Soul Red** is a CSS red like the other colors that keeps the factory back button and scrollbar; **Stock Red** leaves the factory graphics untouched.
+- **Theme**: Changes the red accent color across menus, glows, sliders, buttons, and media controls (**Stock Red**, **Soul Red**, **Cobalt Blue**, **Emerald Green**, **Amber Orange**, **Amethyst Purple**, **Hot Pink**, **Titanium Silver**, **Sunset Gold**, **Electric Cyan**). Covers ~95% of the UI (excludes the tabs and sliders of the backup camera/360° settings, FM frequency dial, and intro animation). Custom themes do not change the stock navigation app, which is standalone software. **Soul Red** is a CSS red like the other colors that keeps the factory back button and scrollbar; **Stock Red** leaves the factory graphics untouched.
 - **Icons package**: **Original** (default) keeps the factory icons. **Modern solid** (filled icons) and **Modern light** (outline icons) replace the status bar icons: the Home button, the section icon shown next to the screen title, and the battery, phone signal and Bluetooth indicators. Battery, phone signal and Bluetooth look the same in both.
 
 ### Main menu

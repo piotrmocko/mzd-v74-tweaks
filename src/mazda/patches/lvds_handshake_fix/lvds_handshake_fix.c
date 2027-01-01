@@ -1,10 +1,10 @@
 /*
- * lvds_handshake_fix.c -- LD_PRELOAD shim for the system_mazda_my14 service (74.00.324 / 74.00.331 / 74.00.333).
+ * lvds_handshake_fix.c -- LD_PRELOAD shim for the system_mazda_my14 service (74.00.324 / 74.00.331 - 333).
  *
- * Purpose: prevent 2-minute boot animation freezes (TranLogoEnd stuck on screen),
- * 15 s ACC-OFF Delay/Ending Screen timeouts, ~10.5 s Delay -> Standby timeouts,
- * background UART retry/log spam, and post-360-camera picture flicker/jitter on
- * aftermarket LVDS displays when UART mode handshakes fail.
+ * For cars with an aftermarket LVDS display only. Prevents 2-minute boot animation
+ * freezes (TranLogoEnd stuck on screen), 15 s ACC-OFF Delay/Ending Screen
+ * timeouts, ~10.5 s Delay -> Standby timeouts, background UART retry/log spam, and
+ * picture flicker after a 360 camera view when UART mode handshakes fail.
  *
  * How the stock code behaves:
  *   - During startup, wakeup, ACC-OFF Delay entry, and Standby entry,
@@ -26,8 +26,8 @@
  *       * On every boot, /jci/scripts/start_normal_mode.sh runs
  *         /jci/scripts/set_hdcp_config.sh enable, setting
  *         /sys/class/nvram/nv-config/keys/lvds_hdcp_mode = "enable".
- *       * Normally on aftermarket displays, LVDS_SendNormalMode() fails before
- *         LVDS_SetCurrentMode() enables HDCP, so HDCP stays off.
+ *       * On aftermarket displays LVDS_SendNormalMode() fails before
+ *         LVDS_SetCurrentMode() enables HDCP, so HDCP stays off at first.
  *       * When an aftermarket 360 camera module takes over the LVDS cable and
  *         later releases it, lvds_service logs "LVDS line fault cleared." and
  *         LVDS_Send_FaultStatus() unconditionally calls
@@ -38,55 +38,37 @@
  *         periodic video sync loss and picture flicker/tearing.
  *       * During >=5 s LVDS outages, lvds_service can also pull GPIO 130
  *         ("LVDS Line Diagnostics") high and leave it high after signal return.
+ *       * While the display is silent or the camera holds the line, lvds_service can
+ *         retry for a long time without emitting any *ModeResp (seen in a car: 40 s
+ *         and 20 requests). HDCP must therefore be off before the first response.
  *
- * What we do:
- *   - Interpose LVDS_NormalModeResp_enable(), LVDS_ExtendModeResp_enable(), and
- *     LVDS_SleepModeResp_enable() when running inside
- *     /jci/system/svcjciblmsystem.so.
- *   - When enabling with a non-NULL callback, store the real callback and pass a
- *     per-mode wrapper callback (when disabling, if cb matches the stored real
- *     callback, forward the wrapper pointer so client unregistration sees the
- *     same address).
- *   - Preserve stock retries for isolated/transient failures (e.g. 1-3x NormalMode
- *     failures seen on factory displays) using a per-mode consecutive-zero
- *     threshold with a 10 s inter-failure gap timeout (ZERO_STREAK_WINDOW_SEC,
- *     comparing each status == 0 timestamp against the previous status == 0):
- *       * NormalModeResp: remap 0 -> 1 on the 4th consecutive 0 (~0.4 s at ~10 Hz)
- *         to confirm an aftermarket display, then remap on the 1st 0 (~0.1 s) for
- *         subsequent failures on the same boot (reset back to 4 if a real
- *         status != 0 arrives or the callback is re-registered).
- *       * ExtendModeResp: remap 0 -> 1 on the 1st 0 (after lvds_service's 3 UART
- *         retries, so Ending Screen starts promptly before ACC-cut displays blank).
- *       * SleepModeResp:  remap 0 -> 1 on the 3rd consecutive 0 (~2.2 s at 1 Hz).
- *   - Post-360 LVDS stability (only after an aftermarket NormalMode remap):
- *       * Disable LVDS HDCP in RAM by writing "disable\n" to
- *         /sys/class/nvram/nv-config/keys/lvds_hdcp_mode (without committing to
- *         NVRAM flash, so uninstall/reboot restores stock behavior cleanly) and
- *         invoking LVDS_SetHdcpMode(conn, 0, NULL, NULL). Factory displays that
- *         succeed with status == 1 never trigger this path.
- *       * Clear GPIO 130 ("LVDS Line Diagnostics") back to 0 if lvds_service
- *         left it high, probing both "LVDS Line Diagnostics" and "gpio130"
- *         before falling back to export/unexport (handling concurrent EBUSY).
- *   - Any status != 0 delivery, a gap > 10 s between consecutive status == 0
- *     events, a backwards clock jump (now < last_zero_time), or callback
- *     re-registration (enable != 0) resets that hook's streak to 0.
- *     ExtendModeResp and SleepModeResp also reset NormalModeResp's streak state.
- *     Once a streak reaches the threshold, the shim logs it, resets the streak,
- *     and forwards status == 1.
- *   - All other processes, enable == 0 with another callback, and status != 0
- *     callbacks pass through untouched.
+ * What we do (only in the process that loaded /jci/system/svcjciblmsystem.so):
+ *   - LVDS_NormalModeResp_enable(), LVDS_ExtendModeResp_enable() and
+ *     LVDS_SleepModeResp_enable(): when enabling with a non-NULL callback, store it
+ *     and register a per-mode wrapper (when disabling with the stored callback,
+ *     forward the wrapper pointer so client unregistration sees the same address).
+ *     The wrapper reports every status 0 as 1. lvds_service has already made its
+ *     own 3 UART attempts by then. Any other status passes through.
+ *   - Keep LVDS HDCP off from the start, without waiting for a response:
+ *       * When NormalModeResp is registered, write "disable\n" to
+ *         /sys/class/nvram/nv-config/keys/lvds_hdcp_mode. This is RAM only: it is
+ *         not committed to flash, so uninstall + reboot restores stock behavior.
+ *       * Before every LVDS_SetNormalMode() request and after every remapped
+ *         NormalModeResp, check the key again (the boot script can write "enable"
+ *         later) and call
+ *         LVDS_SetHdcpMode(conn, 0, NULL, NULL) until it was sent once, and again
+ *         whenever the key had been re-enabled.
+ *   - After a remapped NormalModeResp, clear GPIO 130 ("LVDS Line Diagnostics") back
+ *     to 0 if lvds_service left it high, probing both "LVDS Line Diagnostics" and
+ *     "gpio130" before falling back to export/unexport (handling concurrent EBUSY).
  *
- *   - The previous video tuning path (NVRAM read + LVDS_SetVideoTuning) was removed
- *     because vehicle testing showed it had no effect on aftermarket displays and
- *     the 15-zero runtime settle window slowed recovery without preventing flicker.
  * Safety: system_mazda_my14 has reset_board="yes" in
  * /jci/sm/sm.conf and /jci/sm/sm_WCP.conf. No
  * constructor runs at load time and no threads are started. Only
- * libc/libdl/libpthread are linked (no clock_gettime / librt for the head
- * unit's old glibc). Missing originals are logged once per symbol, retried on
- * later calls, and return -1 cleanly. real and real_cb use atomic loads/stores;
- * streak/state fields are accessed on the D-Bus callback loop after
- * registration.
+ * libc/libdl/libpthread are linked. Missing originals are logged once per symbol,
+ * retried on later calls, and return -1 cleanly. HDCP errors are logged and never
+ * stop the request. Callbacks run on the D-Bus loop and LVDS_SetNormalMode() on the
+ * display request thread, so shared state uses atomic loads/stores.
  *
  * Logging: writes via syslog() (LOG_INFO / LOG_WARNING, without calling
  * openlog()/closelog()) so entries appear in CMU running logs under
@@ -101,19 +83,16 @@
 #include <stdio.h>
 #include <string.h>
 #include <syslog.h>
-#include <time.h>
 #include <unistd.h>
 
 #define EXPORT __attribute__((visibility("default")))
-#define ZERO_STREAK_WINDOW_SEC 10
-#define NORMAL_REMAP_AFTER 4U
-#define NORMAL_CONFIRMED_REMAP_AFTER 1U
-#define EXTEND_REMAP_AFTER 1U
-#define SLEEP_REMAP_AFTER 3U
 
 typedef void (*mode_resp_cb)(void *conn, short status, void *user);
 typedef int (*mode_resp_enable_fn)(void *conn, int enable,
                                    mode_resp_cb cb, void *user);
+
+typedef int (*set_normal_mode_fn)(void *conn, int arg1, int arg2,
+                                  void *cb, void *user);
 
 typedef void (*hdcp_mode_async_cb)(void *conn, unsigned int status, void *user);
 typedef int (*set_hdcp_mode_fn)(void *conn, unsigned int mode,
@@ -123,11 +102,8 @@ struct mode_resp_hook {
     const char *symbol;
     const char *label;
     mode_resp_cb wrapper;
-    unsigned int remap_after;
     void *real;
     void *real_cb;
-    unsigned int zero_streak;
-    long last_zero_time;
     int missing_logged;
     int missing_cb_logged;
 };
@@ -150,11 +126,11 @@ static const char *const kDiagPinAltValPath =
     "/sys/class/gpio/gpio130/value";
 
 static int g_in_system;
-static int g_normal_confirmed;
 static int g_hdcp_dbus_disabled;
+static void *g_set_normal_mode;
+static int g_set_normal_mode_missing_logged;
 static void *g_set_hdcp_mode;
 static int g_set_hdcp_mode_missing_logged;
-static struct mode_resp_hook g_normal_hook;
 
 static void normal_mode_resp_wrapper(void *conn, short status, void *user);
 static void extend_mode_resp_wrapper(void *conn, short status, void *user);
@@ -166,6 +142,8 @@ EXPORT int LVDS_ExtendModeResp_enable(void *conn, int enable,
                                       mode_resp_cb cb, void *user);
 EXPORT int LVDS_SleepModeResp_enable(void *conn, int enable,
                                      mode_resp_cb cb, void *user);
+EXPORT int LVDS_SetNormalMode(void *conn, int arg1, int arg2,
+                              void *cb, void *user);
 
 static void log_line(int priority, const char *format, ...)
 {
@@ -362,45 +340,50 @@ static int clear_line_diag_pin(void)
 }
 
 /*
- * Disable LVDS HDCP in RAM (nv-config key without flash commit) and tell
- * lvds_service to turn HDCP off. Prevents LVDS_Send_FaultStatus() from
- * re-enabling HDCP when an aftermarket 360 camera module clears a line fault,
- * which otherwise causes LVDS_HdcpStateMachine() to hard-reset the serializer
- * (GPIO 148) every 11 failures (~0.45-1.25 s) and flicker the display.
+ * Set the nv-config key to "disable" in RAM (no flash commit), so that
+ * LVDS_Send_FaultStatus() does not turn HDCP on when a 360 camera module returns
+ * the line. Otherwise LVDS_HdcpStateMachine() hard-resets the serializer
+ * (GPIO 148) every 11 failures (~0.45-1.25 s) and the picture flickers.
+ * Returns 1 if the key was not "disable" yet, 0 otherwise.
  */
-static void disable_hdcp(void *conn)
+static int disable_hdcp_key(void)
 {
     char buf[16];
-    int need_dbus_disable = 0;
 
-    if (read_sysfs_str(kHdcpNvramPath, buf, sizeof(buf)) == 0) {
-        if (strncmp(buf, "disable", 7) != 0) {
-            need_dbus_disable = 1;
-            if (write_sysfs_str(kHdcpNvramPath, "disable\n") == 0) {
-                log_line(LOG_INFO, "disabled LVDS HDCP (lvds_hdcp_mode -> disable)");
-            } else {
-                log_line(LOG_WARNING, "failed to disable lvds_hdcp_mode (errno=%d)", errno);
-            }
-        }
-    } else {
+    if (read_sysfs_str(kHdcpNvramPath, buf, sizeof(buf)) != 0) {
         log_line(LOG_WARNING, "failed to read lvds_hdcp_mode (errno=%d)", errno);
+        return 0;
     }
+    if (strncmp(buf, "disable", 7) == 0)
+        return 0;
+    if (write_sysfs_str(kHdcpNvramPath, "disable\n") == 0)
+        log_line(LOG_INFO, "disabled LVDS HDCP (lvds_hdcp_mode -> disable)");
+    else
+        log_line(LOG_WARNING, "failed to disable lvds_hdcp_mode (errno=%d)", errno);
+    return 1;
+}
 
-    if (conn == NULL || (!need_dbus_disable && g_hdcp_dbus_disabled))
+/* Also tell the running lvds_service to turn HDCP off, once unless re-enabled. */
+static void disable_hdcp(void *conn)
+{
+    set_hdcp_mode_fn fn;
+    int rc;
+
+    if (disable_hdcp_key())
+        __atomic_store_n(&g_hdcp_dbus_disabled, 0, __ATOMIC_RELEASE);
+    if (conn == NULL || __atomic_load_n(&g_hdcp_dbus_disabled, __ATOMIC_ACQUIRE))
         return;
 
-    set_hdcp_mode_fn fn = find_set_hdcp_mode();
+    fn = find_set_hdcp_mode();
     if (fn == NULL) {
         if (!__atomic_exchange_n(&g_set_hdcp_mode_missing_logged, 1,
-                                 __ATOMIC_ACQ_REL)) {
+                                 __ATOMIC_ACQ_REL))
             log_line(LOG_WARNING, "LVDS_SetHdcpMode not found");
-        }
         return;
     }
-
-    int rc = fn(conn, 0U, NULL, NULL);
+    rc = fn(conn, 0U, NULL, NULL);
     if (rc == 0) {
-        g_hdcp_dbus_disabled = 1;
+        __atomic_store_n(&g_hdcp_dbus_disabled, 1, __ATOMIC_RELEASE);
         log_line(LOG_INFO, "requested LVDS_SetHdcpMode(0)");
     } else {
         log_line(LOG_WARNING, "LVDS_SetHdcpMode(0) failed (rc=%d)", rc);
@@ -421,25 +404,11 @@ static int in_system_service(void)
     return 1;
 }
 
-static int is_streak_expired(const struct mode_resp_hook *hook, long now)
-{
-    return hook->last_zero_time != 0 &&
-           (now < hook->last_zero_time ||
-            (now - hook->last_zero_time) > ZERO_STREAK_WINDOW_SEC);
-}
-
-static void reset_normal_state(void)
-{
-    g_normal_hook.zero_streak = 0;
-    g_normal_hook.last_zero_time = 0;
-}
-
+/* Returns 1 if a failed handshake was reported to the system service as successful. */
 static int dispatch_mode_resp(struct mode_resp_hook *hook,
-                              unsigned int remap_after,
                               void *conn, short status, void *user)
 {
     mode_resp_cb cb = (mode_resp_cb)__atomic_load_n(&hook->real_cb, __ATOMIC_ACQUIRE);
-    int remapped = 0;
 
     if (cb == NULL) {
         if (!__atomic_exchange_n(&hook->missing_cb_logged, 1, __ATOMIC_ACQ_REL))
@@ -448,30 +417,12 @@ static int dispatch_mode_resp(struct mode_resp_hook *hook,
         return 0;
     }
     if (status != 0) {
-        hook->zero_streak = 0;
-        hook->last_zero_time = 0;
         cb(conn, status, user);
         return 0;
     }
-
-    long now = (long)time(NULL);
-
-    if (is_streak_expired(hook, now)) {
-        hook->zero_streak = 0;
-    }
-    hook->zero_streak++;
-    hook->last_zero_time = now;
-
-    if (hook->zero_streak >= remap_after) {
-        log_line(LOG_INFO, "%s status 0 -> 1 (streak %u)",
-                 hook->label, hook->zero_streak);
-        hook->zero_streak = 0;
-        hook->last_zero_time = 0;
-        status = 1;
-        remapped = 1;
-    }
-    cb(conn, status, user);
-    return remapped;
+    log_line(LOG_INFO, "%s status 0 -> 1", hook->label);
+    cb(conn, 1, user);
+    return 1;
 }
 
 static int enable_mode_resp(struct mode_resp_hook *hook, void *self,
@@ -488,16 +439,12 @@ static int enable_mode_resp(struct mode_resp_hook *hook, void *self,
     }
     if (in_system_service() && cb != NULL && cb != hook->wrapper) {
         if (enable != 0) {
-            if (hook == &g_normal_hook) {
-                reset_normal_state();
-                g_normal_confirmed = 0;
-                g_hdcp_dbus_disabled = 0;
-            } else {
-                hook->zero_streak = 0;
-                hook->last_zero_time = 0;
-            }
             __atomic_store_n(&hook->real_cb, (void *)cb, __ATOMIC_RELEASE);
             log_line(LOG_INFO, "hooked %s", hook->label);
+            if (hook->wrapper == normal_mode_resp_wrapper) {
+                __atomic_store_n(&g_hdcp_dbus_disabled, 0, __ATOMIC_RELEASE);
+                (void)disable_hdcp_key();
+            }
             return real(conn, enable, hook->wrapper, user);
         }
         if ((void *)cb == __atomic_load_n(&hook->real_cb, __ATOMIC_ACQUIRE))
@@ -508,48 +455,34 @@ static int enable_mode_resp(struct mode_resp_hook *hook, void *self,
 
 static struct mode_resp_hook g_normal_hook = {
     "LVDS_NormalModeResp_enable", "NormalModeResp",
-    normal_mode_resp_wrapper, NORMAL_REMAP_AFTER, NULL, NULL, 0, 0, 0, 0
+    normal_mode_resp_wrapper, NULL, NULL, 0, 0
 };
 static struct mode_resp_hook g_extend_hook = {
     "LVDS_ExtendModeResp_enable", "ExtendModeResp",
-    extend_mode_resp_wrapper, EXTEND_REMAP_AFTER, NULL, NULL, 0, 0, 0, 0
+    extend_mode_resp_wrapper, NULL, NULL, 0, 0
 };
 static struct mode_resp_hook g_sleep_hook = {
     "LVDS_SleepModeResp_enable", "SleepModeResp",
-    sleep_mode_resp_wrapper, SLEEP_REMAP_AFTER, NULL, NULL, 0, 0, 0, 0
+    sleep_mode_resp_wrapper, NULL, NULL, 0, 0
 };
 
 static void normal_mode_resp_wrapper(void *conn, short status, void *user)
 {
-    unsigned int remap_after = g_normal_confirmed
-                               ? NORMAL_CONFIRMED_REMAP_AFTER
-                               : g_normal_hook.remap_after;
-    int remapped;
-
-    if (status != 0)
-        g_normal_confirmed = 0;
-
-    remapped = dispatch_mode_resp(&g_normal_hook, remap_after,
-                                  conn, status, user);
-    if (remapped) {
-        g_normal_confirmed = 1;
+    if (dispatch_mode_resp(&g_normal_hook, conn, status, user)) {
         (void)clear_line_diag_pin();
+        /* No new request may follow, so catch a key re-enabled since the last one. */
         disable_hdcp(conn);
     }
 }
 
 static void extend_mode_resp_wrapper(void *conn, short status, void *user)
 {
-    reset_normal_state();
-    (void)dispatch_mode_resp(&g_extend_hook, g_extend_hook.remap_after,
-                             conn, status, user);
+    (void)dispatch_mode_resp(&g_extend_hook, conn, status, user);
 }
 
 static void sleep_mode_resp_wrapper(void *conn, short status, void *user)
 {
-    reset_normal_state();
-    (void)dispatch_mode_resp(&g_sleep_hook, g_sleep_hook.remap_after,
-                             conn, status, user);
+    (void)dispatch_mode_resp(&g_sleep_hook, conn, status, user);
 }
 
 EXPORT int LVDS_NormalModeResp_enable(void *conn, int enable,
@@ -571,4 +504,24 @@ EXPORT int LVDS_SleepModeResp_enable(void *conn, int enable,
 {
     return enable_mode_resp(&g_sleep_hook, (void *)&LVDS_SleepModeResp_enable,
                             conn, enable, cb, user);
+}
+
+EXPORT int LVDS_SetNormalMode(void *conn, int arg1, int arg2,
+                              void *cb, void *user)
+{
+    void *real = __atomic_load_n(&g_set_normal_mode, __ATOMIC_ACQUIRE);
+
+    if (real == NULL) {
+        real = find_client_symbol("LVDS_SetNormalMode", (void *)&LVDS_SetNormalMode);
+        if (real == NULL) {
+            if (!__atomic_exchange_n(&g_set_normal_mode_missing_logged, 1,
+                                     __ATOMIC_ACQ_REL))
+                log_line(LOG_WARNING, "original LVDS_SetNormalMode not found");
+            return -1;
+        }
+        __atomic_store_n(&g_set_normal_mode, real, __ATOMIC_RELEASE);
+    }
+    if (in_system_service())
+        disable_hdcp(conn);
+    return ((set_normal_mode_fn)real)(conn, arg1, arg2, cb, user);
 }

@@ -4666,4 +4666,37 @@ function viewPage(options) {
   }
 }
 
+// The buttons of the fuel economy and camera views use the same vertical gradient as the
+// focused and pressed buttons of the bottom bar, in every theme.
+{
+  const themesDir = path.join(repo, 'usb/tweaks/mzd-tweaks/assets/css/themes');
+  const BUTTONS = {
+    focused: ['FuelConsumptionCtrlSwitchView', 'EcoStatusCtrl_SwitchView', 'EcoFlowCtrlShowUmp', 'switchElementBtn'],
+    down: ['FuelConsumptionCtrlSwitchViewDown', 'EcoStatusCtrl_SwitchView_Hit', 'EcoFlowCtrlShowUmpHit', 'switchElementBtnHit']
+  };
+  for (const name of ['CtrlAdjust', 'Ctrl_Bottom_Adjust', 'Ctrl_Bottom_RHD_Adjust', 'Ctrl_Bottom_LHD_Adjust', 'CtrlRHDCVC', 'CtrlLHDCVC',
+    'CtrlBack', 'CtrlSecondaryOpen', 'CtrlSecondaryClose', 'CtrlClose', 'Ctrl_Bottom_Close', 'Ctrl_Bottom_RHD_Close']) {
+    BUTTONS.focused.push('ScreenSettings2' + name + 'Btn_Focused');
+    BUTTONS.down.push('ScreenSettings2' + name + 'Btn_Down');
+  }
+  for (const file of fs.readdirSync(themesDir)) {
+    const css = fs.readFileSync(path.join(themesDir, file), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
+    const rules = css.split('}').map(rule => rule.split('{')).filter(rule => rule.length === 2);
+    const bodyOf = end => {
+      const found = rules.filter(rule => rule[0].split(',').some(selector => selector.trim().endsWith(end)));
+      assert.equal(found.length, 1, file + ' has one rule for ' + end);
+      return found[0][1];
+    };
+    for (const state of Object.keys(BUTTONS)) {
+      const gradients = bodyOf('[class*="Ump3Ctrl"][class*="Button_' + state + '"]').match(/(-o-)?linear-gradient\([^)]*\)/g);
+      assert.equal(gradients.length, 2, file + ' has both gradients of the bottom bar');
+      for (const button of BUTTONS[state]) {
+        const body = bodyOf('.' + button);
+        assert.deepEqual(body.match(/(-o-)?(linear|radial)-gradient\([^)]*\)/g), gradients, file + ' .' + button + ' matches the bottom bar');
+        assert(/url\([^)]*_icon\.png\), -o-linear/.test(body), file + ' .' + button + ' keeps its icon');
+      }
+    }
+  }
+}
+
 console.log('MZD_TWEAKS_SETTINGS_PASSED: boot globals, runtime status-bar formats and AA/CarPlay fallback, date modes and sub-page, month names and orders, weekday translations without Intl, no unconfirmed state, failed save restored, USB reconnect message suppressed only when its notification is off and only for USB sources (also when already open), Home Communication/Navigation/Entertainment coins override when enabled, Settings icon opening Fuel Economy or DriveDash with the factory fallback, audio order subpage with deferred save, resort confirmation.');
