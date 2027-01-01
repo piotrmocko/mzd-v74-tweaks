@@ -3249,9 +3249,9 @@ function viewPage(options) {
     }
   }
   const coinSets = ['line', 'solid', 'tile'];
-  const focusedCoin = ' .MainMenuCtrl .mzd-coin.mzd-coin > div[class$="Focus"] {\n    background-image: url(';
+  const focusedCoin = ' .MainMenuCtrl .mzd-coin > div[class$="Focus"] {\n    background-image: url(';
   for (const set of coinSets) {
-    assert(iconSetsCss.includes('body.mzd-icons.mzd-icons-' + set + focusedCoin + '../images/icon-sets/coin-' + set + '-red.png)'),
+    assert(iconSetsCss.includes('body.mzd-icon-pack.mzd-icons.mzd-icons-' + set + focusedCoin + '../images/icon-sets/coin-' + set + '-red.png)'),
       'icon-sets.css colors the focused ' + set + ' coin for Stock Red');
   }
   assert(!iconSetsCss.includes('mzd-theme-'), 'icon-sets.css leaves the other coin colors to the theme files');
@@ -3262,8 +3262,8 @@ function viewPage(options) {
       for (const [coin, glyph] of [['App', 'app'], ['Ent', 'ent'], ['Com', 'com'], ['Nav', 'nav'], ['Set', 'set']]) {
         for (const layer of ['Normal', 'Focus']) {
           const dim = set === 'minimal' && layer === 'Normal';
-          const selector = 'body.mzd-icons' + (dim ? '.mzd-icons-minimal' : '') + '.mzd-icon-pack-' + pack +
-            ' .MainMenuCtrl .mzd-coin.mzd-coin > .MainMenuCtrl' + coin + layer + ':after';
+          const selector = 'body.mzd-icon-pack.mzd-icons' + (dim ? '.mzd-icons-minimal' : '') + '.mzd-icon-pack-' + pack +
+            ' .MainMenuCtrl .mzd-coin > .MainMenuCtrl' + coin + layer + ':after';
           const file = packStyles[pack] + '-' + glyph + (dim ? '-dim' : '') + '.png';
           assert(iconSetsCss.includes(selector), 'icon-sets.css has a rule for ' + selector);
           const body = iconSetsCss.slice(iconSetsCss.indexOf(selector)).split('}')[0];
@@ -3324,11 +3324,11 @@ function viewPage(options) {
       'theme-' + theme + '.css contains no icon-name coin selectors');
     assert(css.includes('.MainMenuCtrl .mzd-coin > div[class$="Focus"]'),
       'theme-' + theme + '.css styles focused coins generically');
-    assert(css.includes('body.mzd-icons.mzd-icons-minimal.mzd-theme-' + theme + ' .MainMenuCtrl .mzd-coin.mzd-coin > div[class$="Focus"] {\n    background-color: #'),
+    assert(css.includes('body.mzd-icon-pack.mzd-icons.mzd-icons-minimal.mzd-theme-' + theme + ' .MainMenuCtrl .mzd-coin > div[class$="Focus"] {\n    background-color: #'),
       'theme-' + theme + '.css colors the Minimal underline');
     for (const set of coinSets) {
       const image = 'images/icon-sets/coin-' + set + '-' + (theme === 'soul_red' ? 'red' : theme) + '.png';
-      assert(css.includes('body.mzd-icons.mzd-icons-' + set + '.mzd-theme-' + theme + focusedCoin + '../../' + image + ')'),
+      assert(css.includes('body.mzd-icon-pack.mzd-icons.mzd-icons-' + set + '.mzd-theme-' + theme + focusedCoin + '../../' + image + ')'),
         'theme-' + theme + '.css colors the focused ' + set + ' coin');
       assert(fs.existsSync(path.join(assetsCss, '..', image)), 'coin image exists: ' + image);
     }
@@ -3343,6 +3343,23 @@ function viewPage(options) {
     'flat + 80% focus selector outranks .mzd-coin');
   assert(mzdCss.includes('body.mzd-layout-flat.mzd-coins-60 .MainMenuCtrl .mzd-coin.MainMenuCtrlCoinFocus'),
     'flat + 60% focus selector outranks .mzd-coin');
+
+  // A class repeated in one selector only raises its specificity; name another class that is set instead
+  {
+    const cssFiles = dir => fs.readdirSync(dir, { withFileTypes: true }).flatMap(entry => entry.isDirectory() ?
+      cssFiles(path.join(dir, entry.name)) : entry.name.endsWith('.css') ? [path.join(dir, entry.name)] : []);
+    const files = ['mzd-tweaks', 'widescreen'].flatMap(id => cssFiles(path.join(repo, 'usb/tweaks', id)));
+    assert(files.some(file => file.endsWith('theme-blue.css')) && files.some(file => file.endsWith('widescreen.css')));
+    for (const file of files) {
+      const css = fs.readFileSync(file, 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
+      for (const [, selectors] of css.matchAll(/([^{}]+)\{/g)) {
+        for (const element of selectors.split(/[\s,>+~]+/)) {
+          const names = element.replace(/:not\([^)]*\)/g, '').match(/\.[\w-]+/g) || [];
+          assert.equal(new Set(names).size, names.length, path.basename(file) + ' repeats a class in ' + element);
+        }
+      }
+    }
+  }
 
   // Vertical layout: five evenly spaced rows that fit, and a name scale that matches the touch area
   {
@@ -4653,9 +4670,9 @@ function viewPage(options) {
     }
     assert(css('theme-common.css').includes('.mzd-coin-images-ready.mzd-coin-vehicle .MainMenuCtrlSetFocus:after {\n    background-image: url(../images/coins/HomeVeh_Focus_base.png);'));
     for (const [pack, style] of [['solid', 'fill'], ['light', 'line']]) {
-      const scope = '.mzd-coin-vehicle.mzd-icon-pack-' + pack + ' .MainMenuCtrl .mzd-coin.mzd-coin > .MainMenuCtrlSet';
-      assert(css('icon-sets.css').includes('body.mzd-icons' + scope + 'Focus:after {\n    background-image: url(../images/icon-sets/' + style + '-veh.png)'));
-      assert(css('icon-sets.css').includes('body.mzd-icons.mzd-icons-minimal' + scope + 'Normal:after {\n    background-image: url(../images/icon-sets/' + style + '-veh-dim.png)'));
+      const scope = '.mzd-coin-vehicle.mzd-icon-pack-' + pack + ' .MainMenuCtrl .mzd-coin > .MainMenuCtrlSet';
+      assert(css('icon-sets.css').includes('body.mzd-icon-pack.mzd-icons' + scope + 'Focus:after {\n    background-image: url(../images/icon-sets/' + style + '-veh.png)'));
+      assert(css('icon-sets.css').includes('body.mzd-icon-pack.mzd-icons.mzd-icons-minimal' + scope + 'Normal:after {\n    background-image: url(../images/icon-sets/' + style + '-veh-dim.png)'));
     }
   }
 }

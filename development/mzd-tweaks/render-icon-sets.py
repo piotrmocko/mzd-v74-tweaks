@@ -258,7 +258,7 @@ def write_coins():
 
 
 COIN_SHAPES = ('line', 'solid', 'tile')
-LAYER = '.MainMenuCtrl .mzd-coin.mzd-coin > %s'
+LAYER = '.MainMenuCtrl .mzd-coin > %s'
 
 
 def rule(selectors, declarations):
@@ -267,7 +267,7 @@ def rule(selectors, declarations):
 
 
 def sets_stylesheet():
-    every = 'body.mzd-icons'
+    every = 'body.mzd-icon-pack.mzd-icons'
     minimal = every + '.mzd-icons-minimal'
     normal = LAYER % 'div[class$="Normal"]'
     focus = LAYER % 'div[class$="Focus"]'
@@ -280,12 +280,13 @@ def sets_stylesheet():
  * underline of Minimal is drawn that way.
  * The style sets the shape; the icons package picks filled or outline glyphs.
  * The color here is for Stock Red; every other theme sets its own in css/themes/.
- * .mzd-coin is doubled so these rules outrank the factory and theme coin styles.
+ * .mzd-icon-pack is always set together with .mzd-icons; naming both makes these rules
+ * outrank the factory and theme coin styles.
  */
 ''']
     out.append('%s %s {\n    opacity: 0 !important;\n    -o-transition: opacity 0.2s linear;\n'
                '    transition: opacity 0.2s linear;\n}\n' % (every, focus))
-    out.append(rule(['%s .MainMenuCtrl .mzd-coin.mzd-coin.MainMenuCtrlCoinFocus > div[class$="Focus"]' % every],
+    out.append(rule(['%s .MainMenuCtrl .mzd-coin.MainMenuCtrlCoinFocus > div[class$="Focus"]' % every],
                     [('opacity', '1')]))
     out.append(rule(['%s %s' % (every, normal), '%s %s' % (every, focus)], [
         ('background-repeat', 'no-repeat'),
