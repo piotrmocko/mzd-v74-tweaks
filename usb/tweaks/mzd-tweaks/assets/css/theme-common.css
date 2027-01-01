@@ -297,6 +297,13 @@ body[class*="mzd-theme-"] .ScreenSettings2CtrlSwitchViewDown {
     filter: none !important;
 }
 
+/* The factory box is 117px wide around a centered 60px image; size it to that image. */
+body[class*="mzd-theme-"] .EcoStatusCtrl_SwitchView,
+body[class*="mzd-theme-"] .EcoStatusCtrl_SwitchView_Hit {
+    left: 11px !important;
+    width: 60px !important;
+}
+
 /* Status Bar CarPlay / Android Auto Focus & Press */
 body[class*="mzd-theme-"] .StatusBarCtrlRemoteUIBtn_focused,
 body[class*="mzd-theme-"] .StatusBarCtrlRemoteUIBtn_down,
@@ -331,6 +338,14 @@ body[class*="mzd-theme-"] .ScreenSettings2CtrlRHDCVCBtn_Focused,
 body[class*="mzd-theme-"] .ScreenSettings2CtrlRHDCVCBtn_Down,
 body[class*="mzd-theme-"] .ScreenSettings2CtrlLHDCVCBtn_Focused,
 body[class*="mzd-theme-"] .ScreenSettings2CtrlLHDCVCBtn_Down,
+body[class*="mzd-theme-"] .ScreenSettings2CtrlCloseBtn_Focused,
+body[class*="mzd-theme-"] .ScreenSettings2CtrlCloseBtn_Down,
+body[class*="mzd-theme-"] .ScreenSettings2Ctrl_Bottom_CloseBtn_Focused,
+body[class*="mzd-theme-"] .ScreenSettings2Ctrl_Bottom_CloseBtn_Down,
+body[class*="mzd-theme-"] .ScreenSettings2Ctrl_Bottom_RHD_CloseBtn_Focused,
+body[class*="mzd-theme-"] .ScreenSettings2Ctrl_Bottom_RHD_CloseBtn_Down,
+body[class*="mzd-theme-"] .ScreenSettings2CtrlBackBtn_Focused,
+body[class*="mzd-theme-"] .ScreenSettings2CtrlBackBtn_Down,
 body[class*="mzd-theme-"] .ScreenSettings2CtrlSecondaryOpenBtn_Focused,
 body[class*="mzd-theme-"] .ScreenSettings2CtrlSecondaryOpenBtn_Down,
 body[class*="mzd-theme-"] .ScreenSettings2CtrlSecondaryCloseBtn_Focused,
@@ -342,6 +357,13 @@ body[class*="mzd-theme-"] .ScreenSettings2CtrlSecondaryCloseBtn_Down {
     background-color: #0e1014 !important;
     background-position: center center, center center !important;
     background-repeat: no-repeat, no-repeat !important;
+}
+body[class*="mzd-theme-"] .ScreenSettings2CtrlBackBtn_Focused,
+body[class*="mzd-theme-"] .ScreenSettings2CtrlBackBtn_Down {
+    width: 60px !important;
+    height: 70px !important;
+    left: 370px !important;
+    top: 2px !important;
 }
 body[class*="mzd-theme-"] .ScreenSettings2CtrlSecondaryOpenBtn_Focused,
 body[class*="mzd-theme-"] .ScreenSettings2CtrlSecondaryOpenBtn_Down {
