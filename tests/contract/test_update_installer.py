@@ -121,7 +121,10 @@ class Usb:
         write(self.bins / 'unzip', FAKE_UNZIP % values)
         write(base / 'curl-ssl/curl', FAKE_CURL % values)
         fetch = self.usb / 'tweaks/update-installer/fetch.sh'
-        write(fetch, fetch.read_text().replace('/tmp/mnt/data_persist/mzd-tweaks/curl-ssl/curl', str(base / 'curl-ssl/curl')))
+        text = fetch.read_text()
+        assert text.count('        sleep 1\n') == 1, 'the progress poll of update_fetch sets the time of this test'
+        write(fetch, text.replace('        sleep 1\n', '        sleep 0.05\n')
+              .replace('/tmp/mnt/data_persist/mzd-tweaks/curl-ssl/curl', str(base / 'curl-ssl/curl')))
         self.curl_state('installed')
         write(self.bins / 'mount', '#!/bin/sh\nexit 0\n')
         self.space(1000000)
