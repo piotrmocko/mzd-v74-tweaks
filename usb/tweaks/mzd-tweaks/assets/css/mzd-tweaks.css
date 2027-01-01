@@ -523,7 +523,219 @@ body.mzd-layout-flat.mzd-coins-60 .MainMenuCtrl .mzd-coin-highlight-5 {
 }
 
 /* ==========================================================================
-   6. Now Playing Empty Artwork Frame
+   6. Main Menu Vertical Layout
+   ========================================================================== */
+
+/*
+ * A list of five rows, 76px apart, each with a small icon and its name. The selected row is
+ * enlarged. There is one size, below Mini, because five Mini icons would touch each other.
+ * The 80%, 60% and custom order classes are not set in this layout.
+ */
+.mzd-coin-label {
+    display: none;
+}
+
+body.mzd-layout-vertical .MainMenuCtrlEllipse {
+    display: none !important;
+}
+
+body.mzd-layout-vertical .MainMenuCtrl .mzd-coin {
+    left: 57px !important;
+    width: 142px !important;
+    height: 152px !important;
+    -o-transform: scale(0.44, 0.44) !important;
+    transform: scale(0.44, 0.44) !important;
+}
+
+body.mzd-layout-vertical .MainMenuCtrl .mzd-coin.MainMenuCtrlCoinFocus {
+    -o-transform: scale(0.6, 0.6) !important;
+    transform: scale(0.6, 0.6) !important;
+}
+
+body.mzd-layout-vertical .MainMenuCtrl .mzd-coin > div {
+    width: 100% !important;
+    height: 100% !important;
+}
+
+body.mzd-layout-vertical .MainMenuCtrl .mzd-coin > div[class$="Normal"],
+body.mzd-layout-vertical:not([class*="mzd-theme-"]) .MainMenuCtrl .mzd-coin > div[class$="Focus"] {
+    background-size: contain !important;
+    background-position: center bottom !important;
+    background-repeat: no-repeat !important;
+}
+
+/*
+ * The factory glow rises above the icon. Turned to the right, it lies behind the name.
+ * !important also keeps it there during the factory animation of a pressed icon.
+ */
+body.mzd-layout-vertical .MainMenuCtrl .mzd-coin-highlight {
+    left: 156px !important;
+    width: 130px !important;
+    height: 300px !important;
+    background-size: 100% 100% !important;
+    -o-transform: rotate(90deg) !important;
+    transform: rotate(90deg) !important;
+}
+
+body.mzd-layout-vertical .MainMenuCtrl .mzd-coin-label {
+    display: block;
+    position: absolute;
+    left: 188px;
+    height: 76px;
+    line-height: 76px;
+    white-space: nowrap;
+    font-family: "Tipperary", Arial, Helvetica, sans-serif;
+    font-size: 32px;
+    color: #d2d2d2;
+    -o-transform-origin: left center;
+    transform-origin: left center;
+    -o-transition: -o-transform 0.2s linear;
+    transition: transform 0.2s linear;
+}
+
+/* The scale is also VERTICAL_LABEL_ZOOM in resident.js. */
+body.mzd-layout-vertical .MainMenuCtrl .MainMenuCtrlCoinFocus + .mzd-coin-label {
+    color: #ffffff;
+    -o-transform: scale(1.25, 1.25);
+    transform: scale(1.25, 1.25);
+}
+
+/* Every icon has its own name here, and the CarPlay or Android Auto button needs none. */
+body.mzd-layout-vertical .MainMenuCtrlIconName {
+    display: none;
+}
+
+body.mzd-layout-vertical .MainMenuCtrl .mzd-coin.mzd-coin-1 {
+    top: -20px !important;
+}
+
+body.mzd-layout-vertical .MainMenuCtrl .mzd-coin-highlight.mzd-coin-highlight-1 {
+    top: -94px !important;
+}
+
+body.mzd-layout-vertical .MainMenuCtrl .mzd-coin-label-1 {
+    top: 18px;
+}
+
+body.mzd-layout-vertical .MainMenuCtrl .mzd-coin.mzd-coin-2 {
+    top: 56px !important;
+}
+
+body.mzd-layout-vertical .MainMenuCtrl .mzd-coin-highlight.mzd-coin-highlight-2 {
+    top: -18px !important;
+}
+
+body.mzd-layout-vertical .MainMenuCtrl .mzd-coin-label-2 {
+    top: 94px;
+}
+
+body.mzd-layout-vertical .MainMenuCtrl .mzd-coin.mzd-coin-3 {
+    top: 132px !important;
+}
+
+body.mzd-layout-vertical .MainMenuCtrl .mzd-coin-highlight.mzd-coin-highlight-3 {
+    top: 58px !important;
+}
+
+body.mzd-layout-vertical .MainMenuCtrl .mzd-coin-label-3 {
+    top: 170px;
+}
+
+body.mzd-layout-vertical .MainMenuCtrl .mzd-coin.mzd-coin-4 {
+    top: 208px !important;
+}
+
+body.mzd-layout-vertical .MainMenuCtrl .mzd-coin-highlight.mzd-coin-highlight-4 {
+    top: 134px !important;
+}
+
+body.mzd-layout-vertical .MainMenuCtrl .mzd-coin-label-4 {
+    top: 246px;
+}
+
+body.mzd-layout-vertical .MainMenuCtrl .mzd-coin.mzd-coin-5 {
+    top: 284px !important;
+}
+
+body.mzd-layout-vertical .MainMenuCtrl .mzd-coin-highlight.mzd-coin-highlight-5 {
+    top: 210px !important;
+}
+
+body.mzd-layout-vertical .MainMenuCtrl .mzd-coin-label-5 {
+    top: 322px;
+}
+
+/*
+ * The factory icons fill their whole image, unlike the modern styles. Their rows are 80px apart and
+ * the selected icon is a little smaller, so that it touches neither its neighbors nor the screen edges.
+ */
+body.mzd-layout-vertical:not(.mzd-icons) .MainMenuCtrl .mzd-coin.MainMenuCtrlCoinFocus {
+    -o-transform: scale(0.56, 0.56) !important;
+    transform: scale(0.56, 0.56) !important;
+}
+
+body.mzd-layout-vertical:not(.mzd-icons) .MainMenuCtrl .mzd-coin.mzd-coin-1 {
+    top: -28px !important;
+}
+
+body.mzd-layout-vertical:not(.mzd-icons) .MainMenuCtrl .mzd-coin-highlight.mzd-coin-highlight-1 {
+    top: -102px !important;
+}
+
+body.mzd-layout-vertical:not(.mzd-icons) .MainMenuCtrl .mzd-coin-label-1 {
+    top: 10px;
+}
+
+body.mzd-layout-vertical:not(.mzd-icons) .MainMenuCtrl .mzd-coin.mzd-coin-2 {
+    top: 52px !important;
+}
+
+body.mzd-layout-vertical:not(.mzd-icons) .MainMenuCtrl .mzd-coin-highlight.mzd-coin-highlight-2 {
+    top: -22px !important;
+}
+
+body.mzd-layout-vertical:not(.mzd-icons) .MainMenuCtrl .mzd-coin-label-2 {
+    top: 90px;
+}
+
+body.mzd-layout-vertical:not(.mzd-icons) .MainMenuCtrl .mzd-coin.mzd-coin-3 {
+    top: 132px !important;
+}
+
+body.mzd-layout-vertical:not(.mzd-icons) .MainMenuCtrl .mzd-coin-highlight.mzd-coin-highlight-3 {
+    top: 58px !important;
+}
+
+body.mzd-layout-vertical:not(.mzd-icons) .MainMenuCtrl .mzd-coin-label-3 {
+    top: 170px;
+}
+
+body.mzd-layout-vertical:not(.mzd-icons) .MainMenuCtrl .mzd-coin.mzd-coin-4 {
+    top: 212px !important;
+}
+
+body.mzd-layout-vertical:not(.mzd-icons) .MainMenuCtrl .mzd-coin-highlight.mzd-coin-highlight-4 {
+    top: 138px !important;
+}
+
+body.mzd-layout-vertical:not(.mzd-icons) .MainMenuCtrl .mzd-coin-label-4 {
+    top: 250px;
+}
+
+body.mzd-layout-vertical:not(.mzd-icons) .MainMenuCtrl .mzd-coin.mzd-coin-5 {
+    top: 292px !important;
+}
+
+body.mzd-layout-vertical:not(.mzd-icons) .MainMenuCtrl .mzd-coin-highlight.mzd-coin-highlight-5 {
+    top: 218px !important;
+}
+
+body.mzd-layout-vertical:not(.mzd-icons) .MainMenuCtrl .mzd-coin-label-5 {
+    top: 330px;
+}
+
+/* ==========================================================================
+   7. Now Playing Empty Artwork Frame
    ========================================================================== */
 
 /*
