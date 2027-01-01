@@ -1,19 +1,30 @@
-# LVDS Handshake Fix
+# Aftermarket Screen Flicker Fix
 
-Prevents 2-minute boot animation freezes (`TranLogoEnd` stuck on screen), 15-second `ACC OFF` Delay/Ending Screen delays, 10.5-second Delay to Standby timeouts, background UART retry/log spam, and post-360-camera picture flicker/jitter on aftermarket LVDS displays whose MCU intermittently returns invalid UART responses to `NormalMode`, `ExtendMode`, or `SleepMode` commands.
+For cars with an **aftermarket (non-Mazda) screen only**. Do not install it with the original screen.
 
-## Features
+The CMU expects the screen to answer when it is switched on, dimmed or put to sleep. Many aftermarket screens answer wrongly or not at all. The CMU then keeps retrying, which causes:
 
-- **Unblocks `NormalMode` boot and wakeup freezes**: Passes the first 3 consecutive `status == 0` events through untouched, then remaps `0 -> 1` on the 4th failure (~0.4 s) to confirm an aftermarket display instead of retrying at ~10 Hz until the ~120 s failsafe. Subsequent `NormalMode` failures on the same boot remap on the 1st failure (~0.1 s), resetting back to 4 if a real `status != 0` succeeds or the callback is re-registered.
-- **Fixes post-360-camera picture flicker**: On every boot, the CMU enables `lvds_hdcp_mode`, which causes `lvds_service` to activate HDCP when an aftermarket 360 camera module clears an LVDS line fault and then hard-reset the LVDS serializer (GPIO 148) every 11 HDCP failures (~0.45–1.25 s). Once an aftermarket display is detected via a remapped `NormalModeResp`, the shim disables `lvds_hdcp_mode` in RAM (without committing to NVRAM flash), requests `LVDS_SetHdcpMode(0)`, and clears GPIO 130 (`LVDS Line Diagnostics`) if `lvds_service` left it stuck high after a >=5 s `No INT` outage. Factory displays that succeed with `status == 1` are never touched.
-- **Unblocks `ExtendMode` on `ACC OFF`**: Remaps `0 -> 1` on the 1st failure (after `lvds_service`'s own 3 UART attempts) so the Ending Screen and `PowerDownAnimation` start without a ~15 s delay.
-- **Unblocks `SleepMode` before Standby**: Passes the first 2 consecutive `status == 0` events through untouched, then remaps `0 -> 1` on the 3rd failure (~2.2 s) instead of hanging during Delay to Standby.
-- **Preserves factory displays & transient glitches**: Successful handshakes (`status == 1`), gaps longer than 10 s between consecutive failures, backwards clock jumps, and callback re-registrations reset the per-mode counters automatically.
+- picture flicker after leaving an aftermarket 360 camera view
+- a startup animation that stays for about 2 minutes
+- a shutdown that takes about 15 seconds longer, without the Ending Screen
+- a delay of about 10 seconds before standby
 
-## Diagnostics & installer logs
+The tweak id is still `lvds-handshake-fix`; before version 1.2.0 the tweak was called LVDS Handshake Fix.
 
-- **CMU running logs**: Hook registration and remaps are logged to `/var/log/running_log/` via `syslog` with the `lvds-handshake-fix:` prefix.
-- **Installer logs**: Saved on the USB drive under `reports/lvds-handshake-fix/`.
+## How it works
+
+A small library is loaded into the CMU's system service. The stock files `svcjciblmsystem.so` and `lvds_service` are not changed.
+
+- **Failed answers count as success from the first one.** `NormalModeResp`, `ExtendModeResp` and `SleepModeResp` with status `0` are passed on as `1`. `lvds_service` has already tried 3 times by then. Any other status passes through unchanged.
+- **HDCP on the screen link is off from startup.** HDCP is copy protection that these screens do not support. The stock software turns it on when the 360 camera gives the screen back, fails, and restarts the video link, which is the flicker. The tweak sets `lvds_hdcp_mode` to `disable` when the service starts, checks it before every `LVDS_SetNormalMode` request and after every failed `NormalModeResp`, and sends `LVDS_SetHdcpMode(0)`. It does not wait for an answer from the screen. The setting is changed in RAM only, so it is gone after uninstalling and restarting.
+- **The line diagnostics pin is released.** GPIO 130 is set back to `0` if `lvds_service` left it high after an interruption of 5 seconds or more.
+
+Up to version 1.1.0 the tweak turned HDCP off only after 4 failed answers. If the camera was used right after starting the car, the screen could flicker before that.
+
+## Diagnostics
+
+- **CMU running logs**: messages start with `lvds-handshake-fix:` in `/var/log/running_log/`. Export them with Log Collector.
+- **Installer logs**: saved on the USB drive under `reports/lvds-handshake-fix/`.
 
 ## Credits and license
 

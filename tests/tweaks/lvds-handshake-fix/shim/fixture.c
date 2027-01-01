@@ -54,6 +54,13 @@ int LVDS_SleepModeResp_enable(void *conn, int enable, resp_cb cb, void *user)
     return handle_enable(2, "sleep", conn, enable, cb, user);
 }
 
+int LVDS_SetNormalMode(void *conn, int arg1, int arg2, void *cb, void *user)
+{
+    printf("real_set_normal_mode conn=%p arg1=%d arg2=%d cb=%p user=%p\n",
+           conn, arg1, arg2, cb, user);
+    return 9;
+}
+
 #if !defined(NO_HDCP_MODE)
 typedef void (*hdcp_mode_cb)(void *conn, unsigned int status, void *user);
 
@@ -79,6 +86,7 @@ typedef int (*enable_fn)(void *conn, int enable, resp_cb cb, void *user);
 int LVDS_NormalModeResp_enable(void *conn, int enable, resp_cb cb, void *user);
 int LVDS_ExtendModeResp_enable(void *conn, int enable, resp_cb cb, void *user);
 int LVDS_SleepModeResp_enable(void *conn, int enable, resp_cb cb, void *user);
+int LVDS_SetNormalMode(void *conn, int arg1, int arg2, void *cb, void *user);
 void fire_resp(int slot, short status);
 
 static void normal_cb(void *conn, short status, void *user)
@@ -110,9 +118,13 @@ struct mode_test {
     enable_fn enable;
     resp_cb cb;
     void *user;
-    unsigned int transient_zeros;
-    unsigned int loop_zeros;
 };
+
+static void request_normal(void)
+{
+    printf("ret_set_normal=%d\n",
+           LVDS_SetNormalMode((void *)0x11, 21, 22, (void *)0x23, (void *)0x24));
+}
 
 static void fire_zeros(int slot, unsigned int count)
 {
@@ -125,9 +137,9 @@ static void fire_zeros(int slot, unsigned int count)
 void service_start(void)
 {
     static const struct mode_test tests[3] = {
-        { 0, "normal", LVDS_NormalModeResp_enable, normal_cb, (void *)0x44, 3, 4 },
-        { 1, "extend", LVDS_ExtendModeResp_enable, extend_cb, (void *)0x55, 0, 1 },
-        { 2, "sleep",  LVDS_SleepModeResp_enable,  sleep_cb,  (void *)0x66, 2, 3 }
+        { 0, "normal", LVDS_NormalModeResp_enable, normal_cb, (void *)0x44 },
+        { 1, "extend", LVDS_ExtendModeResp_enable, extend_cb, (void *)0x55 },
+        { 2, "sleep",  LVDS_SleepModeResp_enable,  sleep_cb,  (void *)0x66 }
     };
     int i;
 
@@ -135,21 +147,12 @@ void service_start(void)
         printf("ret_enable mode=%s ret=%d\n",
                tests[i].name,
                tests[i].enable((void *)0x11, 1, tests[i].cb, tests[i].user));
-        if (tests[i].transient_zeros > 0) {
-            /* Transient failure recovery: fewer zeros than threshold, then 1. */
-            fire_zeros(tests[i].slot, tests[i].transient_zeros);
-            fire_resp(tests[i].slot, 1);
-            /* Stuck loop: threshold consecutive zeros ending in remap 0 -> 1. */
-            fire_zeros(tests[i].slot, tests[i].loop_zeros);
-        } else {
-            /* Immediate remap mode: 1st zero remaps, followed by real 1. */
-            fire_zeros(tests[i].slot, tests[i].loop_zeros);
-            fire_resp(tests[i].slot, 1);
-        }
         if (tests[i].slot == 0) {
-            /* Subsequent failure after confirmation remaps on 1st zero without spamming HDCP. */
-            fire_zeros(0, 1);
+            request_normal();
+            request_normal();
         }
+        fire_zeros(tests[i].slot, 2);
+        fire_resp(tests[i].slot, 1);
         printf("ret_disable_other mode=%s ret=%d\n",
                tests[i].name,
                tests[i].enable((void *)0x11, 0, other_cb, tests[i].user));
@@ -159,116 +162,51 @@ void service_start(void)
     }
 }
 
-extern void test_clock_set(long sec);
 extern void test_sysfs_reset(void);
 extern void test_sysfs_set_gpio(int primary_mode, int alt_mode,
                                 int export_mode, int write_fail);
 extern void test_sysfs_set_hdcp(const char *val, int write_fail);
 
-void service_clock_test(void)
-{
-    test_sysfs_reset();
-    printf("clock_phase=reset_on_success\n");
-    test_clock_set(1000);
-    LVDS_NormalModeResp_enable((void *)0x11, 1, normal_cb, (void *)0x44);
-    LVDS_ExtendModeResp_enable((void *)0x11, 1, extend_cb, (void *)0x55);
-    LVDS_SleepModeResp_enable((void *)0x11, 1, sleep_cb, (void *)0x66);
-    fire_zeros(0, 3);
-    fire_resp(0, 1);
-    fire_zeros(0, 3);
-
-    /* ExtendModeResp <10 s after 3 zeros must reset zero_streak. */
-    printf("clock_phase=extend_resets_streak_fast\n");
-    test_clock_set(1002);
-    fire_resp(1, 0);
-    test_clock_set(1003);
-    fire_zeros(0, 3);
-    printf("clock_marker=extend_before_4th\n");
-    fire_zeros(0, 1);
-
-    /* SleepModeResp must reset zero_streak (after real status=1 restores 4U). */
-    printf("clock_phase=sleep_resets_streak\n");
-    fire_resp(0, 1);
-    test_clock_set(1004);
-    fire_zeros(0, 3);
-    test_clock_set(1005);
-    fire_resp(2, 1);
-    fire_zeros(0, 3);
-    printf("clock_marker=sleep_before_4th\n");
-    fire_zeros(0, 1);
-
-    /* Gap > 10 s resets zero_streak (after real status=1 restores 4U). */
-    printf("clock_phase=gap_timeout\n");
-    fire_resp(0, 1);
-    test_clock_set(1100);
-    fire_zeros(0, 3);
-    test_clock_set(1111);
-    fire_zeros(0, 3);
-    printf("clock_marker=gap_before_4th\n");
-    fire_zeros(0, 1);
-
-    /* Backwards clock jump resets zero_streak (after real status=1 restores 4U). */
-    printf("clock_phase=clock_backwards\n");
-    fire_resp(0, 1);
-    test_clock_set(2000);
-    fire_zeros(0, 3);
-    test_clock_set(1990);
-    fire_zeros(0, 3);
-    printf("clock_marker=backwards_before_4th\n");
-    fire_zeros(0, 1);
-
-    /* Confirmed aftermarket state stays at 1U across ExtendMode and >10 s gap,
-     * and resets back to 4U when a real status != 0 arrives. */
-    printf("clock_phase=confirmed_fast_then_reset\n");
-    fire_resp(1, 0);
-    test_clock_set(2020);
-    fire_zeros(0, 1);
-    printf("clock_marker=after_confirmed_fast\n");
-    fire_resp(0, 1);
-    fire_zeros(0, 3);
-    printf("clock_marker=reset_before_4th\n");
-    fire_zeros(0, 1);
-
-    LVDS_SleepModeResp_enable((void *)0x11, 0, sleep_cb, (void *)0x66);
-    LVDS_ExtendModeResp_enable((void *)0x11, 0, extend_cb, (void *)0x55);
-    LVDS_NormalModeResp_enable((void *)0x11, 0, normal_cb, (void *)0x44);
-}
-
 void service_recovery_test(void)
 {
+    /* The display sends no response at all: HDCP must be off before any arrives. */
+    printf("recovery_phase=silent_display\n");
     test_sysfs_reset();
-    test_clock_set(1000);
-    LVDS_NormalModeResp_enable((void *)0x11, 1, normal_cb, (void *)0x44);
-
-    /* Healthy display (status == 1) must NOT touch HDCP or GPIO 130. */
-    printf("recovery_phase=healthy_no_hdcp_change\n");
     test_sysfs_set_hdcp("enable\n", 0);
+    LVDS_NormalModeResp_enable((void *)0x11, 1, normal_cb, (void *)0x44);
+    printf("recovery_marker=registered\n");
+    request_normal();
+
+    /* Already off: later requests and remaps do not write or call D-Bus again. */
+    printf("recovery_phase=hdcp_already_disabled\n");
+    request_normal();
+    fire_zeros(0, 1);
+
+    /* The boot script turned it on again: the next request turns it off. */
+    printf("recovery_phase=hdcp_reenabled\n");
+    test_sysfs_set_hdcp("enable\n", 0);
+    request_normal();
+
+    /* Turned on again after the last request: the next failed response turns it off. */
+    printf("recovery_phase=hdcp_reenabled_after_request\n");
+    test_sysfs_set_hdcp("enable\n", 0);
+    fire_zeros(0, 1);
+
+    /* A real success passes through and leaves GPIO 130 alone. */
+    printf("recovery_phase=real_success\n");
     test_sysfs_set_gpio(2, 0, 0, 0);
     fire_resp(0, 1);
-
-    /* Remap with lvds_hdcp_mode=enable writes disable\n and calls LVDS_SetHdcpMode(0). */
-    printf("recovery_phase=hdcp_disable_on_remap\n");
     test_sysfs_set_gpio(0, 0, 0, 0);
-    fire_zeros(0, 4);
 
-    /* Second remap (1U after confirmation) with lvds_hdcp_mode already disable does not write or call D-Bus again. */
-    printf("recovery_phase=hdcp_already_disabled\n");
-    fire_zeros(0, 1);
-
-    /* If something re-enabled lvds_hdcp_mode, next remap disables it and calls D-Bus again. */
-    printf("recovery_phase=hdcp_reenabled_recovers\n");
-    test_sysfs_set_hdcp("enable\n", 0);
-    fire_zeros(0, 1);
-
-    /* HDCP write failure logs warning without breaking remap. */
+    /* HDCP write failure logs warning without stopping the request. */
     printf("recovery_phase=hdcp_write_fail\n");
     test_sysfs_set_hdcp("enable\n", 1);
-    fire_zeros(0, 1);
+    request_normal();
 
-    /* HDCP read failure logs warning with errno without breaking remap. */
+    /* HDCP read failure logs warning with errno without stopping the request. */
     printf("recovery_phase=hdcp_read_fail\n");
     test_sysfs_set_hdcp(NULL, 0);
-    fire_zeros(0, 1);
+    request_normal();
 
     /* Primary GPIO '1' cleared without export. */
     printf("recovery_phase=gpio_primary\n");
@@ -312,7 +250,6 @@ void service_recovery_test(void)
 /* launcher <service.so>: dlopen without RTLD_GLOBAL, like sm_svclauncher.
  * launcher direct [client.so]: call the interposed symbol with no client loaded,
  * then again once the client has been loaded.
- * launcher clock <service.so>: exercise inter-failure gap & backwards-clock resets.
  * launcher recovery <service.so>: exercise in-memory /sys HDCP & GPIO paths.
  * launcher idle: never call it. */
 #include <errno.h>
@@ -320,10 +257,9 @@ void service_recovery_test(void)
 #include <stdarg.h>
 #include <string.h>
 #include <syslog.h>
-#include <time.h>
 #include <unistd.h>
 typedef int (*enable_fn)(void *, int, resp_cb, void *);
-typedef time_t (*time_fn)(time_t *);
+typedef int (*set_normal_fn)(void *, int, int, void *, void *);
 typedef int (*open_fn)(const char *, int, ...);
 typedef ssize_t (*read_fn)(int, void *, size_t);
 typedef ssize_t (*write_fn)(int, const void *, size_t);
@@ -623,29 +559,6 @@ int close(int fd)
     return real_close(fd);
 }
 
-static time_t g_fake_time = 1000;
-
-void test_clock_set(long sec)
-{
-    g_fake_time = (time_t)sec;
-}
-
-time_t time(time_t *t)
-{
-    const char *fake = getenv("TEST_FAKE_CLOCK");
-    if (fake != NULL && strcmp(fake, "1") == 0) {
-        if (t != NULL)
-            *t = g_fake_time;
-        return g_fake_time;
-    }
-    time_fn real_time = (time_fn)dlsym(RTLD_NEXT, "time");
-    if (real_time != NULL)
-        return real_time(t);
-    if (t != NULL)
-        *t = 0;
-    return 0;
-}
-
 static void emit_syslog(int priority, const char *fmt, va_list ap)
 {
     char buf[512];
@@ -696,21 +609,15 @@ int main(int argc, char **argv)
         return 0;
     if (strcmp(argv[1], "direct") == 0) {
         enable_fn fn = (enable_fn)dlsym(RTLD_DEFAULT, "LVDS_NormalModeResp_enable");
-        if (fn == NULL)
+        set_normal_fn set_normal = (set_normal_fn)dlsym(RTLD_DEFAULT, "LVDS_SetNormalMode");
+        if (fn == NULL || set_normal == NULL)
             return 3;
         printf("ret=%d\n", fn((void *)0x11, 1, dummy_cb, (void *)0x22));
+        printf("ret_set_normal=%d\n", set_normal((void *)0x11, 21, 22, NULL, NULL));
         if (argc > 2 && dlopen(argv[2], RTLD_NOW) == NULL)
             return 4;
         printf("ret=%d\n", fn((void *)0x11, 1, dummy_cb, (void *)0x22));
-        return 0;
-    }
-    if (strcmp(argv[1], "clock") == 0) {
-        void *service = argc > 2 ? dlopen(argv[2], RTLD_NOW) : NULL;
-        if (service == NULL) {
-            printf("dlopen: %s\n", dlerror());
-            return 2;
-        }
-        ((void (*)(void))dlsym(service, "service_clock_test"))();
+        printf("ret_set_normal=%d\n", set_normal((void *)0x11, 21, 22, NULL, NULL));
         return 0;
     }
     if (strcmp(argv[1], "recovery") == 0) {

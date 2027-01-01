@@ -4,8 +4,6 @@
 # in a small root with the /jci paths the shim looks for.
 #
 # Usage (Linux x86_64, needs qemu-user):  sh tests/tweaks/lvds-handshake-fix/shim/run.sh [path/to/m3-toolchain]
-# Standard mode checks run against wall-clock time (assuming <10 s execution);
-# "clock" mode sets TEST_FAKE_CLOCK=1 to exercise >10 s gap and backwards-clock resets deterministically.
 # Exit code: 0 if every check passed.
 set -u
 ROOT=$(cd "$(dirname "$0")/../../../.." && pwd)
@@ -44,14 +42,13 @@ FAILS=0
 CHECKS=0
 OUT=""
 
-# run <preload 0|1> <fake_clock 0|1> <launcher arguments...>
+# run <preload 0|1> <launcher arguments...>
 EXTRA_ENV=""
 run() {
-  _preload=$1 _fake=$2
-  shift 2
+  _preload=$1
+  shift
   _env="LD_LIBRARY_PATH=/jci/lib"
   [ "$_preload" = 1 ] && _env="$_env,LD_PRELOAD=/shim/shim.so"
-  [ "$_fake" = 1 ] && _env="$_env,TEST_FAKE_CLOCK=1"
   [ -n "$EXTRA_ENV" ] && _env="$_env,$EXTRA_ENV"
   OUT=$(QEMU_LD_PREFIX="$R" QEMU_SET_ENV="$_env" qemu-arm "$R/sm_svclauncher" "$@" 2>&1)
   RC=$?
@@ -75,136 +72,112 @@ check_count() {  # check_count <name> <expected> <pattern>
 }
 exit_ok() { CHECKS=$((CHECKS + 1)); [ "$RC" = 0 ] || fail "($1): exit code $RC"; }
 check_mode_untouched() {
-  _tag="$1" _mode="$2" _user="$3" _label="$4" _zcnt="$5"
-  check_count "$_tag $2 status=0" "$_zcnt" "service_cb mode=$_mode conn=0x11 status=0 user=$_user"
+  _tag="$1" _mode="$2" _user="$3"
+  check_count "$_tag $2 status=0" 2 "service_cb mode=$_mode conn=0x11 status=0 user=$_user"
   check_count "$_tag $2 status=1" 1 "service_cb mode=$_mode conn=0x11 status=1 user=$_user"
   check "$_tag" 1 "ret_enable mode=$_mode ret=7"
   check "$_tag" 1 "unregistered_match mode=$_mode match=0"
   check "$_tag" 1 "unregistered_match mode=$_mode match=1"
-  check "$_tag" 0 "lvds-handshake-fix:"
 }
+REQUEST="real_set_normal_mode conn=0x11 arg1=21 arg2=22 cb=0x23 user=0x24"
+HDCP_OFF="real_set_hdcp_mode conn=0x11 mode=0 cb_null=1 user_null=1"
 untouched() {
   exit_ok "$1"
-  check_mode_untouched "$1" normal 0x44 NormalModeResp 8
-  check_mode_untouched "$1" extend 0x55 ExtendModeResp 1
-  check_mode_untouched "$1" sleep 0x66 SleepModeResp 5
+  check_mode_untouched "$1" normal 0x44
+  check_mode_untouched "$1" extend 0x55
+  check_mode_untouched "$1" sleep 0x66
+  check_count "$1 normal requests" 2 "$REQUEST"
+  check_count "$1 normal request result" 2 "ret_set_normal=9"
+  check "$1" 0 "lvds-handshake-fix:"
   check_count "$1 hdcp mode" 0 "real_set_hdcp_mode"
 }
 
 SVC=/jci/system/svcjciblmsystem.so
 
-run 0 0 "$SVC"; untouched "no shim"
-run 1 0 /other/service.so; untouched "other process"
+run 0 "$SVC"; untouched "no shim"
+run 1 /other/service.so; untouched "other process"
 
-run 1 0 "$SVC"
+# Every failed response is reported as 1, from the first one on, in all three modes.
+run 1 "$SVC"
 exit_ok "system service"
-check_count "system service normal status=0" 6 "service_cb mode=normal conn=0x11 status=0 user=0x44"
-check_count "system service normal status=1" 3 "service_cb mode=normal conn=0x11 status=1 user=0x44"
-check "system service normal" 1 "syslog\[info\]: lvds-handshake-fix: hooked NormalModeResp"
-check_count "system service normal initial remap" 1 "syslog\[info\]: lvds-handshake-fix: NormalModeResp status 0 -> 1 (streak 4)"
-check_count "system service normal confirmed remap" 1 "syslog\[info\]: lvds-handshake-fix: NormalModeResp status 0 -> 1 (streak 1)"
-check_count "system service hdcp disable" 1 "real_set_hdcp_mode conn=0x11 mode=0 cb_null=1 user_null=1"
-CHECKS=$((CHECKS + 1))
-echo "$OUT" | awk '
-  /^real_set_hdcp_mode / {
-    if (prev != "service_cb mode=normal conn=0x11 status=1 user=0x44") bad = 1
-    seen++
-  }
-  !/^syslog\[/ { prev = $0 }
-  END { exit (seen == 1 && !bad) ? 0 : 1 }
-' || fail "(system service hdcp ordering): must immediately follow service_cb status=1"
-check "system service normal" 1 "unregistered_match mode=normal match=0"
-check "system service normal" 1 "unregistered_match mode=normal match=1"
-for _spec in "extend 0x55 ExtendModeResp 1 0" "sleep 0x66 SleepModeResp 3 4"; do
+for _spec in "normal 0x44 NormalModeResp" "extend 0x55 ExtendModeResp" "sleep 0x66 SleepModeResp"; do
   # shellcheck disable=SC2086
   set -- $_spec
-  check_count "system service $1 status=0" "$5" "service_cb mode=$1 conn=0x11 status=0 user=$2"
-  check_count "system service $1 status=1" 2 "service_cb mode=$1 conn=0x11 status=1 user=$2"
+  check_count "system service $1 status=0" 0 "service_cb mode=$1 conn=0x11 status=0 user=$2"
+  check_count "system service $1 status=1" 3 "service_cb mode=$1 conn=0x11 status=1 user=$2"
   check "system service $1" 1 "syslog\[info\]: lvds-handshake-fix: hooked $3"
-  check "system service $1" 1 "syslog\[info\]: lvds-handshake-fix: $3 status 0 -> 1 (streak $4)"
+  check_count "system service $1 remaps" 2 "syslog\[info\]: lvds-handshake-fix: $3 status 0 -> 1"
   check "system service $1" 1 "unregistered_match mode=$1 match=0"
   check "system service $1" 1 "unregistered_match mode=$1 match=1"
 done
+check_count "system service normal requests" 2 "$REQUEST"
+check_count "system service normal request result" 2 "ret_set_normal=9"
+check_count "system service hdcp disable" 1 "$HDCP_OFF"
 
-run 1 0 direct
+run 1 direct
 exit_ok "no original"
 check "no original" 1 'ret=-1'
+check "no original" 1 'ret_set_normal=-1'
 check "no original" 1 'syslog\[warn\]: lvds-handshake-fix: original LVDS_NormalModeResp_enable not found'
+check "no original" 1 'syslog\[warn\]: lvds-handshake-fix: original LVDS_SetNormalMode not found'
 
-run 1 0 direct /jci/lib/libjcilvds_client.so
+run 1 direct /jci/lib/libjcilvds_client.so
 exit_ok "late original"
 check "late original" 1 'ret=-1'
 check "late original" 1 'ret=7'
+check "late original" 1 'ret_set_normal=-1'
+check "late original" 1 'ret_set_normal=9'
 
-run 1 0 idle
+run 1 idle
 exit_ok "idle"
 check "idle" 0 "lvds-handshake-fix:"
 
-# Deterministic time-window, wakeup-reset & backwards-clock tests.
-run 1 1 clock "$SVC"
-exit_ok "clock resets"
-check_count "clock total 4U remaps" 5 "syslog\[info\]: lvds-handshake-fix: NormalModeResp status 0 -> 1 (streak 4)"
-check_count "clock total 1U remaps" 1 "syslog\[info\]: lvds-handshake-fix: NormalModeResp status 0 -> 1 (streak 1)"
-_p1=$(echo "$OUT" | awk '/clock_phase=reset_on_success/{f=1} /clock_phase=extend_resets_streak_fast/{f=0} f')
-CHECKS=$((CHECKS + 1))
-echo "$_p1" | grep -q "NormalModeResp status 0 -> 1" && fail "(reset_on_success): unexpected remap"
-_p2=$(echo "$OUT" | awk '/clock_phase=extend_resets_streak_fast/{f=1} /clock_marker=extend_before_4th/{f=0} f')
-CHECKS=$((CHECKS + 1))
-echo "$_p2" | grep -q "NormalModeResp status 0 -> 1" && fail "(extend_resets_streak_fast): unexpected remap before 4th"
-_p3=$(echo "$OUT" | awk '/clock_phase=sleep_resets_streak/{f=1} /clock_marker=sleep_before_4th/{f=0} f')
-CHECKS=$((CHECKS + 1))
-echo "$_p3" | grep -q "NormalModeResp status 0 -> 1" && fail "(sleep_resets_streak): unexpected remap before 4th"
-_p4=$(echo "$OUT" | awk '/clock_phase=gap_timeout/{f=1} /clock_marker=gap_before_4th/{f=0} f')
-CHECKS=$((CHECKS + 1))
-echo "$_p4" | grep -q "NormalModeResp status 0 -> 1" && fail "(gap_timeout): unexpected remap before 4th"
-_p5=$(echo "$OUT" | awk '/clock_phase=clock_backwards/{f=1} /clock_marker=backwards_before_4th/{f=0} f')
-CHECKS=$((CHECKS + 1))
-echo "$_p5" | grep -q "NormalModeResp status 0 -> 1" && fail "(clock_backwards): unexpected remap before 4th"
-_p6a=$(echo "$OUT" | awk '/clock_phase=confirmed_fast_then_reset/{f=1} /clock_marker=after_confirmed_fast/{f=0} f')
-CHECKS=$((CHECKS + 1))
-echo "$_p6a" | grep -q "NormalModeResp status 0 -> 1 (streak 1)" || fail "(confirmed_fast_then_reset): missing 1U remap after confirm"
-_p6b=$(echo "$OUT" | awk '/clock_marker=after_confirmed_fast/{f=1} /clock_marker=reset_before_4th/{f=0} f')
-CHECKS=$((CHECKS + 1))
-echo "$_p6b" | grep -q "NormalModeResp status 0 -> 1" && fail "(confirmed_fast_then_reset): unexpected remap before 4th after real status=1"
-
 # In-memory /sys HDCP & GPIO 130 recovery tests.
-run 1 1 recovery "$SVC"
+run 1 recovery "$SVC"
 exit_ok "recovery"
-_r0=$(echo "$OUT" | awk '/recovery_phase=healthy_no_hdcp_change/{f=1} /recovery_phase=hdcp_disable_on_remap/{f=0} f')
+ALL=$OUT
+phase() {  # phase <start marker> <end marker>: following checks see only this part
+  OUT=$(echo "$ALL" | awk -v a="$1" -v b="$2" '$0 == b {f=0} $0 == a {f=1} f')
+}
+phase recovery_phase=silent_display recovery_marker=registered
+check_count "silent display: key at registration" 1 "sysfs_hdcp_write val=disable"
+check "silent display" 1 "syslog\[info\]: lvds-handshake-fix: disabled LVDS HDCP (lvds_hdcp_mode -> disable)"
+phase recovery_marker=registered recovery_phase=hdcp_already_disabled
+check "silent display" 0 "service_cb"
+check_count "silent display: hdcp off" 1 "$HDCP_OFF"
 CHECKS=$((CHECKS + 1))
-echo "$_r0" | grep -Eq "sysfs_hdcp_write|real_set_hdcp_mode|sysfs_gpio_write|sysfs_gpio_export|sysfs_gpio_unexport" && fail "(healthy_no_hdcp_change): healthy display must not touch HDCP or GPIO"
+echo "$OUT" | awk '/^real_set_hdcp_mode /{h=NR} /^real_set_normal_mode /{n=NR} END {exit (h && n && h < n) ? 0 : 1}' ||
+  fail "(silent display): HDCP must be off before the normal mode request"
 
-_r1=$(echo "$OUT" | awk '/recovery_phase=hdcp_disable_on_remap/{f=1} /recovery_phase=hdcp_already_disabled/{f=0} f')
-CHECKS=$((CHECKS + 1))
-echo "$_r1" | grep -q "sysfs_hdcp_write val=disable" || fail "(hdcp_disable_on_remap): missing NVRAM disable write"
-CHECKS=$((CHECKS + 1))
-echo "$_r1" | grep -q "syslog\[info\]: lvds-handshake-fix: disabled LVDS HDCP (lvds_hdcp_mode -> disable)" || fail "(hdcp_disable_on_remap): missing NVRAM disable log"
-CHECKS=$((CHECKS + 1))
-echo "$_r1" | grep -q "real_set_hdcp_mode conn=0x11 mode=0 cb_null=1 user_null=1" || fail "(hdcp_disable_on_remap): missing LVDS_SetHdcpMode(0)"
+phase recovery_phase=hdcp_already_disabled recovery_phase=hdcp_reenabled
+check "hdcp already disabled" 1 "$REQUEST"
+check "hdcp already disabled" 1 "NormalModeResp status 0 -> 1"
+check "hdcp already disabled" 0 "sysfs_hdcp_write"
+check "hdcp already disabled" 0 "real_set_hdcp_mode"
 
-_r2=$(echo "$OUT" | awk '/recovery_phase=hdcp_already_disabled/{f=1} /recovery_phase=hdcp_reenabled_recovers/{f=0} f')
-CHECKS=$((CHECKS + 1))
-echo "$_r2" | grep -Eq "sysfs_hdcp_write|real_set_hdcp_mode" && fail "(hdcp_already_disabled): unexpected duplicate HDCP disable"
+phase recovery_phase=hdcp_reenabled recovery_phase=hdcp_reenabled_after_request
+check "hdcp re-enabled" 1 "sysfs_hdcp_write val=disable"
+check "hdcp re-enabled" 1 "$HDCP_OFF"
 
-_r3=$(echo "$OUT" | awk '/recovery_phase=hdcp_reenabled_recovers/{f=1} /recovery_phase=hdcp_write_fail/{f=0} f')
-CHECKS=$((CHECKS + 1))
-echo "$_r3" | grep -q "sysfs_hdcp_write val=disable" || fail "(hdcp_reenabled_recovers): missing NVRAM re-disable"
-CHECKS=$((CHECKS + 1))
-echo "$_r3" | grep -q "real_set_hdcp_mode conn=0x11 mode=0 cb_null=1 user_null=1" || fail "(hdcp_reenabled_recovers): missing D-Bus re-disable"
+phase recovery_phase=hdcp_reenabled_after_request recovery_phase=real_success
+check "hdcp re-enabled after request" 0 "$REQUEST"
+check "hdcp re-enabled after request" 1 "sysfs_hdcp_write val=disable"
+check "hdcp re-enabled after request" 1 "$HDCP_OFF"
 
-_r4=$(echo "$OUT" | awk '/recovery_phase=hdcp_write_fail/{f=1} /recovery_phase=hdcp_read_fail/{f=0} f')
-CHECKS=$((CHECKS + 1))
-echo "$_r4" | grep -q "syslog\[warn\]: lvds-handshake-fix: failed to disable lvds_hdcp_mode (errno=" || fail "(hdcp_write_fail): missing write failure warning"
-CHECKS=$((CHECKS + 1))
-echo "$_r4" | grep -q "real_set_hdcp_mode conn=0x11 mode=0 cb_null=1 user_null=1" || fail "(hdcp_write_fail): missing D-Bus fallback"
-CHECKS=$((CHECKS + 1))
-echo "$_r4" | grep -q "NormalModeResp status 0 -> 1 (streak 1)" || fail "(hdcp_write_fail): missing remap"
+phase recovery_phase=real_success recovery_phase=hdcp_write_fail
+check "real success" 1 "service_cb mode=normal conn=0x11 status=1"
+check "real success" 0 "sysfs_"
+check "real success" 0 "status 0 -> 1"
 
-_r4b=$(echo "$OUT" | awk '/recovery_phase=hdcp_read_fail/{f=1} /recovery_phase=gpio_primary/{f=0} f')
-CHECKS=$((CHECKS + 1))
-echo "$_r4b" | grep -q "syslog\[warn\]: lvds-handshake-fix: failed to read lvds_hdcp_mode (errno=2)" || fail "(hdcp_read_fail): missing read failure warning"
-CHECKS=$((CHECKS + 1))
-echo "$_r4b" | grep -q "NormalModeResp status 0 -> 1 (streak 1)" || fail "(hdcp_read_fail): missing remap"
+phase recovery_phase=hdcp_write_fail recovery_phase=hdcp_read_fail
+check "hdcp write fail" 1 "syslog\[warn\]: lvds-handshake-fix: failed to disable lvds_hdcp_mode (errno="
+check "hdcp write fail" 1 "$HDCP_OFF"
+check "hdcp write fail" 1 "$REQUEST"
+
+phase recovery_phase=hdcp_read_fail recovery_phase=gpio_primary
+check "hdcp read fail" 1 "syslog\[warn\]: lvds-handshake-fix: failed to read lvds_hdcp_mode (errno=2)"
+check "hdcp read fail" 1 "$REQUEST"
+OUT=$ALL
 
 _r5=$(echo "$OUT" | awk '/recovery_phase=gpio_primary/{f=1} /recovery_phase=gpio_alt_already_exported/{f=0} f')
 CHECKS=$((CHECKS + 1))
@@ -243,24 +216,24 @@ _r10_n=$(echo "$_r10" | grep -c "syslog\[warn\]: lvds-handshake-fix: failed to c
 CHECKS=$((CHECKS + 1))
 [ "$_r10_n" = 1 ] || fail "(gpio_write_fail): expected 1 write failure warning with errno, got $_r10_n"
 
-# LVDS_SetHdcpMode non-zero return logs warning without breaking remaps (and retries next remap).
+# A failed LVDS_SetHdcpMode is logged, retried with the next request or failed response and stops nothing.
 EXTRA_ENV="TEST_HDCP_RC=-5"
-run 1 0 "$SVC"
+run 1 "$SVC"
 EXTRA_ENV=""
 exit_ok "hdcp error"
-check_count "hdcp error warning" 2 "syslog\[warn\]: lvds-handshake-fix: LVDS_SetHdcpMode(0) failed (rc=-5)"
-check_count "hdcp error initial remap" 1 "syslog\[info\]: lvds-handshake-fix: NormalModeResp status 0 -> 1 (streak 4)"
-check_count "hdcp error confirmed remap" 1 "syslog\[info\]: lvds-handshake-fix: NormalModeResp status 0 -> 1 (streak 1)"
+check_count "hdcp error warning" 4 "syslog\[warn\]: lvds-handshake-fix: LVDS_SetHdcpMode(0) failed (rc=-5)"
+check_count "hdcp error requests" 2 "$REQUEST"
+check_count "hdcp error remaps" 2 "syslog\[info\]: lvds-handshake-fix: NormalModeResp status 0 -> 1"
 
 # Missing LVDS_SetHdcpMode symbol degrades gracefully with a one-shot warning.
 # shellcheck disable=SC2086
 "$CC" $A -shared -fPIC -DCLIENT -DNO_HDCP_MODE -o "$R/jci/lib/libjcilvds_client.so" "$FIXTURE"
-run 1 0 "$SVC"
+run 1 "$SVC"
 exit_ok "missing hdcp"
 check_count "missing hdcp calls" 0 "real_set_hdcp_mode"
 check_count "missing hdcp warning" 1 "syslog\[warn\]: lvds-handshake-fix: LVDS_SetHdcpMode not found"
-check_count "missing hdcp initial remap" 1 "syslog\[info\]: lvds-handshake-fix: NormalModeResp status 0 -> 1 (streak 4)"
-check_count "missing hdcp confirmed remap" 1 "syslog\[info\]: lvds-handshake-fix: NormalModeResp status 0 -> 1 (streak 1)"
+check_count "missing hdcp requests" 2 "$REQUEST"
+check_count "missing hdcp remaps" 2 "syslog\[info\]: lvds-handshake-fix: NormalModeResp status 0 -> 1"
 
 # The head unit's glibc: only libc, libdl and libpthread, no symbol newer than GLIBC_2.4.
 _needed=$("$READELF" -d "$SHIM" | sed -n 's/.*(NEEDED).*\[\(.*\)\]/\1/p' | sort | tr '\n' ' ')
