@@ -317,7 +317,8 @@ let savedSettings = {
     mute_pauses_phone: true,
     unmute_starts_playback: false,
     block_headunit_media_play: true,
-    aa_audio_low_latency: false
+    aa_audio_low_latency: false,
+    ignore_cert_time: false
 };
 // Like entry.lua: a key's baseline is its value before its first write through
 // the service, and a reboot is required while a written key differs from it.
@@ -592,7 +593,7 @@ assert(cssRule(settingsViewCss, '.mzd-dialog-compact .Dialog3Ctrl_Buttons').incl
 assert(cssRule(settingsViewCss, '.mzd-dialog-compact .Dialog3Ctrl_Style02_Text1').includes('height: auto !important;'), 'compact modal overrides Dialog3Ctrl 5-line height clamp');
 assert(!fs.existsSync(path.join(aaRoot, 'assets/css/settings-view.css')), 'per-tweak android-auto settings-view.css removed');
 assert(!fs.existsSync(path.join(aaRoot, 'assets/style.css')), 'old assets/style.css removed');
-assert.equal(control.dataList.items.length, 27);
+assert.equal(control.dataList.items.length, 29);
 assert.equal(control.props.smallItemText, true, 'AA settings use the Safety-tab compact text size');
 assert.equal(control.hasFocus, true, 'The settings list takes focus when it opens');
 assert.equal(control.focus, 2, 'Entering view highlights the first active item (Resolution DPI) when reboot is disabled');
@@ -660,6 +661,11 @@ assert.equal(control.dataList.items[20].itemStyle, 'style05');
 assert.equal(control.dataList.items[21].text1, 'Show wireless adapter name');
 assert.equal(control.dataList.items[21].text2, 'Enable to report unknown adapter to vendor');
 assert.equal(control.dataList.items[21].itemStyle, 'style05');
+assert.equal(control.dataList.items[27].text1, 'Connection');
+assert.equal(control.dataList.items[27].disabled, true);
+assert.equal(control.dataList.items[28].text1, 'Ignore certificate dates');
+assert.equal(control.dataList.items[28].text2, 'Enable if AA fails when the car clock is wrong');
+assert.equal(control.dataList.items[28].checked, false, 'Certificate dates are checked by default');
 
 // Check row 3 (touch): boolean toggle with secondary hint -> style05, value 1 (on)
 assert.equal(control.dataList.items[3].text1, 'Touchscreen in Android Auto');
@@ -970,7 +976,7 @@ assert.equal(control.dataList.items[2].checked, false);
 click(2);
 assert.equal(savedSettings.hud_maneuver_max_distance_m, 1000);
 assert.equal(sb, 'Android Auto Settings', 'Accepting a distance returns to Android Auto settings');
-assert.equal(control.dataList.items.length, 27);
+assert.equal(control.dataList.items.length, 29);
 assert.equal(control.dataList.items[14].label1, '1 km');
 assert.equal(control.dataList.items[14].itemStyle, 'style09');
 assert.equal(control.dataList.items[14].text2, 'Hides navigation when above distance');
@@ -1145,7 +1151,7 @@ assert.equal(writes, 14);
     common.statusBar._iconDivs.WifiSignal._display = 'inline-block';
     btpairingAppMock = { _cachedBTStatusAndList: { status: 1, listItem: [{ itemLabel: 'Phone A' }, { itemLabel: 'Phone B' }] } };
     refreshMain();
-    assert.equal(control.dataList.items.length, 27, 'No wlan0 hints when aa_iface=wlan1');
+    assert.equal(control.dataList.items.length, 29, 'No wlan0 hints when aa_iface=wlan1');
     assert.equal(rowIndex('aa_wlan0_wifi_hint'), -1);
     assert.equal(rowIndex('aa_wlan0_bt_hint'), -1);
     const baseWirelessIdx = rowIndex('wireless');
@@ -1161,7 +1167,7 @@ assert.equal(writes, 14);
         fw.sendEventToMmui('common', 'Global.GoBack');
         flush();
         assert.equal(savedSettings.aa_iface, 'wlan0');
-        assert.equal(control.dataList.items.length, 29, 'Both hints appear after switching to wlan0 and saving');
+        assert.equal(control.dataList.items.length, 31, 'Both hints appear after switching to wlan0 and saving');
         assert.equal(rowIndex('aa_wlan0_wifi_hint'), rowIndex('wireless') + 1);
         assert.equal(rowIndex('aa_wlan0_bt_hint'), rowIndex('wireless') + 2);
         assert.equal(rowIndex('aa_hub_override'), rowIndex('wireless') + 3);
@@ -1174,7 +1180,7 @@ assert.equal(writes, 14);
         fw.sendEventToMmui('common', 'Global.GoBack');
         flush();
         assert.equal(savedSettings.aa_iface, 'wlan1');
-        assert.equal(control.dataList.items.length, 27, 'Hints disappear after switching back to wlan1 and saving');
+        assert.equal(control.dataList.items.length, 29, 'Hints disappear after switching back to wlan1 and saving');
         assert.equal(rowIndex('aa_wlan0_wifi_hint'), -1);
         assert.equal(rowIndex('aa_wlan0_bt_hint'), -1);
     }
@@ -1183,7 +1189,7 @@ assert.equal(writes, 14);
     savedSettings.wireless = false;
     savedSettings.aa_iface = 'wlan0';
     refreshMain();
-    assert.equal(control.dataList.items.length, 27, 'No wlan0 hints when wireless=false');
+    assert.equal(control.dataList.items.length, 29, 'No wlan0 hints when wireless=false');
     assert.equal(rowIndex('aa_wlan0_wifi_hint'), -1);
     assert.equal(rowIndex('aa_wlan0_bt_hint'), -1);
 
@@ -1199,7 +1205,7 @@ assert.equal(writes, 14);
         }
     };
     refreshMain();
-    assert.equal(control.dataList.items.length, 27, 'No hints when Wi-Fi is off and only 1 phone is paired');
+    assert.equal(control.dataList.items.length, 29, 'No hints when Wi-Fi is off and only 1 phone is paired');
     assert.equal(rowIndex('aa_wlan0_wifi_hint'), -1);
     assert.equal(rowIndex('aa_wlan0_bt_hint'), -1);
 
@@ -1213,7 +1219,7 @@ assert.equal(writes, 14);
     // Wi-Fi Client mode (_wifiMode=1) shows only the Wi-Fi hint row right under Android Auto Wireless
     netmgmtAppMock = { _wifiMode: 1 };
     refreshMain();
-    assert.equal(control.dataList.items.length, 28);
+    assert.equal(control.dataList.items.length, 30);
     assert.equal(rowIndex('aa_wlan0_wifi_hint'), rowIndex('wireless') + 1);
     assert.equal(rowIndex('aa_wlan0_bt_hint'), -1);
     const wifiHint = rowById('aa_wlan0_wifi_hint');
@@ -1229,7 +1235,7 @@ assert.equal(writes, 14);
     // Wi-Fi AP mode (_wifiMode=2, e.g. CarPlay Wireless) also shows the Wi-Fi hint row
     netmgmtAppMock = { _wifiMode: 2 };
     refreshMain();
-    assert.equal(control.dataList.items.length, 28);
+    assert.equal(control.dataList.items.length, 30);
     assert.equal(rowIndex('aa_wlan0_wifi_hint'), rowIndex('wireless') + 1);
     assert.equal(rowById('aa_wlan0_wifi_hint').text1, 'Turn off MZD Wi-Fi and CPW');
 
@@ -1237,7 +1243,7 @@ assert.equal(writes, 14);
     netmgmtAppMock = { _wifiMode: 0 };
     common.statusBar._iconDivs.WifiSignal._display = 'inline-block';
     refreshMain();
-    assert.equal(control.dataList.items.length, 28);
+    assert.equal(control.dataList.items.length, 30);
     assert.equal(rowIndex('aa_wlan0_wifi_hint'), rowIndex('wireless') + 1);
     assert.equal(rowById('aa_wlan0_wifi_hint').text1, 'Turn off MZD Wi-Fi and CPW');
 
@@ -1250,7 +1256,7 @@ assert.equal(writes, 14);
         }
     };
     refreshMain();
-    assert.equal(control.dataList.items.length, 28);
+    assert.equal(control.dataList.items.length, 30);
     assert.equal(rowIndex('aa_wlan0_wifi_hint'), -1);
     assert.equal(rowIndex('aa_wlan0_bt_hint'), rowIndex('wireless') + 1);
     assert.equal(rowById('aa_wlan0_bt_hint').text1, 'Pair only one phone with MZD Bluetooth');
@@ -1263,7 +1269,7 @@ assert.equal(writes, 14);
         }
     };
     refreshMain();
-    assert.equal(control.dataList.items.length, 28);
+    assert.equal(control.dataList.items.length, 30);
     assert.equal(rowIndex('aa_wlan0_bt_hint'), rowIndex('wireless') + 1);
     const btHint = rowById('aa_wlan0_bt_hint');
     assert.equal(btHint.text1, 'Pair only one phone with MZD Bluetooth');
@@ -1275,7 +1281,7 @@ assert.equal(writes, 14);
     // Both conditions active: Wi-Fi hint first, Bluetooth hint second, both directly under Android Auto Wireless
     netmgmtAppMock = { _wifiMode: 1 };
     refreshMain();
-    assert.equal(control.dataList.items.length, 29);
+    assert.equal(control.dataList.items.length, 31);
     assert.equal(rowIndex('aa_wlan0_wifi_hint'), rowIndex('wireless') + 1);
     assert.equal(rowIndex('aa_wlan0_bt_hint'), rowIndex('wireless') + 2);
     assert.equal(rowIndex('aa_hub_override'), rowIndex('wireless') + 3);
@@ -1314,16 +1320,16 @@ assert.equal(writes, 14);
     btpairingAppMock = null;
     common.statusBar._iconDivs.WifiSignal._display = 'none';
     refreshMain();
-    assert.equal(control.dataList.items.length, 27, 'Missing netmgmt/btpairing instances show no false hints');
+    assert.equal(control.dataList.items.length, 29, 'Missing netmgmt/btpairing instances show no false hints');
     btpairingAppMock = { _cachedBTStatusAndList: null };
     refreshMain();
-    assert.equal(control.dataList.items.length, 27, 'Null _cachedBTStatusAndList shows no false hints');
+    assert.equal(control.dataList.items.length, 29, 'Null _cachedBTStatusAndList shows no false hints');
     {
         const origGetAppInstance = fw.getAppInstance;
         fw.getAppInstance = () => { throw new Error('Simulated getAppInstance failure'); };
         try {
             refreshMain();
-            assert.equal(control.dataList.items.length, 27, 'getAppInstance throwing shows no false hints');
+            assert.equal(control.dataList.items.length, 29, 'getAppInstance throwing shows no false hints');
             assert.equal(rowIndex('aa_wlan0_wifi_hint'), -1);
             assert.equal(rowIndex('aa_wlan0_bt_hint'), -1);
         } finally {
@@ -1339,7 +1345,7 @@ assert.equal(writes, 14);
     savedSettings.aa_iface = origIface;
     savedSettings.aa_channel = origChannel;
     refreshMain();
-    assert.equal(control.dataList.items.length, 27);
+    assert.equal(control.dataList.items.length, 29);
 }
 
 // 11c. Speed Limit Recognition & Sign reader profiles subpage

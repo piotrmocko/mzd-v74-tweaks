@@ -1,6 +1,6 @@
 # 🤖 Android Auto Mod
 
-*Part of [All Tweaks](Tweaks) (System)* · Version **2.2.0** (bundles OEM AA Wireless Mod **2.2.0**) · Firmware **74.00.324 / 74.00.331 - 333**
+*Part of [All Tweaks](Tweaks) (System)* · Version **2.3.0** (bundles OEM AA Wireless Mod **2.2.0**) · Firmware **74.00.324 / 74.00.331 - 333**
 
 Unlocks touchscreen input while driving in Android Auto, forwards turn-by-turn navigation, lane guidance, street names, and Android Auto speed limits to the Active Driving Display (HUD), keeps factory SD-card speed limits as a fallback, enables Android Auto Wireless, and fixes cut-off navigation voice prompts.
 
@@ -90,6 +90,9 @@ Once installed, open **Applications > Android Auto Settings** directly on your M
 - **Force play on unmute** (`unmute_starts_playback`): Sends a play command on every unmute even if playback was not paused by mute.
 - **Prevent car media auto-play** (`block_headunit_media_play`): Stops Android Auto from auto-starting music on connect by car or on audio source switches.
 - **Fix cut-off navigation voice** (`aa_audio_low_latency`): Keeps the car audio channel ready so Google Maps/Waze voice prompts are not clipped at the start or end.
+
+#### 🔗 Connection
+- **Ignore certificate dates** (`ignore_cert_time`, default `false`, experimental): Lets Android Auto connect when the car's clock is wrong, for example after a battery disconnect or when GPS jamming or spoofing changes the time. Only the validity period of the phone's certificate is ignored. All other OpenSSL verification checks (signature, CA chain) remain unchanged. It also accepts a certificate that really has expired, so leave it off unless you need it. Not yet tested with a live Android Auto connection in a car.
 
 #### 💾 Settings Persistence & Overrides
 Settings are read each time the list opens (nothing is read at MZD boot) and atomically written to `/tmp/mnt/data_persist/mzd-tweaks/shims/android-auto/libpatch.conf` via the secure local GUI service (changes apply after a reboot). Each change shows **Saving settings...** then **Settings saved** (or reloads saved values on error); leaving with pending changes shows **Reboot to apply changes** (an in-progress save finishes in the background).

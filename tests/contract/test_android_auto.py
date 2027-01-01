@@ -46,7 +46,7 @@ def fixture(patch, installed=False):
     return ''.join(lines)
 
 
-assert hashlib.sha256((ROOT / 'usb/tweaks/android-auto/assets/shims/libpatch-aap_service.so').read_bytes()).hexdigest() == 'd321c7ce49a84fa5c52be3f19f1907507846ef666603faf442ae3e7ed9b99571'
+assert hashlib.sha256((ROOT / 'usb/tweaks/android-auto/assets/shims/libpatch-aap_service.so').read_bytes()).hexdigest() == '655245c24d80e4e35361d8f653e6ea00ef8cd91596ffbbe20c9734e4cca9acee'
 assert hashlib.sha256((ROOT / 'usb/tweaks/android-auto/assets/shims/libpatch-blmjciaapa.so').read_bytes()).hexdigest() == '29fab10741f5bae0d03bb3f896c0659168e36f80e07616f4408321d329336024'
 assert hashlib.sha256((ROOT / 'usb/tweaks/android-auto/assets/shims/libpatch-svcjcinavi.so').read_bytes()).hexdigest() == '286596628d0d934f7d27e4d96809cbaac43f562040662d4ce0a867855e165870'
 assert hashlib.sha256((ROOT / 'usb/tweaks/android-auto/assets/shims/aa_splimit').read_bytes()).hexdigest() == '4e994f52a892192239c5f13d0d6809f21f63199905bf7efabcfaa8963519c877'

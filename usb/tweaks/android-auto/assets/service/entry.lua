@@ -22,6 +22,7 @@ local DEFAULTS = {
     unmute_starts_playback = false,
     block_headunit_media_play = false,
     aa_audio_low_latency = false,
+    ignore_cert_time = false,
     hud_maneuver_max_distance_m = 0,
     aa_hub_override = true,
     wireless = false,

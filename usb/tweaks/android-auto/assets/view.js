@@ -830,6 +830,17 @@
                     key: 'aa_audio_low_latency',
                     type: 'bool',
                     label: t('aa_audio_low_latency', 'Fix cut-off navigation voice')
+                },
+                {
+                    id: 'section_connection',
+                    type: 'section',
+                    label: t('section_connection', 'Connection')
+                },
+                {
+                    key: 'ignore_cert_time',
+                    type: 'bool',
+                    label: t('ignore_cert_time', 'Ignore certificate dates'),
+                    text2: t('ignore_cert_time_hint', 'Enable if AA fails when the car clock is wrong')
                 }
             ]);
         }

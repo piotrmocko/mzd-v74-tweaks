@@ -70,6 +70,9 @@ Changes are saved to `/tmp/mnt/data_persist/mzd-tweaks/shims/android-auto/libpat
 - **Prevent car media auto-play**: Stops Android Auto from auto-starting music on connect by car or on source switch.
 - **Fix cut-off navigation voice**: Keeps the audio channel ready to prevent clipped voice prompts. Turn off if it causes call freezes or startup prompt issues.
 
+### Connection
+- **Ignore certificate dates** (`ignore_cert_time`, default `false`, experimental): Lets Android Auto connect when the car's clock is wrong, for example after a battery disconnect or when GPS jamming or spoofing changes the time. Only the validity period of the phone's certificate is ignored. All other OpenSSL verification checks (signature, CA chain) remain unchanged. It also accepts a certificate that really has expired, so leave it off unless you need it. Not yet tested with a live Android Auto connection in a car.
+
 > **Note on phone calls**: If calls drop back to Mazda's native UI or freeze AA, unpair your phone from Mazda's native Bluetooth menu (or disable Incoming Call Notifications in MZD Communication Settings) so calls route solely through Android Auto, or disable **Detailed HUD turns & lanes**.
 
 ## User settings and configuration overrides
