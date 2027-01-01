@@ -195,14 +195,19 @@
         { id: 'main_menu_set', text1Id: 'Settings', defaultLabel: 'Settings' }
     ];
 
-    // The name under the Settings icon on the main menu, or null while it is the factory one.
-    function settingsCoinName() {
+    // Calls a function of resident.js; null when it cannot be reached.
+    function askResident(name) {
         try {
-            var host = (window.parent && window.parent.mzdTweaksSettingsCoinName) ? window.parent : window;
-            return typeof host.mzdTweaksSettingsCoinName === 'function' ? host.mzdTweaksSettingsCoinName() : null;
+            var host = (window.parent && window.parent[name]) ? window.parent : window;
+            return typeof host[name] === 'function' ? host[name]() : null;
         } catch (ignore) {
             return null;
         }
+    }
+
+    // The name under the Settings icon on the main menu, or null while it is the factory one.
+    function settingsCoinName() {
+        return askResident('mzdTweaksSettingsCoinName');
     }
 
     function getJciSystemLabel(item) {
@@ -236,13 +241,15 @@
         return false;
     }
 
-    // What the Settings icon opens. DriveDash stays selected while it is not installed.
+    // What the Settings icon opens. DriveDash stays selected while it is not installed. Vehicle
+    // can always be selected, because the car reports Fuel Economy only some time after startup.
+    // blocked: the icon opens Settings for now, and text2 says why.
     function setOpensOptions(tr) {
-        var missing = !driveDashInstalled();
+        var missing = !driveDashInstalled(), noVehicle = askResident('mzdTweaksFuelEconomyAvailable') === false;
         return [
             { value: 'settings', label: tr('set_opens_settings', 'Settings (default)'), shortLabel: factoryLabel({ text1Id: 'Settings', defaultLabel: 'Settings' }) },
-            { value: 'vehicle', label: tr('set_opens_vehicle', 'Vehicle Monitor'), text2: tr('set_opens_vehicle_hint', 'Fuel Economy Monitor'), shortLabel: tr('set_opens_short_vehicle', 'Vehicle') },
-            { value: 'drivedash', label: 'DriveDash', text2: missing ? tr('set_opens_drivedash_hint', 'Requires DriveDash') : '', shortLabel: 'DriveDash', missing: missing }
+            { value: 'vehicle', label: tr('set_opens_vehicle', 'Vehicle Monitor (Fuel Economy)'), text2: noVehicle ? tr('set_opens_vehicle_unavailable', 'Not available, opens Settings') : '', shortLabel: tr('set_opens_short_vehicle', 'Vehicle'), blocked: noVehicle },
+            { value: 'drivedash', label: 'DriveDash', text2: missing ? tr('set_opens_drivedash_hint', 'Requires DriveDash') : '', shortLabel: 'DriveDash', missing: missing, blocked: missing }
         ];
     }
 
@@ -252,6 +259,12 @@
             if (state && state.main_menu_set_opens === options[i].value) { return i; }
         }
         return 0;
+    }
+
+    // The second line of the row: where Settings is now, or why the icon still opens it.
+    function setOpensHint(tr, option) {
+        if (option.value === 'settings') { return ''; }
+        return option.blocked ? option.text2 : tr('main_menu_set_opens_hint', 'Moves Settings to Applications menu');
     }
 
     function setOpensPage(tr, index) {
@@ -564,6 +577,8 @@
                 tr('custom', 'Custom') :
                 tr('default', 'Default');
             var setOpens = setOpensOptions(tr);
+            var setOpensNow = setOpens[selectedSetOpens(state, setOpens)];
+            var setOpensText2 = setOpensHint(tr, setOpensNow);
             var rows = [
                 {
                     id: 'theme_menu',
@@ -630,9 +645,9 @@
                 {
                     key: 'main_menu_set_opens',
                     label: tr('main_menu_set_opens', 'Settings opens'),
-                    itemStyle: 'style09',
-                    text2: tr('main_menu_set_opens_hint', 'Moves Settings to Applications menu'),
-                    detail: setOpens[selectedSetOpens(state, setOpens)].shortLabel,
+                    itemStyle: setOpensText2 ? 'style09' : null,
+                    text2: setOpensText2,
+                    detail: setOpensNow.shortLabel,
                     caret: true,
                     select: function (api) {
                         var options = setOpensOptions(api.t), selected = selectedSetOpens(api.state(), options);

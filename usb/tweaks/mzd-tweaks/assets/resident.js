@@ -364,6 +364,7 @@
     var lastAppliedThemeState = null;
     var lastIconPack = null;
     var themeDomListenerAttached = false;
+    var settingsLoaded = false; // The saved settings, or the defaults when they cannot be read.
 
     function themeState() {
         var t = global.mzdTweaks || {};
@@ -512,7 +513,10 @@
     }
 
     // The factory coins stay until all sharpened ones can be drawn, so that no coin is ever empty.
+    // The modern icon styles never show them, and until the saved settings are known the style is
+    // not known either.
     function preloadSharpCoins() {
+        if (!settingsLoaded || activeIconSet()) { return; }
         preloadIconImages('sharp-coins', SHARP_COIN_IMAGE_URLS, function (failed) {
             var body = global.document && global.document.body;
             if (failed || !body) { return; }
@@ -752,6 +756,7 @@
             bootScript.type = 'text/javascript';
             bootScript.src = '/tmp/mnt/data_persist/mzd-tweaks/data/mzd-tweaks/settings.js';
             bootScript.onload = function () {
+                settingsLoaded = true;
                 backfillDefaults(global.mzdTweaks);
                 applyTheme(global.mzdTweaks.theme);
                 applyMainMenuOrder(null);
@@ -762,6 +767,7 @@
             };
             bootScript.onerror = function (event) {
                 if (event && event.preventDefault) { event.preventDefault(); }
+                settingsLoaded = true;
                 backfillDefaults(global.mzdTweaks);
                 applyTheme(global.mzdTweaks.theme);
                 applyMainMenuOrder(null);
@@ -1845,6 +1851,11 @@
         return settingsCoinName(settingsCoinTarget(systemAppInstance()));
     };
 
+    // The settings view explains with this why the icon still opens Settings.
+    global.mzdTweaksFuelEconomyAvailable = function () {
+        return fuelEconomyAvailable(systemAppInstance());
+    };
+
     function showSettingsCoinName(ctrl) {
         var name = settingsCoinName(settingsCoinTarget(systemAppInstance()));
         if (!ctrl || !ctrl._iconNameDiv) { return; }
@@ -2477,9 +2488,11 @@
                 }
             }
             backfillDefaults(global.mzdTweaks);
+            settingsLoaded = true;
             if (lastAppliedThemeState !== themeState()) {
                 applyTheme(global.mzdTweaks.theme);
             }
+            preloadSharpCoins();
             refreshSettingsCoin();
             if (before.menuOrder !== menuOrderState()) {
                 applyMainMenuOrder(null);
