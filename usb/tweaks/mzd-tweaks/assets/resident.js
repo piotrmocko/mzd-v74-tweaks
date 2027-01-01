@@ -74,6 +74,21 @@
 
     var MAIN_MENU_Z_ORDER = [1, 2, 3, 4, 0];
 
+    // Vertical layout: the knob is tilted along the list, and across it to Android Auto / CarPlay
+    // in the status bar. The factory menu is horizontal, so each tilt is passed on as the factory
+    // one with the same effect. The button hands focus back to the menu only on 'down'.
+    var VERTICAL_MENU_TILT = {
+        upStart: 'leftStart',
+        up: 'left',
+        downStart: 'rightStart',
+        down: 'right',
+        leftStart: 'upStart',
+        left: 'up',
+        rightStart: 'upStart',
+        right: 'up'
+    };
+    var VERTICAL_BUTTON_TILT = { leftStart: 'down', rightStart: 'down' };
+
     var DEFAULT_MAIN_MENU_ORDER = {
         main_menu_app: 0,
         main_menu_ent: 1,
@@ -2315,6 +2330,24 @@
         return false;
     }
 
+    // Common routes the events to the menu or to the status bar button, so it is the one place that
+    // knows which of them has the focus. Every other screen and layout gets the factory events.
+    function verticalMenuEvent(common, eventId) {
+        var button, tilt;
+        if (!verticalLayout() || !common._cachedTemplate || !common._cachedTemplate.mainMenuControl) { return eventId; }
+        button = common.statusBar && common.statusBar.remoteUiBtn;
+        tilt = button && button.hasFocus ? VERTICAL_BUTTON_TILT : VERTICAL_MENU_TILT;
+        return Object.prototype.hasOwnProperty.call(tilt, eventId) ? tilt[eventId] : eventId;
+    }
+
+    function wrapControllerEvents(target) {
+        var original = target.handleControllerEvent;
+        if (typeof original !== 'function') { return; }
+        target.handleControllerEvent = function (eventId, firstEvent) {
+            return original.call(this, verticalMenuEvent(this, eventId), firstEvent);
+        };
+    }
+
     function hookCommon() {
         var proto = (global.Common && global.Common.prototype && typeof global.Common.prototype.startTimedSbn === 'function')
             ? global.Common.prototype
@@ -2365,6 +2398,7 @@
         if (proto && !proto._mzdTweaksBtHooked &&
             (typeof proto.startTimedSbn === 'function' || typeof proto.showStateSbn === 'function')) {
             wrapSbnMethods(proto);
+            wrapControllerEvents(proto);
         }
 
         if (global.framework && global.framework.common) {

@@ -2701,6 +2701,136 @@ function viewPage(options) {
 }
 
 {
+  // Vertical layout: up/down tilts move through the main menu, left/right tilts go to the
+  // Android Auto / CarPlay button and back. The fakes route and answer events like the factory code.
+  function makeMenu() {
+    let index = 2, lastStart = '';
+    const menu = { focused: true, holding: false, selected: 0, index: () => index };
+    const starts = { leftStart: -1, rightStart: 1 };
+    menu.handleControllerEvent = (event) => {
+      if (event === 'lostFocus') { menu.focused = false; return 'consumed'; }
+      if (event === 'acceptFocusFromTop') { menu.focused = true; return 'consumed'; }
+      if (starts[event]) {
+        index = Math.max(0, Math.min(4, index + starts[event]));
+        lastStart = event;
+        menu.holding = true;
+      } else if (event === 'left' || event === 'right') {
+        if (lastStart === event + 'Start') { menu.holding = false; }
+        lastStart = '';
+      } else if (event === 'cw') {
+        index++;
+      } else if (event === 'ccw') {
+        index--;
+      } else if (event === 'select') {
+        menu.selected++;
+      } else if (event === 'upStart') {
+        lastStart = '';
+        return 'giveFocusUp';
+      } else if (event !== 'up') {
+        return 'ignored';
+      }
+      return 'consumed';
+    };
+    return menu;
+  }
+  function makeButton() {
+    const button = { hasFocus: false, selected: 0 };
+    const gives = { left: 'giveFocusLeft', right: 'giveFocusRight', up: 'giveFocusUp', down: 'giveFocusDown' };
+    button.handleControllerEvent = (event) => {
+      if (event === 'acceptFocusFromBottom') { button.hasFocus = true; return 'consumed'; }
+      if (event === 'lostFocus') { button.hasFocus = false; return 'consumed'; }
+      if (event === 'select') { button.selected++; return 'consumed'; }
+      return gives[event] || null;
+    };
+    return button;
+  }
+  function Common(control, isMainMenu, button) {
+    this.seen = [];
+    this._cachedTemplate = { handleControllerEvent: control.handleControllerEvent };
+    if (isMainMenu) { this._cachedTemplate.mainMenuControl = control; }
+    this.statusBar = { remoteUiBtn: button, handleControllerEvent: event => button.handleControllerEvent(event) };
+  }
+  Common.prototype.startTimedSbn = function () {};
+  Common.prototype.handleControllerEvent = function (event, firstEvent) {
+    this.seen.push(event);
+    if (firstEvent) { return; }
+    const button = this.statusBar.remoteUiBtn, template = this._cachedTemplate;
+    if (button && button.hasFocus) {
+      if (this.statusBar.handleControllerEvent(event) === 'giveFocusDown' &&
+          template.handleControllerEvent('acceptFocusFromTop') === 'consumed') {
+        this.statusBar.handleControllerEvent('lostFocus');
+      }
+    } else if (template.handleControllerEvent(event) === 'giveFocusUp' && button) {
+      button.handleControllerEvent('acceptFocusFromBottom');
+      template.handleControllerEvent('lostFocus');
+    }
+  };
+  const page = residentPage({ main_menu_coins_layout: 'vertical' }, { Common: Common });
+  const tilt = (common, direction) => {
+    common.handleControllerEvent(direction + 'Start');
+    common.handleControllerEvent(direction);
+  };
+  const make = (isMainMenu, withButton) => {
+    const menu = makeMenu(), button = withButton ? makeButton() : null;
+    return { menu, button, common: new Common(menu, isMainMenu, button) };
+  };
+
+  let { menu, button, common } = make(true, true);
+  common.handleControllerEvent('downStart');
+  assert.equal(menu.index(), 3, 'tilt down selects the next row');
+  assert.equal(menu.holding, true, 'holding the tilt keeps moving');
+  common.handleControllerEvent('down');
+  assert.equal(menu.holding, false, 'releasing the tilt stops it');
+  common.handleControllerEvent('upStart');
+  assert.equal(menu.index(), 2, 'tilt up selects the previous row');
+  common.handleControllerEvent('up');
+  assert.equal(menu.holding, false);
+  assert.equal(button.hasFocus, false, 'tilt up does not leave the menu');
+  common.handleControllerEvent('cw');
+  assert.equal(menu.index(), 3, 'turning the knob is unchanged');
+  common.handleControllerEvent('ccw');
+
+  for (const there of ['left', 'right']) {
+    for (const back of ['left', 'right', 'down']) {
+      tilt(common, there);
+      assert.equal(button.hasFocus, true, 'tilt ' + there + ' selects the button and its release keeps it');
+      assert.equal(menu.focused, false);
+      common.handleControllerEvent('select');
+      tilt(common, 'up');
+      assert.equal(button.hasFocus, true, 'tilt up stays on the button');
+      tilt(common, back);
+      assert.equal(button.hasFocus, false, 'tilt ' + back + ' returns to the menu');
+      assert.equal(menu.focused, true);
+      assert.equal(menu.index(), 2, 'the same row is selected again');
+      assert.equal(menu.holding, false);
+    }
+  }
+  assert.equal(button.selected, 6, 'a press opens the focused button');
+  assert.equal(menu.selected, 0);
+
+  common.handleControllerEvent('downStart', true);
+  assert.equal(menu.index(), 2, 'the first event after touch is still thrown away');
+
+  ({ menu, button, common } = make(true, false));
+  tilt(common, 'left');
+  tilt(common, 'right');
+  assert.equal(menu.focused, true, 'without the button the menu keeps the focus');
+  assert.equal(menu.index(), 2);
+
+  const directions = ['left', 'right', 'up', 'down'];
+  const factory = [].concat(...directions.map(d => [d + 'Start', d]));
+  ({ common } = make(false, true));
+  directions.forEach(d => tilt(common, d));
+  assert.deepEqual(common.seen, factory, 'other screens get the factory events');
+  for (const layout of ['ellipse', 'flat']) {
+    page.win.mzdTweaks.main_menu_coins_layout = layout;
+    ({ common } = make(true, true));
+    directions.forEach(d => tilt(common, d));
+    assert.deepEqual(common.seen, factory, 'the layout ' + layout + ' gets the factory events');
+  }
+}
+
+{
   // Test Object.getPrototypeOf(framework.common) fallback when Common is absent
   const calls = [];
   const stateCalls = [];
