@@ -42,9 +42,10 @@ No option is needed for the CA certificates or the date. Only HTTP and HTTPS are
 | [Mbed TLS](https://github.com/Mbed-TLS/mbedtls) | 4.1.2 | `mbedtls-4.1.2.tar.bz2` from its GitHub release | `392215e5e4846df04e2f4c4516079303bd73edde837d8f3e68fb4d4d7ddf0126` | Apache-2.0 or GPL-2.0-or-later, used under Apache-2.0 |
 | [Mozilla CA certificates](https://curl.se/docs/caextract.html) | 2026-12-03 | `https://curl.se/ca/cacert-2026-12-03.pem` | `e356a5219f234da64b8589947e3a6f1ed9fc0906358c8d354d804bf3c0ff2f12` | MPL-2.0 |
 
-The license texts are in `licenses/`. Both programs are built unmodified. `src/mazda/curl-ssl/` adds the code that reads
-the RTC, and a setting that makes Mbed TLS use `/dev/urandom` (`/dev/random` can block on the CMU's old kernel).
-Mbed TLS is linked into the program; it only needs the CMU's own C library.
+The license texts of curl and Mbed TLS are in `licenses/`. `cacert.pem` names its own license,
+[MPL-2.0](https://www.mozilla.org/MPL/2.0/), and links to it. Both programs are built unmodified.
+`src/mazda/curl-ssl/` adds the code that reads the RTC, and a setting that makes Mbed TLS use `/dev/urandom`
+(`/dev/random` can block on the CMU's old kernel). Mbed TLS is linked into the program; it only needs the CMU's own C library.
 
 ## Building and updating
 
