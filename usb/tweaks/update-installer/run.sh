@@ -137,8 +137,9 @@ fi
 
 UPDATE_TMP=$(mktemp -d /tmp/mzd-update-installer.XXXXXX) || exit 1
 UPDATE_CHILD=''
+UPDATE_TICKER=''
 update_cleanup() {
-    [ -z "$UPDATE_CHILD" ] || kill "$UPDATE_CHILD" 2>/dev/null || :
+    for child in $UPDATE_CHILD $UPDATE_TICKER; do kill "$child" 2>/dev/null || :; done
     rm -rf "$UPDATE_TMP" "$UPDATE/download" || :
 }
 trap update_cleanup 0
