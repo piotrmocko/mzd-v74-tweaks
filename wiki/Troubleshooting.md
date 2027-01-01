@@ -51,7 +51,7 @@ The overview checks saved installation records. If an older test package or lega
 
 ## 🟡 "Unavailable" or 🔴 "Broken installation"
 Open the tweak in the installer to read the exact reason:
-- 🟡 **Unavailable** usually means a hardware requirement is not met (for example, your car does not have a color windshield HUD, or already has factory wireless CarPlay).
+- 🟡 **Unavailable** usually means a hardware requirement is not met (for example, your car does not have a color windshield HUD, or already has factory wireless CarPlay), or that the tweak does not support your firmware version. Open the tweak to read the reason.
 - 🔴 **Broken installation** means a file was changed or damaged outside the installer. Check the message and consider 💾 [Backup and Restore](Backup-and-restore) (**Restore System**) if needed.
 
 If a tweak offers **Restore backup**, the confirmation lists the file and every tweak that changes it. Restoring removes all of their changes, and the tweak still needs an Install afterwards:
