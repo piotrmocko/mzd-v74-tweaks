@@ -153,11 +153,11 @@ exec '''+copy_command+''' "$@"
   for id_ in ['second-example','gui-hello-world','wallpaper-manager']:
    r=call(id_,'install',1)
    out=r.stdout+r.stderr
-   assert 'Uninstall: ' in out and 'GUI Extension Example' in out,(r.stdout,r.stderr)
+   assert 'Update All Tweaks' in out and 'GUI Extension Example' in out,(r.stdout,r.stderr)
    assert before==snapshot(),'Rejected install changed saved installation'
   p=usb/'tweaks/gui-example/manifest.conf';write(p,p.read_text().replace('version=0.1.0','version=0.1.1'))
   r=call('gui-example','update',1)
-  assert 'Uninstall: ' in r.stdout+r.stderr,(r.stdout,r.stderr)
+  assert 'Update All Tweaks' in r.stdout+r.stderr,(r.stdout,r.stderr)
   assert before==snapshot(),'Rejected update changed saved installation'
   call('gui-example','uninstall');absent()
   # The current provider (api=7) accepts level-7 and level-6 consumers and is reused by them.
@@ -170,7 +170,7 @@ exec '''+copy_command+''' "$@"
   write(saved/'package/lib/gui-runtime/api.conf','api=1\n');reinventory(saved,'package.files')
   before=snapshot()
   r=call('gui-hello-world','install',1)
-  assert 'Uninstall: Wallpaper Manager. Tools > Restore System with "Apps and menus only" uninstalls them all at once.' in r.stdout+r.stderr,(r.stdout,r.stderr)
+  assert 'uninstall them and install them again from this USB: Wallpaper Manager. Tools > Restore System with "Apps and menus only" uninstalls them all at once.' in r.stdout+r.stderr,(r.stdout,r.stderr)
   assert before==snapshot(),'Rejected install changed saved installation'
   call('wallpaper-manager','uninstall');absent()
   # A provider without a valid level is refused before anything changes.
@@ -368,7 +368,7 @@ awk -v p="$3" -v mode="$2" '{$4=($2==p?(mode=="rw,remount"?"rw":"ro"):$4);print}
    subprocess.run([SHELL,'-c','. '+shlex.quote(bp(usb/'lib/packages.sh'))+'; mzd_package_inventory '+shlex.quote(bp(folder))+' > '+shlex.quote(bp(folder/inventory))],check=True)
   failed=call('gui-example','install',1)
   diagnostics=failed.stdout+failed.stderr+'\n'.join(p.read_text() for p in (usb/'reports/gui-example').glob('install-*/run.log'))
-  assert 'older version' in diagnostics and 'Uninstall' in diagnostics,diagnostics
+  assert 'older version' in diagnostics and 'Update All Tweaks' in diagnostics,diagnostics
   assert startup.read_bytes()==original and not (modules/'gui-example').exists() and not (persist/'mzd-tweaks/installed/gui-example').exists()
   call('gui-hello-world','uninstall');absent()
   # Post-reflash recovery via individual Uninstall: stock startup (intact integration), then wiped integration dir.

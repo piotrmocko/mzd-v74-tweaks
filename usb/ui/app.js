@@ -1090,9 +1090,9 @@
             if (/[\x00-\x08\x0a-\x1f\x7f]/.test(lines[i])) return null;
             f = lines[i].split("\t");
             if (f[0] !== "finding") {if (seen[f[0]]) return null; seen[f[0]] = true;}
-            if (f[0] === "mode" && f.length === 2 && /^(clean|legacy_mzd|post_reflash|gui_update|aio_installed|upstream_or_modified)$/.test(f[1])) check.mode = f[1];
+            if (f[0] === "mode" && f.length === 2 && /^(clean|legacy_mzd|post_reflash|reinstall_unfinished|tweak_updates|gui_update|aio_installed|upstream_or_modified)$/.test(f[1])) check.mode = f[1];
             else if (f[0] === "block_installs" && f.length === 2 && /^(true|false)$/.test(f[1])) check.block = f[1] === "true";
-            else if (f[0] === "action" && f.length === 3 && /^(restore-system:(gui|tweaks|all)|none)$/.test(f[1])) {check.action = f[1]; check.guidance = f[2];}
+            else if (f[0] === "action" && f.length === 3 && /^(update-all|restore-system:(gui|tweaks|all)|none)$/.test(f[1])) {check.action = f[1]; check.guidance = f[2];}
             else if (f[0] === "firmware" && f.length === 2 && f[1]) check.firmware = f[1];
             else if (f[0] === "finding" && f.length === 3 && f[2]) check.findings.push(f[2]);
             else return null;
@@ -1104,8 +1104,8 @@
         for (var i = 0; i < tweaks.length; i++) if (tweaks[i].id === id && !tweaks[i].invalid) return tweaks[i];
         return null;
     }
-    // Opens the recovery tool on its tab with the suggested scope preselected.
-    function openRecoveryTool(item, scope) {
+    // Opens a tool on its tab, Restore System with the suggested scope preselected.
+    function openTool(item, scope) {
         closeDialog();
         var index = groups().indexOf(item.group);
         if (index >= 0) activateTab(index);
@@ -1115,15 +1115,20 @@
     }
     // Shown once per finding type after the Welcome screen. Returns true when shown.
     function showSystemCheck() {
-        var check = systemCheck, tool, scope = "";
+        var check = systemCheck, tool, scope = "", updating, title = "System check", note = "Read this before installing tweaks.", heading = "Found";
         if (!accepted || closing || operating || dialogMode || !check || check.mode === "clean" || systemCheckShown === check.mode) return false;
         systemCheckShown = check.mode;
-        if (check.action.indexOf("restore-system:") === 0) {tool = findTweak("restore-system"); scope = check.action.substring(15);}
+        updating = check.action === "update-all";
+        if (check.block) note = "Installing tweaks is blocked until this is fixed.";
+        if (check.mode === "tweak_updates") {title = "Updates available"; note = ""; heading = "Updates";}
+        if (check.mode === "reinstall_unfinished") heading = "Not installed at the moment";
+        if (updating) tool = findTweak("update-all");
+        else if (check.action.indexOf("restore-system:") === 0) {tool = findTweak("restore-system"); scope = check.action.substring(15);}
         setDialogMode("system-check");
         el("dialog-body").className = "custom-scroll"; el("dialog-body").scrollTop = 0;
-        text("dialog-title", "MZD Tweaks - System check"); el("dialog-dot").className = "dot " + (check.block ? "error" : "unavailable");
+        text("dialog-title", "MZD Tweaks - " + title); el("dialog-dot").className = "dot " + (check.block ? "error" : "unavailable");
         el("dialog-state").className = check.block ? "startup-warning" : "";
-        text("dialog-state", check.block ? "Installing tweaks is blocked until this is fixed." : "Read this before installing tweaks.");
+        text("dialog-state", note);
         var desc = el("dialog-description"), fwRow, fwCode, bodyText;
         text("dialog-description", "");
         clear(desc);
@@ -1139,7 +1144,7 @@
         }
         bodyText = document.createElement("div");
         bodyText.className = "dialog-description-text";
-        bodyText.textContent = check.guidance + (check.findings.length ? "\n\nFound:\n" + check.findings.join("\n") : "");
+        bodyText.textContent = check.guidance + (check.findings.length ? "\n\n" + heading + ":\n" + check.findings.join("\n") : "");
         desc.appendChild(bodyText);
         clear(el("dialog-meta")); text("dialog-output", "");
         show("back", true); show("action", !!tool); show("result-ok", false); show("overlay", true);
@@ -1150,8 +1155,8 @@
             closeDialog();
         };
         if (tool) {
-            text("action", "Go to Restore"); el("action").disabled = false;
-            el("action").onclick = function () {openRecoveryTool(tool, scope);};
+            text("action", updating ? "Go to Update All" : "Go to Restore"); el("action").disabled = false;
+            el("action").onclick = function () {openTool(tool, scope);};
             el("action").focus();
         } else el("back").focus();
         footer(check.block ? "Installing is blocked. See the system check." : "");

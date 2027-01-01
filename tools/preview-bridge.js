@@ -82,6 +82,12 @@
         post_reflash: {block:true, action:"restore-system:tweaks",
             guide:"The Mazda firmware was flashed over installed MZD Tweaks. Run Tools > Restore System with \"All MZD Tweaks\" to remove what is left, restart the CMU, then install your tweaks again.",
             findings:["post_reflash\tpatch-example: /jci/scripts/example.sh is back to its state before installation."]},
+        reinstall_unfinished: {block:false, action:"update-all",
+            guide:"Update All Tweaks was interrupted while it was installing tweaks again. Run Tools > Update All Tweaks to finish. The settings of these tweaks are saved on this USB.",
+            findings:["reinstall_unfinished\t- DriveDash", "reinstall_unfinished\t- Snake"]},
+        tweak_updates: {block:false, action:"update-all",
+            guide:"This USB has newer versions of installed tweaks. Run Tools > Update All Tweaks to update them and keep their settings. If it skips tweaks with an in-car app or menu, run Tools > Restore System with \"Apps and menus only\", then install them again from this USB.",
+            findings:["tweak_updates\t- DriveDash: 1.0.0 -> 1.1.0", "tweak_updates\t- SSH Access: 1.0.0 -> 1.0.1"]},
         gui_update: {block:false, action:"restore-system:gui",
             guide:"Installed MZD tweaks with an in-car app or menu are from an older version. Run Tools > Restore System with \"Apps and menus only\", then install them again from this USB.",
             findings:[

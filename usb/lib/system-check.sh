@@ -1,10 +1,10 @@
 #!/bin/sh
-# Read-only startup check: does this CMU need Restore System
-# before tweaks are installed? No writes, mounts, workers or D-Bus calls.
+# Read-only startup check: does this CMU need Restore System before tweaks are
+# installed, or do installed tweaks have updates on this USB? No writes, mounts, workers or D-Bus calls.
 # Source after packages.sh and report.sh. Output, tab-separated data only:
-#   mode<TAB>clean|legacy_mzd|post_reflash|gui_update|aio_installed|upstream_or_modified
+#   mode<TAB>clean|legacy_mzd|post_reflash|reinstall_unfinished|tweak_updates|gui_update|aio_installed|upstream_or_modified
 #   block_installs<TAB>true|false
-#   action<TAB>restore-system:gui|restore-system:tweaks|restore-system:all|none<TAB>guidance
+#   action<TAB>update-all|restore-system:gui|restore-system:tweaks|restore-system:all|none<TAB>guidance
 #   firmware<TAB>full-version        (optional, when readable from /jci/version.ini)
 #   finding<TAB>tag<TAB>message      (at most 16 lines)
 MZD_CHECK_LEGACY_ITEMS='/tmp/mnt/resources/mzd-tweaks /tmp/mnt/data/integration/mzd-gui-modules /tmp/mnt/data/integration/mzd-gui-runtime /tmp/mnt/data/integration/mzd-gui-registry.js /tmp/mnt/data/integration/mzd-gui-services.tsv'
@@ -66,6 +66,27 @@ mzd_check_tweaks_finds() (
     done
 )
 
+# True when intact saved installations registered everything inside an old folder, or it is
+# empty: their saved uninstallers remove these files on Update. Shared GUI support in
+# /data/integration has no single owner and gets its own check below.
+mzd_check_legacy_saved() (
+    item=$1; tab=$(printf '\t')
+    case "$item" in "$MZD_CHECK_LEGACY_INTEGRATION"/*) exit 1 ;; esac
+    [ -d "$item" ] && [ ! -L "$item" ] || exit 1
+    links=$(find "$item" ! -type d ! -type f -print 2>/dev/null) && [ -z "$links" ] || exit 1
+    present=$(find "$item" -print 2>/dev/null) || exit 1
+    owned=$(
+        for receipt in "$MZD_PACKAGE_STORE"/*; do
+            [ "$(mzd_package_status "${receipt##*/}" 2>/dev/null)" = installed ] || continue
+            awk -F "$tab" '$1=="create" {print "owned\t" $2}' "$receipt/paths.tsv"
+        done
+    )
+    printf '%s\n%s\n' "$owned" "$present" | awk -F "$tab" -v root="$item" '
+        $1=="owned" {ok[$2]=1; next}
+        $0!="" && $0!=root && !ok[$0] {bad=1}
+        END {exit bad}'
+)
+
 # True when every legacy item is old shared GUI support in /data/integration that a saved
 # older installation owns: an older GUI provider, at least one saved older GUI tweak and a
 # saved older GUI tweak for every module folder. Their saved uninstallers remove exactly
@@ -73,6 +94,7 @@ mzd_check_tweaks_finds() (
 mzd_check_legacy_gui_owned() (
     for item in $MZD_CHECK_LEGACY_ITEMS; do
         [ -e "$item" ] || [ -L "$item" ] || continue
+        ! mzd_check_legacy_saved "$item" || continue
         [ ! -L "$item" ] || exit 1
         case "$item" in "$MZD_CHECK_LEGACY_INTEGRATION"/*) ;; *) exit 1 ;; esac
     done
@@ -89,6 +111,46 @@ mzd_check_legacy_gui_owned() (
     for module in "$modules"/* "$modules"/.[!.]* "$modules"/..?*; do
         [ -e "$module" ] || [ -L "$module" ] || continue
         [ -d "$module" ] && [ ! -L "$module" ] && mzd_check_old_gui_receipt "$MZD_PACKAGE_STORE/${module##*/}" || exit 1
+    done
+)
+
+# Names of the tweaks that an interrupted Update All removed and did not install again yet.
+# Fails when this car has no unfinished reinstall on this USB (see usb/tweaks/update-all/README.md).
+mzd_check_unfinished_reinstall() (
+    root=$1; mark=$MZD_PACKAGE_MOUNT/mzd-tweaks/update-all.id
+    [ -f "$mark" ] && [ ! -L "$mark" ] && value=$(cat "$mark") && [ "${#value}" = 20 ] || exit 1
+    case "$value" in *[!0-9a-f]*) exit 1 ;; esac
+    pending=$root/exports/update-all/pending/$value
+    [ -f "$pending/ready" ] || exit 1
+    for path in "$pending"/*.removing; do
+        id=${path##*/}; id=${id%.removing}
+        [ -f "$path" ] && [ ! -e "$MZD_PACKAGE_STORE/$id" ] && [ ! -f "$pending/$id.done" ] || continue
+        name=$(awk -F= '$1=="name" {print substr($0,6); exit}' "$root/tweaks/$id/manifest.conf" 2>/dev/null)
+        printf '%s\n' "${name:-$id}"
+    done
+)
+
+# "Name: installed -> newer" for each complete installation that this USB can update on this firmware.
+mzd_check_updates() (
+    root=$1; tab=$(printf '\t')
+    for entry in "$MZD_PACKAGE_STORE"/*; do
+        id=${entry##*/}; usb=$root/tweaks/$id/manifest.conf
+        saved=$entry/package/tweaks/$id/manifest.conf
+        [ -d "$entry" ] && [ ! -L "$entry" ] && [ -f "$usb" ] && [ -f "$saved" ] || continue
+        # One line: installed version, USB version, firmware list and name.
+        info=$(awk -F= -v tab="$tab" '
+            FNR==1 {file++}
+            file==1 && $1=="version" {have=$2}
+            file==2 && $1=="version" {new=$2}
+            file==2 && $1=="firmware" {firmware=$2}
+            file==2 && $1=="name" {name=substr($0,6)}
+            END {print have tab new tab firmware tab name}' "$saved" "$usb" 2>/dev/null) || continue
+        IFS="$tab" read -r have new firmware name <<MZD_CHECK_INFO
+$info
+MZD_CHECK_INFO
+        mzd_package_version_newer "$new" "$have" && mzd_check_firmware "$firmware" 2>/dev/null &&
+            [ "$(mzd_package_state "$entry" 2>/dev/null)" = installed ] || continue
+        printf '%s: %s -> %s\n' "${name:-$id}" "$have" "$new"
     done
 )
 
@@ -111,6 +173,7 @@ mzd_system_check() (
     legacy=0
     for item in $MZD_CHECK_LEGACY_ITEMS; do
         [ -e "$item" ] || [ -L "$item" ] || continue
+        ! mzd_check_legacy_saved "$item" || continue
         legacy=1; note legacy "Files of an older MZD Tweaks version: $item"
     done
     # Old shared GUI support that saved older GUI tweaks own is a GUI update (below), not
@@ -284,6 +347,25 @@ MZD_CHECK_LIBS
         fi
     fi
 
+    # What Update All Tweaks can do. It is refused while installs are blocked.
+    unfinished=0; updates=''
+    if [ "$legacy" = 0 ] && [ "$reflash" = 0 ]; then
+        if names=$(mzd_check_unfinished_reinstall "$root"); then unfinished=1
+        else updates=$(mzd_check_updates "$root"); fi
+    fi
+    # These lists replace the GUI API findings, which the same run takes care of.
+    list() {
+        findings=''; count=0
+        while IFS= read -r name; do
+            [ -z "$name" ] || note "$1" "- $name"
+        done <<MZD_CHECK_LIST
+$2
+MZD_CHECK_LIST
+        [ "$count" -le 16 ] || findings="$(printf '%s\n' "$findings" | sed -n '1,15p')
+finding$tab$1$tab- and $((count-15)) more
+"
+    }
+
     block=false
     if [ "$legacy" = 1 ] && [ "$legacy_unmatched" = 1 ]; then
         mode=legacy_mzd; block=true; action='none'
@@ -297,6 +379,15 @@ MZD_CHECK_LIBS
     elif [ "$reflash" = 1 ]; then
         mode=post_reflash; block=true; action='restore-system:tweaks'
         guide='The Mazda firmware was flashed over installed MZD Tweaks. Run Tools > Restore System with "All MZD Tweaks" to remove what is left, restart the CMU, then install your tweaks again.'
+    elif [ "$unfinished" = 1 ]; then
+        mode=reinstall_unfinished; action='update-all'
+        guide='Update All Tweaks was interrupted while it was installing tweaks again. Run Tools > Update All Tweaks to finish. The settings of these tweaks are saved on this USB.'
+        list reinstall_unfinished "$names"
+    elif [ -n "$updates" ]; then
+        mode=tweak_updates; action='update-all'
+        guide='This USB has newer versions of installed tweaks. Run Tools > Update All Tweaks to update them and keep their settings.'
+        [ "$gui_old" = 0 ] || guide="$guide If it skips tweaks with an in-car app or menu, run Tools > Restore System with \"Apps and menus only\", then install them again from this USB."
+        list tweak_updates "$updates"
     elif [ "$gui_old" = 1 ]; then
         mode=gui_update; action='restore-system:gui'
         guide='Installed MZD tweaks with an in-car app or menu are from an older version. Run Tools > Restore System with "Apps and menus only", then install them again from this USB.'

@@ -115,7 +115,8 @@ Whatever a tweak declares, the provider and every saved consumer must be at leas
 `/data_persist/mzd-tweaks/gui/`. Installing or updating a tweak is refused, before any
 installed consumer is removed, unless the installed provider **and the saved runtime copy of
 every installed GUI consumer** (it runs on uninstall) are at least the higher of the two levels. The message
-names every installed GUI tweak to uninstall (their uninstallers offer to keep settings),
+points to `Tools > Update All Tweaks`, which reinstalls them as one group. For tweaks it cannot
+update, it names every installed GUI tweak to uninstall (their uninstallers offer to keep settings),
 points to `Tools > Restore System` with "Apps and menus only" (scope `gui`, which runs those
 saved uninstallers) and asks to install them again from this USB. When only an orphaned
 provider is found, it points to Restore System with "Apps and menus only" as well: after the
