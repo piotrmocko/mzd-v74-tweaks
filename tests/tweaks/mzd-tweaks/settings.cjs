@@ -4192,18 +4192,20 @@ function viewPage(options) {
     };
     const head = { appendChild() {} };
     vm.runInNewContext(settingsHostSource, { window: win });
-    win.MzdGuiI18n = { text: (id, key, fallback) => (key === 'set_opens_short_vehicle' ? 'Pojazd' : fallback) };
+    let translated = !options.lateLanguage, languageLoaded;
+    win.MzdGuiI18n = { text: (id, key, fallback) => (translated && key === 'set_opens_short_vehicle' ? 'Pojazd' : fallback) };
     win.MzdGuiResidents = { register(id, fn) { register = fn; }, log: (id, message) => logs.push(message) };
     win.document = { head: head, documentElement: head, body: body, createElement: () => ({}) };
     vm.runInNewContext(residentSource, { window: win, document: win.document });
     if (!sys) { create(); }
     let confirmed;
     win.MzdSettingsHost = { create(ctx, opts) { confirmed = opts.onConfirmed; } };
-    register({ loadLanguage() {}, log() {}, notify() {} });
+    register({ loadLanguage(fn) { languageLoaded = fn; }, log() {}, notify() {} });
     const template = (name, extra) => Object.assign({ name: name, divElt: { className: 'TemplateWithStatus', style: { visibility: '' } } }, extra);
     const h = {
       win, sys, sent, logs, body, images, eco,
       confirm: confirmed,
+      loadTranslations() { translated = true; languageLoaded(); },
       coins: () => body.className.split(' ').includes('mzd-coin-vehicle'),
       timers: () => Object.keys(timers).map(id => timers[id].delay),
       expire() { Object.keys(timers).forEach(id => { const t = timers[id]; delete timers[id]; t.fn(); }); },
@@ -4274,6 +4276,20 @@ function viewPage(options) {
     assert.equal(ctrl._iconNameDiv.innerHTML, 'Nav', 'a change does not touch the name of another icon');
     ctrl._setHighlight(4);
     factory('unavailable again');
+  }
+
+  // Translations load after the main menu is shown: the name on screen changes, but only of the Settings icon.
+  {
+    const h = coinHarness({ lateLanguage: true, boot: { main_menu_set_opens: 'vehicle' } });
+    h.ecoMessages('Visible', 'Available');
+    const ctrl = h.home();
+    ctrl._setHighlight(4);
+    assert.equal(ctrl._iconNameDiv.innerHTML, 'Vehicle', 'English until the translations are loaded');
+    h.loadTranslations();
+    assert.equal(ctrl._iconNameDiv.innerHTML, 'Pojazd', 'the highlighted icon gets its translated name');
+    ctrl._setHighlight(3);
+    h.loadTranslations();
+    assert.equal(ctrl._iconNameDiv.innerHTML, 'Nav', 'the name of another icon stays');
   }
 
   // Vehicle opens in two steps, because MMUI takes SelectEcoEnergy only in Applications.
