@@ -1,4 +1,6 @@
-# Test run
+# Settings icon opens Fuel Economy or DriveDash
+
+## Emulator
 
 - Date: 2026-12-31
 - Commit: the commit that adds this record
@@ -25,7 +27,26 @@
 | uninstall | | not applicable in the emulator | |
 | original behavior restored | | not applicable in the emulator | |
 
+The second lines of the setting were changed after this run (no line for the default, and a reason while the chosen screen
+is not available), **Vehicle Monitor** is now named **Vehicle Monitor (Fuel Economy)**, and the sharpened icons are no longer loaded with a modern icon style. Only the isolated tests cover that.
+
+## Vehicle
+
+- Date: 2027-01-01
+- Commit: not recorded
+- Tester: piotrmocko
+- Type: physical CMU
+- Firmware / region / hardware: firmware and region not recorded; widescreen display
+- Tweaks and actions: MZD Tweaks with **Settings opens** set to **Vehicle Monitor** and a modern icon style, Polish
+
+| Step | Expected | Actual | Pass/fail |
+| --- | --- | --- | --- |
+| feature behavior | Vehicle: the icon is a gauge with the translated name | as expected, seen in a photo of the main menu | pass |
+| feature behavior | The feature as a whole | the tester reported that it works, without listing the steps | pass |
+
 ## Limits and unresolved observations
 
-Nothing in this run was repeated on a vehicle. Not known until then: how long MMUI takes for the two steps, when a car
-reports Fuel Economy as available after startup, and whether North American cars offer it at all.
+- The vehicle report does not say which of these were checked: a visible flash of the Applications list, BACK from Fuel
+  Economy, how long after startup the gear changes to the gauge, DriveDash from the icon, and how the sharpened factory
+  icons look (the photo shows a modern icon style, which does not use them).
+- Whether North American cars offer Fuel Economy at all is not known.
