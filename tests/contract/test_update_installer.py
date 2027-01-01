@@ -265,8 +265,22 @@ def test_check(fx):
     assert 'no internet connection' in fx.worker('run', code=1).stderr
 
 
+def test_check_keeps_a_downloaded_update(fx):
+    fx.worker('run')
+    before = tree(fx.update)
+    result = fx.worker('run', 'mode=check')
+    assert 'Version 2.2.0 is already downloaded' in result.stdout and 'MZD_EXIT_REQUIRED' not in result.stdout
+    assert tree(fx.update) == before
+    assert 'MZD_EXIT_REQUIRED mode=discard\n' in fx.worker('run').stdout
+
+
 def test_preflight(fx):
     assert fx.worker('preflight').stdout == ''
+    for state in ['uninstalled', 'broken']:
+        fx.curl_state(state)
+        kind, reason = fx.worker('preflight').stdout.rstrip('\n').split('\t')
+        assert kind == 'warning' and 'Install System > Secure Downloads (curl) first' in reason
+    fx.curl_state('installed')
     fx.route('192.168.1.0 0.0.0.0 255.255.255.0 U 0 0 0 wlan0')
     kind, reason = fx.worker('preflight').stdout.rstrip('\n').split('\t')
     assert kind == 'warning' and 'Wi-Fi' in reason and len(reason) < 512
@@ -897,7 +911,7 @@ test_curl_is_the_one_curl_ssl_installs()
 test_pure_functions()
 cases = [(test_status_and_arguments,), (test_source_choices,), (test_other_repository,), (test_unsigned_repository,), (test_unsigned_applies_only_to_its_own_repository,),
          (test_a_source_cannot_replace_the_official_repository,), (test_missing_signature_keeps_the_downloaded_update,), (test_discard,), (test_discard_does_not_touch_an_unfinished_update,),
-         (test_replace_with_older_or_same_version,), (test_check,), (test_preflight,), (test_download_failures,), (test_download_and_apply,),
+         (test_replace_with_older_or_same_version,), (test_check,), (test_check_keeps_a_downloaded_update,), (test_preflight,), (test_download_failures,), (test_download_and_apply,),
          (test_unfinished_apply_keeps_the_only_copy,), (test_failed_apply_is_reported,), (test_exit_after_failed_apply,),
          (test_own_tweaks_are_kept,), (test_without_a_release_list_every_tweak_is_kept,), (test_failed_copy_of_an_own_tweak,),
          (test_interrupted_update_all,), (test_low_space,), (test_cancel_during_download,), (test_status_changes_nothing,),

@@ -22,7 +22,7 @@ finding<TAB>tag<TAB>message        (0 to 16 lines)
 
 | Mode | Found | Blocks installs | Action |
 | --- | --- | --- | --- |
-| `update_unfinished` | `update/ready` on the USB drive with files in `update/old/`: an [installer update](Installer-updates.md) started and could neither finish nor be undone | yes | `none` |
+| `update_unfinished` | `update/ready` on the USB drive and `VERSION` contains `updating`: an [installer update](Installer-updates.md) started and could neither finish nor be undone | yes | `none` |
 | `legacy_mzd` | Files of an older MZD Tweaks version in old locations: `/tmp/mnt/resources/mzd-tweaks`, or `mzd-gui-modules`, `mzd-gui-runtime`, `mzd-gui-registry.js`, `mzd-gui-services.tsv` in `/tmp/mnt/data/integration`, unless a saved older GUI installation owns them all (see `gui_update`) | yes | `restore-system:tweaks`, `restore-system:all` or `none` (below) |
 | `post_reflash` | An `installed` package whose `patch` target matches the original saved in `package/originals/records.tsv` again, or whose created file is gone | yes | `restore-system:tweaks` |
 | `update_failed` | `update/failed` on the USB drive: an installer update failed and the previous version was restored. Shown until the next Exit. When an earlier mode wins, it is still listed as a finding | no | `none` |
