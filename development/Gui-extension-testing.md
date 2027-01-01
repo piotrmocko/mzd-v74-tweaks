@@ -94,6 +94,11 @@ location in the following order:
 - By default (or with `--all`), stages all 3 GUI extension tweaks (`android-auto`,
   `mzd-tweaks`, and `wallpaper-manager`) into
   `<mzd-emu>/data_persist/mzd-tweaks/gui/modules/<id>/`.
+- By default applies the real patch of **Skip Startup Disclaimer** to
+  `<mzd-emu>/jci/gui/apps/system/js/systemApp.js`, also when other tweaks are selected.
+  The previous file is kept as `systemApp.js.orig` and put back at the start of the next run.
+  A file that does not take the patch, for example one edited by hand, stays as it is and
+  the script prints a warning. Add `--show-disclaimer` to keep the stock disclaimer.
 - Generates `<mzd-emu>/data_persist/mzd-tweaks/gui/registry.js` using `usb/lib/gui-registry.awk`
   containing entries for all active extensions so they appear simultaneously in Applications.
 - Generates the GUI hook `<mzd-emu>/data/integration/developer_mode_GuiConfig.js`

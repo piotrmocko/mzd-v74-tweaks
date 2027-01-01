@@ -3,8 +3,12 @@
 `sharpen.py` makes CMU pictures look sharper on the 800 x 480 screen without the
 usual side effects of sharpening: no bright or dark halos, and no stair-steps on
 round edges. It is a developer tool for theme, button and wallpaper work. It runs
-on a computer, never on the CMU, and needs Python 3, Pillow and NumPy. No tweak
-uses it yet.
+on a computer, never on the CMU, and needs Python 3, Pillow and NumPy. MZD Tweaks
+ships the main menu coins (`assets/images/coins/`) sharpened with it at full strength:
+the coins that are not selected, and the focused coins of its color themes. It does not
+sharpen the edge of a glyph, so the glyphs of the five factory coins that are not
+selected are cut out again, with the outline of the factory selected coins and the
+factory metal surface.
 
 ## What it does
 

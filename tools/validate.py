@@ -154,7 +154,7 @@ for id_, m in manifests.items():
             )
 IGNORED_DIRS = {
     '.git', '.cache', 'private', 'mzd-emu', '__pycache__',
-    'src/mazda/cmu', 'usb/exports', 'usb/installer-logs', 'usb/reports',
+    'src/mazda/cmu', 'usb/exports', 'usb/installer-logs', 'usb/reports', 'usb/update',
     'development/test-runs/local', 'tests/transport/.test-cache',
 }
 for dirpath, dirnames, filenames in os.walk(ROOT):

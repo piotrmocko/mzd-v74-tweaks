@@ -10,6 +10,14 @@ if [ "${1:-}" != --session ]; then
   exit 0
 fi
 
+# Finish an update that Exit did not apply or a power cut interrupted. lib/ may be missing here.
+if [ -f "$HERE/update/ready" ] && [ ! -e /tmp/mzd-installer-session ]; then
+  update_helper=$(mktemp /tmp/mzd-update-apply.XXXXXX) && cp "$HERE/update/apply.sh" "$update_helper" && sh "$update_helper" "$HERE"
+  update_code=$?
+  rm -f "$update_helper"
+  case "$update_code" in 0) exec sh "$HERE/autorun.sh" --session ;; 3) exit 0 ;; esac
+fi
+
 . "$HERE/lib/defines.sh" || exit 1
 . "$HERE/lib/version.sh" || exit 1
 MZD_INSTALLER_VERSION=$(mzd_installer_version "$HERE"); export MZD_INSTALLER_VERSION
@@ -75,6 +83,19 @@ finish() {
     kill "$HTTP_PID" 2>/dev/null || :
     wait "$HTTP_PID" 2>/dev/null || :
   fi
+  update_reopen=false
+  if [ "$code" = 0 ]; then
+    # The System check has shown this failure.
+    rm -f "$HERE/update/failed" 2>/dev/null
+    # An unfinished update is retried at startup only. Here it would reopen the installer after every Exit.
+    if [ -f "$HERE/update/ready" ] && ! mzd_update_unfinished "$HERE"; then
+      if cp "$HERE/update/apply.sh" "$STATE/update-apply.sh" && sh "$STATE/update-apply.sh" "$HERE"; then
+        checkpoint 'Installer update applied'
+      else checkpoint 'Installer update was not applied; see update/apply.log'; fi
+      # An update that still waits must not reopen the installer after every Exit.
+      [ -f "$HERE/update/ready" ] || update_reopen=true
+    fi
+  fi
   checkpoint "Installer closed; exit=$code"; save_logs
   # Flush even when USB logging is disabled; leave the stick writable.
   if ! sync; then
@@ -85,6 +106,8 @@ finish() {
   if [ "$code" = 0 ] && [ -f "$STATE/ui-restart" ]; then
     # All workers, services owned by the launcher and storage cleanup are done.
     . "$HERE/lib/restart.sh" && mzd_launcher_restart "$code" || code=1
+  elif [ "$code" = 0 ] && [ "$update_reopen" = true ]; then
+    sh "$HERE/autorun.sh"
   fi
   exit "$code"
 }

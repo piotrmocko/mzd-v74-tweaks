@@ -65,7 +65,7 @@ for id_, runner in CASES.items():
         subprocess.run([sys.executable,str(Path(__file__).with_name('test_gui_extensions.py')),'--'+id_+'-only'],check=True)
         continue
     if runner == 'gui-extension':
-        subprocess.run([sys.executable,str(Path(__file__).with_name('test_gui_extensions.py')),{'wallpaper-manager':'--wallpaper-only','tetris':'--tetris-only','drivedash':'--drivedash-only','fuel-consumption-values':'--fuel-values-only'}[id_]],check=True)
+        subprocess.run([sys.executable,str(Path(__file__).with_name('test_gui_extensions.py')),{'wallpaper-manager':'--wallpaper-only','tetris':'--tetris-only','drivedash':'--drivedash-only','audio-source':'--audio-source-only','fuel-consumption-values':'--fuel-values-only'}[id_]],check=True)
         continue
     if runner == 'touch-transaction':
         subprocess.run([sys.executable, str(Path(__file__).with_name('test_touch.py'))], check=True)
@@ -80,7 +80,7 @@ for id_, runner in CASES.items():
         subprocess.run([sys.executable, str(Path(__file__).with_name(module))], check=True)
         subprocess.run([sys.executable, str(Path(__file__).resolve().parents[1] / 'tweaks' / id_ / module)], check=True)
         continue
-    if runner in ['export-command', 'restore-command', 'scripts-runner-command', 'terminal-command']: continue
+    if runner in ['export-command', 'restore-command', 'scripts-runner-command', 'terminal-command', 'update-command']: continue
     assert runner == 'shared-patch', 'Add a dedicated runner for this implementation.'
     with tempfile.TemporaryDirectory(prefix='cmu-contract-') as directory:
         base = Path(directory); usb = base / 'usb'; usb.mkdir()

@@ -114,6 +114,49 @@ body.mzd-main-menu-custom:not([class*="mzd-theme-"]) .MainMenuCtrl .mzd-coin > d
 }
 
 /* ==========================================================================
+   3. Main Menu Icon Images
+   ========================================================================== */
+
+/* Sharpened factory icons that are not selected, in every theme. The class is set when they have loaded. */
+body.mzd-sharp-coins:not(.mzd-icons) .MainMenuCtrl .MainMenuCtrlAppNormal {
+    background-image: url(../images/coins/HomeApps.png);
+}
+
+body.mzd-sharp-coins:not(.mzd-icons) .MainMenuCtrl .MainMenuCtrlEntNormal {
+    background-image: url(../images/coins/HomeAudio.png);
+}
+
+body.mzd-sharp-coins:not(.mzd-icons) .MainMenuCtrl .MainMenuCtrlComNormal {
+    background-image: url(../images/coins/HomeCom.png);
+}
+
+body.mzd-sharp-coins:not(.mzd-icons) .MainMenuCtrl .MainMenuCtrlNavNormal {
+    background-image: url(../images/coins/HomeNav.png);
+}
+
+body.mzd-sharp-coins:not(.mzd-icons) .MainMenuCtrl .MainMenuCtrlSetNormal {
+    background-image: url(../images/coins/HomeSet.png);
+}
+
+/* The gauge replaces the gear while the Settings icon opens another screen; the modern styles set their own glyph. */
+body.mzd-coin-vehicle:not(.mzd-icons) .MainMenuCtrl .MainMenuCtrlSetNormal {
+    background-image: url(../images/coins/HomeVeh.png);
+    background-size: 100% 100%;
+}
+
+/* Stock theme: the red of the factory focused icons under the base image. Color themes paint their own. */
+body.mzd-coin-vehicle:not(.mzd-icons):not([class*="mzd-theme-"]) .MainMenuCtrl .MainMenuCtrlSetFocus {
+    background-image: url(../images/coins/HomeVeh_Focus_base.png), -o-radial-gradient(center, ellipse cover, #c82627 0%, #c62726 32%, #c62e19 42%, #c72d1d 60%, transparent 64%);
+    background-image: url(../images/coins/HomeVeh_Focus_base.png), radial-gradient(ellipse at center, #c82627 0%, #c62726 32%, #c62e19 42%, #c72d1d 60%, transparent 64%);
+}
+
+/* Applications while it only leads to the screen that the Settings icon opens. */
+.mzd-coin-opening,
+.mzd-coin-opening * {
+    visibility: hidden !important;
+}
+
+/* ==========================================================================
    4. Main Menu Flat Layout
    ========================================================================== */
 

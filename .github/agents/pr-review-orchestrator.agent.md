@@ -25,7 +25,7 @@ findings not to raise.
 1. **Runtime Portability & Correctness** (@code-reviewer)
    - CMU BusyBox 1.19.2 POSIX sh compatibility (no bashisms, grep has no -x, patch has no --dry-run, patch headers target only target.data).
    - Opera 12 / Presto ES5 compatibility for CMU-facing JavaScript only (no ES6+). Modern Node tests and host tooling may use their documented runtime features; do not apply CMU restrictions to them.
-   - Factory Lua 5.1 with LuaPOSIX 5.1.19 and LuaSocket 2.0.2 (no custom binary transport helpers in usb/bin).
+   - Factory Lua 5.1 with LuaPOSIX 5.1.19 and LuaSocket 2.0.2 (no custom binary transport helpers in usb/bin). Exception: an opt-in tweak may ship a compiled program such as `curl-ssl`, if CI rebuilds it from pinned sources, checks that the shipped files match, and it replaces no factory file.
    - C Shim compilation & ELF 32-bit ARM compatibility via m3-toolchain (.github/workflows/build-shims.yml).
 
 2. **Contract, Manifest & Invariants** (@type-design-analyzer)

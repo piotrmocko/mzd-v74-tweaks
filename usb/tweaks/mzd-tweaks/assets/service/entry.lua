@@ -86,6 +86,13 @@ local VALID_ICON_PACKS = {
     light = true
 }
 
+-- What the Settings icon of the main menu opens.
+local VALID_SET_OPENS = {
+    settings = true,
+    vehicle = true,
+    drivedash = true
+}
+
 local AUDIO_KEYS = {
     'audio_traffic_info',
     'audio_fm_radio',
@@ -144,6 +151,7 @@ return function(context)
         settings.main_menu_coins_layout = 'ellipse'
         settings.main_menu_icons = 'stock'
         settings.icon_pack = 'stock'
+        settings.main_menu_set_opens = 'settings'
         for _, k in ipairs(MAIN_MENU_KEYS) do
             local default_val = MAIN_MENU_DEFAULTS[k]
             settings['main_menu_order.' .. k] = default_val
@@ -214,6 +222,11 @@ return function(context)
             settings.icon_pack = pack_val
         end
 
+        local set_opens_val = content:match('"main_menu_set_opens"%s*:%s*"([a-z]+)"')
+        if set_opens_val and VALID_SET_OPENS[set_opens_val] then
+            settings.main_menu_set_opens = set_opens_val
+        end
+
         for _, k in ipairs(MAIN_MENU_KEYS) do
             local val = content:match('"' .. k .. '"%s*:%s*(%d+)')
             if val then
@@ -262,6 +275,10 @@ return function(context)
         local pack = settings.icon_pack
         if not VALID_ICON_PACKS[pack] then pack = 'stock' end
         lines[#lines + 1] = '    "icon_pack": "' .. pack .. '",'
+
+        local set_opens = settings.main_menu_set_opens
+        if not VALID_SET_OPENS[set_opens] then set_opens = 'settings' end
+        lines[#lines + 1] = '    "main_menu_set_opens": "' .. set_opens .. '",'
 
         local theme = settings.theme
         if not VALID_THEMES[theme] then theme = 'red' end
@@ -363,6 +380,15 @@ return function(context)
                     local settings, valid = read_settings()
                     if not valid then error('Cannot read saved settings.', 0) end
                     settings.icon_pack = args.value
+                    write_settings(settings)
+                    return { settings = settings }
+                elseif args.key == 'main_menu_set_opens' then
+                    if type(args.value) ~= 'string' or not VALID_SET_OPENS[args.value] then
+                        error('Invalid setting value.', 0)
+                    end
+                    local settings, valid = read_settings()
+                    if not valid then error('Cannot read saved settings.', 0) end
+                    settings.main_menu_set_opens = args.value
                     write_settings(settings)
                     return { settings = settings }
                 elseif args.key == 'main_menu_order' then

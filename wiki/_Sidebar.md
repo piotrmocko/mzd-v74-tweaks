@@ -7,6 +7,7 @@
 ### 🧩 Tweaks
 - 📋 [All Tweaks Overview](Tweaks)
 - 🎨 **Interface**
+  - [Audio source at startup](Tweak-Audio-Source)
   - [Boot Animation](Tweak-Boot-Animation)
   - [DriveDash](Tweak-DriveDash)
   - [Fuel Consumption Ending Screen](Tweak-Fuel-Consumption-Ending)
@@ -23,6 +24,7 @@
   - [CarPlay Display](Tweak-CarPlay-Display)
   - [CarPlay HUD Mod](Tweak-CarPlay-HUD)
   - [CarPlay Wireless](Tweak-CarPlay-Wireless)
+  - [Secure Downloads (curl)](Tweak-Secure-Downloads)
   - [Instrument Cluster & HUD Language](Tweak-Cluster-Language)
   - [LVDS Handshake Fix](Tweak-LVDS-Handshake-Fix)
   - [TP-Link Archer T2U Wi-Fi 5GHz RTL8811AU Driver](Tweak-TP-Link-RTL8811AU)
@@ -33,6 +35,7 @@
   - [Scripts Runner](Tweak-Scripts-Runner)
   - [SSH Access](Tweak-SSH)
   - [Terminal](Tweak-Terminal)
+  - [Update MZD Installer](Tweak-Update-MZD-Installer)
 - 🎮 **Traffic Jam**
   - [Minesweeper](Tweak-Minesweeper)
   - [Snake](Tweak-Snake)

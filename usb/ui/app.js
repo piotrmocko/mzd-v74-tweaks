@@ -1090,7 +1090,7 @@
             if (/[\x00-\x08\x0a-\x1f\x7f]/.test(lines[i])) return null;
             f = lines[i].split("\t");
             if (f[0] !== "finding") {if (seen[f[0]]) return null; seen[f[0]] = true;}
-            if (f[0] === "mode" && f.length === 2 && /^(clean|legacy_mzd|post_reflash|gui_update|aio_installed|upstream_or_modified)$/.test(f[1])) check.mode = f[1];
+            if (f[0] === "mode" && f.length === 2 && /^(clean|update_unfinished|update_failed|update_waiting|legacy_mzd|post_reflash|gui_update|aio_installed|upstream_or_modified)$/.test(f[1])) check.mode = f[1];
             else if (f[0] === "block_installs" && f.length === 2 && /^(true|false)$/.test(f[1])) check.block = f[1] === "true";
             else if (f[0] === "action" && f.length === 3 && /^(restore-system:(gui|tweaks|all)|none)$/.test(f[1])) {check.action = f[1]; check.guidance = f[2];}
             else if (f[0] === "firmware" && f.length === 2 && f[1]) check.firmware = f[1];
@@ -1442,8 +1442,9 @@
         el("dialog-body").scrollTop = 0;
         el("result-ok").onclick = function () {closeDialog();callback();}; el("result-ok").focus();
     }
-    function executeAction(item, action, callback, restoreHash) {
+    function executeAction(item, action, callback, restoreHash, undo) {
         if(action==="restore-original") {call(["restore-original",item.id,restoreHash],callback);return;}
+        if(undo){call(["action",item.id,action,undo],callback);return;}
         var options;
         if(action==="uninstall" && item.preserveConfig){call(["action",item.id,"uninstall","--preserve-config"],callback);return;}
         if(action==="update"){call(["action",item.id,"update",item.manifest.version],callback);return;}
@@ -1514,7 +1515,7 @@
         el("action").onclick=function () {perform(item,"restore-original",hash);};
         el("dialog-body").scrollTop=0; updateDialogScrollbar(); el("back").focus();
     }
-    function perform(item, action, restoreHash) {
+    function perform(item, action, restoreHash, undo) {
         if(detailBusy() || choicePicker)return;
         var actionName = action==="restore-original" ? "Restore" : action.charAt(0).toUpperCase() + action.slice(1);
         var workingTimer = null, workingDots = 0;
@@ -1542,6 +1543,8 @@
             if (result && result.stdout) result.stdout=result.stdout.replace(/^MZD_RECOVERY_CANDIDATE\n/gm,"");
             var dynamicRestart=result && /(^|\n)MZD_REBOOT_REQUIRED\n/.test(result.stdout);
             if (result && result.stdout) result.stdout=result.stdout.replace(/^MZD_REBOOT_REQUIRED\n/gm,"");
+            var exitMarker=result && result.stdout && result.stdout.match(/(?:^|\n)MZD_EXIT_REQUIRED ([a-z][a-z0-9_]*=[a-z0-9][a-z0-9_-]*)(?:\n|$)/);
+            if (exitMarker) result.stdout=result.stdout.replace(/^MZD_EXIT_REQUIRED .*(?:\n|$)/gm,"");
             var problem = error || resultError(result);
             var critical = !!error || !result || (result.started && (result.exitCode === 2 || !!result.signal || result.exitCode === null));
             if (critical) locked=true;
@@ -1558,8 +1561,10 @@
             controls(); footer(locked ? "Critical worker failure. Do NOT reboot." : status);
             var title = critical ? "Manual check required" : problem ? "Operation failed" : "Operation completed";
             var dotState = problem ? "error" : (action === "install" || action === "update") ? "installed" : "uninstalled";
+            var exitUndo=exitMarker && !problem && !locked ? exitMarker[1] : "";
             showResult(item.name+" - "+title,message,critical,function () {
                 if (locked) return;
+                if (exitUndo) {exit();return;}
                 if (item.manifest.refresh_all) {refreshAll();return;}
                 scanning=true; controls(); footer("Checking " + item.name + "...");
                 checkStatus(item,function () {
@@ -1567,8 +1572,12 @@
                     if (recoveryCandidate && action==="install" && !locked) openDetails(item);
                 });
             },status,dotState);
+            if (exitUndo) {
+                text("back","Cancel");show("back",true);el("back").disabled=false;
+                el("back").onclick=function () {text("back","Back");text("dialog-output","");show("result-ok",false);perform(item,action,null,exitUndo);};
+            }
         }
-        executeAction(item,action,complete,restoreHash);
+        executeAction(item,action,complete,restoreHash,undo);
     }
     var focusPending=false;
     function checkFocusRequest() {

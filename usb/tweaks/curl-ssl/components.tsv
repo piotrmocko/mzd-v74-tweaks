@@ -1,0 +1,3 @@
+# kind	target	source	service	oem-md5
+executable	/tmp/mnt/data_persist/mzd-tweaks/curl-ssl/curl	assets/curl	-	-
+file	/tmp/mnt/data_persist/mzd-tweaks/curl-ssl/cacert.pem	assets/cacert.pem	-	-

@@ -92,6 +92,7 @@
         main_menu_com_aa_cp: false,
         main_menu_nav_aa_cp: false,
         main_menu_ent_first_source: false,
+        main_menu_set_opens: 'settings',
         list_loop: false,
         list_beep: true,
         short_delay: false,
@@ -346,6 +347,8 @@
     var ICON_SETS = ['line', 'solid', 'tile', 'minimal'];
     var ICON_SET_CLASSES = ['mzd-icons', 'mzd-icons-line', 'mzd-icons-solid', 'mzd-icons-tile', 'mzd-icons-minimal'];
     var ICON_GLYPHS = ['app', 'ent', 'com', 'nav', 'set'];
+    // The Settings icon can show the gauge instead of the gear.
+    var COIN_GLYPHS = ICON_GLYPHS.concat(['veh']);
     var ICON_SET_BASE = '/data_persist/mzd-tweaks/gui/modules/mzd-tweaks/assets/';
     var ICON_PACKS = { solid: 'fill', light: 'line' };
     var ICON_PACK_STATUS_IMAGES = [
@@ -358,7 +361,9 @@
     var SHARPER_TEXT_CLASS = 'mzd-sharper-text';
     var SHARPER_TEXT_CSS_ID = 'mzd-tweaks-sharper-text-css';
     var lastAppliedThemeState = null;
+    var lastIconPack = null;
     var themeDomListenerAttached = false;
+    var settingsLoaded = false; // The saved settings, or the defaults when they cannot be read.
 
     function themeState() {
         var t = global.mzdTweaks || {};
@@ -369,8 +374,28 @@
         '/data_persist/mzd-tweaks/gui/modules/mzd-tweaks/assets/images/coins/HomeAudio_Focus_base.png',
         '/data_persist/mzd-tweaks/gui/modules/mzd-tweaks/assets/images/coins/HomeCom_Focus_base.png',
         '/data_persist/mzd-tweaks/gui/modules/mzd-tweaks/assets/images/coins/HomeNav_Focus_base.png',
-        '/data_persist/mzd-tweaks/gui/modules/mzd-tweaks/assets/images/coins/HomeSet_Focus_base.png'
+        '/data_persist/mzd-tweaks/gui/modules/mzd-tweaks/assets/images/coins/HomeSet_Focus_base.png',
+        '/data_persist/mzd-tweaks/gui/modules/mzd-tweaks/assets/images/coins/HomeVeh_Focus_base.png'
     ];
+    // Sharpened factory coins that are not selected; always used, in every theme.
+    var SHARP_COINS_CLASS = 'mzd-sharp-coins';
+    var SHARP_COIN_IMAGE_URLS = [
+        '/data_persist/mzd-tweaks/gui/modules/mzd-tweaks/assets/images/coins/HomeApps.png',
+        '/data_persist/mzd-tweaks/gui/modules/mzd-tweaks/assets/images/coins/HomeAudio.png',
+        '/data_persist/mzd-tweaks/gui/modules/mzd-tweaks/assets/images/coins/HomeCom.png',
+        '/data_persist/mzd-tweaks/gui/modules/mzd-tweaks/assets/images/coins/HomeNav.png',
+        '/data_persist/mzd-tweaks/gui/modules/mzd-tweaks/assets/images/coins/HomeSet.png'
+    ];
+    var VEHICLE_COIN_CLASS = 'mzd-coin-vehicle';
+    var VEHICLE_COIN_IMAGE_URLS = [
+        '/data_persist/mzd-tweaks/gui/modules/mzd-tweaks/assets/images/coins/HomeVeh.png',
+        '/data_persist/mzd-tweaks/gui/modules/mzd-tweaks/assets/images/coins/HomeVeh_Focus_base.png'
+    ];
+    var DRIVEDASH_ID = 'drivedash';
+    var COIN_OPENING_CLASS = 'mzd-coin-opening';
+    var COIN_OPENING_TIMEOUT = 3000;
+    var lastSettingsCoinTarget = null;
+    var coinOpening = null;
     var coinBaseImageCache = null;
     var coinBaseImagesReady = false;
     var glowImageCache = {};
@@ -462,23 +487,79 @@
         return (typeof value === 'string' && Object.prototype.hasOwnProperty.call(ICON_PACKS, value)) ? value : null;
     }
 
-    function preloadIconImages(key, urls) {
-        var i, img;
+    // done runs once, when every image has loaded or failed; not for images requested earlier.
+    // Its argument tells whether an image failed.
+    function preloadIconImages(key, urls, done) {
+        var i, img, remaining = urls.length, failed = false;
         if (iconSetImageCache[key] || typeof global.Image !== 'function') { return; }
         iconSetImageCache[key] = [];
+        function settled() {
+            this.onload = this.onerror = null;
+            remaining -= 1;
+            if (remaining === 0 && done) { done(failed); }
+        }
+        function settledWithError() {
+            failed = true;
+            settled.call(this);
+        }
         for (i = 0; i < urls.length; i++) {
             img = new global.Image();
-            img.src = urls[i];
             iconSetImageCache[key].push(img);
+            img.onload = settled;
+            img.onerror = settledWithError;
+            img.src = urls[i];
         }
     }
 
-    function iconSetImageUrls(iconSet, iconPack) {
-        var base = ICON_SET_BASE + 'images/icon-sets/' + ICON_PACKS[iconPack] + '-', urls = [], i;
-        for (i = 0; i < ICON_GLYPHS.length; i++) {
-            urls.push(base + ICON_GLYPHS[i] + '.png');
+    // The factory coins stay until all sharpened ones can be drawn, so that no coin is ever empty.
+    // The modern icon styles never show them, and until the saved settings are known the style is
+    // not known either.
+    function preloadSharpCoins() {
+        if (!settingsLoaded || activeIconSet()) { return; }
+        preloadIconImages('sharp-coins', SHARP_COIN_IMAGE_URLS, function (failed) {
+            var body = global.document && global.document.body;
+            if (failed || !body) { return; }
+            setBodyClass(body, body.className ? (body.className + ' ' + SHARP_COINS_CLASS) : SHARP_COINS_CLASS);
+        });
+    }
+
+    function preloadIconPack(iconPack) {
+        preloadIconImages('pack-' + iconPack, iconPackImageUrls(iconPack), function () {
+            if (activeIconPack() === iconPack) { repaintStatusBarIcons(); }
+        });
+    }
+
+    // The CMU can keep the old status bar icons on screen after their style changes, until the
+    // bar is drawn again (for example by opening a subpage). Taking each icon out of the layout
+    // and back in one step makes it draw the icon again.
+    function repaintStatusBarIcons() {
+        var doc = global.document, names = ['StatusBarCtrlHomeBtn', 'StatusBarCtrlDomainIcon', 'StatusBarCtrlIcon'];
+        var i, j, elements, style, display;
+        if (!doc || typeof doc.getElementsByClassName !== 'function') { return; }
+        for (i = 0; i < names.length; i++) {
+            elements = doc.getElementsByClassName(names[i]);
+            for (j = 0; j < elements.length; j++) {
+                style = elements[j].style;
+                display = style.display;
+                if (display !== 'none') {
+                    style.display = 'none';
+                    void elements[j].offsetWidth; // Applies the change before it is undone.
+                    style.display = display;
+                }
+            }
+        }
+    }
+
+    function iconSetImageUrls(iconSet, iconPack, themeName) {
+        var folder = ICON_SET_BASE + 'images/icon-sets/', base = folder + ICON_PACKS[iconPack] + '-', urls = [], i;
+        if (iconSet !== 'minimal') {
+            urls.push(folder + 'coin-' + iconSet + '.png');
+            urls.push(folder + 'coin-' + iconSet + '-' + (themeName === 'soul_red' ? 'red' : themeName) + '.png');
+        }
+        for (i = 0; i < COIN_GLYPHS.length; i++) {
+            urls.push(base + COIN_GLYPHS[i] + '.png');
             if (iconSet === 'minimal') {
-                urls.push(base + ICON_GLYPHS[i] + '-dim.png');
+                urls.push(base + COIN_GLYPHS[i] + '-dim.png');
             }
         }
         return urls;
@@ -590,6 +671,7 @@
             }
         }
 
+        preloadSharpCoins();
         glowEnabled = !global.mzdTweaks || global.mzdTweaks.main_menu_coins_glow !== false;
         cls = cls ? (cls + ' ' + (glowEnabled ? 'mzd-coins-glow' : 'mzd-no-coins-glow')) : (glowEnabled ? 'mzd-coins-glow' : 'mzd-no-coins-glow');
         if (glowEnabled) {
@@ -612,7 +694,7 @@
         if (iconSet) {
             cls += ' mzd-icons mzd-icons-' + iconSet;
             loadStylesheet('mzd-tweaks-icon-sets-css', ICON_SET_BASE + 'css/icon-sets.css');
-            preloadIconImages('set-' + iconSet + '-' + iconPack, iconSetImageUrls(iconSet, iconPack));
+            preloadIconImages(['set', iconSet, iconPack, themeName].join('-'), iconSetImageUrls(iconSet, iconPack, themeName));
         } else if (iconLink && iconLink.parentNode) {
             iconLink.parentNode.removeChild(iconLink);
         }
@@ -620,8 +702,11 @@
         packLink = typeof doc.getElementById === 'function' ? doc.getElementById('mzd-tweaks-icon-pack-css') : null;
         if (iconPack) {
             cls += ' mzd-icon-pack mzd-icon-pack-' + iconPack;
-            loadStylesheet('mzd-tweaks-icon-pack-css', ICON_SET_BASE + 'css/icon-pack.css');
-            preloadIconImages('pack-' + iconPack, iconPackImageUrls(iconPack));
+            if (!packLink) {
+                packLink = loadStylesheet('mzd-tweaks-icon-pack-css', ICON_SET_BASE + 'css/icon-pack.css');
+                if (packLink) { packLink.onload = repaintStatusBarIcons; }
+            }
+            preloadIconPack(iconPack);
         } else if (packLink && packLink.parentNode) {
             packLink.parentNode.removeChild(packLink);
         }
@@ -645,7 +730,12 @@
                 restoreMainMenuFocusState(liveCtrl, focusState);
             }
         }
+        if (lastIconPack !== iconPack) {
+            lastIconPack = iconPack;
+            repaintStatusBarIcons();
+        }
         lastAppliedThemeState = themeState();
+        refreshSettingsCoin();
     }
 
     applyTheme(global.mzdTweaks.theme);
@@ -665,6 +755,7 @@
             bootScript.type = 'text/javascript';
             bootScript.src = '/tmp/mnt/data_persist/mzd-tweaks/data/mzd-tweaks/settings.js';
             bootScript.onload = function () {
+                settingsLoaded = true;
                 backfillDefaults(global.mzdTweaks);
                 applyTheme(global.mzdTweaks.theme);
                 applyMainMenuOrder(null);
@@ -675,6 +766,7 @@
             };
             bootScript.onerror = function (event) {
                 if (event && event.preventDefault) { event.preventDefault(); }
+                settingsLoaded = true;
                 backfillDefaults(global.mzdTweaks);
                 applyTheme(global.mzdTweaks.theme);
                 applyMainMenuOrder(null);
@@ -906,7 +998,7 @@
     };
 
     function hookMainMenu() {
-        var proto, origCreateStructure, origOffsetFocus, firstInstall = false;
+        var proto, origCreateStructure, origSetHighlight, origOffsetFocus, firstInstall = false;
         if (!global.MainMenuCtrl || !global.MainMenuCtrl.prototype) {
             return;
         }
@@ -924,6 +1016,18 @@
                     syncMainMenuDomOrder(this, false);
                     // The OEM createStructure appended the reordered coins in slot z-order.
                     if (reordered) { this._mzdTweaksOrderKey = orderKey; }
+                    return res;
+                };
+            }
+
+            origSetHighlight = proto._setHighlight;
+            if (typeof origSetHighlight === 'function') {
+                proto._setHighlight = function (index) {
+                    var res = origSetHighlight.apply(this, arguments);
+                    var coin = this._coins && this._coins[index];
+                    if (coin && coin.key === 'Set' && settingsCoinTarget(systemAppInstance())) {
+                        showSettingsCoinName(this);
+                    }
                     return res;
                 };
             }
@@ -1564,7 +1668,15 @@
 
     function handleHomeScreenSelect(sysApp, params) {
         var icon = params && params.icon;
-        var projection;
+        var projection, target;
+        // A second press while the screen is opening must not start over: BACK would then open it again.
+        if (icon === 'set' && coinOpening) { return true; }
+        // Any other choice replaces a screen that the Settings icon is still opening.
+        endCoinOpening();
+        if (icon === 'set') {
+            target = settingsCoinTarget(sysApp);
+            return target ? openFromSettingsCoin(sysApp, target) : false;
+        }
         if (icon === 'com') {
             if (!global.mzdTweaks || global.mzdTweaks.main_menu_com_aa_cp !== true) {
                 return false;
@@ -1601,7 +1713,7 @@
                 handled = handleHomeScreenSelect(sysApp || this, params);
             } catch (error) {
                 if (global.MzdGuiResidents && global.MzdGuiResidents.log) {
-                    global.MzdGuiResidents.log('mzd-tweaks', 'Home screen AA/CP handler failed: ' + (error && error.message ? error.message : error));
+                    global.MzdGuiResidents.log('mzd-tweaks', 'Home screen icon handler failed: ' + (error && error.message ? error.message : error));
                 }
             }
             if (handled) {
@@ -1640,7 +1752,7 @@
                         handled = handleHomeScreenSelect(this, params);
                     } catch (error) {
                         if (global.MzdGuiResidents && global.MzdGuiResidents.log) {
-                            global.MzdGuiResidents.log('mzd-tweaks', 'Home screen AA/CP handler failed: ' + (error && error.message ? error.message : error));
+                            global.MzdGuiResidents.log('mzd-tweaks', 'Home screen icon handler failed: ' + (error && error.message ? error.message : error));
                         }
                     }
                     if (handled) {
@@ -1681,6 +1793,247 @@
             liveCtrl.properties.selectCallback = wrapHomeScreenSelectCallback(sysApp, liveCtrl.properties.selectCallback);
             liveCtrl._mzdTweaksHomeSelectBound = true;
         }
+    }
+
+    // The Settings icon can open Fuel Economy (vehicle) or DriveDash instead of Settings, which
+    // then becomes the last row of Applications. The coin keeps its factory key, classes and
+    // place; a body class changes its images.
+    function logCoin(message) {
+        if (global.MzdGuiResidents && global.MzdGuiResidents.log) {
+            global.MzdGuiResidents.log('mzd-tweaks', message);
+        }
+    }
+
+    function systemAppInstance() {
+        return global.framework && typeof global.framework.getAppInstance === 'function' ? global.framework.getAppInstance('system') : null;
+    }
+
+    // Fuel Economy is in the menu and can be opened. The car reports both after startup.
+    function fuelEconomyAvailable(sysApp) {
+        var items = sysApp && sysApp._masterApplicationDataList && sysApp._masterApplicationDataList.items, i;
+        for (i = 0; items && i < items.length; i++) {
+            if (items[i] && items[i].appData && items[i].appData.appName === 'ecoenergy') {
+                return items[i].appData.isVisible === true && items[i].disabled === false;
+            }
+        }
+        return false;
+    }
+
+    function driveDashInstalled() {
+        var modules = global.mzdGuiRegistry && global.mzdGuiRegistry.modules, i;
+        for (i = 0; modules && i < modules.length; i++) {
+            if (modules[i] && modules[i].id === DRIVEDASH_ID) { return true; }
+        }
+        return false;
+    }
+
+    // What the Settings icon opens now: 'vehicle', 'drivedash', or null for the factory Settings,
+    // also while the chosen screen is not available. The saved choice stays.
+    function settingsCoinTarget(sysApp) {
+        var value = global.mzdTweaks && global.mzdTweaks.main_menu_set_opens;
+        if (value === 'vehicle' && fuelEconomyAvailable(sysApp)) { return value; }
+        if (value === 'drivedash' && driveDashInstalled()) { return value; }
+        return null;
+    }
+
+    function settingsCoinName(target) {
+        if (target === 'drivedash') { return 'DriveDash'; }
+        if (target === 'vehicle') {
+            return global.MzdGuiI18n && typeof global.MzdGuiI18n.text === 'function' ?
+                global.MzdGuiI18n.text('mzd-tweaks', 'set_opens_short_vehicle', 'Vehicle') : 'Vehicle';
+        }
+        return null;
+    }
+
+    // The settings view shows this name in the icons order; null means the factory name.
+    global.mzdTweaksSettingsCoinName = function () {
+        return settingsCoinName(settingsCoinTarget(systemAppInstance()));
+    };
+
+    // The settings view explains with this why the icon still opens Settings.
+    global.mzdTweaksFuelEconomyAvailable = function () {
+        return fuelEconomyAvailable(systemAppInstance());
+    };
+
+    function showSettingsCoinName(ctrl) {
+        var name = settingsCoinName(settingsCoinTarget(systemAppInstance()));
+        if (!ctrl || !ctrl._iconNameDiv) { return; }
+        if (name === null && global.framework && global.framework.localize) {
+            name = global.framework.localize.getLocStr(ctrl.uiaId, 'Settings');
+        }
+        if (name) { ctrl._iconNameDiv.innerHTML = name; }
+    }
+
+    // Changes the name on screen only while the Settings icon is the highlighted one.
+    function updateSettingsCoinName() {
+        var ctrl = findLiveMainMenuCtrl(), coins = ctrl && ctrl._coins, i;
+        for (i = 0; coins && i < coins.length; i++) {
+            if (coins[i] && coins[i].key === 'Set' && coins[i].div && typeof coins[i].div.className === 'string' &&
+                coins[i].div.className.indexOf('MainMenuCtrlCoinFocus') !== -1) {
+                showSettingsCoinName(ctrl);
+            }
+        }
+    }
+
+    // Adds or removes the Settings row when Applications is open, also under an open tweak.
+    function refreshApplicationsList(sysApp) {
+        var list = sysApp && sysApp._currentContext && sysApp._currentContext.ctxtId === 'Applications' &&
+            sysApp._currentContextTemplate && sysApp._currentContextTemplate.list2Ctrl;
+        var dataList, position;
+        if (!list || typeof sysApp._buildApplicationsDataList !== 'function') { return; }
+        position = typeof list.getContextCapture === 'function' ? list.getContextCapture() : null;
+        dataList = sysApp._buildApplicationsDataList();
+        list.setDataList(dataList);
+        list.updateItems(0, dataList.items.length - 1);
+        if (position && position.focussedItem < dataList.items.length && typeof list.restoreContext === 'function') {
+            list.restoreContext(position);
+        }
+    }
+
+    // Makes the icon, its name and the Applications row follow the setting and what is available.
+    function refreshSettingsCoin() {
+        var body = global.document && global.document.body, sysApp = systemAppInstance();
+        var target = settingsCoinTarget(sysApp), cls;
+        if (!body) { return; }
+        cls = (body.className || '').replace(/(^|\s)mzd-coin-vehicle(?=\s|$)/g, '$1').replace(/\s+/g, ' ').replace(/^\s+|\s+$/g, '');
+        if (target) {
+            preloadIconImages('coin-vehicle', VEHICLE_COIN_IMAGE_URLS);
+            cls = cls ? (cls + ' ' + VEHICLE_COIN_CLASS) : VEHICLE_COIN_CLASS;
+        }
+        setBodyClass(body, cls);
+        if (target === lastSettingsCoinTarget) { return; }
+        lastSettingsCoinTarget = target;
+        updateSettingsCoinName();
+        try {
+            refreshApplicationsList(sysApp);
+        } catch (error) {
+            logCoin('Applications list refresh failed: ' + (error && error.message ? error.message : error));
+        }
+    }
+
+    function showCoinTemplate(template) {
+        var el = template && template.divElt;
+        if (el && typeof el.className === 'string') {
+            el.className = el.className.replace(/(^|\s)mzd-coin-opening(?=\s|$)/g, '$1').replace(/\s+$/, '');
+        }
+    }
+
+    function endCoinOpening() {
+        var opening = coinOpening;
+        if (!opening) { return; }
+        coinOpening = null;
+        global.clearTimeout(opening.timer);
+        showCoinTemplate(opening.template);
+    }
+
+    // MMUI opens Fuel Economy only from Applications, and DriveDash is shown over Applications, so
+    // that menu opens first, with its list hidden. BACK from either screen returns to it. The list
+    // is shown again if the screen does not open in time.
+    function openFromSettingsCoin(sysApp, target) {
+        if (!global.framework || typeof global.framework.sendEventToMmui !== 'function') { return false; }
+        coinOpening = { target: target, template: null, sent: false, timer: null };
+        waitForCoinOpening();
+        global.framework.sendEventToMmui((sysApp && sysApp.uiaId) || 'system', 'SelectApplications');
+        return true;
+    }
+
+    function waitForCoinOpening() {
+        var opening = coinOpening;
+        global.clearTimeout(opening.timer);
+        opening.timer = global.setTimeout(function () {
+            if (coinOpening !== opening) { return; }
+            logCoin('The Settings icon did not open ' + opening.target + ' in time');
+            endCoinOpening();
+        }, COIN_OPENING_TIMEOUT);
+    }
+
+    // The Applications screen is built and MMUI is in it, but it is not on screen yet.
+    function coinTemplateReady(app) {
+        var opening = coinOpening, template = app._currentContextTemplate;
+        if (!opening) { return; }
+        if (opening.sent || !app._currentContext || app._currentContext.ctxtId !== 'Applications' ||
+            !template || !template.divElt || settingsCoinTarget(app) !== opening.target) {
+            endCoinOpening();
+            return;
+        }
+        opening.template = template;
+        template.divElt.className = (template.divElt.className || '') + ' ' + COIN_OPENING_CLASS;
+        if (opening.target === 'vehicle') {
+            opening.sent = true;
+            waitForCoinOpening();
+            global.framework.sendEventToMmui(app.uiaId || 'system', 'SelectEcoEnergy');
+        }
+    }
+
+    // The runtime opens a tweak only over a finished Applications screen, and hides the list itself.
+    function coinTemplateDisplayed(app) {
+        var opening = coinOpening;
+        if (!opening || opening.target !== 'drivedash' || !opening.template || opening.template !== app._currentContextTemplate) { return; }
+        try {
+            global.framework.sendEventToMmui('system', 'MzdGui.Open.module.' + DRIVEDASH_ID);
+        } finally {
+            endCoinOpening();
+        }
+    }
+
+    function hookSettingsCoinInstance(app) {
+        function after(method, run) {
+            var orig = app[method];
+            if (typeof orig !== 'function') { return; }
+            app[method] = function () {
+                var res = orig.apply(this, arguments);
+                try {
+                    run.apply(null, arguments);
+                } catch (error) {
+                    logCoin('Settings icon handler failed: ' + (error && error.message ? error.message : error));
+                    endCoinOpening();
+                }
+                return res;
+            };
+        }
+        if (!app || app._mzdTweaksCoinWrapped) { return; }
+        app._mzdTweaksCoinWrapped = true;
+        after('handleDataMessage', function (msg) {
+            // The car changes whether Fuel Economy is in the menu and can be opened.
+            if (msg && (msg.msgId === 'StatusMenu' || msg.msgId === 'StatusMenuVisible')) { refreshSettingsCoin(); }
+        });
+        after('templateReadyToDisplay', function () { coinTemplateReady(app); });
+        after('templateDisplayed', function () { coinTemplateDisplayed(app); });
+        after('templateNoLongerDisplayed', function (template) {
+            if (coinOpening && coinOpening.sent && coinOpening.template === template) { endCoinOpening(); }
+        });
+        refreshSettingsCoin();
+    }
+
+    function hookSettingsCoin() {
+        var proto = global.systemApp && global.systemApp.prototype, origBuild, origAppInit;
+        if (proto && !proto._mzdTweaksCoinHooked) {
+            proto._mzdTweaksCoinHooked = true;
+            origBuild = proto._buildApplicationsDataList;
+            if (typeof origBuild === 'function') {
+                proto._buildApplicationsDataList = function () {
+                    var dataList = origBuild.apply(this, arguments);
+                    if (dataList && dataList.items && this._currentContext && this._currentContext.ctxtId === 'Applications' &&
+                        settingsCoinTarget(this)) {
+                        dataList.items.push({
+                            appData: { appName: 'mzd-tweaks-settings', isVisible: true, audioSourceId: 'None', mmuiEvent: 'SelectSettings' },
+                            text1Id: 'Settings', disabled: false, itemStyle: 'style01', hasCaret: false
+                        });
+                        dataList.itemCount = dataList.items.length;
+                    }
+                    return dataList;
+                };
+            }
+            origAppInit = proto.appInit;
+            if (typeof origAppInit === 'function') {
+                proto.appInit = function () {
+                    var res = origAppInit.apply(this, arguments);
+                    hookSettingsCoinInstance(this);
+                    return res;
+                };
+            }
+        }
+        hookSettingsCoinInstance(systemAppInstance());
     }
 
     function hookSystemApp() {
@@ -2023,6 +2376,7 @@
         hookList2();
         hookSystemApp();
         hookHomeScreenAaCp();
+        hookSettingsCoin();
         hookStatusbar();
         hookCommon();
         hookUsbReconnect();
@@ -2056,6 +2410,7 @@
                 hookList2();
                 hookSystemApp();
                 hookHomeScreenAaCp();
+                hookSettingsCoin();
                 hookStatusbar();
                 hookCommon();
                 hookUsbReconnect();
@@ -2132,9 +2487,12 @@
                 }
             }
             backfillDefaults(global.mzdTweaks);
+            settingsLoaded = true;
             if (lastAppliedThemeState !== themeState()) {
                 applyTheme(global.mzdTweaks.theme);
             }
+            preloadSharpCoins();
+            refreshSettingsCoin();
             if (before.menuOrder !== menuOrderState()) {
                 applyMainMenuOrder(null);
             }
@@ -2154,8 +2512,12 @@
             }
         }
 
-        // Translations load after the resident starts; redraw the date once they are ready.
-        context.loadLanguage(function () { refreshStatusbarDisplays(context.log); });
+        // Translations load after the resident starts; redraw the date and the name of the
+        // Settings icon once they are ready.
+        context.loadLanguage(function () {
+            refreshStatusbarDisplays(context.log);
+            updateSettingsCoinName();
+        });
 
         global.MzdSettingsHost.create(context, {
             prefix: 'mzd-tweaks',
@@ -2165,7 +2527,16 @@
                     ensureSettingsViewStylesheet();
                 }
             },
-            onConfirmed: applyGlobals
+            onConfirmed: function (settings) {
+                var pack;
+                applyGlobals(settings);
+                if (typeof context.view === 'function' && context.view()) {
+                    // Ready before one is selected, so the status bar icons change without a gap.
+                    for (pack in ICON_PACKS) {
+                        if (Object.prototype.hasOwnProperty.call(ICON_PACKS, pack)) { preloadIconPack(pack); }
+                    }
+                }
+            }
         });
     });
 }(window));

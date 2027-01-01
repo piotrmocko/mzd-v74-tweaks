@@ -20,6 +20,7 @@ Adds interface customization options directly inside **Applications > MZD Tweaks
 - **Communication opens AA/CP phone**: Open the Android Auto or Apple CarPlay phone/contacts screen instead of the factory Communication menu when AA/CP is connected (same as the steering wheel pick-up switch).
 - **Navigation opens AA/CP maps**: Open Android Auto navigation or Apple CarPlay Maps instead of the factory Navigation screen when AA/CP is connected.
 - **Entertainment opens first source**: Open and start playing the first available source in the Entertainment list (respecting custom order) when AA/CP is playing or no audio source is active; open the currently playing source when another source is active.
+- **Settings opens**: Choose what the Settings icon of the main menu opens: **Settings (default)**, **Vehicle Monitor (Fuel Economy)** or **DriveDash**. With one of the last two, the icon becomes a gauge named **Vehicle** or **DriveDash**, Settings moves to the end of **Applications**, and BACK from the opened screen returns to **Applications**. The gauge follows the color theme, icons package, icon style, layout, size, and order. The icon stays the factory Settings icon until the car reports that Fuel Economy Monitor is available, and always in cars that do not have it; the setting then says **Not available, opens Settings**. **DriveDash** requires [DriveDash](Tweak-DriveDash); if you uninstall it later, the choice is kept and the icon opens Settings again.
 
 ### 📋 List Menu
 - **List menu loop**: Wrap around from the bottom of a list to the top (and vice versa) when scrolling.
@@ -39,6 +40,7 @@ Adds interface customization options directly inside **Applications > MZD Tweaks
 - **Sharper text**: Add a thin dark shadow under all text and brighten the grey second lines and details in lists, so text stands out from the background.
 
 ### Always active (no setting)
+- **Sharper main menu icons**: Shows the factory icons that are not selected in a sharpened version, in every color theme. The modern icon styles have their own images.
 - **Hide empty album art frame**: Automatically hides the empty 146×146 px border square on Now Playing screens when no artwork is available (for example EU/analog FM Radio, AM Radio, or tracks without cover art). Real album art keeps its factory border.
 
 ## 📸 Screenshots

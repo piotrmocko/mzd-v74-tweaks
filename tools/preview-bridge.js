@@ -76,6 +76,15 @@
     }
     // Mirrors the output of usb/lib/system-check.sh; keep the texts in sync with it.
     var systemChecks = {
+        update_unfinished: {block:true, action:"none",
+            guide:"The MZD Installer update to 2.2.0 is not finished, so this USB drive has files from two versions. Select Exit, then unplug the USB drive and plug it in again. If this message comes back, copy MZD Installer to the USB drive on a computer. The log is update/apply.log.",
+            findings:[]},
+        update_failed: {block:false, action:"none",
+            guide:"The MZD Installer update to 2.2.0 could not be applied. The previous version was restored and works as before. Run Tools > Update MZD Installer to try again.",
+            findings:["update_failed\tThe MZD Installer update to 2.2.0 failed. The log is update/apply.log on the USB drive."]},
+        update_waiting: {block:false, action:"none",
+            guide:"The MZD Installer update to 2.2.0 is waiting, because Update All was interrupted and may still need tweaks from this USB drive. Run Update All in the car where that happened, then select Exit to apply the update. If no car needs it any more, delete the folders in exports/update-all/pending/ on the USB drive.",
+            findings:["update_waiting\tThe MZD Installer update to 2.2.0 was downloaded but not applied, because Update All is not finished."]},
         legacy_mzd: {block:true, action:"restore-system:tweaks",
             guide:"Files of an older MZD Tweaks version were found. Run Tools > Restore System with \"All MZD Tweaks\", restart the CMU, then install your tweaks again from this USB.",
             findings:["legacy\tFiles of an older MZD Tweaks version: /tmp/mnt/resources/mzd-tweaks"]},

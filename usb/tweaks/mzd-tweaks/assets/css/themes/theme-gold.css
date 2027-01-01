@@ -8,7 +8,16 @@ body.mzd-theme-gold.mzd-coin-images-ready .MainMenuCtrl .mzd-coin > div[class$="
     background-image: -o-radial-gradient(center, ellipse cover, #ffd700 0%, #b38f00 56%, transparent 63%) !important;
     background-image: radial-gradient(ellipse at center, #ffd700 0%, #b38f00 56%, transparent 63%) !important;
 }
-body.mzd-icons.mzd-theme-gold .MainMenuCtrl .mzd-coin.mzd-coin > div[class$="Focus"] {
+body.mzd-icons.mzd-icons-line.mzd-theme-gold .MainMenuCtrl .mzd-coin.mzd-coin > div[class$="Focus"] {
+    background-image: url(../../images/icon-sets/coin-line-gold.png) !important;
+}
+body.mzd-icons.mzd-icons-solid.mzd-theme-gold .MainMenuCtrl .mzd-coin.mzd-coin > div[class$="Focus"] {
+    background-image: url(../../images/icon-sets/coin-solid-gold.png) !important;
+}
+body.mzd-icons.mzd-icons-tile.mzd-theme-gold .MainMenuCtrl .mzd-coin.mzd-coin > div[class$="Focus"] {
+    background-image: url(../../images/icon-sets/coin-tile-gold.png) !important;
+}
+body.mzd-icons.mzd-icons-minimal.mzd-theme-gold .MainMenuCtrl .mzd-coin.mzd-coin > div[class$="Focus"] {
     background-color: #ffd700 !important;
 }
 

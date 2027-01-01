@@ -56,6 +56,7 @@ const DEFAULTS = {
   main_menu_coins_size: 100,
   main_menu_icons: 'stock',
   icon_pack: 'stock',
+  main_menu_set_opens: 'settings',
   main_menu_coins_glow: true,
   main_menu_com_aa_cp: false,
   main_menu_nav_aa_cp: false,
@@ -360,7 +361,7 @@ function lastResponse(source) {
   assert.equal(page.ctx.requests.length, 1, 'it joins the read that is running');
   assert.equal(lastResponse(page.source), undefined, 'the inline defaults are never shown as saved values');
 
-  const expectedSettings = { main_menu_loop: true, main_menu_coins_layout: 'ellipse', main_menu_coins_size: 100, main_menu_icons: 'stock', icon_pack: 'stock', main_menu_coins_glow: true, main_menu_com_aa_cp: false, main_menu_nav_aa_cp: false, main_menu_ent_first_source: false, list_loop: true, list_beep: false, short_delay: true, statusbar_date: 'off', nav_notification: true, aa_cp_notification: true, bluetooth_notification: true, theme: 'red', audio_order_custom: false };
+  const expectedSettings = { main_menu_loop: true, main_menu_coins_layout: 'ellipse', main_menu_coins_size: 100, main_menu_icons: 'stock', icon_pack: 'stock', main_menu_set_opens: 'settings', main_menu_coins_glow: true, main_menu_com_aa_cp: false, main_menu_nav_aa_cp: false, main_menu_ent_first_source: false, list_loop: true, list_beep: false, short_delay: true, statusbar_date: 'off', nav_notification: true, aa_cp_notification: true, bluetooth_notification: true, theme: 'red', audio_order_custom: false };
   complete(page.ctx, 'get', null, { settings: expectedSettings });
   assert.equal(page.win.mzdTweaks.main_menu_loop, true, 'the saved settings reach the globals');
   assert.equal(page.win.mzdTweaks.list_loop, true);
@@ -379,7 +380,7 @@ function lastResponse(source) {
 {
   const page = residentPage({ list_loop: true, theme: 'blue' });
   assert.equal(lastResponse(page.source), undefined, 'boot values are not shown before the service confirmed them');
-  assert.deepEqual(plain(page.win.mzdTweaks), { main_menu_loop: false, main_menu_coins_layout: 'ellipse', main_menu_coins_size: 100, main_menu_icons: 'stock', icon_pack: 'stock', main_menu_coins_glow: true, main_menu_com_aa_cp: false, main_menu_nav_aa_cp: false, main_menu_ent_first_source: false, list_loop: true, list_beep: true, short_delay: false, statusbar_date: 'off', nav_notification: true, aa_cp_notification: true, bluetooth_notification: true, theme: 'blue', main_menu_order_custom: false, main_menu_order: DEFAULT_MAIN_MENU_ORDER, usb_reconnect_notification: true, nav_sd_notification: true, audio_order_custom: false, sharper_text: false, audio_order: DEFAULT_AUDIO_ORDER },
+  assert.deepEqual(plain(page.win.mzdTweaks), { main_menu_loop: false, main_menu_coins_layout: 'ellipse', main_menu_coins_size: 100, main_menu_icons: 'stock', icon_pack: 'stock', main_menu_set_opens: 'settings', main_menu_coins_glow: true, main_menu_com_aa_cp: false, main_menu_nav_aa_cp: false, main_menu_ent_first_source: false, list_loop: true, list_beep: true, short_delay: false, statusbar_date: 'off', nav_notification: true, aa_cp_notification: true, bluetooth_notification: true, theme: 'blue', main_menu_order_custom: false, main_menu_order: DEFAULT_MAIN_MENU_ORDER, usb_reconnect_notification: true, nav_sd_notification: true, audio_order_custom: false, sharper_text: false, audio_order: DEFAULT_AUDIO_ORDER },
     'existing globals are kept');
 }
 
@@ -1475,9 +1476,9 @@ function viewPage(options) {
 {
   const page = viewPage();
   page.respond({ statusbar_date: 'off' });
-  let row = page.menu().rows[17];
+  let row = page.menu().rows[18];
   assert.deepEqual([row.label, row.detail, row.caret], ['Date in status bar', 'Off', true], 'the date row shows Off and opens a page');
-  page.select(17);
+  page.select(18);
   let sub = page.menu();
   assert.equal(sub.title, 'Date in status bar');
   // The view uses the framework time (18 November 2026 in this fixture), like the status bar.
@@ -1487,41 +1488,41 @@ function viewPage(options) {
   assert.deepEqual(page.sets(), [{ key: 'statusbar_date', value: 'month_text' }], 'choosing an example saves its mode');
   assert.notEqual(page.menu().title, 'Date in status bar', 'choosing returns to the main page');
   page.respond({ statusbar_date: 'month_text' });
-  assert.equal(page.menu().rows[17].detail, 'Nov 18', 'the row shows the chosen format');
+  assert.equal(page.menu().rows[18].detail, 'Nov 18', 'the row shows the chosen format');
   page.respond({ statusbar_date: true });
-  assert.equal(page.menu().rows[17].detail, 'Wed 18', 'true from an older settings.js shows as weekday');
-  page.select(17);
+  assert.equal(page.menu().rows[18].detail, 'Wed 18', 'true from an older settings.js shows as weekday');
+  page.select(18);
   assert.deepEqual(page.menu().rows.map(r => r.checked), [false, true, false, false], 'weekday is checked for true');
   page.select(1);
   assert.equal(page.sets().length, 1, 'choosing the current mode saves nothing');
   page.respond({ statusbar_date: 'stacked' });
-  assert.equal(page.menu().rows[17].detail, 'Off', 'an unknown value shows Off');
+  assert.equal(page.menu().rows[18].detail, 'Off', 'an unknown value shows Off');
 }
 
 {
   const page = viewPage();
   page.respond({ nav_notification: true });
-  assert.equal(page.menu().rows[18].label, 'Current street notification');
-  assert.equal(page.menu().rows[18].checked, true, 'the current street notification is on by default');
-  page.select(18);
+  assert.equal(page.menu().rows[19].label, 'Current street notification');
+  assert.equal(page.menu().rows[19].checked, true, 'the current street notification is on by default');
+  page.select(19);
   assert.deepEqual(page.sets(), [{ key: 'nav_notification', value: false }], 'switching current street notification off saves false');
 }
 
 {
   const page = viewPage();
   page.respond({ aa_cp_notification: true });
-  assert.equal(page.menu().rows[19].label, 'AA/CP connection notification');
-  assert.equal(page.menu().rows[19].checked, true, 'the AA/CP connection notification is on by default');
-  page.select(19);
+  assert.equal(page.menu().rows[20].label, 'AA/CP connection notification');
+  assert.equal(page.menu().rows[20].checked, true, 'the AA/CP connection notification is on by default');
+  page.select(20);
   assert.deepEqual(page.sets(), [{ key: 'aa_cp_notification', value: false }], 'switching AA/CP connection notification off saves false');
 }
 
 {
   const page = viewPage();
   page.respond({ bluetooth_notification: true });
-  assert.equal(page.menu().rows[20].label, 'Bluetooth connection notification');
-  assert.equal(page.menu().rows[20].checked, true, 'the bluetooth notification is on by default');
-  page.select(20);
+  assert.equal(page.menu().rows[21].label, 'Bluetooth connection notification');
+  assert.equal(page.menu().rows[21].checked, true, 'the bluetooth notification is on by default');
+  page.select(21);
   assert.deepEqual(page.sets(), [{ key: 'bluetooth_notification', value: false }], 'switching bluetooth notification off saves false');
 }
 
@@ -1531,9 +1532,9 @@ function viewPage(options) {
   page.respond({ main_menu_loop: true, main_menu_coins_glow: true, list_loop: false, short_delay: false, main_menu_order_custom: false, audio_order_custom: false });
   const menu = page.menu();
   assert.equal(menu.title, 'MZD Tweaks');
-  assert.deepEqual(menu.rows.map(r => r.id), ['theme_menu', 'icon_pack_menu', 'section_main_menu', 'main_menu_coins_layout', 'main_menu_coins_glow', 'main_menu_icons_menu', 'main_menu_coins_size_menu', 'main_menu_order_menu', 'main_menu_loop', 'main_menu_com_aa_cp', 'main_menu_nav_aa_cp', 'main_menu_ent_first_source', 'section_list_menu', 'list_loop', 'list_beep', 'short_delay', 'section_status_bar', 'statusbar_date_menu', 'nav_notification', 'aa_cp_notification', 'bluetooth_notification', 'usb_reconnect_notification', 'nav_sd_notification', 'section_others', 'audio_order_menu', 'sharper_text']);
-  assert.deepEqual(menu.rows.map(r => r.label), ['Theme', 'Icons package', 'Main menu', 'Main menu flat layout', 'Main menu icons glow', 'Main menu icons style', 'Main menu icons size', 'Main Menu icons order', 'Main menu loop', 'Communication opens AA/CP phone', 'Navigation opens AA/CP maps', 'Entertainment opens first source', 'List menu', 'List menu loop', 'List menu beep', 'List menu shorter delay', 'Status bar', 'Date in status bar', 'Current street notification', 'AA/CP connection notification', 'Bluetooth connection notification', 'USB reconnect notification', 'SD card notification', 'Others', 'Entertainment menu order', 'Sharper text']);
-  for (const idx of [2, 12, 16, 23]) {
+  assert.deepEqual(menu.rows.map(r => r.id), ['theme_menu', 'icon_pack_menu', 'section_main_menu', 'main_menu_coins_layout', 'main_menu_coins_glow', 'main_menu_icons_menu', 'main_menu_coins_size_menu', 'main_menu_order_menu', 'main_menu_loop', 'main_menu_com_aa_cp', 'main_menu_nav_aa_cp', 'main_menu_ent_first_source', 'main_menu_set_opens', 'section_list_menu', 'list_loop', 'list_beep', 'short_delay', 'section_status_bar', 'statusbar_date_menu', 'nav_notification', 'aa_cp_notification', 'bluetooth_notification', 'usb_reconnect_notification', 'nav_sd_notification', 'section_others', 'audio_order_menu', 'sharper_text']);
+  assert.deepEqual(menu.rows.map(r => r.label), ['Theme', 'Icons package', 'Main menu', 'Main menu flat layout', 'Main menu icons glow', 'Main menu icons style', 'Main menu icons size', 'Main Menu icons order', 'Main menu loop', 'Communication opens AA/CP phone', 'Navigation opens AA/CP maps', 'Entertainment opens first source', 'Settings opens', 'List menu', 'List menu loop', 'List menu beep', 'List menu shorter delay', 'Status bar', 'Date in status bar', 'Current street notification', 'AA/CP connection notification', 'Bluetooth connection notification', 'USB reconnect notification', 'SD card notification', 'Others', 'Entertainment menu order', 'Sharper text']);
+  for (const idx of [2, 13, 17, 24]) {
     assert.equal(menu.rows[idx].disabled, true, `section header at ${idx} is disabled`);
     assert.equal(menu.rows[idx].itemStyle, 'style01', `section header at ${idx} uses style01`);
     assert.equal(menu.rows[idx].background, 'lightGrey', `section header at ${idx} uses built-in bgLightGrey`);
@@ -1576,18 +1577,18 @@ function viewPage(options) {
   assert.deepEqual(page.sets().pop(), { key: 'main_menu_ent_first_source', value: false }, 'unchecking Entertainment opens first source saves false');
   page.respond({ main_menu_ent_first_source: false });
   assert.equal(page.menu().rows[11].checked, false);
-  assert.equal(menu.rows[24].detail, 'Default', 'detail shows Default when custom order is off');
-  assert.equal(menu.rows[24].caret, true);
-  assert.equal(menu.rows[21].checked, true, 'the USB reconnect notification is on (shown) by default');
-  page.select(21);
+  assert.equal(menu.rows[25].detail, 'Default', 'detail shows Default when custom order is off');
+  assert.equal(menu.rows[25].caret, true);
+  assert.equal(menu.rows[22].checked, true, 'the USB reconnect notification is on (shown) by default');
+  page.select(22);
   assert.deepEqual(page.sets().pop(), { key: 'usb_reconnect_notification', value: false }, 'unchecking the USB reconnect row saves false');
   page.respond({ usb_reconnect_notification: false });
-  assert.equal(page.menu().rows[21].checked, false);
-  assert.equal(menu.rows[22].checked, true, 'the SD card notification is on (shown) by default');
-  page.select(22);
+  assert.equal(page.menu().rows[22].checked, false);
+  assert.equal(menu.rows[23].checked, true, 'the SD card notification is on (shown) by default');
+  page.select(23);
   assert.deepEqual(page.sets().pop(), { key: 'nav_sd_notification', value: false }, 'unchecking the SD card notification row saves false');
   page.respond({ nav_sd_notification: false });
-  assert.equal(page.menu().rows[22].checked, false);
+  assert.equal(page.menu().rows[23].checked, false);
 
   // Toggle flat layout
   page.select(3);
@@ -1630,7 +1631,7 @@ function viewPage(options) {
   page.select(1);
   assert.deepEqual(page.sets().pop(), { key: 'icon_pack', value: 'solid' });
   page.respond({ icon_pack: 'solid' });
-  assert.equal(page.menu().rows[1].detail, 'Modern solid');
+  assert.equal(page.menu().rows[1].detail, 'Solid', 'the row detail is short enough not to be cut off');
   assert.equal(page.menu().rows[5].disabled, false, 'the modern icons enable the icon style');
   assert.equal(page.menu().rows[5].detail, 'Default', 'the modern icons keep the factory coins until a style is chosen');
   assert.equal(page.menu().rows[5].text2, 'Requires modern icons package');
@@ -1653,11 +1654,11 @@ function viewPage(options) {
   assert.equal(page.menu().rows[5].disabled, true, 'going back to the original icons disables the icon style');
   assert.equal(page.menu().rows[5].detail, 'Solid', 'the disabled icon style keeps its value');
 
-  page.select(14);
+  page.select(15);
   assert.deepEqual(page.sets().pop(), { key: 'list_beep', value: false });
   page.respond({ main_menu_loop: true, main_menu_coins_glow: true, list_loop: false, list_beep: false, short_delay: false });
-  assert.equal(page.menu().rows[14].checked, false);
-  page.select(14);
+  assert.equal(page.menu().rows[15].checked, false);
+  page.select(15);
   assert.deepEqual(page.sets().pop(), { key: 'list_beep', value: true });
   page.select(4);
   assert.deepEqual(page.sets().pop(), { key: 'main_menu_coins_glow', value: false });
@@ -1751,7 +1752,7 @@ function viewPage(options) {
   assert.equal(page.menu().rows[0].detail, 'Blue');
 
   // Open the Entertainment menu order subpage
-  page.select(24);
+  page.select(25);
   const subMenu = page.menu();
   assert.equal(subMenu.title, 'Entertainment menu order');
   assert.equal(subMenu.rows[0].key, 'audio_order_custom');
@@ -1869,7 +1870,7 @@ function viewPage(options) {
   // Re-enter audio order page, order is unchanged now. Leaving via Back should NOT trigger save again
   const setsCount = page.sets().length;
   const notesCount = page.notes.length;
-  page.select(24);
+  page.select(25);
   assert.equal(page.menu().page, 'audio_order');
   page.input('back', 'release');
   assert.equal(page.menu().page, 'home');
@@ -1877,7 +1878,7 @@ function viewPage(options) {
   assert.equal(page.notes.length, notesCount, 'no notification emitted when order was unchanged');
 
   // Re-enter audio order page, reorder, and leave via Home
-  page.select(24);
+  page.select(25);
   assert.equal(page.menu().page, 'audio_order');
   page.select(2);
   page.input('rotateRight', 'step');
@@ -1929,6 +1930,14 @@ function viewPage(options) {
   assert(registeredI18n && registeredI18n.languages, 'i18n loaded');
   const langs = Object.keys(registeredI18n.languages);
   assert.equal(langs.length, 41, 'all 41 languages registered');
+  const english = registeredI18n.languages.en_US;
+  for (const lang of langs.filter(name => !name.startsWith('en_'))) {
+    for (const key of ['main_menu_set_opens', 'main_menu_set_opens_hint', 'set_opens_settings', 'set_opens_vehicle', 'set_opens_vehicle_unavailable', 'set_opens_short_vehicle', 'set_opens_drivedash_hint', 'icon_pack_solid', 'icon_pack_light', 'icon_pack_short_solid', 'icon_pack_short_light',
+      'icons_line', 'icons_solid', 'icons_tile', 'icons_short_line', 'icons_short_solid', 'icons_short_tile']) {
+      assert(registeredI18n.languages[lang][key], lang + ' has ' + key);
+      assert.notEqual(registeredI18n.languages[lang][key], english[key], lang + ' translates ' + key);
+    }
+  }
   for (const lang of langs) {
     const dict = registeredI18n.languages[lang];
     assert(dict.settings_saved && dict.settings_saved.length > 0, 'settings_saved present in ' + lang);
@@ -3081,33 +3090,37 @@ function viewPage(options) {
     assert(mzdCss.includes('.mzd-coin-' + i), 'mzd-tweaks.css styles .mzd-coin-' + i);
     assert(mzdCss.includes('.mzd-coin-highlight-' + i), 'mzd-tweaks.css styles .mzd-coin-highlight-' + i);
   }
-  for (const baseImg of ['HomeApps_Focus_base.png', 'HomeAudio_Focus_base.png', 'HomeCom_Focus_base.png', 'HomeNav_Focus_base.png', 'HomeSet_Focus_base.png']) {
+  for (const baseImg of ['HomeApps_Focus_base.png', 'HomeAudio_Focus_base.png', 'HomeCom_Focus_base.png', 'HomeNav_Focus_base.png', 'HomeSet_Focus_base.png', 'HomeVeh_Focus_base.png']) {
     assert(themeCommonCss.includes(baseImg), 'theme-common.css includes :after overlay for ' + baseImg);
   }
   const iconSetsCss = fs.readFileSync(path.join(repo, 'usb/tweaks/mzd-tweaks/assets/css/icon-sets.css'), 'utf8');
   assert(!iconSetsCss.includes('background-size: contain'),
     'icon-sets.css keeps the factory coin proportions that compensate for the non-square display pixels');
   assert(!iconSetsCss.includes(':before'), 'icon-sets.css adds no :before element to the coins');
-  assert.deepEqual(iconSetsCss.split(':after').length, 2, 'icon-sets.css touches :after only once');
-  assert(iconSetsCss.includes('div[class$="Focus"]:after {\n    display: none !important;'),
-    'icon-sets.css only hides the theme overlay on the focused coin');
+  // The CMU does not smooth the edges of CSS shapes, so the coins are images.
+  assert(!iconSetsCss.includes('gradient('), 'icon-sets.css draws no shape with a gradient');
+  assert.deepEqual(iconSetsCss.match(/border-radius: [^ ]+/g), ['border-radius: 3px'], 'only the Minimal underline is a CSS shape');
   const cssImages = css => css.split('url(').slice(1).map(part => part.slice(0, part.indexOf(')')));
   const assetsCss = path.join(repo, 'usb/tweaks/mzd-tweaks/assets/css');
   const iconSetImages = cssImages(iconSetsCss);
   assert(iconSetImages.length > 0, 'icon-sets.css draws glyph images');
   for (const image of iconSetImages) {
     const name = path.basename(image);
-    assert(image.startsWith('../images/icon-sets/') && (name.startsWith('line-') || name.startsWith('fill-')),
-      'icon-sets.css uses images for glyphs only: ' + image);
-    assert(fs.existsSync(path.join(assetsCss, image)), 'icon set glyph exists: ' + image);
+    assert(image.startsWith('../images/icon-sets/') && /^(line|fill|coin)-/.test(name),
+      'icon-sets.css uses images for glyphs and coins only: ' + image);
+    assert(fs.existsSync(path.join(assetsCss, image)), 'icon set image exists: ' + image);
   }
   for (const glyph of ['app', 'ent', 'com', 'nav', 'set', 'veh']) {
     for (const file of ['line-' + glyph + '.png', 'line-' + glyph + '-dim.png', 'fill-' + glyph + '.png', 'fill-' + glyph + '-dim.png']) {
       assert(fs.existsSync(path.join(assetsCss, '../images/icon-sets', file)), 'icon set glyph is shipped: ' + file);
     }
   }
-  assert(iconSetsCss.includes('body.mzd-icons .MainMenuCtrl .mzd-coin.mzd-coin > div[class$="Focus"] {\n    background-color: #'),
-    'icon-sets.css colors the focused coin for Stock Red');
+  const coinSets = ['line', 'solid', 'tile'];
+  const focusedCoin = ' .MainMenuCtrl .mzd-coin.mzd-coin > div[class$="Focus"] {\n    background-image: url(';
+  for (const set of coinSets) {
+    assert(iconSetsCss.includes('body.mzd-icons.mzd-icons-' + set + focusedCoin + '../images/icon-sets/coin-' + set + '-red.png)'),
+      'icon-sets.css colors the focused ' + set + ' coin for Stock Red');
+  }
   assert(!iconSetsCss.includes('mzd-theme-'), 'icon-sets.css leaves the other coin colors to the theme files');
   const iconPackCss = fs.readFileSync(path.join(assetsCss, 'icon-pack.css'), 'utf8');
   const packStyles = { solid: 'fill', light: 'line' };
@@ -3115,10 +3128,12 @@ function viewPage(options) {
     for (const pack of Object.keys(packStyles)) {
       for (const [coin, glyph] of [['App', 'app'], ['Ent', 'ent'], ['Com', 'com'], ['Nav', 'nav'], ['Set', 'set']]) {
         for (const layer of ['Normal', 'Focus']) {
-          const selector = 'body.mzd-icons.mzd-icons-' + set + '.mzd-icon-pack-' + pack + ' .MainMenuCtrl .mzd-coin.mzd-coin > .MainMenuCtrl' + coin + layer + ' {';
-          const file = packStyles[pack] + '-' + glyph + (set === 'minimal' && layer === 'Normal' ? '-dim' : '') + '.png';
-          const body = iconSetsCss.slice(iconSetsCss.indexOf(selector)).split('}')[0];
+          const dim = set === 'minimal' && layer === 'Normal';
+          const selector = 'body.mzd-icons' + (dim ? '.mzd-icons-minimal' : '') + '.mzd-icon-pack-' + pack +
+            ' .MainMenuCtrl .mzd-coin.mzd-coin > .MainMenuCtrl' + coin + layer + ':after';
+          const file = packStyles[pack] + '-' + glyph + (dim ? '-dim' : '') + '.png';
           assert(iconSetsCss.includes(selector), 'icon-sets.css has a rule for ' + selector);
+          const body = iconSetsCss.slice(iconSetsCss.indexOf(selector)).split('}')[0];
           assert(body.includes('url(../images/icon-sets/' + file + ')'), set + ' ' + coin + layer + ' uses the glyph of the ' + pack + ' package');
         }
       }
@@ -3156,11 +3171,14 @@ function viewPage(options) {
   for (const names of preloaded) { assert.equal(names.length, 20, 'one icons package is preloaded, not both'); }
   assert.deepEqual([...new Set(preloaded[0].concat(preloaded[1]))].sort(), iconPackImages, 'the resident preloads the images icon-pack.css uses');
   for (const pack of Object.keys(packStyles)) {
-    for (const set of ['line', 'minimal']) {
-      const scope = '.mzd-icons-' + set + '.mzd-icon-pack-' + pack + ' ';
-      const used = iconSetsCss.split('}').filter(rule => rule.includes(scope)).flatMap(cssImages).map(image => path.basename(image, '.png'));
-      assert.deepEqual(preloadedImages({ icon_pack: pack, main_menu_icons: set }, 'icon-sets').sort(), [...new Set(used)].sort(),
-        'the resident preloads the main menu glyphs of ' + set + ' with ' + pack);
+    for (const set of coinSets.concat('minimal')) {
+      for (const [theme, color] of [['red', 'red'], ['blue', 'blue'], ['soul_red', 'red']]) {
+        const expected = ['app', 'ent', 'com', 'nav', 'set', 'veh'].flatMap(glyph =>
+          [packStyles[pack] + '-' + glyph].concat(set === 'minimal' ? [packStyles[pack] + '-' + glyph + '-dim'] : []));
+        if (set !== 'minimal') { expected.push('coin-' + set, 'coin-' + set + '-' + color); }
+        assert.deepEqual(preloadedImages({ icon_pack: pack, main_menu_icons: set, theme: theme }, 'icon-sets').sort(), expected.sort(),
+          'the resident preloads the main menu images of ' + set + ' with ' + pack + ' and ' + theme);
+      }
     }
   }
   for (const image of cssImages(iconPackCss)) {
@@ -3173,8 +3191,14 @@ function viewPage(options) {
       'theme-' + theme + '.css contains no icon-name coin selectors');
     assert(css.includes('.MainMenuCtrl .mzd-coin > div[class$="Focus"]'),
       'theme-' + theme + '.css styles focused coins generically');
-    assert(css.includes('body.mzd-icons.mzd-theme-' + theme + ' .MainMenuCtrl .mzd-coin.mzd-coin > div[class$="Focus"] {\n    background-color: #'),
-      'theme-' + theme + '.css colors the focused modern coin');
+    assert(css.includes('body.mzd-icons.mzd-icons-minimal.mzd-theme-' + theme + ' .MainMenuCtrl .mzd-coin.mzd-coin > div[class$="Focus"] {\n    background-color: #'),
+      'theme-' + theme + '.css colors the Minimal underline');
+    for (const set of coinSets) {
+      const image = 'images/icon-sets/coin-' + set + '-' + (theme === 'soul_red' ? 'red' : theme) + '.png';
+      assert(css.includes('body.mzd-icons.mzd-icons-' + set + '.mzd-theme-' + theme + focusedCoin + '../../' + image + ')'),
+        'theme-' + theme + '.css colors the focused ' + set + ' coin');
+      assert(fs.existsSync(path.join(assetsCss, '..', image)), 'coin image exists: ' + image);
+    }
   }
 
   // CSS specificity & decoupling checks
@@ -3288,8 +3312,8 @@ function viewPage(options) {
     Image: MockImage,
     createElement: makeLink
   });
-  const coinImages = createdImages.filter(img => img.src.indexOf('/images/coins/Home') !== -1);
-  assert.equal(coinImages.length, 5, 'all 5 coin base PNGs are preloaded on custom theme boot');
+  const coinImages = createdImages.filter(img => /\/images\/coins\/Home\w+_Focus_base\.png$/.test(img.src));
+  assert.equal(coinImages.length, 6, 'all coin base PNGs are preloaded on custom theme boot');
   assert(
     createdImages.some(img => img.src.endsWith('/images/highlights/Glow_blue.png')),
     'active theme glow PNG is preloaded when glow is enabled'
@@ -3304,7 +3328,7 @@ function viewPage(options) {
   }
   coinImages[coinImages.length - 1].complete = true;
   coinImages[coinImages.length - 1].onload();
-  assert.equal(body.className.includes('mzd-coin-images-ready'), true, 'mzd-coin-images-ready is added once all 5 coin PNGs load');
+  assert.equal(body.className.includes('mzd-coin-images-ready'), true, 'mzd-coin-images-ready is added once all coin PNGs load');
 
   const bootScript = page.scripts.find(s => s.src && s.src.endsWith('/settings.js'));
   page.win.mzdTweaks.theme = 'red';
@@ -3313,6 +3337,120 @@ function viewPage(options) {
   page.win.mzdTweaks.theme = 'purple';
   bootScript.onload();
   assert.equal(body.className.includes('mzd-coin-images-ready'), true, 'mzd-coin-images-ready is immediately present once cached');
+}
+
+// Sharpened factory coins: loaded once the saved settings are known, except with a modern icon
+// style, and used only once all of them can be drawn.
+{
+  const names = ['HomeApps', 'HomeAudio', 'HomeCom', 'HomeNav', 'HomeSet'];
+  const has = body => body.className.split(' ').includes('mzd-sharp-coins');
+  const isCoin = img => names.some(name => img.src.endsWith('/images/coins/' + name + '.png'));
+  const start = (theme, saved, failedSettings) => {
+    const images = [], body = { className: 'widescreen' };
+    const page = residentPage({ theme: theme }, {
+      body: body,
+      Image: function () { images.push(this); },
+      createElement: () => ({ parentNode: { removeChild() {} }, getAttribute: () => null, setAttribute() {} })
+    });
+    assert.equal(images.filter(isCoin).length, 0, 'nothing is loaded before the saved icon style is known');
+    const settings = page.scripts.find(script => script.src && script.src.endsWith('/settings.js'));
+    Object.assign(page.win.mzdTweaks, saved);
+    if (failedSettings) { settings.onerror(); } else { settings.onload(); }
+    return { page: page, body: body, all: images, coins: images.filter(isCoin) };
+  };
+  for (const theme of ['red', 'blue']) {
+    const s = start(theme);
+    assert.equal(s.coins.length, 5, theme + ': all five coins are loaded at startup');
+    s.coins.slice(0, 4).forEach(img => img.onload());
+    assert.equal(has(s.body), false, 'the factory coins stay until every image has loaded');
+    s.coins[4].onload();
+    assert.equal(has(s.body), true);
+    assert(s.body.className.split(' ').includes('widescreen'), 'other body classes stay');
+    const count = s.all.filter(img => names.some(name => img.src.endsWith('/' + name + '.png'))).length;
+    s.page.win.mzdTweaks.theme = theme === 'red' ? 'green' : 'red';
+    s.page.scripts.find(script => script.src && script.src.endsWith('/settings.js')).onload();
+    assert.equal(has(s.body), true, 'a theme change keeps the sharpened coins');
+    assert.equal(s.all.filter(img => names.some(name => img.src.endsWith('/' + name + '.png'))).length, count, 'and does not load them again');
+  }
+  assert.equal(start('red', {}, true).coins.length, 5, 'without a settings file the defaults load them');
+  {
+    // The modern styles never show them; they load when the factory icons come back.
+    const s = start('red', { icon_pack: 'solid', main_menu_icons: 'line' });
+    assert.equal(s.coins.length, 0, 'a modern icon style does not load them');
+    s.page.win.mzdTweaks.main_menu_icons = 'stock';
+    s.page.scripts.find(script => script.src && script.src.endsWith('/settings.js')).onload();
+    const coins = s.all.filter(isCoin);
+    assert.equal(coins.length, 5, 'the factory style loads them');
+    coins.forEach(img => img.onload());
+    assert.equal(has(s.body), true);
+  }
+  const failed = start('red');
+  failed.coins.slice(0, 4).forEach(img => img.onload());
+  failed.coins[4].onerror();
+  assert.equal(has(failed.body), false, 'a missing image keeps the factory coins');
+  const css = fs.readFileSync(path.join(repo, 'usb/tweaks/mzd-tweaks/assets/css/mzd-tweaks.css'), 'utf8');
+  ['App', 'Ent', 'Com', 'Nav', 'Set'].forEach((coin, i) => {
+    assert(css.includes('body.mzd-sharp-coins:not(.mzd-icons) .MainMenuCtrl .MainMenuCtrl' + coin + 'Normal {\n    background-image: url(../images/coins/' + names[i] + '.png);'));
+    assert(fs.existsSync(path.join(repo, 'usb/tweaks/mzd-tweaks/assets/images/coins', names[i] + '.png')));
+  });
+}
+
+{
+  // The CMU keeps the old status bar icons on screen until they are drawn again.
+  const drawn = [], images = [], links = {};
+  const icon = (name, display) => {
+    const element = { style: { display: display } };
+    Object.defineProperty(element, 'offsetWidth', { get() { drawn.push(name + ':' + this.style.display); return 0; } });
+    return element;
+  };
+  const home = icon('home', 'block'), section = icon('section', ''), hidden = icon('hidden', 'none');
+  const page = residentPage({ icon_pack: 'stock' }, {
+    body: { className: '' },
+    Image: function () { images.push(this); },
+    createElement: () => ({ parentNode: { removeChild(link) { delete links[link.id]; } }, getAttribute() { return null; }, setAttribute() {} })
+  });
+  page.document.getElementById = id => links[id] || null;
+  page.document.head.appendChild = link => { links[link.id] = link; };
+  page.document.getElementsByClassName = name => ({
+    StatusBarCtrlHomeBtn: [home], StatusBarCtrlDomainIcon: [section], StatusBarCtrlIcon: [hidden]
+  }[name] || []);
+  const redraws = () => drawn.splice(0);
+  const once = ['home:none', 'section:none'];
+  const save = settings => {
+    request(page.ctx, 'set', { key: 'icon_pack', value: settings.icon_pack });
+    complete(page.ctx, 'set', null, { settings: Object.assign({}, DEFAULTS, settings) });
+  };
+  const packImages = () => images.filter(image => image.src.includes('/icon-pack/'));
+
+  const view = page.ctx.current;
+  page.ctx.current = null;
+  complete(page.ctx, 'get', null, { settings: Object.assign({}, DEFAULTS) });
+  assert.deepEqual(redraws(), [], 'reading unchanged settings redraws nothing');
+  assert.equal(packImages().length, 0, 'no icons package is preloaded at boot with the original icons');
+  page.ctx.current = view;
+  request(page.ctx, 'get');
+  complete(page.ctx, 'get', null, { settings: Object.assign({}, DEFAULTS) });
+  assert.equal(packImages().length, 40, 'an open settings view preloads both icons packages');
+
+  save({ icon_pack: 'solid' });
+  assert.deepEqual(redraws(), once, 'saving an icons package redraws the visible status bar icons at once');
+  assert.deepEqual([home.style.display, section.style.display, hidden.style.display], ['block', '', 'none'], 'a redraw keeps what is shown');
+  links['mzd-tweaks-icon-pack-css'].onload();
+  assert.deepEqual(redraws(), once, 'the icons are redrawn when the package stylesheet has loaded');
+  packImages().slice(20).forEach(image => image.onload());
+  assert.deepEqual(redraws(), [], 'a preloaded package that is not selected redraws nothing');
+  packImages().slice(0, 20).forEach((image, index) => {
+    assert.deepEqual(redraws(), [], 'still waiting for image ' + index);
+    image[index === 0 ? 'onerror' : 'onload']();
+  });
+  assert.deepEqual(redraws(), once, 'the icons are redrawn when the package images have loaded, even if one failed');
+
+  save({ icon_pack: 'light' });
+  assert.deepEqual(redraws(), once, 'switching between the modern packages redraws the icons');
+  save({ icon_pack: 'light', main_menu_loop: true });
+  assert.deepEqual(redraws(), [], 'another setting does not redraw them');
+  save({ icon_pack: 'stock' });
+  assert.deepEqual(redraws(), once, 'going back to the original icons redraws them');
 }
 
 {
@@ -3944,6 +4082,394 @@ function viewPage(options) {
   }
 }
 
+// Settings icon opens Vehicle (Fuel Economy) or DriveDash; Settings becomes the last row of Applications.
+{
+  // The parts of the factory framework, systemApp and MainMenuCtrl that the feature works with.
+  function coinHarness(options) {
+    options = options || {};
+    const sent = [], logs = [], timers = {}, body = { className: 'widescreen' }, images = [];
+    let nextTimer = 1, nextContext = 1, onSend = null;
+    const eco = { appData: { appName: 'ecoenergy', isVisible: true, mmuiEvent: 'SelectEcoEnergy' }, text1Id: 'EcoenergyApp', disabled: true };
+    function list2() {
+      return {
+        dataList: null, restored: [],
+        setDataList(list) { this.dataList = list; }, updateItems() {},
+        getContextCapture() { return { topItem: 0, focussedItem: 1, hasFocus: false }; },
+        restoreContext(capture) { this.restored.push(capture); }
+      };
+    }
+    function SystemApp() {
+      this.uiaId = 'system';
+      this._currentContext = null;
+      this._currentContextTemplate = null;
+      this._masterApplicationDataList = { items: [eco, { appData: { appName: 'warnguide', isVisible: true }, disabled: false }, { appData: { appName: 'mzd-gui-module-mzd-tweaks', isVisible: true }, disabled: false }] };
+      this.handleDataMessage = msg => {
+        if (msg.msgId === 'StatusMenu') { eco.disabled = msg.status !== 'Available'; }
+        if (msg.msgId === 'StatusMenuVisible') { eco.appData.isVisible = msg.state === 'Visible'; }
+      };
+      this.templateReadyToDisplay = template => {
+        this._currentContextTemplate = template;
+        if (template.list2Ctrl) { template.list2Ctrl.setDataList(this._buildApplicationsDataList()); }
+      };
+      this.templateDisplayed = () => {};
+      this.templateNoLongerDisplayed = () => {};
+    }
+    SystemApp.prototype.appInit = function () { this.select = this._selectCallbackHomeScreen.bind(this); };
+    SystemApp.prototype._selectCallbackHomeScreen = function (ctrl, appData, params) {
+      framework.sendEventToMmui(this.uiaId, { app: 'SelectApplications', nav: 'SelectNavigation', set: 'SelectSettings' }[params.icon]);
+    };
+    SystemApp.prototype._buildEntertainmentDataList = () => ({ items: [] });
+    SystemApp.prototype._buildApplicationsDataList = function () {
+      const items = this._masterApplicationDataList.items.filter(item => item.appData.isVisible);
+      return { itemCountKnown: true, itemCount: items.length, items: items };
+    };
+    function MainMenuCtrl() {
+      this.uiaId = 'system';
+      this._iconNameDiv = { innerHTML: '' };
+      this._coins = ['App', 'Ent', 'Com', 'Nav', 'Set'].map(key => ({ key: key, nameId: key === 'Set' ? 'Settings' : key, div: { className: '' }, highlight: { className: '' } }));
+    }
+    MainMenuCtrl.prototype._setHighlight = function (index) {
+      this._coins.forEach((coin, i) => { coin.div.className = i === index ? 'MainMenuCtrlCoinFocus' : ''; });
+      this._iconNameDiv.innerHTML = framework.localize.getLocStr('system', this._coins[index].nameId);
+    };
+    const framework = {
+      common: {}, localize: { getLocStr: (app, id) => (id === 'Settings' ? 'Ustawienia' : id) },
+      instantiateControl() {},
+      getAppInstance: id => (id === 'system' ? sys : null),
+      sendEventToMmui(uiaId, eventId) { sent.push(uiaId + ':' + eventId); if (onSend) { onSend(eventId); } }
+    };
+    let sys = null, register = null;
+    const create = () => { sys = new SystemApp(); sys.appInit(); };
+    if (options.early) { create(); }
+    const win = {
+      systemApp: SystemApp, MainMenuCtrl: MainMenuCtrl, framework: framework,
+      Common: { prototype: { startTimedSbn() {}, showStateSbn() {} } },
+      Image: function () { images.push(this); },
+      mzdGuiRegistry: { modules: options.driveDash ? [{ id: 'mzd-tweaks' }, { id: 'drivedash' }] : [{ id: 'mzd-tweaks' }] },
+      setTimeout(fn, delay) { timers[nextTimer] = { fn: fn, delay: delay }; return nextTimer++; },
+      clearTimeout(id) { delete timers[id]; },
+      setInterval: () => 1, clearInterval() {}, addEventListener() {},
+      mzdTweaks: Object.assign({}, DEFAULTS, options.boot || {})
+    };
+    const head = { appendChild() {} };
+    vm.runInNewContext(settingsHostSource, { window: win });
+    let translated = !options.lateLanguage, languageLoaded;
+    win.MzdGuiI18n = { text: (id, key, fallback) => (translated && key === 'set_opens_short_vehicle' ? 'Pojazd' : fallback) };
+    win.MzdGuiResidents = { register(id, fn) { register = fn; }, log: (id, message) => logs.push(message) };
+    win.document = { head: head, documentElement: head, body: body, createElement: () => ({}) };
+    vm.runInNewContext(residentSource, { window: win, document: win.document });
+    if (!sys) { create(); }
+    let confirmed;
+    win.MzdSettingsHost = { create(ctx, opts) { confirmed = opts.onConfirmed; } };
+    register({ loadLanguage(fn) { languageLoaded = fn; }, log() {}, notify() {} });
+    const template = (name, extra) => Object.assign({ name: name, divElt: { className: 'TemplateWithStatus', style: { visibility: '' } } }, extra);
+    const h = {
+      win, sys, sent, logs, body, images, eco,
+      confirm: confirmed,
+      loadTranslations() { translated = true; languageLoaded(); },
+      coins: () => body.className.split(' ').includes('mzd-coin-vehicle'),
+      timers: () => Object.keys(timers).map(id => timers[id].delay),
+      expire() { Object.keys(timers).forEach(id => { const t = timers[id]; delete timers[id]; t.fn(); }); },
+      onSend(fn) { onSend = fn; },
+      ecoMessages(state, status) {
+        sys.handleDataMessage({ msgId: 'StatusMenuVisible', state: state });
+        sys.handleDataMessage({ msgId: 'StatusMenu', status: status });
+      },
+      home() {
+        const ctrl = new MainMenuCtrl();
+        h.go('HomeScreen', { mainMenuControl: ctrl }); h.shown();
+        return ctrl;
+      },
+      // GuiFramework: a new context, its template built, and later on screen.
+      go(ctxtId, extra) {
+        sys._currentContext = { ctxtId: ctxtId, contextSeq: nextContext++ };
+        const next = template(ctxtId, extra || { list2Ctrl: list2() });
+        sys.templateReadyToDisplay(next);
+        return next;
+      },
+      shown() { sys.templateDisplayed(sys._currentContextTemplate); },
+      hidden: tmpl => tmpl.divElt.className.split(' ').includes('mzd-coin-opening'),
+      rows: tmpl => tmpl.list2Ctrl.dataList.items.map(item => item.appData.appName),
+      press(icon) { sys.select(null, null, { icon: icon }); }
+    };
+    return h;
+  }
+  const SETTINGS_ROW = 'mzd-tweaks-settings';
+
+  // Default: the factory icon, action, name and Applications list.
+  {
+    const h = coinHarness({ driveDash: true });
+    h.ecoMessages('Visible', 'Available');
+    const ctrl = h.home();
+    ctrl._setHighlight(4);
+    h.press('set');
+    assert.deepEqual(h.sent, ['system:SelectSettings'], 'the default opens Settings');
+    assert.equal(h.coins(), false);
+    assert.equal(ctrl._iconNameDiv.innerHTML, 'Ustawienia');
+    assert.equal(h.win.mzdTweaksSettingsCoinName(), null);
+    assert(!h.rows(h.go('Applications')).includes(SETTINGS_ROW), 'no second Settings row');
+    assert(!h.images.some(img => /HomeVeh/.test(img.src)), 'the gauge images are not loaded');
+  }
+
+  // Vehicle: gear, name and action change together, only when the car offers Fuel Economy.
+  for (const early of [true, false]) {
+    const h = coinHarness({ early: early, boot: { main_menu_set_opens: 'vehicle' } });
+    const ctrl = h.home();
+    ctrl._setHighlight(4);
+    const factory = why => {
+      h.sent.length = 0;
+      h.press('set');
+      assert.deepEqual([h.coins(), ctrl._iconNameDiv.innerHTML, h.sent.join()], [false, 'Ustawienia', 'system:SelectSettings'], why);
+    };
+    factory('not available yet after startup');
+    assert.equal(h.win.mzdTweaksFuelEconomyAvailable(), false);
+    h.sys.handleDataMessage({ msgId: 'StatusMenuVisible', state: 'Hidden' });
+    h.sys.handleDataMessage({ msgId: 'StatusMenu', status: 'Available' });
+    factory('available but hidden');
+    h.sys.handleDataMessage({ msgId: 'StatusMenuVisible', state: 'Visible' });
+    assert.deepEqual([h.coins(), ctrl._iconNameDiv.innerHTML], [true, 'Pojazd'], 'the open main menu changes at once');
+    assert.equal(h.body.className.split(' ')[0], 'widescreen', 'other body classes stay');
+    assert.equal(h.win.mzdTweaksSettingsCoinName(), 'Pojazd');
+    assert.equal(h.win.mzdTweaksFuelEconomyAvailable(), true);
+    ctrl._setHighlight(3);
+    assert.equal(ctrl._iconNameDiv.innerHTML, 'Nav', 'other icons keep their names');
+    h.sys.handleDataMessage({ msgId: 'StatusMenu', status: 'Unavailable' });
+    assert.equal(ctrl._iconNameDiv.innerHTML, 'Nav', 'a change does not touch the name of another icon');
+    ctrl._setHighlight(4);
+    factory('unavailable again');
+  }
+
+  // Translations load after the main menu is shown: the name on screen changes, but only of the Settings icon.
+  {
+    const h = coinHarness({ lateLanguage: true, boot: { main_menu_set_opens: 'vehicle' } });
+    h.ecoMessages('Visible', 'Available');
+    const ctrl = h.home();
+    ctrl._setHighlight(4);
+    assert.equal(ctrl._iconNameDiv.innerHTML, 'Vehicle', 'English until the translations are loaded');
+    h.loadTranslations();
+    assert.equal(ctrl._iconNameDiv.innerHTML, 'Pojazd', 'the highlighted icon gets its translated name');
+    ctrl._setHighlight(3);
+    h.loadTranslations();
+    assert.equal(ctrl._iconNameDiv.innerHTML, 'Nav', 'the name of another icon stays');
+  }
+
+  // Vehicle opens in two steps, because MMUI takes SelectEcoEnergy only in Applications.
+  {
+    const h = coinHarness({ boot: { main_menu_set_opens: 'vehicle' } });
+    h.ecoMessages('Visible', 'Available');
+    h.home();
+    h.press('set');
+    assert.deepEqual(h.sent, ['system:SelectApplications']);
+    const apps = h.go('Applications');
+    assert.deepEqual(h.sent, ['system:SelectApplications', 'system:SelectEcoEnergy']);
+    assert.equal(h.hidden(apps), true, 'the list is not shown on the way');
+    h.shown();
+    h.sys.templateNoLongerDisplayed(apps);
+    assert.deepEqual(h.timers(), [], 'nothing waits after the screen opened');
+    const back = h.go('Applications');
+    h.shown();
+    assert.equal(h.hidden(back), false, 'BACK shows the Applications list');
+    assert.deepEqual(h.rows(back), ['ecoenergy', 'warnguide', 'mzd-gui-module-mzd-tweaks', SETTINGS_ROW], 'Settings is the last row');
+    const row = back.list2Ctrl.dataList.items[3];
+    assert.deepEqual([row.text1Id, row.appData.mmuiEvent, row.disabled, back.list2Ctrl.dataList.itemCount], ['Settings', 'SelectSettings', false, 4]);
+    assert.equal(h.sent.length, 2, 'BACK does not open Fuel Economy again');
+    assert(!h.rows(h.go('VehicleStatusMonitor')).includes(SETTINGS_ROW), 'the vehicle status list has no Settings row');
+  }
+
+  // A double press opens Fuel Economy once, and BACK right after it shows the list.
+  {
+    const h = coinHarness({ boot: { main_menu_set_opens: 'vehicle' } });
+    h.ecoMessages('Visible', 'Available');
+    h.press('set');
+    h.press('set');
+    const apps = h.go('Applications');
+    h.press('set');
+    assert.equal(h.hidden(apps), true, 'a press on the leaving main menu does not show the list');
+    h.shown();
+    h.sys.templateNoLongerDisplayed(apps);
+    const back = h.go('Applications');
+    h.shown();
+    assert.equal(h.hidden(back), false, 'BACK shows the list after a double press');
+    assert.deepEqual(h.sent, ['system:SelectApplications', 'system:SelectEcoEnergy']);
+    h.press('set');
+    assert.equal(h.sent.length, 3, 'the icon works again');
+  }
+
+  // The list comes back when Fuel Economy does not open.
+  {
+    const h = coinHarness({ boot: { main_menu_set_opens: 'vehicle' } });
+    h.ecoMessages('Visible', 'Available');
+    h.press('set');
+    const apps = h.go('Applications');
+    h.shown();
+    assert.deepEqual(h.timers(), [3000]);
+    h.expire();
+    assert.equal(h.hidden(apps), false, 'the list is shown after the wait');
+    assert(h.logs.some(line => /did not open vehicle/.test(line)), 'the failure is logged');
+  }
+
+  // A visit to Applications after the wait, after another icon or another screen is an ordinary one.
+  for (const [why, between] of [
+    ['too late', h => h.expire()],
+    ['another icon', h => h.press('app')],
+    ['another screen', h => h.go('Entertainment')],
+    ['no longer available', h => h.ecoMessages('Visible', 'Unavailable')]
+  ]) {
+    const h = coinHarness({ boot: { main_menu_set_opens: 'vehicle' } });
+    h.ecoMessages('Visible', 'Available');
+    h.press('set');
+    between(h);
+    const apps = h.go('Applications');
+    h.shown();
+    assert.equal(h.hidden(apps), false, why + ': the list is visible');
+    assert(!h.sent.includes('system:SelectEcoEnergy'), why + ': Fuel Economy is not opened');
+  }
+
+  // DriveDash opens over the finished Applications screen.
+  {
+    const h = coinHarness({ driveDash: true, boot: { main_menu_set_opens: 'drivedash' } });
+    const ctrl = h.home();
+    ctrl._setHighlight(4);
+    assert.deepEqual([h.coins(), ctrl._iconNameDiv.innerHTML], [true, 'DriveDash'], 'Fuel Economy does not have to be available');
+    h.press('set');
+    const apps = h.go('Applications');
+    assert.deepEqual(h.sent, ['system:SelectApplications'], 'not before the screen is finished');
+    assert.equal(h.hidden(apps), true);
+    let saved;
+    h.onSend(() => { saved = apps.divElt.style.visibility; });
+    h.shown();
+    assert.deepEqual(h.sent, ['system:SelectApplications', 'system:MzdGui.Open.module.drivedash']);
+    assert.equal(saved, '', 'the runtime does not save a hidden list as the state to restore');
+    assert.equal(h.hidden(apps), false, 'the list shows when DriveDash closes, or if it did not open');
+    assert.deepEqual(h.timers(), []);
+    assert.equal(h.rows(apps).pop(), SETTINGS_ROW);
+  }
+
+  // DriveDash uninstalled later: the factory icon, and the saved choice stays.
+  {
+    const h = coinHarness({ boot: { main_menu_set_opens: 'drivedash' } });
+    const ctrl = h.home();
+    ctrl._setHighlight(4);
+    h.press('set');
+    assert.deepEqual([h.sent.join(), h.coins(), ctrl._iconNameDiv.innerHTML], ['system:SelectSettings', false, 'Ustawienia']);
+    assert(!h.rows(h.go('Applications')).includes(SETTINGS_ROW));
+    assert.equal(h.win.mzdTweaks.main_menu_set_opens, 'drivedash');
+  }
+
+  // Without settings.js (preview), the first answer of the service makes the saved style known.
+  {
+    const h = coinHarness();
+    const sharp = () => h.images.filter(img => /\/coins\/Home(Apps|Audio|Com|Nav|Set)\.png$/.test(img.src)).length;
+    assert.equal(sharp(), 0);
+    h.confirm({ icon_pack: 'solid', main_menu_icons: 'line' });
+    assert.equal(sharp(), 0);
+    h.confirm({ icon_pack: 'stock', main_menu_icons: 'stock' });
+    assert.equal(sharp(), 5);
+    const defaults = coinHarness();
+    defaults.confirm({});
+    assert.equal(defaults.images.filter(img => /HomeApps\.png$/.test(img.src)).length, 1, 'unchanged defaults load them too');
+  }
+
+  // The setting changes in the car, with MZD Tweaks open over Applications.
+  {
+    const h = coinHarness({ driveDash: true });
+    const apps = h.go('Applications');
+    h.shown();
+    h.confirm({ main_menu_set_opens: 'drivedash' });
+    assert.equal(h.coins(), true);
+    assert.equal(h.rows(apps).pop(), SETTINGS_ROW, 'the row is added to the open list');
+    assert.equal(apps.list2Ctrl.restored.length, 1, 'the list keeps its position');
+    h.confirm({ main_menu_set_opens: 'drivedash' });
+    assert.equal(apps.list2Ctrl.restored.length, 1, 'an unchanged setting does not rebuild the list');
+    h.confirm({ main_menu_set_opens: 'settings', theme: 'blue', icon_pack: 'solid', main_menu_icons: 'line' });
+    assert.equal(h.coins(), false);
+    assert(!h.rows(apps).includes(SETTINGS_ROW), 'the row is removed');
+    h.confirm({ main_menu_set_opens: 'drivedash', theme: 'green' });
+    assert.equal(h.coins(), true, 'a theme change keeps the gauge');
+  }
+
+  // Settings view: one row with a page; DriveDash needs the tweak.
+  {
+    const page = viewPage();
+    const at = () => page.menu().rows.findIndex(row => row.key === 'main_menu_set_opens');
+    const labels = () => page.menu().rows.map(row => row.label);
+    page.respond({ main_menu_loop: false });
+    assert.deepEqual([page.menu().rows[at()].detail, page.menu().rows[at()].caret], ['Settings', true], 'the default shows the short name');
+    const second = () => [page.menu().rows[at()].text2, page.menu().rows[at()].itemStyle];
+    assert.deepEqual(second(), [undefined, undefined], 'no second line while Settings has not moved');
+    page.select(at());
+    assert.equal(page.menu().title, 'Settings opens');
+    assert.deepEqual(labels(), ['Settings (default)', 'Vehicle Monitor (Fuel Economy)', 'DriveDash']);
+    assert.equal(page.menu().rows[1].text2, undefined, 'no second line while Fuel Economy is available');
+    const marked = () => page.menu().rows.map(row => !!(row.checked || row.image1));
+    assert.deepEqual(marked(), [true, false, false]);
+    assert.deepEqual([page.menu().rows[2].disabled, page.menu().rows[2].text2], [true, 'Requires DriveDash']);
+    page.select(2);
+    assert.equal(page.sets().length, 0, 'DriveDash cannot be selected without the tweak');
+    page.select(1);
+    assert.deepEqual(page.sets(), [{ key: 'main_menu_set_opens', value: 'vehicle' }]);
+    page.respond({ main_menu_set_opens: 'vehicle' });
+    assert.equal(page.menu().title, 'MZD Tweaks', 'a choice returns to the menu');
+    assert.equal(page.menu().rows[at()].detail, 'Vehicle');
+    assert.deepEqual(second(), ['Moves Settings to Applications menu', 'style09'], 'the row says where Settings went');
+    page.select(at());
+    assert.deepEqual(marked(), [false, true, false]);
+    page.select(1);
+    assert.equal(page.sets().length, 1, 'the same choice is not saved again');
+
+    // A car that does not offer Fuel Economy, or has not reported it yet.
+    page.win.parent.mzdTweaksFuelEconomyAvailable = () => false;
+    page.respond({ main_menu_set_opens: 'vehicle' });
+    assert.deepEqual(second(), ['Not available, opens Settings', 'style09'], 'the row says why the icon is still Settings');
+    page.select(at());
+    assert.deepEqual([page.menu().rows[1].text2, page.menu().rows[1].disabled], ['Not available, opens Settings', false], 'Vehicle can still be selected');
+    page.input('back', 'release');
+    page.win.parent.mzdTweaksFuelEconomyAvailable = () => true;
+    page.select(at());
+    assert.equal(page.menu().rows[1].text2, undefined);
+    page.input('back', 'release');
+
+    page.respond({ main_menu_set_opens: 'drivedash' });
+    assert.equal(page.menu().rows[at()].detail, 'DriveDash', 'the saved choice stays without the tweak');
+    assert.deepEqual(second(), ['Requires DriveDash', 'style09']);
+    page.select(at());
+    assert.deepEqual(marked(), [false, false, true], 'and is still marked');
+    page.input('back', 'release');
+    page.win.parent.mzdGuiRegistry = { modules: [{ id: 'drivedash' }] };
+    page.select(at());
+    assert.deepEqual([page.menu().rows[2].disabled, page.menu().rows[2].checked, page.menu().rows[2].text2], [false, true, undefined]);
+    page.input('back', 'release');
+
+    // The icons order shows the name the icon has now.
+    const order = () => page.menu().rows.findIndex(row => row.key === 'main_menu_order_menu');
+    page.win.parent.mzdTweaksSettingsCoinName = () => 'DriveDash';
+    page.select(order());
+    assert.equal(labels().pop(), 'DriveDash');
+    page.input('back', 'release');
+    page.win.parent.mzdTweaksSettingsCoinName = () => null;
+    page.select(order());
+    assert.equal(labels().pop(), 'Settings');
+  }
+
+  // Every look has a gauge, and the stock art never covers the modern icons.
+  {
+    const css = name => fs.readFileSync(path.join(repo, 'usb/tweaks/mzd-tweaks/assets/css', name), 'utf8');
+    const base = css('mzd-tweaks.css');
+    assert(base.includes('body.mzd-coin-vehicle:not(.mzd-icons) .MainMenuCtrl .MainMenuCtrlSetNormal {\n    background-image: url(../images/coins/HomeVeh.png);'));
+    assert(base.includes('body.mzd-coin-vehicle:not(.mzd-icons):not([class*="mzd-theme-"]) .MainMenuCtrl .MainMenuCtrlSetFocus {\n' +
+      '    background-image: url(../images/coins/HomeVeh_Focus_base.png), -o-radial-gradient('), 'the stock theme paints its red under the base image');
+    for (const file of ['HomeVeh.png', 'HomeVeh_Focus_base.png']) {
+      assert(fs.existsSync(path.join(repo, 'usb/tweaks/mzd-tweaks/assets/images/coins', file)));
+    }
+    assert(css('theme-common.css').includes('.mzd-coin-images-ready.mzd-coin-vehicle .MainMenuCtrlSetFocus:after {\n    background-image: url(../images/coins/HomeVeh_Focus_base.png);'));
+    for (const [pack, style] of [['solid', 'fill'], ['light', 'line']]) {
+      const scope = '.mzd-coin-vehicle.mzd-icon-pack-' + pack + ' .MainMenuCtrl .mzd-coin.mzd-coin > .MainMenuCtrlSet';
+      assert(css('icon-sets.css').includes('body.mzd-icons' + scope + 'Focus:after {\n    background-image: url(../images/icon-sets/' + style + '-veh.png)'));
+      assert(css('icon-sets.css').includes('body.mzd-icons.mzd-icons-minimal' + scope + 'Normal:after {\n    background-image: url(../images/icon-sets/' + style + '-veh-dim.png)'));
+    }
+  }
+}
+
 // Every theme offered in the view has its stylesheet and settings swatch, and every
 // picture a theme stylesheet points to ships with the tweak.
 {
@@ -3972,4 +4498,4 @@ function viewPage(options) {
   }
 }
 
-console.log('MZD_TWEAKS_SETTINGS_PASSED: boot globals, runtime status-bar formats and AA/CarPlay fallback, date modes and sub-page, month names and orders, weekday translations without Intl, no unconfirmed state, failed save restored, USB reconnect message suppressed only when its notification is off and only for USB sources (also when already open), Home Communication/Navigation/Entertainment coins override when enabled, audio order subpage with deferred save, resort confirmation.');
+console.log('MZD_TWEAKS_SETTINGS_PASSED: boot globals, runtime status-bar formats and AA/CarPlay fallback, date modes and sub-page, month names and orders, weekday translations without Intl, no unconfirmed state, failed save restored, USB reconnect message suppressed only when its notification is off and only for USB sources (also when already open), Home Communication/Navigation/Entertainment coins override when enabled, Settings icon opening Fuel Economy or DriveDash with the factory fallback, audio order subpage with deferred save, resort confirmation.');

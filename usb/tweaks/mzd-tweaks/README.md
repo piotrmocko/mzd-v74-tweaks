@@ -11,13 +11,14 @@ Adds interface customization options directly inside **Applications > MZD Tweaks
 ### Main menu
 - **Main menu flat layout**: Switches the 5 main menu icons between the stock curved ellipse arc and a flat bottom dock.
 - **Main menu icons glow**: Toggles the colored glow highlight behind the 5 main menu icons.
-- **Main menu icons style**: Sets the look of the 5 main menu icons (**Original**, **Line**, **Solid**, **Tile**, or **Minimal**). Requires a modern **Icons package**, which also decides whether the icons are filled or outlined; with the original package the main menu keeps the factory icons and the chosen style is remembered. The modern styles follow the selected color theme, layout, size, and order. The shapes are drawn with CSS on the factory icon elements and only the glyphs are images.
+- **Main menu icons style**: Sets the look of the 5 main menu icons (**Original**, **Line**, **Solid**, **Tile**, or **Minimal**). Requires a modern **Icons package**, which also decides whether the icons are filled or outlined; with the original package the main menu keeps the factory icons and the chosen style is remembered. The modern styles follow the selected color theme, layout, size, and order. The shapes and the glyphs are images on the factory icon elements; only the underline of **Minimal** is drawn with CSS.
 - **Main menu icons size**: Resizes the 5 main menu icons between **Default** (100%), **Small** (80%), and **Mini** (60%).
 - **Main menu icons order**: Lets you reorder the 5 main menu icons (**Applications**, **Entertainment**, **Communication**, **Navigation**, **Settings**) by pressing and rotating the commander knob.
 - **Main menu loop**: Wraps selection from the last main menu icon back to the first (and vice versa) when rotating the commander knob.
 - **Communication opens AA/CP phone**: Opens the Android Auto or Apple CarPlay phone/contacts screen instead of the factory Communication menu when AA/CP is connected (same as the steering wheel pick-up switch).
 - **Navigation opens AA/CP maps**: Opens Android Auto navigation or Apple CarPlay Maps instead of the factory Navigation screen when AA/CP is connected.
 - **Entertainment opens first source**: Opens and starts playing the first available source in the Entertainment list (respecting custom order) when AA/CP is playing or no audio source is active; opens the currently playing source when another source is active.
+- **Settings opens**: Sets what the Settings icon of the main menu opens: **Settings (default)**, **Vehicle Monitor (Fuel Economy)** or **DriveDash**. With one of the last two, the icon becomes a gauge named **Vehicle** or **DriveDash**, Settings moves to the end of **Applications**, and BACK from the opened screen returns to **Applications**. The gauge follows the color theme, icons package, icon style, layout, size, and order. The icon stays the factory Settings icon until the car reports that Fuel Economy Monitor is available, and always in cars that do not have it; the setting then says **Not available, opens Settings**. **DriveDash** requires [DriveDash](../drivedash/README.md); if you uninstall it later, the choice is kept and the icon opens Settings again.
 
 ### List menu
 - **List menu loop**: Wraps selection from the bottom of a list back to the top (and vice versa) when scrolling.
@@ -37,6 +38,7 @@ Adds interface customization options directly inside **Applications > MZD Tweaks
 - **Sharper text**: Adds a thin dark shadow under all text and brightens the grey second lines and details in lists (#c8c8c8 to #e8e8ee), so text stands out from the background. Focused, pressed and disabled rows keep their colors.
 
 ### Always active (no setting)
+- **Sharper main menu icons**: Shows the factory icons that are not selected in a sharpened version, in every color theme. The modern icon styles have their own images.
 - **Hide empty album art frame**: Hides the empty 146×146 px border square on Now Playing screens when no artwork is available (for example EU/analog FM Radio, AM Radio, or tracks without cover art). Real album art keeps its factory border.
 
 ## Installer logs

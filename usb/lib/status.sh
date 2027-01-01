@@ -30,6 +30,8 @@ mzd_status_partial() (
 # the probed worker skips its prerequisites, dependencies and conflicts, so
 # symmetric conflict declarations do not recurse into a false cycle.
 mzd_status_dependency() (
+    # The settings of the asking tweak do not fit the other one.
+    unset MZD_SETTINGS_FILE MZD_SETTINGS_LIVE
     if [ "${2:-}" = conflict ]; then
         MZD_STATUS_CONFLICT_PROBE=1; export MZD_STATUS_CONFLICT_PROBE
     else

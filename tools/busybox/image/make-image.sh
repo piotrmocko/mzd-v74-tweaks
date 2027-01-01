@@ -108,5 +108,11 @@ fi
 echo "only BusyBox in /bin, /sbin, /usr/bin, /usr/sbin"
 
 say "4/4 Make the image $image"
+old=$(docker image inspect -f '{{.Id}}' "$image" 2>/dev/null || true)
 tar -C "$root" -c . | docker import --change "LABEL mzd.make-key=$key" - "$image" >/dev/null
+# The image that had this name before is now without a name: delete it, unless it has another name too. Docker keeps
+# it when a container still uses it.
+if [ -n "$old" ] && [ "$(docker image inspect -f '{{len .RepoTags}}' "$old" 2>/dev/null || true)" = 0 ]; then
+    docker rmi "$old" >/dev/null 2>&1 || true
+fi
 echo "made $image"

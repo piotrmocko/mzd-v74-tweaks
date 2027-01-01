@@ -1,12 +1,14 @@
 #!/usr/bin/env python3
 """Authoring tool: writes the MZD Tweaks icon artwork and its stylesheets.
 
-Writes the glyph PNGs to usb/tweaks/mzd-tweaks/assets/images/icon-sets/ and
-images/icon-pack/, and the stylesheets css/icon-sets.css and css/icon-pack.css.
-Needs rsvg-convert and ImageMagick (magick). Never runs on the CMU.
+Writes the glyph and coin PNGs to usb/tweaks/mzd-tweaks/assets/images/icon-sets/
+and images/icon-pack/, and the stylesheets css/icon-sets.css and css/icon-pack.css.
+The coin colors are read from css/themes/, which also names the coin images.
+Needs rsvg-convert, ImageMagick (magick) and pngquant. Never runs on the CMU.
 """
 import math
 import pathlib
+import re
 import struct
 import subprocess
 import sys
@@ -18,9 +20,11 @@ SET_IMAGES = ASSETS / 'images/icon-sets'
 PACK_IMAGES = ASSETS / 'images/icon-pack'
 SET_CSS = ASSETS / 'css/icon-sets.css'
 PACK_CSS = ASSETS / 'css/icon-pack.css'
+THEME_CSS = ASSETS / 'css/themes'
 
 SETS = ('line', 'solid', 'tile', 'minimal')
 COINS = (('app', 'App'), ('ent', 'Ent'), ('com', 'Com'), ('nav', 'Nav'), ('set', 'Set'))
+# The Settings coin shows the veh glyph while it opens another screen.
 GLYPHS = ('app', 'ent', 'com', 'nav', 'set', 'veh')
 DOMAIN_ICONS = (('IcnSbnApps', 'app'), ('IcnSbnEnt', 'ent'), ('IcnSbnComm', 'com'),
                 ('IcnSbnMap', 'nav'), ('IcnSbnSettings', 'set'))
@@ -30,6 +34,7 @@ DIM = '#c9ccd1'
 RING = '#b9bcc2'
 DISC = '#33343a'
 INSIDE = '#0c0c0e'
+INSIDE_OPACITY = 0.7
 PHONE = ('M6.5 3.5h3l1.5 4l-2 1.5a11 11 0 0 0 6 6l1.5-2l4 1.5v3a2 2 0 0 1-2 2'
          'A16 16 0 0 1 4.5 5.5a2 2 0 0 1 2-2z')
 NAV = 'M12 2.5L20 21L12 16.5L4 21Z'
@@ -49,6 +54,9 @@ BATTERY = (('00', 0.15, LOW), ('01', 0.25, WHITE), ('02', 0.5, WHITE), ('03', 0.
 SIGNAL_BARS = 5
 BLUETOOTH = 'M12.5 9.5L23.5 19L18 23.5V5.5L23.5 10L12.5 19.5'
 COIN_GLYPH_SIZE = (96, 96)
+# The factory size of the three middle coins, and the same coin focused (scaled by 1.2).
+COIN_SIZE = (142, 152)
+COIN_FOCUS_SIZE = (170, 182)
 
 
 def gear_path():
@@ -196,33 +204,61 @@ def write_images():
         render(PACK_IMAGES / ('%s.png' % name), body, STATUS_ICON_SIZE, color, STATUS_ICON_SIZE)
 
 
-def radial(stops):
-    """An ellipse that touches the sides of its box; stops are (color, percent of that ellipse)."""
-    legacy = ', '.join('%s %s%%' % (color, ('%.1f' % (at / math.sqrt(2))).replace('.0', '')) for color, at in stops)
-    modern = ', '.join('%s %d%%' % (color, at) for color, at in stops)
-    return ('-o-radial-gradient(center, ellipse cover, %s)' % legacy,
-            'radial-gradient(ellipse closest-side at center, %s)' % modern)
+def coin(shape, color, ring):
+    """A whole coin; the edges are smoothed here because the CMU does not smooth CSS shapes."""
+    width, height = COIN_SIZE
+    left, top = width * 0.11, width * 0.118
+    across, down = width / 2 - left, height / 2 - top
+    ellipse = '<ellipse cx="%.2f" cy="%.2f" rx="%.2f" ry="%.2f" fill="%s"/>'
+    if shape == 'line':
+        # The centre is see-through, so the ring has a hole. The disc reaches under the
+        # ring by most of a pixel, which leaves no light seam between them.
+        circle = 'M%.2f %.2fa%.2f %.2f 0 1 0 %.2f 0a%.2f %.2f 0 1 0 %.2f 0z'
+        outline = [circle % (width / 2 - rx, height / 2, rx, ry, 2 * rx, rx, ry, -2 * rx)
+                   for rx, ry in ((across, down), (across * ring, down * ring))]
+        disc = ellipse % (width / 2, height / 2, across * ring + 0.75, down * ring + 0.75, INSIDE)
+        return (disc.replace('/>', ' fill-opacity="%s"/>' % INSIDE_OPACITY)
+                + '<path fill-rule="evenodd" d="%s" fill="%s"/>' % (''.join(outline), color))
+    shine = ('<radialGradient id="shine"><stop offset="0" stop-color="#fff" stop-opacity="0.26"/>'
+             '<stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient>')
+    if shape == 'tile':
+        body = ('<rect x="%.2f" y="%.2f" width="%.2f" height="%.2f" rx="%.2f" ry="%.2f" fill="%%s"/>'
+                % (left, top, across * 2, down * 2, width * 0.28 - left, height * 0.28 - top))
+    else:
+        body = ellipse % (width / 2, height / 2, across, down, '%s')
+    return shine + body % color + body % 'url(#shine)'
 
 
-def inside(edge):
-    return radial(((INSIDE, 0), (INSIDE, edge), ('rgba(12, 12, 14, 0)', edge + 3)))
+def render_coin(target, body, size):
+    drawn = subprocess.run(['rsvg-convert', '-f', 'png'], input=svg(body, size, COIN_SIZE).encode(),
+                           check=True, capture_output=True).stdout
+    target.write_bytes(subprocess.run(['pngquant', '--nofs', '--strip', '--speed', '1', '128', '-'],
+                                      input=drawn, check=True, capture_output=True).stdout)
 
 
-SHINE = radial((('rgba(255, 255, 255, 0.26)', 0), ('rgba(255, 255, 255, 0)', 100)))
-NO_IMAGE = ('none', 'none')
+def theme_colors():
+    """The coin color of every coin image that css/themes/ names, plus Stock Red."""
+    colors = {'red': STOCK_RED}
+    for theme in sorted(THEME_CSS.glob('theme-*.css')):
+        css = theme.read_text()
+        color = re.search(r'mzd-icons-minimal\.mzd-theme-\w+ [^{]*\{\s*background-color: (#\w+)', css).group(1)
+        name = re.search(r'coin-line-(\w+)\.png', css).group(1)
+        if colors.setdefault(name, color) != color:
+            raise ValueError('%s: coin image %s has another color' % (theme.name, name))
+    return colors
+
+
+def write_coins():
+    colors = theme_colors()
+    for shape in COIN_SHAPES:
+        render_coin(SET_IMAGES / ('coin-%s.png' % shape),
+                    coin(shape, RING if shape == 'line' else DISC, 0.945), COIN_SIZE)
+        for name, color in colors.items():
+            render_coin(SET_IMAGES / ('coin-%s-%s.png' % (shape, name)), coin(shape, color, 0.895), COIN_FOCUS_SIZE)
+
+
+COIN_SHAPES = ('line', 'solid', 'tile')
 LAYER = '.MainMenuCtrl .mzd-coin.mzd-coin > %s'
-INSET = '11.8% 11%'
-UNDERLINE = '94% 36% 8.8% 36%'
-SHAPES = {
-    'line': {'radius': '50%', 'padding': INSET, 'glyph': '41% 41%', 'at': 'center center',
-             'normal': (RING, inside(93)), 'focus': inside(88)},
-    'solid': {'radius': '50%', 'padding': INSET, 'glyph': '41% 41%', 'at': 'center center',
-              'normal': (DISC, SHINE), 'focus': SHINE},
-    'tile': {'radius': '28%', 'padding': INSET, 'glyph': '41% 41%', 'at': 'center center',
-             'normal': (DISC, SHINE), 'focus': SHINE},
-    'minimal': {'radius': '3px', 'padding': UNDERLINE, 'glyph': '57% 57%', 'at': '50% 38%',
-                'normal': ('transparent', NO_IMAGE), 'focus': NO_IMAGE},
-}
 
 
 def rule(selectors, declarations):
@@ -230,59 +266,62 @@ def rule(selectors, declarations):
     return '%s {\n%s}\n' % (',\n'.join(selectors), body)
 
 
-def glyph_rule(scope, coin, layer, image, under):
-    selector = '%s %s' % (scope, LAYER % ('.MainMenuCtrl%s%s' % (coin, layer)))
-    url = 'url(../images/icon-sets/%s)' % image
-    values = under[:1] if under[0] == under[1] else under
-    return rule([selector], [('background-image', '%s, %s' % (url, value)) for value in values])
-
-
 def sets_stylesheet():
     every = 'body.mzd-icons'
+    minimal = every + '.mzd-icons-minimal'
     normal = LAYER % 'div[class$="Normal"]'
     focus = LAYER % 'div[class$="Focus"]'
     out = ['''/*
  * MZD Tweaks main menu icon styles.
  * Loaded only while a modern icons package and a modern style are selected.
  * Generated by development/mzd-tweaks/render-icon-sets.py; edit that file.
- * The shape of a coin is its background color clipped to the padded, rounded
- * content box, so the theme color is one declaration and only glyphs are images.
+ * A coin is one image and its glyph is the :after element on top of it. The CMU
+ * does not smooth the edges of shapes drawn with CSS, so only the straight
+ * underline of Minimal is drawn that way.
  * The style sets the shape; the icons package picks filled or outline glyphs.
  * The color here is for Stock Red; every other theme sets its own in css/themes/.
  * .mzd-coin is doubled so these rules outrank the factory and theme coin styles.
  */
 ''']
-    out.append(rule(['%s %s' % (every, normal), '%s %s' % (every, focus)], [
-        ('box-sizing', 'border-box'),
-        ('background-repeat', 'no-repeat'),
-        ('background-origin', 'border-box, content-box'),
-        ('background-clip', 'border-box, content-box'),
-    ]))
     out.append('%s %s {\n    opacity: 0 !important;\n    -o-transition: opacity 0.2s linear;\n'
                '    transition: opacity 0.2s linear;\n}\n' % (every, focus))
     out.append(rule(['%s .MainMenuCtrl .mzd-coin.mzd-coin.MainMenuCtrlCoinFocus > div[class$="Focus"]' % every],
                     [('opacity', '1')]))
-    out.append('/* The color themes draw the factory glyph over the focused coin. */\n')
-    out.append(rule(['%s %s:after' % (every, focus)], [('display', 'none')]))
-    out.append(rule(['%s %s' % (every, focus)], [('background-color', STOCK_RED)]))
-    for name in SETS:
-        shape = SHAPES[name]
-        scope = '%s.mzd-icons-%s' % (every, name)
-        color, under = shape['normal']
-        dim = '-dim' if name == 'minimal' else ''
-        out.append('\n/* %s */\n' % name.capitalize())
-        out.append(rule(['%s %s' % (scope, normal), '%s %s' % (scope, focus)], [
-            ('padding', shape['padding']),
-            ('border-radius', shape['radius']),
-            ('background-size', '%s, 100%% 100%%' % shape['glyph']),
-            ('background-position', '%s, center center' % shape['at']),
-        ]))
-        out.append(rule(['%s %s' % (scope, normal)], [('background-color', color)]))
-        for pack, style in PACK_STYLES.items():
-            glyphs = '%s.mzd-icon-pack-%s' % (scope, pack)
-            for key, coin in COINS:
-                out.append(glyph_rule(glyphs, coin, 'Normal', '%s-%s%s.png' % (style, key, dim), under))
-                out.append(glyph_rule(glyphs, coin, 'Focus', '%s-%s.png' % (style, key), shape['focus']))
+    out.append(rule(['%s %s' % (every, normal), '%s %s' % (every, focus)], [
+        ('background-repeat', 'no-repeat'),
+        ('background-position', 'center center'),
+        ('background-size', '100% 100%'),
+    ]))
+    out.append('/* Glyphs */\n')
+    out.append('%s %s:after,\n%s %s:after {\n    content: "";\n    position: absolute;\n    top: 0;\n    left: 0;\n'
+               '    width: 100%%;\n    height: 100%%;\n    background-repeat: no-repeat !important;\n'
+               '    background-position: center center !important;\n    background-size: 41%% 41%% !important;\n}\n'
+               % (every, normal, every, focus))
+    out.append(rule(['%s %s:after' % (minimal, normal), '%s %s:after' % (minimal, focus)],
+                    [('background-position', '50% 38%'), ('background-size', '57% 57%')]))
+    for pack, style in PACK_STYLES.items():
+        for coin_class, key, name in [('', key, name) for key, name in COINS] + [('.mzd-coin-vehicle', 'veh', 'Set')]:
+            layer = LAYER % ('.MainMenuCtrl%s' % name)
+            scope = '%s.mzd-icon-pack-%s ' % (coin_class, pack)
+            out.append(rule(['%s%s%sNormal:after' % (every, scope, layer), '%s%s%sFocus:after' % (every, scope, layer)],
+                            [('background-image', 'url(../images/icon-sets/%s-%s.png)' % (style, key))]))
+            out.append(rule(['%s%s%sNormal:after' % (minimal, scope, layer)],
+                            [('background-image', 'url(../images/icon-sets/%s-%s-dim.png)' % (style, key))]))
+    out.append('/* Coins */\n')
+    for shape in COIN_SHAPES:
+        scope = '%s.mzd-icons-%s' % (every, shape)
+        out.append(rule(['%s %s' % (scope, normal)],
+                        [('background-image', 'url(../images/icon-sets/coin-%s.png)' % shape)]))
+        out.append(rule(['%s %s' % (scope, focus)],
+                        [('background-image', 'url(../images/icon-sets/coin-%s-red.png)' % shape)]))
+    out.append(rule(['%s %s' % (minimal, normal), '%s %s' % (minimal, focus)], [('background-image', 'none')]))
+    out.append(rule(['%s %s' % (minimal, focus)], [
+        ('box-sizing', 'border-box'),
+        ('padding', '94% 36% 8.8% 36%'),
+        ('border-radius', '3px'),
+        ('background-clip', 'content-box'),
+        ('background-color', STOCK_RED),
+    ]))
     return ''.join(out)
 
 
@@ -312,6 +351,7 @@ def pack_stylesheet():
 
 def main():
     write_images()
+    write_coins()
     SET_CSS.write_text(sets_stylesheet())
     PACK_CSS.write_text(pack_stylesheet())
     images = list(SET_IMAGES.glob('*.png')) + list(PACK_IMAGES.glob('*.png'))

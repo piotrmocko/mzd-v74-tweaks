@@ -12,6 +12,7 @@ TWEAK_ID="android-auto"
 NO_OPEN=0
 USE_EMU=0
 WIDESCREEN=0
+SHOW_DISCLAIMER=0
 EMU_PATH="${MZD_EMU_DIR:-}"
 FAIL_SAVE=0
 FAIL_REBOOT=0
@@ -50,6 +51,7 @@ Options:
   --no-open             Generate preview HTML file without launching browser
   --emu [path]          Sync GUI assets into mzd-emu and launch emulator (default: ../mzd-emu, or ./mzd-emu if present)
   --widescreen          Stage widescreen fonts, CSS, animations, and index.html patch in --emu
+  --show-disclaimer     Keep the stock startup disclaimer in --emu (default: skipped with the disclaimer tweak's patch)
   --sbn <text>          Display an MZD Status Bar Notification (SBN) toast
   --focus <id|idx>      Focus menu row by index or ID (e.g. 7 or hud_maneuver_max_distance_m)
   --scroll <mode>       Scroll mode for initial render (nearest, start, bottom)
@@ -112,6 +114,10 @@ while [ $# -gt 0 ]; do
             ;;
         --widescreen)
             WIDESCREEN=1
+            shift
+            ;;
+        --show-disclaimer)
+            SHOW_DISCLAIMER=1
             shift
             ;;
         --sbn)
@@ -567,6 +573,13 @@ if [ "$USE_EMU" -eq 1 ]; then
     AA_FLAVORS_JSON=""
     WP_USB_JSON=""
 
+    # Skip the startup disclaimer with the tweak's own patch, unless --show-disclaimer is given.
+    DISCLAIMER_ADDED=0
+    case "$SHOW_DISCLAIMER: $SELECTED_TWEAKS " in
+        1:*|*" disclaimer "*) ;;
+        *) SELECTED_TWEAKS="$SELECTED_TWEAKS disclaimer"; DISCLAIMER_ADDED=1 ;;
+    esac
+
     for tid in $SELECTED_TWEAKS; do
         tweak_dir="$REPO_DIR/usb/tweaks/$tid"
         manifest_conf="$tweak_dir/manifest.conf"
@@ -600,6 +613,12 @@ if [ "$USE_EMU" -eq 1 ]; then
             fi
             if patch_log=$(patch -p0 -t -N -i "$patch_file" "$emu_target" < /dev/null 2>&1); then
                 echo "Patched $APP for $tid in emulator"
+            elif [ "$tid" = disclaimer ] && [ "$DISCLAIMER_ADDED" -eq 1 ]; then
+                # Not requested by the user: keep the emulator usable with its own file.
+                mv "$emu_target.orig" "$emu_target"
+                rm -f "$emu_target.rej"
+                echo "WARNING: $APP does not take the $tid patch; the emulator keeps its own copy:" >&2
+                echo "$patch_log" >&2
             else
                 echo "ERROR: Patching $APP for $tid failed:" >&2
                 echo "$patch_log" >&2

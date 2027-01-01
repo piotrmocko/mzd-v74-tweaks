@@ -146,8 +146,8 @@
 
     var ICON_PACKS = [
         { id: 'stock', defaultLabel: 'Original (default)', defaultShortLabel: 'Default' },
-        { id: 'solid', defaultLabel: 'Modern solid', defaultShortLabel: 'Modern solid' },
-        { id: 'light', defaultLabel: 'Modern light', defaultShortLabel: 'Modern light' }
+        { id: 'solid', defaultLabel: 'Modern solid', defaultShortLabel: 'Solid' },
+        { id: 'light', defaultLabel: 'Modern light', defaultShortLabel: 'Light' }
     ];
 
     function iconPackOptions(state, tr) {
@@ -195,7 +195,28 @@
         { id: 'main_menu_set', text1Id: 'Settings', defaultLabel: 'Settings' }
     ];
 
+    // Calls a function of resident.js; null when it cannot be reached.
+    function askResident(name) {
+        try {
+            var host = (window.parent && window.parent[name]) ? window.parent : window;
+            return typeof host[name] === 'function' ? host[name]() : null;
+        } catch (ignore) {
+            return null;
+        }
+    }
+
+    // The name under the Settings icon on the main menu, or null while it is the factory one.
+    function settingsCoinName() {
+        return askResident('mzdTweaksSettingsCoinName');
+    }
+
     function getJciSystemLabel(item) {
+        var coinName = item.id === 'main_menu_set' ? settingsCoinName() : null;
+        if (coinName) { return coinName; }
+        return factoryLabel(item);
+    }
+
+    function factoryLabel(item) {
         try {
             var fw = (window.parent && window.parent.framework) || window.framework;
             if (fw && fw.localize && typeof fw.localize.getLocStr === 'function') {
@@ -206,6 +227,75 @@
             }
         } catch (ignore) {}
         return item.defaultLabel;
+    }
+
+    function driveDashInstalled() {
+        var registry, modules, i;
+        try {
+            registry = (window.parent && window.parent.mzdGuiRegistry) || window.mzdGuiRegistry;
+        } catch (ignore) {}
+        modules = registry && registry.modules;
+        for (i = 0; modules && i < modules.length; i += 1) {
+            if (modules[i] && modules[i].id === 'drivedash') { return true; }
+        }
+        return false;
+    }
+
+    // What the Settings icon opens. DriveDash stays selected while it is not installed. Vehicle
+    // can always be selected, because the car reports Fuel Economy only some time after startup.
+    // blocked: the icon opens Settings for now, and text2 says why.
+    function setOpensOptions(tr) {
+        var missing = !driveDashInstalled(), noVehicle = askResident('mzdTweaksFuelEconomyAvailable') === false;
+        return [
+            { value: 'settings', label: tr('set_opens_settings', 'Settings (default)'), shortLabel: factoryLabel({ text1Id: 'Settings', defaultLabel: 'Settings' }) },
+            { value: 'vehicle', label: tr('set_opens_vehicle', 'Vehicle Monitor (Fuel Economy)'), text2: noVehicle ? tr('set_opens_vehicle_unavailable', 'Not available, opens Settings') : '', shortLabel: tr('set_opens_short_vehicle', 'Vehicle'), blocked: noVehicle },
+            { value: 'drivedash', label: 'DriveDash', text2: missing ? tr('set_opens_drivedash_hint', 'Requires DriveDash') : '', shortLabel: 'DriveDash', missing: missing, blocked: missing }
+        ];
+    }
+
+    function selectedSetOpens(state, options) {
+        var i;
+        for (i = 0; i < options.length; i += 1) {
+            if (state && state.main_menu_set_opens === options[i].value) { return i; }
+        }
+        return 0;
+    }
+
+    // The second line of the row: where Settings is now, or why the icon still opens it.
+    function setOpensHint(tr, option) {
+        if (option.value === 'settings') { return ''; }
+        return option.blocked ? option.text2 : tr('main_menu_set_opens_hint', 'Moves Settings to Applications menu');
+    }
+
+    function setOpensPage(tr, index) {
+        function select(option) {
+            return function (api) {
+                var current = (api.state() || {}).main_menu_set_opens || 'settings';
+                api.back(true);
+                if (current !== option.value) { api.save('main_menu_set_opens', option.value); } else { api.render(); }
+            };
+        }
+        return {
+            id: 'set_opens',
+            title: tr('main_menu_set_opens', 'Settings opens'),
+            index: index,
+            entries: function (api) {
+                var options = setOpensOptions(api.t), selected = selectedSetOpens(api.state(), options), list = [], i, row;
+                for (i = 0; i < options.length; i += 1) {
+                    row = { id: 'set-opens-' + options[i].value, label: options[i].label, disabled: options[i].missing === true, select: select(options[i]) };
+                    if (options[i].text2) {
+                        row.itemStyle = 'style04';
+                        row.text2 = options[i].text2;
+                        row.image1 = i === selected ? 'common/images/icons/IcnListCheckmark.png' : '';
+                    } else {
+                        row.checkable = true;
+                        row.checked = i === selected;
+                    }
+                    list.push(row);
+                }
+                return list;
+            }
+        };
     }
 
     function isAudioSourceAvailable(source) {
@@ -486,6 +576,9 @@
             var mainMenuCustomLabel = state.main_menu_order_custom ?
                 tr('custom', 'Custom') :
                 tr('default', 'Default');
+            var setOpens = setOpensOptions(tr);
+            var setOpensNow = setOpens[selectedSetOpens(state, setOpens)];
+            var setOpensText2 = setOpensHint(tr, setOpensNow);
             var rows = [
                 {
                     id: 'theme_menu',
@@ -549,6 +642,18 @@
                 { key: 'main_menu_com_aa_cp', type: 'bool', label: tr('main_menu_com_aa_cp', 'Communication opens AA/CP phone') },
                 { key: 'main_menu_nav_aa_cp', type: 'bool', label: tr('main_menu_nav_aa_cp', 'Navigation opens AA/CP maps') },
                 { key: 'main_menu_ent_first_source', type: 'bool', label: tr('main_menu_ent_first_source', 'Entertainment opens first source') },
+                {
+                    key: 'main_menu_set_opens',
+                    label: tr('main_menu_set_opens', 'Settings opens'),
+                    itemStyle: setOpensText2 ? 'style09' : null,
+                    text2: setOpensText2,
+                    detail: setOpensNow.shortLabel,
+                    caret: true,
+                    select: function (api) {
+                        var options = setOpensOptions(api.t), selected = selectedSetOpens(api.state(), options);
+                        api.openPage(setOpensPage(api.t, options[selected].missing ? 0 : selected));
+                    }
+                },
                 { id: 'section_list_menu', type: 'section', label: tr('section_list_menu', 'List menu') },
                 { key: 'list_loop', type: 'bool', label: tr('list_loop', 'List menu loop') },
                 { key: 'list_beep', type: 'bool', label: tr('list_beep', 'List menu beep'), defaultValue: true },

@@ -103,6 +103,7 @@ local DEFAULTS = {
     main_menu_coins_size = 100,
     main_menu_icons = 'stock',
     icon_pack = 'stock',
+    main_menu_set_opens = 'settings',
     main_menu_coins_glow = true,
     main_menu_com_aa_cp = false,
     main_menu_nav_aa_cp = false,
@@ -134,7 +135,7 @@ for i, k in ipairs(AUDIO_KEYS) do
 end
 DEFAULTS.audio_order = DEFAULT_AUDIO_ORDER
 
-local function js(a, b, c, d, custom, audio_table, statusbar_date, theme, main_menu_coins_glow, coins_size, coins_layout, bluetooth_notification, main_menu_custom, main_menu_table, nav_notification, aa_cp_notification, usb_notification, main_menu_com_aa_cp, main_menu_nav_aa_cp, main_menu_ent_first_source, icons, icon_pack, sharper_text, nav_sd_notification)
+local function js(a, b, c, d, custom, audio_table, statusbar_date, theme, main_menu_coins_glow, coins_size, coins_layout, bluetooth_notification, main_menu_custom, main_menu_table, nav_notification, aa_cp_notification, usb_notification, main_menu_com_aa_cp, main_menu_nav_aa_cp, main_menu_ent_first_source, icons, icon_pack, sharper_text, nav_sd_notification, set_opens)
     usb_notification = usb_notification or 'true'
     nav_sd_notification = nav_sd_notification or 'true'
     main_menu_coins_glow = main_menu_coins_glow or 'true'
@@ -173,6 +174,7 @@ local function js(a, b, c, d, custom, audio_table, statusbar_date, theme, main_m
         '    "main_menu_coins_size": ' .. tostring(coins_size) .. ',',
         '    "main_menu_icons": "' .. (icons or 'stock') .. '",',
         '    "icon_pack": "' .. (icon_pack or 'stock') .. '",',
+        '    "main_menu_set_opens": "' .. (set_opens or 'settings') .. '",',
         '    "theme": "' .. theme .. '",',
         '    "main_menu_order": {'
     }
@@ -214,6 +216,7 @@ do
         main_menu_coins_size = 100,
         main_menu_icons = 'stock',
         icon_pack = 'stock',
+        main_menu_set_opens = 'settings',
         main_menu_coins_glow = false,
         main_menu_com_aa_cp = true,
         main_menu_nav_aa_cp = true,
@@ -718,4 +721,30 @@ do
     assert(not ok and tostring(err):match('Invalid setting value'), 'non-boolean nav_sd_notification refused')
 end
 
-print('MZD_TWEAKS_SERVICE_PASSED: old settings.js without nav_sd_notification, sharper_text, main_menu_ent_first_source, main_menu_nav_aa_cp, main_menu_com_aa_cp and usb_reconnect_notification, the old fuel ending time ignored and dropped, status bar date modes and old true/false, defaults, parsing, audio order, js written, refusals change nothing, failed temp write and failed publish keep the saved settings.')
+-- What the Settings icon opens: one of three values; a settings.js saved before the key existed, or with
+-- another value, opens the factory Settings.
+do
+    local line = '    "main_menu_set_opens": "settings",\n'
+    for _, old in ipairs({ '', '    "main_menu_set_opens": "phone",\n' }) do
+        local fs = fake_files((js('true', 'true', 'false', 'true'):gsub(line, old)))
+        local settings = service(fs).request('get').settings
+        assert(settings.main_menu_set_opens == 'settings', 'missing or unknown main_menu_set_opens reads as settings')
+        assert(settings.main_menu_loop == true and settings.short_delay == true, 'old values kept')
+    end
+    for _, value in ipairs({ 'vehicle', 'drivedash', 'settings' }) do
+        local fs = fake_files(js('true', 'true', 'false', 'true'))
+        local res = service(fs).request('set', { key = 'main_menu_set_opens', value = value })
+        assert(res.settings.main_menu_set_opens == value and res.settings.main_menu_loop == true, 'set keeps the other values')
+        assert(fs.content == js('true', 'true', 'false', 'true', 'false', nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, value), value .. ' written')
+        assert(service(fs).request('get').settings.main_menu_set_opens == value, value .. ' read back')
+    end
+    for _, value in ipairs({ 'phone', '', true, 1 }) do
+        local before = js('true', 'true', 'false', 'true')
+        local fs = fake_files(before)
+        local ok, err = pcall(service(fs).request, 'set', { key = 'main_menu_set_opens', value = value })
+        assert(not ok and tostring(err):match('Invalid setting value'), 'unknown main_menu_set_opens refused')
+        assert(fs.content == before, 'a refused value changes nothing')
+    end
+end
+
+print('MZD_TWEAKS_SERVICE_PASSED: what the Settings icon opens, old settings.js without nav_sd_notification, sharper_text, main_menu_ent_first_source, main_menu_nav_aa_cp, main_menu_com_aa_cp and usb_reconnect_notification, the old fuel ending time ignored and dropped, status bar date modes and old true/false, defaults, parsing, audio order, js written, refusals change nothing, failed temp write and failed publish keep the saved settings.')

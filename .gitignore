@@ -2,6 +2,7 @@
 /usb/exports/
 /usb/installer-logs/
 /usb/reports/
+/usb/update/
 # Private local evidence and development leftovers
 /private/
 __pycache__/

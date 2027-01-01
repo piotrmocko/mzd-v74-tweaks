@@ -1743,6 +1743,36 @@ test("RESTORE_UI", async (t) => {
     assert.doesNotMatch(x.nodes["dialog-description"].textContent, /Cannot install/);
   });
 
+  await t.test("a failed installer update is shown without a Restore shortcut or a block", () => {
+    x = boot(undefined, false, false, true, false, false,
+      "mode\tupdate_failed\nblock_installs\tfalse\naction\tnone\tThe MZD Installer update to 2.2.0 could not be applied.\n");
+    assert.equal(x.nodes["dialog-title"].textContent, "MZD Tweaks - System check");
+    assert.match(x.nodes["dialog-description"].textContent, /update to 2\.2\.0 could not be applied/);
+    assert(x.nodes.action.className.includes("hidden"));
+    x.click("back");
+    assert(x.nodes.overlay.className.includes("hidden"));
+  });
+
+  await t.test("an installer update that waits for Update All is shown without a block", () => {
+    x = boot(undefined, false, false, true, false, false,
+      "mode\tupdate_waiting\nblock_installs\tfalse\naction\tnone\tThe MZD Installer update to 2.2.0 is waiting.\n");
+    assert.match(x.nodes["dialog-description"].textContent, /update to 2\.2\.0 is waiting/);
+    assert(x.nodes.action.className.includes("hidden"));
+    x.click("back");
+    assert(x.nodes.overlay.className.includes("hidden"));
+  });
+
+  await t.test("an unfinished installer update blocks installs", () => {
+    x = boot(undefined, false, false, true, false, false,
+      "mode\tupdate_unfinished\nblock_installs\ttrue\naction\tnone\tThe MZD Installer update to 2.2.0 is not finished.\n");
+    assert.match(x.nodes["dialog-description"].textContent, /not finished/);
+    x.click("back");
+    x.nodes.tabs.children.find((n) => n.textContent.indexOf("Interface") === 0).onclick();
+    x.click("tweak-patch-example");
+    x.pump();
+    assert(x.nodes.action.disabled);
+  });
+
   await t.test("system check shortcut opens Restore System with the suggested scope", () => {
     x = boot(undefined, false, false, true, false, false,
       "mode\tupstream_or_modified\nblock_installs\tfalse\naction\trestore-system:all\tOther mods changed system files.\n" +
@@ -1934,6 +1964,65 @@ test("RESTART_UI", async (t) => {
     x.click("action");
     x.pump();
     assert(x.calls.some((a) => a[0] === "event" && a[1] === "restart"));
+  });
+
+  const finishExitRun = () => {
+    x = boot();
+    x.states.ssh = "uninstalled";
+    x.customOutput.ssh = "MZD_EXIT_REQUIRED mode=discard\nVersion ready.\n";
+    x.click("refresh");
+    x.pump();
+    x.nodes.tabs.children
+      .find((n) => n.textContent.indexOf("Tools") === 0)
+      .onclick();
+    x.click("tweak-ssh");
+    x.click("action");
+    x.pump();
+    assert.doesNotMatch(x.nodes["dialog-output"].textContent, /MZD_EXIT/);
+    assert.equal(x.nodes.back.textContent, "Cancel");
+    assert.equal(x.doc.activeElement.id, "result-ok");
+  };
+
+  await t.test("OK closes the installer after MZD_EXIT_REQUIRED", () => {
+    finishExitRun();
+    x.click("result-ok");
+    x.pump();
+    assert(x.calls.some((a) => a[0] === "event" && a[1] === "close"));
+  });
+
+  await t.test("Cancel undoes the run and keeps the installer open", () => {
+    finishExitRun();
+    x.customOutput.ssh = "Deleted.\n";
+    x.click("back");
+    assert.match(x.nodes["result-ok"].className, /hidden/);
+    assert.equal(x.nodes["dialog-output"].textContent, "");
+    x.pump();
+    const last = x.calls.filter((a) => a[0] === "action" && a[2] !== "status").pop();
+    assert.equal(last[last.length - 1], "mode=discard");
+    assert.match(x.nodes["dialog-output"].textContent, /Deleted/);
+    assert.match(x.nodes.back.className, /hidden/);
+    x.click("result-ok");
+    x.pump();
+    assert(!x.calls.some((a) => a[0] === "event" && a[1] === "close"));
+  });
+
+  await t.test("a failed run with MZD_EXIT_REQUIRED does not close", () => {
+    x = boot();
+    x.states.ssh = "uninstalled";
+    x.customOutput.ssh = "MZD_EXIT_REQUIRED mode=discard\n";
+    x.outcomes.ssh = 1;
+    x.click("refresh");
+    x.pump();
+    x.nodes.tabs.children
+      .find((n) => n.textContent.indexOf("Tools") === 0)
+      .onclick();
+    x.click("tweak-ssh");
+    x.click("action");
+    x.pump();
+    assert.notEqual(x.nodes.back.textContent, "Cancel");
+    x.click("result-ok");
+    x.pump();
+    assert(!x.calls.some((a) => a[0] === "event" && a[1] === "close"));
   });
 
   await t.test("a rejected restart request leaves both choices usable", () => {

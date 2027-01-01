@@ -20,6 +20,7 @@ Runtime source remains in `usb/`, executable tests in `tests/`, and tools in `to
 - [CMU BusyBox: the version to target and its limits](CMU-BusyBox.md)
   -  [CMU BusyBox applet reference](CMU-BusyBox-reference.md)
 - [Date and time on the CMU](CMU-time.md)
+- [Installer updates over Wi-Fi and release signing](Installer-updates.md)
 
 ## Examples
 

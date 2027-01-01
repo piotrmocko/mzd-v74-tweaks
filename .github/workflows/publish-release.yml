@@ -140,7 +140,7 @@ jobs:
           fi
 
           # The ZIP script from main runs on the tagged tree after the checkout.
-          cp build/release-zip.sh "$RUNNER_TEMP/release-zip.sh"
+          cp build/release-zip.sh build/release-sign.sh "$RUNNER_TEMP/"
           {
             printf 'tag=%s\n' "$tag"
             printf '%s\n' "$facts"
@@ -158,6 +158,16 @@ jobs:
           sh "$RUNNER_TEMP/release-zip.sh" "$archive"
           printf 'archive=%s\n' "$archive" >> "$GITHUB_OUTPUT"
 
+      # A prerelease holds the VERSION of the final release. Signed, it could be passed off to a car as that release.
+      - name: Sign the release ZIP for in-car updates
+        if: steps.release.outputs.prerelease != 'true'
+        env:
+          ARCHIVE: ${{ steps.zip.outputs.archive }}
+          RELEASE_SIGNING_KEY: ${{ secrets.RELEASE_SIGNING_KEY }}
+        run: |
+          set -euo pipefail
+          sh "$RUNNER_TEMP/release-sign.sh" "$ARCHIVE" usb/tweaks/update-installer/assets/release-key.pem
+
       - name: Publish the release
         id: publish
         env:
@@ -173,15 +183,21 @@ jobs:
           # Set before creating, so a run that fails or is cancelled during the
           # upload still deletes its draft.
           echo "draft_created=true" >> "$GITHUB_OUTPUT"
-          gh release create "$TAG" "$ARCHIVE" \
+          files=("$ARCHIVE")
+          if [ -f "$ARCHIVE.sig" ]; then
+            files+=("$ARCHIVE.sig")
+          fi
+          gh release create "$TAG" "${files[@]}" \
             --title "$TAG" \
             --notes-file dist/release-notes.md \
             --verify-tag \
             "${release_flags[@]}"
 
-          expected="$(basename "$ARCHIVE") $(wc -c < "$ARCHIVE" | tr -d ' ')"
+          expected=$(for file in "${files[@]}"; do
+            echo "$(basename "$file") $(wc -c < "$file" | tr -d ' ')"
+          done | sort)
           assets=$(gh release view "$TAG" --json assets \
-            --jq '.assets[] | select(.state == "uploaded") | .name + " " + (.size | tostring)')
+            --jq '.assets[] | select(.state == "uploaded") | .name + " " + (.size | tostring)' | sort)
           if [ "$assets" != "$expected" ]; then
             echo "::error::Draft release assets are '$assets', expected '$expected'."
             exit 1
