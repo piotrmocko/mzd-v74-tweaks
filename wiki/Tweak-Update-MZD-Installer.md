@@ -5,7 +5,7 @@
 Checks for a newer version of MZD Installer and its tweaks over the car's own Wi-Fi and downloads it to your USB drive, without a computer.
 
 > [!NOTE]
-> Tested in a car on firmware 74.00.324. It needs [Secure Downloads (curl)](Tweak-Secure-Downloads) for the connection to GitHub and shows **Unavailable** until that is installed.
+> Tested in a car on firmware 74.00.324 with an unsigned release from a fork and an earlier version of the download code. A signed official update has not been tried in a car yet. It needs [Secure Downloads (curl)](Tweak-Secure-Downloads) for the connection to GitHub and shows a warning until that is installed.
 
 ## ⚙️ Settings
 

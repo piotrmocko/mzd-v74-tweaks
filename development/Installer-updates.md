@@ -6,7 +6,8 @@ drive. The launcher applies it on Exit, which **OK** on the result starts (`MZD_
 ## Download
 
 - `fetch.sh` downloads with the curl of the tweak `curl-ssl`, which checks the certificate and the host name. It is declared
-  in `requires`; status is `unavailable` and Run refuses while it is not installed. **Delete the download** works without it.
+  in `requires`; while it is not installed, the detail view shows a warning (`preflight`) and Run refuses. The menu does not
+  show it as unavailable, because the launcher does not ask a command tweak for its status. **Delete the download** works without it.
 - curl refuses every connection while the car has no valid date, or when GitHub uses a CA that is newer than the installed
   `cacert.pem`. The USB drive then has to be updated on a computer.
 - A release must also carry a signature, checked with the factory `openssl`. It protects against a release that somebody
@@ -20,6 +21,7 @@ drive. The launcher applies it on Exit, which **OK** on the result starts (`MZD_
 - A source that names the official repository is skipped, also with other capitals or a trailing `.git`. Otherwise
   `unsigned=true` could switch off its signature check.
 - `unsigned=true` in such a source skips the signature check.
+- **Only check** (`check`) never offers to apply or delete an update that is already downloaded.
 - **Download even if same or older** (`replace`) skips the version comparison and the update that is already downloaded, not the signature check.
 - The signature is downloaded to RAM before an update that waits for Exit is deleted, so a release without one does not
   discard it.
