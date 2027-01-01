@@ -93,6 +93,16 @@ assert(text().includes('7.0') && text().includes('1.27') && text().includes('18.
 p.requests[1]('Service is unavailable.'); p.run(); assert(text().includes('1.27'), 'A failed refresh keeps the last trip');
 assert.equal(c.cleanUp(), 'stock'); assert.equal([...p.timers.values()].filter(f => !/later|retry/.test(String(f))).length <= 1, true); p.requests[1]('', { trip: null });
 
+// A service that stops answering: one missed request keeps the trip, then the dashes come; a new answer brings it back.
+for (const silent of [false, true]) {
+    p = page(); let clock = 1e6; p.win.Date = function () { this.getTime = () => clock; }; p.load(); c = p.open();
+    const tick = () => { clock += 10000; [...p.timers.values()].find(f => /result/.test(String(f)))(); if (!silent) { p.requests[p.requests.length - 1]('Service is unavailable.'); } p.run(); };
+    p.requests[0]('', { trip: { litres: 1.2726, km: 18.299, minutes: [] } }); p.run(); assert(text().includes('1.27'));
+    tick(); assert(text().includes('1.27'), 'one missed answer'); tick(); assert(!text().includes('1.27') && text().includes('--.-'), text());
+    p.requests[p.requests.length - 1]('', { trip: { litres: 1.5, km: 20, minutes: [] } }); p.run(); assert(text().includes('1.50'), text()); c.cleanUp();
+    clock += 3600000; c = p.open(); assert(text().includes('1.50'), 'opened again: no dashes before the first answer'); c.cleanUp();
+}
+
 // Fourth value: driving time as h:mm, whole minutes (none from an older service).
 p = page(); p.load(); c = p.open(); assert(text().includes('Driving time') && text().includes('-:--'), text());
 p.requests[0]('', { trip: { litres: 1.2726, km: 18.299, seconds: 3959, minutes: [] } }); p.run();
@@ -135,12 +145,12 @@ assert.equal(p.appsRow(1), true, 'Applications row back after dispose');
     assert.equal(r.shown(), true, 'a car that has the screen keeps the row');
 }
 
-// Control screen: tyre values only in demo mode, the battery percentage in demo mode or from the car, i-stop icons from the stock state.
-p = page({ loaded: true }); p.set({ tyre_data: 'off', battery_soc: 'off' }); p.load('EcoStatusCtrl');
+// Control screen: tyre values only in demo mode, the battery percentage only from the car, i-stop icons from the stock state.
+p = page({ loaded: true }); p.set({ tyre_data: 'off' }); p.load('EcoStatusCtrl');
 c = p.control('iEloopiStop'); assert(c._screen, 'styled'); text = () => c._screen.layer.text();
 assert(!/bar/.test(text()) && /Battery/.test(text()) && /Engine/.test(text()) && !/7\.8/.test(text()), text());
-c.cleanUp(); p.set({ tyre_data: 'demo', battery_soc: 'demo' }); c = p.control('iStopOnly');
-assert(/2\.3\|  ?bar|2\.3/.test(text()) && /Battery: 82 %/.test(text()), text());
+c.cleanUp(); p.set({ tyre_data: 'demo' }); c = p.control('iStopOnly');
+assert(/2\.3\|  ?bar|2\.3/.test(text()) && !/Battery:/.test(text()), text());
 c.cleanUp(); c = p.control('iEloopOnly'); assert(!/Engine/.test(text()), 'no i-stop row without i-stop');
 // Cylinder deactivation layout and the i-stop time/error modes: the stock average and boxes stay hidden, the icons keep the last state.
 c.cleanUp(); c = p.control('iEloopiStop');
@@ -180,7 +190,7 @@ c = p.control('iEloopiStop'); assert(!c._screen.layer.children.some(e => e.text(
 // Engine gauges: asked for on opening, dashes before the first answer (the car keeps its place), a missing value as dashes,
 // an answer without values keeps the last ones, the poll stops with the screen.
 assert(p.engine.length >= 1 && /Coolant/.test(text()) && !/88/.test(text()) && /– –/.test(text()), 'dashes before an answer: ' + text());
-p.set({ battery_soc: 'off' }); p.engine[p.engine.length - 1]('', { engine: { coolant: 88, pedal: 35 } }); p.run();
+p.engine[p.engine.length - 1]('', { engine: { coolant: 88, pedal: 35 } }); p.run();
 assert(/Coolant/.test(text()) && /88/.test(text()) && /Accelerator/.test(text()) && /35/.test(text()) && /Intake air\b/.test(text()) && /– –/.test(text()), text());
 assert(!/Battery:/.test(text()), 'no battery reading: the plain title');
 p.engine[p.engine.length - 1]('', { engine: { coolant: 88, pedal: 35, battery: 63.5 } }); p.run();
@@ -265,7 +275,7 @@ p.engine[p.engine.length - 1]('', { engine: { rpm: 900 } }); poll(); assert.equa
     const all4 = { coolant: 88, rpm: 1500, battery: 64, oil: 97, p1: 2.3, p2: 2.3, p3: 2.3, p4: 2.3, obd_age: 10 };
     const start = () => {
         const q = page({ loaded: true }); q.clock = 1e6; q.win.Date = function () { this.getTime = () => q.clock; };
-        q.set({ gauge_2: 'rpm', gauge_3: 'oil', tyre_data: 'obd', battery_soc: 'off' }); q.load('EcoStatusCtrl'); q.c = q.control('iEloopiStop');
+        q.set({ gauge_2: 'rpm', gauge_3: 'oil', tyre_data: 'obd' }); q.load('EcoStatusCtrl'); q.c = q.control('iEloopiStop');
         q.tick = ms => { q.clock += ms; [...q.timers.values()].find(f => /wantedFast/.test(String(f)))(); };
         q.say = (e, error) => q.engine[q.engine.length - 1](error || '', error ? null : { engine: e });
         q.text = () => q.c._screen.layer.text(); q.tyres = () => (q.text().match(/2\.3/g) || []).length;
@@ -317,7 +327,7 @@ p.win.framework._setStatusBar('system', 'Applications', {});
 assert.deepEqual(p.title, ['system', 'Applications', ''], 'the app icon is back before the stock title is set');
 
 // The next screen is built while the previous one is still in view: the header and the dark ground change when that one
-// has faded out (car 12. 27.: title over the G Monitor), at the latest when it closes.
+// has faded out, at the latest when it closes.
 {
     const q = page({ loaded: true }), bg = node(), name = node(), polls = () => q.run(); q.load(); q.load('EcoStatusCtrl');
     q.win.document.querySelector = s => ({ '.CommonBgImg': bg, '.StatusBarCtrlAppName': name }[s] || null);
@@ -434,6 +444,27 @@ guideStart(); see({ p1: 2.6 }); see({ p1: 2.6, p2: 2.6 }); see({ p1: 2.6, p2: 2.
 assert.equal(mapsSent(), saves + 1, 'the old assignment stays'); click('fuel:sub:tyre_wheels'); assert.equal(rows()[0], 'Front left=Sensor 2');
 guideStart(); see({ p1: 2.6 }); touch(1); assert(task() && lines()[0] === 'Rear left', 'OK by touch');
 p.ctxt = 'FuelConsumption'; tick(); assert(!guideWindow(), 'another screen: the window goes'); p.ctxt = 'Settings';
+// The stock app fills the list again while a sub-list is open (Global.AtSpeed / NoSpeed): the sub-list stays, with its selected row.
+{
+    const q = page({ loaded: true }); q.load(); q.ctxt = 'Settings'; q.set({ tyre_data: 'obd' });
+    const l = q.list, tap = a => q.app._listItemClickCallback(null, a, {}), names = () => Array.from(l.dataList.items, r => r.text1);
+    const goBack = () => q.win.framework.sendEventToMmui('common', 'Global.GoBack');
+    q.app._ecoenergySettingList = { items: [{ text1: 'stock 1' }, { text1: 'stock 2' }] }; q.app._populateSettingList(); const main = names();
+    tap('fuel:sub:side'); assert.deepEqual(names(), ["Driver's side (default)", 'Left', 'Right'], 'no hint under the sides');
+    tap('fuel:sub:gauges'); const gauges = names(); l.properties = { focussedItem: 2 };
+    for (let i = 0; i < 2; i++) { q.app._populateSettingList(); assert.equal(l.title, 'Gauges'); assert.deepEqual(names(), gauges); assert.equal(l.focus, 2, 'the selected row stays'); }
+    goBack(); assert.deepEqual(names(), main, 'one BACK: the main list'); assert.equal(l.title, 'Settings');
+    // the guide window keeps its step
+    const host = node(); host.appendChild(l.divElt = node()); l.handleControllerEvent = () => 'stock';
+    const win = () => host.children.filter(e => /FuelGuide\b/.test(e.className)), answer = v => q.engine[q.engine.length - 1]('', { engine: Object.assign({ p1: 2.3, p2: 2.3, p3: 2.3, p4: 2.3, obd_age: 1 }, v) });
+    tap('fuel:sub:tyre_learn'); answer({}); answer({ p2: 2.6 }); const shown = win()[0].text(), asked = q.refresh.length;
+    q.app._populateSettingList(); assert.equal(win().length, 1); assert.equal(win()[0].text(), shown, 'the step stays'); assert.equal(q.refresh.length, asked, 'no extra reading');
+    // the settings opened anew start with the main list, which the stock code fills itself
+    const P = Object.getPrototypeOf(q.app); q.app._ecoSettingsReady(); q.app._populateSettingList(); assert.equal(win().length, 0); assert.deepEqual(names(), main);
+    assert(P._ecoSettingsReady._fuelWrapped);
+    // a fault in our rows leaves the stock call working
+    q.app._ecoenergySettingList = null; q.app._populateSettingList(); assert(q.logs.length > 0);
+}
 
 // OBD Adapter row: opens the OBD tweak's menu over Applications and comes back to the settings on Back. A small MMUI
 // moves the screens; at = where it is, holdHome keeps it from arriving.
@@ -527,7 +558,7 @@ assert.equal(vehicle(own2.concat({ id: 'z', menuPath: 'Vehicle/Sub' }), 0), fals
 }
 
 // a car that gives no values at all: no gauges, no charge
-p = page({ loaded: true }); p.set({ tyre_data: 'off', battery_soc: 'off' }); p.load('EcoStatusCtrl'); c = p.control('iEloopiStop');
+p = page({ loaded: true }); p.set({ tyre_data: 'off' }); p.load('EcoStatusCtrl'); c = p.control('iEloopiStop');
 assert(/Coolant/.test(text()), 'dashes first'); p.engine[p.engine.length - 1]('', { engine: {} }); p.run();
 assert(!/Coolant/.test(text()) && !/Battery:/.test(text()), 'no values: no gauges, no charge: ' + text());
 // The car and the tyre values move out until the gauges have gauge.gap (30) to the inner tyre values; the far ones stay on the screen.
@@ -544,7 +575,7 @@ c = p.open({ umpButtonConfig: { ApplicationsMenu: {}, Reset: {}, SelectSettings:
 c.cleanUp(); c = p.open({ umpButtonConfig: { SwitchView: {}, ApplicationsMenu: {} } }); assert.equal(c._screen.buttons.disabled('next'), false, 'switch'); c.cleanUp();
 
 // The rotary redraws the buttons in place: the CMU's Opera shows a newly inserted canvas empty, so a new canvas per step
-// left the selection where it was (car 12. 14.).
+// left the selection where it was.
 p = page({ loaded: true }); p.load(); c = p.open();
 const btns = c._screen.buttons, kept = [...btns.root.children], was = btns.focus;
 c.handleControllerEvent('cw');
@@ -571,7 +602,7 @@ for (const [from, way, set, style] of [['ControlStatus', ['Effectiveness', 'Fuel
     now = way[way.length - 1]; s.buttons.run('next'); assert(nexts() >= 2, 'free again: ' + hint); s.stop();
 }
 // A screen turned off is skipped once, when the framework shows it: the stock framework queues a context change while it
-// is busy and later routes the same message again through routeMmuiMsg (car 12. 14.: the screens paged on by themselves).
+// is busy and later routes the same message again through routeMmuiMsg (else the screens page on by themselves).
 p = page({ loaded: true }); p.load(); p.set({ page_effect: false, page_fuel: false, page_g: false });
 const fw = p.win.framework, skipped = () => p.sent.filter(x => x === 'SelectSwitchView').length;
 fw._FWK_STATE_IDLE = 'idle'; fw._frameworkState = 'busy';
@@ -582,8 +613,8 @@ fw.routeMmuiMsg(toEffect); p.run(); assert.equal(skipped(), 1, 'the same message
 // the skipped screen is not drawn (no flash of its content)
 fw.routeMmuiMsg({ msgType: 'ctxtChg', uiaId: 'ecoenergy', ctxtId: 'FuelConsumption', params: {} }); c = p.open();
 assert.equal(c._screen.root.style.visibility, 'hidden', 'skipped screen hidden'); p.run(); assert.equal(skipped(), 2); c.cleanUp();
-// On Switch View the MMUI sets the current screen again before it changes, as a message with its own contextSeq (car 12. 15.:
-// one press on Next paged past the Fuel screen, back to the control screen): one visit to a turned-off screen pages on once.
+// On Switch View the MMUI sets the current screen again before it changes, as a message with its own contextSeq (else
+// one press on Next pages past the Fuel screen, back to the control screen): one visit to a turned-off screen pages on once.
 p = page({ loaded: true }); p.load(); p.set({ page_effect: false });
 let seq = 0; const goes = ctxtId => { p.win.framework.routeMmuiMsg({ msgType: 'ctxtChg', uiaId: 'ecoenergy', ctxtId, contextSeq: ++seq, params: {} }); p.run(); };
 const paged = () => p.sent.filter(x => x === 'SelectSwitchView').length;
@@ -605,17 +636,18 @@ p.run(); assert.deepEqual(routed, ['FuelConsumption', 'FuelConsumption'], 'only 
 press(); routed.length = 0; change('Effectiveness'); p.run(); assert.deepEqual(routed, ['transition', 'Effectiveness', 'transition'], 'shown when nothing follows');
 press(); routed.length = 0; at = 'Loading'; change('Effectiveness'); assert.deepEqual(routed, ['Effectiveness'], 'built when opened from elsewhere'); p.run();
 // The i-stop titles stay readable at night brightness: always white, never faint.
-p = page({ loaded: true }); p.set({ tyre_data: 'off', battery_soc: 'demo' }); p.load('EcoStatusCtrl');
+p = page({ loaded: true }); p.set({ tyre_data: 'off' }); p.load('EcoStatusCtrl');
 for (const glow of [true, false]) {
     c = p.control('iEloopiStop', [glow, glow, glow]);
+    p.engine[p.engine.length - 1]('', { engine: { battery: 82 } }); p.run();
     const title = c._screen.layer.children.find(e => /^Battery: 82 %$/.test(e.text()));
     assert.match(title.className, /FuelItemLabel/); assert(!title.style.opacity, 'not faint');
     c.cleanUp();
 }
 // The car stands at the same place with and without tyre values.
-const carAt = tyre_data => { const q = page({ loaded: true }); q.set({ tyre_data, battery_soc: 'off' }); q.load('EcoStatusCtrl'); const e = q.control('iEloopiStop'); q.engine.forEach(cb => cb(null, { engine: { coolant: 88, pedal: 10, intake: 12 } })); return [e._screen.carX, e._screen.out]; };
+const carAt = tyre_data => { const q = page({ loaded: true }); q.set({ tyre_data }); q.load('EcoStatusCtrl'); const e = q.control('iEloopiStop'); q.engine.forEach(cb => cb(null, { engine: { coolant: 88, pedal: 10, intake: 12 } })); return [e._screen.carX, e._screen.out]; };
 assert.deepEqual(carAt('off'), carAt('demo'), 'the car does not depend on the tyre values'); assert(carAt('off')[1] > 0);
-p = page({ loaded: true }); p.set({ tyre_data: 'off', battery_soc: 'off' }); p.load('EcoStatusCtrl'); c = p.control('iEloopiStop');
+p = page({ loaded: true }); p.set({ tyre_data: 'off' }); p.load('EcoStatusCtrl'); c = p.control('iEloopiStop');
 const layer = node(); layer.offsetWidth = 400; c._screen.div.querySelector = q => (/CarTopLayer/.test(q) ? layer : null);
 c._screen.shift(); c._screen.update(); const stands = c._screen.out; assert(stands > 0); c._screen.shift(); c._screen.update();
 assert.equal(c._screen.out, stands, 'measuring again leaves the car where it stands'); c.cleanUp();
@@ -667,7 +699,7 @@ for (const side of ['left', 'right']) {
             for (const gauges of [true, false]) {
                 for (const oil of [false, true]) {
                     const q = page({ loaded: true }); if (wide) { wideBody(q); }
-                    q.set(Object.assign({ button_side: side, tyre_data: 'off', battery_soc: 'off' }, gauges ? {} : { gauge_1: 'off', gauge_2: 'off', gauge_3: 'off', gauge_4: 'off', gauge_5: 'off', gauge_6: 'off' })); q.load('EcoStatusCtrl');
+                    q.set(Object.assign({ button_side: side, tyre_data: 'off' }, gauges ? {} : { gauge_1: 'off', gauge_2: 'off', gauge_3: 'off', gauge_4: 'off', gauge_5: 'off', gauge_6: 'off' })); q.load('EcoStatusCtrl');
                     const s = q.control('iEloopiStop'); if (cylinder) { s.properties.CylinderStatus = 'Cylinder_Act_2i_4'; s.setCylinderStatus(); q.run(); }
                     if (oil) { oilMessage(q, 'Normal_Level_half'); s.setIEloopData(); q.run(); }
                     const items = all(s._screen.layer, 'FuelItemLabel').map(e => ({ t: e.text(), x: px(e, 'left') + 5, y: px(e, 'top') + s._screen.top }));
@@ -684,7 +716,7 @@ for (const side of ['left', 'right']) {
 // Long titles on the normal display: one smaller size for the whole row, never into each other, the gauges or the screen's edge
 for (const side of ['left', 'right']) {
     for (const [w, least] of [[[53, 102, 28, 133], 17], [[53, 102, 28, 160], 15], [[70, 150, 28, 160], 13], [[90, 190, 28, 230], 13]]) {
-        const q = page({ loaded: true }); q.set({ button_side: side, tyre_data: 'off', battery_soc: 'off' }); q.load('EcoStatusCtrl');
+        const q = page({ loaded: true }); q.set({ button_side: side, tyre_data: 'off' }); q.load('EcoStatusCtrl');
         const s = q.control('iEloopiStop'), doc = q.win.document, make = doc.createElement; let n = 0;
         doc.createElement = tag => {
             const e = make.call(doc, tag); let width;
@@ -702,7 +734,7 @@ for (const side of ['left', 'right']) {
 }
 // A warning too long beside the engine: without the name, under the yellow dipstick
 for (const [wide, text] of [[60, 'Oil level: |low'], [400, '|low']]) {
-    const q = page({ loaded: true }); q.set({ button_side: 'left', tyre_data: 'off', battery_soc: 'off' }); q.load('EcoStatusCtrl');
+    const q = page({ loaded: true }); q.set({ button_side: 'left', tyre_data: 'off' }); q.load('EcoStatusCtrl');
     const s = q.control('iEloopiStop'), doc = q.win.document, make = doc.createElement;
     doc.createElement = tag => { const e = make.call(doc, tag); Object.defineProperty(e, 'offsetWidth', { get() { return /FuelOilLabel/.test(e.className) && /Oil level/.test(e.text()) ? wide : 10; }, set() { return; } }); return e; };
     oilMessage(q, 'LowLevel'); s.setIEloopData(); q.run(); doc.createElement = make;
@@ -712,7 +744,7 @@ for (const [wide, text] of [[60, 'Oil level: |low'], [400, '|low']]) {
 for (const side of ['left', 'right']) {
     for (const wide of [false, true]) {
         const q = page({ loaded: true }); if (wide) { wideBody(q); }
-        q.set({ button_side: side, tyre_data: 'off', battery_soc: 'off' }); q.load('EcoStatusCtrl');
+        q.set({ button_side: side, tyre_data: 'off' }); q.load('EcoStatusCtrl');
         let s = q.control('iEloopiStop'); q.engine.forEach(cb => cb(null, sixth)); q.run();
         const one = name => all(s._screen.layer, name)[0], hint = side + wide;
         const send = level => { oilMessage(q, level); s.setIEloopData(); q.run(); };
@@ -732,11 +764,11 @@ for (const side of ['left', 'right']) {
 {
     const q = page({ loaded: true }), get = q.win.framework.getAppInstance;
     q.win.framework.getAppInstance = id => id === 'vsm' ? { _barValue: 'Normal_Level_3Quarters' } : get(id);
-    q.set({ tyre_data: 'off', battery_soc: 'off' }); q.load('EcoStatusCtrl');
+    q.set({ tyre_data: 'off' }); q.load('EcoStatusCtrl');
     const s = q.control('iEloopOnly'); q.run(); const fill = all(s._screen.layer, 'FuelOilFill')[0];
     assert(fill && !fill.style.backgroundColor, 'kept by the stock app, stock blue');
     assert.equal(px(all(s._screen.layer, 'FuelOil')[0], 'left'), 256);
-    q.set({ button_side: 'right', tyre_data: 'off', battery_soc: 'off' }); const r = q.control('iEloopOnly'); q.run(); assert.equal(px(all(r._screen.layer, 'FuelOil')[0], 'left'), 544, 'clear of the i-ELOOP logo'); r.cleanUp();
+    q.set({ button_side: 'right', tyre_data: 'off' }); const r = q.control('iEloopOnly'); q.run(); assert.equal(px(all(r._screen.layer, 'FuelOil')[0], 'left'), 544, 'clear of the i-ELOOP logo'); r.cleanUp();
     q.win.document.body = Object.assign(node(), { className: 'mzd-theme-green' }); s._screen.recolour(); assert(/16,220,96/.test(fill.style.backgroundColor), 'theme colour');
     oilMessage(q, 'GrayOut'); s.setIEloopData(); q.run(); assert.equal(all(s._screen.layer, 'FuelOil').length, 0, 'a newer signal counts'); s.cleanUp();
 }
@@ -744,7 +776,7 @@ for (const side of ['left', 'right']) {
 {
     const store = {}, disk = { getItem: k => (k in store ? store[k] : null), setItem: (k, v) => { store[k] = String(v); } }, KEY = 'mzd-fuel-oil-levels';
     const drive = () => {
-        const q = page({ loaded: true }); q.win.localStorage = disk; q.set({ tyre_data: 'off', battery_soc: 'off' }); q.load('EcoStatusCtrl');
+        const q = page({ loaded: true }); q.win.localStorage = disk; q.set({ tyre_data: 'off' }); q.load('EcoStatusCtrl');
         const s = q.control('iEloopiStop'); q.engine.forEach(cb => cb(null, sixth)); q.run();
         const fill = () => { const f = all(s._screen.layer, 'FuelOilFill')[0]; return f ? px(f, 'height') : null; };
         return { fill, warn: () => all(s._screen.layer, 'FuelOilWarn').length, end: () => s.cleanUp(), send: level => { oilMessage(q, level); s.setIEloopData(); q.run(); return fill(); } };
@@ -765,7 +797,7 @@ for (const side of ['left', 'right']) {
     d = drive(); near(d.fill(), 0.22, 'not under MIN without a warning'); d.send('Normal_Level_quarter'); assert.equal(names(), 'Extreme_Low_Level,quarter,quarter'); d.end();
     for (const bad of ['{', 'null', '5', '{"length":2}', '[["toString",1],null,[]]']) { store[KEY] = bad; d = drive(); assert.equal(d.fill(), null, 'bad store: ' + bad); d.end(); }
 }
-// Buttons on the right (Piotr, 12. 24.): the fuel screen is the mirror image, from the right the buttons, the values, the charts
+// Buttons on the right: the fuel screen is the mirror image, from the right the buttons, the values, the charts
 for (const wide of [false, true]) {
     const at = {};
     for (const side of ['left', 'right']) {
@@ -967,7 +999,16 @@ g = forcesPage({ page_control: false, page_effect: false }); g.c.handleControlle
 // turned off, not loaded, faulty, the ending screen: the fuel screen as before
 g = forcesPage({ page_g: false }); pressKey(g, 1); assert.deepEqual(g.sent, ['SwitchView']); g.c.cleanUp();
 g = forcesPage({}); g.win.MzdGMonitor.create = () => { throw new Error('injected'); }; pressKey(g, 1);
-assert(!g.s.forces && g.s.body.style.visibility === '' && /injected/.test(g.logs.join())); g.c.cleanUp();
+assert(!g.s.forces && g.s.body.style.visibility === '' && /injected/.test(g.logs.join()));
+assert.deepEqual(g.sent, ['SwitchView'], 'the same press goes on to the next stock screen'); pressKey(g, 1); pressKey(g, 1);
+assert.equal(g.sent.length, 3, 'every press goes on'); assert.equal(g.logs.filter(l => /injected/.test(l)).length, 1, 'the fault is tried once'); g.c.cleanUp();
+// a fault while it starts: it is stopped and left out; without another screen Next is not stuck on an error either
+{
+    const q = forcesPage({ page_control: false, page_effect: false }); let stops = 0;
+    q.win.MzdGMonitor.create = () => ({ start() { throw new Error('start fault'); }, stop() { stops++; } });
+    pressKey(q, 1); assert(!q.s.forces); assert.equal(stops, 1); pressKey(q, 1); assert.equal(q.logs.filter(l => /start fault/.test(l)).length, 1);
+    q.c.cleanUp(); assert.equal(stops, 1, 'the faulty one is not touched again');
+}
 g = forcesPage({ page_fuel: false }, { mode: 'ending' }); assert(!g.s.forces && !g.s.buttons); g.c.cleanUp();
 // buttons on the right: the mirror image
 g = forcesPage({ button_side: 'right' }); pressKey(g, 1); assert.equal(g.options.layout.x, 260); assert(g.options.layout.waitingEnd < 737, 'left of the button column'); g.c.cleanUp();
@@ -983,3 +1024,25 @@ for (const side of ['left', 'right']) {
 }
 assert.match(source, /FORCES_TEXTS = \{[^}]*pedal: 'accel_pedal', intake: 'intake_air'/);
 console.log('G Monitor view: ok');
+
+// Between two of our screens the framework's "Snap" replaces the cross-fade, so the button column does not fade; any other change stays stock.
+{
+    const q = page({ loaded: true });
+    const t = q.win.framework.transitionsObj = { _getTransitionMapException: () => 'stock', _getInitClassForTransition: n => 'init ' + n,
+        _getBoundTransitionFunction: n => ({ transitionName: n, functionRef: () => {}, duration_ms: 0 }) };
+    q.load(); const own = { fuelCtrl: { _screen: {} } }, plain = { fuelCtrl: {} };
+    const way = (from, to, a, b, app) => { t._prevTmpltInst = a; t._currTmpltInst = b; const r = t._getTransitionMapException(app || 'ecoenergy', from, 'ecoenergy', to); return r === 'stock' ? r : r.transitionName + '/' + r.initClass; };
+    assert.equal(way('FuelConsumption', 'ControlStatus', own, own), 'Snap/init Snap'); assert.equal(way('Effectiveness', 'FuelConsumption', own, own), 'Snap/init Snap');
+    assert.equal(way('FuelConsumption', 'ControlStatus', plain, own), 'stock', 'a stock (hybrid, faulty) screen'); assert.equal(way('FuelConsumption', 'ControlStatus', own, plain), 'stock');
+    assert.equal(way('FuelConsumption', 'Settings', own, own), 'stock'); assert.equal(way('HomeScreen', 'FuelConsumption', null, own, 'system'), 'stock');
+    t._getBoundTransitionFunction = () => { throw new Error('no snap'); }; assert.equal(way('FuelConsumption', 'ControlStatus', own, own), 'stock');
+    t._getBoundTransitionFunction = () => ({ transitionName: 'Crossfade', functionRef: () => {} }); assert.equal(way('FuelConsumption', 'ControlStatus', own, own), 'stock');
+    q.dispose(); assert.equal(way('FuelConsumption', 'ControlStatus', own, own), 'stock');
+}
+// A fault in the oil level code does not stop the stock message.
+{
+    const q = page({ loaded: true }); q.load(); q.win.Date = function () { throw new Error('oil fault'); };
+    const m = { msgType: 'msg', uiaId: 'vsm', msgId: 'FluidlevelGauge', params: { payload: { get Level() { return 'x'; } } } };
+    let reads = 0; Object.defineProperty(m.params.payload, 'Level', { get() { if (++reads > 1) { throw new Error('oil fault'); } return 'x'; } });
+    assert.equal(q.win.framework.routeMmuiMsg(m), 'routed'); assert(/oil fault/.test(q.logs.join()));
+}

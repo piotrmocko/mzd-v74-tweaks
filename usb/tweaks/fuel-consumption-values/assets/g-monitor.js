@@ -13,7 +13,7 @@
     var POLL = 100, FRAME = 40, SAVE = 500, VALUES = 5000, SPEED = 300;   // ms; VALUES: temperatures, SPEED: engine speed
     // Zero point, in samples of 0.1 s: SPAN for the change of speed, then the weights of the running means.
     var SPAN = 5, SLOPE = 50, SIDE = 300, STRAIGHT = 0.05, MOST = 0.3, GRAVITY = 9.80665;
-    // Standing still, less than this is the sensor's noise (car log of 12. 27., engine off: at most 0.0074 g; idling, 95 %: 0.007 g).
+    // Standing still, less than this is the sensor's noise (car log, engine off: at most 0.0074 g; idling, 95 %: 0.007 g).
     var STILL = 0.015;
     // The first 62 px belong to the button column, as on the Vehicle Monitor screens. Table (from the panel's corner):
     // title, since, row: baselines, pitch: between two rows, value: end of the number, unit: its g. Rings: centres from the
@@ -71,7 +71,7 @@
         }
         // No leveling by hand. Forward: the sensor also feels the slope of the road, the change of the speed does not; the
         // slow mean of their difference is the slope. Sideways: the mean at a standstill and while driving straight on.
-        // (Drive of 12. 09.: forward offset -0.004 g, 0.038 g on a slope; sideways a steady 0.02 g.)
+        // (Measured on a drive: forward offset -0.004 g, 0.038 g on a slope; sideways a steady 0.02 g.)
         function learn(sample) {
             var first, middle;
             if (!(sample[5] >= 0)) { recent = []; return true; }
@@ -271,7 +271,7 @@
                 showNumber(numbers.left, -n[0], live); showNumber(numbers.right, n[0], live);
                 showGauge(gauges.left, live ? -model.x / limit : 0, live && -model.x / limit > 0.08);
                 showGauge(gauges.right, live ? model.x / limit : 0, live && model.x / limit > 0.08);
-                // only with the pedal down: a bump, a change of the slope or lifting off is no braking (drive of 12. 09.: 89 flashes
+                // only with the pedal down: a bump, a change of the slope or lifting off is no braking (measured on a drive: 89 flashes
                 // of up to 0.6 s while speeding up); the dot and the numbers still show every force
                 showGauge(gauges.brake, live && model.brake ? model.y / limit : 0, live && model.brake);
                 showGauge(gauges.gas, live ? model.gas : 0, live && model.gas > 0.02);

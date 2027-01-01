@@ -313,7 +313,7 @@
     // Fuel Consumption Values: a 60-minute sample trip instead of the bus counters.
     function fuelTrip() {
         var key = 'mzd-preview-fuel-consumption-values', settings = { button_side: 'auto', ending_delay: 7, page_control: true, page_effect: true, page_fuel: true, page_g: true,
-            tyre_data: 'off', battery_soc: 'off', gauge_1: 'coolant', gauge_2: 'pedal', gauge_3: 'intake',
+            tyre_data: 'off', gauge_1: 'coolant', gauge_2: 'pedal', gauge_3: 'intake',
             gauge_4: 'rpm', gauge_5: 'oil', gauge_6: 'atf', tyre_target: 23, tyre_map: '3412' }, saved = stored(key, {}), name;
         // settings saved by an older preview lack the newer keys: these keep their defaults
         for (name in settings) { if (saved.hasOwnProperty(name)) { settings[name] = saved[name]; } }

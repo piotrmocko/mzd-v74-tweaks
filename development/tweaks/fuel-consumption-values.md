@@ -1,54 +1,102 @@
 # Vehicle Monitor
 
-Shows the value of every bar in both Fuel Consumption graphs on firmware
-74.00.324: the average fuel economy history (CFERBar1-6) and the current trip
-graph (1-minute CDFEBar1-11 and 10-minute CDFEBarRight1-6).
+Version 2 of `fuel-consumption-values` is a GUI extension (`type=gui-extension`,
+GUI API 6). It redraws the screens of the stock Fuel Economy Monitor
+(`ecoenergy` app) on firmware 74.00.324 and 74.00.331 - 333. No stock file is
+patched: the 1.x patch of `FuelConsumptionCtrl.js` is gone, and 1.x must be
+uninstalled first. What the driver sees is described in the
+[tweak's README](../../usb/tweaks/fuel-consumption-values/README.md).
 
-The diff edits only
-`/jci/gui/apps/ecoenergy/controls/FuelConsumption/js/FuelConsumptionCtrl.js`.
-It adds one helper, `_modSetBarLabel`, and calls it after each place where the
-control sets a bar height: `_setCDFEGraphBarHeight(s)`,
-`_setCDFEGraphBarHeight(s)Right` and `_setCFERGraphBarHeight(s)`. The HEV
-graph branch is not touched. The helper creates one absolutely positioned
-label per bar and hides it for values of 0 or less. Since 1.1.0 the label is
-placed inside the top of the bar with a dark `text-shadow` whenever the bar is
-at least the font size + 8 px tall (or too tall for a label above it in the
-109 px clipped area); only shorter bars get it above, without shadow.
-No full replacement file is shipped.
+## Parts
 
-Version 1.1.0 merges the ten 1-minute bars (CDFEBar1-10) in pairs.
-`_modPairCDFEBars`, called at the end of `_setCDFEGraphBarHeights`, hides the
-left bar of each pair and moves/widens the right one to 44 px (two bars plus
-the spacing between them, the width of a 10-minute bar) with the factory
-`FuelConsBar_wide.png` / `FuelConsBar_WideCurrent.png` body and
-`FuelConsBarCap_wide.png` cap images; the current pair gets a
-`rgba(0,0,0,0.35)` layer (`_modShadeCurrent`) between the cap and the label. `_modPairCDFEAxisLabels`, called after the
-factory "5" label in `_addCDFEGraphAxisLabels`, moves that label to the 6-minute
-border and adds 8, 4 and 2. `_modPairCDFEBackground` (same hook) replaces the
-graph background, which is plain under the 1-minute bars, with pieces of the same
-`FuelConsBgBars1.png`: the stock part under the 10-minute bars, then light/dark
-stripes (image x 237+ and 96) with the gray line (image x 48) on the pair borders. The height and label
-use `_modPairValue`: the average of the two minutes rounded to one decimal, or
-the non-empty one if the other is 0. CDFEBar10 keeps the factory "current"
-style, so the newest pair stays highlighted. `insertCurrentDriveFuelGraph`
-ends with `_modFinishCDFEShift`, which drops the one-bar slide and redraws the
-graph at once, because a 23 px slide would show half-shifted pairs. The HEV
-style (`hevstyle`) is left unchanged.
+| File in `assets/` | Task |
+| --- | --- |
+| `resident.js` | Wraps the stock controls and the `ecoenergy` app; draws the screens, the button column and the settings rows |
+| `g-monitor.js` | The G Monitor view, loaded by the resident |
+| `css/vehicle-monitor.css` | Look of the screens, one class per rule, so a theme can override it |
+| `i18n.js` | Texts in 41 languages |
+| `service/entry.lua` | Service of the shared host: requests, settings |
+| `service/monitor.lua`, `counter.lua` | Fuel and distance signals, and the trip counted from them |
+| `service/engine.lua` | Engine values from the car's data store (SMDB) |
+| `service/gforce.lua` | Acceleration samples for the G Monitor |
+| `service/obd.lua` | Oil temperatures and tyre values that the Bluetooth OBD tweak leaves in `/tmp/bt-obd/` |
+| `view.html`, `view.js` | The module's own page; the settings themselves are in the stock settings list |
 
-The factory one-minute shift animation ends with the Opera/Presto
-`oTransitionEnd` event. With the paired bars this slide is skipped and
-`_resetCDFEGraph` runs directly, so the emulator shows the new minute too.
+## Resident
 
-Ported from the `fuel-consumption.sh` bar values tweak in
-[piotrmocko/mzd-v74-tweaks](https://github.com/piotrmocko/mzd-v74-tweaks/blob/main/jci-patches/FuelConsumptionCtrl-patch.py).
-Version 1.0.0 was byte-identical to that version; 1.1.0 adds the paired
-1-minute bars.
+The framework loads controls and apps later, so the resident hooks
+`registerCtrlLoaded` and `registerAppLoaded` and wraps the prototypes of
+`FuelConsumptionCtrl`, `EcoStatusCtrl`, `EcoEffectCtrl`, `Dialog3Ctrl` and the
+app when they register. Our code in a wrapper is guarded: an error is logged and the
+stock function still runs. A screen that fails is removed and the stock one
+comes back. Hybrid (`hevstyle`) screens stay stock.
 
-Use `sh run.sh status`, `install` or `uninstall` from this folder in the complete
-USB layout. Settings are read only from manifest.conf. Other tweaks touching
-FuelConsumptionCtrl.js must use the same FuelConsumptionCtrl lock group.
-Uninstall reverses this diff and preserves unrelated modifications. Restart the
-CMU manually after changing this JavaScript tweak.
+- **Paging:** the MMUI only knows "next" (`SelectSwitchView`). A screen that is
+  turned off is held back or hidden and paged past. Going back pages round.
+- **Transitions:** between two of our screens the framework's own "Snap"
+  transition replaces the 0.6 s cross-fade, because the fade takes the button
+  column out and in with the screen. All other changes keep the stock transition.
+- **G Monitor:** a second view inside the fuel screen. If it fails, it is left
+  out until the GUI restarts and **Next** goes on to the stock screen.
+- **Settings:** our rows are added around the two stock rows after the stock
+  `_populateSettingList`. A sub-list replaces the data of the same list. The
+  stock app also refills the list on its own (`Global.AtSpeed`,
+  `Global.NoSpeed`, a changed stock row); an open sub-list is then drawn again.
 
-Contract, patch-behavior and full-OEM round-trip checks are separate from a
-vehicle test. See [reviewed evidence](../test-runs/README.md) for the tested scope.
+## Trip counter
+
+`monitor.lua` keeps one `dbus-monitor` child on the service bus, filtered to
+`com.jci.vbs.vdt` `FuelPulse`, `OdoCount` and `GlobalRealTime` (sent every
+second, which shows that the filter works). Without any filtered signal for
+120 seconds it tries an unfiltered monitor, and gives up after 300 seconds
+without a counter signal.
+
+`FuelPulse` and `OdoCount` are 8-bit counters that wrap. `counter.lua` adds up
+their steps. Both restart with the ignition; only a restart of `OdoCount` starts
+a new trip, so i-stop does not. The trip and up to 60 full minutes are kept in
+memory: a restart of the CMU starts the trip again, and nothing is written while
+driving.
+
+**Calibration:** 0.0002 L per `FuelPulse` step and 1/5019.6 km per `OdoCount`
+step (`M.LITRES`, `M.KM`). Measured on one car, a 2019 Mazda 6 2.5 petrol, over
+18.3 km against Trip A and the stock average. Other engines may need another
+fuel factor.
+
+## Requests
+
+| Request | Asked | Answer |
+| --- | --- | --- |
+| `trip` | every 10 s on the fuel screen | litres, km, driving time, minutes |
+| `engine` | every 0.5 s on the i-stop / i-ELOOP screen | only the values that the screen shows |
+| `sample`, `values`, `keep`, `kept` | G Monitor | forces, temperatures, highest forces |
+| `refresh` | tyre guide, double tap on the tyres | asks the Bluetooth OBD tweak for an early reading |
+| `get`, `set` | settings | the validated settings |
+
+The accelerator pedal and the engine speed are read on every request (at most
+every 0.4 s), the other engine values every 2 s. Values that are too old are not
+shown: engine values for 5 s, the trip for 15 s (one missed answer) without a
+new answer.
+
+## Settings
+
+`/tmp/mnt/data_persist/mzd-tweaks/data/fuel-consumption-values/settings.conf`,
+one `key=value` per line. An unknown key or an invalid value is ignored and the
+default is used, so files of older versions stay valid.
+
+| Key | Values (default first) |
+| --- | --- |
+| `button_side` | `auto` (driver's side), `left`, `right` |
+| `ending_delay` | `7`, `3`, `5`, `10`, `15` seconds; used by Fuel Consumption Ending Screen |
+| `page_control`, `page_effect`, `page_fuel`, `page_g` | `true`, `false` |
+| `tyre_data` | `off`, `obd`, `demo` (sample values for screen tests) |
+| `gauge_1` - `gauge_6` | `coolant`, `pedal`, `intake`, `rpm`, `oil`, `atf`, `off`; 4 - 6 with the Widescreen tweak |
+| `tyre_target` | `23` (bar x 10), 20 - 35 |
+| `tyre_map` | `3412`: the sensor on the front left, front right, rear left, rear right wheel |
+
+## Tests
+
+`tests/tweaks/fuel-consumption-values/`: `resident.cjs` and `g-monitor.cjs`
+(Node), `service.lua`, `counter.lua` and `g-monitor.lua`. The install, Update and
+removal cycle is in `tests/contract/test_gui_extensions.py`. These checks are
+separate from a vehicle test; see the
+[reviewed evidence](../test-runs/README.md) for the tested scope.

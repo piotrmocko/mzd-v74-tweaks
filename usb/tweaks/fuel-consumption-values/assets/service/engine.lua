@@ -9,14 +9,14 @@ local TABLE='vdm_vdt_current_data'
 -- a value under "zero below" reads 0
 M.FIELDS={
     {'coolant','EngClnt_Te_Actl',1,254,-40},
-    -- accelerator pedal in 0.1 % steps (the car's ApedPos_Pc_ActlArb, 0..102.3 %; measured 12. 09.: 0..548 on a drive).
+    -- accelerator pedal in 0.1 % steps (the car's ApedPos_Pc_ActlArb, 0..102.3 %; measured: 0..548 on a drive).
     -- EngineLoad is not used: in the car it is a 0/1 flag sent with the neutral and clutch switches, not a percentage.
-    -- Under 2 % reads 0: the released pedal sometimes stays at 0.5-1.4 % (shown as 1 % at a standstill, 12. 19.).
+    -- Under 2 % reads 0: the released pedal sometimes stays at 0.5-1.4 % (shown as 1 % at a standstill).
     {'pedal','AccelPedalPosition',0,1023,0,10,100,2},
     {'intake','DR_IntakeAirTemp',1,254,-40},
     -- 12 V battery charge in half-percent steps; 254/255 are not readings (as DriveDash)
     {'battery','Battery_StateOfCharge',0,200,0,2},
-    -- engine speed in steps of 2 rpm (as DriveDash). The same signal on the D-Bus (EngAout_N_Actl) on the 12. 09. drive:
+    -- engine speed in steps of 2 rpm (as DriveDash). The same signal on the D-Bus (EngAout_N_Actl) on a measured drive:
     -- median 338 at a standstill and 701 at 60-70 km/h, so 676 and 1402 rpm; 1:1 would be below idle.
     {'rpm','EngineSpeed',0,4000,0,0.5},
 }
