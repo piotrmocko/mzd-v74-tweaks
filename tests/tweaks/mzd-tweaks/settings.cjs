@@ -1571,8 +1571,8 @@ function viewPage(options) {
   page.respond({ main_menu_loop: true, main_menu_coins_glow: true, list_loop: false, short_delay: false, main_menu_order_custom: false, audio_order_custom: false });
   const menu = page.menu();
   assert.equal(menu.title, 'MZD Tweaks');
-  assert.deepEqual(menu.rows.map(r => r.id), ['theme_menu', 'icon_pack_menu', 'section_main_menu', 'main_menu_coins_layout', 'main_menu_coins_glow', 'main_menu_icons_menu', 'main_menu_coins_size_menu', 'main_menu_order_menu', 'main_menu_loop', 'main_menu_com_aa_cp', 'main_menu_nav_aa_cp', 'main_menu_ent_first_source', 'main_menu_set_opens', 'section_list_menu', 'list_loop', 'list_beep', 'short_delay', 'section_status_bar', 'statusbar_date_menu', 'nav_notification', 'aa_cp_notification', 'bluetooth_notification', 'usb_reconnect_notification', 'nav_sd_notification', 'section_others', 'audio_order_menu', 'sharper_text']);
-  assert.deepEqual(menu.rows.map(r => r.label), ['Theme', 'Icons package', 'Main menu', 'Main menu flat layout', 'Main menu icons glow', 'Main menu icons style', 'Main menu icons size', 'Main Menu icons order', 'Main menu loop', 'Communication opens AA/CP phone', 'Navigation opens AA/CP maps', 'Entertainment opens first source', 'Settings opens', 'List menu', 'List menu loop', 'List menu beep', 'List menu shorter delay', 'Status bar', 'Date in status bar', 'Current street notification', 'AA/CP connection notification', 'Bluetooth connection notification', 'USB reconnect notification', 'SD card notification', 'Others', 'Entertainment menu order', 'Sharper text']);
+  assert.deepEqual(menu.rows.map(r => r.id), ['theme_menu', 'icon_pack_menu', 'section_main_menu', 'main_menu_coins_layout_menu', 'main_menu_coins_glow', 'main_menu_icons_menu', 'main_menu_coins_size_menu', 'main_menu_order_menu', 'main_menu_loop', 'main_menu_com_aa_cp', 'main_menu_nav_aa_cp', 'main_menu_ent_first_source', 'main_menu_set_opens', 'section_list_menu', 'list_loop', 'list_beep', 'short_delay', 'section_status_bar', 'statusbar_date_menu', 'nav_notification', 'aa_cp_notification', 'bluetooth_notification', 'usb_reconnect_notification', 'nav_sd_notification', 'section_others', 'audio_order_menu', 'sharper_text']);
+  assert.deepEqual(menu.rows.map(r => r.label), ['Theme', 'Icons package', 'Main menu', 'Main menu layout', 'Main menu icons glow', 'Main menu icons style', 'Main menu icons size', 'Main Menu icons order', 'Main menu loop', 'Communication opens AA/CP phone', 'Navigation opens AA/CP maps', 'Entertainment opens first source', 'Settings opens', 'List menu', 'List menu loop', 'List menu beep', 'List menu shorter delay', 'Status bar', 'Date in status bar', 'Current street notification', 'AA/CP connection notification', 'Bluetooth connection notification', 'USB reconnect notification', 'SD card notification', 'Others', 'Entertainment menu order', 'Sharper text']);
   for (const idx of [2, 13, 17, 24]) {
     assert.equal(menu.rows[idx].disabled, true, `section header at ${idx} is disabled`);
     assert.equal(menu.rows[idx].itemStyle, 'style01', `section header at ${idx} uses style01`);
@@ -1629,15 +1629,36 @@ function viewPage(options) {
   page.respond({ nav_sd_notification: false });
   assert.equal(page.menu().rows[23].checked, false);
 
-  // Toggle flat layout
+  // Main menu layout: a row with a caret that opens a page of three choices
+  assert.equal(menu.rows[3].detail, 'Default');
+  assert.equal(menu.rows[3].caret, true);
   page.select(3);
+  assert.equal(page.menu().title, 'Main menu layout');
+  assert.deepEqual(page.menu().rows.map(r => r.label), ['Curve (default)', 'Flat', 'Vertical']);
+  assert.deepEqual(page.menu().rows.map(r => r.checked), [true, false, false]);
+  page.select(1);
   assert.deepEqual(page.sets().pop(), { key: 'main_menu_coins_layout', value: 'flat' });
-  page.respond({ main_menu_coins_layout: 'flat' });
-  assert.equal(page.menu().rows[3].checked, true);
+  page.respond({ main_menu_coins_layout: 'flat', main_menu_coins_size: 60 });
+  assert.equal(page.menu().title, 'MZD Tweaks', 'a choice returns to the settings');
+  assert.equal(page.menu().rows[3].detail, 'Flat');
+  assert.equal(page.menu().rows[6].disabled, false, 'the flat layout keeps the icon size');
   page.select(3);
-  assert.deepEqual(page.sets().pop(), { key: 'main_menu_coins_layout', value: 'ellipse' });
-  page.respond({ main_menu_coins_layout: 'ellipse' });
-  assert.equal(page.menu().rows[3].checked, false);
+  assert.deepEqual(page.menu().rows.map(r => r.checked), [false, true, false]);
+  page.select(2);
+  assert.deepEqual(page.sets().pop(), { key: 'main_menu_coins_layout', value: 'vertical' });
+  page.respond({ main_menu_coins_layout: 'vertical', main_menu_coins_size: 60 });
+  assert.equal(page.menu().rows[3].detail, 'Vertical');
+  assert.equal(page.menu().rows[6].disabled, true, 'the vertical layout disables the icon size');
+  assert.equal(page.menu().rows[6].detail, 'Mini', 'the saved icon size is kept and shown');
+  assert.equal(page.menu().rows[6].text2, 'Not available in vertical layout');
+  const savesBefore = page.sets().length;
+  page.select(6);
+  assert.equal(page.menu().title, 'MZD Tweaks', 'a disabled icon size does not open');
+  page.select(3);
+  page.select(0);
+  assert.deepEqual(page.sets().slice(savesBefore), [{ key: 'main_menu_coins_layout', value: 'ellipse' }], 'changing the layout never saves a size');
+  page.respond({ main_menu_coins_layout: 'ellipse', main_menu_coins_size: 100 });
+  assert.equal(page.menu().rows[6].disabled, false);
 
   // Open the Coin size subpage
   page.select(6);
@@ -1971,7 +1992,7 @@ function viewPage(options) {
   assert.equal(langs.length, 41, 'all 41 languages registered');
   const english = registeredI18n.languages.en_US;
   for (const lang of langs.filter(name => !name.startsWith('en_'))) {
-    for (const key of ['main_menu_set_opens', 'main_menu_set_opens_hint', 'set_opens_settings', 'set_opens_vehicle', 'set_opens_vehicle_unavailable', 'set_opens_short_vehicle', 'set_opens_drivedash_hint', 'icon_pack_solid', 'icon_pack_light', 'icon_pack_short_solid', 'icon_pack_short_light',
+    for (const key of ['main_menu_layout', 'layout_curve', 'layout_flat', 'main_menu_coins_size_hint', 'main_menu_set_opens', 'main_menu_set_opens_hint', 'set_opens_settings', 'set_opens_vehicle', 'set_opens_vehicle_unavailable', 'set_opens_short_vehicle', 'set_opens_drivedash_hint', 'icon_pack_solid', 'icon_pack_light', 'icon_pack_short_solid', 'icon_pack_short_light',
       'icons_line', 'icons_solid', 'icons_tile', 'icons_short_line', 'icons_short_solid', 'icons_short_tile']) {
       assert(registeredI18n.languages[lang][key], lang + ' has ' + key);
       assert.notEqual(registeredI18n.languages[lang][key], english[key], lang + ' translates ' + key);
@@ -1990,7 +2011,9 @@ function viewPage(options) {
     assert(dict.main_menu_nav_aa_cp && dict.main_menu_nav_aa_cp.length > 0, 'main_menu_nav_aa_cp present in ' + lang);
     assert(dict.main_menu_ent_first_source && dict.main_menu_ent_first_source.length > 0, 'main_menu_ent_first_source present in ' + lang);
     assert(dict.main_menu_coins_glow && dict.main_menu_coins_glow.length > 0, 'main_menu_coins_glow present in ' + lang);
-    assert(dict.main_menu_flat_layout && dict.main_menu_flat_layout.length > 0, 'main_menu_flat_layout present in ' + lang);
+    for (const key of ['main_menu_layout', 'layout_curve', 'layout_flat', 'layout_vertical', 'main_menu_coins_size_hint']) {
+      assert(dict[key] && dict[key].length > 0, key + ' present in ' + lang);
+    }
     assert(dict.main_menu_coins_size && dict.main_menu_coins_size.length > 0, 'main_menu_coins_size present in ' + lang);
     assert(dict.coins_size_100 && dict.coins_size_100.length > 0, 'coins_size_100 present in ' + lang);
     assert(dict.coins_size_80 && dict.coins_size_80.length > 0, 'coins_size_80 present in ' + lang);
@@ -2204,6 +2227,13 @@ function viewPage(options) {
   hostOptions.onConfirmed({ main_menu_coins_size: 60 });
   assert.equal(mockBody.className.indexOf('mzd-coins-80'), -1, 'mzd-coins-80 is removed when switching to 60%');
   assert.equal(mockBody.className.indexOf('mzd-coins-60') !== -1, true, 'mzd-coins-60 is added for 60% size');
+  hostOptions.onConfirmed({ main_menu_coins_layout: 'vertical' });
+  assert.equal(mockBody.className.indexOf('mzd-layout-vertical') !== -1, true, 'mzd-layout-vertical is added');
+  assert.equal(mockBody.className.indexOf('mzd-coins-60'), -1, 'the vertical layout ignores the saved size');
+  hostOptions.onConfirmed({ main_menu_coins_layout: 'flat' });
+  assert.equal(mockBody.className.indexOf('mzd-layout-vertical'), -1, 'mzd-layout-vertical is removed');
+  assert.equal(mockBody.className.indexOf('mzd-coins-60') !== -1, true, 'the saved size is used again in the flat layout');
+  hostOptions.onConfirmed({ main_menu_coins_layout: 'ellipse' });
   hostOptions.onConfirmed({ main_menu_coins_size: 100 });
   assert.equal(mockBody.className.indexOf('mzd-coins-80'), -1, 'mzd-coins-80 is removed when reset to 100%');
   assert.equal(mockBody.className.indexOf('mzd-coins-60'), -1, 'mzd-coins-60 is removed when reset to 100%');
@@ -2797,7 +2827,18 @@ function viewPage(options) {
         const idx = this.children.indexOf(child);
         if (idx !== -1) this.children.splice(idx, 1);
         this.children.push(child);
+        child.parent = this;
         return child;
+      },
+      insertBefore(child, before) {
+        const idx = this.children.indexOf(child);
+        if (idx !== -1) this.children.splice(idx, 1);
+        this.children.splice(before ? this.children.indexOf(before) : this.children.length, 0, child);
+        child.parent = this;
+        return child;
+      },
+      get nextSibling() {
+        return this.parent ? this.parent.children[this.parent.children.indexOf(this) + 1] || null : null;
       },
       addEventListener(type, fn) {
         if (!this._listeners[type]) this._listeners[type] = [];
@@ -2968,6 +3009,7 @@ function viewPage(options) {
     };
     mockFw.sendEventToMmui('system', eventMap[icon]);
   };
+  FakeMainMenuCtrl.prototype._hitTestEvent = function () { return 'factory'; };
   FakeMainMenuCtrl.prototype.cleanUp = function () {
     for (let i = 0; i < this._coins.length; i++) {
       this._coins[i].div.removeEventListener('OTransitionEnd', this._coins[i].setHighlightEndBinder, false);
@@ -2987,7 +3029,8 @@ function viewPage(options) {
   }, {
     MainMenuCtrl: FakeMainMenuCtrl,
     framework: mockFw,
-    body: mockBody
+    body: mockBody,
+    createElement: () => makeTestEl('')
   });
 
   // sendEventToMmui is NOT wrapped for main menu order
@@ -3086,6 +3129,57 @@ function viewPage(options) {
     assert.equal(ctrl._coins[0].currentHitArea, ctrl._coins[0].focusHitArea, 'applyTheme restored focusHitArea');
     ctrl._setFocus = origSetFocus;
     ctrl._setHighlight = origSetHighlight;
+  }
+
+  // Vertical layout: every icon gets its name right after it, one row is one touch area
+  {
+    const labels = () => ctrl.divElt.children.filter(el => /\bmzd-coin-label\b/.test(el.className));
+    const touch = (x, y) => ctrl._hitTestEvent({ pageX: x, pageY: y });
+    assert.equal(labels().length, 0, 'the other layouts add no names');
+    assert.equal(touch(100, 200), 'factory', 'the other layouts keep the factory touch areas');
+    page.ctx.requests[0].cb(null, { settings: { main_menu_coins_layout: 'vertical' } });
+    assert(mockBody.className.indexOf('mzd-layout-vertical') !== -1);
+    const check = (names) => {
+      assert.equal(labels().length, 5);
+      ctrl._coins.forEach((coin, i) => {
+        const label = coin.div.nextSibling;
+        assert.equal(label.className, 'mzd-coin-label mzd-coin-label-' + (i + 1), 'the name follows icon ' + i);
+        assert.equal(label.innerHTML, names[i]);
+      });
+    };
+    check(['Aplikacje', 'Rozrywka', 'Komunikacja', 'Nawigacja', 'Ustawienia']);
+    for (const index of [1, 2, 3, 2, 1]) { ctrl._setHighlight(index); }
+    check(['Aplikacje', 'Rozrywka', 'Komunikacja', 'Nawigacja', 'Ustawienia']);
+
+    ctrl._setHighlight(-1); // without a selected icon only the reorder itself moves the names
+    page.win.mzdTweaks.main_menu_order_custom = true;
+    page.win.mzdTweaksApplyMainMenuOrder();
+    check(['Ustawienia', 'Nawigacja', 'Komunikacja', 'Rozrywka', 'Aplikacje']);
+    const customClass = () => mockBody.className.split(' ').includes('mzd-main-menu-custom');
+    assert(!customClass(), 'the vertical layout does not use the custom places on the arc');
+    for (const layout of ['ellipse', 'flat']) {
+      page.ctx.requests[0].cb(null, { settings: { main_menu_coins_layout: layout } });
+      assert(customClass(), 'the custom order is marked again in the layout ' + layout);
+      page.ctx.requests[0].cb(null, { settings: { main_menu_coins_layout: 'vertical' } });
+      assert(!customClass(), 'back in the vertical layout from ' + layout);
+    }
+
+    assert.equal(touch(100, 200), 'factory', 'without the CSS positions the factory touch areas stay');
+    ctrl._coins.forEach((coin, i) => {
+      Object.assign(coin.div, { offsetLeft: 57, offsetTop: -20 + 76 * i, offsetWidth: 142, offsetHeight: 152 });
+      Object.assign(coin.div.nextSibling, { offsetLeft: 188, offsetWidth: 200 });
+    });
+    for (let i = 0; i < 5; i++) {
+      const center = 64 + 56 + 76 * i;
+      for (const y of [center - 37, center, center + 37]) { assert.equal(touch(128, y), i, 'icon of row ' + i + ' at ' + y); }
+      assert.equal(touch(430, center), i, 'the name of row ' + i + ' can be touched');
+      assert.equal(touch(600, center), -1, 'nothing beside the name of row ' + i);
+    }
+    assert.equal(touch(20, 272), -1);
+
+    page.win.mzdTweaks.main_menu_order_custom = false;
+    page.win.mzdTweaksApplyMainMenuOrder();
+    ctrl._setHighlight(0);
   }
 
   // Rebound OTransitionEnd fires with updated slot index and cleanUp removes all listeners
@@ -3249,6 +3343,63 @@ function viewPage(options) {
     'flat + 80% focus selector outranks .mzd-coin');
   assert(mzdCss.includes('body.mzd-layout-flat.mzd-coins-60 .MainMenuCtrl .mzd-coin.MainMenuCtrlCoinFocus'),
     'flat + 60% focus selector outranks .mzd-coin');
+
+  // Vertical layout: five evenly spaced rows that fit, and a name scale that matches the touch area
+  {
+    const number = pattern => { const m = mzdCss.match(pattern); assert(m, String(pattern)); return Number(m[1]); };
+    const scaleOf = selector => number(new RegExp(selector + ' \\{[^}]*\\btransform: scale\\(([\\d.]+)'));
+    const all = 'body\\.mzd-layout-vertical \\.MainMenuCtrl ', factory = 'body\\.mzd-layout-vertical:not\\(\\.mzd-icons\\) \\.MainMenuCtrl ';
+    const scale = scaleOf(all + '\\.mzd-coin');
+    // The factory icons fill their image, so they need free space; the modern styles are smaller than theirs.
+    for (const [rows, space] of [[all, -4], [factory, 4]]) {
+      const focusScale = scaleOf(rows + '\\.mzd-coin\\.MainMenuCtrlCoinFocus');
+      assert(focusScale > scale, 'the selected icon is larger');
+      const top = (cls, i) => number(new RegExp(rows + cls + i + ' \\{\\s*top: (-?\\d+)px'));
+      const centers = [1, 2, 3, 4, 5].map(i => top('\\.mzd-coin\\.mzd-coin-', i) + 76);
+      for (let i = 0; i < 5; i++) {
+        assert.equal(top('\\.mzd-coin-label-', i + 1) + 38, centers[i], 'name ' + (i + 1) + ' is level with its icon');
+        assert.equal(top('\\.mzd-coin-highlight\\.mzd-coin-highlight-', i + 1) + 150, centers[i], 'glow ' + (i + 1) + ' is level with its icon');
+        if (i) { assert.equal(centers[i] - centers[i - 1], centers[1] - centers[0], 'the rows are evenly spaced'); }
+      }
+      assert(centers[1] - centers[0] - 76 * (scale + focusScale) >= space, 'space between the selected icon and the next one');
+      assert(centers[0] - 76 * focusScale >= Math.max(space, 0) && centers[4] + 76 * focusScale <= 416 - Math.max(space, 0), 'space to the status bar and the bottom edge');
+    }
+    assert(/body\.mzd-layout-vertical \.MainMenuCtrlIconName \{\s*display: none;/.test(mzdCss), 'the vertical layout shows no CarPlay or Android Auto name');
+    assert.equal(number(/\.MainMenuCtrlCoinFocus \+ \.mzd-coin-label \{[^}]*\btransform: scale\(([\d.]+)/), Number(residentSource.match(/VERTICAL_LABEL_ZOOM = ([\d.]+)/)[1]));
+
+    // The winning value of a property, among the rules made of plain classes and :not(.class).
+    const wideCss = fs.readFileSync(path.join(repo, 'usb/tweaks/widescreen/assets/widescreen.css'), 'utf8');
+    const winner = (css, chain, property) => {
+      const fits = (part, classes) => !/[\[>+]/.test(part) && !/:(?!not\()/.test(part) &&
+        (part.match(/:not\(\.[\w-]+\)/g) || []).every(not => !classes.includes(not.slice(6, -1))) &&
+        (part.replace(/:not\([^)]*\)/g, '').match(/\.[\w-]+/g) || []).every(name => classes.includes(name.slice(1)));
+      let best = { rank: -1 };
+      for (const [, selectors, body] of css.replace(/\/\*[\s\S]*?\*\//g, '').matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
+        const value = body.match(new RegExp('(?:^|[;\\s])' + property + ':\\s*([^;!]+?)\\s*(!important)?;'));
+        if (!value) { continue; }
+        for (const selector of selectors.split(',').map(s => s.trim())) {
+          const parts = selector.split(/\s+/);
+          const rank = (value[2] ? 1000 : 0) + (selector.match(/\.[\w-]+/g) || []).length;
+          if (parts.length === 3 && parts.every((part, i) => fits(part, chain[i])) && rank >= best.rank) { best = { rank, value: value[1] }; }
+        }
+      }
+      return best.value;
+    };
+    for (const icons of [[], ['mzd-icons']]) {
+      for (const [css, wide, glowLeft] of [[mzdCss, [], '156px'], [mzdCss + wideCss, ['widescreen'], '125px'], [wideCss + mzdCss, ['widescreen'], '125px']]) {
+        const body = ['mzd-layout-vertical'].concat(icons, wide);
+        for (let i = 1; i <= 5; i++) {
+          const at = (classes, property) => winner(css, [body, ['MainMenuCtrl'], classes], property), where = ' of row ' + i + ' with ' + body.join(' ');
+          const coin = ['mzd-coin', 'mzd-coin-' + i], glow = ['mzd-coin-highlight', 'mzd-coin-highlight-' + i];
+          assert.deepEqual(['left', 'width', 'height'].map(p => at(coin, p)), ['57px', '142px', '152px'], 'icon' + where);
+          assert.equal(at(coin, 'transform'), 'scale(0.44, 0.44)', 'icon scale' + where);
+          assert.equal(at(coin.concat('MainMenuCtrlCoinFocus'), 'transform'), icons.length ? 'scale(0.6, 0.6)' : 'scale(0.56, 0.56)', 'selected icon scale' + where);
+          assert.equal(at(glow, 'left'), glowLeft, 'glow' + where);
+          assert.equal(at(glow, 'transform'), (wide.length ? 'scaleX(0.67) ' : '') + 'rotate(90deg)', 'glow direction' + where);
+        }
+      }
+    }
+  }
 
   // Empty NowPlaying4Ctrl artwork border hide rule (Option A: empty/no_artwork_icon.png only)
   assert(mzdCss.includes('.NowPlaying4CtrlArtworkImage[src$="no_artwork_icon.png"] + .NowPlaying4CtrlArtworkImageBorder'),

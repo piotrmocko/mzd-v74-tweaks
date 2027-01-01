@@ -354,7 +354,7 @@
         var name;
 
         var validThemes = ['red', 'soul_red', 'blue', 'green', 'orange', 'purple', 'pink', 'silver', 'gold', 'cyan'];
-        var validCoinsLayouts = ['ellipse', 'flat'];
+        var validCoinsLayouts = ['ellipse', 'flat', 'vertical'];
         var validCoinsSizes = [100, 80, 60];
         function isValidTheme(v) { return typeof v === 'string' && validThemes.indexOf(v) >= 0; }
         function isValidCoinsLayout(v) { return typeof v === 'string' && validCoinsLayouts.indexOf(v) >= 0; }

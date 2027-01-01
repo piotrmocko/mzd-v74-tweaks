@@ -233,6 +233,10 @@ test('emulated MZD Tweaks service', async t => {
         assert.equal(updatedSize60.settings.main_menu_coins_size, 60);
         assert.equal(env.window.mzdTweaks.main_menu_coins_size, 60);
 
+        const verticalLayout = await request(env.services, 'set', { key: 'main_menu_coins_layout', value: 'vertical' });
+        assert.equal(verticalLayout.settings.main_menu_coins_layout, 'vertical');
+        assert.equal(verticalLayout.settings.main_menu_coins_size, 60, 'the layout does not change the saved size');
+
         const restoredLayout = await request(env.services, 'set', { key: 'main_menu_coins_layout', value: 'ellipse' });
         assert.equal(restoredLayout.settings.main_menu_coins_layout, 'ellipse');
         assert.equal(env.window.mzdTweaks.main_menu_coins_layout, 'ellipse');
