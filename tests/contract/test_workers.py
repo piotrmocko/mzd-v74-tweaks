@@ -70,7 +70,7 @@ for id_, runner in CASES.items():
     if runner == 'touch-transaction':
         subprocess.run([sys.executable, str(Path(__file__).with_name('test_touch.py'))], check=True)
         continue
-    if runner == 'component-bundle':
+    if runner in ['component-bundle', 'background-image']:
         test_file = f'test_{id_.replace("-", "_")}.py'
         subprocess.run([sys.executable, str(Path(__file__).with_name(test_file))], check=True)
         continue

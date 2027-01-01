@@ -33,4 +33,5 @@ CASES = {
     'widescreen': 'widescreen',
     'lvds-handshake-fix': 'component-bundle',
     'boot-animation': 'boot-animation',
+    'wallpaper-replacer': 'background-image',
 }
