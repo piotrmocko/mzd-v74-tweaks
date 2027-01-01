@@ -1,4 +1,4 @@
-"""LVDS Handshake Fix real package on synthetic CMU files; the shim is not executed."""
+"""Aftermarket Screen Flicker Fix (lvds-handshake-fix) real package on synthetic CMU files; the shim is not executed."""
 from pathlib import Path
 import hashlib
 import os

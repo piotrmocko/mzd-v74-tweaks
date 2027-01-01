@@ -167,3 +167,39 @@
   - **Other counts**: `1x` `NormalModeResp (streak 4)`, `10x` `NormalModeResp (streak 1)`, `1x` `ExtendModeResp (streak 1)`, `19x` `Hdcp mode Status = 0`, `2x` `No INT for last 5 sec.` (`00:02:33.906`, `00:03:14.913`), `9x` `Pulling Diag pin low`, `0x` `Pulling Diag pin high`, `0x` `Timeout for transition`.
   - Result: **Pass** — initial `4U` boot confirmation + automatic HDCP disable worked cleanly, and all 10 post-boot `NormalModeResp` recoveries (9× 360-camera exits + 1× wake-up) completed in `~0.08–0.11 s` with zero HDCP/serializer loops and zero shim warnings.
   - Limits: `Pulling Diag pin high` and `SleepModeResp` did not occur in this capture (previously verified on 2026-12-22 and 2026-12-09 respectively).
+
+### 2027-01-01 — `1.1.0` vehicle run: two flickers after the first 360 camera exit
+
+- Tester: piotrmocko
+- Firmware: 74.00.324A EU, aftermarket widescreen display, aftermarket 360 camera
+- Source: Log Collector export `20270101-104856-OTNCqJ-complete` (Installer `2.2.0`, 8 rotated files plus the active log)
+- Observed by the driver: two flickers after leaving the 360 camera, then the normal main menu.
+
+| Log time | Event |
+| --- | --- |
+| `00:00:34.770` | `No INT for last 500 msec.` after an ACC on → off → on change. The display stops answering |
+| `00:00:41.310` | Reverse engaged |
+| `00:00:44.710` | `LVDS line fault occurred.` (the camera module takes the line) |
+| `00:00:55.451` | Reverse released |
+| `00:01:12.967` | `LVDS line fault cleared.` with `lvds_hdcp_mode` still `enable` |
+| `00:01:13.446`, `00:01:13.894` | `Restart Serializer : err count = 11` (two restarts, matching the two flickers) |
+| `00:01:14.290` | First `Normal Mode Resp = 0` |
+| `00:01:14.979` | `NormalModeResp status 0 -> 1 (streak 4)`, HDCP disabled. No restart after this |
+| `00:04:33.823` | Second camera exit: no serializer restart, `NormalModeResp` remapped on the first failure |
+
+- Cause: from `00:00:34.770` to `00:01:14.2` the system service sent 20 `Set Normal Mode Request` and `lvds_service` emitted no `NormalModeResp`. `1.1.0` disabled HDCP only after four failed responses, so HDCP was still enabled at the camera exit. A lower threshold alone would not have helped: the first response came after both restarts.
+- Result: **Fail** for a camera exit before the first response; **Pass** for the later exit.
+
+## `1.2.0` — Aftermarket Screen Flicker Fix (formerly LVDS Handshake Fix)
+
+- Every `NormalModeResp`, `ExtendModeResp` and `SleepModeResp` with status `0` is remapped from the first one.
+- `lvds_hdcp_mode` is set to `disable` (RAM only) when `NormalModeResp` is registered and checked again before every `LVDS_SetNormalMode()` request and after every remapped `NormalModeResp`. `LVDS_SetHdcpMode(0)` is sent once, and again if HDCP was re-enabled. No response from the display is needed.
+- The tweak is for aftermarket displays only: HDCP is now disabled without checking which display is fitted.
+
+| Check | Result |
+| --- | --- |
+| `build/build.sh` | `lvds_handshake_fix.so` `23fddbe52b5f9695e920c325c0789b83`; the other shims are unchanged |
+| `tests/tweaks/lvds-handshake-fix/shim/run.sh` under `qemu-arm` in a container | 120 checks, 0 failed. Against the `1.1.0` binary the same tests fail, including the case with no response from the display |
+| `svcjciblmsystem.so` and `libjcilvds_client.so` in the ADR 74.00.324A, 331A, 332A and 333A stock files | Byte-identical to 74.00.324A EU, where the `LVDS_SetNormalMode()` signature was read |
+| `lvds_service` in ADR 331A, 332A and 333A (`bf233ca0ea50f00aef6d730a2277cd67`) against 324A (`1d3e74362d4a97814a9f0fb316ff583f`) | Different file, identical on all three. Static comparison of 333A with 324A: the HDCP state machine, line fault handler, retry code and mode request handlers have the same instructions. `LVDS_getHDCPModeNVRAM()` reads the same path and values and returns the same results. `LVDS_SetCurrentMode()` adds contrast setup after a successful NormalMode; its failure path still ends in `NormalModeResp(0)` |
+| Vehicle test of `1.2.0` | **Not run**. To do: engage reverse right after starting, leave the 360 camera, and check for zero `Restart Serializer` lines; also ACC OFF and standby |

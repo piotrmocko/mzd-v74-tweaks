@@ -1,28 +1,44 @@
-# 🔌 LVDS Handshake Fix
+# 🔌 Aftermarket Screen Flicker Fix
 
-*Part of [All Tweaks](Tweaks) (System)* · Version **1.1.0** · Firmware **74.00.324 / 74.00.331 - 333**
+*Part of [All Tweaks](Tweaks) (System)* · Version **1.2.0** · Firmware **74.00.324 / 74.00.331 - 333**
 
-Prevents 2-minute boot animation hangs (`TranLogoEnd` stuck on screen), 15-second `ACC OFF` Delay/Ending Screen delays, ~10.5-second Delay → Standby timeouts, background UART retry/log spam, and post-360-camera picture flicker/jitter on aftermarket LVDS displays whose MCU intermittently returns invalid UART responses to `NormalMode`, `ExtendMode`, or `SleepMode` commands.
+Stops picture flicker after the 360 camera view, long startup freezes and slow shutdown on cars with an **aftermarket (non-Mazda) screen**.
 
-## ✨ Features
+> ⚠️ **For aftermarket screens only.** Do not install this tweak if your car has the original Mazda screen.
 
-- **Non-invasive `LD_PRELOAD` shim**: Leaves `/jci/system/svcjciblmsystem.so` and `/jci/lvds/lvds_service` completely untouched on disk.
-- **Per-mode failure thresholds**: Lets transient UART glitches on factory displays use the stock retry path while unblocking sustained aftermarket display handshake failures:
-  - `NormalModeResp`: passes the first 3 consecutive `status == 0` events untouched, then remaps `0 → 1` on the 4th (~0.4 s at ~10 Hz) to confirm an aftermarket display. Subsequent `NormalModeResp` failures on the same boot remap on the 1st `0` (~0.1 s), resetting back to 4 if a real `status != 0` arrives or the callback is re-registered.
-  - Post-360-camera flicker prevention: after a remapped `NormalModeResp` (aftermarket display only — factory displays that succeed with `status == 1` are untouched), disables `lvds_hdcp_mode` in RAM (without NVRAM flash commit) and invokes `LVDS_SetHdcpMode(0)` so `lvds_service` does not start an HDCP reset / serializer restart loop (GPIO 148) when a 360 camera module clears an LVDS line fault, and clears GPIO 130 (`LVDS Line Diagnostics`) back to `0` if left stuck high after a >=5 s `No INT` outage.
-  - `ExtendModeResp` (`ACC OFF` → Delay / Ending Screen): remaps `0 → 1` on the 1st failure (after `lvds_service`'s own 3 UART attempts) so the Ending Screen starts immediately.
-  - `SleepModeResp` (Delay → Standby): passes the first 2 consecutive `status == 0` events untouched, then remaps `0 → 1` on the 3rd (~2.2 s at 1 Hz).
-- **Safe passthrough**: Any `status != 0` event, a gap longer than 10 s between consecutive failures, a backwards clock jump, or callback re-registration resets that mode's counter. Healthy/factory displays and all other processes pass through untouched.
+Before version 1.2.0 this tweak was called **LVDS Handshake Fix**. Its id is still `lvds-handshake-fix`, which you will see in logs and folder names.
+
+## ✨ What It Fixes
+
+The Mazda system expects the screen to answer when it is switched on or off. Many aftermarket screens answer wrongly or not at all, and the system keeps retrying.
+
+| Problem | With the tweak |
+| --- | --- |
+| The picture flickers after you leave an aftermarket 360 camera view | The system no longer restarts the video link, which caused the flicker |
+| The startup animation stays for about 2 minutes | Startup continues after the first failed answer |
+| Switching off takes about 15 seconds longer and the Ending Screen is missing | The Ending Screen can start right away |
+| Going to standby takes about 10 seconds longer | Standby continues after the first failed answer |
+
+A short blank picture at the moment the 360 camera module switches the screen back can remain. The camera module does that, not the Mazda system.
 
 ## ✅ Compatibility
 
-- Intended for aftermarket LVDS displays (such as 10.25-inch and 12.3-inch widescreen units) experiencing boot animation freezes or `ACC OFF` transition timeouts.
-- For UI/font scaling on 10.25-inch and 12.3-inch screens, see [Widescreen](Tweak-Widescreen). For showing the Fuel Consumption Ending Screen on `IG OFF`, see [Fuel Consumption Ending Screen](Tweak-Fuel-Consumption-Ending).
+- Made for aftermarket screens, such as 10.25-inch and 12.3-inch widescreen units.
+- To fix stretched menus on these screens, see [Widescreen](Tweak-Widescreen). To show the Fuel Consumption Ending Screen when you switch off the ignition, see [Fuel Consumption Ending Screen](Tweak-Fuel-Consumption-Ending).
 
 ## 💿 Installation and Removal
 
-- **Install**: Select **System → LVDS Handshake Fix** in the MZD Tweaks installer and choose **Install**. Restart the CMU to apply.
-- **Uninstall**: Select **Uninstall** in the installer and restart the CMU to remove the shim and restore `/jci/sm/sm.conf` and `/jci/sm/sm_WCP.conf`.
+- **Install**: Select **System → Aftermarket Screen Flicker Fix** in the MZD Tweaks installer and choose **Install**. Restart the CMU to apply.
+- **Uninstall**: Select **Uninstall** in the installer and restart the CMU. This restores `/jci/sm/sm.conf` and `/jci/sm/sm_WCP.conf`.
+
+## ⚙️ How It Works
+
+This section and the next one are for troubleshooting. You do not need them to use the tweak.
+
+- A small library (`LD_PRELOAD` shim) is loaded into the system service. `/jci/system/svcjciblmsystem.so` and `/jci/lvds/lvds_service` are not changed.
+- Failed answers (`NormalModeResp`, `ExtendModeResp` and `SleepModeResp` with status `0`) are passed on as `1` from the first one. `lvds_service` has already tried 3 times by then.
+- HDCP (copy protection) on the screen link is turned off when the service starts and checked before every request to switch the screen on and after every failed answer. Aftermarket screens do not support it. The stock software turns it on when the 360 camera gives the screen back and then restarts the video link again and again. The setting is changed in RAM only.
+- The line diagnostics pin (GPIO 130) is set back to `0` if the system left it high after an interruption of 5 seconds or more.
 
 ## 🔍 Validating with Logs
 
@@ -33,7 +49,7 @@ Prevents 2-minute boot animation hangs (`TranLogoEnd` stuck on screen), 15-secon
   - `exports/logs-collector/<timestamp>-complete/logs/log_000*.tar.gz` (rotated compressed logs; unpack each archive to inspect its `log` file alongside the active one)
 - On the CMU itself, these correspond to `/var/log/running_log/log` and `/var/log/running_log/log_000*.tar.gz`.
 - Installer action reports (`reports/lvds-handshake-fix/<action>-<timestamp>-<unique>/run.log`) only record install/uninstall results and do **not** contain runtime LVDS handshake or flicker events.
-- To reproduce post-360-camera flicker, trigger and exit the 360 camera view a few times during the same ignition cycle, then run **Log Collector**. If your unit has a long boot hang, collect logs right after the boot animation clears (or once the CMU recovers).
+- To check the flicker, open and leave the 360 camera view a few times, once right after starting the car, then run **Log Collector** before you switch off the ignition. If your unit has a long boot hang, collect logs right after the boot animation clears (or once the CMU recovers).
 
 ### Before installing: check if the tweak can help
 
@@ -47,7 +63,7 @@ Search all collected `log` files (including extracted `log_000*.tar.gz` files) f
 | Post-360-camera picture flicker / jitter | `LVDS line fault cleared.` followed by `Hdcp mode Status = 1`, `LVDS Reset HDCP:-> FAILED !!`, and `Restart Serializer : err count = 11` (with `Set Normal Mode Request. HDCP Configuration 1` at boot) |
 | Stuck line-diagnostics pin after ≥5 s outage | `No INT for last 5 sec.` and `Pulling Diag pin high` |
 
-If your logs show normal handshakes (`status: 1`) and none of the lines above, the display does not need this tweak (if installed anyway, it stays passive).
+If your logs show normal handshakes (`status: 1`) and none of the lines above, the screen does not need this tweak.
 
 ### After installing: confirm it is active and resolved the issue
 
@@ -61,18 +77,17 @@ grep -E "lvds-handshake-fix:|HDCP Configuration|Hdcp mode Status|Set HDCP Mode R
    - `lvds-handshake-fix: hooked NormalModeResp`
    - `lvds-handshake-fix: hooked SleepModeResp`
    - `lvds-handshake-fix: hooked ExtendModeResp`
-2. **Active recovery on aftermarket displays**:
-   - `lvds-handshake-fix: NormalModeResp status 0 -> 1 (streak 4)` on initial boot confirmation (~0.4 s, followed by `Display normal confirmed!`), and `lvds-handshake-fix: NormalModeResp status 0 -> 1 (streak 1)` on subsequent recoveries on the same boot (~0.1 s after `LVDS line fault cleared.` or wake-up, instead of a prolonged retry loop)
-   - `lvds-handshake-fix: ExtendModeResp status 0 -> 1 (streak 1)` (unblocks `ACC OFF` → Delay / Ending Screen)
-   - `lvds-handshake-fix: SleepModeResp status 0 -> 1 (streak 3)` (only appears if the unit stays in Delay → Standby long enough for 3 retries)
-   - `lvds-handshake-fix: disabled LVDS HDCP (lvds_hdcp_mode -> disable)` and `lvds-handshake-fix: requested LVDS_SetHdcpMode(0)` once at boot, followed by `Hdcp mode Status = 0` and `Set HDCP Mode Request: Mode = 0, return status 0x0`
-   - `lvds-handshake-fix: cleared LVDS Line Diagnostics pin (1 -> 0)` (only appears when `Pulling Diag pin high` occurred during an outage)
-3. **Proof that the faults are gone**:
-   - Every `Set Normal Mode Request.` after the initial boot remap shows **`HDCP Configuration 0`** (no `HDCP Configuration 1`).
-   - After `LVDS line fault cleared.`, **`Hdcp mode Status = 0`** remains `0`, with **zero** `LVDS Reset HDCP:-> FAILED !!` and **zero** `Restart Serializer : err count = 11` lines.
-   - **Zero** `lvds-handshake-fix:` warnings (such as `failed to read lvds_hdcp_mode`, `failed to disable lvds_hdcp_mode`, `LVDS_SetHdcpMode not found`, `LVDS_SetHdcpMode(0) failed`, or `failed to clear LVDS Line Diagnostics pin`).
-
-On a healthy/factory display, seeing only the three `hooked` lines and no remaps or HDCP messages confirms the shim is loaded and safely passing traffic through untouched.
+2. **HDCP is off from startup**:
+   - `lvds-handshake-fix: disabled LVDS HDCP (lvds_hdcp_mode -> disable)` and `lvds-handshake-fix: requested LVDS_SetHdcpMode(0)`, both before or together with the first `Set Normal Mode Request.`
+3. **Failed answers are handled**:
+   - `lvds-handshake-fix: NormalModeResp status 0 -> 1` (startup, wake-up and after the 360 camera), followed by `Display normal confirmed!`
+   - `lvds-handshake-fix: ExtendModeResp status 0 -> 1` (ignition off)
+   - `lvds-handshake-fix: SleepModeResp status 0 -> 1` (only if the unit goes to standby)
+   - `lvds-handshake-fix: cleared LVDS Line Diagnostics pin (1 -> 0)` (only after `Pulling Diag pin high`)
+4. **The faults are gone**:
+   - Every `Set Normal Mode Request.` shows **`HDCP Configuration 0`**.
+   - After `LVDS line fault cleared.` there are **no** `LVDS Reset HDCP:-> FAILED !!` and **no** `Restart Serializer : err count = 11` lines.
+   - There are **no** `lvds-handshake-fix:` warnings (`failed to ...`, `... not found`).
 
 ## 📂 Files and Diagnostics
 
