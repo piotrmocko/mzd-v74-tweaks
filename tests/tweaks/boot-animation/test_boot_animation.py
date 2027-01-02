@@ -41,7 +41,7 @@ assert manifest_fields['target'] == '/jci/resources/TranLogo.ivf'
 assert manifest_fields['oem_backup_md5'] == 'f65c203f3ca52d8fcc03ad14aa040051'
 assert manifest_fields['lock_group'] == 'jci-resources'
 assert manifest_fields['reboot_required'] == 'true'
-assert manifest_fields['conflicts'] == 'widescreen'
+assert manifest_fields['conflicts'] == ''
 assert manifest_fields['reset_entrypoint'] == 'reset.sh'
 
 expected_oem_hashes = {
@@ -82,20 +82,14 @@ assert sorted(managed_lines) == sorted(
 seen_anims = collections['fading-logo']
 assert set(seen_anims) == {'TranLogo.ivf', 'TranLogoEnd.ivf'}
 
-# Widescreen's resources lock must be the lock the shared reader derives from
-# boot-animation's lock_group, computed from the unmodified library source.
-ws_run_text = (WIDESCREEN_SOURCE / 'run.sh').read_text(encoding='utf-8')
-lock_template = re.search(r'^\s*LOCK="(/tmp/[^"$]*\$LOCK_GROUP[^"]*)"', (ROOT / 'usb/lib/manifest.sh').read_text(encoding='utf-8'), re.M)
-assert lock_template, 'Shared lock path template not found in usb/lib/manifest.sh'
-derived_lock = lock_template[1].replace('$LOCK_GROUP', manifest_fields['lock_group'])
-ws_lock = re.search(r'^RESOURCES_LOCK=(\S+)$', ws_run_text, re.M)
-assert ws_lock and ws_lock[1] == derived_lock, (ws_lock and ws_lock[1], derived_lock)
+assert set(collections['widescreen']) == set(expected_oem_hashes), 'The widescreen collection must scale every animation and the logo'
 
-# Symmetric conflict.
+# Widescreen leaves the animations to this tweak, so both can be installed.
 ws_manifest = dict(
     line.split('=', 1) for line in (WIDESCREEN_SOURCE / 'manifest.conf').read_text(encoding='utf-8').splitlines() if '=' in line
 )
-assert ws_manifest['conflicts'] == 'boot-animation'
+assert ws_manifest['conflicts'] == ''
+assert '/jci/resources' not in (WIDESCREEN_SOURCE / 'managed-paths.tsv').read_text(encoding='utf-8')
 
 with tempfile.TemporaryDirectory(prefix='cmu-boot-animation-') as directory:
     b = Path(directory)
@@ -123,10 +117,10 @@ with tempfile.TemporaryDirectory(prefix='cmu-boot-animation-') as directory:
     resources_dir.mkdir(parents=True)
     index_target = internal / 'jci/gui/index.html'
 
-    all_ws_anims = ['newLoopLogo.ivf', 'LoopLogo.ivf', 'ExitLogo.ivf', 'TranLogo.ivf', 'TranLogoEnd.ivf', 'Mazda.png']
+    all_anims = ['newLoopLogo.ivf', 'LoopLogo.ivf', 'ExitLogo.ivf', 'TranLogo.ivf', 'TranLogoEnd.ivf', 'Mazda.png']
     stock_anims = {
         name: f'synthetic stock {name} resource\n'.encode('utf-8')
-        for name in all_ws_anims
+        for name in all_anims
     }
     for name, raw in stock_anims.items():
         (resources_dir / name).write_bytes(raw)
@@ -135,11 +129,6 @@ with tempfile.TemporaryDirectory(prefix='cmu-boot-animation-') as directory:
         worker / 'assets/animations.tsv',
         ''.join(f'{name}\t{md5(stock_anims[name])}\n' for name in expected_oem_hashes),
     )
-    write(
-        ws_worker / 'assets/animations.tsv',
-        ''.join(f'{name}\t{md5(stock_anims[name])}\tanimations/{name}\n' for name in all_ws_anims),
-    )
-
     # Reconstruct stock index.html matching widescreen gui-index.patch hunks
     patch_text = (WIDESCREEN_SOURCE / 'assets/gui-index.patch').read_text(encoding='utf-8')
     lines = []
@@ -174,7 +163,6 @@ with tempfile.TemporaryDirectory(prefix='cmu-boot-animation-') as directory:
         .replace('/jci/gui/common/css', bp(gui_css_dir))
         .replace('/jci/fonts/CHN', bp(font_dir))
         .replace('/jci/fonts', bp(font_base_dir))
-        .replace('/jci/resources', bp(resources_dir))
     )
     write(ws_worker / 'managed-paths.tsv', ws_managed)
     write(
@@ -246,16 +234,15 @@ with tempfile.TemporaryDirectory(prefix='cmu-boot-animation-') as directory:
     def resources_snapshot():
         return {p.name: p.read_bytes() for p in resources_dir.iterdir() if p.is_file()}
 
-    # 0. Both workers honor the one shared /jci/resources lock (path derived by the real fixture rewrite).
+    # 0. A busy /jci/resources lock blocks this tweak, but not Widescreen.
     shared_lock = locks / 'jci-resources.lock'
     shared_lock.mkdir()
     before = resources_snapshot()
-    for tweak_id in ['boot-animation', 'widescreen']:
-        res = call(tweak_id, 'status', code=1, direct=True)
-        assert res.stdout == '' and 'busy' in res.stderr, (tweak_id, res.stderr)
-        call(tweak_id, 'install', code=1, direct=True)
+    res = call('boot-animation', 'status', code=1, direct=True)
+    assert res.stdout == '' and 'busy' in res.stderr, res.stderr
+    call('boot-animation', 'install', code=1, direct=True)
+    assert call('widescreen', 'status', direct=True).stdout == 'uninstalled\n'
     assert resources_snapshot() == before
-    assert index_target.read_text(encoding='utf-8') == stock_index
     shared_lock.rmdir()
 
     # 1. Install and uninstall boot-animation cleanly, touching ONLY TranLogo.ivf and TranLogoEnd.ivf.
@@ -272,27 +259,11 @@ with tempfile.TemporaryDirectory(prefix='cmu-boot-animation-') as directory:
     assert index_target.read_text(encoding='utf-8') == stock_index
     assert ((resources_dir / 'TranLogo.ivf').stat().st_mode & 0o777) == 0o640
 
-    # 1b. The fresh install stays installed next to widescreen, which reports the conflict.
-    ws_status = call('widescreen', 'status', direct=True)
-    assert ws_status.stdout == 'unavailable\n', ws_status
-    assert 'Conflicting or unresolved tweak: boot-animation.' in ws_status.stderr, ws_status.stderr
-    assert call('boot-animation', 'status', direct=True).stdout == 'installed\n'
-
-    # 2. While boot-animation is installed, installing widescreen is refused cleanly (managed and direct).
-    res = call('widescreen', 'install', code=1)
-    assert 'Conflicting saved installation: boot-animation' in res.stderr, res.stderr
-    res = call('widescreen', 'install', code=1, direct=True)
-    assert 'Conflicting or unresolved tweak: boot-animation.' in res.stderr, res.stderr
-    assert index_target.read_text(encoding='utf-8') == stock_index
-    assert not (gui_css_dir / 'widescreen.css').exists()
-    for name in seen_anims:
-        assert (resources_dir / name).read_bytes() == seen_anims[name]
-
     # 3. Restore System succeeds with boot-animation installed and widescreen uninstalled on the same USB.
     call('restore-system', 'run')
     assert call('boot-animation', 'status', direct=True).stdout.strip() == 'uninstalled'
     assert call('widescreen', 'status', direct=True).stdout.strip() == 'uninstalled'
-    for name in all_ws_anims:
+    for name in all_anims:
         assert (resources_dir / name).read_bytes() == stock_anims[name]
         assert not (resources_dir / f'{name}.org').exists()
 
@@ -306,7 +277,7 @@ with tempfile.TemporaryDirectory(prefix='cmu-boot-animation-') as directory:
     shipped_paths = (worker / 'managed-paths.tsv').read_text(encoding='utf-8')
     write(
         worker / 'manifest.conf',
-        shipped_manifest.replace('options=fading-logo\n', 'options=fading-logo other\n').replace('labels=Fading Mazda logo\n', 'labels=Fading Mazda logo|Other\n'),
+        shipped_manifest.replace('options=fading-logo widescreen\n', 'options=fading-logo widescreen other\n').replace('labels=Fading Mazda logo|Widescreen displays\n', 'labels=Fading Mazda logo|Widescreen displays|Other\n'),
     )
     write(worker / 'managed-paths.tsv', shipped_paths + ''.join(f'patch\t{bp(resources_dir / p.name)}\tcollection=other\n' for p in other.iterdir()))
     call('boot-animation', 'install', settings=['collection=other'])
@@ -315,7 +286,7 @@ with tempfile.TemporaryDirectory(prefix='cmu-boot-animation-') as directory:
     for name in ['LoopLogo.ivf', 'Mazda.png']:
         (resources_dir / name).write_bytes(b'changed after the installation')
     call('restore-system', 'run')
-    for name in all_ws_anims:
+    for name in all_anims:
         assert (resources_dir / name).read_bytes() == stock_anims[name], name
         assert not (resources_dir / f'{name}.org').exists(), name
     assert not list(persist.rglob('boot-animation'))
@@ -342,25 +313,66 @@ with tempfile.TemporaryDirectory(prefix='cmu-boot-animation-') as directory:
     for name in seen_anims:
         assert not (resources_dir / f'{name}.org').exists(), 'Rollback must remove OEM backups created by the failed run'
 
-    # 5. While widescreen is installed, installing boot-animation is refused via conflicts=widescreen,
-    #    and Restore System still succeeds with boot-animation uninstalled on the same USB.
+    # 5. Widescreen and the widescreen collection work together, in both install and removal orders.
+    def state(tweak_id):
+        return call(tweak_id, 'status', direct=True).stdout.strip()
+
+    def assert_scaled():
+        for name in all_anims:
+            assert (resources_dir / name).read_bytes() == collections['widescreen'][name], name
+            assert (resources_dir / f'{name}.org').read_bytes() == stock_anims[name], name
+
+    def assert_stock_animations():
+        assert resources_snapshot() == stock_anims
+
+    # A worker started from the USB drive reads the default collection; the saved package knows the selected one.
+    def saved_state(tweak_id):
+        entry = persist / 'mzd-tweaks/installed' / tweak_id / 'package'
+        env = dict(os.environ, MZD_WORKER_DIRECT='1', MZD_SETTINGS_FILE=bp(entry / 'settings.conf'))
+        if tweak_id == 'widescreen':
+            del env['MZD_SETTINGS_FILE']
+        res = subprocess.run([SHELL, bp(entry / 'tweaks' / tweak_id / 'run.sh'), 'status'], capture_output=True, text=True, env=env)
+        assert res.returncode == 0, res.stderr
+        return res.stdout.strip()
+
+    scaled = ['collection=widescreen']
+    for first, second in [('widescreen', 'boot-animation'), ('boot-animation', 'widescreen')]:
+        for tweak_id in [first, second]:
+            call(tweak_id, 'install', settings=scaled if tweak_id == 'boot-animation' else ())
+        assert saved_state('widescreen') == saved_state('boot-animation') == 'installed'
+        assert_scaled()
+        call(first, 'uninstall')
+        assert saved_state(second) == 'installed'
+        call(second, 'uninstall')
+        assert_stock_animations()
+        assert index_target.read_text(encoding='utf-8') == stock_index
+
+    # 5b. Restore System removes both.
     call('widescreen', 'install')
-    assert call('widescreen', 'status', direct=True).stdout.strip() == 'installed'
-    ba_status = call('boot-animation', 'status', direct=True)
-    assert ba_status.stdout == 'unavailable\n', ba_status
-    assert 'Conflicting or unresolved tweak: widescreen.' in ba_status.stderr, ba_status.stderr
-    res_conflict = call('boot-animation', 'install', code=1)
-    assert 'Conflicting saved installation: widescreen' in res_conflict.stderr
-    res_conflict = call('boot-animation', 'install', code=1, direct=True)
-    assert 'Conflicting or unresolved tweak: widescreen.' in res_conflict.stderr
-    for name in seen_anims:
-        assert (resources_dir / name).read_bytes() == (WIDESCREEN_SOURCE / 'assets/animations' / name).read_bytes()
+    call('boot-animation', 'install', settings=scaled)
     call('restore-system', 'run')
-    assert call('widescreen', 'status', direct=True).stdout.strip() == 'uninstalled'
-    assert call('boot-animation', 'status', direct=True).stdout.strip() == 'uninstalled'
+    assert state('widescreen') == state('boot-animation') == 'uninstalled'
+    assert_stock_animations()
     assert index_target.read_text(encoding='utf-8') == stock_index
-    for name in all_ws_anims:
-        assert (resources_dir / name).read_bytes() == stock_anims[name]
-        assert not (resources_dir / f'{name}.org').exists()
+
+    # 6. An installed older version still declares the conflict. The other tweak is refused until it is updated.
+    for old_id, new_id in [('boot-animation', 'widescreen'), ('widescreen', 'boot-animation')]:
+        manifest_file = usb / 'tweaks' / old_id / 'manifest.conf'
+        current = manifest_file.read_text(encoding='utf-8')
+        older = re.sub(r'^version=.*$', 'version=1.0.0', current, flags=re.M).replace('conflicts=\n', f'conflicts={new_id}\n')
+        assert older.count(f'conflicts={new_id}\n') == 1
+        write(manifest_file, older)
+        call(old_id, 'install')
+        write(manifest_file, current)
+        before = resources_snapshot(), index_target.read_bytes()
+        res = call(new_id, 'install', code=1)
+        assert re.search(r'Installed [A-Za-z ]+ 1\.0\.0 conflicts with this tweak\. Update or uninstall', res.stderr), res.stderr
+        assert (resources_snapshot(), index_target.read_bytes()) == before
+        assert not (persist / 'mzd-tweaks/installed' / new_id).exists()
+        call(old_id, 'update')
+        call(new_id, 'install')
+        call(old_id, 'uninstall')
+        call(new_id, 'uninstall')
+        assert_stock_animations()
 
 print('BOOT_ANIMATION_PASSED')

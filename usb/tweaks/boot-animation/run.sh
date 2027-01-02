@@ -56,9 +56,6 @@ boot_anim_hash() (
 )
 
 # Prints installed, uninstalled, unavailable or broken; reasons go to stderr.
-# A conflict probe from another tweak (lib/status.sh) asks only whether this
-# tweak's own payload is present, so other content counts as absent there.
-# Widescreen replaces the same files; its own checks still refuse our payload.
 boot_anim_state() (
     rows=$(boot_anim_rows) || exit 1
     installed=0; original=0; unknown=0; total=0
@@ -96,8 +93,6 @@ boot_anim_state() (
                 printf 'Boot animation resource has no verified original backup: %s\n' "$target" >&2
                 unknown=1
             fi
-        elif [ "${MZD_STATUS_CONFLICT_PROBE:-}" = 1 ]; then
-            original=$((original + 1))
         else
             printf 'Unknown or altered resource at boot animation path; nothing overwritten: %s\n' "$target" >&2
             unknown=1
@@ -134,9 +129,7 @@ boot_anim_status() (
     esac
     state=$(boot_anim_state) || exit 1
     reason=
-    # Dependency and conflict rules match mzd_read_status in lib/status.sh. An
-    # unavailable state also gets the conflict reason, for example when
-    # Widescreen owns the shared transition files.
+    # Dependency and conflict rules match mzd_read_status in lib/status.sh.
     case "${MZD_PACKAGE_STATE:-}:$state" in
         uninstalling:uninstalled|restoring:uninstalled|*:broken) ;;
         *)
@@ -340,9 +333,7 @@ mzd_require_tools awk md5sum cp cmp chmod readlink dirname mv rm cat sync cut ||
 mzd_validate_firmware "$FIRMWARE" || exit 1
 mzd_system_lock "$LOCK" || exit 1
 
-# Conflicts were checked by boot_anim_status above; they cannot be rechecked
-# under the shared lock because the other worker's status treats it as busy.
-# This recheck still refuses any file that is neither OEM nor our payload.
+# Recheck under the lock: refuse any file that is neither OEM nor our payload.
 anim_state=$(boot_anim_state 2> "$MZD_REPORT/state-reason") ||
     mzd_fail "Cannot inspect boot animation resources. $(cat "$MZD_REPORT/state-reason" 2>/dev/null)"
 case "$anim_state" in

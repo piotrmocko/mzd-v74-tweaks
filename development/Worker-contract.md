@@ -104,6 +104,10 @@ conflict without a saved installation as absent. So does a worker on the USB
 drive when that drive has no folder for the conflicting ID (a retired tweak).
 A conflict whose worker is present but cannot report its state stays unresolved.
 
+Install also refuses a tweak that the saved manifest of another installed tweak names in `conflicts`. So a conflict
+can be removed in a new version: the saved worker of an installed older version would otherwise report `broken` next
+to the other tweak and refuse its own uninstall and update.
+
 ## Modifying actions
 
 0: verified success; 1: ordinary failure/refusal with known safe state;
@@ -186,9 +190,10 @@ source `lib/packages.sh` before using it.
 - `finish` runs after file restoration. An installed tweak's target that is still
   missing or changed is a failure there.
 
-Known gap: the `boot-animation` and `widescreen` hooks do not follow this yet. Their `check` refuses
-a missing animation resource even when its verified `.org` backup exists, and a changed one without a
-verified backup even when the tweak is not installed. Do not copy these checks into a new hook.
+Known gap: the `boot-animation` and `widescreen` hooks do not follow this yet. The `check` of `boot-animation`
+refuses a missing animation resource even when its verified `.org` backup exists, and a changed one without a
+verified backup even when the tweak is not installed. The `check` of `widescreen` refuses a foreign file at its CSS
+and font paths even when the tweak is not installed. Do not copy these checks into a new hook.
 
 Hooks are trusted repository code, never arbitrary files discovered on the CMU.
 Missing files may be repairable; during normal uninstall, unknown/changed payloads

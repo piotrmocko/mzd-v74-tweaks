@@ -9,6 +9,9 @@ A collection replaces some or all of the startup and exit animations and the Maz
 | Collection | Replaced files in `/jci/resources/` |
 | --- | --- |
 | Fading Mazda logo | `TranLogo.ivf`, `TranLogoEnd.ivf` |
+| Widescreen displays | `newLoopLogo.ivf`, `LoopLogo.ivf`, `ExitLogo.ivf`, `TranLogo.ivf`, `TranLogoEnd.ivf`, `Mazda.png` |
+
+**Widescreen displays** scales the animations and the logo for aftermarket 10.25-inch and 12.3-inch displays, so they are not stretched. Use it together with the **Widescreen** tweak.
 
 Only the selected collection is copied to the car. To change it, uninstall the tweak and install it again with another collection.
 
