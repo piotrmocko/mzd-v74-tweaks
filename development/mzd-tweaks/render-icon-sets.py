@@ -118,10 +118,12 @@ def glyph(name, filled, color):
     if name == 'home':
         return '<path d="%s" %s/>' % (HOME, stroke.replace('stroke-width="1.5"', 'stroke-width="2"'))
     if name == 'veh':
-        width = '2.6' if filled else '1.5'
+        # The hand is a triangle like in stock_gauge(), ending clear of the arc.
+        width, hand, hub = (('2.6', 'M10.66 11L16.3 7.5L13.23 13.45Z', '2.1') if filled
+                            else ('1.5', 'M11.05 11.4L16.7 7.1L12.88 13.15Z', '1.5'))
         arc = stroke.replace('stroke-width="1.5"', 'stroke-width="%s"' % width)
-        return ('<path d="%s" %s/><path d="M12 13.5L16.4 8" %s/><circle cx="12" cy="13.5" r="%s" %s/>'
-                % (GAUGE, arc, arc, '2.1' if filled else '1.3', fill))
+        return ('<path d="%s" %s/><path d="%s" %s/><circle cx="12" cy="12.4" r="%s" %s/>'
+                % (GAUGE, arc, hand, fill, hub, fill))
     if filled:
         return ('<path fill-rule="evenodd" d="%sM15.2 12a3.2 3.2 0 1 0-6.4 0a3.2 3.2 0 1 0 6.4 0z" %s/>'
                 % (GEAR, fill))

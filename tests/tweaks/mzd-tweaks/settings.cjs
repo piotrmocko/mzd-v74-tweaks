@@ -4887,6 +4887,31 @@ function viewPage(options) {
   }
 }
 
+// The i-ELOOP button keeps the factory box: with a 60px box a white shape flashed in the car.
+{
+  const css = fs.readFileSync(path.join(repo, 'usb/tweaks/mzd-tweaks/assets/css/theme-common.css'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
+  const rules = css.split('}').filter(rule => /EcoStatusCtrl_SwitchView/.test(rule.split('{')[0])).map(rule => rule.split('{'));
+  for (const rule of rules) {
+    assert(!/(^|[\s;])(left|top|width|height|transform)\s*:/.test(rule[1]), 'the i-ELOOP button keeps the factory position and size');
+  }
+  for (const button of ['EcoStatusCtrl_SwitchView', 'EcoStatusCtrl_SwitchView_Hit']) {
+    const own = rules.find(rule => rule[0].split(',').some(selector => selector.trim().endsWith('div.' + button)));
+    assert(own, button + ' overrides the theme files');
+    for (const line of ['background-size: auto, 60px 70px', 'border: none', 'box-shadow: none']) {
+      assert(own[1].includes(line + ' !important;'), button + ' has ' + line);
+    }
+  }
+}
+
+// The hide button of the bottom bar has a black arrow in the custom themes: a dark circle behind the factory icon.
+{
+  const css = fs.readFileSync(path.join(repo, 'usb/tweaks/mzd-tweaks/assets/css/theme-common.css'), 'utf8');
+  const rule = css.match(/\[style\*="IcnUmpHide_En\.png"\] \{([^}]*)\}/);
+  assert(rule, 'the hide icon has a rule');
+  assert(/background-image: url\(\/jci\/gui\/apps\/ecoenergy\/images\/IcnUmpHide_En\.png\), radial-gradient\(/.test(rule[1]), 'the circle is painted behind the factory icon');
+  assert(rule[1].includes('background-size: 42px 42px !important;'), 'the circle has the size of the icon');
+}
+
 // The buttons of the fuel economy and camera views use the same vertical gradient as the
 // focused and pressed buttons of the bottom bar, in every theme.
 {
