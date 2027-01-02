@@ -1,2 +1,8 @@
 patch	/jci/resources/TranLogo.ivf	collection=fading-logo
 patch	/jci/resources/TranLogoEnd.ivf	collection=fading-logo
+patch	/jci/resources/newLoopLogo.ivf	collection=widescreen
+patch	/jci/resources/LoopLogo.ivf	collection=widescreen
+patch	/jci/resources/ExitLogo.ivf	collection=widescreen
+patch	/jci/resources/TranLogo.ivf	collection=widescreen
+patch	/jci/resources/TranLogoEnd.ivf	collection=widescreen
+patch	/jci/resources/Mazda.png	collection=widescreen

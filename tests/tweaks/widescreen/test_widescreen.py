@@ -5,7 +5,6 @@ import os
 import re
 import shlex
 import shutil
-import struct
 import subprocess
 import tempfile
 
@@ -130,7 +129,7 @@ assert patch_text.startswith('--- target.data\n+++ target.data\n'), 'gui-index.p
 assert '<link rel="stylesheet" href="common/css/widescreen.css" /> <!-- MZD Tweaks -->' in patch_text
 assert '<body class="widescreen"> <!-- MZD Tweaks -->' in patch_text
 
-# Static checks on managed-paths.tsv, assets/animations.tsv, and pre-scaled binary assets
+# Static checks on managed-paths.tsv
 font_names = [
     'Tipperary_ExtraCondensed.ttf',
     'Tipperary_ExtraCondensed-Bold.ttf',
@@ -140,52 +139,11 @@ font_names = [
 managed_lines = (SOURCE / 'managed-paths.tsv').read_text(encoding='utf-8').splitlines()
 expected_managed = [
     'patch\t/jci/gui/index.html',
-    'patch\t/jci/resources/newLoopLogo.ivf',
-    'patch\t/jci/resources/LoopLogo.ivf',
-    'patch\t/jci/resources/ExitLogo.ivf',
-    'patch\t/jci/resources/TranLogo.ivf',
-    'patch\t/jci/resources/TranLogoEnd.ivf',
-    'patch\t/jci/resources/Mazda.png',
     'create\t/jci/gui/common/css/widescreen.css',
     *(f'create\t/jci/fonts/{name}' for name in font_names),
     *(f'create\t/jci/fonts/CHN/{name}' for name in font_names),
 ]
 assert managed_lines == expected_managed, managed_lines
-
-expected_oem_hashes = {
-    'newLoopLogo.ivf': 'e584358d54d53058c40c4044556f3a21',
-    'LoopLogo.ivf': '8980b1c0c412bc4cf03ba57cc3b81829',
-    'ExitLogo.ivf': 'ee557b5522d524ef97c722adc3dbd0b0',
-    'TranLogo.ivf': 'f65c203f3ca52d8fcc03ad14aa040051',
-    'TranLogoEnd.ivf': '3b316356e4722f6900ba4398ed706a02',
-    'Mazda.png': '20988255e08f2f5ccfee29a50367eed3',
-}
-anim_table_lines = (SOURCE / 'assets/animations.tsv').read_text(encoding='utf-8').splitlines()
-assert len(anim_table_lines) == 6, anim_table_lines
-seen_anims = {}
-for row in anim_table_lines:
-    name, oem_hash, rel_asset = row.split('\t')
-    assert name in expected_oem_hashes
-    assert oem_hash == expected_oem_hashes[name]
-    assert rel_asset == f'animations/{name}'
-    raw = (SOURCE / 'assets' / rel_asset).read_bytes()
-    assert len(raw) > 32
-    assert md5(raw) != oem_hash, f'{name} asset must differ from stock OEM file'
-    if name.endswith('.ivf'):
-        magic, _ver, _hdr, codec, width, height = struct.unpack('<4sHH4sHH', raw[:16])
-        assert magic == b'DKIF' and codec == b'VP80' and (width, height) == (800, 480), (
-            name,
-            magic,
-            codec,
-            width,
-            height,
-        )
-    else:
-        assert raw[:8] == b'\x89PNG\r\n\x1a\n' and raw[12:16] == b'IHDR'
-        width, height = struct.unpack('>II', raw[16:24])
-        assert (width, height) == (800, 480), (name, width, height)
-    seen_anims[name] = raw
-assert set(seen_anims) == set(expected_oem_hashes)
 
 with tempfile.TemporaryDirectory(prefix='cmu-widescreen-') as directory:
     b = Path(directory)
@@ -201,42 +159,12 @@ with tempfile.TemporaryDirectory(prefix='cmu-widescreen-') as directory:
     worker = usb / 'tweaks/widescreen'
     shutil.copytree(SOURCE, worker)
     shutil.copytree(ROOT / 'usb/tweaks/restore-system', usb / 'tweaks/restore-system')
-    # The declared conflict probes the real Boot Animation worker on the same USB.
-    peer = usb / 'tweaks/boot-animation'
-    shutil.copytree(ROOT / 'usb/tweaks/boot-animation', peer)
-
     gui_css_dir = internal / 'jci/gui/common/css'
     font_base_dir = internal / 'jci/fonts'
     font_dir = internal / 'jci/fonts/CHN'
-    resources_dir = internal / 'jci/resources'
     gui_css_dir.mkdir(parents=True)
     font_dir.mkdir(parents=True)
-    resources_dir.mkdir(parents=True)
     target = internal / 'jci/gui/index.html'
-
-    stock_anims = {
-        name: f'synthetic stock {name} resource\n'.encode('utf-8')
-        for name in expected_oem_hashes
-    }
-    for name, raw in stock_anims.items():
-        (resources_dir / name).write_bytes(raw)
-    write(
-        worker / 'assets/animations.tsv',
-        ''.join(f'{name}\t{md5(stock_anims[name])}\tanimations/{name}\n' for name in expected_oem_hashes),
-    )
-    write(
-        peer / 'assets/animations.tsv',
-        ''.join(f'{name}\t{md5(stock_anims[name])}\n' for name in expected_oem_hashes),
-    )
-    peer_manifest = (peer / 'manifest.conf').read_text(encoding='utf-8')
-    for old, new in [
-        ('/jci/resources/TranLogo.ivf', bp(resources_dir / 'TranLogo.ivf')),
-        ('f65c203f3ca52d8fcc03ad14aa040051', md5(stock_anims['TranLogo.ivf'])),
-    ]:
-        assert old in peer_manifest, old
-        peer_manifest = peer_manifest.replace(old, new)
-    write(peer / 'manifest.conf', peer_manifest)
-    write(peer / 'managed-paths.tsv', (peer / 'managed-paths.tsv').read_text(encoding='utf-8').replace('/jci/resources', bp(resources_dir)))
 
     # Reconstruct stock index.html matching gui-index.patch hunks
     lines = []
@@ -257,7 +185,6 @@ with tempfile.TemporaryDirectory(prefix='cmu-widescreen-') as directory:
     managed = managed.replace('/jci/gui/common/css', bp(gui_css_dir))
     managed = managed.replace('/jci/fonts/CHN', bp(font_dir))
     managed = managed.replace('/jci/fonts', bp(font_base_dir))
-    managed = managed.replace('/jci/resources', bp(resources_dir))
     write(worker / 'managed-paths.tsv', managed)
 
     manifest = (worker / 'manifest.conf').read_text(encoding='utf-8')
@@ -284,8 +211,6 @@ with tempfile.TemporaryDirectory(prefix='cmu-widescreen-') as directory:
         '/jci/gui/common/css': bp(gui_css_dir),
         '/jci/fonts/CHN': bp(font_dir),
         '/jci/fonts': bp(font_base_dir),
-        '/jci/resources': bp(resources_dir),
-        '/tmp/mzd-jci-resources-tweak.lock': bp(b / 'resources.lock'),
         '/tmp/mnt/data_persist': bp(persist),
         '/proc/mounts': bp(mounts),
         '/jci/version.ini': bp(version),
@@ -323,8 +248,7 @@ with tempfile.TemporaryDirectory(prefix='cmu-widescreen-') as directory:
     # 1. Initial status is uninstalled
     assert call('status', direct=True).stdout.strip() == 'uninstalled'
 
-    # 2. Install patches index.html, creates .org backups, installs CSS + fonts, and replaces animations
-    (resources_dir / 'Mazda.png').chmod(0o640)
+    # 2. Install patches index.html, creates its .org backup and installs CSS + fonts
     call('install')
     assert call('status', direct=True).stdout.strip() == 'installed'
     patched = target.read_text(encoding='utf-8')
@@ -336,28 +260,12 @@ with tempfile.TemporaryDirectory(prefix='cmu-widescreen-') as directory:
         expected_font = (SOURCE / 'assets/fonts' / name).read_bytes()
         assert (font_base_dir / name).read_bytes() == expected_font
         assert (font_dir / name).read_bytes() == expected_font
-    for name in expected_oem_hashes:
-        assert (resources_dir / name).read_bytes() == seen_anims[name]
-        assert (resources_dir / f'{name}.org').read_bytes() == stock_anims[name]
-    assert ((resources_dir / 'Mazda.png').stat().st_mode & 0o777) == 0o640
 
-    # 2b. The symmetric conflict keeps a fresh install installed, and reports Boot Animation as blocked.
-    peer_status = subprocess.run(
-        [SHELL, bp(peer / 'run.sh'), 'status'], capture_output=True, text=True, env=dict(os.environ, MZD_WORKER_DIRECT='1'),
-    )
-    assert peer_status.returncode == 0 and peer_status.stdout == 'unavailable\n', peer_status
-    assert 'Conflicting or unresolved tweak: widescreen.' in peer_status.stderr, peer_status.stderr
-    assert call('status', direct=True).stdout.strip() == 'installed'
-
-    # 3. Uninstall restores index.html + animations and removes CSS + fonts + .org
+    # 3. Uninstall restores index.html and removes CSS + fonts + .org
     call('uninstall')
     assert call('status', direct=True).stdout.strip() == 'uninstalled'
     assert target.read_text(encoding='utf-8') == stock
     assert not (internal / 'jci/gui/index.html.org').exists()
-    for name in expected_oem_hashes:
-        assert (resources_dir / name).read_bytes() == stock_anims[name]
-        assert not (resources_dir / f'{name}.org').exists()
-    assert ((resources_dir / 'Mazda.png').stat().st_mode & 0o777) == 0o640
     assert not (gui_css_dir / 'widescreen.css').exists()
     for name in font_names:
         assert not (font_base_dir / name).exists()
@@ -407,28 +315,6 @@ with tempfile.TemporaryDirectory(prefix='cmu-widescreen-') as directory:
     call('install')
     assert call('status', direct=True).stdout.strip() == 'installed'
 
-    # 6a-2. Install failure during animation replacement rolls back CSS, fonts, index.html, and earlier animations.
-    anim_record_line = 'printf \'%s\\n\' "${folder##*/}" >> "$MZD_REPORT/anim-changed" || return 1'
-    assert anim_record_line in orig_run_sh
-    call('uninstall')
-    injected_anim_install = orig_run_sh.replace(
-        anim_record_line,
-        'if [ "${folder##*/}" -ge 3 ]; then false; else printf \'%s\\n\' "${folder##*/}" >> "$MZD_REPORT/anim-changed"; fi || return 1',
-        1,
-    )
-    write(worker / 'run.sh', injected_anim_install)
-    call('install', code=1, direct=True)
-    write(worker / 'run.sh', orig_run_sh)
-    assert call('status', direct=True).stdout.strip() == 'uninstalled'
-    assert target.read_text(encoding='utf-8') == stock
-    for name in expected_oem_hashes:
-        assert (resources_dir / name).read_bytes() == stock_anims[name]
-    assert not (gui_css_dir / 'widescreen.css').exists()
-    assert not list(internal.rglob('*.mzd-restore-*'))
-
-    call('install')
-    assert call('status', direct=True).stdout.strip() == 'installed'
-
     # 6b. Uninstall: fail recording the 2nd file before deleting it; 1st file must be restored and 2nd untouched.
     uninstall_record_line = 'printf \'%s\\t%s\\n\' "$target" "$backup" >> "$MZD_REPORT/removed" || mzd_fail \'Cannot record removed file.\''
     assert uninstall_record_line in orig_run_sh
@@ -459,11 +345,6 @@ with tempfile.TemporaryDirectory(prefix='cmu-widescreen-') as directory:
     for phase in ('check', 'prepare'):
         r = subprocess.run([SHELL, bp(worker / 'reset.sh'), phase], capture_output=True, text=True, env=reset_env)
         assert r.returncode == 0, f'reset.sh {phase} failed: {r.stderr}'
-    assert (b / 'reset_dir/animations.tsv').read_text(encoding='utf-8') == (worker / 'assets/animations.tsv').read_text(encoding='utf-8')
-    r = subprocess.run([SHELL, bp(worker / 'reset.sh'), 'finish'], capture_output=True, text=True, env=reset_env)
-    assert r.returncode == 1, 'reset.sh finish must refuse while animation resources are modified'
-    for name in expected_oem_hashes:
-        (resources_dir / name).write_bytes(stock_anims[name])
     r = subprocess.run([SHELL, bp(worker / 'reset.sh'), 'finish'], capture_output=True, text=True, env=reset_env)
     assert r.returncode == 0, f'reset.sh finish failed: {r.stderr}'
     assert not (gui_css_dir / 'widescreen.css').exists()
@@ -474,9 +355,6 @@ with tempfile.TemporaryDirectory(prefix='cmu-widescreen-') as directory:
     # Reset synthetic root before restore-system & remount tests.
     write(target, stock)
     (internal / 'jci/gui/index.html.org').unlink(missing_ok=True)
-    for name in expected_oem_hashes:
-        (resources_dir / name).write_bytes(stock_anims[name])
-        (resources_dir / f'{name}.org').unlink(missing_ok=True)
     shutil.rmtree(persist / 'mzd-tweaks/installed/widescreen', ignore_errors=True)
 
     call('install')
@@ -491,9 +369,6 @@ with tempfile.TemporaryDirectory(prefix='cmu-widescreen-') as directory:
     assert call('status', direct=True).stdout.strip() == 'uninstalled'
     assert target.read_text(encoding='utf-8') == stock
     assert not (internal / 'jci/gui/index.html.org').exists()
-    for name in expected_oem_hashes:
-        assert (resources_dir / name).read_bytes() == stock_anims[name]
-        assert not (resources_dir / f'{name}.org').exists()
     assert not (gui_css_dir / 'widescreen.css').exists()
 
     # 8. Busy ro,remount on internal root after committed uninstall (e.g. Opera holding unlinked fonts)
@@ -501,9 +376,6 @@ with tempfile.TemporaryDirectory(prefix='cmu-widescreen-') as directory:
     # busy remount on install must still fail with exit 2.
     write(target, stock)
     (internal / 'jci/gui/index.html.org').unlink(missing_ok=True)
-    for name in expected_oem_hashes:
-        (resources_dir / name).write_bytes(stock_anims[name])
-        (resources_dir / f'{name}.org').unlink(missing_ok=True)
     shutil.rmtree(persist / 'mzd-tweaks/installed/widescreen', ignore_errors=True)
     write(
         bins / 'mount',

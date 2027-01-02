@@ -9,7 +9,7 @@ Customize the look, menus, HUD options, and driving convenience of Mazda Connect
 | Tweak | What it does |
 | --- | --- |
 | [Audio source at startup](Tweak-Audio-Source) | Chooses what plays when the car starts: the Mazda default, AUX, or a muted FM/AM radio. Set in **Settings > Sound**. |
-| [Boot Animation](Tweak-Boot-Animation) | Replaces stock boot animations with a selected collection, such as a neutral fading Mazda logo that matches any custom theme and layout. |
+| [Boot Animation](Tweak-Boot-Animation) | Replaces stock boot animations with a selected collection, such as a neutral fading Mazda logo that matches any custom theme and layout, or animations scaled for widescreen displays. |
 | [DriveDash](Tweak-DriveDash) | Modern, higher-performance native alternative to MZD-AIO's Speedometer app — configurable instrument display under **Applications** with 9 themes and automatic units. |
 | [Fuel Consumption Ending Screen](Tweak-Fuel-Consumption-Ending) | Shows the Fuel Consumption screen with filled graphs at ignition off (even on i-stop cars). |
 | [Fuel Consumption Values](Tweak-Fuel-Consumption-Values) | Displays numeric fuel values on every bar of both Fuel Consumption graphs. |

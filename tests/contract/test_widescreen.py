@@ -67,10 +67,8 @@ with tempfile.TemporaryDirectory(prefix='cmu-widescreen-') as temporary:
     css_dir = internal / 'jci/gui/common/css'
     font_base_dir = internal / 'jci/fonts'
     font_dir = internal / 'jci/fonts/CHN'
-    resources_dir = internal / 'jci/resources'
     css_dir.mkdir(parents=True)
     font_dir.mkdir(parents=True)
-    resources_dir.mkdir(parents=True)
     index_file = internal / 'jci/gui/index.html'
 
     shutil.copytree(ROOT / 'usb/lib', usb / 'lib')
@@ -143,27 +141,6 @@ with tempfile.TemporaryDirectory(prefix='cmu-widescreen-') as temporary:
     folder = usb / 'tweaks' / ID
     shutil.copytree(ROOT / 'usb/tweaks' / ID, folder)
 
-    # Stub for the declared conflict: reports peer_state and logs the probe flag.
-    peer_state = base / 'peer-state'
-    peer_probe_log = base / 'peer-probe.log'
-    peer = usb / 'tweaks/boot-animation'
-    peer.mkdir(parents=True)
-    write(
-        peer / 'manifest.conf',
-        (ROOT / 'usb/tweaks/boot-animation/manifest.conf').read_text(encoding='utf-8').replace('reset_entrypoint=reset.sh', 'reset_entrypoint='),
-    )
-    write(
-        peer / 'run.sh',
-        '#!/bin/sh\n[ "$1" = status ] || exit 1\n'
-        'printf "probe=%s\\n" "${MZD_STATUS_CONFLICT_PROBE:-}" >> ' + shlex.quote(bp(peer_probe_log)) + '\n'
-        'cat ' + shlex.quote(bp(peer_state)) + '\n',
-    )
-    write(peer_state, 'uninstalled\n')
-    peer_payload = {
-        name: (ROOT / 'usb/tweaks/boot-animation/assets/collections/fading-logo' / name).read_bytes()
-        for name in ['TranLogo.ivf', 'TranLogoEnd.ivf']
-    }
-
     patch_text = (folder / 'assets/gui-index.patch').read_text(encoding='utf-8')
     stock_index = fixture(patch_text, installed=False)
     mod_index = fixture(patch_text, installed=True)
@@ -198,34 +175,17 @@ with tempfile.TemporaryDirectory(prefix='cmu-widescreen-') as temporary:
         .replace('/jci/gui/common/css', bp(css_dir))
         .replace('/jci/fonts/CHN', bp(font_dir))
         .replace('/jci/fonts', bp(font_base_dir))
-        .replace('/jci/resources', bp(resources_dir))
     )
     write(folder / 'managed-paths.tsv', managed_text)
 
-    anim_names = ['newLoopLogo.ivf', 'LoopLogo.ivf', 'ExitLogo.ivf', 'TranLogo.ivf', 'TranLogoEnd.ivf', 'Mazda.png']
-    stock_anims = {
-        name: f'synthetic stock {name} payload\n'.encode('utf-8')
-        for name in anim_names
-    }
-    for name, data in stock_anims.items():
-        (resources_dir / name).write_bytes(data)
-    write(
-        folder / 'assets/animations.tsv',
-        ''.join(f'{name}\t{md5(stock_anims[name])}\tanimations/{name}\n' for name in anim_names),
-    )
-
-    res_lock = base / 'locks/resources.lock'
     for script_name, pairs in [
         ('run.sh', [
             ('GUI_CSS_DIR=/jci/gui/common/css', 'GUI_CSS_DIR=' + shlex.quote(bp(css_dir))),
             ('FONT_BASE_DIR=/jci/fonts', 'FONT_BASE_DIR=' + shlex.quote(bp(font_base_dir))),
-            ('RESOURCES_DIR=/jci/resources', 'RESOURCES_DIR=' + shlex.quote(bp(resources_dir))),
-            ('RESOURCES_LOCK=/tmp/mzd-jci-resources-tweak.lock', 'RESOURCES_LOCK=' + shlex.quote(bp(res_lock))),
         ]),
         ('reset.sh', [
             ('GUI_CSS_DIR=/jci/gui/common/css', 'GUI_CSS_DIR=' + shlex.quote(bp(css_dir))),
             ('FONT_BASE_DIR=/jci/fonts', 'FONT_BASE_DIR=' + shlex.quote(bp(font_base_dir))),
-            ('RESOURCES_DIR=/jci/resources', 'RESOURCES_DIR=' + shlex.quote(bp(resources_dir))),
         ]),
     ]:
         script = folder / script_name
@@ -294,23 +254,15 @@ with tempfile.TemporaryDirectory(prefix='cmu-widescreen-') as temporary:
     font_targets = {name: font_dir / name for name in font_names}
     css_asset = folder / 'assets/widescreen.css'
     font_assets = {name: folder / 'assets/fonts' / name for name in font_names}
-    anim_targets = {name: resources_dir / name for name in anim_names}
-    anim_backups = {name: resources_dir / f'{name}.org' for name in anim_names}
-    anim_assets = {name: folder / 'assets/animations' / name for name in anim_names}
 
-    # 1. Uninstalled status & unavailable when target or animation resource is missing/foreign.
+    # 1. Uninstalled status & unavailable when the target is missing.
     deep('uninstalled')
     index_file.unlink()
     r = deep('unavailable')
     assert r.stderr.strip()
     write(index_file, stock_index)
 
-    anim_targets['Mazda.png'].unlink()
-    r = deep('unavailable')
-    assert 'Missing or unsupported widescreen animation resource' in r.stderr
-    anim_targets['Mazda.png'].write_bytes(stock_anims['Mazda.png'])
-
-    # 2. Unknown file at payload or animation path blocks install and reports unavailable.
+    # 2. Unknown file at a payload path blocks install and reports unavailable.
     write(css_target, 'foreign css\n')
     r = deep('unavailable')
     assert 'Unknown or altered file' in r.stderr
@@ -319,76 +271,7 @@ with tempfile.TemporaryDirectory(prefix='cmu-widescreen-') as temporary:
     assert index_file.read_text(encoding='utf-8') == stock_index
     css_target.unlink()
 
-    anim_targets['LoopLogo.ivf'].write_bytes(b'foreign loop logo')
-    r = deep('unavailable')
-    assert 'Unknown or altered resource' in r.stderr
-    call(['action', ID, 'install'], 1)
-    assert anim_targets['LoopLogo.ivf'].read_bytes() == b'foreign loop logo'
-    anim_targets['LoopLogo.ivf'].write_bytes(stock_anims['LoopLogo.ivf'])
-
-    # 2a. The shared resources lock blocks status and install; Restore may own it only with its exact context.
-    res_lock.mkdir()
-    r = direct(['status'], 1)
-    assert r.stdout == '' and 'resources are busy' in r.stderr
-    direct(['install'], 1)
-    assert index_file.read_text(encoding='utf-8') == stock_index
-    restore_report = base / 'restore-report'
-    (restore_report / 'system').mkdir(parents=True)
-    write(restore_report / 'system/locks', bp(res_lock) + '\n')
-    restoring = {'MZD_PACKAGE_STATE': 'restoring', 'MZD_REPORT': bp(restore_report), 'MZD_SYSTEM': bp(restore_report / 'system')}
-    deep('uninstalled', restoring)
-    for bad in [
-        dict(restoring, MZD_PACKAGE_STATE='installed'),
-        dict(restoring, MZD_SYSTEM=bp(base / 'other-system')),
-        dict(restoring, MZD_REPORT=''),
-    ]:
-        r = direct(['status'], 1, bad)
-        assert 'resources are busy' in r.stderr, bad
-    write(restore_report / 'system/locks', bp(base / 'locks/other.lock') + '\n')
-    r = direct(['status'], 1, restoring)
-    assert 'resources are busy' in r.stderr
-    res_lock.rmdir()
-    (base / 'lock-target').mkdir()
-    res_lock.symlink_to(base / 'lock-target')
-    write(restore_report / 'system/locks', bp(res_lock) + '\n')
-    r = direct(['status'], 1, restoring)
-    assert 'resources are busy' in r.stderr
-    res_lock.unlink()
-
-    # 2b. Declared conflict: any present boot-animation blocks widescreen at runtime, even without a saved package.
-    peer_probe_log.unlink(missing_ok=True)
-    for peer_result in ['installed', 'broken', 'unavailable']:
-        write(peer_state, peer_result + '\n')
-        r = deep('unavailable')
-        assert 'Conflicting or unresolved tweak: boot-animation.' in r.stderr, r.stderr
-        r = direct(['install'], 1)
-        assert 'Conflicting or unresolved tweak: boot-animation.' in r.stderr, r.stderr
-        assert index_file.read_text(encoding='utf-8') == stock_index
-        assert not css_target.exists()
-    write(peer_state, 'uninstalled\n')
-    deep('uninstalled')
-    # The peer is asked only about its own payload, so symmetric conflicts do not recurse.
-    assert set(peer_probe_log.read_text(encoding='utf-8').split()) == {'probe=1'}
-
-    # 2c. A conflict probe of widescreen ignores another tweak's payload in the shared transition files only.
-    probe = {'MZD_STATUS_CONFLICT_PROBE': '1'}
-    for name in ['TranLogo.ivf', 'TranLogoEnd.ivf']:
-        anim_backups[name].write_bytes(stock_anims[name])
-        anim_targets[name].write_bytes(peer_payload[name])
-    deep('uninstalled', probe)
-    r = deep('unavailable')
-    assert 'Unknown or altered resource' in r.stderr
-    anim_targets['LoopLogo.ivf'].write_bytes(b'foreign loop logo')
-    deep('unavailable', probe)
-    anim_targets['LoopLogo.ivf'].write_bytes(stock_anims['LoopLogo.ivf'])
-    for name in ['TranLogo.ivf', 'TranLogoEnd.ivf']:
-        anim_targets[name].write_bytes(stock_anims[name])
-        anim_backups[name].unlink()
-    deep('uninstalled')
-
-    # 3. Install succeeds, creates .org backups (preserving pre-existing valid .org), replaces animations, and is idempotent.
-    anim_backups['ExitLogo.ivf'].write_bytes(stock_anims['ExitLogo.ivf'])
-    os.chmod(anim_targets['Mazda.png'], 0o640)
+    # 3. Install succeeds and is idempotent.
     call(['manifest', ID])
     call(['action', ID, 'install'])
     deep('installed')
@@ -397,22 +280,11 @@ with tempfile.TemporaryDirectory(prefix='cmu-widescreen-') as temporary:
     for name in font_names:
         assert font_base_targets[name].read_bytes() == font_assets[name].read_bytes()
         assert font_targets[name].read_bytes() == font_assets[name].read_bytes()
-    for name in anim_names:
-        assert anim_targets[name].read_bytes() == anim_assets[name].read_bytes()
-        assert anim_backups[name].read_bytes() == stock_anims[name]
-    assert (anim_targets['Mazda.png'].stat().st_mode & 0o777) == 0o640
 
     call(['action', ID, 'install'])
     deep('installed')
 
-    # 3b. A conflicting tweak appearing next to an installed widescreen reports broken.
-    write(peer_state, 'installed\n')
-    r = deep('broken')
-    assert 'Conflicting or unresolved tweak: boot-animation.' in r.stderr
-    write(peer_state, 'uninstalled\n')
-    deep('installed')
-
-    # 4. Partial removal of a payload file or animation backup reports broken and blocks uninstall.
+    # 4. Partial removal of a payload file reports broken and blocks uninstall.
     font_targets['Tipperary_ExtraCondensed-Bold.ttf'].unlink()
     r = deep('broken')
     assert r.stderr.strip()
@@ -422,14 +294,7 @@ with tempfile.TemporaryDirectory(prefix='cmu-widescreen-') as temporary:
     )
     deep('installed')
 
-    anim_backups['newLoopLogo.ivf'].unlink()
-    r = deep('broken')
-    assert 'no verified original backup' in r.stderr
-    call(['action', ID, 'uninstall'], 1)
-    anim_backups['newLoopLogo.ivf'].write_bytes(stock_anims['newLoopLogo.ivf'])
-    deep('installed')
-
-    # 5. Reset hook check & prepare verify animations, finish requires restored resources before removing CSS/fonts.
+    # 5. Reset hook: check and prepare change nothing, finish removes the CSS and fonts.
     run_reset('check', 0)
     reset_dir = base / 'reset_dir'
     reset_dir.mkdir()
@@ -437,59 +302,30 @@ with tempfile.TemporaryDirectory(prefix='cmu-widescreen-') as temporary:
     sys_dir.mkdir()
     reset_env = {'ACTION': 'run', 'MZD_RESET_DIR': bp(reset_dir), 'MZD_SYSTEM': bp(sys_dir)}
 
-    # 5a. Any current animation content is accepted while a verified OEM backup exists.
-    for name in ['TranLogo.ivf', 'TranLogoEnd.ivf']:
-        anim_targets[name].write_bytes(peer_payload[name])
-    run_reset('check', 0)
-    run_reset('prepare', 0, reset_env)
-    r = run_reset('finish', 1, reset_env)
-    assert 'Unknown or unrestored widescreen animation resource' in r.stderr
-    assert css_target.read_bytes() == css_asset.read_bytes(), 'A refused finish must not delete payload files'
-    for name in anim_names:
-        anim_targets[name].write_bytes(b'foreign animation')
-    run_reset('check', 0)
-    anim_backups['TranLogo.ivf'].unlink()
-    r = run_reset('check', 1)
-    assert 'no verified OEM backup' in r.stderr
-    anim_backups['TranLogo.ivf'].write_bytes(b'foreign backup')
-    r = run_reset('check', 1)
-    assert 'Invalid widescreen resource OEM backup' in r.stderr
-    anim_backups['TranLogo.ivf'].write_bytes(stock_anims['TranLogo.ivf'])
-    for name in anim_names:
-        anim_targets[name].write_bytes(anim_assets[name].read_bytes())
     for missing in ['ACTION', 'MZD_RESET_DIR', 'MZD_SYSTEM']:
         r = run_reset('prepare', 1, dict(reset_env, **{missing: ''}))
     run_reset('prepare', 0, reset_env)
-    assert (reset_dir / 'animations.tsv').read_text(encoding='utf-8') == (folder / 'assets/animations.tsv').read_text(encoding='utf-8')
-    r = run_reset('finish', 1, {'ACTION': 'run', 'MZD_RESET_DIR': bp(reset_dir), 'MZD_SYSTEM': bp(sys_dir)})
-    assert 'Unknown or unrestored widescreen animation resource' in r.stderr
-    for name in anim_names:
-        anim_targets[name].write_bytes(stock_anims[name])
+    assert css_target.read_bytes() == css_asset.read_bytes()
+    css_target.write_bytes(b'altered css')
+    r = run_reset('finish', 1, reset_env)
+    assert 'Unknown or altered widescreen file' in r.stderr and css_target.read_bytes() == b'altered css'
+    css_target.write_bytes(css_asset.read_bytes())
     run_reset('finish', 0, {'ACTION': 'run', 'MZD_RESET_DIR': bp(reset_dir), 'MZD_SYSTEM': bp(sys_dir)})
     assert not css_target.exists()
     for name in font_names:
         assert not font_base_targets[name].exists()
         assert not font_targets[name].exists()
-    # Restore payload & animation files + test full uninstall (pre-existing ExitLogo.ivf.org preserved, owned .org removed).
+    # Put the payload back to test a full uninstall.
     css_target.write_bytes(css_asset.read_bytes())
     for name in font_names:
         font_base_targets[name].write_bytes(font_assets[name].read_bytes())
         font_targets[name].write_bytes(font_assets[name].read_bytes())
-    for name in anim_names:
-        anim_targets[name].write_bytes(anim_assets[name].read_bytes())
     deep('installed')
 
-    # 6. Uninstall removes payload files, restores stock index.html + animations, and cleans owned .org files.
+    # 6. Uninstall removes payload files, and restores stock index.html.
     call(['action', ID, 'uninstall'])
     deep('uninstalled')
     assert index_file.read_text(encoding='utf-8') == stock_index
-    for name in anim_names:
-        assert anim_targets[name].read_bytes() == stock_anims[name]
-        if name == 'ExitLogo.ivf':
-            assert anim_backups[name].read_bytes() == stock_anims[name]
-        else:
-            assert not anim_backups[name].exists()
-    anim_backups['ExitLogo.ivf'].unlink()
     assert not css_target.exists()
     for name in font_names:
         assert not font_base_targets[name].exists()

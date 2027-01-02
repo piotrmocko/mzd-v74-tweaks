@@ -225,6 +225,18 @@ mzd_package_requirements() (
             mzd_package_error "Conflicting saved installation: $conflict"; exit 1
         fi
     done
+    # An installed older version can declare a conflict that this version no longer does. Its saved
+    # worker would report broken next to this tweak and refuse its own uninstall and update.
+    incoming_id=$ID
+    for other in "$MZD_PACKAGE_STORE"/*; do
+        [ -e "$other" ] || [ -L "$other" ] || continue
+        [ "${other##*/}" != "$incoming_id" ] || continue
+        mzd_package_check "$other" || exit 1
+        mzd_manifest_load "$other/package/tweaks/${other##*/}/manifest.conf" || exit 1
+        case " $CONFLICTS " in *" $incoming_id "*)
+            mzd_package_error "Installed $NAME $VERSION conflicts with this tweak. Update or uninstall $NAME first."; exit 1 ;;
+        esac
+    done
 )
 mzd_package_dependents() (
     candidate=$1

@@ -125,27 +125,6 @@ with tempfile.TemporaryDirectory(prefix='cmu-boot-animation-') as temporary:
     folder = usb / 'tweaks' / ID
     shutil.copytree(ROOT / 'usb/tweaks' / ID, folder)
 
-    # Stub for the declared conflict: reports peer_state and logs the probe flag.
-    peer_state = base / 'peer-state'
-    peer_probe_log = base / 'peer-probe.log'
-    peer = usb / 'tweaks/widescreen'
-    peer.mkdir(parents=True)
-    write(
-        peer / 'manifest.conf',
-        (ROOT / 'usb/tweaks/widescreen/manifest.conf').read_text(encoding='utf-8').replace('reset_entrypoint=reset.sh', 'reset_entrypoint='),
-    )
-    write(
-        peer / 'run.sh',
-        '#!/bin/sh\n[ "$1" = status ] || exit 1\n'
-        'printf "probe=%s\\n" "${MZD_STATUS_CONFLICT_PROBE:-}" >> ' + shlex.quote(bp(peer_probe_log)) + '\n'
-        'cat ' + shlex.quote(bp(peer_state)) + '\n',
-    )
-    write(peer_state, 'uninstalled\n')
-    peer_payload = {
-        name: (ROOT / 'usb/tweaks/widescreen/assets/animations' / name).read_bytes()
-        for name in ['TranLogo.ivf', 'TranLogoEnd.ivf']
-    }
-
     anim_names = ['TranLogo.ivf', 'TranLogoEnd.ivf']
     stock_anims = {
         name: f'synthetic stock {name} payload\n'.encode('utf-8')
@@ -153,7 +132,7 @@ with tempfile.TemporaryDirectory(prefix='cmu-boot-animation-') as temporary:
     }
     for name, data in stock_anims.items():
         (resources_dir / name).write_bytes(data)
-    other_stock = {name: f'synthetic stock {name} payload\n'.encode('utf-8') for name in ['LoopLogo.ivf', 'ExitLogo.ivf', 'Mazda.png']}
+    other_stock = {name: f'synthetic stock {name} payload\n'.encode('utf-8') for name in ['newLoopLogo.ivf', 'LoopLogo.ivf', 'ExitLogo.ivf', 'Mazda.png']}
     for name, data in other_stock.items():
         (resources_dir / name).write_bytes(data)
 
@@ -163,9 +142,9 @@ with tempfile.TemporaryDirectory(prefix='cmu-boot-animation-') as temporary:
         .replace('/jci/resources/TranLogo.ivf', bp(resources_dir / 'TranLogo.ivf'))
         .replace('f65c203f3ca52d8fcc03ad14aa040051', md5(stock_anims['TranLogo.ivf']))
     )
-    # Fixture collections next to the shipped one: one animation, and a different subset.
+    # Fixture collections next to the shipped ones: one animation, and a different subset.
     extra_collections = {'exit-only': ['ExitLogo.ivf'], 'mixed': ['LoopLogo.ivf', 'Mazda.png', 'TranLogo.ivf'], 'logo-only': ['Mazda.png']}
-    for line, extra in [('options=fading-logo', ' exit-only mixed logo-only'), ('labels=Fading Mazda logo', '|Exit only|Mixed|Logo only')]:
+    for line, extra in [('options=fading-logo widescreen', ' exit-only mixed logo-only'), ('labels=Fading Mazda logo|Widescreen displays', '|Exit only|Mixed|Logo only')]:
         assert manifest_text.count(line + '\n') == 1, line
         manifest_text = manifest_text.replace(line + '\n', line + extra + '\n')
     write(folder / 'manifest.conf', manifest_text)
@@ -279,38 +258,7 @@ with tempfile.TemporaryDirectory(prefix='cmu-boot-animation-') as temporary:
     assert anim_targets['TranLogo.ivf'].read_bytes() == b'foreign transition animation'
     anim_targets['TranLogo.ivf'].write_bytes(stock_anims['TranLogo.ivf'])
 
-    # 1b. Declared conflict: any present widescreen blocks boot-animation at runtime, even without a saved package.
-    peer_probe_log.unlink(missing_ok=True)
-    for peer_result in ['installed', 'broken', 'unavailable']:
-        write(peer_state, peer_result + '\n')
-        r = deep('unavailable')
-        assert 'Conflicting or unresolved tweak: widescreen.' in r.stderr, r.stderr
-        r = direct(['install'], 1)
-        assert 'Conflicting or unresolved tweak: widescreen.' in r.stderr, r.stderr
-        for name in anim_names:
-            assert anim_targets[name].read_bytes() == stock_anims[name]
-            assert not anim_backups[name].exists()
-    write(peer_state, 'uninstalled\n')
-    deep('uninstalled')
-    # The peer is asked only about its own payload, so symmetric conflicts do not recurse.
-    assert set(peer_probe_log.read_text(encoding='utf-8').split()) == {'probe=1'}
-
-    # 1c. A conflict probe of boot-animation reports only whether its own payload is present.
-    probe = {'MZD_STATUS_CONFLICT_PROBE': '1'}
-    for name in anim_names:
-        anim_backups[name].write_bytes(stock_anims[name])
-        anim_targets[name].write_bytes(peer_payload[name])
-    deep('uninstalled', probe)
-    r = deep('unavailable')
-    assert 'Unknown or altered resource' in r.stderr
-    anim_backups['TranLogo.ivf'].write_bytes(b'foreign backup')
-    deep('unavailable', probe)
-    for name in anim_names:
-        anim_targets[name].write_bytes(stock_anims[name])
-        anim_backups[name].unlink()
-    deep('uninstalled')
-
-    # 1d. Wrong firmware refuses install and uninstall without changes.
+    # 1b. Wrong firmware refuses install and uninstall without changes.
     write(version, 'JCI_SW_VER="MAZ_CMU-150_70.00.100"\n')
     for action in ['install', 'uninstall']:
         r = direct([action], 1)
@@ -318,14 +266,6 @@ with tempfile.TemporaryDirectory(prefix='cmu-boot-animation-') as temporary:
     for name in anim_names:
         assert anim_targets[name].read_bytes() == stock_anims[name]
     write(version, 'JCI_SW_VER="MAZ_CMU-150_74.00.324"\n')
-
-    # 2. Conflict refusal when widescreen is registered as installed.
-    conflict_entry = persist / 'mzd-tweaks/installed/widescreen'
-    conflict_entry.mkdir(parents=True)
-    r = call(['action', ID, 'install'], 1)
-    assert 'Conflicting saved installation: widescreen' in r.stderr
-    assert anim_targets['TranLogo.ivf'].read_bytes() == stock_anims['TranLogo.ivf']
-    shutil.rmtree(conflict_entry)
 
     # 3. Install creates .org backups (preserving pre-existing valid .org), replaces animations, and is idempotent.
     anim_backups['TranLogoEnd.ivf'].write_bytes(stock_anims['TranLogoEnd.ivf'])
@@ -342,13 +282,6 @@ with tempfile.TemporaryDirectory(prefix='cmu-boot-animation-') as temporary:
     deep('installed')
     r = direct(['install'])
     assert 'already installed; nothing changed' in r.stdout and 'Restart' not in r.stdout, r.stdout
-
-    # 3b. A conflicting tweak appearing next to an installed boot-animation reports broken.
-    write(peer_state, 'installed\n')
-    r = deep('broken')
-    assert 'Conflicting or unresolved tweak: widescreen.' in r.stderr
-    write(peer_state, 'uninstalled\n')
-    deep('installed')
 
     # 4. Partial state or missing backup reports broken and blocks uninstall.
     anim_targets['TranLogoEnd.ivf'].write_bytes(stock_anims['TranLogoEnd.ivf'])
@@ -396,10 +329,7 @@ with tempfile.TemporaryDirectory(prefix='cmu-boot-animation-') as temporary:
         r = run_reset('prepare', 1, dict(reset_env, **{missing: ''}))
         assert reason in r.stderr, r.stderr
     # Current content is irrelevant while a verified OEM backup exists: Restore System
-    # archives it and restores the backup. No peer payload hashes are hard-coded.
-    for name in anim_names:
-        anim_targets[name].write_bytes(peer_payload[name])
-    run_reset('check', 0)
+    # archives it and restores the backup.
     anim_targets['TranLogo.ivf'].write_bytes(b'foreign transition animation')
     run_reset('check', 0)
     r = run_reset('finish', 1, reset_env)
@@ -577,7 +507,8 @@ with tempfile.TemporaryDirectory(prefix='cmu-boot-animation-') as temporary:
     for name in anim_names:
         anim_backups[name].unlink()  # Direct worker runs above leave them to the package controller.
     saved = persist / 'mzd-tweaks/installed' / ID
-    for collection, names in extra_collections.items():
+    all_collections = {**extra_collections, 'widescreen': sorted(all_stock)}
+    for collection, names in all_collections.items():
         call(['action', ID, 'install', 'collection=' + collection])
         for name, data in all_stock.items():
             target = resources_dir / name

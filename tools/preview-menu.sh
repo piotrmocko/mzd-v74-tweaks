@@ -417,18 +417,14 @@ if [ "$USE_EMU" -eq 1 ]; then
             echo "Restored original $target_rel in emulator"
         fi
     done
-    if [ -f "$REPO_DIR/usb/tweaks/widescreen/assets/animations.tsv" ]; then
-        tab=$(printf '\t')
-        while IFS="$tab" read -r anim_name _anim_hash _anim_asset; do
-            [ -n "$anim_name" ] || continue
-            res_rel="/jci/resources/$anim_name"
-            if [ -f "$EMU_DIR$res_rel.orig" ]; then
-                cp "$EMU_DIR$res_rel.orig" "$EMU_DIR$res_rel"
-                rm -f "$EMU_DIR$res_rel.orig"
-                echo "Restored original $res_rel in emulator"
-            fi
-        done < "$REPO_DIR/usb/tweaks/widescreen/assets/animations.tsv"
-    fi
+    for anim_asset in "$REPO_DIR/usb/tweaks/boot-animation/assets/collections/widescreen/"*; do
+        res_rel="/jci/resources/${anim_asset##*/}"
+        if [ -f "$EMU_DIR$res_rel.orig" ]; then
+            cp "$EMU_DIR$res_rel.orig" "$EMU_DIR$res_rel"
+            rm -f "$EMU_DIR$res_rel.orig"
+            echo "Restored original $res_rel in emulator"
+        fi
+    done
     for tweak_manifest in "$REPO_DIR/usb/tweaks/"*/manifest.conf; do
         [ -f "$tweak_manifest" ] || continue
         tweak_root=$(dirname "$tweak_manifest")
@@ -534,25 +530,12 @@ if [ "$USE_EMU" -eq 1 ]; then
             mv "$ws_polyfills_tmp" "$ws_polyfills"
             echo "Patched /client/ui-polyfills.html with widescreen @font-face rules in emulator"
         fi
-        if [ -f "$ws_dir/assets/animations.tsv" ]; then
-            tab=$(printf '\t')
-            staged_anims=0
-            while IFS="$tab" read -r anim_name _anim_hash anim_asset; do
-                [ -n "$anim_name" ] && [ -n "$anim_asset" ] || continue
-                res_target="$EMU_DIR/jci/resources/$anim_name"
-                res_asset="$ws_dir/assets/$anim_asset"
-                if [ -f "$res_target" ] && [ -f "$res_asset" ]; then
-                    if [ ! -f "$res_target.orig" ]; then
-                        cp "$res_target" "$res_target.orig"
-                    fi
-                    cp "$res_asset" "$res_target"
-                    staged_anims=1
-                fi
-            done < "$ws_dir/assets/animations.tsv"
-            if [ "$staged_anims" -eq 1 ]; then
-                echo "Staged widescreen animations in emulator"
-            fi
-        fi
+        for anim_asset in "$REPO_DIR/usb/tweaks/boot-animation/assets/collections/widescreen/"*; do
+            res_target="$EMU_DIR/jci/resources/${anim_asset##*/}"
+            [ -f "$anim_asset" ] && [ -f "$res_target" ] || continue
+            [ -f "$res_target.orig" ] || cp "$res_target" "$res_target.orig"
+            cp "$anim_asset" "$res_target"
+        done
         echo "Staged widescreen CSS, fonts, and animations in emulator"
     fi
 

@@ -1,6 +1,6 @@
 # 🎬 Boot Animation
 
-*Part of [All Tweaks](Tweaks) (Interface)* · Version **1.1.0** · Firmware **74.00.324 / 74.00.331 - 333**
+*Part of [All Tweaks](Tweaks) (Interface)* · Version **1.2.0** · Firmware **74.00.324 / 74.00.331 - 333**
 
 Replaces stock Mazda Connect boot animations with the collection you select before installing. The default collection, **Fading Mazda logo**, replaces the boot transition — from the Mazda logo into the red-coins ellipse main menu — with a continued, neutral Mazda logo animation that fades out smoothly into the main screen.
 
@@ -16,6 +16,9 @@ A collection replaces some or all of the startup and exit animations and the Maz
 | Collection | Replaced files in `/jci/resources/` |
 | --- | --- |
 | **Fading Mazda logo** | `TranLogo.ivf`, `TranLogoEnd.ivf` |
+| **Widescreen displays** | `newLoopLogo.ivf`, `LoopLogo.ivf`, `ExitLogo.ivf`, `TranLogo.ivf`, `TranLogoEnd.ivf`, `Mazda.png` |
+
+**Widescreen displays** scales the animations and the logo for aftermarket 10.25-inch and 12.3-inch displays, so they are not stretched. Use it together with [Widescreen](Tweak-Widescreen).
 
 Only the selected collection is copied to the car. To change it, uninstall the tweak and install it again with another collection.
 
@@ -33,8 +36,8 @@ With **Boot Animation**, the neutral fading Mazda logo blends cleanly with **eve
 
 ## ✅ Compatibility
 
-- Designed for factory **7-inch** and **8-inch** displays running firmware **74.00.324 / 74.00.331 - 333**.
-- **Conflicts with [Widescreen](Tweak-Widescreen)**: **Widescreen** already replaces the startup, loop, transition, and exit animations and the Mazda logo with widescreen-scaled versions for aftermarket 10.25-inch and 12.3-inch displays. The installer blocks installing one while the other is installed; uninstall one before installing the other.
+- **Fading Mazda logo** is designed for factory **7-inch** and **8-inch** displays, **Widescreen displays** for aftermarket **10.25-inch** and **12.3-inch** displays.
+- Works with [Widescreen](Tweak-Widescreen) **1.3.0** or newer. An older installed Widescreen has its own animations and blocks the installation. Update or uninstall it first.
 
 ## 💿 Installation and Removal
 

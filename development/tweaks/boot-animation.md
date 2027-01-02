@@ -22,5 +22,7 @@ the options, folders, files and rows match.
 
 ## Widescreen
 
-Widescreen replaces the same animations, so the two tweaks conflict. Widescreen can use `asset_dir` in the same way.
-Alternatively its animations can become a collection here and the conflict can go.
+The `widescreen` collection came from the Widescreen tweak, which had these animations up to version 1.2.0. The two
+tweaks no longer conflict. Installed older versions of both still declare the conflict in their saved manifest, so
+Install refuses the other tweak until they are updated; see
+[Worker contract](../Worker-contract.md#prerequisites-dependencies-and-conflicts).
