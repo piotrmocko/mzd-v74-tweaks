@@ -27,19 +27,19 @@ case "$ROOT" in "$MZD_PACKAGE_STORE"/*/package) owned=1 ;; *) owned=0 ;; esac
 rows=$(camera_rows) || exit 1
 tab=$(printf '\t')
 while IFS="$tab" read -r name hash asset setting; do
-    target="$CAMERA_ROOT/$name"
+    target=$(camera_target "$name")
     if ! mzd_shim_parent_ok "$target" || ! mzd_asset_readable "$target"; then
         # Restore System recreates a deleted image from its verified backup.
         [ "$phase" = finish ] || [ -e "$target" ] || [ -L "$target" ] ||
             ! mzd_restore_has_oem_backup "$target" "$hash" || continue
-        [ "$owned" = 0 ] || camera_reset_fail "Missing or unsupported camera image: $target"
+        [ "$owned" = 0 ] || camera_reset_fail "Missing or unsupported camera file: $target"
         printf 'Missing or unsupported, not installed by this tweak: %s\n' "$target"
         continue
     fi
     current=$(camera_hash "$target") || exit 1
     [ "$current" != "$hash" ] || continue
     [ "$phase" = finish ] || ! mzd_restore_has_oem_backup "$target" "$hash" || continue
-    [ "$owned" = 0 ] || camera_reset_fail "Unknown or unrestored camera image: $target"
+    [ "$owned" = 0 ] || camera_reset_fail "Unknown or unrestored camera file: $target"
     printf 'Left unchanged, not installed by this tweak: %s\n' "$target"
 done <<CAMERA_ROWS
 $rows
@@ -47,5 +47,5 @@ CAMERA_ROWS
 if [ "$phase" = prepare ]; then
     cp "$CAMERA_TABLE" "$MZD_RESET_DIR/camera-images.tsv" &&
         cmp -s "$CAMERA_TABLE" "$MZD_RESET_DIR/camera-images.tsv" ||
-        camera_reset_fail "Cannot archive the camera image table in $MZD_RESET_DIR."
+        camera_reset_fail "Cannot archive the camera file table in $MZD_RESET_DIR."
 fi

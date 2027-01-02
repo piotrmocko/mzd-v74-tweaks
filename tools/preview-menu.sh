@@ -410,7 +410,7 @@ if [ "$USE_EMU" -eq 1 ]; then
     cp -R "$REPO_DIR/usb/lib/gui-runtime/"* "$EMU_GUI/runtime/"
 
     # Restore any previously patched OEM/emulator files if .orig backups exist in the emulator.
-    for target_rel in /jci/gui/index.html /jci/gui/common/controls/List2/js/List2Ctrl.js /jci/gui/apps/system/controls/MainMenu/js/MainMenuCtrl.js /jci/gui/apps/system/js/systemApp.js /client/ui-polyfills.html; do
+    for target_rel in /jci/gui/index.html /jci/gui/common/controls/List2/js/List2Ctrl.js /jci/gui/apps/system/controls/MainMenu/js/MainMenuCtrl.js /jci/gui/apps/system/js/systemApp.js /jci/gui/apps/backupparking/js/backupparkingApp.js /client/ui-polyfills.html; do
         if [ -f "$EMU_DIR$target_rel.orig" ]; then
             cp "$EMU_DIR$target_rel.orig" "$EMU_DIR$target_rel"
             rm -f "$EMU_DIR$target_rel.orig"
@@ -596,12 +596,29 @@ if [ "$USE_EMU" -eq 1 ]; then
             exit 1
         }
 
-        if [ "$TYPE" = "patch" ]; then
+        # A files tweak can patch a GUI script next to its other files: assets/<name>.patch for a managed
+        # /jci/gui/.../<name>.js. Only that patch is applied; the emulator does not draw native GUI images.
+        gui_script=""
+        if [ "$TYPE" = "files" ] && [ -f "$tweak_dir/managed-paths.tsv" ]; then
+            for patch_file in "$tweak_dir"/assets/*.patch; do
+                gui_script=$(awk -F '\t' -v name="$(basename "$patch_file" .patch).js" '
+                    $1=="patch" && index($2,"/jci/gui/")==1 {
+                        n=split($2,part,"/"); if (part[n]==name) {print $2; exit}
+                    }' "$tweak_dir/managed-paths.tsv")
+                [ -z "$gui_script" ] || break
+            done
+        fi
+
+        if [ "$TYPE" = "patch" ] || [ -n "$gui_script" ]; then
+            if [ -n "$gui_script" ]; then
+                APP=$gui_script
+            else
+                for patch_file in "$tweak_dir"/assets/*.patch; do break; done
+            fi
             case "${APP:-}" in
                 /*) emu_target="$EMU_DIR$APP" ;;
                 *) emu_target="$EMU_DIR/${APP:-}" ;;
             esac
-            for patch_file in "$tweak_dir"/assets/*.patch; do break; done
             if [ -z "${APP:-}" ] || [ ! -f "$emu_target" ] || [ ! -f "$patch_file" ]; then
                 echo "Error: Target (${APP:-}) or patch ($patch_file) not found for $tid in emulator." >&2
                 rm -f "$REGISTRY_TMP"

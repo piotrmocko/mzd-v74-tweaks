@@ -68,6 +68,17 @@ sh tools/preview-menu.sh --tweak wallpaper --emu
 sh tools/preview-menu.sh --tweak aa,wallpaper --emu
 ```
 
+Reverse Camera is not a GUI extension, but its **Hide buttons until touched** patch can be tried too:
+
+```sh
+sh tools/preview-menu.sh --tweak reverse-camera --emu
+```
+
+The patch is always applied, whatever the option's default is, and the original script is put back at the start of
+the next run. After the home screen appears, pick **Backup Camera** or **Backup Camera + PSM** in the side panel and
+click **Open View**; the panel needs `"emulatorControls": true` in `<mzd-emu>/server/config/runtime.json`. The emulator
+does not draw the native GUI images, so it cannot show whether a button flashes when the camera opens.
+
 **Aliases**:
 - `aa` $\rightarrow$ `android-auto`
 - `wallpaper` $\rightarrow$ `wallpaper-manager`

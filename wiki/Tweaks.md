@@ -15,7 +15,7 @@ Customize the look, menus, HUD options, and driving convenience of Mazda Connect
 | [Fuel Consumption Values](Tweak-Fuel-Consumption-Values) | Displays numeric fuel values on every bar of both Fuel Consumption graphs. |
 | [HUD Hidden Street Name Menu](Tweak-HUD-Street-Name) | Unlocks the hidden **Street Information** menu in Active Driving Display settings (color windshield HUD). |
 | [MZD Tweaks](Tweak-MZD-Tweaks) | Live in-car customization menu under **Applications** (color themes, icon styles, flat and vertical layouts, icon size/order, status bar date, notifications). |
-| [Reverse Camera](Tweak-Reverse-Camera) | Hides the reversing-camera warning text and makes the parking sensor graphic semi-transparent (each optional). |
+| [Reverse Camera](Tweak-Reverse-Camera) | Hides the reversing-camera warning text and makes the parking sensor graphic semi-transparent and hides the buttons until you touch the screen (each optional). |
 | [Skip Startup Disclaimer](Tweak-Disclaimer) | Confirms the safety disclaimer for you each time Mazda Connect starts. |
 | [Touchscreen While Driving](Tweak-Touchscreen-While-Driving) | Unlocks touchscreen and menus while moving while keeping GPS and compass working. |
 | [Wallpaper Manager](Tweak-Wallpaper-Manager) | Import custom PNG backgrounds from USB and run slideshows from **Applications**. |
