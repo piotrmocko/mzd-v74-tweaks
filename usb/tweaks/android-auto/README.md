@@ -37,10 +37,10 @@ Changes are saved to `/tmp/mnt/data_persist/mzd-tweaks/shims/android-auto/libpat
 - **Touchscreen in Android Auto**: Enables touch input in Android Auto (requires **Touchscreen While Driving** for motion unlock).
 
 ### Wireless connection
-- **Android Auto Wireless**: Enables wireless AA and opens adapter/channel options (defaults to built-in 2.4 GHz `wlan0` on channel `6`). The phone receives the Wi-Fi name (`aa_ssid`, default `MazdaAA`) and auto-generated password (`aa_psk`) over Bluetooth. When enabled with **Built-in 2.4 GHz (`wlan0`)**, conditional hint rows appear directly below this row if MZD Wi-Fi / CarPlay Wireless is not turned off (*Turn off MZD Wi-Fi and CPW*) or if more than one Bluetooth phone is paired (*Pair only one phone with MZD Bluetooth*).
-  - **Built-in 2.4 GHz (`wlan0`, channels 1–13, default `6`)**: Turn MZD Wi-Fi **and MZD built-in CarPlay Wireless (CPW)** off, and pair only one phone. MZD built-in CarPlay Wireless uses the same built-in `wlan0` Wi-Fi radio in Access Point mode, so both **Wi-Fi Connected Services** and **Apple CarPlay (CarPlay Wireless / CPW)** must be disabled in MZD **Settings > Devices > Network Management (Wi-Fi)** (or, when the CarPlay Wireless tweak is installed, CPW can be temporarily disabled via `/data_persist/wcp_force_off` and a reboot) for built-in 2.4 GHz AAW to work. To keep SSH access, reinstall the SSH tweak with MZD Wi-Fi turned off.
+- **Android Auto Wireless**: Enables wireless AA and opens adapter/channel options (defaults to built-in 2.4 GHz `wlan0` on channel `6`). The phone receives the Wi-Fi name (`aa_ssid`, default `MazdaAA`) and auto-generated password (`aa_psk`) over Bluetooth. When enabled with **Built-in 2.4 GHz (`wlan0`)**, conditional warning rows appear directly below this row if MZD Wi-Fi / CarPlay Wireless is not turned off or if more than one Bluetooth phone is paired. Selecting one opens the matching stock screen through MZD **Settings > Devices**: Network Management or Bluetooth. MZD blocks Network Management while driving, so that row then stops at **Devices**.
+  - **Built-in 2.4 GHz (`wlan0`, channels 1–13, default `6`)**: Turn MZD Wi-Fi **and MZD built-in CarPlay Wireless (CPW)** off. If several paired phones are within range of the car, keep Bluetooth on in only one of them. MZD built-in CarPlay Wireless uses the same built-in `wlan0` Wi-Fi radio in Access Point mode, so both **Wi-Fi Connected Services** and **Apple CarPlay (CarPlay Wireless / CPW)** must be disabled in MZD **Settings > Devices > Network Management (Wi-Fi)** (or, when the CarPlay Wireless tweak is installed, CPW can be temporarily disabled via `/data_persist/wcp_force_off` and a reboot) for built-in 2.4 GHz AAW to work. To keep SSH access, reinstall the SSH tweak with MZD Wi-Fi turned off.
   - **External USB 5 GHz (`wlan1`, channels 36–48 / 149–165, default `36`)**: Requires **TP-Link Archer T2U Wi-Fi 5GHz RTL8811AU Driver** and a supported USB Wi-Fi network adapter (not an AAW dongle).
-  - **Connecting / troubleshooting**: Unpair in MZD Bluetooth settings all phones, in all those phones unpair Mazda Bluetooth device, recommended MZD reboot (**NAV + MUTE**), then **pair again but ONLY ONE phone to Mazda** (reboot once more if AAW still does not connect). Do not use built-in AAW together with an external AAW USB dongle or wireless aftermarket hub: either disable AAW in MZD when using a dongle/hub, or unplug the dongle / disable hub wireless when using MZD AAW (built-in or with a USB 5 GHz Wi-Fi adapter).
+  - **Connecting / troubleshooting**: Pair all your phones with Mazda Bluetooth again: unpair them in MZD Bluetooth settings, remove Mazda from the Bluetooth devices of each phone, reboot MZD (**NAV + MUTE**) and pair them (reboot once more if AAW still does not connect). Several phones can stay paired, but keep Bluetooth turned on in **only one** of those within range of the car. Do not use built-in AAW together with an external AAW USB dongle or wireless aftermarket hub: either disable AAW in MZD when using a dongle/hub, or unplug the dongle / disable hub wireless when using MZD AAW (built-in or with a USB 5 GHz Wi-Fi adapter).
   - **CMU CPU stability**: On lower-powered CMU units **792 MHz** CPU, the AAW connection may drop out and be less stable. Dropouts can also occur on higher-powered 996 MHz CPU units, but less likely.
 - **Enable AAW on non-AA USB hub**: Reports an AA-capable USB hub to the system so cars with a legacy non-AA USB hub can use Android Auto Wireless (wired AA still requires an AA USB hub; cars with an AA USB hub are unaffected). With a legacy non-AA USB hub, the CarPlay tile may show too and the USB diagnostics service may store a USB fault code.
 
@@ -61,16 +61,16 @@ Changes are saved to `/tmp/mnt/data_persist/mzd-tweaks/shims/android-auto/libpat
   - **Advisory notice**: Speed limits are read from the app screen and may be wrong or delayed (up to ~15 s on sign change, or up to 60 s if the reader stops); posted road signs always take precedence.
 - **Sign reader profiles** (`aa_speed_limit_flavors`, default `Auto`): Configures which navigation app profiles under `speed_limit/` are tried first (ships with **Google Maps** EU and US (experimental) and **Waze** EU). In **Auto** mode (empty value), all installed profiles are tried by priority and the reader locks onto whichever app matches. Turn **Enable custom order** on and reorder with the commander knob to put your most frequently used navigation apps first (**Custom** mode).
 
-### Bluetooth pairing
-- **Allow unknown wireless adapters**: Lets unrecognized wireless AA dongles connect. Standalone Android boxes must use native AA protocol, not CarPlay emulation.
-- **Show wireless adapter name**: Pops up the connected USB adapter's device name.
-
 ### Audio
 - **Pause media when muted** / **Force play on unmute**: Pauses playback on mute and resumes (or forces play) on unmute. Turn off if music stays paused or behaves unexpectedly after phone calls.
 - **Prevent car media auto-play**: Stops Android Auto from auto-starting music on connect by car or on source switch.
 - **Fix cut-off navigation voice**: Keeps the audio channel ready to prevent clipped voice prompts. Turn off if it causes call freezes or startup prompt issues.
 
 > **Note on phone calls**: If calls drop back to Mazda's native UI or freeze AA, unpair your phone from Mazda's native Bluetooth menu (or disable Incoming Call Notifications in MZD Communication Settings) so calls route solely through Android Auto, or disable **Detailed HUD turns & lanes**.
+
+### Bluetooth pairing
+- **Allow unknown wireless adapters**: Lets unrecognized wireless AA dongles connect. Standalone Android boxes must use native AA protocol, not CarPlay emulation.
+- **Show wireless adapter name**: Pops up the connected USB adapter's device name.
 
 ## User settings and configuration overrides
 
