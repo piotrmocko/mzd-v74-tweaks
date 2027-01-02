@@ -346,26 +346,59 @@ mzd_package_user_check() (
         [ "$file_size" -le "${MZD_CONFIG_SIZE_LIMIT:-65536}" ] || { mzd_package_error "Configuration override exceeds size limit of $(( ${MZD_CONFIG_SIZE_LIMIT:-65536} / 1024 )) KB: ${user_file##*/}"; exit 1; }
     done
 )
+# setting.NAME.asset_dir=FOLDER: assets/FOLDER/ holds one folder per choice and only the
+# selected one is saved. Prints "FOLDER VALUE", or nothing without such a setting.
+mzd_package_asset_choice() (
+    choice=$(awk -F= '$1~/^setting[.][a-z0-9_]+[.]asset_dir$/ {split($1,p,"[.]"); sub(/\r$/,"",$2); print p[2] " " $2}' "$1/manifest.conf") || exit 1
+    [ -n "$choice" ] || exit 0
+    . "${1%/tweaks/*}/lib/settings.sh" || exit 1
+    mzd_settings_check "$1/manifest.conf" "${MZD_SETTINGS_FILE:-}" || exit 1
+    value=$(mzd_setting "${choice%% *}") || exit 1
+    selected="$1/assets/${choice#* }/$value"
+    [ -d "$selected" ] && [ ! -L "$selected" ] || { mzd_package_error "Files of the selected option are missing: ${selected#"$1"/}"; exit 1; }
+    printf '%s %s\n' "${choice#* }" "$value"
+)
+# Copies a tweak without the asset folders of the other choices and compares every copied part.
+mzd_package_copy_tweak() (
+    from=$1; to=$2
+    if [ -z "$3" ]; then
+        cp -R "$from" "$to" && diff -r "$from" "$to" >/dev/null; exit $?
+    fi
+    choices="assets/${3%% *}"
+    mkdir "$to" "$to/assets" "$to/$choices" || exit 1
+    for path in "$from"/* "$from"/.[!.]* "$from"/assets/* "$from"/assets/.[!.]* "$from/$choices/${3#* }"; do
+        [ -e "$path" ] || continue
+        part=${path#"$from"/}
+        case "$part" in assets|"$choices") continue ;; esac
+        cp -R "$path" "$to/$part" && diff -r "$path" "$to/$part" >/dev/null || exit 1
+    done
+)
 mzd_package_stage() (
     source=$1; stage=$2; id=$3
     [ -n "${MZD_CONFIG_SIZE_LIMIT:-}" ] || . "$source/lib/defines.sh" 2>/dev/null || :
     mzd_package_tree_ok "$source/tweaks/$id" && mzd_package_tree_ok "$source/lib" || exit 1
     mzd_package_user_check "$source" "$id" || exit 1
+    asset_choice=$(mzd_package_asset_choice "$source/tweaks/$id") || exit 1
     if [ -d "$source/user/$id" ]; then
         sizes=$(du -sk "$source/tweaks/$id" "$source/lib" "$source/user/$id") || exit 1
     else
         sizes=$(du -sk "$source/tweaks/$id" "$source/lib") || exit 1
     fi
     needed=$(printf '%s\n' "$sizes" | awk '{n+=$1} END {print n+1024}')
+    if [ -n "$asset_choice" ]; then
+        choices_dir="$source/tweaks/$id/assets/${asset_choice%% *}"
+        all_size=$(du -sk "$choices_dir") && selected_size=$(du -sk "$choices_dir/${asset_choice#* }") || exit 1
+        needed=$((needed - ${all_size%%[!0-9]*} + ${selected_size%%[!0-9]*}))
+    fi
     df -Pk "$MZD_PACKAGE_MOUNT" | awk -v needed="$needed" 'NR==2 {reserve=$2/10; if(reserve<65536)reserve=65536; ok=($4-needed>=reserve)} END {exit !ok}' || {
         mzd_package_error 'Not enough persistent space; installation has not started.'; exit 1;
     }
     mkdir -p "$stage/package/tweaks" || exit 1
-    cp -R "$source/lib" "$stage/package/lib" && cp -R "$source/tweaks/$id" "$stage/package/tweaks/$id" || exit 1
-    # Compare byte inventories before publishing or touching a system target.
-    for folder in lib "tweaks/$id"; do
-        diff -r "$source/$folder" "$stage/package/$folder" >/dev/null || exit 1
-    done
+    # Compare the copied bytes before publishing or touching a system target.
+    cp -R "$source/lib" "$stage/package/lib" && diff -r "$source/lib" "$stage/package/lib" >/dev/null || exit 1
+    mzd_package_copy_tweak "$source/tweaks/$id" "$stage/package/tweaks/$id" "$asset_choice" || {
+        mzd_package_error 'The tweak could not be copied or its copy differs; installation has not started.'; exit 1;
+    }
     mzd_manifest_load "$stage/package/tweaks/$id/manifest.conf" || exit 1
     [ "$ID" = "$id" ] || { mzd_package_error 'Copied package ID differs from its folder.'; exit 1; }
     [ -z "${4:-}" ] || [ "$VERSION" = "$4" ] || { mzd_package_error 'USB version changed while staging.'; exit 1; }

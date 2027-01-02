@@ -44,37 +44,43 @@ assert manifest_fields['reboot_required'] == 'true'
 assert manifest_fields['conflicts'] == 'widescreen'
 assert manifest_fields['reset_entrypoint'] == 'reset.sh'
 
-managed_lines = (SOURCE / 'managed-paths.tsv').read_text(encoding='utf-8').splitlines()
-assert managed_lines == [
-    'patch\t/jci/resources/TranLogo.ivf',
-    'patch\t/jci/resources/TranLogoEnd.ivf',
-], managed_lines
-
 expected_oem_hashes = {
+    'newLoopLogo.ivf': 'e584358d54d53058c40c4044556f3a21',
+    'LoopLogo.ivf': '8980b1c0c412bc4cf03ba57cc3b81829',
+    'ExitLogo.ivf': 'ee557b5522d524ef97c722adc3dbd0b0',
     'TranLogo.ivf': 'f65c203f3ca52d8fcc03ad14aa040051',
     'TranLogoEnd.ivf': '3b316356e4722f6900ba4398ed706a02',
+    'Mazda.png': '20988255e08f2f5ccfee29a50367eed3',
 }
-anim_table_lines = (SOURCE / 'assets/animations.tsv').read_text(encoding='utf-8').splitlines()
-assert len(anim_table_lines) == 2, anim_table_lines
-seen_anims = {}
-for row in anim_table_lines:
-    name, oem_hash, rel_asset = row.split('\t')
-    assert name in expected_oem_hashes
-    assert oem_hash == expected_oem_hashes[name]
-    assert rel_asset == f'animations/{name}'
-    raw = (SOURCE / 'assets' / rel_asset).read_bytes()
-    assert len(raw) > 32
-    assert md5(raw) != oem_hash, f'{name} asset must differ from stock OEM file'
-    magic, _ver, _hdr, codec, width, height = struct.unpack('<4sHH4sHH', raw[:16])
-    assert magic == b'DKIF' and codec == b'VP80' and (width, height) == (800, 480), (
-        name,
-        magic,
-        codec,
-        width,
-        height,
-    )
-    seen_anims[name] = raw
-assert set(seen_anims) == set(expected_oem_hashes)
+anim_rows = [row.split('\t') for row in (SOURCE / 'assets/animations.tsv').read_text(encoding='utf-8').splitlines()]
+assert anim_rows == [[name, oem_hash] for name, oem_hash in expected_oem_hashes.items()], anim_rows
+
+# Every collection: known animation names, valid IVF and PNG payloads and matching ownership rows.
+assert manifest_fields['setting.collection.asset_dir'] == 'collections'
+assert manifest_fields['setting.collection.default'] == 'fading-logo'
+collections = {}
+for collection in manifest_fields['setting.collection.options'].split():
+    collections[collection] = {}
+    # The worker reads *.ivf and *.png only, so a file such as TranLogo.IVF would be skipped silently.
+    for path in sorted(p for p in (SOURCE / 'assets/collections' / collection).iterdir() if not p.name.startswith('.')):
+        raw = path.read_bytes()
+        assert path.name in expected_oem_hashes, path
+        assert len(raw) > 32
+        assert md5(raw) != expected_oem_hashes[path.name], f'{path} must differ from the stock file'
+        if path.suffix == '.png':
+            assert raw[:8] == b'\x89PNG\r\n\x1a\n' and struct.unpack('>II', raw[16:24]) == (800, 480), path
+            collections[collection][path.name] = raw
+            continue
+        magic, _ver, _hdr, codec, width, height = struct.unpack('<4sHH4sHH', raw[:16])
+        assert magic == b'DKIF' and codec == b'VP80' and (width, height) == (800, 480), (path, magic, codec, width, height)
+        collections[collection][path.name] = raw
+    assert collections[collection], 'Empty collection: ' + collection
+managed_lines = (SOURCE / 'managed-paths.tsv').read_text(encoding='utf-8').splitlines()
+assert sorted(managed_lines) == sorted(
+    f'patch\t/jci/resources/{name}\tcollection={collection}' for collection, files in collections.items() for name in files
+), managed_lines
+seen_anims = collections['fading-logo']
+assert set(seen_anims) == {'TranLogo.ivf', 'TranLogoEnd.ivf'}
 
 # Widescreen's resources lock must be the lock the shared reader derives from
 # boot-animation's lock_group, computed from the unmodified library source.
@@ -127,7 +133,7 @@ with tempfile.TemporaryDirectory(prefix='cmu-boot-animation-') as directory:
 
     write(
         worker / 'assets/animations.tsv',
-        ''.join(f'{name}\t{md5(stock_anims[name])}\tanimations/{name}\n' for name in expected_oem_hashes),
+        ''.join(f'{name}\t{md5(stock_anims[name])}\n' for name in expected_oem_hashes),
     )
     write(
         ws_worker / 'assets/animations.tsv',
@@ -227,9 +233,9 @@ with tempfile.TemporaryDirectory(prefix='cmu-boot-animation-') as directory:
         '#!/bin/sh\nprintf "Filesystem 1024-blocks Used Available Capacity Mounted\\nmock 1000000 1 999999 1%% persist\\n"\n',
     )
 
-    def call(tweak_id, action, code=0, direct=False):
+    def call(tweak_id, action, code=0, direct=False, settings=()):
         target_worker = usb / 'tweaks' / tweak_id / 'run.sh'
-        args = [bp(target_worker), action] if direct else [bp(usb / 'installer.sh'), 'action', tweak_id, action]
+        args = [bp(target_worker), action] if direct else [bp(usb / 'installer.sh'), 'action', tweak_id, action, *settings]
         env = dict(os.environ)
         if direct:
             env['MZD_WORKER_DIRECT'] = '1'
@@ -257,7 +263,7 @@ with tempfile.TemporaryDirectory(prefix='cmu-boot-animation-') as directory:
     (resources_dir / 'TranLogo.ivf').chmod(0o640)
     call('boot-animation', 'install')
     assert call('boot-animation', 'status', direct=True).stdout.strip() == 'installed'
-    for name in expected_oem_hashes:
+    for name in seen_anims:
         assert (resources_dir / name).read_bytes() == seen_anims[name]
         assert (resources_dir / f'{name}.org').read_bytes() == stock_anims[name]
     for untouched in ('newLoopLogo.ivf', 'LoopLogo.ivf', 'ExitLogo.ivf', 'Mazda.png'):
@@ -279,7 +285,7 @@ with tempfile.TemporaryDirectory(prefix='cmu-boot-animation-') as directory:
     assert 'Conflicting or unresolved tweak: boot-animation.' in res.stderr, res.stderr
     assert index_target.read_text(encoding='utf-8') == stock_index
     assert not (gui_css_dir / 'widescreen.css').exists()
-    for name in expected_oem_hashes:
+    for name in seen_anims:
         assert (resources_dir / name).read_bytes() == seen_anims[name]
 
     # 3. Restore System succeeds with boot-animation installed and widescreen uninstalled on the same USB.
@@ -289,6 +295,33 @@ with tempfile.TemporaryDirectory(prefix='cmu-boot-animation-') as directory:
     for name in all_ws_anims:
         assert (resources_dir / name).read_bytes() == stock_anims[name]
         assert not (resources_dir / f'{name}.org').exists()
+
+    # 3b. Restore System with another collection than the default: the saved package decides which files it
+    #     owns, and a changed file is restored from its verified backup.
+    other = worker / 'assets/collections/other'
+    other.mkdir()
+    for name in ['ExitLogo.ivf', 'LoopLogo.ivf', 'Mazda.png']:
+        (other / name).write_bytes(b'other ' + name.encode())
+    shipped_manifest = (worker / 'manifest.conf').read_text(encoding='utf-8')
+    shipped_paths = (worker / 'managed-paths.tsv').read_text(encoding='utf-8')
+    write(
+        worker / 'manifest.conf',
+        shipped_manifest.replace('options=fading-logo\n', 'options=fading-logo other\n').replace('labels=Fading Mazda logo\n', 'labels=Fading Mazda logo|Other\n'),
+    )
+    write(worker / 'managed-paths.tsv', shipped_paths + ''.join(f'patch\t{bp(resources_dir / p.name)}\tcollection=other\n' for p in other.iterdir()))
+    call('boot-animation', 'install', settings=['collection=other'])
+    assert (resources_dir / 'ExitLogo.ivf').read_bytes() == b'other ExitLogo.ivf'
+    assert (resources_dir / 'TranLogo.ivf').read_bytes() == stock_anims['TranLogo.ivf']
+    for name in ['LoopLogo.ivf', 'Mazda.png']:
+        (resources_dir / name).write_bytes(b'changed after the installation')
+    call('restore-system', 'run')
+    for name in all_ws_anims:
+        assert (resources_dir / name).read_bytes() == stock_anims[name], name
+        assert not (resources_dir / f'{name}.org').exists(), name
+    assert not list(persist.rglob('boot-animation'))
+    shutil.rmtree(other)
+    write(worker / 'manifest.conf', shipped_manifest)
+    write(worker / 'managed-paths.tsv', shipped_paths)
 
     # 4. Failure-injection rollback: fail before replacing the 2nd animation file; 1st must roll back.
     orig_run_sh = (worker / 'run.sh').read_text(encoding='utf-8')
@@ -303,10 +336,10 @@ with tempfile.TemporaryDirectory(prefix='cmu-boot-animation-') as directory:
     call('boot-animation', 'install', code=1, direct=True)
     write(worker / 'run.sh', orig_run_sh)
     assert call('boot-animation', 'status', direct=True).stdout.strip() == 'uninstalled'
-    for name in expected_oem_hashes:
+    for name in seen_anims:
         assert (resources_dir / name).read_bytes() == stock_anims[name]
     assert not list(internal.rglob('*.mzd-restore-*'))
-    for name in expected_oem_hashes:
+    for name in seen_anims:
         assert not (resources_dir / f'{name}.org').exists(), 'Rollback must remove OEM backups created by the failed run'
 
     # 5. While widescreen is installed, installing boot-animation is refused via conflicts=widescreen,
@@ -320,7 +353,7 @@ with tempfile.TemporaryDirectory(prefix='cmu-boot-animation-') as directory:
     assert 'Conflicting saved installation: widescreen' in res_conflict.stderr
     res_conflict = call('boot-animation', 'install', code=1, direct=True)
     assert 'Conflicting or unresolved tweak: widescreen.' in res_conflict.stderr
-    for name in expected_oem_hashes:
+    for name in seen_anims:
         assert (resources_dir / name).read_bytes() == (WIDESCREEN_SOURCE / 'assets/animations' / name).read_bytes()
     call('restore-system', 'run')
     assert call('widescreen', 'status', direct=True).stdout.strip() == 'uninstalled'

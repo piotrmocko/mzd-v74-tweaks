@@ -3,7 +3,7 @@ import re
 
 NAME = re.compile(r'[a-z][a-z0-9_]{0,31}')
 TOKEN = re.compile(r'[a-z0-9][a-z0-9_-]{0,31}')
-FIELDS = {'type', 'label', 'default', 'min', 'max', 'step', 'unit', 'help', 'options', 'labels', 'asset', 'asset_source', 'asset_when'}
+FIELDS = {'type', 'label', 'default', 'min', 'max', 'step', 'unit', 'help', 'options', 'labels', 'asset', 'asset_source', 'asset_when', 'asset_dir'}
 
 
 def integer(value):
@@ -23,6 +23,7 @@ def definitions(raw):
             raise ValueError('Invalid setting field: ' + key)
         result[parts[1]][parts[2]] = value
     seen_assets = set()
+    asset_dirs = 0
     for name, d in result.items():
         kind = d.get('type')
         if kind not in ('number', 'boolean', 'choice') or not d.get('label') or 'default' not in d:
@@ -48,6 +49,10 @@ def definitions(raw):
                 or not valid(d, d['asset_when']) or d['asset'] in seen_assets):
                 raise ValueError('Invalid conditional asset: ' + name)
             seen_assets.add(d['asset'])
+        if 'asset_dir' in d:
+            asset_dirs += 1
+            if kind != 'choice' or not re.fullmatch(r'[a-z0-9][a-z0-9_-]*', d['asset_dir']) or asset_dirs > 1:
+                raise ValueError('Invalid asset folder: ' + name)
         if not valid(d, d['default']):
             raise ValueError('Invalid default: ' + name)
     return result

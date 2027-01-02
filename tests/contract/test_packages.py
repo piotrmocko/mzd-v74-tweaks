@@ -137,6 +137,37 @@ esac
     assert (store/'conditional/package/tweaks/conditional/assets/authorized_keys.conf').read_text()=='ssh-rsa public-fixture\n'
     action('conditional','uninstall')
     shutil.rmtree(conditional);shutil.rmtree(usb/'user/conditional');store.rmdir();events.unlink(missing_ok=True)
+    # Only the asset folder of the selected choice is saved, and only its size counts.
+    choices, choices_target=make('choices')
+    write(choices/'manifest.conf',(choices/'manifest.conf').read_text()+
+          'settings=look\nsetting.look.type=choice\nsetting.look.label=Look\nsetting.look.default=small\n'
+          'setting.look.options=small large missing\nsetting.look.asset_dir=looks\n')
+    write(choices/'assets/shared.txt','shared\n');write(choices/'assets/.hidden','hidden\n');write(choices/'assets/looks/small/one.txt','small\n')
+    write(choices/'assets/looks/large/deep/two.txt','x'*(20*1024*1024))
+    def saved_assets():
+        root=store/'choices/package/tweaks/choices'
+        assert (root/'run.sh').is_file() and (root/'manifest.conf').is_file()
+        return sorted(p.relative_to(root/'assets').as_posix() for p in (root/'assets').rglob('*') if p.is_file())
+    write(base/'custom-free','112000\n') # 100000 KB stay reserved: room for the small folder only.
+    action('choices','install')
+    assert saved_assets()==['.hidden','looks/small/one.txt','shared.txt'],saved_assets()
+    assert not (store/'choices/package/tweaks/choices/assets/looks/large').exists()
+    refused=call(['action','choices','install','look=large'],1)
+    assert 'Settings differ' in refused.stderr,refused
+    write(choices/'manifest.conf',re.sub(r'^version=.*$','version=2.0.0',(choices/'manifest.conf').read_text(),flags=re.M))
+    action('choices','update')
+    assert saved_assets()==['.hidden','looks/small/one.txt','shared.txt'],saved_assets()
+    action('choices','uninstall')
+    refused=call(['action','choices','install','look=large'],1)
+    assert 'Not enough persistent space' in refused.stderr,refused
+    (base/'custom-free').unlink()
+    refused=call(['action','choices','install','look=missing'],1)
+    assert 'Files of the selected option are missing: assets/looks/missing' in refused.stderr,refused
+    assert not choices_target.exists() and not (store/'choices').exists()
+    call(['action','choices','install','look=large'])
+    assert saved_assets()==['.hidden','looks/large/deep/two.txt','shared.txt'],saved_assets()
+    action('choices','uninstall')
+    shutil.rmtree(choices);store.rmdir();events.unlink(missing_ok=True)
     folder,target=make('alpha')
     call(['uninstall-check','alpha'],1)
     # No receipt means uninstalled even if a target exists. No old patch/hash

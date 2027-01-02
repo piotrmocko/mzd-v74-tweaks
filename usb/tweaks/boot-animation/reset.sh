@@ -1,5 +1,5 @@
 #!/bin/sh
-# Restore System hook for boot-animation: every modified transition resource
+# Restore System hook for boot-animation: every modified animation of the collection
 # needs a .org backup matching the OEM hash. Current content is not checked:
 # Restore System archives it on USB and restores the verified backup.
 set -u
@@ -11,27 +11,21 @@ esac
 SELF=$(readlink -f "$0") || exit 1
 HERE=$(dirname "$SELF")
 ROOT=$(CDPATH= cd "$HERE/../.." && pwd) || exit 1
-for lib in report system manifest shim restore; do
+for lib in report system manifest shim restore settings; do
     . "$ROOT/lib/$lib.sh" || { printf 'Cannot load library: %s\n' "$lib" >&2; exit 1; }
 done
 mzd_manifest_load "$HERE/manifest.conf" || exit 1
 mzd_require_tools awk md5sum cp cmp cut || exit 1
 mzd_validate_firmware "$FIRMWARE" || exit 1
 
-RESOURCES_DIR=/jci/resources
-ANIM_TABLE="$HERE/assets/animations.tsv"
+. "$HERE/collections.sh" || exit 1
 
 boot_anim_reset_fail() {
     printf '%s\n' "$*" >&2
     exit 1
 }
 
-boot_anim_reset_table() {
-    mzd_asset_readable "$ANIM_TABLE" &&
-        awk -F "$(printf '\t')" 'NF!=3 || $1!~/^[A-Za-z0-9_-]+[.]ivf$/ || $2!~/^[0-9a-f]+$/ || length($2)!=32 || $3!=("animations/" $1) || seen[$1]++ {bad=1} END {exit bad || NR!=2}' "$ANIM_TABLE"
-}
-
-boot_anim_reset_table || boot_anim_reset_fail "Boot animation table is missing or invalid: $ANIM_TABLE"
+rows=$(boot_anim_rows) || boot_anim_reset_fail "Cannot list the animations of the selected collection."
 
 if [ "$phase" != check ]; then
     [ "${ACTION:-}" = run ] || boot_anim_reset_fail "Reset phase $phase requires ACTION=run."
@@ -57,7 +51,9 @@ while IFS="$tab" read -r name hash asset; do
     [ "$phase" != finish ] || boot_anim_reset_fail "Unknown or unrestored boot animation resource: $target"
     [ "$has_oem" = 1 ] ||
         boot_anim_reset_fail "Boot animation resource has no verified OEM backup: $target"
-done < "$ANIM_TABLE"
+done <<EOF
+$rows
+EOF
 
 if [ "$phase" = prepare ]; then
     cp "$ANIM_TABLE" "$MZD_RESET_DIR/animations.tsv" &&

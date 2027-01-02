@@ -7,7 +7,7 @@ function valid(key,v,   t) {
     if(t=="boolean") return v=="true" || v=="false"
     return index(" " field[key,"options"] " "," " v " ") && v ~ /^[a-z0-9][a-z0-9_-]*$/
 }
-function schema(   i,j,k,p,n,a,b,o,seenOptions,seenAssets) {
+function schema(   i,j,k,p,n,a,b,o,seenOptions,seenAssets,assetDirs) {
     n=split(list,keys," "); if(n>16)fail("At most 16 settings are supported.")
     for(i=1;i<=n;i++) {
         k=keys[i]
@@ -37,6 +37,7 @@ function schema(   i,j,k,p,n,a,b,o,seenOptions,seenAssets) {
                field[k,"asset_source"] !~ /^[A-Za-z0-9][A-Za-z0-9_.-]*[.](conf|key)$/ ||
                !valid(k,field[k,"asset_when"]) || seenAssets[field[k,"asset"]]++)fail("Invalid conditional asset: " k)
         }
+        if(present[k,"asset_dir"] && (p!="choice" || field[k,"asset_dir"] !~ /^[a-z0-9][a-z0-9_-]*$/ || assetDirs++))fail("Invalid asset folder: " k)
         if(!valid(k,field[k,"default"]))fail("Invalid default: " k)
     }
     return n
@@ -51,7 +52,7 @@ NR==FNR {
         list=value
         if(list!="" && list !~ /^[a-z][a-z0-9_]*( [a-z][a-z0-9_]*)*$/)fail("Invalid settings list.")
     } else if(key ~ /^setting\./) {
-        if(split(key,parts,"[.]")!=3 || parts[3] !~ /^(type|label|default|min|max|step|unit|help|options|labels|asset|asset_source|asset_when)$/)fail("Unknown setting field: " key)
+        if(split(key,parts,"[.]")!=3 || parts[3] !~ /^(type|label|default|min|max|step|unit|help|options|labels|asset|asset_source|asset_when|asset_dir)$/)fail("Unknown setting field: " key)
         if(length(value)>(parts[3]=="options" || parts[3]=="labels"?4096:256) || present[parts[2],parts[3]]++)fail("Duplicate or oversized setting field: " key)
         field[parts[2],parts[3]]=value
     }
