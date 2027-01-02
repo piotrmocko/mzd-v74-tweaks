@@ -9,4 +9,3 @@
 bin/* -text
 *.zip -text
 *.so -text
-usb/tweaks/curl-ssl/assets/* -text

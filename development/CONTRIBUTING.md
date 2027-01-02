@@ -61,9 +61,6 @@ action reports. Update this file when preparing an installer release; no build i
 
 ## Releases
 
-Before a release, check for new CA certificates and update them if needed (see
-[Secure Downloads (curl)](../usb/tweaks/curl-ssl/README.md#building-and-updating)).
-
 1. Bump `usb/VERSION` to `X.Y.Z` through `development`, merge it into `main` and
    tag the resulting `main` commit `<tag>`: `X.Y.Z`, or `X.Y.Z-suffix` for a
    prerelease (only the `X.Y.Z` part is compared with `usb/VERSION`). Commits

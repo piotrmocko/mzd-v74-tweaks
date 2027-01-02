@@ -13,15 +13,13 @@
 | `tests/` | Executable isolated, behavior and transport tests |
 | `src/mazda/patches/<name>/` | C sources of shims shipped as `usb/tweaks/*/assets/<name>.so` |
 | `src/mazda/m3-toolchain` | CMU cross-compiler submodule pinned for reproducible shim builds |
-| `build/` | Developer build scripts (`build/build.sh` rebuilds the shims, `build/curl-ssl.sh` the curl of `curl-ssl`) and release helpers |
+| `build/` | Developer build scripts (`build/build.sh` rebuilds the shims) and release helpers |
 | `releases/` | Release notes, one `<tag>.md` per release; new ones are added by release pull requests |
 | `tools/` | Validation, local styling preview and Wiki publishing tools |
 | `wiki/` | User documentation published to the GitHub Wiki |
 | `site/` | Website sources |
 
-Nothing assembles the USB tree at startup. The installer needs no custom compiled helpers.
-An opt-in tweak may ship a compiled program such as `curl-ssl`, if CI rebuilds it from pinned sources, checks that
-the shipped files match, and it replaces no factory file.
+Nothing assembles the USB tree at startup. No custom compiled helpers are needed.
 Grouping comes from manifests rather than extra tweak folder levels. Shared
 helpers have defined roles; tweak-specific policy stays in each worker.
 

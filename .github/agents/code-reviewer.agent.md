@@ -25,7 +25,7 @@ Do not stall waiting for instructions:
 
 3. **Factory Lua 5.1 Runtime**:
    - Use the factory Lua 5.1, LuaPOSIX 5.1.19 and LuaSocket 2.0.2 runtime; do not substitute a newer runtime for compatibility checks.
-   - Custom compiled binary transport helpers in `usb/bin` are strictly forbidden. Exception: an opt-in tweak may ship a compiled program such as `curl-ssl`, if CI rebuilds it from pinned sources, checks that the shipped files match, and it replaces no factory file.
+   - Custom compiled binary transport helpers in `usb/bin` are strictly forbidden.
 
 4. **Mazda C Shim Bindings**:
    - Shared object shims (`.so`) must compile under `m3-toolchain` for 32-bit ARM ELF (`.github/workflows/build-shims.yml`).
