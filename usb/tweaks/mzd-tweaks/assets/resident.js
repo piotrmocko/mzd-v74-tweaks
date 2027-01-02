@@ -374,7 +374,16 @@
         'signal-00', 'signal-01', 'signal-02', 'signal-03', 'signal-04', 'signal-05',
         'bluetooth', 'bluetooth-off'
     ];
-    var ICON_PACK_CLASSES = ['mzd-icon-pack', 'mzd-icon-pack-solid', 'mzd-icon-pack-light'];
+    // The icon styles show these with the original package; the factory has no gauge icon.
+    var STOCK_GLYPH_URLS = [
+        '/jci/gui/common/images/icons/IcnSbnApps.png',
+        '/jci/gui/common/images/icons/IcnSbnEnt.png',
+        '/jci/gui/common/images/icons/IcnSbnComm.png',
+        '/jci/gui/common/images/icons/IcnSbnMap.png',
+        '/jci/gui/common/images/icons/IcnSbnSettings.png',
+        ICON_SET_BASE + 'images/icon-sets/stock-veh.png'
+    ];
+    var ICON_PACK_CLASSES = ['mzd-icon-pack', 'mzd-icon-pack-solid', 'mzd-icon-pack-light', 'mzd-icon-pack-stock'];
     var iconSetImageCache = {};
     var SHARPER_TEXT_CLASS = 'mzd-sharper-text';
     var SHARPER_TEXT_CSS_ID = 'mzd-tweaks-sharper-text-css';
@@ -494,12 +503,11 @@
     }
 
     function activeIconSet() {
-        var value;
-        if (!activeIconPack()) { return null; }
-        value = global.mzdTweaks.main_menu_icons;
+        var value = global.mzdTweaks && global.mzdTweaks.main_menu_icons;
         return ICON_SETS.indexOf(value) !== -1 ? value : null;
     }
 
+    // The selected modern package, or null for the original one.
     function activeIconPack() {
         var value = global.mzdTweaks && global.mzdTweaks.icon_pack;
         return (typeof value === 'string' && Object.prototype.hasOwnProperty.call(ICON_PACKS, value)) ? value : null;
@@ -569,11 +577,13 @@
     }
 
     function iconSetImageUrls(iconSet, iconPack, themeName) {
-        var folder = ICON_SET_BASE + 'images/icon-sets/', base = folder + ICON_PACKS[iconPack] + '-', urls = [], i;
+        var folder = ICON_SET_BASE + 'images/icon-sets/', urls = [], base, i;
         if (iconSet !== 'minimal') {
             urls.push(folder + 'coin-' + iconSet + '.png');
             urls.push(folder + 'coin-' + iconSet + '-' + (themeName === 'soul_red' ? 'red' : themeName) + '.png');
         }
+        if (!iconPack) { return urls.concat(STOCK_GLYPH_URLS); }
+        base = folder + ICON_PACKS[iconPack] + '-';
         for (i = 0; i < COIN_GLYPHS.length; i++) {
             urls.push(base + COIN_GLYPHS[i] + '.png');
             if (iconSet === 'minimal') {
@@ -715,7 +725,7 @@
         if (iconSet) {
             cls += ' mzd-icons mzd-icons-' + iconSet;
             loadStylesheet('mzd-tweaks-icon-sets-css', ICON_SET_BASE + 'css/icon-sets.css');
-            preloadIconImages(['set', iconSet, iconPack, themeName].join('-'), iconSetImageUrls(iconSet, iconPack, themeName));
+            preloadIconImages(['set', iconSet, iconPack || 'stock', themeName].join('-'), iconSetImageUrls(iconSet, iconPack, themeName));
         } else if (iconLink && iconLink.parentNode) {
             iconLink.parentNode.removeChild(iconLink);
         }
@@ -728,8 +738,10 @@
                 if (packLink) { packLink.onload = repaintStatusBarIcons; }
             }
             preloadIconPack(iconPack);
-        } else if (packLink && packLink.parentNode) {
-            packLink.parentNode.removeChild(packLink);
+        } else {
+            // The styles need both classes; without icon-pack.css the status bar stays original.
+            if (iconSet) { cls += ' mzd-icon-pack mzd-icon-pack-stock'; }
+            if (packLink && packLink.parentNode) { packLink.parentNode.removeChild(packLink); }
         }
 
         // Sharper text: its stylesheet is loaded only while the option is on.

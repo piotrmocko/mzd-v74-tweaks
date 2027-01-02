@@ -636,9 +636,7 @@
                     type: 'choice',
                     pageId: 'icons',
                     defaultValue: 'stock',
-                    disabled: (state.icon_pack || 'stock') === 'stock',
                     label: tr('main_menu_icons', 'Main menu icons style'),
-                    text2: tr('main_menu_icons_hint', 'Requires modern icons package'),
                     options: iconSetOptions
                 },
                 {

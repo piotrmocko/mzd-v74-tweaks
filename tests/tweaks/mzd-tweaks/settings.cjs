@@ -1678,9 +1678,13 @@ function viewPage(options) {
   page.respond({ main_menu_coins_size: 80 });
   assert.equal(page.menu().rows[6].detail, 'Small');
 
-  assert.equal(page.menu().rows[5].disabled, true, 'the icon style is disabled with the original icons');
   page.select(5);
-  assert.notEqual(page.menu().title, 'Main menu icons style', 'a disabled icon style does not open');
+  assert.equal(page.menu().title, 'Main menu icons style', 'the icon style opens with the original icons');
+  page.select(3);
+  assert.deepEqual(page.sets().pop(), { key: 'main_menu_icons', value: 'tile' });
+  page.respond({ main_menu_icons: 'tile' });
+  assert.equal(page.menu().rows[5].detail, 'Tile');
+  page.respond({ main_menu_icons: 'stock' });
 
   page.select(1);
   const packMenu = page.menu();
@@ -1692,9 +1696,8 @@ function viewPage(options) {
   assert.deepEqual(page.sets().pop(), { key: 'icon_pack', value: 'solid' });
   page.respond({ icon_pack: 'solid' });
   assert.equal(page.menu().rows[1].detail, 'Solid', 'the row detail is short enough not to be cut off');
-  assert.equal(page.menu().rows[5].disabled, false, 'the modern icons enable the icon style');
   assert.equal(page.menu().rows[5].detail, 'Default', 'the modern icons keep the factory coins until a style is chosen');
-  assert.equal(page.menu().rows[5].text2, 'Requires modern icons package');
+  assert(!page.menu().rows[5].text2, 'the icon style needs nothing else');
 
   page.select(5);
   const iconsMenu = page.menu();
@@ -1711,8 +1714,7 @@ function viewPage(options) {
   assert.deepEqual(page.sets().pop(), { key: 'icon_pack', value: 'stock' });
   page.respond({ icon_pack: 'stock', main_menu_icons: 'solid' });
   assert.equal(page.menu().rows[1].detail, 'Default');
-  assert.equal(page.menu().rows[5].disabled, true, 'going back to the original icons disables the icon style');
-  assert.equal(page.menu().rows[5].detail, 'Solid', 'the disabled icon style keeps its value');
+  assert.equal(page.menu().rows[5].detail, 'Solid', 'going back to the original icons keeps the icon style');
 
   page.select(15);
   assert.deepEqual(page.sets().pop(), { key: 'list_beep', value: false });
@@ -2023,7 +2025,7 @@ function viewPage(options) {
       assert(dict['icons_' + set] && dict['icons_' + set].length > 0, 'icons_' + set + ' present in ' + lang);
       assert(dict['icons_short_' + set] && dict['icons_short_' + set].length > 0, 'icons_short_' + set + ' present in ' + lang);
     }
-    for (const key of ['main_menu_icons_hint', 'icon_pack', 'icon_pack_stock', 'icon_pack_short_stock', 'icon_pack_solid', 'icon_pack_short_solid', 'icon_pack_light', 'icon_pack_short_light']) {
+    for (const key of ['icon_pack', 'icon_pack_stock', 'icon_pack_short_stock', 'icon_pack_solid', 'icon_pack_short_solid', 'icon_pack_light', 'icon_pack_short_light']) {
       assert(dict[key] && dict[key].length > 0, key + ' present in ' + lang);
     }
     assert(dict.statusbar_date && dict.statusbar_date.length > 0, 'statusbar_date present in ' + lang);
@@ -2244,10 +2246,15 @@ function viewPage(options) {
     assert.equal(byId['mzd-tweaks-icon-sets-css'], undefined, why + ' unloads icon-sets.css');
     assert.equal(byId['mzd-tweaks-icon-pack-css'], undefined, why + ' unloads icon-pack.css');
   };
+  const assertOriginalPackage = (set, why) => {
+    assert.deepEqual(iconClasses(), ['mzd-icon-pack', 'mzd-icon-pack-stock', 'mzd-icons', 'mzd-icons-' + set], why + ' keeps the style');
+    assert(byId['mzd-tweaks-icon-sets-css'], why + ' loads icon-sets.css');
+    assert.equal(byId['mzd-tweaks-icon-pack-css'], undefined, why + ' leaves the status bar original');
+  };
   hostOptions.onConfirmed({ icon_pack: 'stock', main_menu_icons: 'tile' });
-  assertFactoryIcons('a saved style with the original icons');
+  assertOriginalPackage('tile', 'a style with the original package');
   hostOptions.onConfirmed({ icon_pack: 'light' });
-  assert.deepEqual(iconClasses(), ['mzd-icon-pack', 'mzd-icon-pack-light', 'mzd-icons', 'mzd-icons-tile'], 'the modern icons bring back the saved style');
+  assert.deepEqual(iconClasses(), ['mzd-icon-pack', 'mzd-icon-pack-light', 'mzd-icons', 'mzd-icons-tile'], 'the modern icons replace the original ones in the same style');
   assert.equal(byId['mzd-tweaks-icon-sets-css'].href, '/data_persist/mzd-tweaks/gui/modules/mzd-tweaks/assets/css/icon-sets.css', 'icon-sets.css is loaded from the module assets');
   assert.equal(byId['mzd-tweaks-icon-pack-css'].href, '/data_persist/mzd-tweaks/gui/modules/mzd-tweaks/assets/css/icon-pack.css', 'icon-pack.css is loaded from the module assets');
   hostOptions.onConfirmed({ icon_pack: 'solid' });
@@ -2261,10 +2268,12 @@ function viewPage(options) {
     assert.equal(byId['mzd-tweaks-icon-sets-css'], undefined, 'the style ' + unknown + ' unloads icon-sets.css');
   }
   hostOptions.onConfirmed({ icon_pack: 'bogus' });
-  assertFactoryIcons('an unknown icons package');
+  assertFactoryIcons('an unknown icons package without a style');
   hostOptions.onConfirmed({ icon_pack: 'light', main_menu_icons: 'line' });
   hostOptions.onConfirmed({ icon_pack: 'stock' });
-  assertFactoryIcons('the original package');
+  assertOriginalPackage('line', 'going back to the original package');
+  hostOptions.onConfirmed({ main_menu_icons: 'stock' });
+  assertFactoryIcons('the original package and style');
 }
 
 {
@@ -3374,7 +3383,29 @@ function viewPage(options) {
   const assetsCss = path.join(repo, 'usb/tweaks/mzd-tweaks/assets/css');
   const iconSetImages = cssImages(iconSetsCss);
   assert(iconSetImages.length > 0, 'icon-sets.css draws glyph images');
-  for (const image of iconSetImages) {
+  // The original package shows the factory section icons, and its own gauge.
+  const stockGlyphs = { App: 'IcnSbnApps', Ent: 'IcnSbnEnt', Com: 'IcnSbnComm', Nav: 'IcnSbnMap', Set: 'IcnSbnSettings' };
+  const factoryIcon = name => '/jci/gui/common/images/icons/' + name + '.png';
+  const stockGauge = '../images/icon-sets/stock-veh.png';
+  for (const coin of Object.keys(stockGlyphs)) {
+    for (const layer of ['Normal', 'Focus']) {
+      const selector = scope => 'body.mzd-icon-pack.mzd-icons' + scope + '.mzd-icon-pack-stock .MainMenuCtrl .mzd-coin > .MainMenuCtrl' + coin + layer + ':after';
+      const image = scope => iconSetsCss.split(selector(scope))[1].split('}')[0];
+      assert(image('').includes('url(' + factoryIcon(stockGlyphs[coin]) + ')'), coin + layer + ' uses the factory section icon');
+      if (coin === 'Set') {
+        assert(image('.mzd-coin-vehicle').includes('url(' + stockGauge + ')'), coin + layer + ' can show the gauge');
+        // The factory gear fills 35 of its 37 pixels, so it needs one pixel more to the right and down.
+        for (const scope of ['', '.mzd-coin-vehicle']) {
+          assert(image(scope).includes('background-position: 51.9% 51.9%'), coin + layer + scope + ' is centered in the coin');
+          assert(image('.mzd-icons-minimal' + scope).includes('background-position: 53.6% 41.6%'), coin + layer + scope + ' is centered in Minimal');
+        }
+      }
+    }
+  }
+  const factoryImages = iconSetImages.filter(image => image.startsWith('/'));
+  assert.deepEqual(factoryImages, Object.values(stockGlyphs).map(factoryIcon), 'icon-sets.css uses no other factory image');
+  assert(fs.existsSync(path.join(assetsCss, stockGauge)), 'the gauge is shipped');
+  for (const image of iconSetImages.filter(name => !factoryImages.includes(name) && name !== stockGauge)) {
     const name = path.basename(image);
     assert(image.startsWith('../images/icon-sets/') && /^(line|fill|coin)-/.test(name),
       'icon-sets.css uses images for glyphs and coins only: ' + image);
@@ -3450,6 +3481,19 @@ function viewPage(options) {
           'the resident preloads the main menu images of ' + set + ' with ' + pack + ' and ' + theme);
       }
     }
+  }
+  for (const set of coinSets.concat('minimal')) {
+    const images = [];
+    residentPage({ icon_pack: 'stock', main_menu_icons: set }, {
+      body: { className: '' },
+      Image: function () { images.push(this); this.src = ''; },
+      createElement: () => ({ parentNode: { removeChild() {} }, getAttribute() { return null; }, setAttribute() {} })
+    });
+    const assets = '/data_persist/mzd-tweaks/gui/modules/mzd-tweaks/assets/images/';
+    const expected = factoryImages.concat(assets + 'icon-sets/stock-veh.png',
+      set === 'minimal' ? [] : [assets + 'icon-sets/coin-' + set + '.png', assets + 'icon-sets/coin-' + set + '-red.png']);
+    assert.deepEqual(images.map(img => img.src).filter(src => src.startsWith('/jci/') || src.includes('/icon-')).sort(), expected.sort(),
+      'the resident preloads the main menu images of ' + set + ' with the original package');
   }
   for (const image of cssImages(iconPackCss)) {
     assert(fs.existsSync(path.join(assetsCss, image)), 'icons package image exists: ' + image);
@@ -3721,6 +3765,7 @@ function viewPage(options) {
     // The modern styles never show them; they load when the factory icons come back.
     const s = start('red', { icon_pack: 'solid', main_menu_icons: 'line' });
     assert.equal(s.coins.length, 0, 'a modern icon style does not load them');
+    assert.equal(start('red', { icon_pack: 'stock', main_menu_icons: 'line' }).coins.length, 0, 'also with the original package');
     s.page.win.mzdTweaks.main_menu_icons = 'stock';
     s.page.scripts.find(script => script.src && script.src.endsWith('/settings.js')).onload();
     const coins = s.all.filter(isCoin);
