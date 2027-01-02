@@ -2734,12 +2734,17 @@ function viewPage(options) {
     return menu;
   }
   function makeButton() {
+    let pressed = false;
     const button = { hasFocus: false, selected: 0 };
     const gives = { left: 'giveFocusLeft', right: 'giveFocusRight', up: 'giveFocusUp', down: 'giveFocusDown' };
     button.handleControllerEvent = (event) => {
       if (event === 'acceptFocusFromBottom') { button.hasFocus = true; return 'consumed'; }
-      if (event === 'lostFocus') { button.hasFocus = false; return 'consumed'; }
-      if (event === 'select') { button.selected++; return 'consumed'; }
+      if (event === 'lostFocus') { button.hasFocus = false; pressed = false; return 'consumed'; }
+      if (event === 'selectStart') { pressed = true; return 'consumed'; }
+      if (event === 'select') {
+        if (pressed) { pressed = false; button.selected++; }
+        return 'consumed';
+      }
       return gives[event] || null;
     };
     return button;
@@ -2789,12 +2794,14 @@ function viewPage(options) {
   common.handleControllerEvent('cw');
   assert.equal(menu.index(), 3, 'turning the knob is unchanged');
   common.handleControllerEvent('ccw');
+  assert.equal(menu.index(), 2, 'turning the knob counter-clockwise is unchanged');
 
   for (const there of ['left', 'right']) {
     for (const back of ['left', 'right', 'down']) {
       tilt(common, there);
       assert.equal(button.hasFocus, true, 'tilt ' + there + ' selects the button and its release keeps it');
       assert.equal(menu.focused, false);
+      common.handleControllerEvent('selectStart');
       common.handleControllerEvent('select');
       tilt(common, 'up');
       assert.equal(button.hasFocus, true, 'tilt up stays on the button');
