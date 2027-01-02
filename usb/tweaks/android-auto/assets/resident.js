@@ -55,18 +55,41 @@
         };
     }
 
+    // Clears the answers to MZD's "Enable Android Auto" pop-up. texts come localized from the view.
+    function createDeviceForgetter(context) {
+        var running = false;
+        return function (texts) {
+            if (running) { return; }
+            running = true;
+            context.service.request('forget-devices', {}, function (error, result) {
+                running = false;
+                if (error || !result || result.success !== true) {
+                    context.log('Forgetting Android Auto devices failed: ' + (error || 'no result'));
+                    context.notify(texts.failed, true);
+                } else if (result.saved !== true) {
+                    context.log('Android Auto devices are forgotten, but not saved yet');
+                    context.notify(texts.unsaved, false);
+                } else {
+                    context.notify(texts.done, false);
+                }
+            });
+        };
+    }
+
     global.MzdGuiResidents.register('android-auto', function (context) {
         if (!global.MzdSettingsHost) {
             // settings-host.js did not load. The runtime logs this and stops only this resident.
             throw new Error('Shared settings code is unavailable.');
         }
         var settingsOpener = createSettingsOpener(context);
+        var forgetDevices = createDeviceForgetter(context);
         global.MzdSettingsHost.create(context, {
             prefix: 'aa',
             dialog: true,
             reboot: true,
             onRequest: function (action, payload) {
                 if (action === 'open-mzd-settings' && payload) { settingsOpener.open(payload.screen); }
+                if (action === 'forget-devices' && payload) { forgetDevices(payload); }
             },
             onDispose: settingsOpener.cancel,
             texts: {

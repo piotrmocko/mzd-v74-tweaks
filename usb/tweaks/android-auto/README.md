@@ -71,6 +71,7 @@ Changes are saved to `/tmp/mnt/data_persist/mzd-tweaks/shims/android-auto/libpat
 ### Bluetooth pairing
 - **Allow unknown wireless adapters**: Lets unrecognized wireless AA dongles connect. Standalone Android boxes must use native AA protocol, not CarPlay emulation.
 - **Show wireless adapter name**: Pops up the connected USB adapter's device name.
+- **Forget Android Auto devices**: Clears all answers to MZD's "Enable Android Auto" pop-up, so it is shown again at the next USB connection of a phone or dongle. Needs no reboot. With **Detailed HUD turns & lanes** on, a forgotten dongle's pop-up can be covered before you can answer. Not tried in a car yet.
 
 ## User settings and configuration overrides
 

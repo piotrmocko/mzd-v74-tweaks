@@ -107,13 +107,14 @@
         function save() { window.localStorage.setItem(key, JSON.stringify(settings)); }
         return function (operation, args) {
             var name, effIface, incoming;
-            if (window.mzdPreviewFailSave && (operation === 'set' || operation === 'save')) {
+            if (window.mzdPreviewFailSave && (operation === 'set' || operation === 'save' || operation === 'forget-devices')) {
                 throw new Error('Simulated save failure');
             }
             if (window.mzdPreviewFailReboot && operation === 'reboot') {
                 throw new Error('Simulated reboot failure');
             }
             if (operation === 'get') { return result(); }
+            if (operation === 'forget-devices') { return { success: true, saved: true }; }
             if (operation === 'set') {
                 if (!valid(args.key, args.value)) { throw new Error('Invalid setting'); }
                 remember(args.key);

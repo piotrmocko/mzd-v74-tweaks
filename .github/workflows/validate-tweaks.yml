@@ -119,6 +119,8 @@ jobs:
         run: python tests/tweaks/mzd-tweaks/test_service.py
       - name: Test Audio source at startup service with a fake tuner and ignition input
         run: python tests/tweaks/audio-source/test_service.py
+      - name: Test forgetting Android Auto devices with a fake MZD settings service
+        run: python tests/tweaks/android-auto/test_service.py
       - name: Exercise the real SSH supervisor with fake system commands
         run: |
           python tests/contract/test_ssh_service.py
