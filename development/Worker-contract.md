@@ -190,11 +190,6 @@ source `lib/packages.sh` before using it.
 - `finish` runs after file restoration. An installed tweak's target that is still
   missing or changed is a failure there.
 
-Known gap: the `boot-animation` and `widescreen` hooks do not follow this yet. The `check` of `boot-animation`
-refuses a missing animation resource even when its verified `.org` backup exists, and a changed one without a
-verified backup even when the tweak is not installed. The `check` of `widescreen` refuses a foreign file at its CSS
-and font paths even when the tweak is not installed. Do not copy these checks into a new hook.
-
 Hooks are trusted repository code, never arbitrary files discovered on the CMU.
 Missing files may be repairable; during normal uninstall, unknown/changed payloads
 must not be blindly removed. During `Tools > Restore System` (`MZD_PACKAGE_STATE=restoring`),

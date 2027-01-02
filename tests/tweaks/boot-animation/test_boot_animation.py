@@ -375,4 +375,23 @@ with tempfile.TemporaryDirectory(prefix='cmu-boot-animation-') as directory:
         call(new_id, 'uninstall')
         assert_stock_animations()
 
+    # 7. Restore System finishes when neither tweak is installed and another mod changed or deleted their files.
+    foreign_css = gui_css_dir / 'widescreen.css'
+    foreign_css.write_bytes(b'css of another mod')
+    (resources_dir / 'TranLogo.ivf').write_bytes(b'animation of another mod')
+    (resources_dir / 'TranLogoEnd.ivf').unlink()
+    call('restore-system', 'run')
+    assert foreign_css.read_bytes() == b'css of another mod'
+    assert (resources_dir / 'TranLogo.ivf').read_bytes() == b'animation of another mod'
+    assert not (resources_dir / 'TranLogoEnd.ivf').exists()
+    foreign_css.unlink()
+    for name in ['TranLogo.ivf', 'TranLogoEnd.ivf']:
+        (resources_dir / name).write_bytes(stock_anims[name])
+
+    # 7b. An installed animation that was deleted comes back from its verified backup.
+    call('boot-animation', 'install', settings=scaled)
+    (resources_dir / 'ExitLogo.ivf').unlink()
+    call('restore-system', 'run')
+    assert_stock_animations()
+
 print('BOOT_ANIMATION_PASSED')
