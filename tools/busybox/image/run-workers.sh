@@ -26,11 +26,11 @@ set -eu
 here=$(cd "$(dirname "$0")" && pwd)    # tools/busybox/image
 repo=$(cd "$here/../../.." && pwd)     # the repository root
 
-SHARDED='restore-system:8 android-auto:4 ssh:3'     # ID:n, the case runs as n units
+SHARDED='restore-system:8 android-auto:4 update-all:4 ssh:3'     # ID:n, the case runs as n units
 EXTRA='test_package_inventory.py test_packages.py test_update_installer.py'
 # Seconds under qemu-arm on a GitHub runner, where the split matters most. They only balance the parts: a wrong or
 # missing number makes a part slower, never incomplete. A sharded case has the time of one shard.
-WEIGHTS='android-auto:350 restore-system:275 ssh:290 widescreen:210 test_update_installer.py:260
+WEIGHTS='android-auto:350 restore-system:275 ssh:290 update-all:235 widescreen:210 test_update_installer.py:260
 test_packages.py:223 snake:213 minesweeper:212
 solitaire:211 reverse-camera:207 boot-animation:260 hud-street-name:152 carplay-hud:128
 wallpaper-manager:124 drivedash:106 cluster-language:94 carplay-display:92 mzd-tweaks:90 touch-while-driving:89

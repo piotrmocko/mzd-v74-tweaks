@@ -22,7 +22,7 @@ case "${1:-}" in
     *) printf 'Unsupported action. Use run or status.\n' >&2; exit 1 ;;
 esac
 . "$ROOT/lib/defines.sh" && . "$ROOT/lib/manifest.sh" && . "$ROOT/lib/packages.sh" &&
-    . "$ROOT/lib/settings.sh" && . "$ROOT/lib/report.sh" && . "$ROOT/lib/system-check.sh" || exit 1
+    . "$ROOT/lib/settings.sh" && . "$ROOT/lib/report.sh" && . "$ROOT/lib/version.sh" && . "$ROOT/lib/system-check.sh" || exit 1
 changing=0
 interrupted() { [ "$changing" = 0 ] || exit 2; exit "$1"; }
 TMP=$(mktemp -d /tmp/mzd-update-all.XXXXXX) || exit 1
@@ -103,6 +103,11 @@ act() {
     return $rc
 }
 skipped=''
+list_skipped() {
+    [ -n "$skipped" ] || return 0
+    say "Skipped, not changed ($(count $skipped)):"
+    for id in $skipped; do say "- $(name "$id"): $(cat "$TMP/skip.$id")"; done
+}
 skip() { in_list "$1" "$skipped" || { skipped="$skipped $1"; printf '%s\n' "$2" > "$TMP/skip.$1"; }; }
 
 # --- What is installed, and is it intact? ----------------------------------------------
@@ -201,15 +206,20 @@ expand() {
 }
 
 # --- Can a group come back? Checked completely before anything is removed ---------------------
-# after/: ownership records as they will be once the group is installed again.
+# after/: the store as it will be once the group is installed again: ownership records, and links
+# to the packages because the installer's checks read the manifests of all installed tweaks.
 future_store() {
     rm -rf "$TMP/after"; mkdir "$TMP/after" || exit 1
     for other in $installed; do
-        in_list "$other" "$group" || { mkdir "$TMP/after/$other" && cp "$STORE/$other/paths.tsv" "$TMP/after/$other/paths.tsv"; } || exit 1
+        in_list "$other" "$group" || { mkdir "$TMP/after/$other" && ln -s "$STORE/$other/package" "$TMP/after/$other/package" &&
+            cp "$STORE/$other/paths.tsv" "$TMP/after/$other/paths.tsv"; } || exit 1
     done
     for other in $group; do
-        mkdir "$TMP/after/$other" || exit 1
-        mzd_package_paths "$ROOT/tweaks/$other" > "$TMP/after/$other/paths.tsv" 2>/dev/null || : > "$TMP/after/$other/paths.tsv"
+        package=$TMP/after/$other/package
+        mkdir -p "$package/tweaks" && ln -s "$ROOT/lib" "$package/lib" && ln -s "$ROOT/tweaks/$other" "$package/tweaks/$other" || exit 1
+        # Ownership can depend on the settings. check_member reports what fails here.
+        ! new_settings "$other" >/dev/null 2>&1 || cp "$TMP/normalized.$other" "$package/settings.conf" || exit 1
+        mzd_package_paths "$package/tweaks/$other" > "$TMP/after/$other/paths.tsv" 2>/dev/null || : > "$TMP/after/$other/paths.tsv"
     done
 }
 # The installer's own requirement, conflict, path and config checks, against that future.
@@ -219,7 +229,7 @@ future_check() (
     mzd_package_state() { [ -d "$1" ] && echo installed; }
     mzd_package_worker() { in_list "${1##*/}" "$damaged" || echo installed; }
     source=$ROOT/tweaks/$1
-    mzd_package_paths "$source" > "$TMP/incoming" && mzd_package_paths_ok "$TMP/incoming" || {
+    mzd_package_paths "$TMP/after/$1/package/tweaks/$1" > "$TMP/incoming" && mzd_package_paths_ok "$TMP/incoming" || {
         mzd_package_error 'Its file list is invalid.'; exit 1; }
     mzd_package_install_paths "$TMP/incoming" "$TMP/after/$1" && mzd_package_requirements "$source" || exit 1
     mzd_manifest_load "$source/manifest.conf" || exit 1
@@ -262,10 +272,11 @@ stage_check() (
     [ "$2" = 0 ] || printf '\nmzd_gui_capabilities() { :; }\nmzd_gui_support() { :; }\nmzd_gui_startup_ok() { :; }\n' >> "$stage/package/lib/gui-services.sh"
     mzd_package_exec_worker "$stage/package/tweaks/$id/run.sh" validate-install
 )
+# Menu tweaks share files: while one is damaged, none may be removed or added, before or after the update.
+menu_blocked() { [ -n "$menu_damage" ] && { in_list "$1" "$menus" || is_gui "$(usb "$1")"; }; }
 why() { printf '%s\n' "$*" > "$TMP/why"; return 1; }
-# check_member ID: can ID be removed and installed again with $group? The reason goes to why.
-check_member() {
-    show 0 0 "Checking $(name "$1")"
+# can_leave ID: is ID on this USB, and can its installed version be removed? The reason goes to why.
+can_leave() {
     [ -f "$(usb "$1")" ] || { why 'it is not on this USB.'; return 1; }
     new=$(field "$(usb "$1")" VERSION) || { why 'its USB package cannot be read.'; return 1; }
     if present "$1"; then
@@ -279,7 +290,11 @@ check_member() {
             done
         fi
     fi
-    if [ -n "$menu_damage" ] && is_gui "$(usb "$1")"; then why "the menu tweak $(name "$menu_damage") is damaged."; return 1; fi
+    if menu_blocked "$1"; then why "the menu tweak $(name "$menu_damage") is damaged."; return 1; fi
+}
+# check_member ID: can ID be installed again with $group?
+check_member() {
+    show 0 0 "Checking $(name "$1")"
     new_settings "$1" > "$TMP/out" 2>&1 && future_check "$1" > "$TMP/out" 2>&1 || { why "$(brief "$TMP/out")"; return 1; }
     all=0; if [ -n "$menus" ]; then all=1; for other in $menus; do in_list "$other" "$group" || all=0; done; fi
     [ -f "$TMP/staged.$1.$all" ] || {
@@ -298,7 +313,9 @@ space_check() (
     df -Pk "$MZD_PACKAGE_MOUNT" | awk -v needed="$grow" 'NR==2 {reserve=$2/10; if(reserve<65536)reserve=65536; ok=($4-needed>=reserve)} END {exit !ok}'
 )
 check_group() {
-    future_store; bad=''
+    bad=''
+    for id in $group; do can_leave "$id" || { bad=$id; return 1; }; done
+    future_store
     for id in $group; do check_member "$id" || { bad=$id; return 1; }; done
     space_check || { why 'there is not enough persistent space.'; return 1; }
 }
@@ -328,7 +345,7 @@ plan() {
     needs=''; rejected=''; extra=''
     for id in $todo; do
         if in_list "$id" "$damaged"; then skip "$id" "it is damaged: $(cat "$TMP/damage.$id") Uninstall it and install it again."
-        elif [ -n "$menu_damage" ] && { in_list "$id" "$menus" || is_gui "$(usb "$id")"; }; then
+        elif menu_blocked "$id"; then
             skip "$id" "the menu tweak $(name "$menu_damage") is damaged; repair that one first."
         elif needs_reinstall "$id"; then needs="$needs $id"; fi
     done
@@ -533,6 +550,7 @@ for id in $installed; do
     elif in_list "$id" "$todo"; then say "Newer on USB: $(name "$id") $have -> $new"; fi
 done
 if [ "$MODE" = list ]; then
+    list_skipped
     [ -n "$todo" ] || say 'Nothing to update.'
     exit 0
 fi
@@ -545,10 +563,10 @@ if [ -n "$todo" ]; then
     for id in $todo; do in_list "$id" "$skipped" || changed=1; done
 fi
 show "$step" "$total" 'Finished'
-if [ -n "$skipped" ]; then
-    say "Skipped, not changed ($(count $skipped)):"
-    for id in $skipped; do say "- $(name "$id"): $(cat "$TMP/skip.$id")"; done
-fi
-if [ "$changed" = 1 ]; then say 'All done. Exit and Restart.'
+list_skipped
+if [ "$changed" = 1 ]; then
+    # Asks the launcher for a restart; it does not show this line.
+    say 'MZD_REBOOT_REQUIRED'
+    say 'All done. Exit and Restart.'
 elif [ -n "$skipped" ]; then say 'Nothing was updated.'
 else say 'Everything is up to date.'; fi

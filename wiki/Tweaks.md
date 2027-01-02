@@ -48,6 +48,7 @@ Backup, recovery, diagnostics, and advanced access tools.
 | [Scripts Runner](Tweak-Scripts-Runner) | Runs custom `.sh` scripts from `scripts/` on your USB drive and reports the exit code and last output line. |
 | [SSH Access](Tweak-SSH) | Enables SSH on port 22 with optional Wi-Fi activation at unit start (for advanced users). |
 | [Terminal](Tweak-Terminal) | Opens a root command line on the car screen using a USB keyboard (for advanced users). |
+| [Update All Tweaks](Tweak-Update-All-Tweaks) | Updates every installed tweak that has a newer version on your USB drive in one run and keeps your settings. |
 | [Update MZD Installer](Tweak-Update-MZD-Installer) | Downloads a newer version of MZD Installer and its tweaks to your USB drive over the car's Wi-Fi. |
 
 ## 🎮 Traffic Jam

@@ -14,6 +14,7 @@ import sys
 import tempfile
 
 from cases import CASES
+from shard import shard
 
 ROOT = Path(__file__).resolve().parents[2]
 SHELL = "C:/Program Files/Git/bin/bash.exe" if os.name == "nt" else "/bin/sh"
@@ -234,6 +235,30 @@ def list_only(car):
     assert car.calls() == [] and car.tree() == before and not (car.usb / "exports").exists()
 
 
+def list_unreadable(car):
+    """List only names a USB package that cannot be read, as Update does."""
+    three(car)
+    write(car.usb / "tweaks/first/manifest.conf", "broken\n")
+    for mode in ["mode=list", "mode=update"]:
+        out = car.run(mode)
+        assert "Skipped, not changed (1):\n- The first: its USB package cannot be read." in out, (mode, out)
+    car.versions(first="1.0.0", second="1.1.0", third="1.1.0")
+
+
+def restart_marker(car):
+    """The launcher offers a restart only after a run that changed something."""
+    manifest = (ROOT / "usb/tweaks/update-all/manifest.conf").read_text(encoding="utf-8")
+    assert "\nreboot_required=false\n" in manifest
+    three(car)
+    marker = "MZD_REBOOT_REQUIRED\n"
+    assert marker not in car.run("mode=list")
+    assert car.run().count(marker) == 1
+    assert marker not in car.run()
+    car.patch("first", "1.2.0", requires="nowhere")
+    out = car.run()
+    assert "Nothing was updated." in out and marker not in out, out
+
+
 def update(car):
     three(car)
     car.patch("current", "1.0.0"); car.install("current")
@@ -314,6 +339,18 @@ def damaged_menu_support(car):
     out = car.run()
     car.versions(alpha="1.0.0", beta="1.0.0", first="1.1.0")
     assert "is damaged" in out and car.calls() == ["first update 1.1.0"], (out, car.calls())
+
+
+def damaged_menu_dependent(car):
+    """A menu tweak that becomes a patch is pulled into a group: it still shares files with the damaged one."""
+    car.patch("base", "1.0.0"); car.menu("alpha", "1.0.0", requires="base"); car.menu("beta", "1.0.0")
+    car.install("base", "alpha", "beta")
+    shutil.rmtree(car.usb / "tweaks/alpha"); car.patch("alpha", "1.0.0", requires="base"); car.patch("base", "1.1.0")
+    write(car.modules / "beta/assets/view.html", "changed")
+    out = car.run()
+    assert "- The base: The alpha would have to be reinstalled with it, but the menu tweak The beta is damaged." in out, out
+    assert car.calls() == [], car.calls()
+    car.versions(base="1.0.0", alpha="1.0.0", beta="1.0.0"); car.intact("base", "alpha")
 
 
 # --- Exit code 2 ---------------------------------------------------------------------------------
@@ -403,6 +440,15 @@ def group_system_check(car):
     assert "Installing is blocked" in out and car.calls() == [] and car.tree() == before, out
 
 
+def unfinished_installer_update(car):
+    """The USB has files of two installer versions: the group must not be removed."""
+    two_menus(car)
+    write(car.usb / "update/ready", "9.9.9\n"); write(car.usb / "VERSION", "updating\n")
+    before = car.tree()
+    out = car.run(code=1)
+    assert "The MZD Installer update to 9.9.9 is not finished" in out and car.calls() == [] and car.tree() == before, out
+
+
 def group_space(car):
     two_menus(car)
     car.space(101000)
@@ -431,6 +477,36 @@ def group_path_clash(car):
     out = car.run()
     assert "A managed file is already used by installed tweak: other" in out and car.calls() == [], (out, car.calls())
     car.versions(base="1.0.0", user="1.0.0", other="1.0.0")
+
+
+def group_installed_conflict(car):
+    """An installed tweak outside the group names a member in its conflicts: the installer would refuse it."""
+    car.patch("other", "1.0.0", conflicts="base"); car.patch("user", "1.0.0", requires="base"); car.patch("base", "1.0.0")
+    # An older installer did not look at the conflicts of installed tweaks.
+    library = car.usb / "lib/packages.sh"; current = library.read_text(encoding="utf-8")
+    write(library, current.replace('case " $CONFLICTS " in *" $incoming_id "*)', 'case "" in "$incoming_id")')); assert library.read_text() != current
+    car.install("other", "base", "user")
+    write(library, current); car.patch("base", "1.1.0")
+    out = car.run()
+    assert "Installed The other 1.0.0 conflicts with this tweak." in out and car.calls() == [], (out, car.calls())
+    car.versions(base="1.0.0", user="1.0.0", other="1.0.0")
+
+
+def group_settings_paths(car):
+    """Which files a tweak owns depends on a saved setting, as in Boot Animation."""
+    settings = {"settings": "kind", "setting.kind.type": "choice", "setting.kind.label": "Kind", "setting.kind.default": "one",
+                "setting.kind.options": "one two", "setting.kind.labels": "One|Two"}
+    def offer(version):
+        car.patch("base", version, **settings)
+        write(car.usb / "tweaks/base/managed-paths.tsv", f"patch\t{car.base / 'base.target'}\ncreate\t{car.base / 'shared'}\tkind=one\n")
+    offer("1.0.0"); car.patch("user", "1.0.0", requires="base"); car.patch("other", "1.0.0", paths=[("create", car.base / "shared")])
+    write(car.base / "shared", "")
+    result = car.shell(car.usb / "installer-real.sh", "action", "base", "install", "kind=two")
+    assert result.returncode == 0, (result.stdout, result.stderr)
+    car.install("user", "other"); offer("1.1.0")
+    car.run()
+    car.versions(base="1.1.0", user="1.0.0", other="1.0.0"); car.intact("base", "user", "other")
+    assert "kind=two" in (car.store / "base/package/settings.conf").read_text()
 
 
 def type_change(car):
@@ -625,15 +701,16 @@ def restored_system(car):
     assert "Ignored, not a list of this car" in out and car.calls() == [], (out, car.calls())
 
 
-SCENARIOS = [manifest, command_line, list_only, update, skip_conflict, skip_refusals, linked_store_entry, incomplete_tweak, damaged_patch,
-             damaged_menu, damaged_menu_support, critical_code, half_changed_is_critical, signal_is_critical, group,
+SCENARIOS = [manifest, command_line, list_only, list_unreadable, restart_marker, update, skip_conflict, skip_refusals, linked_store_entry, incomplete_tweak, damaged_patch,
+             damaged_menu, damaged_menu_support, damaged_menu_dependent, critical_code, half_changed_is_critical, signal_is_critical, group,
              group_conflict, group_requires, group_not_on_usb, group_preflight, group_validate_install, group_system_check,
+             unfinished_installer_update, group_installed_conflict, group_settings_paths,
              group_space, group_dependent, group_path_clash, type_change, type_change_conflict, old_menu_reader,
              interrupted_removal, interrupted_install, interrupted_half_change, lost_order,
              removed_by_hand, reinstalled_then_removed_by_hand, requirement_removed_by_hand, all_removed_by_hand,
              other_car, restored_system]
 
-for scenario in SCENARIOS:
+for scenario in shard(SCENARIOS):
     if sys.argv[1:] and scenario.__name__ not in sys.argv[1:]:
         continue
     with tempfile.TemporaryDirectory(prefix="cmu-update-all-") as directory:

@@ -85,6 +85,8 @@ jobs:
           python tests/contract/test_gui_extensions.py --i18n-compat-only
           python tests/contract/test_gui_extensions.py --tetris-config-only
           python tests/contract/test_gui_extensions.py --config-example-only
+      - name: Test Update All entrypoint
+        run: python tests/contract/test_update_all.py
   contract-rest:
     runs-on: ubuntu-latest
     timeout-minutes: 15
@@ -154,8 +156,6 @@ jobs:
         run: python tests/contract/test_terminal.py
       - name: Test Scripts Runner entrypoint
         run: python tests/contract/test_scripts_runner.py
-      - name: Test Update All entrypoint
-        run: python tests/contract/test_update_all.py
       - name: Test installer update download, signature check and interrupted apply
         run: python tests/contract/test_update_installer.py
       - name: Test drivedash Lua domain
