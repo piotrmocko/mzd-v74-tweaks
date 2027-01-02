@@ -433,6 +433,55 @@ return function(context)
         apply_wireless(eff_wireless, eff_iface, eff_channel)
     end
 
+    -- MZD stores the answer to its "Enable Android Auto" pop-up for the last ten USB
+    -- devices. This is the call MZD's own Android Auto service saves them with: it
+    -- also updates the services that keep the list in memory. Writing the settings
+    -- nodes directly does not, and the old list would be saved again later.
+    local AA_RECORD_EMPTY = ',0000,0000,0000,0000,' -- serial, its length, answer, last video, last audio
+    local AA_DEVICES_EMPTY = AA_RECORD_EMPTY:rep(10)
+    local AA_DEVICES_KEY = { 'string:com/jci/blm/settings', 'string:AndroidAuto', 'string:SerialID_AA' }
+    local AA_DEVICES_ACTION = 'uint32:12517889' -- setting ID 0xBF in the upper half, flags 0x0201
+    local SETTINGS_OK = 100
+
+    local function run_mzd(program, arguments, timeout)
+        local process = package.loaded.process
+        assert(type(process) == 'table' and type(process.run) == 'function', 'Shared process runner is unavailable.')
+        local command = { 'LD_LIBRARY_PATH=/jci/lib:/usr/lib:/lib', program }
+        for _, arg in ipairs(arguments) do command[#command + 1] = arg end
+        local result = process.run('/usr/bin/env', command, nil, nil, timeout)
+        if type(result) ~= 'table' or not result.started or result.exitCode ~= 0 or result.signal then return nil end
+        return tostring(result.stdout or '')
+    end
+
+    -- Returns the device list from the reply. It holds serial numbers: never log it.
+    local function aa_devices_call(method, value)
+        local arguments = { '--print-reply', '--reply-timeout=2000', '--address=unix:path=/tmp/dbus_service_socket',
+            '--type=method_call', '--dest=com.jci.settings', '/com/jci/settings',
+            'com.jci.settings.' .. method .. '_Settings_BLM_Settings_pChar' }
+        for _, arg in ipairs(AA_DEVICES_KEY) do arguments[#arguments + 1] = arg end
+        if value then arguments[#arguments + 1] = 'string:' .. value end
+        arguments[#arguments + 1] = 'uint32:0'
+        arguments[#arguments + 1] = AA_DEVICES_ACTION
+        local reply = run_mzd('/usr/bin/dbus-send', arguments, 3)
+        if not reply then error('MZD settings did not answer (' .. method .. ').', 0) end
+        local devices, status = reply:match('string "([^"]*)"%s+uint32 %d+%s+uint32 (%d+)%s*$')
+        if tonumber(status or '') ~= SETTINGS_OK then
+            error('MZD settings refused the request (' .. method .. ', ' .. tostring(status) .. ').', 0)
+        end
+        return devices
+    end
+
+    -- saved is false when the list is cleared only in memory: MZD then saves it at
+    -- the next normal ignition off, but a forced reboot would bring the devices back.
+    local function forget_devices()
+        aa_devices_call('Set', AA_DEVICES_EMPTY)
+        if aa_devices_call('Get') ~= AA_DEVICES_EMPTY then
+            error('MZD still has stored Android Auto devices.', 0)
+        end
+        local ok, output = pcall(run_mzd, '/jci/settings/settings', { '--uri=tcpip://', '--method=flush' }, 5)
+        return { success = true, saved = ok and output ~= nil and not output:find('Failed to', 1, true) }
+    end
+
     return {
         request = function(operation, args)
             args = args or {}
@@ -473,6 +522,8 @@ return function(context)
                     current_values[k] = v
                 end
                 return result(settings, limits, unavailable)
+            elseif operation == 'forget-devices' then
+                return forget_devices()
             elseif operation == 'reboot' then
                 -- Only the GUI asks for this, after the driver confirms it and
                 -- every queued save has finished. On success MZD restarts, so

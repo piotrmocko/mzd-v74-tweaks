@@ -90,6 +90,10 @@ Once installed, open **Applications > Android Auto Settings** directly on your M
 #### 📡 Bluetooth Pairing
 - **Allow unknown wireless adapters** (`bt_pairing_bypass_all_devices`): Allows aftermarket wireless AA dongles not in the recognized devices list to connect. Enable if a wireless adapter gets stuck connecting.
 - **Show wireless adapter name** (`bt_pairing_show_device_notification`): Displays a temporary pop-up notification with the USB device name reported by the connected adapter.
+- **Forget Android Auto devices**: After a confirmation, clears every answer given in MZD's **"Enable Android Auto"** pop-up (**Agree** and **Disagree**). All devices are forgotten at once. At the next USB connection of a phone or wireless dongle the pop-up is shown again. Use it when Android Auto was refused or unchecked in **Settings > Devices** and cannot be turned back on.
+  - Phones connected through built-in Android Auto Wireless do not get the pop-up: they are stored as allowed again when they next connect.
+  - Bluetooth pairings, CarPlay devices and the settings in this list are not changed, and no reboot is needed. If MZD asks you to turn the ignition off to save, do so normally; a forced reboot can bring the devices back.
+  - While **Detailed HUD turns & lanes** is on, the pop-up of a forgotten dongle can be covered before you can answer. See the steps in Troubleshooting. This option has not been tried in a car yet.
 
 #### 💾 Settings Persistence & Overrides
 Settings are read each time the list opens (nothing is read at MZD boot) and atomically written to `/tmp/mnt/data_persist/mzd-tweaks/shims/android-auto/libpatch.conf` via the secure local GUI service (changes apply after a reboot). Each change shows **Saving settings...** then **Settings saved** (or reloads saved values on error); leaving with pending changes shows **Reboot to apply changes** (an in-progress save finishes in the background).

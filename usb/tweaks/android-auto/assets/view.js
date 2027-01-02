@@ -217,6 +217,14 @@
                 api.request('open-mzd-settings', { screen: def.screen });
             }
         },
+        forget_devices: {
+            row: function () { return { itemStyle: 'style04', caret: true }; },
+            activate: function (def, row, params, api) {
+                api.confirm({ title: def.label, text: def.question, smallText: true }, function () {
+                    api.request('forget-devices', def.results);
+                });
+            }
+        },
         wireless: {
             row: function (def, api) {
                 var state = api.state();
@@ -845,6 +853,21 @@
                     type: 'bool',
                     label: t('bt_pairing_show_device_notification', 'Show wireless adapter name'),
                     text2: t('bt_pairing_show_device_notification_hint', 'Enable to report unknown adapter to vendor')
+                },
+                {
+                    id: 'forget_devices',
+                    type: 'forget_devices',
+                    label: t('forget_devices', 'Forget Android Auto devices'),
+                    text2: t('forget_devices_hint', 'MZD asks to enable Android Auto again'),
+                    question: t(
+                        'forget_devices_question',
+                        'Do you want to forget all phones and wireless dongles that were allowed or denied Android Auto?\nMZD asks to enable Android Auto when they connect by USB again.'
+                    ),
+                    results: {
+                        done: t('forget_devices_done', 'Android Auto devices forgotten'),
+                        failed: t('forget_devices_error', 'Could not forget devices'),
+                        unsaved: t('forget_devices_unsaved', 'Turn the ignition off to save')
+                    }
                 }
             ]);
         }
