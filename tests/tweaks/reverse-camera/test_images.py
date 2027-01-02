@@ -80,7 +80,7 @@ with tempfile.TemporaryDirectory(prefix='cmu-safety-images-') as directory:
     version=b/'version';mounts=b/'mounts';gpio=b/'gpio'
     write(version,'JCI_SW_VER="MAZ_CMU-150_74.00.324"\n');write(gpio,'0\n')
     write(mounts,f'mock {bp(usb)} vfat rw 0 0\n/dev/root {bp(internal)} relfs ro 0 0\n/dev/mmcblk0p1 {bp(persist)} relfs rw 0 0\n')
-    replacements={'/jci/nativegui/images':bp(images),'/tmp/mnt/data_persist':bp(persist),'/proc/mounts':bp(mounts),'/jci/version.ini':bp(version),'/tmp/mzd-packages.lock':bp(b/'packages.lock'),'/tmp/mzd-restore-system.lock':bp(b/'restore.lock'),'/tmp/mzd-$LOCK_GROUP-tweak.lock':bp(b/'target.lock'),'/sys/class/gpio/Watchdog\\ Disable/value':shlex.quote(bp(gpio)),'MZD_SHIM_ROOT=/':'MZD_SHIM_ROOT='+bp(internal),"EXPORT_SOURCE='/jci'":"EXPORT_SOURCE="+bp(internal)}
+    replacements={'/tmp/buc_installed':bp(b/'buc_installed'),'/jci/nativegui/images':bp(images),'/tmp/mnt/data_persist':bp(persist),'/proc/mounts':bp(mounts),'/jci/version.ini':bp(version),'/tmp/mzd-packages.lock':bp(b/'packages.lock'),'/tmp/mzd-restore-system.lock':bp(b/'restore.lock'),'/tmp/mzd-$LOCK_GROUP-tweak.lock':bp(b/'target.lock'),'/sys/class/gpio/Watchdog\\ Disable/value':shlex.quote(bp(gpio)),'MZD_SHIM_ROOT=/':'MZD_SHIM_ROOT='+bp(internal),"EXPORT_SOURCE='/jci'":"EXPORT_SOURCE="+bp(internal)}
     for p in usb.rglob('*.sh'):
         s=p.read_text()
         for a,v in replacements.items():s=s.replace(a,v)
@@ -88,6 +88,14 @@ with tempfile.TemporaryDirectory(prefix='cmu-safety-images-') as directory:
         if p.name=='camera.sh':s=s.replace('warnings!=46',f"warnings!={sum(r[3]=='hide_warning' for r in rows)}").replace('sensors!=24',f"sensors!={sum(r[3]=='transparent_sensors' for r in rows)}")
         s=s.replace('#!/bin/sh\n','#!/bin/sh\nPATH='+shlex.quote(bp(bins)+':/usr/bin:/bin')+'\nexport PATH\n',1)
         write(p,s)
+    # BackCameraType as com.jci.settings answers the stock request, and the result file of the camera signal test.
+    camera_type=b/'camera-type';signal=b/'buc_installed'
+    write(bins/'dbus-send','#!/bin/sh\ncase "$*" in\n *com.jci.settings.Get_Settings_S16*string:Vehicle*string:BackCameraType*uint32:0*uint32:11141636*) ;;\n *) exit 1 ;;\nesac\n[ -f '+shlex.quote(bp(camera_type))+' ] || exit 1\nread -r value state < '+shlex.quote(bp(camera_type))+'\nprintf "   int16 %s\\n   uint32 0\\n   uint32 %s\\n" "$value" "$state"\n')
+    def camera(kind,detected=None,state=100):
+        camera_type.unlink(missing_ok=True);signal.unlink(missing_ok=True)
+        if kind is not None:camera_type.write_text(f'{kind} {state}\n')
+        if detected is not None:signal.write_bytes(detected)
+    camera(2)
     write(bins/'sync','#!/bin/sh\nexit 0\n');write(bins/'mount','#!/bin/sh\nexit 0\n')
     write(bins/'df','#!/bin/sh\nprintf "Filesystem 1024-blocks Used Available Capacity Mounted\\nmock 1000000 1 999999 1%% persist\\n"\n')
     if os.environ.get('CMU_TEST_BUSYBOX'):
@@ -144,6 +152,27 @@ with tempfile.TemporaryDirectory(prefix='cmu-safety-images-') as directory:
         assert foreign.read_bytes()==b'foreign image' and not missing.exists() and first.read_bytes()==originals[rows[0][0]]
         print('CAMERA_RESTORE_PASSED: full controller restore, verified originals, receipt and backup cleanup;',len(rows),'images.')
         raise SystemExit(0)
+    # The file ends with a NUL byte on the CMU.
+    INFO='info\tDetected a supported reversing camera.';NONE='block\tNo reversing camera detected. If the car has one, restart the CMU'
+    VIEW360='block\tDetected a 360 view camera.';UNKNOWN='warning\tCannot detect the reversing camera.'
+    for reading,record in [((2,),INFO),((0,b'2\0'),INFO),((1,b'2\0'),INFO),((0,b'1\0'),NONE),((1,b'1\0'),NONE),((3,),VIEW360),
+            ((3,b'2\0'),VIEW360),((0,),UNKNOWN),((0,b''),UNKNOWN),((0,b'7\0'),UNKNOWN),((None,b'1\0'),UNKNOWN),((4,b'1\0'),UNKNOWN),((3,None,200),UNKNOWN)]:
+        camera(*reading);blocked=record.startswith('block')
+        shown=subprocess.run([SHELL,bp(usb/'installer.sh'),'preflight-info','reverse-camera'],capture_output=True,text=True,timeout=60)
+        assert shown.returncode==int(blocked) and shown.stdout.startswith(record) and shown.stdout.count('\n')==1,(reading,shown)
+        status('unavailable' if blocked else 'uninstalled')
+        if blocked:
+            for direct in (True,False):
+                refused=call('install',1,direct=direct)
+                assert record.split('\t')[1] in refused.stderr,(reading,refused)
+            original();assert not list(internal.rglob('*.org')) and not (persist/'mzd-tweaks/installed/reverse-camera').exists()
+    # An unknown camera is only a warning: the installation still works.
+    camera(None);call('install',options=BOTH);status('installed');call('uninstall');original()
+    # A camera that disappears later neither breaks the installed tweak nor blocks its removal.
+    for reading in ((0,b'1\0'),(3,),(None,)):
+        camera(2);call('install',options=BOTH);camera(*reading);status('installed')
+        call('uninstall');original()
+    camera(2)
     status('uninstalled')
     missing=first.read_bytes();first.unlink();status('unavailable');first.write_bytes(missing)
     first.write_bytes(b'foreign');status('unavailable');call('install',1,direct=True);assert first.read_bytes()==b'foreign';first.write_bytes(missing)
@@ -184,7 +213,15 @@ with tempfile.TemporaryDirectory(prefix='cmu-safety-images-') as directory:
         assert call('install',options=options).stdout.endswith('is already installed.\n')
         call('uninstall');original();assert not list(internal.rglob('*.org'))
     retired=persist/'mzd-tweaks/installed/remove-safety-warnings';retired.mkdir(parents=True)
-    assert 'Conflicting saved installation: remove-safety-warnings' in call('install',1).stderr
+    blocked='block\tThe older tweak Remove Safety Warnings is installed. Uninstall it first, then install this one.\n'
+    shown=subprocess.run([SHELL,bp(usb/'installer.sh'),'preflight-info','reverse-camera'],capture_output=True,text=True,timeout=60)
+    assert (shown.returncode,shown.stdout)==(1,blocked),shown
+    assert blocked in call('install',1).stderr
+    # On an unsupported car the camera is the reason: uninstalling the old tweak would not help.
+    camera(3)
+    shown=subprocess.run([SHELL,bp(usb/'installer.sh'),'preflight-info','reverse-camera'],capture_output=True,text=True,timeout=60)
+    assert shown.returncode==1 and shown.stdout.startswith(VIEW360) and shown.stdout.count('\n')==1,shown
+    camera(2)
     retired.rmdir();original()
     call('install',options=BOTH);status('installed')
     assert all((images/r[0]).read_bytes()==(worker/'assets'/r[2]).read_bytes() for r in rows)

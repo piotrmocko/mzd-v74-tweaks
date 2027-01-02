@@ -13,7 +13,7 @@ set -u
 
 # Help and invalid actions return before reports, mounts or system changes.
 mzd_worker_usage() {
-    echo 'Usage: sh run.sh <install|uninstall|status>'
+    echo 'Usage: sh run.sh <install|uninstall|status|preflight>'
     echo 'No arguments or --help: show usage without changing anything.'
 }
 
@@ -29,10 +29,10 @@ case "$ACTION" in
         mzd_worker_usage
         exit 0
         ;;
-    install|uninstall|status)
+    install|uninstall|status|preflight)
         ;;
     *)
-        echo 'Unknown action. Use install, uninstall or status.' >&2
+        echo 'Unknown action. Use install, uninstall, status or preflight.' >&2
         exit 1
         ;;
 esac
@@ -45,10 +45,10 @@ HERE=$(dirname "$SELF")
 ROOT=$(CDPATH= cd "$HERE/../.." && pwd) || exit 1
 # Public actions go through persistent package management. The controller
 # sets MZD_WORKER_DIRECT only for its saved worker and deep inspection calls.
-if [ "${MZD_WORKER_DIRECT:-}" != 1 ]; then
+if [ "${MZD_WORKER_DIRECT:-}" != 1 ] && [ "$ACTION" != preflight ]; then
     exec sh "$ROOT/installer.sh" action "$(basename "$HERE")" "$ACTION"
 fi
-for library in manifest report system patch status; do
+for library in manifest report system patch status packages; do
     file="$ROOT/lib/$library.sh"
     [ -f "$file" ] && [ ! -L "$file" ] && [ -r "$file" ] || {
         printf 'ERROR: Missing or unreadable library: %s\n' "$library" >&2
@@ -60,6 +60,11 @@ done
 # Metadata and execution settings have one source of truth.
 mzd_manifest_load "$HERE/manifest.conf" || exit 1
 PATCH_FILE="$HERE/assets/systemApp.patch"
+
+if [ "$ACTION" = preflight ]; then
+    mzd_package_replaces remove-safety-warnings 'Remove Safety Warnings'
+    exit $?
+fi
 
 # Declared dependencies/conflicts are enforced for direct CLI calls as well.
 if [ "$ACTION" = status ]; then

@@ -226,6 +226,12 @@ mzd_package_requirements() (
         fi
     done
 )
+# Preflight check of a tweak that replaces one no longer on the USB drive: ID and name of the old tweak.
+mzd_package_replaces() (
+    [ -e "$MZD_PACKAGE_STORE/$1" ] || [ -L "$MZD_PACKAGE_STORE/$1" ] || exit 0
+    printf 'block\tThe older tweak %s is installed. Uninstall it first, then install this one.\n' "$2"
+    exit 1
+)
 mzd_package_dependents() (
     candidate=$1
     for other in "$MZD_PACKAGE_STORE"/*; do

@@ -29,22 +29,46 @@ mzd_vehicle_hud() (
         *) printf 'unknown\n' ;;
     esac
 )
-mzd_vehicle_display_language() (
-    # Read SystemSettings/LanguageDisplay (S16, 0..45) from com.jci.settings.
-    # key_actions = (59 << 16) | 0x201 = 3867137 (ID 59 in blm_settings-system.xml).
-    command -v dbus-send >/dev/null 2>&1 || { printf 'unknown\n'; exit 0; }
+# mzd_vehicle_setting GROUP NAME ACTIONS MAX: prints a 0..MAX S16 value from com.jci.settings.
+# ACTIONS is (setting ID << 16) | flags, as the stock getter in /jci/lib/libjcisettings_client.so sends it.
+mzd_vehicle_setting() (
+    [ "$#" = 4 ] || exit 1
+    command -v dbus-send >/dev/null 2>&1 || exit 1
     reply=$(dbus-send --address=unix:path=/tmp/dbus_hmi_socket --print-reply --reply-timeout=1500 \
         --dest=com.jci.settings /com/jci/settings com.jci.settings.Get_Settings_S16 \
-        string:com/jci/blm/settings string:SystemSettings string:LanguageDisplay \
-        uint32:0 uint32:3867137 2>/dev/null) || { printf 'unknown\n'; exit 0; }
-    code=$(printf '%s\n' "$reply" | awk '
+        string:com/jci/blm/settings "string:$1" "string:$2" \
+        uint32:0 "uint32:$3" 2>/dev/null) || exit 1
+    value=$(printf '%s\n' "$reply" | awk '
         $1=="int16" && $2~/^[0-9]+$/ && val=="" { val=$2 }
         $1=="uint32" && $2~/^[0-9]+$/ { u++; st=$2 }
         END { if (val!="" && u==2 && st=="100") print val }
     ')
-    case "$code" in ''|*[!0-9]*) printf 'unknown\n'; exit 0 ;; esac
-    [ "$code" -le 45 ] || { printf 'unknown\n'; exit 0; }
-    printf '%s\n' "$code"
+    case "$value" in ''|*[!0-9]*) exit 1 ;; esac
+    [ "$value" -le "$4" ] || exit 1
+    printf '%s\n' "$value"
+)
+mzd_vehicle_display_language() (
+    # SystemSettings/LanguageDisplay (S16, 0..45): ID 59, flags 0x201.
+    mzd_vehicle_setting SystemSettings LanguageDisplay 3867137 45 || printf 'unknown\n'
+)
+# Prints none, rear, 360 or unknown. Follows the logic of the stock camera services, not a list of cars.
+mzd_vehicle_camera() (
+    # Vehicle/BackCameraType (S16, 0..3): ID 170, flags 0x204. The car reports it over CAN. svcjcibucpsa.so opens
+    # the 360 view (TVM) screens for 3 and takes the camera as installed for 2 and 3.
+    type=$(mzd_vehicle_setting Vehicle BackCameraType 11141636 3) || { printf 'unknown\n'; exit 0; }
+    case "$type" in
+        3) printf '360\n'; exit 0 ;;
+        2) printf 'rear\n'; exit 0 ;;
+    esac
+    # For other types svcjcivideoctrl.so tests the camera signal after each start and writes 2 (installed) or
+    # 1 (not installed) and a NUL byte. No file: the test has not finished.
+    result=/tmp/buc_installed
+    [ -f "$result" ] && [ ! -L "$result" ] || { printf 'unknown\n'; exit 0; }
+    case "$(dd if="$result" bs=1 count=1 2>/dev/null)" in
+        2) printf 'rear\n' ;;
+        1) printf 'none\n' ;;
+        *) printf 'unknown\n' ;;
+    esac
 )
 mzd_vehicle_hud_blocked_language_name() {
     # SystemSettings/LanguageDisplay (S16) enum values (LANGS_language_e, 0..45)

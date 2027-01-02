@@ -87,7 +87,8 @@ sh installer.sh restore-check <id>
 
 Success prints `available`, a confirmation fingerprint and the target path.
 A refusal returns nonzero and explains the condition on stderr. The detail
-dialog also displays that reason below "Restore backup unavailable", so it
+dialog also displays that reason below "Restore backup unavailable" (unless the
+tweak's preflight already blocks Install), so it
 can be read or photographed without SSH or shell access. Capture both
 streams when sharing results; do not run `restore-original` without confirmation.
 

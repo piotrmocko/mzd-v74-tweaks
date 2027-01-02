@@ -13,7 +13,7 @@ To hide the warning on the reversing camera screen, use [Reverse Camera](Tweak-R
 ## ✅ Compatibility
 
 - Firmware **74.00.324 / 74.00.331 - 333** with a stock `systemApp.js`, or one changed only by other MZD Tweaks.
-- This tweak and [Reverse Camera](Tweak-Reverse-Camera) replace the older **Remove Safety Warnings** tweak. If that one is installed, it keeps working but gets no more updates; uninstall it before you install this tweak. It stays in the installer menu while it is installed.
+- This tweak and [Reverse Camera](Tweak-Reverse-Camera) replace the older **Remove Safety Warnings** tweak. If that one is installed, it keeps working but gets no more updates; uninstall it before you install this tweak. The installer blocks **Install** until then. The old tweak stays in the installer menu while it is installed.
 
 ## 💿 Installation and Removal
 

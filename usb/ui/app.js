@@ -1314,6 +1314,7 @@
             else perform(item,action);
         };
         item.compatibilityPending=false; item.compatibilityBlocked=false;
+        var compatibility="";
         if(!item.invalid) {
             call(["readme-info",item.id],function(error,result) {
                 if(error || resultError(result) || view!==detailView || dialogMode!=="details" || selected!==item || operating || closing)return;
@@ -1339,7 +1340,8 @@
                 }
                 if(error || resultError(result)) {blocked=true;if(!messages.length)messages.push(String(error||resultError(result)));}
                 item.compatibilityBlocked=blocked;
-                text("dialog-description",description+(messages.length?"\n\n"+messages.join("\n"):""));
+                compatibility=messages.length?"\n\n"+messages.join("\n"):"";
+                text("dialog-description",description+compatibility);
                 el("action").disabled=scanning||locked||item.invalid||!item.settingsReady||blocked||item.installNeedsRestore||item.systemBlocked||!supported(item,action);
             });
         }
@@ -1371,13 +1373,15 @@
                 if (result && !resultError(result) && !result.stdoutTruncated && !result.stderrTruncated && result.stdout === "original\n") return;
                 var offer=originalRestoreOffer(result);
                 if (!offer) {
+                    // The preflight already says why Install is blocked and what to do.
+                    if (item.compatibilityBlocked) return;
                     var reason=error || resultError(result) || "The restore check returned an invalid response.";
-                    text("dialog-description",description+"\n\nRestore backup unavailable:\n"+String(reason));
+                    text("dialog-description",description+compatibility+"\n\nRestore backup unavailable:\n"+String(reason));
                     return;
                 }
                 show("restore-action",true); el("restore-action").disabled=false;
                 if (action === "install") {item.installNeedsRestore=true;el("action").disabled=true;}
-                text("dialog-description",item.manifest.description+"\n\nRestore backup resets ALL changes to this file."+(action === "install" ? " Restore it before installing." : ""));
+                text("dialog-description",item.manifest.description+compatibility+"\n\nRestore backup resets ALL changes to this file."+(action === "install" ? " Restore it before installing." : ""));
                 el("restore-action").onclick=function () {
                     if (el("restore-action").disabled) return;
                     confirmOriginalRestore(item,offer.hash,offer.path,function () {openDetails(item);});
@@ -1565,11 +1569,21 @@
             showResult(item.name+" - "+title,message,critical,function () {
                 if (locked) return;
                 if (exitUndo) {exit();return;}
-                if (item.manifest.refresh_all) {refreshAll();return;}
+                // Restore System can remove tweaks that are no longer on the USB drive: read the list again.
+                if (item.manifest.refresh_all) {discover();return;}
                 scanning=true; controls(); footer("Checking " + item.name + "...");
-                checkStatus(item,function () {
-                    scanning=false;controls();footer(locked ? "Critical worker failure. Do NOT reboot." : "Status updated - " + item.name);
-                    if (recoveryCandidate && action==="install" && !locked) openDetails(item);
+                function recheck() {
+                    checkStatus(item,function () {
+                        scanning=false;controls();footer(locked ? "Critical worker failure. Do NOT reboot." : "Status updated - " + item.name);
+                        if (recoveryCandidate && action==="install" && !locked) openDetails(item);
+                    });
+                }
+                if (action!=="uninstall" || problem) {recheck();return;}
+                // A tweak listed only from its saved package is gone after its uninstall; it has no status to check.
+                call(["list"],function(error,result) {
+                    if (closing) {scanning=false;return;}
+                    if (error || resultError(result) || result.stdoutTruncated || ("\n"+result.stdout).indexOf("\n"+item.id+"\n")!==-1) recheck();
+                    else discover();
                 });
             },status,dotState);
             if (exitUndo) {

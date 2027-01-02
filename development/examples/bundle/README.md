@@ -91,9 +91,10 @@ It prints zero or more `block<TAB>reason`, `warning<TAB>reason` or `info<TAB>rea
 lines and returns zero for a completed inspection. A query/tool failure returns nonzero. Keep
 queries bounded; the backend gives read-only detail queries a 30-second deadline.
 
-`usb/lib/vehicle.sh` provides read-only `mzd_vehicle_hud` and
-`mzd_vehicle_control`. HUD facts are `none`, `CHUD_mono`, `CHUD_color`,
-`WHUD_color` or `unknown`. Unknown is never silently treated as supported.
+`usb/lib/vehicle.sh` provides read-only `mzd_vehicle_hud`, `mzd_vehicle_camera`,
+`mzd_vehicle_control` and `mzd_vehicle_setting`. HUD facts are `none`, `CHUD_mono`, `CHUD_color`,
+`WHUD_color` or `unknown`. Camera facts are `none`, `rear`, `360` or `unknown`.
+Unknown is never silently treated as supported.
 Only a tweak decides which facts block its installation; AA Mod may still be
 useful without HUD functionality. Never block uninstall on a hardware query.
 Region and CMU language need verified readers before a tweak relies on them;

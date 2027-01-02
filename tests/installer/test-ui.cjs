@@ -1566,6 +1566,71 @@ test("SYSTEM_METRICS_UI", async (t) => {
   );
 });
 
+test("RETIRED_TWEAK_UI", async (t) => {
+  // second-patch stands for a tweak that is listed only from its saved package.
+  const retire = () => {
+    x.usb.ids = ["patch-example", "restore-system"];
+    delete x.states["second-patch"];
+  };
+  const listed = () => x.doc.getElementById("tweak-second-patch");
+  const openInterface = () =>
+    x.nodes.tabs.children
+      .find((n) => n.textContent.indexOf("Interface") === 0)
+      .onclick();
+
+  await t.test("a tweak that is not on the USB drive leaves the menu after its uninstall", () => {
+    x = boot();
+    openInterface();
+    x.click("tweak-second-patch");
+    x.click("action");
+    x.pump();
+    assert.equal(x.nodes["dialog-state"].textContent, "Uninstall completed");
+    retire();
+    const before = x.calls.length;
+    x.click("result-ok");
+    x.pump();
+    assert(!listed());
+    assert(x.doc.getElementById("tweak-patch-example"));
+    assert(!x.calls.slice(before).some((a) => a[2] === "status"));
+    assert(x.nodes.overlay.className.includes("hidden"));
+    assert.equal(x.nodes.refresh.disabled, false);
+  });
+
+  await t.test("a failed uninstall keeps it in the menu", () => {
+    x = boot();
+    openInterface();
+    x.outcomes["second-patch"] = 1;
+    x.click("tweak-second-patch");
+    x.click("action");
+    x.pump();
+    x.click("result-ok");
+    x.pump();
+    assert(listed());
+  });
+
+  await t.test("Restore System also removes it from the menu", () => {
+    x = boot(undefined, false, false, true);
+    openInterface();
+    assert(listed());
+    x.nodes.tabs.children
+      .find((n) => n.textContent.indexOf("Tools") === 0)
+      .onclick();
+    x.click("tweak-restore-system");
+    x.click("action");
+    x.click("action");
+    x.pump();
+    while (x.timers.length) {
+      x.timers.shift()();
+      x.pump();
+    }
+    retire();
+    x.click("result-ok");
+    x.pump();
+    openInterface();
+    assert(!listed());
+  });
+});
+
 test("RESTORE_UI", async (t) => {
   await t.test("Restore asks for a confirmation and Back cancels it", () => {
     // Restore is a deliberate second confirmation and refreshes every tweak afterwards.
@@ -3047,6 +3112,31 @@ test("CLUSTER_MANIFEST_UI", async (t) => {
     assert.match(
       x.nodes["dialog-description"].textContent,
       /Cannot install: Detected unsupported Combiner HUD/
+    );
+  });
+
+  await t.test("a blocking preflight is not hidden by the restore check", () => {
+    // The restore check of a blocked patch tweak has nothing useful to add.
+    assert(x.calls.some((a) => a[0] === "details" && a[1] === "hud-street-name" && /restore-check/.test(a[2])));
+    delete x.recovery["hud-street-name"];
+    x.click("back");
+    x.click("tweak-hud-street-name");
+    x.pump();
+    assert(x.nodes.action.disabled);
+    assert.match(
+      x.nodes["dialog-description"].textContent,
+      /Cannot install: Detected unsupported Combiner HUD \(monochrome\)\.$/
+    );
+    // A verified backup is still offered, next to the reason.
+    x.recovery["hud-street-name"] =
+      "available\t" + "a".repeat(32) + "\t/jci/test.js\n";
+    x.click("back");
+    x.click("tweak-hud-street-name");
+    x.pump();
+    assert(!x.nodes["restore-action"].className.includes("hidden"));
+    assert.match(
+      x.nodes["dialog-description"].textContent,
+      /Cannot install: Detected unsupported[\s\S]*Restore backup resets ALL changes/
     );
   });
 

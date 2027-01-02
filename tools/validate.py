@@ -87,13 +87,9 @@ for folder in sorted((USB / 'tweaks').iterdir()):
         headers = [line for line in patch.read_text(encoding='utf-8').splitlines() if line.startswith(('--- ', '+++ '))]
         require(headers == ['--- target.data', '+++ target.data'], 'Patch must target only target.data: ' + folder.name)
     manifests[m['id']] = m
-# Removed from the USB drive but possibly still installed on cars; valid only in conflicts=.
-RETIRED_TWEAKS = {'remove-safety-warnings'}
-require(not RETIRED_TWEAKS & set(manifests), 'A retired tweak ID must not be reused.')
 for id_, m in manifests.items():
     for other in m['requires'] + m['conflicts']:
-        known = other in manifests or (other in RETIRED_TWEAKS and other in m['conflicts'])
-        require(known and other != id_, 'Invalid dependency/conflict for ' + id_)
+        require(other in manifests and other != id_, 'Invalid dependency/conflict for ' + id_)
     paths_file = USB / 'tweaks' / id_ / 'managed-paths.tsv'
     for line in paths_file.read_text(encoding='utf-8').splitlines() if paths_file.is_file() else []:
         columns = line.split('\t')

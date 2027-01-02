@@ -38,7 +38,7 @@ ROOT=$(CDPATH= cd "$HERE/../.." && pwd) || exit 1
 if [ "${MZD_WORKER_DIRECT:-}" != 1 ] && [ "$ACTION" != preflight ]; then
     exec sh "$ROOT/installer.sh" action "$(basename "$HERE")" "$ACTION"
 fi
-for library in manifest report system status settings restore shim; do
+for library in manifest report system status settings restore shim vehicle packages; do
     file="$ROOT/lib/$library.sh"
     [ -f "$file" ] && [ ! -L "$file" ] && [ -r "$file" ] || {
         printf 'ERROR: Missing or unreadable library: %s\n' "$library" >&2
@@ -50,8 +50,26 @@ done
 mzd_manifest_load "$HERE/manifest.conf" || exit 1
 . "$HERE/camera.sh" || exit 1
 
+# Prints one preflight record. Only a detected unsupported car blocks; an unknown camera is a warning.
+camera_check() {
+    case "$(mzd_vehicle_camera)" in
+        rear) printf 'info\tDetected a supported reversing camera.\n' ;;
+        360)
+            printf 'block\tDetected a 360 view camera. Its camera module draws the warning into the video, so this tweak cannot change it.\n'
+            return 1 ;;
+        none)
+            printf 'block\tNo reversing camera detected. If the car has one, restart the CMU and check again: the camera is tested once after each start.\n'
+            return 1 ;;
+        *) printf 'warning\tCannot detect the reversing camera. This tweak needs a reversing camera and does not support 360 view cameras.\n' ;;
+    esac
+}
+
 # The detail view asks before the options are chosen; staging asks with them.
 if [ "$ACTION" = preflight ]; then
+    # An unsupported camera comes first: uninstalling the old tweak would not help then.
+    record=$(camera_check) || { printf '%s\n' "$record"; exit 1; }
+    mzd_package_replaces remove-safety-warnings 'Remove Safety Warnings' || exit 1
+    printf '%s\n' "$record"
     [ -n "${MZD_SETTINGS_FILE:-}" ] || exit 0
     rows=$(camera_rows) || exit 1
     [ -n "$rows" ] || { printf 'block\tTurn on at least one option before installing.\n'; exit 1; }
@@ -129,6 +147,13 @@ camera_status() (
             if ! reason=$(mzd_status_dependencies 2>&1); then
                 if [ "$state" = installed ]; then state=broken; else state=unavailable; fi
             else reason=; fi ;;
+    esac
+    # Only a new installation needs the camera. A camera fault must not turn an installed tweak into broken or
+    # block its removal.
+    case "$ACTION:${MZD_PACKAGE_STATE:-}:${MZD_STATUS_CONFLICT_PROBE:-}:$state" in
+        uninstall:*|*:uninstalling:*|*:restoring:*|*:1:*) ;;
+        *:uninstalled)
+            if ! record=$(camera_check); then state=unavailable; reason=${record#*"$(printf '\t')"}; fi ;;
     esac
     mzd_status_emit "$state" "$reason"
 )
