@@ -21,7 +21,6 @@ ACTION=$1; shift
 . "$ROOT/lib/manifest.sh" || exit 1
 . "$ROOT/lib/report.sh" || exit 1
 . "$ROOT/lib/version.sh" || exit 1
-. "$ROOT/lib/status.sh" || exit 1
 . "$ROOT/lib/export.sh" || exit 1
 . "$HERE/fetch.sh" || exit 1
 mzd_manifest_load "$HERE/manifest.conf" || exit 1
@@ -104,18 +103,11 @@ update_space() {
     case "$free_kb" in ''|*[!0-9]*) mzd_fail 'Cannot determine USB free space.' ;; esac
     [ "$free_kb" -ge "$1" ] || mzd_fail "Not enough free space on the USB drive (need $((($1 + 1023) / 1024)) MB)."
 }
-update_curl_check() {
-    mzd_status_dependencies 2>/dev/null || {
-        printf 'Install System > Secure Downloads (curl) first. If it is already installed, install it again.\n'
-        return 1
-    }
-}
 update_ready_check() {
     mzd_export_mount || return 1
     for tool in openssl unzip route stat df awk; do
         command -v "$tool" >/dev/null 2>&1 || { printf 'Required tool is missing: %s\n' "$tool" >&2; return 1; }
     done
-    update_curl_check >&2
 }
 
 update_online() {
@@ -126,7 +118,6 @@ update_online() {
 }
 
 if [ "$ACTION" = preflight ]; then
-    reason=$(update_curl_check) || printf 'warning\t%s\n' "$reason"
     reason=$(update_online 2>/dev/null) || printf 'warning\t%s\n' "${reason:-Cannot check the internet connection.}"
     ! update_sources | grep -q "${TAB}unsigned\$" ||
         printf 'warning\tReleases of repositories marked (unsigned) are not checked for a signature. Whoever controls such a repository gets full access to your car.\n'

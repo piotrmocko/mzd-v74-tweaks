@@ -28,6 +28,8 @@ Do not introduce a second legacy launcher or generated runtime tree.
    For a tweak with `reset.sh`, also run Restore System with the tweak installed and
    not installed, each with a changed and a deleted target, with and without a
    verified backup (see [When a hook may refuse](Worker-contract.md#when-a-hook-may-refuse)).
+   For a change to the manifest format, the saved package format or the shared GUI code, also write an
+   [upgrade test](Testing.md#upgrade-tests).
    Declare additional touched/created paths in managed-paths.tsv for package
    ownership checks. List created containers if uninstall removes them. Use the
    shared package controller; do not bypass it with MZD_WORKER_DIRECT in normal use.
@@ -62,7 +64,8 @@ action reports. Update this file when preparing an installer release; no build i
 ## Releases
 
 Before a release, check for new CA certificates and update them if needed (see
-[Secure Downloads (curl)](../usb/tweaks/curl-ssl/README.md#building-and-updating)).
+[Update MZD Installer](../usb/tweaks/update-installer/README.md#building-and-updating-curl)). After a release that changed
+`usb/lib/manifest.sh`, add its copy to the [upgrade tests](Testing.md#upgrade-tests).
 
 1. Bump `usb/VERSION` to `X.Y.Z` through `development`, merge it into `main` and
    tag the resulting `main` commit `<tag>`: `X.Y.Z`, or `X.Y.Z-suffix` for a

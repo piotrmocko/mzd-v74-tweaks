@@ -1,5 +1,7 @@
 # Test run
 
+The separate tweak was removed before a release. The same program and certificates are now in Update MZD Installer.
+
 - Date: 2026-12-31, uninstall on 2027-01-01
 - Commit: `curl` and `cacert.pem` from 80e5dcac (SHA-256 of `curl`: `a5d8ba46d5fde348ea5a6f4e8d2b1fc175474c08d7cc997b43d5f197e2103b5d`), added to the 2.0.0 release with that branch's `bundle.sh`, `components.awk` and `manifest.sh` changes ported to it
 - Tester: JoelBrenstrum

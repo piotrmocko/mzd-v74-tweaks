@@ -1,6 +1,5 @@
 #!/bin/sh
-# HTTPS downloads through the curl of the tweak curl-ssl, which verifies certificates.
-UPDATE_CURL=/tmp/mnt/data_persist/mzd-tweaks/curl-ssl/curl
+# HTTPS downloads through the curl in assets/, which verifies certificates.
 UPDATE_STALL_SECONDS=${UPDATE_STALL_SECONDS:-30}
 UPDATE_ANSWER_MAX_KB=256
 UPDATE_SIGNATURE_MAX_KB=64
@@ -33,13 +32,24 @@ update_progress_loop() {
     done
 }
 
+# The program runs from RAM, so it does not depend on how the USB drive is mounted.
+update_curl_prepare() {
+    [ ! -x "$UPDATE_TMP/curl" ] || return 0
+    mzd_asset_readable "$HERE/assets/cacert.pem" && mzd_asset_readable "$HERE/assets/curl" &&
+        cp "$HERE/assets/curl" "$UPDATE_TMP/curl.part" && chmod 700 "$UPDATE_TMP/curl.part" &&
+        mv "$UPDATE_TMP/curl.part" "$UPDATE_TMP/curl" && return 0
+    printf 'Cannot start the download program. Restart the car and try again. If that does not help, copy MZD Installer to this USB drive again on a computer.\n' >&2
+    return 1
+}
+
 # update_fetch URL FILE MESSAGE MAX_KB [CURL_OPTION...]
 # Sets UPDATE_ANSWER to the last HTTP status and address.
 # Returns 4 when the file does not exist on the server.
 update_fetch() {
     fetch_url=$1; fetch_file=$2; fetch_message=$3; fetch_max=$(($4 * 1024)); shift 4
+    update_curl_prepare || return 1
     rm -f "$fetch_file"; : > "$UPDATE_TMP/headers" || return 1
-    "$UPDATE_CURL" -q -fsSL --max-redirs 5 --proto '=https' --noproxy '*' -A mzd-tweaks-updater --max-filesize "$fetch_max" \
+    "$UPDATE_TMP/curl" -q -fsSL --cacert "$HERE/assets/cacert.pem" --max-redirs 5 --proto '=https' --noproxy '*' -A mzd-tweaks-updater --max-filesize "$fetch_max" \
         --connect-timeout "$UPDATE_STALL_SECONDS" --speed-limit 1 --speed-time "$UPDATE_STALL_SECONDS" \
         -D "$UPDATE_TMP/headers" -o "$fetch_file" -w '%{http_code} %{url_effective}' "$@" "$fetch_url" \
         > "$UPDATE_TMP/answer" 2> "$UPDATE_TMP/curl.log" &

@@ -578,9 +578,7 @@ mzd_bundle_apply() {
     fi
     sync; BUNDLE_COMMITTED=1
     rm -f "$MZD_REPORT/gui-transaction.path"
-    restart_note=
-    if [ "$REBOOT_REQUIRED" = true ]; then restart_note=' Restart the CMU to apply the changes.'; fi
-    MZD_SUCCESS="$(printf '%s' "$ACTION" | awk '{print toupper(substr($0,1,1)) substr($0,2)}') completed.$restart_note
+    MZD_SUCCESS="$(printf '%s' "$ACTION" | awk '{print toupper(substr($0,1,1)) substr($0,2)}') completed. Restart the CMU to apply the changes.
 Reports: $MZD_REPORT"
 }
 mzd_bundle_main() (
