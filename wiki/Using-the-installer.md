@@ -44,7 +44,7 @@ For example, on an unsupported firmware such as `74.00.300A EU N`, firmware-spec
 2. If the tweak has options (such as display size or language), choose them before tapping **Install**.
 3. Wait for the action to finish while keeping vehicle power on and the USB drive plugged in.
 4. Always tap **OK** on the result message to return to the list.
-5. **Updating a tweak:** If your USB drive has a newer version than what is installed, open the tweak and tap **Update**. Your settings are kept; options that are new or no longer valid get their defaults. You can also tap **Uninstall** and then **Install**, and you have to when there is no **Update** button, for example because the newer version changed the tweak's type: choose the options again, and answer **Yes, keep** if you are asked to keep the tweak's configuration and data.
+5. **Updating a tweak:** If your USB drive has a newer version than what is installed, open the tweak and tap **Update**, or update all of them with [Update All Tweaks](Tweak-Update-All-Tweaks). Your settings are kept; options that are new or no longer valid get their defaults. You can also tap **Uninstall** and then **Install**, and you have to when there is no **Update** button, for example because the newer version changed the tweak's type: choose the options again, and answer **Yes, keep** if you are asked to keep the tweak's configuration and data.
 6. **Restarting & Exiting:** When leaving the installer after changes that need a reboot, tap **Restart** (or **Exit** to reboot later by holding **NAV + MUTE**).
 
 ![Restart recommended dialog with Exit and Restart buttons](images/installer/installer-restart-on-exit.png)

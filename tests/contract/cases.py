@@ -30,6 +30,7 @@ CASES = {
     'restore-system': 'restore-command',
     'scripts-runner': 'scripts-runner-command',
     'terminal': 'terminal-command',
+    'update-all': 'update-all-command',
     'update-installer': 'update-command',
     'ssh': 'shared-patch',
     'widescreen': 'widescreen',

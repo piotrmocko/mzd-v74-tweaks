@@ -85,6 +85,8 @@ jobs:
           python tests/contract/test_gui_extensions.py --i18n-compat-only
           python tests/contract/test_gui_extensions.py --tetris-config-only
           python tests/contract/test_gui_extensions.py --config-example-only
+      - name: Test Update All entrypoint
+        run: python tests/contract/test_update_all.py
   contract-rest:
     runs-on: ubuntu-latest
     timeout-minutes: 15

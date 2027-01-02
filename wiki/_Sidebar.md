@@ -35,6 +35,7 @@
   - [Scripts Runner](Tweak-Scripts-Runner)
   - [SSH Access](Tweak-SSH)
   - [Terminal](Tweak-Terminal)
+  - [Update All Tweaks](Tweak-Update-All-Tweaks)
   - [Update MZD Installer](Tweak-Update-MZD-Installer)
 - 🎮 **Traffic Jam**
   - [Minesweeper](Tweak-Minesweeper)

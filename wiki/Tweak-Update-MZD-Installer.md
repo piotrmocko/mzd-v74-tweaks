@@ -35,14 +35,14 @@ If the repository does not sign its releases, leave out the `.pem` file and add 
 
 ## 📂 Notes
 
-- Only MZD Installer on the USB drive is updated. Installed tweaks stay as they are; update them from the menu afterwards.
+- Only MZD Installer on the USB drive is updated. Installed tweaks stay as they are; update them afterwards with [Update All Tweaks](Tweak-Update-All-Tweaks) or one by one from the menu.
 - Your settings, scripts, backups and reports on the USB drive are kept. The previous version stays in `update/old/` until the next download.
 - Tweaks you added to `tweaks/` yourself are kept, unless the new release has one with the same folder name. Tweaks that a release drops are removed.
 - Changes you made to an official tweak, and files you added to `lib/` or `ui/`, are not kept. To keep a changed tweak, copy it to a folder with its own name and `id`.
 - Every download must carry a valid release signature, unless its repository is marked `unsigned=true`. Without one, nothing is changed.
 - **"Could not verify that the answer comes from GitHub"**: The car has no valid date, or Secure Downloads (curl) is too old. Turn on **GPS sync** in the Mazda **Settings** and wait for a GPS signal. If that does not help, update the USB drive on a computer.
 - If the power fails during the update, it continues the next time you plug the USB drive in, if the file system of the drive survived. You can also copy MZD Installer to it again on a computer.
-- If **Update All** was interrupted, finish it first: it may still need tweaks from this USB drive.
+- If [Update All Tweaks](Tweak-Update-All-Tweaks) was interrupted, finish it first: it may still need tweaks from this USB drive.
 - If an update cannot be applied, the previous version is restored and MZD Installer opens again with a message.
 - Wireless Android Auto or CarPlay can keep the car's Wi-Fi busy. Disconnect it if the car has no internet connection.
 

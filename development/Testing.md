@@ -80,7 +80,7 @@ where `needs` says otherwise):
 | --- | --- | --- |
 | `contract-restore` | Ubuntu | Restore with real saved workers and owned locks |
 | `contract-components` | Ubuntu | component bundles, Android Auto, the TP-Link loader |
-| `contract-gui` | Ubuntu | automatic GUI support and the saved consumer lifecycle |
+| `contract-gui` | Ubuntu | automatic GUI support and the saved consumer lifecycle, Update All |
 | `contract-rest` | Ubuntu | manifests, `shellcheck`, Lua syntax and the other contract tests, on the runner's own tools (dash, GNU) |
 | `contract` | Ubuntu | runs nothing itself: succeeds only if the four `contract-*` jobs above succeeded, so it is the one check name for all of them |
 | `busybox` | ARM | builds the CMU-like BusyBox 1.19.2 and checks it against the CMU's BusyBox; only when its files change, otherwise it comes from the cache |
@@ -117,7 +117,7 @@ sh tools/test-in-container.sh busybox /usr/local/bin/python3 tests/contract/test
 `workers` runs each case of `tests/contract/cases.py` in its own container, `MZD_WORKER_JOBS` at a
 time (default: half the CPUs Docker has, at most 8, which leaves headroom for real-time limits such as the
 15-second SSH readiness check; more jobs made it fail). The slowest cases (`android-auto`,
-`restore-system`, `ssh`) are split into several runs with `MZD_TEST_SHARD=K/n` ([shard.py](../tests/contract/shard.py));
+`restore-system`, `ssh`, `update-all`) are split into several runs with `MZD_TEST_SHARD=K/n` ([shard.py](../tests/contract/shard.py));
 each check still runs once. `test_packages.py` and `test_package_inventory.py` run along with the cases. The slowest units start first,
 by the times of the last run kept in `.cache/worker-times` (`.cache/worker-times-x86` for the x86 build; without that file, by the list `WEIGHTS` in the script).
 At the end it prints the five slowest units: the slowest one bounds the run, however many run at a time. The
