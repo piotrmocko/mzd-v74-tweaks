@@ -297,11 +297,27 @@ body[class*="mzd-theme-"] .ScreenSettings2CtrlSwitchViewDown {
     filter: none !important;
 }
 
-/* The factory box is 117px wide around a centered 60px image; size it to that image. */
-body[class*="mzd-theme-"] .EcoStatusCtrl_SwitchView,
-body[class*="mzd-theme-"] .EcoStatusCtrl_SwitchView_Hit {
-    left: 11px !important;
-    width: 60px !important;
+/*
+ * i-ELOOP screen: keep the factory position and 117px box, and paint the background only in its
+ * middle 60px. With a 60px box a white shape flashed over this screen in the car when the bottom
+ * bar opened. A border or glow would surround the 117px box, so there is none; "div" makes these
+ * rules win over the theme files.
+ */
+body[class*="mzd-theme-"] div.EcoStatusCtrl_SwitchView,
+body[class*="mzd-theme-"] div.EcoStatusCtrl_SwitchView_Hit {
+    background-color: transparent !important;
+    background-size: auto, 60px 70px !important;
+    border: none !important;
+    box-shadow: none !important;
+}
+
+/*
+ * The arrow of the factory hide button is a hole that shows the button color. Paint a dark circle
+ * behind the icon, smaller than its disc, so that the arrow is black like in the open button.
+ */
+body[class*="mzd-theme-"] .Ump3CtrlButtonIcon[style*="IcnUmpHide_En.png"] {
+    background-image: url(/jci/gui/apps/ecoenergy/images/IcnUmpHide_En.png), radial-gradient(ellipse closest-side at center, #050708 0%, #050708 84%, transparent 88%) !important;
+    background-size: 42px 42px !important;
 }
 
 /* Status Bar CarPlay / Android Auto Focus & Press */
