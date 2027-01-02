@@ -47,7 +47,7 @@
         }
     ];
     var IFACE_OPTIONS = [
-        { value: 'wlan0', labelKey: 'aa_iface_wlan0', label: 'MZD built-in 2.4 GHz', text2Key: 'aa_iface_wlan0_hint', text2: 'Turn off MZD Wi-Fi and CPW, pair only one phone', shortKey: 'aa_iface_wlan0_short', shortLabel: 'Built-in' },
+        { value: 'wlan0', labelKey: 'aa_iface_wlan0', label: 'MZD built-in 2.4 GHz', text2Key: 'aa_iface_wlan0_hint', text2: 'Turn off MZD Wi-Fi and CPW. Turn on BT in one phone only', shortKey: 'aa_iface_wlan0_short', shortLabel: 'Built-in' },
         { value: 'wlan1', labelKey: 'aa_iface_wlan1', label: 'External USB 5 GHz', text2Key: 'aa_iface_wlan1_hint', text2: 'TP-Link Archer T2U requires RTL8811AU driver', shortKey: 'aa_iface_wlan1_short', shortLabel: 'USB' }
     ];
     var wirelessDraft = null;
@@ -204,6 +204,19 @@
     }
 
     var TYPES = {
+        // Warning row that opens a stock MZD settings screen (def.screen). The resident opens it.
+        mzd_settings: {
+            row: function () {
+                return {
+                    image1: 'common/images/icons/IcnListCarHealthAmber_Med.png',
+                    background: 'grey',
+                    caret: true
+                };
+            },
+            activate: function (def, row, params, api) {
+                api.request('open-mzd-settings', { screen: def.screen });
+            }
+        },
         wireless: {
             row: function (def, api) {
                 var state = api.state();
@@ -300,7 +313,7 @@
                                         title: tr('aa_wireless_info_title', 'How to connect AA Wireless?'),
                                         text: tr(
                                             'aa_wireless_info_body',
-                                            'Unpair all phones in MZD Bluetooth and unpair Mazda in all phones. Pair again only one phone.\nTurn off MZD Wi-Fi and CPW to use built-in 2.4 GHz AAW and unplug any wireless dongle.\nTo use external 5 GHz Wi-Fi, install RTL8811AU driver and plug TP-Link Archer T2U into USB.'
+                                            'Pair again all phones with Mazda Bluetooth. Keep Bluetooth on in only one nearby phone.\nTurn off MZD Wi-Fi and CPW to use built-in 2.4 GHz AAW and unplug any wireless dongle.\nTo use external 5 GHz Wi-Fi, install RTL8811AU driver and plug TP-Link Archer T2U into USB.'
                                         ),
                                         smallText: true,
                                         buttons: [{ value: 'ok', labelId: 'common.Ok', label: tr('ok', 'OK') }]
@@ -665,15 +678,17 @@
             if (wlan0Active && isMzdWifiNotOff()) {
                 list.push({
                     id: 'aa_wlan0_wifi_hint',
-                    type: 'hint',
+                    type: 'mzd_settings',
+                    screen: 'wifi',
                     label: t('aa_wlan0_wifi_hint', 'Turn off MZD Wi-Fi and CPW')
                 });
             }
             if (wlan0Active && hasMultiplePairedBtDevices()) {
                 list.push({
                     id: 'aa_wlan0_bt_hint',
-                    type: 'hint',
-                    label: t('aa_wlan0_bt_hint', 'Pair only one phone with MZD Bluetooth')
+                    type: 'mzd_settings',
+                    screen: 'bluetooth',
+                    label: t('aa_wlan0_bt_hint', 'Turn on Bluetooth in only one nearby phone')
                 });
             }
             list.push({
@@ -790,23 +805,6 @@
                     }
                 },
                 {
-                    id: 'section_bluetooth_pairing',
-                    type: 'section',
-                    label: t('section_bluetooth_pairing', 'Bluetooth pairing')
-                },
-                {
-                    key: 'bt_pairing_bypass_all_devices',
-                    type: 'bool',
-                    label: t('bt_pairing_bypass_all_devices', 'Allow unknown wireless adapters'),
-                    text2: t('bt_pairing_bypass_all_devices_hint', "Enable when wireless dongle doesn't connect")
-                },
-                {
-                    key: 'bt_pairing_show_device_notification',
-                    type: 'bool',
-                    label: t('bt_pairing_show_device_notification', 'Show wireless adapter name'),
-                    text2: t('bt_pairing_show_device_notification_hint', 'Enable to report unknown adapter to vendor')
-                },
-                {
                     id: 'section_audio',
                     type: 'section',
                     label: t('section_audio', 'Audio')
@@ -830,6 +828,23 @@
                     key: 'aa_audio_low_latency',
                     type: 'bool',
                     label: t('aa_audio_low_latency', 'Fix cut-off navigation voice')
+                },
+                {
+                    id: 'section_bluetooth_pairing',
+                    type: 'section',
+                    label: t('section_bluetooth_pairing', 'Bluetooth pairing')
+                },
+                {
+                    key: 'bt_pairing_bypass_all_devices',
+                    type: 'bool',
+                    label: t('bt_pairing_bypass_all_devices', 'Allow unknown wireless adapters'),
+                    text2: t('bt_pairing_bypass_all_devices_hint', "Enable when wireless dongle doesn't connect")
+                },
+                {
+                    key: 'bt_pairing_show_device_notification',
+                    type: 'bool',
+                    label: t('bt_pairing_show_device_notification', 'Show wireless adapter name'),
+                    text2: t('bt_pairing_show_device_notification_hint', 'Enable to report unknown adapter to vendor')
                 }
             ]);
         }

@@ -488,7 +488,9 @@ for (const [locale, language] of Object.entries(dictionary.languages)) {
         assert.ok(language[key].length > 0, locale + ' ' + key + ' is non-empty');
     }
     for (const key of hintKeys) {
-        assert.ok(language[key].length <= (isCjk ? 22 : 43), locale + ' ' + key + ' fits visible width (' + language[key].length + ')');
+        // The Bluetooth hint may be longer: its 45-character texts are no wider in the CMU font than other 43-character hints.
+        const maxLength = isCjk ? 22 : (key === 'aa_wlan0_bt_hint' ? 45 : 43);
+        assert.ok(language[key].length <= maxLength, locale + ' ' + key + ' fits visible width (' + language[key].length + ')');
     }
     for (const key of shortKeys) {
         assert.ok(language[key].length <= 14, locale + ' ' + key + ' fits short detail (' + language[key].length + ')');
@@ -636,10 +638,10 @@ assert.equal(control.dataList.items[18].hasCaret, true);
 assert.equal(control.dataList.items[18].disabled, true, 'Sign reader profiles disabled when aa_speed_limit is off');
 click(18);
 assert.equal(writes, 0, 'Clicking disabled Sign reader profiles row does not trigger save');
-assert.equal(control.dataList.items[19].text1, 'Bluetooth pairing');
+assert.equal(control.dataList.items[19].text1, 'Audio');
 assert.equal(control.dataList.items[19].disabled, true);
-assert.equal(control.dataList.items[22].text1, 'Audio');
-assert.equal(control.dataList.items[22].disabled, true);
+assert.equal(control.dataList.items[24].text1, 'Bluetooth pairing');
+assert.equal(control.dataList.items[24].disabled, true);
 
 // Check row 2 (resolution_dpi): styleStep with hint text2 under Display section
 assert.equal(dpiRow().label1, 'Resolution DPI');
@@ -653,13 +655,13 @@ assert.equal(dpiRow().increment, 1);
 assert.equal(dpiRow().disabled, false);
 assert.equal(dpiRow().image1, '');
 
-// Check Bluetooth pairing rows (rows 20 and 21) have text2 hints
-assert.equal(control.dataList.items[20].text1, 'Allow unknown wireless adapters');
-assert.equal(control.dataList.items[20].text2, "Enable when wireless dongle doesn't connect");
-assert.equal(control.dataList.items[20].itemStyle, 'style05');
-assert.equal(control.dataList.items[21].text1, 'Show wireless adapter name');
-assert.equal(control.dataList.items[21].text2, 'Enable to report unknown adapter to vendor');
-assert.equal(control.dataList.items[21].itemStyle, 'style05');
+// Check Bluetooth pairing rows (rows 25 and 26) have text2 hints
+assert.equal(control.dataList.items[25].text1, 'Allow unknown wireless adapters');
+assert.equal(control.dataList.items[25].text2, "Enable when wireless dongle doesn't connect");
+assert.equal(control.dataList.items[25].itemStyle, 'style05');
+assert.equal(control.dataList.items[26].text1, 'Show wireless adapter name');
+assert.equal(control.dataList.items[26].text2, 'Enable to report unknown adapter to vendor');
+assert.equal(control.dataList.items[26].itemStyle, 'style05');
 
 // Check row 3 (touch): boolean toggle with secondary hint -> style05, value 1 (on)
 assert.equal(control.dataList.items[3].text1, 'Touchscreen in Android Auto');
@@ -1008,7 +1010,7 @@ assert.equal(writes, 14);
     assert.equal(dialogConfig.title, 'How to connect AA Wireless?');
     assert.equal(
         dialogConfig.text1,
-        'Unpair all phones in MZD Bluetooth and unpair Mazda in all phones. Pair again only one phone.\nTurn off MZD Wi-Fi and CPW to use built-in 2.4 GHz AAW and unplug any wireless dongle.\nTo use external 5 GHz Wi-Fi, install RTL8811AU driver and plug TP-Link Archer T2U into USB.'
+        'Pair again all phones with Mazda Bluetooth. Keep Bluetooth on in only one nearby phone.\nTurn off MZD Wi-Fi and CPW to use built-in 2.4 GHz AAW and unplug any wireless dongle.\nTo use external 5 GHz Wi-Fi, install RTL8811AU driver and plug TP-Link Archer T2U into USB.'
     );
     assert.equal(dialogConfig.buttonCount, 1);
     assert.equal(dialogConfig.buttonConfig.button1.labelId, 'common.Ok');
@@ -1037,7 +1039,7 @@ assert.equal(writes, 14);
     assert.equal(sb, 'Wi-Fi adapter');
     assert.equal(control.dataList.items[0].text1, 'MZD built-in 2.4 GHz');
     assert.equal(control.dataList.items[0].itemStyle, 'style04');
-    assert.equal(control.dataList.items[0].text2, 'Turn off MZD Wi-Fi and CPW, pair only one phone');
+    assert.equal(control.dataList.items[0].text2, 'Turn off MZD Wi-Fi and CPW. Turn on BT in one phone only');
     assert.equal(control.dataList.items[0].image1, 'common/images/icons/IcnListCheckmark.png');
     assert.equal(control.dataList.items[1].text1, 'External USB 5 GHz');
     assert.equal(control.dataList.items[1].itemStyle, 'style04');
@@ -1218,11 +1220,10 @@ assert.equal(writes, 14);
     assert.equal(rowIndex('aa_wlan0_bt_hint'), -1);
     const wifiHint = rowById('aa_wlan0_wifi_hint');
     assert.equal(wifiHint.text1, 'Turn off MZD Wi-Fi and CPW');
-    assert.equal(wifiHint.disabled, true);
-    assert.equal(wifiHint.styleMod, 'hint');
-    assert.equal(wifiHint.image1, 'common/images/icons/IcnUmpInfo_En.png');
-    assert.equal(wifiHint.background, 'lightGrey');
-    assert.equal(wifiHint.disabledStyleMod, 'white');
+    assert.equal(wifiHint.disabled, false);
+    assert.equal(wifiHint.hasCaret, true);
+    assert.equal(wifiHint.image1, 'common/images/icons/IcnListCarHealthAmber_Med.png');
+    assert.equal(wifiHint.background, 'grey');
     assert.equal(rowIndex('aa_hub_override'), rowIndex('wireless') + 2);
     assert.equal(rowIndex('section_navigation'), rowIndex('wireless') + 3);
 
@@ -1253,7 +1254,7 @@ assert.equal(writes, 14);
     assert.equal(control.dataList.items.length, 28);
     assert.equal(rowIndex('aa_wlan0_wifi_hint'), -1);
     assert.equal(rowIndex('aa_wlan0_bt_hint'), rowIndex('wireless') + 1);
-    assert.equal(rowById('aa_wlan0_bt_hint').text1, 'Pair only one phone with MZD Bluetooth');
+    assert.equal(rowById('aa_wlan0_bt_hint').text1, 'Turn on Bluetooth in only one nearby phone');
 
     // More than one paired Bluetooth phone (with empty slot in between) shows only the Bluetooth hint row
     btpairingAppMock = {
@@ -1266,9 +1267,11 @@ assert.equal(writes, 14);
     assert.equal(control.dataList.items.length, 28);
     assert.equal(rowIndex('aa_wlan0_bt_hint'), rowIndex('wireless') + 1);
     const btHint = rowById('aa_wlan0_bt_hint');
-    assert.equal(btHint.text1, 'Pair only one phone with MZD Bluetooth');
-    assert.equal(btHint.disabled, true);
-    assert.equal(btHint.styleMod, 'hint');
+    assert.equal(btHint.text1, 'Turn on Bluetooth in only one nearby phone');
+    assert.equal(btHint.disabled, false);
+    assert.equal(btHint.hasCaret, true);
+    assert.equal(btHint.image1, 'common/images/icons/IcnListCarHealthAmber_Med.png');
+    assert.equal(btHint.background, 'grey');
     assert.equal(rowIndex('aa_hub_override'), rowIndex('wireless') + 2);
     assert.equal(rowIndex('section_navigation'), rowIndex('wireless') + 3);
 
@@ -1281,13 +1284,80 @@ assert.equal(writes, 14);
     assert.equal(rowIndex('aa_hub_override'), rowIndex('wireless') + 3);
     assert.equal(rowIndex('section_navigation'), rowIndex('wireless') + 4);
     assert.equal(rowById('aa_wlan0_wifi_hint').text1, 'Turn off MZD Wi-Fi and CPW');
-    assert.equal(rowById('aa_wlan0_bt_hint').text1, 'Pair only one phone with MZD Bluetooth');
+    assert.equal(rowById('aa_wlan0_bt_hint').text1, 'Turn on Bluetooth in only one nearby phone');
 
-    // Click-through on shifted rows below hints (+2 offset) and disabled hint rows
+    // Hint rows open the stock Bluetooth and Network Management screens through Settings > Devices
     {
+        const origSend = fw.sendEventToMmui, origApp = fw.getCurrentApp, origCtxt = fw.getCurrCtxtId;
         const writesBeforeHintClick = writes;
-        click(rowIndex('aa_wlan0_wifi_hint'));
-        assert.equal(writes, writesBeforeHintClick, 'Clicking disabled hint row does not write settings');
+        let sent = [], app = 'system', ctxt = 'Applications', atSpeed = false;
+        const pendingPolls = () => [...timers.entries()].filter(([, t]) => t.ms === 100);
+        const poll = () => {
+            const polls = pendingPolls();
+            assert.equal(polls.length, 1, 'One wait for the Devices tab is running');
+            timers.delete(polls[0][0]);
+            polls[0][1].f();
+        };
+        const at = (nextApp, nextCtxt) => { app = nextApp; ctxt = nextCtxt; };
+        const start = id => {
+            sent = [];
+            at('system', 'Applications');
+            click(rowIndex(id));
+            assert.deepEqual(sent, [['common', 'Global.IntentSettingsTab', 'Devices']]);
+            sent = [];
+        };
+        fw.sendEventToMmui = (uiaId, event, params) => {
+            sent.push(params ? [uiaId, event, params.payload.settingsTab] : [uiaId, event]);
+        };
+        fw.getCurrentApp = () => app;
+        fw.getCurrCtxtId = () => ctxt;
+        common.getAtSpeedValue = () => atSpeed;
+        try {
+            for (const [id, event] of [['aa_wlan0_bt_hint', 'SelectBluetooth'], ['aa_wlan0_wifi_hint', 'SelectNetworkManagement']]) {
+                start(id);
+                poll();
+                at('syssettings', 'Applications'); // the app changes before its screen is shown
+                poll();
+                assert.deepEqual(sent, [], 'Nothing is selected before the Devices tab is shown');
+                at('syssettings', 'DevicesTab');
+                poll();
+                assert.deepEqual(sent, [['syssettings', event]]);
+                assert.equal(pendingPolls().length, 0);
+            }
+
+            start('aa_wlan0_bt_hint');
+            click(rowIndex('aa_wlan0_wifi_hint'));
+            assert.deepEqual(sent, [], 'A second press while the screen is opening is ignored');
+            at('system', 'HomeScreen');
+            poll();
+            assert.deepEqual(sent, [], 'Another screen chosen meanwhile is kept');
+            assert.equal(pendingPolls().length, 0);
+
+            atSpeed = true;
+            start('aa_wlan0_wifi_hint');
+            at('syssettings', 'DevicesTab');
+            poll();
+            assert.deepEqual(sent, [], 'Network Management is not opened while driving');
+            start('aa_wlan0_bt_hint');
+            at('syssettings', 'DevicesTab');
+            poll();
+            assert.deepEqual(sent, [['syssettings', 'SelectBluetooth']], 'Bluetooth opens while driving, as in MZD');
+
+            start('aa_wlan0_bt_hint');
+            for (let i = 0; i < 50; i++) { poll(); }
+            assert.equal(pendingPolls().length, 0, 'Waiting for the Devices tab ends');
+            assert.deepEqual(sent, []);
+        } finally {
+            fw.sendEventToMmui = origSend;
+            fw.getCurrentApp = origApp;
+            fw.getCurrCtxtId = origCtxt;
+            delete common.getAtSpeedValue;
+        }
+        assert.equal(writes, writesBeforeHintClick, 'Hint rows do not write settings');
+    }
+
+    // Click-through on shifted rows below hints (+2 offset)
+    {
         assert.equal(rowIndex('hud'), baseHudIdx + 2, 'Rows below hints shift by +2');
         click(rowIndex('hud'));
         assert.equal(savedSettings.hud, false, 'Shifted row below hints toggles the right setting');
