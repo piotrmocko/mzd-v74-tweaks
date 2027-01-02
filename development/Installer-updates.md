@@ -1,7 +1,7 @@
 # Installer updates over Wi-Fi
 
-**Tools > Update MZD Installer** (`usb/tweaks/update-installer/`) downloads the latest GitHub release to the USB
-drive. The launcher applies it on Exit, which **OK** on the result starts (`MZD_EXIT_REQUIRED`, see the [worker contract](Worker-contract.md#closing-the-launcher-after-a-run)).
+**Tools > Update MZD Installer** (`usb/tweaks/update-installer/`) downloads the latest GitHub release, or a selected
+release or branch, to the USB drive. The launcher applies it on Exit, which **OK** on the result starts (`MZD_EXIT_REQUIRED`, see the [worker contract](Worker-contract.md#closing-the-launcher-after-a-run)).
 
 ## Download
 
@@ -21,12 +21,33 @@ drive. The launcher applies it on Exit, which **OK** on the result starts (`MZD_
 - A source that names the official repository is skipped, also with other capitals or a trailing `.git`. Otherwise
   `unsigned=true` could switch off its signature check.
 - `unsigned=true` in such a source skips the signature check.
+- With only the official source, the setting `source` is hidden.
+- The settings `version` and `branch` list the releases and branches of each source (`versions.sh`); `kind` decides which of them is
+  shown. `run.sh settings` loads the lists of all sources at the same time, with a deadline of 8 seconds. They are kept in RAM and
+  reused for 60 seconds, because the launcher asks again before Run. A list that does not load keeps its earlier entries, shows
+  a warning and is asked for again the next time. Without internet or `curl-ssl` only **Latest release** is offered.
+- Releases come from the GitHub API (`/repos/<repository>/releases`), the newest 10 of the last 20. Only a published `X.Y.Z` with the
+  installer ZIP is listed, with its date; prereleases and tags without a release are not. **no signature** marks one that has no
+  `.sig` file, unless the source is unsigned. Run still checks the signature.
+- Branches come from `/<repository>.git/info/refs`, which needs no API request.
+- Each list has room for 63 versions. Sources take turns, so each gets a share, and a warning names the ones with more.
+- Git does not send dates, so the order of the branches comes from the last 100 pushes in the GitHub API
+  (`/repos/<repository>/activity`). Branches without one, or all of them when there is no answer, follow by name. The default
+  branch is always first.
+- The GitHub API allows 60 requests an hour per address. A source takes one each time its lists load, or two with branches.
+  After that the release list does not load, but **Latest release** still works, because it does not use the API.
+- Branches are listed only for a source with `branches=true` and `unsigned=true`, because they are never signed. The official
+  repository never offers any. They are downloaded from `codeload.github.com` by the commit in the list, and only the `usb/`
+  folder is unpacked. `lib/update-source.txt` in the package names the repository, branch and commit, which replaces the version
+  comparison. The package ships it empty, so that copying a release over a branch on a computer clears it. The worker writes
+  `lib/release-tweaks.txt` itself, because a branch has none.
+- GitHub sends a branch without its length, so the progress shows no total. curl still fails when the end is missing.
 - **Only check** (`check`) never offers to apply or delete an update that is already downloaded.
 - **Download even if same or older** (`replace`) skips the version comparison and the update that is already downloaded, not the signature check.
-- The signature is downloaded to RAM before an update that waits for Exit is deleted, so a release without one does not
-  discard it.
-- Downloads have fixed size limits (`fetch.sh`), enforced by curl: 64 KB for a signature, which goes to RAM, and 24 MB for a
-  release. A download that stops for 30 seconds is given up.
+- Before an update that waits for Exit is deleted, the signature is downloaded to RAM and a request for the headers checks that the
+  ZIP exists, so a release or branch without them does not discard it.
+- Downloads have fixed size limits (`fetch.sh`), enforced by curl: 64 KB for a signature and 256 KB for a list (512 KB for
+  releases), which go to RAM, 24 MB for a release and 64 MB for a branch (the whole repository). A download that stops for 30 seconds is given up.
 - Without a default route the detail view shows a warning (`preflight`). Run stays available, because the car can
   join a network while the view is open.
 
@@ -46,7 +67,7 @@ The worker stages files and never replaces the running package:
 | `new/` | unpacked release |
 | `old/` | previous version, filled while applying |
 | `apply.sh` | copy of `lib/update-apply.sh`, usable while `lib/` is missing |
-| `ready` | written last: new version, the version it was staged for, and its repository |
+| `ready` | written last: new version, the version it was staged for, and its repository (for a branch also its name and commit) |
 | `failed` | `ready`, renamed after a failed update; removed at the next Exit |
 | `apply.log` | log of the last apply |
 
@@ -101,7 +122,7 @@ gh release create X.Y.Z dist/mzd-v74-tweaks-X.Y.Z.zip dist/mzd-v74-tweaks-X.Y.Z.
 
 ## Not verified in a vehicle
 
-A signed release, **Cancel**, and a power cut during the swap.
+A signed release, choosing a specific release or a branch, **Cancel**, and a power cut during the swap.
 
 Verified on firmware 74.00.324 (2026-12-31): download from an unsigned repository, apply and relaunch, see the
 [test run](test-runs/2026-12-31-update-mzd-installer.md). `fetch.sh` was simplified after it.

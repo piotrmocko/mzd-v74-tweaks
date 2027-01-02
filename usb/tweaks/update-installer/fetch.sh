@@ -3,8 +3,10 @@
 UPDATE_CURL=/tmp/mnt/data_persist/mzd-tweaks/curl-ssl/curl
 UPDATE_STALL_SECONDS=${UPDATE_STALL_SECONDS:-30}
 UPDATE_ANSWER_MAX_KB=256
+UPDATE_RELEASES_MAX_KB=512
 UPDATE_SIGNATURE_MAX_KB=64
 UPDATE_ARCHIVE_MAX_KB=24576
+UPDATE_BRANCH_MAX_KB=65536
 
 update_tag_from_url() {
     case "$1" in */releases/tag/*) ;; *) return 1 ;; esac

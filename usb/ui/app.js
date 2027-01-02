@@ -428,7 +428,7 @@
         }
         for(key in raw)if(Object.prototype.hasOwnProperty.call(raw,key) && key.indexOf("setting.")===0) {
             parts=key.split(".");d=known["$"+parts[1]];
-            if(parts.length!==3 || !d || "type label default min max step unit help options labels asset asset_source asset_when".split(" ").indexOf(parts[2])===-1 || unescape(encodeURIComponent(raw[key])).length>(parts[2]==="options" || parts[2]==="labels"?4096:256))throw new Error("Invalid setting field: "+key);
+            if(parts.length!==3 || !d || "type label default min max step unit help options labels parent parent_options when asset asset_source asset_when".split(" ").indexOf(parts[2])===-1 || unescape(encodeURIComponent(raw[key])).length>(parts[2]==="options" || parts[2]==="labels" || parts[2]==="parent_options"?4096:256))throw new Error("Invalid setting field: "+key);
             d[parts[2]]=raw[key];
         }
         for(i=0;i<defs.length;i++) {
@@ -446,7 +446,21 @@
                     d.choiceLabels=d.labels.split("|");
                     if(d.choiceLabels.length!==d.choices.length || d.choiceLabels.indexOf("")!==-1)throw new Error("Invalid choice labels.");
                 }
-            } else if(d.options!==undefined || d.labels!==undefined)throw new Error("Unexpected options.");
+                if(d.parent!==undefined || d.parent_options!==undefined) {
+                    for(n=0,key=null;n<i;n++)if(defs[n].key===d.parent)key=defs[n];
+                    d.parentOptions=(d.parent_options || "").split(" ");
+                    if(!key || key.type!=="choice" || key.parent!==undefined || d.parentOptions.length!==d.choices.length || d.parentOptions.indexOf("*")===-1)throw new Error("Invalid parent options.");
+                    for(n=0;n<d.parentOptions.length;n++)if(d.parentOptions[n]!=="*" && !settingValid(key,d.parentOptions[n]))throw new Error("Invalid parent options.");
+                }
+            } else if(d.options!==undefined || d.labels!==undefined || d.parent!==undefined || d.parent_options!==undefined)throw new Error("Unexpected options.");
+            if(d.when!==undefined) {
+                parts=d.when.split(":");
+                for(n=0,key=null;n<i;n++)if(defs[n].key===parts[0])key=defs[n];
+                d.whenOptions=parts[1]?parts[1].split(","):[];
+                if(parts.length!==2 || !key || key.type!=="choice")throw new Error("Invalid condition.");
+                for(n=0;n<d.whenOptions.length;n++)if(!settingValid(key,d.whenOptions[n]))throw new Error("Invalid condition.");
+                d.whenSetting=key;
+            }
             if(d.asset!==undefined || d.asset_source!==undefined || d.asset_when!==undefined) {
                 if(d.type!=="choice" || !/^[A-Za-z0-9][A-Za-z0-9_.-]*\.(conf|key)$/.test(d.asset || "") ||
                     !/^[A-Za-z0-9][A-Za-z0-9_.-]*\.(conf|key)$/.test(d.asset_source || "") ||
@@ -463,9 +477,28 @@
         var n=Number(value);
         return /^(0|[1-9][0-9]*)$/.test(value) && String(value).length<=10 && n<=2147483647 && n>=Number(d.min) && n<=Number(d.max) && (n-Number(d.min))%Number(d.step)===0;
     }
+    function settingApplies(item,d) {
+        if(!d.whenSetting)return true;
+        var value=settingApplies(item,d.whenSetting)?item.settingValues[d.whenSetting.key]:d.whenSetting["default"];
+        return d.whenOptions.indexOf(value)!==-1;
+    }
+    function settingChoices(item,d) {
+        var list=[],n;
+        if(d.parent===undefined)return d.choices;
+        for(n=0;n<d.choices.length;n++)if(d.parentOptions[n]==="*" || d.parentOptions[n]===item.settingValues[d.parent])list.push(d.choices[n]);
+        return list;
+    }
+    function resetHiddenChoices(item) {
+        var defs=item.settingDefs,i,d;
+        for(i=0;i<defs.length;i++) {
+            d=defs[i];
+            if(d.type==="choice" && settingChoices(item,d).indexOf(item.settingValues[d.key])===-1)item.settingValues[d.key]=d.choices[d.parentOptions.indexOf("*")];
+        }
+    }
     function settingArguments(item) {
         var args=[],defs=item.settingDefs||[],values=item.settingValues||{},i;
         for(i=0;i<defs.length;i++) {
+            if(!settingApplies(item,defs[i]))continue;
             if(!settingValid(defs[i],values[defs[i].key]))throw new Error("Invalid setting: "+defs[i].label);
             args.push(defs[i].key+"="+values[defs[i].key]);
         }
@@ -486,27 +519,27 @@
     function openChoice(item,d,trigger,save) {
         if(operating || closing || dialogMode!=="details" || selected!==item || item.settingsSaved)return;
         closeChoice(false);
-        var root=document.createElement("div"),title=document.createElement("h2"),list=document.createElement("div"),cancel=document.createElement("button"),n;
-        var state={root:root,list:list,buttons:[],index:d.choices.indexOf(item.settingValues[d.key]),view:detailView,item:item,trigger:trigger};
+        var root=document.createElement("div"),title=document.createElement("h2"),list=document.createElement("div"),cancel=document.createElement("button"),choices=settingChoices(item,d),n;
+        var state={root:root,list:list,buttons:[],index:choices.indexOf(item.settingValues[d.key]),view:detailView,item:item,trigger:trigger};
         root.id="choice-picker";root.className="choice-picker";root.setAttribute("role","dialog");root.setAttribute("aria-modal","true");root.setAttribute("aria-label",d.label);
         title.textContent=d.label;root.appendChild(title);list.className="choice-list";list.setAttribute("role","listbox");root.appendChild(list);
         choicePicker=state;
         function focus(index) {
             state.index=index;
-            if(index<d.choices.length)list.scrollTop=Math.max(0,(index-4)*52);
+            if(index<choices.length)list.scrollTop=Math.max(0,(index-4)*52);
         }
-        for(n=0;n<d.choices.length;n++)(function(index){
-            var b=document.createElement("button"),current=d.choices[index]===item.settingValues[d.key];
-            b.id="choice-option-"+index;b.className="choice-option"+(current?" selected":"");b.textContent=settingDisplay(d,d.choices[index])+(current?" (selected)":"");
+        for(n=0;n<choices.length;n++)(function(index){
+            var b=document.createElement("button"),current=choices[index]===item.settingValues[d.key];
+            b.id="choice-option-"+index;b.className="choice-option"+(current?" selected":"");b.textContent=settingDisplay(d,choices[index])+(current?" (selected)":"");
             b.setAttribute("role","option");b.setAttribute("aria-selected",current?"true":"false");
             b.onfocus=function(){focus(index);};
             b.onclick=function(){
                 if(choicePicker!==state || state.view!==detailView || selected!==item || dialogMode!=="details" || operating || closing || item.settingsSaved)return;
-                save(d.choices[index]);trigger.textContent=settingDisplay(d,item.settingValues[d.key]);closeChoice(true);
+                save(choices[index]);trigger.textContent=settingDisplay(d,item.settingValues[d.key]);closeChoice(true);
             };
             state.buttons.push(b);list.appendChild(b);
         }(n));
-        cancel.id="choice-cancel";cancel.textContent="Cancel";cancel.onfocus=function(){state.index=d.choices.length;};cancel.onclick=function(){if(choicePicker===state)closeChoice(true);};state.buttons.push(cancel);root.appendChild(cancel);
+        cancel.id="choice-cancel";cancel.textContent="Cancel";cancel.onfocus=function(){state.index=choices.length;};cancel.onclick=function(){if(choicePicker===state)closeChoice(true);};state.buttons.push(cancel);root.appendChild(cancel);
         el("dialog").appendChild(root);state.index=Math.max(0,state.index);focus(state.index);state.buttons[state.index].focus();
     }
     function choiceKey(event,key) {
@@ -816,7 +849,7 @@
     }
     function renderSettings(item) {
         closeChoice(false);
-        var area=el("dialog-settings"),defs=item.settingDefs||[],readOnly=item.settingsSaved,i;
+        var area=el("dialog-settings"),defs=item.settingDefs||[],readOnly=item.settingsSaved,choiceUpdates=[],i;
         clear(area);
         if(!defs.length && (!item.settingWarnings || !item.settingWarnings.length))return;
         var heading=document.createElement("div");heading.className="settings-heading";heading.textContent=readOnly?"INSTALLED SETTINGS":"SETTINGS";area.appendChild(heading);
@@ -828,13 +861,18 @@
         }
         for(i=0;i<defs.length;i++)(function(d) {
             var row=document.createElement("div"),label=document.createElement("div"),controls=document.createElement("div"),value=document.createElement("span");
-            row.className="setting-row";label.className="setting-label";label.textContent=d.label;row.appendChild(label);
+            function updateRow(){row.className="setting-row"+(settingApplies(item,d)?"":" hidden");}
+            updateRow();choiceUpdates.push(updateRow);label.className="setting-label";label.textContent=d.label;row.appendChild(label);
             if(d.help){var help=document.createElement("div");help.className="setting-help";help.textContent=d.help;row.appendChild(help);}
             controls.className="setting-controls";row.appendChild(controls);area.appendChild(row);
             function button(suffix,title,handler) {
                 var b=document.createElement("button");b.id="setting-"+d.key+"-"+suffix;b.textContent=title;b.setAttribute("aria-label",d.label+": "+title);b.onclick=handler;controls.appendChild(b);return b;
             }
-            function save(v) {item.settingValues[d.key]=v;item.settingDraft[d.key]=v;}
+            function save(v) {
+                item.settingValues[d.key]=v;item.settingDraft[d.key]=v;
+                resetHiddenChoices(item);
+                for(var u=0;u<choiceUpdates.length;u++)choiceUpdates[u]();
+            }
             if(readOnly){row.tabIndex=0;row.onfocus=function(){revealSection(row);};value.textContent=settingDisplay(d,item.settingValues[d.key])+(d.unit?" "+d.unit:"");controls.appendChild(value);return;}
             if(d.type==="number") {
                 var minus=button("minus","-",function(){save(String(Number(item.settingValues[d.key])-Number(d.step)));update();});
@@ -847,7 +885,8 @@
                 var updateToggle=function(){var on=item.settingValues[d.key]==="true";toggle.textContent=on?"On":"Off";toggle.className="setting-toggle"+(on?" on":"");toggle.setAttribute("aria-checked",on?"true":"false");};
                 toggle.setAttribute("role","switch");updateToggle();
             } else {
-                var choice=button("choice",settingDisplay(d,item.settingValues[d.key]),function(){if(d.choices.length>=3){openChoice(item,d,choice,save);return;}var at=d.choices.indexOf(item.settingValues[d.key]);save(d.choices[(at+1)%d.choices.length]);choice.textContent=settingDisplay(d,item.settingValues[d.key]);});
+                var choice=button("choice",settingDisplay(d,item.settingValues[d.key]),function(){var choices=settingChoices(item,d);if(choices.length>=3){openChoice(item,d,choice,save);return;}save(choices[(choices.indexOf(item.settingValues[d.key])+1)%choices.length]);});
+                choiceUpdates.push(function(){choice.textContent=settingDisplay(d,item.settingValues[d.key]);});
             }
         }(defs[i]));
         if(readOnly){var note=document.createElement("div");note.className="setting-help";note.textContent="To change settings, uninstall this version first, then install again.";area.appendChild(note);}
@@ -877,6 +916,7 @@
                     if(!settingValid(d,v))throw new Error("Invalid saved value: "+d.key);
                     item.settingValues[d.key]=!item.settingsSaved && settingValid(d,item.settingDraft[d.key])?item.settingDraft[d.key]:v;
                 }
+                resetHiddenChoices(item);
                 item.settingsReady=true;renderSettings(item);
                 el("action").disabled=scanning||locked||item.invalid||item.settingsSaved&&item.state!=="installed"||item.compatibilityPending||item.compatibilityBlocked||item.installNeedsRestore||item.systemBlocked;
             } catch(e){item.settingsReady=false;el("action").disabled=true;text("dialog-description",item.manifest.description+"\n\nSettings unavailable: "+String(e));}
@@ -1393,7 +1433,7 @@
         text("dialog-state", "This action changes the system.");
         // Show the values the command will run with, e.g. the Restore System scope.
         var chosen=[],defs=item.settingDefs||[],values=item.settingValues||{};
-        for(var i=0;i<defs.length;i++)if(values[defs[i].key]!==undefined)chosen.push("**"+defs[i].label+":** "+settingDisplay(defs[i],values[defs[i].key])+(defs[i].unit?" "+defs[i].unit:""));
+        for(var i=0;i<defs.length;i++)if(values[defs[i].key]!==undefined && settingApplies(item,defs[i]))chosen.push("**"+defs[i].label+":** "+settingDisplay(defs[i],values[defs[i].key])+(defs[i].unit?" "+defs[i].unit:""));
         var rawConfirmation = String(item.manifest.confirmation || "").replace(/\\n/g, "\n") + (chosen.length ? "\n\n" + chosen.join("\n") : "");
         renderDocMarkdown(el("dialog-description"), rawConfirmation);
         clear(el("dialog-meta"));
@@ -1823,7 +1863,7 @@
                             for(var n=0;n<parent.children.length;n++){
                                 var child=parent.children[n];
                                 if(child.tagName.toLowerCase()==="button" || child.tabIndex===0)nodes.push(child);
-                                else collect(child);
+                                else if((child.className || "").indexOf("hidden")===-1)collect(child);
                             }
                         }(el("dialog")));
                     } else {

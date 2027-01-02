@@ -105,7 +105,7 @@ setting.profile.options=stock medium large
   digits or underscores; at most 32 characters. Order follows `settings=`.
 - Each needs `type`, `label` and `default`. Optional `help` explains the field.
   Individual declaration values are limited to 256 UTF-8 bytes, except
-  `options` and `labels`, which allow 4096 UTF-8 bytes.
+  `options`, `labels` and `parent_options`, which allow 4096 UTF-8 bytes.
 - `number`: canonical nonnegative integer, `min`, `max`, positive `step`, optional
   `unit`. Values must be in range and `(value-min)` divisible by step. Numeric
   fields are limited to 2147483647; leading zeros and floating-point values are
@@ -117,6 +117,14 @@ setting.profile.options=stock medium large
   `labels` gives the GUI text of each option: a `|`-separated list in the same
   order, for example `labels=Off|English (UK)`. Without it the GUI capitalizes
   the token. The stored value is always the token.
+- A `choice` can depend on another one: `parent` names a `choice` listed earlier in `settings=` that has no parent
+  itself, and `parent_options` lists, for each option in the same order, the parent option it belongs to, or `*` for
+  all of them. At least one must be `*`; the first of those replaces a default or a selection that the
+  selected parent option does not have. The GUI shows only matching options, and a supplied value that does not
+  match is refused.
+- Any setting can have a condition: `when=<setting>:<option>,<option>` names an earlier `choice` and the options with
+  which this setting applies. Otherwise the GUI hides it and it has its schema default; another supplied value is refused.
+  No option after the colon means never, for a worker that fills it in at runtime.
 - Undeclared/duplicate keys, unknown declaration fields, invalid defaults,
   control characters and multiline supplied values fail validation.
 - There is no free-form text/path setting in this initial contract. Definitions
@@ -141,13 +149,14 @@ command workers that declare `settings`, `settings-info` queries `run.sh setting
 when supported to inspect live configuration on the target system before falling
 back to USB `user/<id>/settings.conf` or manifest defaults. For declared `choice`
 settings, `run.sh settings` may also emit `setting.<name>.options`,
-`setting.<name>.labels`, and `setting.<name>.default` lines to dynamically
+`setting.<name>.labels`, `setting.<name>.parent_options`, `setting.<name>.when`, and `setting.<name>.default` lines to dynamically
 populate choices at runtime (validated by the same schema rules during
 `settings-info`, `action ... run`, and `start-run`). Only command workers
 declaring at least one `choice` setting are probed with `run.sh settings` during
 `action ... run` and `start-run`. Because `settings` runs both when opening the
 details view and immediately before Run, it must be fast, read-only, and
-side-effect free. The menu scan never calls this interface. Existing manifests
+side-effect free. The view cannot be closed while it runs. A worker that has to ask a server needs a deadline of a few
+seconds, must work without an answer, and must reuse a recent one before Run (`update-installer/versions.sh`). The menu scan never calls this interface. Existing manifests
 without settings are unchanged.
 
 ## Optional shared shim installation

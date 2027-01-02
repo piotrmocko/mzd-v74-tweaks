@@ -60,10 +60,15 @@ for hop in range(int(option('--max-redirs')) + 2):
         leave(answer, 'failed')
     if answer == 'stall':
         time.sleep(int(option('--speed-time'))); leave(28, 'Operation too slow')
-    line, headers, body = answer or ['404 Not Found', {}, None]
+    if answer == 'slow':
+        time.sleep(int(option('--max-time')) if '--max-time' in args else 60); leave(28, 'Operation timed out')
+    line, headers, body, *cut = answer or ['404 Not Found', {}, None]
     status = line.split(' ')[0]
+    if cut == ['stall'] and '-I' not in args:
+        time.sleep(int(option('--speed-time'))); leave(28, 'Operation too slow')
     data = open(body, 'rb').read() if body and '-I' not in args else b''
-    headers = dict({'Content-Length': str(len(data))}, **headers)
+    if 'Transfer-Encoding' not in headers:
+        headers = dict({'Content-Length': str(len(data))}, **headers)
     open(option('-D'), 'a').write('HTTP/1.1 ' + line + '\\r\\n' + ''.join(k + ': ' + v + '\\r\\n' for k, v in headers.items()) + '\\r\\n')
     location = headers.get('Location', headers.get('location'))
     if not location:
@@ -71,15 +76,19 @@ for hop in range(int(option('--max-redirs')) + 2):
     url = location
 if status >= '400':
     leave(22, 'The requested URL returned error: ' + status)
-length = int(headers['Content-Length'])
+length = int(headers.get('Content-Length', len(data)))
 if length > int(option('--max-filesize')):
     leave(63, 'Maximum file size exceeded')
+data = data[:-9] if cut else data
 open(option('-o'), 'wb').write(data)
 leave(0 if length == len(data) else 18, 'transfer closed with bytes remaining to read')
 '''
 FAKE_UNZIP = '''#!%(python)s
-import sys, zipfile
-zipfile.ZipFile(sys.argv[3]).extractall(sys.argv[5])
+import fnmatch, sys, zipfile
+args = sys.argv[1:]
+package = zipfile.ZipFile(args[2])
+pattern = args[3] if args[3] != '-d' else '*'
+package.extractall(args[-1], [name for name in package.namelist() if fnmatch.fnmatchcase(name, pattern)])
 '''
 
 
@@ -123,6 +132,10 @@ class Usb:
         fetch = self.usb / 'tweaks/update-installer/fetch.sh'
         write(fetch, fetch.read_text().replace('/tmp/mnt/data_persist/mzd-tweaks/curl-ssl/curl', str(base / 'curl-ssl/curl')))
         self.curl_state('installed')
+        self.versions = base / 'versions'
+        lookup = self.usb / 'tweaks/update-installer/versions.sh'
+        write(lookup, lookup.read_text().replace('/tmp/mzd-update-installer-versions', str(self.versions))
+              .replace('UPDATE_LOOKUP_SECONDS=8', 'UPDATE_LOOKUP_SECONDS=3'))
         write(self.bins / 'mount', '#!/bin/sh\nexit 0\n')
         self.space(1000000)
         self.route('0.0.0.0 192.168.1.1 0.0.0.0 UG 0 0 0 wlan0')
@@ -176,6 +189,40 @@ class Usb:
             cdn + '/sig': ['200 OK', {}, str(self.signature)],
             f'https://github.com/{repo}/releases/tag/{tag}': ['200 OK', {}, None],
         }
+        self.releases(repo, [tag])
+
+    def refs(self, repo, branches=(), tags=(), end='0000'):
+        lines = [f'0000015a{"e" * 40} HEAD\0multi_ack symref=HEAD:refs/heads/main agent=git/github']
+        lines += [f'003d{commit} refs/heads/{name}' for name, commit in branches] + [f'003d{"f" * 40} refs/tags/{tag}' for tag in tags]
+        path = self.base / ('refs-' + repo.replace('/', '-'))
+        path.write_bytes(('001e# service=git-upload-pack\n' + '\n'.join(lines) + '\n' + end).encode())
+        self.urls[f'https://github.com/{repo}.git/info/refs?service=git-upload-pack'] = ['200 OK', {}, str(path)]
+
+    def releases(self, repo, tags, signed=True, body='Notes', indent=None, **fields):
+        answer = []
+        for tag in tags:
+            zip_name = f'mzd-v74-tweaks-{tag}.zip'
+            names = [zip_name] + [zip_name + '.sig'] * signed
+            answer.append(dict({
+                'url': f'https://api.github.com/repos/{repo}/releases/1', 'tag_name': tag, 'name': tag, 'draft': False, 'prerelease': False,
+                'published_at': '2026-12-06T10:20:08Z',
+                'assets': [{'name': name, 'uploader': {'login': 'x'}, 'browser_download_url': f'https://github.com/{repo}/releases/download/{tag}/{name}'}
+                           for name in names],
+                'body': body}, **fields))
+        path = self.base / ('releases-' + repo.replace('/', '-'))
+        path.write_text(json.dumps(answer, indent=indent, separators=None if indent else (',', ':')))
+        self.releases_url = f'https://api.github.com/repos/{repo}/releases?per_page=20'
+        self.urls[self.releases_url] = ['200 OK', {}, str(path)]
+        return answer
+
+    def settings(self):
+        lines = self.worker('settings').stdout.splitlines()
+        values = {key[len('setting.'):]: value for key, value in (line.split('=', 1) for line in lines)}
+        result = {}
+        for name, prefix in [('version', 'Release '), ('branch', 'Branch ')]:
+            rows = zip(values[name + '.labels'].split('|'), values[name + '.options'].split(' '), values[name + '.parent_options'].split(' '))
+            result.update({(owner, prefix + label.split(' (')[0]): option for label, option, owner in rows})
+        return result
 
     def worker(self, *args, code=0):
         write(self.base / 'network.json', json.dumps({'urls': self.urls}))
@@ -369,10 +416,10 @@ def add_source(fx, name, text, key=True):
 
 def test_source_choices(fx):
     def choices():
-        lines = fx.worker('settings').stdout.splitlines()
+        lines = [line for line in fx.worker('settings').stdout.splitlines() if line.startswith('setting.source.')]
         return {line.split('=', 1)[0].rsplit('.', 1)[1]: line.split('=', 1)[1] for line in lines}
 
-    assert choices() == {'options': 'official', 'labels': 'Official', 'default': 'official'}
+    assert choices() == {'options': 'official', 'labels': 'Official', 'default': 'official', 'when': 'mode:'}
     add_source(fx, 'fork', f'repository={FORK}\r\n')
     add_source(fx, 'nokey', 'repository=a/b\n', key=False)
     for name, text in [('official', 'repository=evil/x'), ('Bad Name', 'repository=a/b'), ('._fork', 'repository=a/b'),
@@ -410,6 +457,7 @@ def test_other_repository(fx):
 
 def test_unsigned_repository(fx):
     add_source(fx, 'fork', f'repository={FORK}\nunsigned=true\n')
+    fx.releases(FORK, [])
     settings = fx.worker('settings').stdout
     assert 'labels=Official|fork (unsigned)\n' in settings and 'default=official\n' in settings, settings
     kind, reason = fx.worker('preflight').stdout.rstrip('\n').split('\t')
@@ -420,6 +468,334 @@ def test_unsigned_repository(fx):
     assert fx.apply() == 0
     fx.assert_new()
     assert (fx.usb / 'user/update-installer/sources/fork.conf').exists()
+
+
+COMMIT = 'c1' * 20
+
+
+def add_branch(fx, name, commit=COMMIT, version='2.1.0', omit=(), repo=FORK):
+    archive = fx.base / (commit + '.zip')
+    content = {'VERSION': version + '\n', 'autorun.sh': 'branch\n', 'installer.sh': 'branch\n', 'lib/defines.sh': 'branch\n',
+               'ui/app.js': name + '\n', 'tweaks/new/run.sh': 'branch\n', 'tweaks/update-installer/run.sh': 'branch\n'}
+    with zipfile.ZipFile(archive, 'w') as package:
+        package.writestr(f'mzd-fork-{commit}/README.md', 'not for the USB drive\n')
+        for path, text in content.items():
+            if path not in omit:
+                package.writestr(f'mzd-fork-{commit}/usb/{path}', text)
+    fx.urls[f'https://codeload.github.com/{repo}/zip/{commit}'] = ['200 OK', {'Transfer-Encoding': 'chunked'}, str(archive)]
+
+
+def unsigned_fork(fx):
+    add_source(fx, 'fork', f'repository={FORK}\nunsigned=true\nbranches=true\n')
+
+
+def expire(fx):
+    fx.versions.unlink()
+
+
+def branch_option(fx, name, source='fork'):
+    return 'kind=branch', 'branch=' + fx.settings()[source, 'Branch ' + name]
+
+
+def test_versions_of_each_repository(fx):
+    unsigned_fork(fx)
+    add_source(fx, 'signed', 'repository=a/b\n')
+    branches = [('feat/x', COMMIT), ('bad|name', COMMIT), ('main', 'a' * 40)]
+    fx.releases(REPO, ['1.0.0', '2.10.0', '2.9.0', '2.9.0-rc', 'v3.0.0'])
+    fx.releases('a/b', ['0.1.0'])
+    fx.releases(FORK, ['2.2.0', '2.1.0'])
+    fx.refs(FORK, branches, ['9.9.9'])
+    versions = fx.settings()
+    assert list(versions) == [('*', 'Release Latest release'), ('official', 'Release 2.10.0'), ('official', 'Release 2.9.0'), ('official', 'Release 1.0.0'),
+                              ('fork', 'Release 2.2.0'), ('fork', 'Release 2.1.0'), ('signed', 'Release 0.1.0'),
+                              ('*', 'Branch Choose a branch'), ('fork', 'Branch main'), ('fork', 'Branch feat/x')], versions
+    assert len(set(versions.values())) == len(versions)
+    assert 'a/b.git' not in (fx.base / 'requests').read_text() and REPO + '.git' not in (fx.base / 'requests').read_text()
+    assert fx.worker('preflight').stdout.count('\n') == 1
+    requests = (fx.base / 'requests').read_text()
+    assert fx.settings() == versions and (fx.base / 'requests').read_text() == requests, 'a recent answer is reused'
+    for refused, reason in [(['source=signed', 'version=' + versions['fork', 'Release 2.2.0']], 'does not belong to the selected source'),
+                            (['source=signed', 'kind=branch'], 'Value for kind does not apply here'),
+                            (['source=fork', 'branch=' + versions['fork', 'Branch main']], 'Value for branch does not apply here'),
+                            (['source=fork', 'kind=branch'], 'Choose a branch first')]:
+        assert reason in fx.worker('run', *refused, code=1).stderr, refused
+    assert 'no download to delete' in fx.worker('run', 'source=fork', 'kind=branch', 'mode=discard').stdout
+    write(fx.usb / 'user/update-installer/settings.conf', 'kind=branch\n')
+    assert 'is available' in fx.worker('run', 'mode=check').stdout, 'a saved choice does not reach a repository without branches'
+    result = subprocess.run(['/bin/sh', str(fx.usb / 'installer.sh'), 'settings-info', 'update-installer'],
+                            env=fx.env, capture_output=True, text=True, timeout=limit(30))
+    assert 'setting.kind.when=source:fork\n' in result.stdout and 'labels=Choose a branch|main|feat/x\n' in result.stdout, result.stderr
+
+
+def test_branches_are_sorted_by_their_last_push(fx):
+    unsigned_fork(fx)
+    names = ['a-old', 'b-older', 'feat/new', 'main', 'middle']
+    fx.releases(FORK, [])
+    fx.refs(FORK, [(name, COMMIT) for name in names])
+    branches = lambda: [label[7:] for owner, label in fx.settings() if label.startswith('Branch ') and owner == 'fork']
+    activity = fx.base / 'activity.json'
+    pushed = ['feat/new', 'deleted', 'middle', 'feat/new', 'main']
+    activity.write_text(json.dumps([{'id': 1, 'ref': 'refs/heads/' + name, 'actor': {'login': 'x'}} for name in pushed], separators=(',', ':')))
+    url = f'https://api.github.com/repos/{FORK}/activity?per_page=100'
+    fx.urls[url] = ['200 OK', {}, str(activity)]
+    assert branches() == ['main', 'feat/new', 'middle', 'a-old', 'b-older']
+    for answer in ['slow', ['403 rate limit exceeded', {}, None], ['200 OK', {'Transfer-Encoding': 'chunked'}, str(activity), 'cut']]:
+        expire(fx)
+        fx.urls[url] = answer
+        assert branches() == ['main', 'a-old', 'b-older', 'feat/new', 'middle'], answer
+        assert 'Could not' not in fx.worker('preflight').stdout
+    assert f'repos/{REPO}/activity' not in (fx.base / 'requests').read_text(), 'only repositories with branches are asked'
+
+
+def test_failed_lookup_keeps_the_list(fx, lost):
+    unsigned_fork(fx)
+    fx.releases(FORK, ['2.1.0'])
+    fx.refs(FORK, [('main', COMMIT)])
+    add_branch(fx, 'main')
+    url = fx.releases_url if lost == 'releases' else f'https://github.com/{FORK}.git/info/refs?service=git-upload-pack'
+    answer, versions = fx.urls[url], fx.settings()
+    choose = ['source=fork', *branch_option(fx, 'main')]
+    fx.versions.write_text(''.join(line.rsplit('\t', 1)[0] + '\t1\n' if '\tloaded\t' in line else line
+                                   for line in fx.versions.read_text().splitlines(True)))
+    fx.urls[url] = 7
+    requests = fx.base / 'requests'
+    requests.unlink()
+    assert fx.settings() == versions, 'the earlier list survives'
+    assert f'Could not refresh the versions of {FORK}.' in fx.worker('preflight').stdout
+    requests.unlink()
+    assert fx.settings() == versions
+    assert url in requests.read_text() and REPO not in requests.read_text(), 'only the failed repository is asked again'
+    fx.urls[url] = answer
+    fx.settings()
+    assert 'Could not' not in fx.worker('preflight').stdout
+    fx.urls[url] = 7
+    assert 'is ready' in fx.worker('run', *choose).stdout
+
+
+def test_only_published_releases_are_listed(fx):
+    add_source(fx, 'fork', f'repository={FORK}\nunsigned=true\n')
+    labels = lambda: fx.worker('settings').stdout.split('setting.version.labels=')[1].split('\n')[0].split('|')[1:]
+    quoted = '"tag_name":"7.7.7","prerelease":true,"published_at":"2020-01-01T00:00:00Z" mzd-v74-tweaks-7.7.7.zip | \\ "'
+    path = fx.base / 'releases-list'
+    for indent in [None, 2]:
+        answer = (fx.releases(REPO, ['2.0.0'], signed=False, body=quoted) + fx.releases(REPO, ['2.1.0'], body=quoted, published_at='2026-11-30T23:00:00Z')
+                  + fx.releases(REPO, ['3.0.0'], prerelease=True) + fx.releases(REPO, ['4.0.0'], assets=[]) + fx.releases(REPO, ['2.3.0-rc']))
+        path.write_text(json.dumps(answer, indent=indent, separators=None if indent else (',', ':')))
+        fx.urls[fx.releases_url] = ['200 OK', {}, str(path)]
+        fx.releases(FORK, ['1.5.0'], signed=False)
+        assert labels() == ['2.1.0 (30 Nov 2026)', '2.0.0 (6 Dec 2026, no signature)', '1.5.0 (6 Dec 2026)'], labels()
+        expire(fx)
+
+
+def test_missing_package_keeps_the_downloaded_update(fx):
+    unsigned_fork(fx)
+    fx.releases(FORK, ['2.0.0'])
+    fx.refs(FORK, [('gone', COMMIT)])
+    versions = fx.settings()
+    fx.release('2.2.0')
+    fx.worker('run')
+    staged = tree(fx.update)
+    for choose, reason in [(['version=' + versions['fork', 'Release 2.0.0']], 'Version 2.0.0 has no installer package'),
+                           (['kind=branch', 'branch=' + versions['fork', 'Branch gone']], 'no longer exists')]:
+        assert reason in fx.worker('run', 'source=fork', *choose, 'mode=replace', code=1).stderr
+        assert tree(fx.update) == staged, reason
+
+
+def test_branches_need_their_own_line(fx):
+    unsigned_fork(fx)
+    fx.releases(FORK, ['2.2.0'])
+    fx.refs(FORK, [('main', COMMIT)])
+    choose = ['source=fork', *branch_option(fx, 'main')]
+    add_branch(fx, 'main')
+    for flags in ['unsigned=true', 'unsigned=true\nbranches=false', 'branches=true', 'unsigned=false\nbranches=true']:
+        add_source(fx, 'fork', f'repository={FORK}\n{flags}\n')
+        versions = fx.settings()
+        assert ('fork', 'Release 2.2.0') in versions and ('fork', 'Branch main') not in versions, flags
+        fx.worker('run', *choose, code=1)
+        assert 'setting.kind.when=source:\n' in fx.worker('settings').stdout, flags
+    for flags in ['branches=yes', 'branches=true\nbranches=true']:
+        add_source(fx, 'fork', f'repository={FORK}\nunsigned=true\n{flags}\n')
+        assert 'setting.source.options=official\n' in fx.worker('settings').stdout, flags
+    assert not (fx.update / 'ready').exists() and 'codeload' not in (fx.base / 'requests').read_text()
+    add_source(fx, 'fork', f'repository={FORK}\nbranches=true\nunsigned=true\n')
+    assert ('fork', 'Branch main') in fx.settings() and 'is ready' in fx.worker('run', *choose).stdout
+
+
+def test_versions_without_an_answer(fx):
+    unsigned_fork(fx)
+    latest, branch = ('*', 'Release Latest release'), ('*', 'Branch Choose a branch')
+    fx.releases(FORK, [])
+    fx.refs(FORK, [('feat/x', COMMIT)], end='')
+    fx.releases(REPO, ['2.2.0'])
+    fx.urls[fx.releases_url].append('cut')
+    assert list(fx.settings()) == [latest, branch], 'an incomplete answer is refused'
+    assert f'warning\tCould not load the versions of {FORK}.' in fx.worker('preflight').stdout
+    fx.refs(FORK, [('feat/x', COMMIT)])
+    assert list(fx.settings()) == [latest, branch, ('fork', 'Branch feat/x')]
+    assert f'warning\tCould not load the versions of {REPO}.' in fx.worker('preflight').stdout
+    expire(fx)
+    fx.urls[fx.releases_url] = 'slow'
+    started = time.time()
+    assert list(fx.settings()) == [latest, branch, ('fork', 'Branch feat/x')]
+    assert time.time() - started < limit(20)
+    expire(fx)
+    fx.route('192.168.1.0 0.0.0.0 255.255.255.0 U 0 0 0 wlan0')
+    (fx.base / 'requests').unlink()
+    assert list(fx.settings()) == [latest, branch] and not (fx.base / 'requests').exists()
+    fx.route('0.0.0.0 192.168.1.1 0.0.0.0 UG 0 0 0 wlan0')
+    fx.curl_state('uninstalled')
+    assert list(fx.settings()) == [latest, branch] and not (fx.base / 'requests').exists()
+
+
+def test_long_version_lists(fx):
+    unsigned_fork(fx)
+    fx.releases(REPO, [f'1.{n}.0' for n in range(20)])
+    sources = {'fork': FORK}
+
+    def listed(counts, padding=''):
+        if fx.versions.exists():
+            expire(fx)
+        for source, count in counts.items():
+            repository = sources.setdefault(source, f'a/{source}')
+            add_source(fx, source, f'repository={repository}\nunsigned=true\nbranches=true\n')
+            fx.releases(repository, [])
+            fx.refs(repository, [(f'feat/{n:03}{padding}', COMMIT) for n in range(count - 1)] + [('main', COMMIT)])
+        lines = dict(line.split('=', 1) for line in fx.worker('settings').stdout.splitlines())
+        owners, labels = lines['setting.branch.parent_options'].split(' '), lines['setting.branch.labels']
+        assert len(owners) == len(labels.split('|')) <= 64 and len(labels) <= 4096
+        assert labels.split('|')[owners.index('fork')] == 'main'
+        left = [line.split(' of ')[1].split(' fit')[0] for line in fx.worker('preflight').stdout.splitlines() if 'Not all' in line]
+        return [owners.count(source) for source in counts], sorted(left)
+
+    assert listed({'fork': 46}) == ([46], [])
+    assert listed({'fork': 63}) == ([63], [])
+    assert listed({'fork': 64}) == ([63], [FORK])
+    assert listed({'fork': 40, 'second': 40}) == ([32, 31], [FORK, 'a/second'])
+    assert listed({'fork': 20, 'second': 40}) == ([20, 40], [])
+    assert listed({'fork': 100, 'second': 3, 'third': 100}) == ([30, 3, 30], [FORK, 'a/third'])
+    counts, left = listed({'fork': 100, 'second': 3, 'third': 100}, 'x' * 70)
+    assert counts[1] == 3 and min(counts) > 1 and sum(counts) < 63 and left == [FORK, 'a/third']
+    labels = fx.worker('settings').stdout.split('setting.version.labels=')[1].split('\n')[0]
+    assert labels.startswith('Latest release|1.19.0 (6 Dec 2026)|1.18.0 (6 Dec 2026)|') and labels.count('|') == 10
+    assert 'is ready' in fx.worker('run').stdout
+
+
+def test_older_release(fx):
+    fx.releases(REPO, ['2.2.0', '2.0.0'])
+    option = 'version=' + fx.settings()['official', 'Release 2.0.0']
+    fx.release('2.0.0')
+    del fx.urls[fx.latest_url]
+    assert 'Version 2.0.0 is not newer' in fx.worker('run', option).stdout and not (fx.update / 'ready').exists()
+    result = fx.worker('run', option, 'mode=replace')
+    assert 'Version 2.0.0 is ready' in result.stdout and 'does not contain Update MZD Installer' in result.stdout
+    assert fx.apply() == 0
+    fx.assert_new()
+    assert (fx.usb / 'VERSION').read_text() == '2.0.0\n'
+
+
+def test_older_release_without_a_signature(fx):
+    fx.releases(REPO, ['2.0.0'], signed=False)
+    option = 'version=' + fx.settings()['official', 'Release 2.0.0']
+    fx.release('2.0.0')
+    del fx.urls[fx.sig_url]
+    before = fx.package_files()
+    assert 'has no signature' in fx.worker('run', option, 'mode=replace', code=1).stderr
+    assert fx.package_files() == before and not (fx.update / 'ready').exists()
+
+
+def test_branch(fx):
+    unsigned_fork(fx)
+    add_own_tweak(fx)
+    fx.refs(FORK, [('feat/x', COMMIT)])
+    add_branch(fx, 'feat/x')
+    choose = ['source=fork', *branch_option(fx, 'feat/x')]
+    before = fx.package_files()
+    label = f'Branch feat/x ({COMMIT[:7]})'
+    assert label + ' is available' in fx.worker('run', *choose, 'mode=check').stdout
+    result = fx.worker('run', *choose)
+    assert label + ' is ready' in result.stdout and 'does not contain' not in result.stdout and 'kept: my tweak.' in result.stdout
+    assert fx.package_files() == before
+    result = fx.worker('run', *choose, 'mode=check').stdout
+    assert label + ' is already downloaded' in result and 'MZD_EXIT_REQUIRED' not in result
+    result = fx.worker('run', *choose).stdout
+    assert label + ' is already downloaded' in result and 'MZD_EXIT_REQUIRED mode=discard\n' in result
+    assert fx.apply() == 0
+    assert (fx.usb / 'ui/app.js').read_text() == 'feat/x\n' and not (fx.usb / 'README.md').exists()
+    assert (fx.usb / 'lib/release-tweaks.txt').read_text() == 'new\nupdate-installer\n'
+    assert (fx.usb / 'lib/update-source.txt').read_text() == f'{FORK} feat/x {COMMIT}\n'
+    assert_own_tweak(fx)
+    fx.assert_user_files()
+
+
+def test_branch_is_new_until_its_commit_is_installed(fx):
+    unsigned_fork(fx)
+    fx.refs(FORK, [('feat/x', COMMIT)])
+    add_branch(fx, 'feat/x')
+    choose = ['source=fork', *branch_option(fx, 'feat/x')]
+    write(fx.usb / 'lib/update-source.txt', f'{FORK} feat/x {COMMIT}\n')
+    assert 'Nothing newer: this USB drive already has Branch feat/x' in fx.worker('run', *choose).stdout and not (fx.update / 'ready').exists()
+    assert 'is ready' in fx.worker('run', *choose, 'mode=replace').stdout
+    newer = 'd2' * 20
+    fx.refs(FORK, [('feat/x', newer)])
+    add_branch(fx, 'feat/x', newer)
+    expire(fx)
+    assert branch_option(fx, 'feat/x') == tuple(choose[1:]), 'the option outlives a new commit'
+    assert f'({newer[:7]}) is ready' in fx.worker('run', *choose).stdout
+
+
+def test_back_from_a_branch_to_a_release(fx):
+    write(fx.usb / 'lib/update-source.txt', f'{FORK} feat/x {COMMIT}\n')
+    fx.release('2.1.0')
+    for mode in ['check', 'download']:
+        result = fx.worker('run', 'mode=' + mode).stdout
+        assert f'has branch feat/x ({COMMIT[:7]}) of {FORK}, version 2.1.0. Choose Download even if same or older to replace it with version 2.1.0 of {REPO}' in result
+    assert 'Version 2.1.0 is ready' in fx.worker('run', 'mode=replace').stdout
+    assert fx.apply() == 0 and not (fx.usb / 'lib/update-source.txt').exists()
+
+
+def test_an_empty_branch_marker_is_no_branch(fx):
+    unsigned_fork(fx)
+    fx.refs(FORK, [('feat/x', COMMIT)])
+    add_branch(fx, 'feat/x')
+    assert (fx.usb / 'lib/update-source.txt').read_bytes() == b'', 'a copied package clears the marker'
+    assert 'is ready' in fx.worker('run', 'source=fork', *branch_option(fx, 'feat/x')).stdout
+    fx.release('2.1.0')
+    assert 'Nothing newer in ' + REPO in fx.worker('run').stdout
+
+
+def test_a_choice_that_left_the_list(fx):
+    unsigned_fork(fx)
+    fx.refs(FORK, [('feat/x', COMMIT), ('main', COMMIT)])
+    choose = ['source=fork', *branch_option(fx, 'feat/x')]
+    fx.refs(FORK, [('main', COMMIT)])
+    expire(fx)
+    fx.settings()
+    assert 'The selected branch is no longer listed.' in fx.worker('run', *choose, code=1).stderr
+
+
+def test_branch_failures(fx):
+    unsigned_fork(fx)
+    fx.refs(FORK, [('feat/x', COMMIT)])
+    choose = ['source=fork', *branch_option(fx, 'feat/x')]
+    before = fx.package_files()
+
+    def refused(reason):
+        assert reason in fx.worker('run', *choose, code=1).stderr
+        assert fx.package_files() == before and not (fx.update / 'ready').exists()
+
+    refused('no longer exists')
+    add_branch(fx, 'feat/x', omit=['VERSION'])
+    refused('no valid VERSION file')
+    add_branch(fx, 'feat/x', omit=['lib/defines.sh'])
+    refused('missing lib')
+    add_branch(fx, 'feat/x')
+    fx.urls[f'https://codeload.github.com/{FORK}/zip/{COMMIT}'].append('cut')
+    refused('curl: (18)')
+    add_branch(fx, 'feat/x')
+    fx.space(163839)
+    refused('Not enough free space')
+    fx.space(163840)
+    assert 'is ready' in fx.worker('run', *choose).stdout
 
 
 def test_unsigned_applies_only_to_its_own_repository(fx):
@@ -449,6 +825,22 @@ def test_a_source_cannot_replace_the_official_repository(fx):
     assert not (fx.update / 'ready').exists()
     add_source(fx, 'mirror', f'repository={REPO}-fork\n')
     assert 'options=official mirror\n' in fx.worker('settings').stdout
+
+
+def test_official_branches_are_never_offered(fx):
+    unsigned_fork(fx)
+    fx.refs(FORK, [('main', COMMIT)])
+    choose = ['source=fork', *branch_option(fx, 'main')]
+    for repository in [REPO, 'PiotrMocko/MZD-V74-Tweaks', REPO + '.git']:
+        fx.refs(repository, [('main', COMMIT)])
+        add_branch(fx, 'main', repo=repository)
+    for repository in [REPO, 'PiotrMocko/MZD-V74-Tweaks', REPO + '.git']:
+        add_source(fx, 'fork', f'repository={repository}\nunsigned=true\nbranches=true\n')
+        assert list(fx.settings()) == [('*', 'Release Latest release'), ('official', 'Release 2.2.0'), ('*', 'Branch Choose a branch')], repository
+        for source in ['source=fork', 'source=official']:
+            fx.worker('run', source, *choose[1:], code=1)
+    assert 'codeload' not in (fx.base / 'requests').read_text()
+    assert not (fx.update / 'ready').exists()
 
 
 def test_missing_signature_keeps_the_downloaded_update(fx):
@@ -569,7 +961,8 @@ def test_own_tweaks_are_kept(fx):
 
 def test_without_a_release_list_every_tweak_is_kept(fx):
     (fx.usb / 'lib/release-tweaks.txt').unlink()
-    assert 'kept: curl-ssl dropped update-installer.' in fx.worker('run').stdout
+    result = fx.worker('run').stdout
+    assert 'kept: curl-ssl dropped update-installer.' in result and 'does not contain' not in result
     assert fx.apply() == 0 and (fx.usb / 'tweaks/dropped/run.sh').exists()
 
 
@@ -619,7 +1012,7 @@ def test_low_space(fx):
 
 
 def test_cancel_during_download(fx):
-    fx.urls[fx.cdn + '/zip?sig=a%2Bb&x=1'] = 'stall'
+    fx.urls[fx.cdn + '/zip?sig=a%2Bb&x=1'].append('stall')
     write(fx.base / 'network.json', json.dumps({'urls': fx.urls}))
     before = fx.package_files()
     progress = fx.base / 'progress'
@@ -627,7 +1020,7 @@ def test_cancel_during_download(fx):
                                env=dict(fx.env, UPDATE_STALL_SECONDS='3000', MZD_PROGRESS_FILE=str(progress)), stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     requests = fx.base / 'requests'
     for _ in range(tries(300, 0.1)):
-        if requests.exists() and '/zip?' in requests.read_text():
+        if requests.exists() and requests.read_text().count('/zip?') == 2:
             break
         time.sleep(0.1)
     for _ in range(tries(50, 0.1)):
@@ -910,7 +1303,11 @@ def test_release_zip_lists_its_tweaks(fx):
 test_curl_is_the_one_curl_ssl_installs()
 test_pure_functions()
 cases = [(test_status_and_arguments,), (test_source_choices,), (test_other_repository,), (test_unsigned_repository,), (test_unsigned_applies_only_to_its_own_repository,),
-         (test_a_source_cannot_replace_the_official_repository,), (test_missing_signature_keeps_the_downloaded_update,), (test_discard,), (test_discard_does_not_touch_an_unfinished_update,),
+         (test_a_source_cannot_replace_the_official_repository,), (test_official_branches_are_never_offered,),
+         (test_versions_of_each_repository,), (test_branches_are_sorted_by_their_last_push,), (test_failed_lookup_keeps_the_list, 'releases'), (test_failed_lookup_keeps_the_list, 'branches'),
+    (test_only_published_releases_are_listed,), (test_missing_package_keeps_the_downloaded_update,), (test_branches_need_their_own_line,), (test_versions_without_an_answer,), (test_long_version_lists,), (test_older_release,),
+         (test_older_release_without_a_signature,), (test_branch,), (test_branch_is_new_until_its_commit_is_installed,), (test_back_from_a_branch_to_a_release,), (test_an_empty_branch_marker_is_no_branch,), (test_a_choice_that_left_the_list,), (test_branch_failures,),
+         (test_missing_signature_keeps_the_downloaded_update,), (test_discard,), (test_discard_does_not_touch_an_unfinished_update,),
          (test_replace_with_older_or_same_version,), (test_check,), (test_check_keeps_a_downloaded_update,), (test_preflight,), (test_download_failures,), (test_download_and_apply,),
          (test_unfinished_apply_keeps_the_only_copy,), (test_failed_apply_is_reported,), (test_exit_after_failed_apply,),
          (test_own_tweaks_are_kept,), (test_without_a_release_list_every_tweak_is_kept,), (test_failed_copy_of_an_own_tweak,),
