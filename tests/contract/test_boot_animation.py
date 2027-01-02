@@ -204,11 +204,14 @@ with tempfile.TemporaryDirectory(prefix='cmu-boot-animation-') as temporary:
         checks += 1
         return r
 
-    def run_reset(phase, code=0, extra_env=None):
+    def run_reset(phase, code=0, extra_env=None, usb_hook=False):
+        # Restore System runs the saved hook with the saved settings, or the USB hook when nothing is installed.
         global checks
-        cfg = dict(env, **(extra_env or {}))
+        package = persist / 'mzd-tweaks/installed' / ID / 'package'
+        hook = folder if usb_hook else package / 'tweaks' / ID
+        cfg = dict(env, **({} if usb_hook else {'MZD_SETTINGS_FILE': bp(package / 'settings.conf')}), **(extra_env or {}))
         r = subprocess.run(
-            [SHELL, '-c', 'exec /bin/sh ' + shlex.quote(bp(folder / 'reset.sh')) + ' ' + phase],
+            [SHELL, '-c', 'exec /bin/sh ' + shlex.quote(bp(hook / 'reset.sh')) + ' ' + phase],
             env=cfg,
             capture_output=True,
             text=True,
@@ -340,12 +343,30 @@ with tempfile.TemporaryDirectory(prefix='cmu-boot-animation-') as temporary:
     r = run_reset('check', 1)
     assert 'does not match the OEM hash' in r.stderr
     anim_backups['TranLogo.ivf'].unlink()
+    anim_backups['TranLogo.ivf'].symlink_to(base / 'missing-backup')
+    r = run_reset('check', 1)
+    assert 'Unreadable boot animation OEM backup' in r.stderr, r.stderr
+    anim_backups['TranLogo.ivf'].unlink()
     r = run_reset('check', 1)
     assert 'no verified OEM backup' in r.stderr
     anim_backups['TranLogo.ivf'].write_bytes(stock_anims['TranLogo.ivf'])
+    # A deleted file is recreated from its verified backup, but must be back at the end.
     anim_targets['TranLogoEnd.ivf'].unlink()
+    run_reset('check', 0)
+    run_reset('prepare', 0, reset_env)
+    anim_targets['TranLogo.ivf'].write_bytes(stock_anims['TranLogo.ivf'])
+    r = run_reset('finish', 1, reset_env)
+    assert 'Missing or unsupported boot animation resource' in r.stderr, r.stderr
+    anim_targets['TranLogo.ivf'].write_bytes(anim_assets['TranLogo.ivf'].read_bytes())
+    anim_backups['TranLogoEnd.ivf'].unlink()
     r = run_reset('check', 1)
     assert 'Missing or unsupported boot animation resource' in r.stderr
+    anim_backups['TranLogoEnd.ivf'].write_bytes(stock_anims['TranLogoEnd.ivf'])
+    (base / 'link-target').write_bytes(stock_anims['TranLogoEnd.ivf'])
+    anim_targets['TranLogoEnd.ivf'].symlink_to(base / 'link-target')
+    r = run_reset('check', 1)
+    assert 'Missing or unsupported boot animation resource' in r.stderr
+    anim_targets['TranLogoEnd.ivf'].unlink()
     anim_targets['TranLogoEnd.ivf'].write_bytes(anim_assets['TranLogoEnd.ivf'].read_bytes())
     table = folder / 'assets/animations.tsv'
     table_text = table.read_text(encoding='utf-8')
@@ -356,7 +377,7 @@ with tempfile.TemporaryDirectory(prefix='cmu-boot-animation-') as temporary:
         table_text + table_text.splitlines(keepends=True)[0],
     ]:
         write(table, broken_table)
-        r = run_reset('check', 1)
+        r = run_reset('check', 1, usb_hook=True)
         assert 'Boot animation table' in r.stderr and 'selected collection' in r.stderr, r.stderr
         r = direct(['status'], 1)
         assert r.stdout == '' and 'Boot animation table' in r.stderr, r.stderr
@@ -365,13 +386,13 @@ with tempfile.TemporaryDirectory(prefix='cmu-boot-animation-') as temporary:
     for name in ['Tranlogo2.ivf', 'Mazda2.png']:
         unknown_file = folder / 'assets/collections/fading-logo' / name
         write(unknown_file, 'unknown')
-        for r in [run_reset('check', 1), direct(['status'], 1)]:
+        for r in [run_reset('check', 1, usb_hook=True), direct(['status'], 1)]:
             assert r.stdout == '' and 'unknown file' in r.stderr and name in r.stderr, r.stderr
         unknown_file.unlink()
     shipped = folder / 'assets/collections/fading-logo'
     shipped.rename(base / 'shipped')
     shipped.mkdir()
-    for r in [run_reset('check', 1), direct(['status'], 1)]:
+    for r in [run_reset('check', 1, usb_hook=True), direct(['status'], 1)]:
         assert r.stdout == '' and 'collection is empty' in r.stderr, r.stderr
     shipped.rmdir()
     (base / 'shipped').rename(shipped)
@@ -502,10 +523,29 @@ with tempfile.TemporaryDirectory(prefix='cmu-boot-animation-') as temporary:
     r = direct(['uninstall'])
     assert 'already uninstalled; nothing changed' in r.stdout, r.stdout
 
-    # 9. The selected collection decides which animations are replaced, owned and saved.
-    all_stock = {**stock_anims, **other_stock}
+    # 8b. Not installed: the hook on the USB drive owns nothing, so it reports other content and never blocks.
     for name in anim_names:
         anim_backups[name].unlink()  # Direct worker runs above leave them to the package controller.
+    first, second = (anim_targets[name] for name in anim_names)
+    for content, backup, reason in [
+        (b'foreign transition animation', None, 'Left unchanged'),
+        (b'foreign transition animation', b'foreign backup', 'Left unchanged'),
+        (None, None, 'Missing or unsupported'),
+    ]:
+        first.unlink()
+        if content is not None:
+            first.write_bytes(content)
+        if backup is not None:
+            anim_backups[anim_names[0]].write_bytes(backup)
+        for phase in ['check', 'prepare', 'finish']:
+            r = run_reset(phase, 0, reset_env, usb_hook=True)
+            assert reason in r.stdout and str(first.name) in r.stdout and second.name not in r.stdout, (phase, r.stdout)
+            assert (first.read_bytes() if first.exists() else None) == content
+        anim_backups[anim_names[0]].unlink(missing_ok=True)
+        first.write_bytes(stock_anims[anim_names[0]])
+
+    # 9. The selected collection decides which animations are replaced, owned and saved.
+    all_stock = {**stock_anims, **other_stock}
     saved = persist / 'mzd-tweaks/installed' / ID
     all_collections = {**extra_collections, 'widescreen': sorted(all_stock)}
     for collection, names in all_collections.items():

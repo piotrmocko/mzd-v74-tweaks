@@ -229,11 +229,13 @@ with tempfile.TemporaryDirectory(prefix='cmu-widescreen-') as temporary:
         checks += 1
         return r
 
-    def run_reset(phase, code=0, extra_env=None):
+    def run_reset(phase, code=0, extra_env=None, usb_hook=False):
+        # Restore System runs the saved hook, or the one on the USB drive when nothing is installed.
         global checks
+        hook = folder if usb_hook else persist / 'mzd-tweaks/installed' / ID / 'package/tweaks' / ID
         cfg = dict(env, **(extra_env or {}))
         r = subprocess.run(
-            [SHELL, '-c', 'exec /bin/sh ' + shlex.quote(bp(folder / 'reset.sh')) + ' ' + phase],
+            [SHELL, '-c', 'exec /bin/sh ' + shlex.quote(bp(hook / 'reset.sh')) + ' ' + phase],
             env=cfg,
             capture_output=True,
             text=True,
@@ -310,6 +312,17 @@ with tempfile.TemporaryDirectory(prefix='cmu-widescreen-') as temporary:
     r = run_reset('finish', 1, reset_env)
     assert 'Unknown or altered widescreen file' in r.stderr and css_target.read_bytes() == b'altered css'
     css_target.write_bytes(css_asset.read_bytes())
+    font_dir.rename(base / 'moved-fonts')
+    font_dir.symlink_to(base / 'moved-fonts')
+    for phase in ['check', 'finish']:
+        r = run_reset(phase, 1, reset_env)
+        assert 'Symbolic link in the path of a widescreen file' in r.stderr, r.stderr
+    font_dir.unlink()
+    (base / 'moved-fonts').rename(font_dir)
+    # That finish stopped at the fonts below the link; put back what it had already removed.
+    css_target.write_bytes(css_asset.read_bytes())
+    for name in font_names:
+        font_base_targets[name].write_bytes(font_assets[name].read_bytes())
     run_reset('finish', 0, {'ACTION': 'run', 'MZD_RESET_DIR': bp(reset_dir), 'MZD_SYSTEM': bp(sys_dir)})
     assert not css_target.exists()
     for name in font_names:
@@ -333,6 +346,21 @@ with tempfile.TemporaryDirectory(prefix='cmu-widescreen-') as temporary:
 
     call(['action', ID, 'uninstall'])
     deep('uninstalled')
+
+    # 6b. Not installed: the hook on the USB drive reports a file of another mod, leaves it and never blocks.
+    css_target.write_bytes(b'css of another mod')
+    for phase in ['check', 'prepare', 'finish']:
+        r = run_reset(phase, 0, reset_env, usb_hook=True)
+        assert 'Left unchanged' in r.stdout and css_target.name in r.stdout, r.stdout
+        assert css_target.read_bytes() == b'css of another mod'
+    css_target.unlink()
+    font_dir.rename(base / 'moved-fonts')
+    run_reset('check', 0, usb_hook=True)
+    font_dir.symlink_to(base / 'moved-fonts')
+    r = run_reset('check', 0, usb_hook=True)
+    assert 'Symbolic link in the path, not installed' in r.stdout, r.stdout
+    font_dir.unlink()
+    (base / 'moved-fonts').rename(font_dir)
 
     # 7. Busy root remount handling on committed uninstall vs uncommitted/non-busy failures.
     call(['action', ID, 'install'])

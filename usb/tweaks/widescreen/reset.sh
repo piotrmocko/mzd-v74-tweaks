@@ -6,7 +6,7 @@ case "$1" in check|prepare|finish) phase=$1 ;; *) exit 1 ;; esac
 SELF=$(readlink -f "$0") || exit 1
 HERE=$(dirname "$SELF")
 ROOT=$(CDPATH= cd "$HERE/../.." && pwd) || exit 1
-for lib in report system manifest shim; do . "$ROOT/lib/$lib.sh" || exit 1; done
+for lib in report system manifest packages shim; do . "$ROOT/lib/$lib.sh" || exit 1; done
 mzd_manifest_load "$HERE/manifest.conf" || exit 1
 mzd_require_tools awk cmp rm || exit 1
 mzd_validate_firmware "$FIRMWARE" || exit 1
@@ -34,13 +34,21 @@ if [ "$phase" != check ]; then
     }
 fi
 
-tab=$(printf '\t')
+# The hook on the USB drive also runs when this tweak is not installed. It owns no file
+# then, so a file of another mod must not block the recovery of the CMU.
+case "$ROOT" in "$MZD_PACKAGE_STORE"/*/package) owned=1 ;; *) owned=0 ;; esac
 
+tab=$(printf '\t')
 while IFS="$tab" read -r target asset; do
     mzd_asset_readable "$asset" || exit 1
-    mzd_shim_parent_ok "$target" || exit 1
+    mzd_shim_parent_ok "$target" || {
+        [ "$owned" = 0 ] || { printf 'Symbolic link in the path of a widescreen file: %s\n' "$target" >&2; exit 1; }
+        printf 'Symbolic link in the path, not installed by this tweak: %s\n' "$target"
+        continue
+    }
     if [ -e "$target" ] || [ -L "$target" ]; then
         mzd_asset_readable "$target" && cmp -s "$target" "$asset" || {
+            [ "$owned" = 1 ] || { printf 'Left unchanged, not installed by this tweak: %s\n' "$target"; continue; }
             printf 'Unknown or altered widescreen file: %s\n' "$target" >&2
             exit 1
         }
