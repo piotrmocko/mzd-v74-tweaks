@@ -21,6 +21,14 @@ Displays turn-by-turn navigation directions, maneuver arrows, and street names f
 - **Bridge runtime log**: `/tmp/carplay_bridge.log` (written during active navigation).
 - **Installer logs**: Saved on the USB drive under `reports/carplay-hud/`.
 
+## Change from upstream 2.0.0
+
+In countries that drive on the left, roundabout exits were drawn mirrored: a left exit pointed right.
+`source/left-hand-roundabout.patch` corrects this; right-hand traffic is unchanged. The shipped library is
+`source/mazda-carplay-hud-source.zip` plus that patch, built with the upstream Makefile and m3-toolchain `61ec0343`.
+The Makefile links objects in `find` order, which changes the output bytes; the shipped order is `main`, `nav`, `oem/*`,
+`hud/hud_send`, `devmgr_shim`.
+
 ## Credits and license
 
 - Upstream author: `@KidMixer` ([KidMixer/mazda-carplay-hud](https://github.com/KidMixer/mazda-carplay-hud/releases/tag/v2.0.0))
