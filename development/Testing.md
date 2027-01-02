@@ -240,6 +240,25 @@ MZD_WORKER_LIST=1 MZD_WORKER_PART=1/6 sh tools/busybox/image/run-workers.sh
 
 It needs the test image from an earlier `workers` run; on an x86 machine add `IMAGE=cmu-tweak-test:local-x86`.
 
+## Upgrade tests
+
+An installed tweak keeps its own copy of `usb/lib` in the car and is uninstalled with that copy, also after the USB drive
+has a newer release. A saved GUI tweak also reads the manifest of every other installed tweak with it. That code cannot be
+fixed afterwards, so a new release has to work next to it. Tests that use only the current code do not show this: an
+installed tweak without a `target` blocked the uninstall of every GUI tweak from 2.1.2 and older (#228).
+
+`python tests/contract/test_upgrade.py` reads the manifest of every tweak that can be installed with the `manifest.sh` of
+each release in `tests/fixtures/release-<version>/lib/`. If it fails, change the manifest, not the fixture.
+
+- **Add a release** when it changed `usb/lib/manifest.sh`:
+  `git show <tag>:usb/lib/manifest.sh > tests/fixtures/release-<tag>/lib/manifest.sh`. The copy of 2.1.2 also covers 2.1.0 and
+  2.1.1, where the file is the same.
+- **2.0.0 cannot be covered.** It accepts a single firmware version and rejects every manifest with a list, which all
+  installable tweaks have. A GUI tweak from 2.0.0 cannot be uninstalled while a newer tweak is installed.
+- **Write a test of your own** for a change that saved code can meet in another way, such as the saved package format, the
+  GUI registry or a file that several tweaks share. Install with the old release's code, install or update with the
+  current one, then uninstall in both orders. Take the old code from the release, not from the current code with a patch.
+
 ## Offline styling preview on Windows
 
 Open `tools/preview.cmd` to rebuild and open a disposable local HTML preview.

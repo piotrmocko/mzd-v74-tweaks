@@ -1,13 +1,13 @@
 #!/bin/sh
 # Runs the shipped ARM curl under qemu-arm against local test servers, with a fake RTC.
 # Usage (Linux, as root; needs qemu-user-static and openssl):
-#   sh tests/tweaks/curl-ssl/tls.sh [path/to/m3-toolchain] [online]
+#   sh tests/tweaks/update-installer/tls.sh [path/to/m3-toolchain] [online]
 # "online" also downloads from github.com with the shipped CA certificates.
 set -eu
 ROOT=$(CDPATH= cd "$(dirname "$0")/../../.." && pwd)
 TC="${1:-$ROOT/src/mazda/m3-toolchain}"
-ASSETS="$ROOT/usb/tweaks/curl-ssl/assets"
-CA=/tmp/mnt/data_persist/mzd-tweaks/curl-ssl/cacert.pem
+ASSETS="$ROOT/usb/tweaks/update-installer/assets"
+CA=/cacert.pem
 RTC=/sys/class/rtc/rtc0/since_epoch
 DAY=86400
 
@@ -19,7 +19,7 @@ trap 'exit 143' TERM
 
 # In a chroot, so that a missing RTC file is missing and not the one of this machine.
 car="$work/car"
-mkdir -p "$car/dev" "$car/etc" "$car$(dirname "$RTC")" "$car$(dirname "$CA")"
+mkdir -p "$car/dev" "$car/etc" "$car$(dirname "$RTC")"
 cp -a "$TC/arm-cortexa9_neon-linux-gnueabi/sysroot/lib" "$car/lib"
 cp "$(command -v qemu-arm-static)" "$car/qemu"
 cp "$ASSETS/curl" "$car/curl"
@@ -49,7 +49,7 @@ failed=0
 check() {
     name=$1; expected=$2; text=$3; shift 3
     code=0
-    output=$(chroot "$car" /qemu /curl -q -sS -o /dev/null -w 'HTTP %{http_code}\n' --connect-timeout 20 "$@" 2>&1) || code=$?
+    output=$(chroot "$car" /qemu /curl -q -sS --cacert "$CA" -o /dev/null -w 'HTTP %{http_code}\n' --connect-timeout 20 "$@" 2>&1) || code=$?
     if [ "$code" = "$expected" ] && printf '%s\n' "$output" | grep -qF -- "$text"; then
         echo "ok    $name"
     else
@@ -82,10 +82,10 @@ echo "$((now + 3600))" > "$car$RTC"
 cp "$ASSETS/cacert.pem" "$car$CA"
 check 'untrusted CA' 60 'not correctly signed by the trusted CA' "$good"
 rm "$car$CA"
-check 'missing CA file' 77 '' "$good"
+check 'missing CA file' 2 'does not exist' "$good"
 if [ "${2:-}" = online ]; then
     cp "$ASSETS/cacert.pem" "$car$CA"
     check 'github.com with the shipped CA certificates' 0 'HTTP 200' https://github.com/
 fi
 [ "$failed" = 0 ] || exit 1
-echo CURL_SSL_TLS_PASSED
+echo CURL_TLS_PASSED

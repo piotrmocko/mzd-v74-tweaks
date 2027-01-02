@@ -1,11 +1,12 @@
 #!/bin/sh
 # Developer step only: the tweak ships the compiled program.
-# Builds usb/tweaks/curl-ssl/assets/curl from the pinned curl and Mbed TLS releases and
+# Builds usb/tweaks/update-installer/assets/curl from the pinned curl and Mbed TLS releases and
 # writes the pinned Mozilla CA certificates next to it.
 #
 # Usage (Linux x86_64; needs cmake, make, curl, xz, bzip2, python3):
-#   sh build/curl-ssl.sh [path/to/m3-toolchain]
-# The build directory is fixed, because its path can end up in the output.
+#   sh build/curl.sh [path/to/m3-toolchain]
+# The build directory is fixed, because its path can end up in the output. The built-in CA path is not used: fetch.sh
+# passes --cacert. It stays as it is, so that the program is the one that was tested in a car.
 set -eu
 ROOT=$(CDPATH= cd "$(dirname "$0")/.." && pwd)
 TC="${1:-$ROOT/src/mazda/m3-toolchain}"
@@ -13,8 +14,8 @@ TC=$(CDPATH= cd "$TC" && pwd)
 TARGET=arm-cortexa9_neon-linux-gnueabi
 CROSS="$TC/bin/$TARGET"
 SYSROOT="$TC/$TARGET/sysroot"
-ASSETS="$ROOT/usb/tweaks/curl-ssl/assets"
-SOURCES="$ROOT/.cache/curl-ssl"
+ASSETS="$ROOT/usb/tweaks/update-installer/assets"
+SOURCES="$ROOT/.cache/curl"
 WORK=/tmp/mzd-curl-ssl-build
 
 CURL=8.24.0
@@ -51,7 +52,7 @@ trap 'exit 143' TERM
 cd "$WORK"
 tar xf "$SOURCES/curl-$CURL.tar.xz"
 tar xf "$SOURCES/mbedtls-$MBEDTLS.tar.bz2"
-cp "$ROOT/src/mazda/curl-ssl/crypto_config.h" "$ROOT/src/mazda/curl-ssl/rtc_time.c" .
+cp "$ROOT/src/mazda/curl/crypto_config.h" "$ROOT/src/mazda/curl/rtc_time.c" .
 FLAGS="-march=armv7-a -mtune=cortex-a9 -mfpu=neon --sysroot=$SYSROOT -std=gnu99 -Os -ffunction-sections -fdata-sections"
 JOBS=$(nproc)
 

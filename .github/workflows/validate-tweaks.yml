@@ -97,6 +97,8 @@ jobs:
         run: python tools/validate.py
       - name: Check manifest readers and data-only parsing
         run: python tests/contract/test_manifest.py
+      - name: Check that saved code of earlier releases reads the current manifests
+        run: python tests/contract/test_upgrade.py
       - name: Test shared shim loading, rollback and saved removal
         run: python tests/contract/test_shims.py
       - name: Test settings validation, saved values and background jobs

@@ -24,7 +24,6 @@
   - [CarPlay Display](Tweak-CarPlay-Display)
   - [CarPlay HUD Mod](Tweak-CarPlay-HUD)
   - [CarPlay Wireless](Tweak-CarPlay-Wireless)
-  - [Secure Downloads (curl)](Tweak-Secure-Downloads)
   - [Instrument Cluster & HUD Language](Tweak-Cluster-Language)
   - [TP-Link Archer T2U Wi-Fi 5GHz RTL8811AU Driver](Tweak-TP-Link-RTL8811AU)
   - [Aftermarket Screen Flicker Fix](Tweak-LVDS-Handshake-Fix)

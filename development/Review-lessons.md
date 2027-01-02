@@ -99,6 +99,8 @@ document and correct the lesson.
 
 ## Tests
 
+- Test a change to the manifest or the saved package format against the code of released versions, which stays in the
+  car with every installed tweak. See [Upgrade tests](Testing.md#upgrade-tests). (#228)
 - Show that a new test fails without the fix. (#205, #210)
 - Reproduce the state a real interruption leaves. A saved package is `uninstalling` then, not `installed`, and after
   a successful uninstall there is no saved package at all. (#165, #205)

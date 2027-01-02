@@ -5,10 +5,11 @@ drive. The launcher applies it on Exit, which **OK** on the result starts (`MZD_
 
 ## Download
 
-- `fetch.sh` downloads with the curl of the tweak `curl-ssl`, which checks the certificate and the host name. It is declared
-  in `requires`; while it is not installed, the detail view shows a warning (`preflight`) and Run refuses. The menu does not
-  show it as unavailable, because the launcher does not ask a command tweak for its status. **Delete the download** works without it.
-- curl refuses every connection while the car has no valid date, or when GitHub uses a CA that is newer than the installed
+- `fetch.sh` downloads with the curl in `assets/`, which checks the certificate and the host name. It runs from a copy in
+  RAM that is deleted after the run. [How it is built](../usb/tweaks/update-installer/README.md#the-included-curl) is in the README.
+- It is not a tweak of its own: GUI tweaks saved by 2.1.2 and older cannot be uninstalled next to an installed tweak without a
+  `target` (see [Upgrade tests](Testing.md#upgrade-tests)). A command tweak is never installed, so they do not read it.
+- curl refuses every connection while the car has no valid date, or when GitHub uses a CA that is newer than the shipped
   `cacert.pem`. The USB drive then has to be updated on a computer.
 - A release must also carry a signature, checked with the factory `openssl`. It protects against a release that somebody
   else published on GitHub. The version inside the package must equal the announced one.

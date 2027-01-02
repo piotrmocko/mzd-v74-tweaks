@@ -37,6 +37,7 @@ base = %(base)r
 args = sys.argv[1:]
 option = lambda name: args[args.index(name) + 1]
 assert args[0] == '-q' and args[1] == '-fsSL' and option('--proto') == '=https' and not {'-k', '--insecure'} & set(args)
+assert option('--cacert') == %(cacert)r and sys.argv[0].startswith('/tmp/mzd-update-installer.')
 config = json.load(open(base + '/network.json'))
 status = '000'
 
@@ -112,17 +113,15 @@ class Usb:
             helper = self.usb / 'lib' / name
             write(helper, helper.read_text().replace('/proc/mounts', str(mounts))
                   .replace('/tmp/mnt/sd[a-z][0-9]*|/mnt/sd[a-z][0-9]*', shlex.quote(str(self.usb))))
-        write(self.usb / 'lib/release-tweaks.txt', 'update-installer\ncurl-ssl\ndropped\n')
+        write(self.usb / 'lib/release-tweaks.txt', 'update-installer\ndropped\n')
         write(self.usb / 'tweaks/dropped/run.sh', 'dropped\n')
         apply_helper = self.usb / 'lib/update-apply.sh'
         write(apply_helper, apply_helper.read_text().replace('/tmp/mzd-update-apply.lock', str(base / 'apply.lock')))
         values = {'python': sys.executable, 'base': str(base), 'real': REAL_OPENSSL}
         write(self.bins / 'openssl', FAKE_OPENSSL % values)
         write(self.bins / 'unzip', FAKE_UNZIP % values)
-        write(base / 'curl-ssl/curl', FAKE_CURL % values)
-        fetch = self.usb / 'tweaks/update-installer/fetch.sh'
-        write(fetch, fetch.read_text().replace('/tmp/mnt/data_persist/mzd-tweaks/curl-ssl/curl', str(base / 'curl-ssl/curl')))
-        self.curl_state('installed')
+        self.assets = self.usb / 'tweaks/update-installer/assets'
+        write(self.assets / 'curl', FAKE_CURL % dict(values, cacert=str(self.assets / 'cacert.pem')), 0o644)
         write(self.bins / 'mount', '#!/bin/sh\nexit 0\n')
         self.space(1000000)
         self.route('0.0.0.0 192.168.1.1 0.0.0.0 UG 0 0 0 wlan0')
@@ -136,9 +135,6 @@ class Usb:
         else:
             write(self.key, 'fake key\n')
         self.release('2.2.0')
-
-    def curl_state(self, state):
-        write(self.usb / 'tweaks/curl-ssl/run.sh', f'#!/bin/sh\n[ -z "${{MZD_SETTINGS_FILE:-}}${{MZD_SETTINGS_LIVE:-}}" ] || exit 1\necho {state}\n')
 
     def space(self, free_kb):
         write(self.bins / 'df', f'#!/bin/sh\necho "Filesystem 1024-blocks Used Available Capacity Mounted"\necho "usb 2000000 1 {free_kb} 1% /usb"\n')
@@ -194,7 +190,7 @@ class Usb:
         for name, text in self.content.items():
             if name != 'installer.conf':
                 assert (self.usb / name).read_text() == text, name
-        for name in ['update-installer', 'curl-ssl', 'dropped']:
+        for name in ['update-installer', 'dropped']:
             assert not (self.usb / 'tweaks' / name).exists(), 'folders are replaced, not merged'
         self.assert_user_files()
 
@@ -212,15 +208,19 @@ def fetch_function(call):
                           capture_output=True, text=True, timeout=limit(10))
 
 
-def test_curl_is_the_one_curl_ssl_installs():
+def test_shipped_curl():
     folder = ROOT / 'usb/tweaks/update-installer'
-    path = next(line.split('=', 1)[1] for line in (folder / 'fetch.sh').read_text().splitlines() if line.startswith('UPDATE_CURL='))
-    curl_ssl = ROOT / 'usb/tweaks/curl-ssl'
-    components = [line.split('\t')[:2] for line in (curl_ssl / 'components.tsv').read_text().splitlines()]
-    assert ['executable', path] in components, path
-    name = next(line.split('=', 1)[1] for line in (curl_ssl / 'manifest.conf').read_text().splitlines() if line.startswith('name='))
-    assert f'Install System > {name} first' in (folder / 'run.sh').read_text()
-    assert 'requires=curl-ssl\n' in (folder / 'manifest.conf').read_text()
+    program = (folder / 'assets/curl').read_bytes()
+    assert program[:7] == b'\x7fELF\x01\x01\x01' and program[16:20] == b'\x02\x00\x28\x00', 'Expected an ARM ELF32 program.'
+    assert b'/sys/class/rtc/rtc0/since_epoch\0' in program, 'The date must come from the RTC.'
+    assert b'/dev/urandom\0' in program and b'/dev/random\0' not in program, '/dev/random can block on the CMU.'
+    assert (folder / 'assets/cacert.pem').read_text(encoding='utf-8').count('-----BEGIN CERTIFICATE-----') > 100
+    script = (ROOT / 'build/curl.sh').read_text(encoding='utf-8')
+    readme = (folder / 'README.md').read_text(encoding='utf-8')
+    pins = [line.split('=')[1] for line in script.splitlines() if line.startswith(('CURL', 'MBEDTLS', 'CACERT'))]
+    assert len(pins) == 6
+    for pin in pins:
+        assert pin in readme, 'README does not name the pinned source: ' + pin
 
 
 def test_pure_functions():
@@ -238,20 +238,21 @@ def test_status_and_arguments(fx):
     fx.worker(); fx.worker('--help')
     assert fx.worker('status', 'extra', code=1).stdout == ''
     assert fx.worker('install', code=1).stdout == ''
-    for state in ['uninstalled', 'broken']:
-        fx.curl_state(state)
-        result = fx.worker('status')
-        assert result.stdout == 'unavailable\n' and 'Install System > Secure Downloads (curl) first' in result.stderr
-        for mode in ['download', 'check', 'replace']:
-            assert 'Install System > Secure Downloads (curl) first' in fx.worker('run', 'mode=' + mode, code=1).stderr
-        assert 'no download to delete' in fx.worker('run', 'mode=discard').stdout
-    assert not (fx.base / 'requests').exists()
-    fx.curl_state('installed')
     fx.key.rename(fx.base / 'moved-key')
     result = fx.worker('status')
     assert result.stdout == 'unavailable\n' and 'signing key' in result.stderr
     assert 'no signing key for ' + REPO in fx.worker('run', code=1).stderr
     assert 'is available' in fx.worker('run', 'mode=check').stdout
+
+
+def test_missing_curl_files(fx):
+    before = fx.package_files()
+    for name in ['curl', 'cacert.pem']:
+        moved = (fx.assets / name).rename(fx.base / name)
+        for mode in ['download', 'check', 'replace']:
+            assert 'Cannot start the download program' in fx.worker('run', 'mode=' + mode, code=1).stderr
+        moved.rename(fx.assets / name)
+    assert not (fx.base / 'requests').exists() and not fx.update.exists() and fx.package_files() == before
 
 
 def test_check(fx):
@@ -276,11 +277,6 @@ def test_check_keeps_a_downloaded_update(fx):
 
 def test_preflight(fx):
     assert fx.worker('preflight').stdout == ''
-    for state in ['uninstalled', 'broken']:
-        fx.curl_state(state)
-        kind, reason = fx.worker('preflight').stdout.rstrip('\n').split('\t')
-        assert kind == 'warning' and 'Install System > Secure Downloads (curl) first' in reason
-    fx.curl_state('installed')
     fx.route('192.168.1.0 0.0.0.0 255.255.255.0 U 0 0 0 wlan0')
     kind, reason = fx.worker('preflight').stdout.rstrip('\n').split('\t')
     assert kind == 'warning' and 'Wi-Fi' in reason and len(reason) < 512
@@ -569,7 +565,7 @@ def test_own_tweaks_are_kept(fx):
 
 def test_without_a_release_list_every_tweak_is_kept(fx):
     (fx.usb / 'lib/release-tweaks.txt').unlink()
-    assert 'kept: curl-ssl dropped update-installer.' in fx.worker('run').stdout
+    assert 'kept: dropped update-installer.' in fx.worker('run').stdout
     assert fx.apply() == 0 and (fx.usb / 'tweaks/dropped/run.sh').exists()
 
 
@@ -907,11 +903,11 @@ def test_release_zip_lists_its_tweaks(fx):
         assert package.read('lib/release-tweaks.txt') == b'one\ntwo\n' and 'lib/a.sh' in package.namelist()
 
 
-test_curl_is_the_one_curl_ssl_installs()
+test_shipped_curl()
 test_pure_functions()
 cases = [(test_status_and_arguments,), (test_source_choices,), (test_other_repository,), (test_unsigned_repository,), (test_unsigned_applies_only_to_its_own_repository,),
          (test_a_source_cannot_replace_the_official_repository,), (test_missing_signature_keeps_the_downloaded_update,), (test_discard,), (test_discard_does_not_touch_an_unfinished_update,),
-         (test_replace_with_older_or_same_version,), (test_check,), (test_check_keeps_a_downloaded_update,), (test_preflight,), (test_download_failures,), (test_download_and_apply,),
+         (test_replace_with_older_or_same_version,), (test_missing_curl_files,), (test_check,), (test_check_keeps_a_downloaded_update,), (test_preflight,), (test_download_failures,), (test_download_and_apply,),
          (test_unfinished_apply_keeps_the_only_copy,), (test_failed_apply_is_reported,), (test_exit_after_failed_apply,),
          (test_own_tweaks_are_kept,), (test_without_a_release_list_every_tweak_is_kept,), (test_failed_copy_of_an_own_tweak,),
          (test_interrupted_update_all,), (test_low_space,), (test_cancel_during_download,), (test_status_changes_nothing,),
