@@ -153,6 +153,9 @@ with tempfile.TemporaryDirectory(prefix='cmu-boot-animation-') as temporary:
     }
     for name, data in stock_anims.items():
         (resources_dir / name).write_bytes(data)
+    other_stock = {name: f'synthetic stock {name} payload\n'.encode('utf-8') for name in ['LoopLogo.ivf', 'ExitLogo.ivf', 'Mazda.png']}
+    for name, data in other_stock.items():
+        (resources_dir / name).write_bytes(data)
 
     manifest_text = (
         (folder / 'manifest.conf')
@@ -160,25 +163,33 @@ with tempfile.TemporaryDirectory(prefix='cmu-boot-animation-') as temporary:
         .replace('/jci/resources/TranLogo.ivf', bp(resources_dir / 'TranLogo.ivf'))
         .replace('f65c203f3ca52d8fcc03ad14aa040051', md5(stock_anims['TranLogo.ivf']))
     )
+    # Fixture collections next to the shipped one: one animation, and a different subset.
+    extra_collections = {'exit-only': ['ExitLogo.ivf'], 'mixed': ['LoopLogo.ivf', 'Mazda.png', 'TranLogo.ivf'], 'logo-only': ['Mazda.png']}
+    for line, extra in [('options=fading-logo', ' exit-only mixed logo-only'), ('labels=Fading Mazda logo', '|Exit only|Mixed|Logo only')]:
+        assert manifest_text.count(line + '\n') == 1, line
+        manifest_text = manifest_text.replace(line + '\n', line + extra + '\n')
     write(folder / 'manifest.conf', manifest_text)
+    for collection, names in extra_collections.items():
+        for name in names:
+            write(folder / 'assets/collections' / collection / name, f'{collection} {name}\n')
 
     managed_text = (
         (folder / 'managed-paths.tsv')
         .read_text(encoding='utf-8')
         .replace('/jci/resources', bp(resources_dir))
     )
+    managed_text += ''.join(
+        f'patch\t{bp(resources_dir / name)}\tcollection={collection}\n' for collection, names in extra_collections.items() for name in names
+    )
     write(folder / 'managed-paths.tsv', managed_text)
 
     write(
         folder / 'assets/animations.tsv',
-        ''.join(f'{name}\t{md5(stock_anims[name])}\tanimations/{name}\n' for name in anim_names),
+        ''.join(f'{name}\t{md5(data)}\n' for name, data in {**stock_anims, **other_stock}.items()),
     )
 
     for script_name, pairs in [
-        ('run.sh', [
-            ('RESOURCES_DIR=/jci/resources', 'RESOURCES_DIR=' + shlex.quote(bp(resources_dir))),
-        ]),
-        ('reset.sh', [('RESOURCES_DIR=/jci/resources', 'RESOURCES_DIR=' + shlex.quote(bp(resources_dir)))]),
+        ('collections.sh', [('RESOURCES_DIR=/jci/resources', 'RESOURCES_DIR=' + shlex.quote(bp(resources_dir)))]),
     ]:
         script = folder / script_name
         text = script.read_text(encoding='utf-8')
@@ -230,7 +241,7 @@ with tempfile.TemporaryDirectory(prefix='cmu-boot-animation-') as temporary:
 
     anim_targets = {name: resources_dir / name for name in anim_names}
     anim_backups = {name: resources_dir / f'{name}.org' for name in anim_names}
-    anim_assets = {name: folder / 'assets/animations' / name for name in anim_names}
+    anim_assets = {name: folder / 'assets/collections/fading-logo' / name for name in anim_names}
 
     # 0. Usage and invalid CLI invocations.
     for args in [[], ['--help'], ['-h']]:
@@ -409,16 +420,31 @@ with tempfile.TemporaryDirectory(prefix='cmu-boot-animation-') as temporary:
     table = folder / 'assets/animations.tsv'
     table_text = table.read_text(encoding='utf-8')
     for broken_table in [
-        table_text.splitlines(keepends=True)[0],
-        table_text.replace('\tanimations/', '\tother/', 1),
+        '',
+        table_text.replace('\n', '\tanimations/x\n', 1),
+        ''.join(table_text.splitlines(keepends=True)[1:]),
         table_text + table_text.splitlines(keepends=True)[0],
     ]:
         write(table, broken_table)
         r = run_reset('check', 1)
-        assert 'table is missing or invalid' in r.stderr
+        assert 'Boot animation table' in r.stderr and 'selected collection' in r.stderr, r.stderr
         r = direct(['status'], 1)
         assert r.stdout == '' and 'Boot animation table' in r.stderr, r.stderr
     write(table, table_text)
+    # A collection file that is not a stock animation is refused, for example a misspelled name.
+    for name in ['Tranlogo2.ivf', 'Mazda2.png']:
+        unknown_file = folder / 'assets/collections/fading-logo' / name
+        write(unknown_file, 'unknown')
+        for r in [run_reset('check', 1), direct(['status'], 1)]:
+            assert r.stdout == '' and 'unknown file' in r.stderr and name in r.stderr, r.stderr
+        unknown_file.unlink()
+    shipped = folder / 'assets/collections/fading-logo'
+    shipped.rename(base / 'shipped')
+    shipped.mkdir()
+    for r in [run_reset('check', 1), direct(['status'], 1)]:
+        assert r.stdout == '' and 'collection is empty' in r.stderr, r.stderr
+    shipped.rmdir()
+    (base / 'shipped').rename(shipped)
     run_reset('check', 0)
     run_reset('prepare', 0, reset_env)
     assert (reset_dir / 'animations.tsv').read_text(encoding='utf-8') == (folder / 'assets/animations.tsv').read_text(encoding='utf-8')
@@ -545,5 +571,49 @@ with tempfile.TemporaryDirectory(prefix='cmu-boot-animation-') as temporary:
     deep('uninstalled')
     r = direct(['uninstall'])
     assert 'already uninstalled; nothing changed' in r.stdout, r.stdout
+
+    # 9. The selected collection decides which animations are replaced, owned and saved.
+    all_stock = {**stock_anims, **other_stock}
+    for name in anim_names:
+        anim_backups[name].unlink()  # Direct worker runs above leave them to the package controller.
+    saved = persist / 'mzd-tweaks/installed' / ID
+    for collection, names in extra_collections.items():
+        call(['action', ID, 'install', 'collection=' + collection])
+        for name, data in all_stock.items():
+            target = resources_dir / name
+            if name in names:
+                assert target.read_bytes() == (folder / 'assets/collections' / collection / name).read_bytes(), (collection, name)
+                assert (resources_dir / f'{name}.org').read_bytes() == data
+            else:
+                assert target.read_bytes() == data, (collection, name)
+                assert not (resources_dir / f'{name}.org').exists(), (collection, name)
+        saved_collections = saved / f'package/tweaks/{ID}/assets/collections'
+        assert [p.name for p in saved_collections.iterdir()] == [collection]
+        assert sorted(p.name for p in (saved_collections / collection).iterdir()) == names
+        assert sorted((saved / 'paths.tsv').read_text(encoding='utf-8').splitlines()) == sorted(f'patch\t{bp(resources_dir / name)}' for name in names)
+        assert call(['statuses', ID]).stdout.split('\t')[1] == 'installed'
+        # Another collection needs an uninstall first; the same one is a no-op.
+        r = call(['action', ID, 'install'], 1)
+        assert 'Settings differ' in r.stderr, r.stderr
+        call(['action', ID, 'install', 'collection=' + collection])
+        # The saved reset hook checks the saved collection, not the default one.
+        first = resources_dir / f'{names[0]}.org'
+        backup = first.read_bytes()
+        first.unlink()
+        r = subprocess.run(
+            [SHELL, bp(saved / f'package/tweaks/{ID}/reset.sh'), 'check'],
+            env=dict(env, MZD_SETTINGS_FILE=bp(saved / 'package/settings.conf')),
+            capture_output=True, text=True, timeout=limit(90),
+        )
+        assert r.returncode == 1 and f'{names[0]}' in r.stderr and 'no verified OEM backup' in r.stderr, r.stderr
+        first.write_bytes(backup)
+        call(['action', ID, 'uninstall'])
+        for name, data in all_stock.items():
+            assert (resources_dir / name).read_bytes() == data
+            assert not (resources_dir / f'{name}.org').exists()
+        assert not saved.exists()
+    r = call(['action', ID, 'install', 'collection=unknown'], 1)
+    assert 'Invalid value for collection' in r.stderr, r.stderr
+    deep('uninstalled')
 
 print('Boot Animation checks:', checks)

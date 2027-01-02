@@ -419,7 +419,7 @@
         el("content").scrollTop = 0; controls();
     }
     function settingDefinitions(raw) {
-        var names=raw.settings ? raw.settings.split(" ") : [], defs=[], known={}, assets={}, key, parts, i, d, n;
+        var names=raw.settings ? raw.settings.split(" ") : [], defs=[], known={}, assets={}, assetDirs=0, key, parts, i, d, n;
         function integer(v) {return /^(0|[1-9][0-9]*)$/.test(v || "") && String(v).length<=10 && Number(v)<=2147483647;}
         if(names.length>16)throw new Error("Too many settings.");
         for(i=0;i<names.length;i++) {
@@ -428,7 +428,7 @@
         }
         for(key in raw)if(Object.prototype.hasOwnProperty.call(raw,key) && key.indexOf("setting.")===0) {
             parts=key.split(".");d=known["$"+parts[1]];
-            if(parts.length!==3 || !d || "type label default min max step unit help options labels asset asset_source asset_when".split(" ").indexOf(parts[2])===-1 || unescape(encodeURIComponent(raw[key])).length>(parts[2]==="options" || parts[2]==="labels"?4096:256))throw new Error("Invalid setting field: "+key);
+            if(parts.length!==3 || !d || "type label default min max step unit help options labels asset asset_source asset_when asset_dir".split(" ").indexOf(parts[2])===-1 || unescape(encodeURIComponent(raw[key])).length>(parts[2]==="options" || parts[2]==="labels"?4096:256))throw new Error("Invalid setting field: "+key);
             d[parts[2]]=raw[key];
         }
         for(i=0;i<defs.length;i++) {
@@ -453,6 +453,7 @@
                     d.asset_when===undefined || !settingValid(d,d.asset_when) || assets["$"+d.asset])throw new Error("Invalid conditional asset: "+d.key);
                 assets["$"+d.asset]=true;
             }
+            if(d.asset_dir!==undefined && (d.type!=="choice" || !/^[a-z0-9][a-z0-9_-]*$/.test(d.asset_dir) || ++assetDirs>1))throw new Error("Invalid asset folder: "+d.key);
             if(!settingValid(d,d.default))throw new Error("Invalid default: "+d.key);
         }
         return defs;

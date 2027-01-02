@@ -160,7 +160,7 @@ with tempfile.TemporaryDirectory(prefix='cmu-widescreen-') as temporary:
     )
     write(peer_state, 'uninstalled\n')
     peer_payload = {
-        name: (ROOT / 'usb/tweaks/boot-animation/assets/animations' / name).read_bytes()
+        name: (ROOT / 'usb/tweaks/boot-animation/assets/collections/fading-logo' / name).read_bytes()
         for name in ['TranLogo.ivf', 'TranLogoEnd.ivf']
     }
 

@@ -1,13 +1,23 @@
 # 🎬 Boot Animation
 
-*Part of [All Tweaks](Tweaks) (Interface)* · Version **1.0.1** · Firmware **74.00.324 / 74.00.331 - 333**
+*Part of [All Tweaks](Tweaks) (Interface)* · Version **1.1.0** · Firmware **74.00.324 / 74.00.331 - 333**
 
-Replaces the stock Mazda Connect boot transition (`TranLogo.ivf` and `TranLogoEnd.ivf`) — which transitions from the Mazda logo into the red-coins ellipse main menu — with a continued, neutral Mazda logo animation that fades out smoothly into the main screen.
+Replaces stock Mazda Connect boot animations with the collection you select before installing. The default collection, **Fading Mazda logo**, replaces the boot transition — from the Mazda logo into the red-coins ellipse main menu — with a continued, neutral Mazda logo animation that fades out smoothly into the main screen.
 
 ## ✨ Features
 
 - **Neutral fading Mazda logo transition**: Instead of animating into the factory red-colored icons arranged on an ellipse arc, the intro Mazda logo continues cleanly and fades out smoothly into your MZD Connect main screen.
-- **Minimal system footprint**: Replaces only `/jci/resources/TranLogo.ivf` and `/jci/resources/TranLogoEnd.ivf` — no CSS, font, `index.html`, or other startup/exit animation files are modified.
+- **Minimal system footprint**: Replaces only the files of the selected collection — no CSS, font, or `index.html` changes.
+
+## 📚 Collections
+
+A collection replaces some or all of the startup and exit animations and the Mazda logo image (`Mazda.png`). Files that it does not contain stay stock.
+
+| Collection | Replaced files in `/jci/resources/` |
+| --- | --- |
+| **Fading Mazda logo** | `TranLogo.ivf`, `TranLogoEnd.ivf` |
+
+Only the selected collection is copied to the car. To change it, uninstall the tweak and install it again with another collection.
 
 ## 🎞️ Before & After Comparison
 
@@ -28,12 +38,12 @@ With **Boot Animation**, the neutral fading Mazda logo blends cleanly with **eve
 
 ## 💿 Installation and Removal
 
-- **Install**: Select **Boot Animation** in the MZD Tweaks installer and choose **Install**. Restart the CMU to apply.
-- **Uninstall**: Select **Uninstall** in the installer and restart the CMU to restore the original `/jci/resources/TranLogo.ivf` and `/jci/resources/TranLogoEnd.ivf`.
+- **Install**: Select **Boot Animation** in the MZD Tweaks installer, select the **Animation collection** and choose **Install**. Restart the CMU to apply.
+- **Uninstall**: Select **Uninstall** in the installer and restart the CMU to restore the original animations.
 
 ## 📂 Files and Diagnostics
 
-- **Replaced files**: `/jci/resources/TranLogo.ivf` and `/jci/resources/TranLogoEnd.ivf` (verified `.org` backups are created automatically and cleaned up on uninstall).
+- **Replaced files**: the files of the selected collection in `/jci/resources/` (verified `.org` backups are created automatically and cleaned up on uninstall).
 - **Action reports**: Saved on the USB drive under `reports/boot-animation/<action>-<timestamp>-<unique>/`.
 
 ## 🙏 Credits and License

@@ -304,3 +304,19 @@ values keep the bundled asset unchanged and do not copy the supplied file into
 the saved package. The worker validates an enabled import during preflight.
 Ordinary `.conf` overrides retain their existing behavior. Declared conditional
 targets are never overridden through the ordinary same-name import path.
+
+### Asset folder per choice
+
+One choice setting of a tweak can select a folder of bundled assets:
+
+```ini
+setting.collection.asset_dir=collections
+```
+
+`assets/collections/` then holds exactly one folder per option, named like the option. Install and Update
+save only the folder of the selected option on the car, and the free-space check counts only that one. All
+other files of the tweak are saved as usual. The name is a single folder directly under `assets/`: lowercase
+letters, digits, underscore and hyphen. The worker reads the selected value with `mzd_setting` and uses that
+folder; without `MZD_SETTINGS_FILE` (an inspection from the USB drive) it should use the default option. When the
+options change different files, list them in `managed-paths.tsv` with the `setting=value` column.
+See [Boot Animation collections](tweaks/boot-animation.md).

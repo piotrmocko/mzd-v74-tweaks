@@ -1,5 +1,5 @@
 #!/bin/sh
-# Boot Animation transition replacement for Mazda firmware 74.00.324.
+# Replaces the stock boot animations that the selected collection contains.
 # Launcher worker; shared runtime helpers are in ../../lib/.
 set -u
 
@@ -34,7 +34,7 @@ if [ "${MZD_WORKER_DIRECT:-}" != 1 ]; then
     exec sh "$ROOT/installer.sh" action "$(basename "$HERE")" "$ACTION"
 fi
 
-for library in manifest report system status restore shim; do
+for library in manifest report system status restore shim settings; do
     file="$ROOT/lib/$library.sh"
     [ -f "$file" ] && [ ! -L "$file" ] && [ -r "$file" ] || {
         printf 'ERROR: Missing or unreadable library: %s\n' "$library" >&2
@@ -45,30 +45,7 @@ done
 
 mzd_manifest_load "$HERE/manifest.conf" || exit 1
 
-RESOURCES_DIR=/jci/resources
-ANIM_TABLE="$HERE/assets/animations.tsv"
-
-boot_anim_assets() (
-    mzd_asset_readable "$ANIM_TABLE" || {
-        printf 'Boot animation table is missing or unreadable: %s\n' "$ANIM_TABLE" >&2; exit 1;
-    }
-    awk -F "$(printf '\t')" 'NF!=3 || $1!~/^[A-Za-z0-9_-]+[.]ivf$/ || $2!~/^[0-9a-f]+$/ || length($2)!=32 || $3!=("animations/" $1) || seen[$1]++ {bad=1} END {exit bad || NR!=2}' "$ANIM_TABLE" || {
-        printf 'Boot animation table must list two animations as name, OEM MD5 and asset path: %s\n' "$ANIM_TABLE" >&2; exit 1;
-    }
-    found_primary=0
-    tab=$(printf '\t')
-    while IFS="$tab" read -r name hash asset; do
-        mzd_asset_readable "$HERE/assets/$asset" || {
-            printf 'Boot animation asset is missing or unreadable: %s\n' "$HERE/assets/$asset" >&2; exit 1;
-        }
-        if [ "$RESOURCES_DIR/$name" = "$APP" ] && [ "$hash" = "$ORIGINAL" ]; then
-            found_primary=1
-        fi
-    done < "$ANIM_TABLE"
-    [ "$found_primary" = 1 ] || {
-        printf 'Boot animation table does not match the manifest target and OEM backup hash.\n' >&2; exit 1;
-    }
-)
+. "$HERE/collections.sh" || exit 1
 
 # A failed md5sum is an inspection error, never evidence of altered content.
 boot_anim_hash() (
@@ -83,7 +60,7 @@ boot_anim_hash() (
 # tweak's own payload is present, so other content counts as absent there.
 # Widescreen replaces the same files; its own checks still refuse our payload.
 boot_anim_state() (
-    boot_anim_assets || exit 1
+    rows=$(boot_anim_rows) || exit 1
     installed=0; original=0; unknown=0; total=0
     tab=$(printf '\t')
     while IFS="$tab" read -r name hash asset; do
@@ -113,7 +90,7 @@ boot_anim_state() (
         current=$(boot_anim_hash "$target") || exit 1
         if [ "$current" = "$hash" ]; then
             original=$((original + 1))
-        elif cmp -s "$target" "$HERE/assets/$asset"; then
+        elif cmp -s "$target" "$asset"; then
             installed=$((installed + 1))
             if [ "$backup" != valid ]; then
                 printf 'Boot animation resource has no verified original backup: %s\n' "$target" >&2
@@ -125,7 +102,9 @@ boot_anim_state() (
             printf 'Unknown or altered resource at boot animation path; nothing overwritten: %s\n' "$target" >&2
             unknown=1
         fi
-    done < "$ANIM_TABLE"
+    done <<EOF
+$rows
+EOF
     if [ "$unknown" = 1 ]; then
         if [ "$installed" -gt 0 ]; then printf 'broken\n'; else printf 'unavailable\n'; fi
     elif [ "$installed" = "$total" ]; then
@@ -190,6 +169,7 @@ boot_anim_write() (
 )
 
 boot_anim_plan() {
+    rows=$(boot_anim_rows) || return 1
     mkdir "$MZD_REPORT/anim-files" || return 1
     number=0
     tab=$(printf '\t')
@@ -202,13 +182,15 @@ boot_anim_plan() {
         printf '%s\n' "$hash" > "$folder/oem.md5" || return 1
         cp -a "$target" "$folder/before.data" && cmp -s "$target" "$folder/before.data" || return 1
         if [ "$ACTION" = install ]; then
-            cp "$HERE/assets/$asset" "$folder/after.data" || return 1
+            cp "$asset" "$folder/after.data" || return 1
         elif [ "$(mzd_hash "$target")" = "$hash" ]; then
             cp "$target" "$folder/after.data" || return 1
         else
             cp "$target.org" "$folder/after.data" || return 1
         fi
-    done < "$ANIM_TABLE"
+    done <<EOF
+$rows
+EOF
     for folder in "$MZD_REPORT/anim-files/"*; do
         mzd_hash "$folder/before.data" > "$folder/before.md5" || return 1
         mzd_hash "$folder/after.data" > "$folder/after.md5" || return 1

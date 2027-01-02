@@ -77,6 +77,12 @@ for folder in sorted((USB / 'tweaks').iterdir()):
     for key, val in m.items():
         if key.startswith('config.') and key.endswith('.source') and val != '-':
             require((folder / val).exists() and not (folder / val).is_symlink(), 'Config template source missing or linked: ' + folder.name + ' (' + val + ')')
+    for key, val in m.items():
+        if key.startswith('setting.') and key.endswith('.asset_dir'):
+            options = m[key[:-len('asset_dir')] + 'options'].split()
+            choices = folder / 'assets' / val
+            require(choices.is_dir() and sorted(p.name for p in choices.iterdir() if p.is_dir()) == sorted(options),
+                    'Expected one folder per option in assets/' + val + ' of ' + folder.name)
     source = (folder / 'run.sh').read_text(encoding='utf-8')
     require(('mzd_manifest_load "$HERE/manifest.conf"' in source or (m['type']=='gui-extension' and 'mzd_gui_main "$@"' in source) or (CASES[m['id']] == 'export-command' and 'mzd_export_main "$@"' in source) or (m.get('shim_asset') and 'mzd_shim_main "$@"' in source) or (m.get('components') and 'mzd_bundle_main "$@"' in source)), 'Worker must load its manifest: ' + folder.name)
     require(not re.search(r'^(ID|FIRMWARE|APP|ORIGINAL|LOCK|REQUIRES|CONFLICTS)=', source, re.M),

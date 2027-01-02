@@ -86,8 +86,9 @@ must not set it. No worker opens dialogs or reboots.
 
 Install validates firmware, dependencies, writable persistent storage and free
 space. It leaves at least the greater of 64 MiB or 10% partition capacity free,
-including a staging margin. It copies and compares the package before changing
-targets, inventories the saved files, publishes it and records `installing`.
+including a staging margin. It copies and compares the package (of a
+[per-choice asset folder](Manifest-format.md#asset-folder-per-choice) only the
+selected choice) before changing targets, inventories the saved files, publishes it and records `installing`.
 Only successful worker execution and a deep installed-state check produce
 `installed`. A different version is staged before the saved old uninstaller runs;
 failed old removal prevents execution of the replacement. The menu initially

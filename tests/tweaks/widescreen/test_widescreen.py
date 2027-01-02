@@ -224,10 +224,9 @@ with tempfile.TemporaryDirectory(prefix='cmu-widescreen-') as directory:
         worker / 'assets/animations.tsv',
         ''.join(f'{name}\t{md5(stock_anims[name])}\tanimations/{name}\n' for name in expected_oem_hashes),
     )
-    peer_names = ['TranLogo.ivf', 'TranLogoEnd.ivf']
     write(
         peer / 'assets/animations.tsv',
-        ''.join(f'{name}\t{md5(stock_anims[name])}\tanimations/{name}\n' for name in peer_names),
+        ''.join(f'{name}\t{md5(stock_anims[name])}\n' for name in expected_oem_hashes),
     )
     peer_manifest = (peer / 'manifest.conf').read_text(encoding='utf-8')
     for old, new in [

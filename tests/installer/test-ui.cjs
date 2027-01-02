@@ -4046,6 +4046,14 @@ test("SSH_CONDITIONAL_KEY_MANIFEST", () => {
     raw.replace(/^setting.ssh_key.asset_source=.*\n/m, ""),
     raw + "setting.ssh_password.asset=public.key\nsetting.ssh_password.asset_source=other.key\nsetting.ssh_password.asset_when=enabled\n"
   ]) assert.throws(() => parseConf("ssh", invalid));
+  const boot = fs.readFileSync(path.join(ROOT, "tweaks/boot-animation/manifest.conf"), "utf8");
+  parseConf("boot-animation", boot);
+  for (const [invalid, reason] of [
+    [boot.replace("asset_dir=collections", "asset_dir=../collections"), /Invalid asset folder/],
+    [boot.replace("asset_dir=collections", "asset_dir="), /Invalid asset folder/],
+    [boot.replace("settings=collection", "settings=collection extra") +
+      "setting.extra.type=boolean\nsetting.extra.label=Extra\nsetting.extra.default=true\nsetting.extra.asset_dir=extra\n", /Invalid asset folder/]
+  ]) assert.throws(() => parseConf("boot-animation", invalid), reason);
 });
 
 test("DOCUMENTATION_MODAL_UI", async (t) => {
