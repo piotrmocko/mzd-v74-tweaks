@@ -4,6 +4,7 @@ import os
 import shlex
 import shutil
 import subprocess
+import sys
 import tempfile
 from limits import limit
 
@@ -197,3 +198,5 @@ with tempfile.TemporaryDirectory(prefix='cmu-curl-ssl-') as temporary:
     assert_removed()
     assert not list(internal.iterdir()), 'A factory file or its backup was written.'
 print('CURL_SSL_PASSED:', checks, 'package checks: install, update, broken states, rollback, uninstall, reset, Restore System and requires=.')
+# Next to a GUI tweak saved by an older release. Here it also runs on the CMU-like BusyBox.
+subprocess.run([sys.executable, str(ROOT / 'tests/contract/test_gui_extensions.py'), '--saved-library-only'], check=True)

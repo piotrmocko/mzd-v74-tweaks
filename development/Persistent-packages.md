@@ -94,6 +94,12 @@ failed old removal prevents execution of the replacement. The menu initially
 uses explicit Uninstall then Install; installed/USB versions are shown together
 when different. Reusing a version number does not force replacement.
 
+A saved GUI tweak reads the manifest of every installed tweak with its own saved
+library when it is removed or updated. Install and Update therefore have the saved
+library of each other GUI tweak read the new manifest first, and refuse when one
+cannot, naming the tweaks to uninstall. Otherwise the new tweak would block their
+removal. This covers every manifest rule that an older library does not know.
+
 Uninstall verifies the saved package and ownership/dependency records, marks
 `uninstalling`, executes the saved worker and verifies its uninstalled state.
 Only then is the saved package removed. Failures retain it as `failed`.

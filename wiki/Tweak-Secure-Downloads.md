@@ -20,6 +20,7 @@ From [SSH](Tweak-SSH), the [Terminal](Tweak-Terminal) or a script for [Scripts R
 
 ## 🔧 Troubleshooting
 
+- **It cannot be installed next to tweaks with an in-car app or menu from MZD Tweaks 2.1.2 or older**: This applies to, for example, Android Auto Mod, DriveDash and the games. They could not be uninstalled while this tweak is installed. Uninstall them first, then install this tweak and install them again from a USB drive with version 2.2.0 or newer.
 - **"The certificate validity starts in the future"**: The car's clock has no valid date, for example after the battery was disconnected. Adjusting the time in the Mazda **Settings** changes only hours and minutes, so turn on **GPS sync** there and try again once the car has a GPS signal. Do not use `-k`, which turns the check off.
 - **"not correctly signed by the trusted CA"**: The site's CA is not in the installed list. Check whether a newer version of this tweak is available.
 

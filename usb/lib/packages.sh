@@ -225,6 +225,27 @@ mzd_package_requirements() (
             mzd_package_error "Conflicting saved installation: $conflict"; exit 1
         fi
     done
+    mzd_package_saved_gui_readers "$1/manifest.conf" "$ID" || exit 1
+)
+# A saved GUI tweak reads the manifest of every installed tweak with its own saved library when it
+# is removed or updated. Refuse a manifest that it cannot read: it would block that removal.
+mzd_package_saved_gui_readers() (
+    incoming=$1; incoming_id=$2; names=''; reason=''
+    for other in "$MZD_PACKAGE_STORE"/*; do
+        [ -e "$other" ] || [ -L "$other" ] || continue
+        [ "${other##*/}" != "$incoming_id" ] || continue
+        mzd_package_check "$other" || exit 1
+        mzd_manifest_load "$other/package/tweaks/${other##*/}/manifest.conf" || exit 1
+        [ "$TYPE" = gui-extension ] || [ -n "${GUI_API:-}" ] || continue
+        if ! problem=$( (. "$other/package/lib/manifest.sh" && mzd_manifest_load "$incoming") 2>&1 ); then
+            names="${names:+$names, }$NAME"; reason=$problem
+        fi
+    done
+    [ -n "$names" ] || exit 0
+    mzd_package_error "This tweak can't be installed yet because tweaks installed on the car are from an older version and could not be uninstalled next to it.
+Uninstall: $names. Tools > Restore System with \"Apps and menus only\" uninstalls all tweaks with an in-car app or menu at once. If that fails, use \"All MZD Tweaks\".
+Then install this tweak, and install those tweaks again from this USB.
+Nothing has been changed. Reason: $reason"
 )
 mzd_package_dependents() (
     candidate=$1

@@ -553,6 +553,29 @@ awk -v p="$3" -v mode="$2" '{$4=($2==p?(mode=="rw,remount"?"rw":"ro"):$4);print}
   write(usb/'tweaks/tetris/assets/app.js','replacement USB game\n');call('tetris','uninstall');absent()
   print('TETRIS_PACKAGE_PASSED:',checks,'real checks; public package, mixed consumers, both removal orders and saved removal.')
   raise SystemExit(0)
+ if '--saved-library-only' in sys.argv:
+  # A GUI tweak saved with the 2.1.2 manifest reader loads every saved manifest when it is uninstalled. That reader
+  # refuses a bundle without a target, so Secure Downloads (curl) must not be installed next to it.
+  shutil.copytree(ROOT/'usb/tweaks/curl-ssl',usb/'tweaks/curl-ssl')
+  curl=usb/'tweaks/curl-ssl'
+  for p in [curl/'manifest.conf',curl/'components.tsv']:write(p,p.read_text().replace('/tmp/mnt/data_persist',bp(persist)))
+  reader=usb/'lib/manifest.sh';current=reader.read_text();saved=persist/'mzd-tweaks/installed'
+  old=(ROOT/'tests/fixtures/release-2.1.2/lib/manifest.sh').read_text()
+  for x,y in replacements.items():old=old.replace(x,y)
+  write(reader,old);call('gui-example','install');write(reader,current)
+  call('second-example','install')
+  before=deployment()
+  result=call('curl-ssl','install',1);message=result.stdout+result.stderr
+  assert 'Uninstall: GUI Extension Example.' in message and 'An absolute target is required.' in message,message
+  assert before==deployment() and not (saved/'curl-ssl').exists() and not (persist/'mzd-tweaks/curl-ssl').exists()
+  assert not list(saved.glob('.stage-*')),'Refused installation left a staged package'
+  # A tweak that the saved reader accepts is not held up.
+  call('gui-hello-world','install');call('gui-hello-world','uninstall')
+  # The advice works: the saved uninstaller runs, then both are installed from this USB and removed again.
+  call('gui-example','uninstall');call('curl-ssl','install');call('gui-example','install')
+  call('gui-example','uninstall');call('second-example','uninstall');absent()
+  call('curl-ssl','uninstall');assert not (saved/'curl-ssl').exists()
+  print('GUI_SAVED_LIBRARY_PASSED:',checks,'checks: refused next to an older saved GUI tweak, installed after its removal.');sys.exit(0)
  if '--hello-world-only' in sys.argv:
   deep('gui-hello-world','uninstalled');call('gui-hello-world','install');deep('gui-hello-world','installed')
   core=hook.read_bytes();call('second-example','install');assert hook.read_bytes()==core

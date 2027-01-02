@@ -196,7 +196,9 @@ allows configuring a custom persistent folder for payload files (`shim`, `file`,
 grammar and lifecycle are documented in the [bundle example](examples/bundle/README.md).
 
 A bundle that only adds its own files (no `loader` or `patch` records) omits `target` and `oem_backup_md5`. With
-`lock_group=sm-config` it may also set `reboot_required=false`.
+`lock_group=sm-config` it may also set `reboot_required=false`. A bundle without a target needs the library of
+release 2.2.0. Every earlier release rejects its manifest, so it is not installed next to a GUI tweak that was installed
+from one of them; see [Operations](Persistent-packages.md#operations).
 
 ## Attribution
 

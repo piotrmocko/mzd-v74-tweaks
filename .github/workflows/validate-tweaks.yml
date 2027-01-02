@@ -83,6 +83,7 @@ jobs:
           python tests/contract/test_gui_extensions.py --wallpaper-only
           python tests/contract/test_gui_extensions.py --restore-only
           python tests/contract/test_gui_extensions.py --i18n-compat-only
+          python tests/contract/test_gui_extensions.py --saved-library-only
           python tests/contract/test_gui_extensions.py --tetris-config-only
           python tests/contract/test_gui_extensions.py --config-example-only
   contract-rest:
